@@ -9509,6 +9509,16 @@ msgstr "{field}: μια προτροπή συστήματος συνοδεύει
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: μια συνταγή δεν έχει τέτοιο πεδίο."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}: ένας πράκτορας δεν έχει τέτοιο πεδίο."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}: το {name} είναι το όνομα του ενσωματωμένου πράκτορα. Επιλέξτε άλλο."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9539,6 +9549,11 @@ msgstr "{field}: αυτή η μεταβλητή δηλώνεται και δεν
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}: επιτρέπει ό,τι δεν επιτρέπουν τα επιτρεπόμενα μοντέλα, και μια συνταγή μπορεί μόνο να τα περιορίσει."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}: επιτρέπει ό,τι δεν επιτρέπουν τα επιτρεπόμενα μοντέλα, και ένας εισαγόμενος πράκτορας μπορεί μόνο να τα περιορίσει."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9548,6 +9563,16 @@ msgstr "{field}: πρέπει να είναι null ή αντικείμενο μ�
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}: δεσμεύει τον ρόλο σε μοντέλο που αυτή η συνταγή δεν μπορεί να χρησιμοποιήσει."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}: δεσμεύει τον ρόλο σε μοντέλο που αυτός ο πράκτορας δεν μπορεί να χρησιμοποιήσει."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}: ονομάζει μοντέλο που αυτός ο πράκτορας δεν μπορεί να χρησιμοποιήσει."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9579,10 +9604,20 @@ msgstr "{field}: αυτό δεν ταιριάζει στον τύπο {type}."
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field}: είναι {size} KiB, και μια συνταγή μπορεί να έχει το πολύ {most} KiB."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}: είναι {size} KiB, και ένας πράκτορας μπορεί να έχει το πολύ {most} KiB."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}: αυτή η συνταγή φτιάχτηκε από νεότερη έκδοση του Tureen (μορφή {format}). Ενημερώστε το Tureen για να τη χρησιμοποιήσετε."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: αυτός ο πράκτορας φτιάχτηκε από νεότερη έκδοση του Tureen (μορφή {format}). Ενημερώστε το Tureen για να τον χρησιμοποιήσετε."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9608,6 +9643,11 @@ msgstr "{field}: το {tool} δεν είναι στα εργαλεία της σ
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}: δεν υπάρχει εργαλείο με όνομα {tool}."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}: δεν υπάρχει αποθηκευμένη συνταγή προτροπής με όνομα {name}."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9648,6 +9688,11 @@ msgstr "{field}: η μεταβλητή {name} χρησιμοποιείται ε�
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: μια άλλη συνταγή ονομάζεται {name}."
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}: ένας άλλος πράκτορας ονομάζεται {name}."
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -10088,6 +10133,10 @@ msgstr "Ο διακομιστής {name} ανακατεύθυνε στο {addres
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Δεν υπάρχει τέτοια συνταγή."
+
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "Δεν υπάρχει τέτοιος πράκτορας."
 
 #: src/agent/recipe.py
 #, python-brace-format

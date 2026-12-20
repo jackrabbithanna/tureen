@@ -1,4 +1,4 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, outside MCP servers, granted folders, tools and knowledge: the
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, saved agents, outside MCP servers, granted folders, tools and knowledge: the
 JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
 the records they share.
 
@@ -26,8 +26,8 @@ from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    IMPORT_WAITING, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED,
-                    STORAGE_FAILED, TOOLS_CHANGED)
+                    AGENTS_CHANGED, IMPORT_WAITING, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
+                    SETTINGS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
 
 # Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
 # must not load a store; a test holds the two together).
@@ -52,8 +52,9 @@ LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': PAGE_MOST}
 KINDS = {'type': 'array', 'items': {'enum': list(LISTED)}, 'uniqueItems': True}
 # What `sessions/list` may list: the listed kinds and a `tool` run's, which the activity record holds.
 LIST_KINDS = {'type': 'array', 'items': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'uniqueItems': True}
-# The parts of a session's settings (`settings_store.PARTS['session']`), which `sessions/update`'s `settingsChange` names.
-SESSION_PARTS = ('request', 'overrides', 'allowedModels', 'roles')
+# The parts of a session's settings (`settings_store.PARTS['session']`), which `sessions/update`'s `settingsChange` names;
+# `agent`, the saved agent they were taken from (WP-271).
+SESSION_PARTS = ('request', 'overrides', 'allowedModels', 'roles', 'agent')
 # The origins a listing names (`history.LISTABLE`); a session's record may also say a quick ask's, which none lists.
 ORIGINS = list(LISTABLE)
 MODES = {'type': 'array', 'items': {'enum': list(DRAFT_MODES)}, 'uniqueItems': True}
@@ -514,6 +515,25 @@ DEFS.update({
     RECIPES_CHANGED: _object({'recipeIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
+# Saved agents (`engine.agents`, step 11): an agent as a list shows it and whole; what an import's checks found, each
+# `{field, message}`, as a recipe's.
+DEFS.update({
+    'AgentRow': _object({'id': ID, 'name': NAME, 'description': TEXT, 'createdAt': TIME, 'updatedAt': TIME}),
+    'Agent': _object({'id': ID, 'name': NAME, 'document': DOCUMENT, 'format': COUNT, 'createdAt': TIME,
+                      'updatedAt': TIME}),
+    'agents/list#params': _object({}),
+    'agents/list#result': _object({'agents': {'type': 'array', 'items': _ref('AgentRow')}}),
+    'agents/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
+    'agents/get#result': {'oneOf': [{'type': 'null'}, _ref('Agent')]},
+    'agents/put#params': _object({'document': DOCUMENT}, {'id': ID}),
+    'agents/put#result': _object({'agent': _ref('AgentRow'), 'created': FLAG}),
+    'agents/delete#params': _object({'id': ID}),
+    'agents/delete#result': _object({'deleted': FLAG}),
+    'agents/import#params': _object({'document': DOCUMENT}, {'dryRun': FLAG}),
+    'agents/import#result': _object({'findings': FINDINGS}, {'agent': _ref('AgentRow'), 'created': FLAG}),
+    AGENTS_CHANGED: _object({'agentIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+})
+
 # Outside MCP servers (`engine.servers`): a server as a call gives it and as a record shows it. A secret environment
 # value or header is given as `{"secret": "<value>"}`, or as `{"secret": true}` to keep the one kept, and shown only as
 # `{"secret": true}`. What fits together is the repository's to say (`mcp_servers.check`), in words.
@@ -860,6 +880,8 @@ CALLS = {
     'allowedModels/list': 'list_allowed_models', 'allowedModels/set': 'set_allowed_models',
     'recipes/list': 'list_recipes', 'recipes/get': 'get_recipe', 'recipes/check': 'check_recipe',
     'recipes/put': 'put_recipe', 'recipes/delete': 'delete_recipe', 'recipes/import': 'import_recipe',
+    'agents/list': 'list_agents', 'agents/get': 'get_agent', 'agents/put': 'put_agent',
+    'agents/delete': 'delete_agent', 'agents/import': 'import_agent',
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
     'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
@@ -1036,13 +1058,14 @@ def read_capabilities(value: dict) -> Capabilities:
 
 class Part:
     """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
-    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `tools`)."""
+    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `tools`)."""
     storage: Any
     context: Any
     run_store: Any
     settings_store: Any
     rule_store: Any
     recipe_store: Any
+    agent_store: Any
     server_store: Any
     folder_store: Any
     containment: Any

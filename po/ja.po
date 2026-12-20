@@ -9264,6 +9264,16 @@ msgstr "{field}: システムプロンプトはプロンプトと一緒に使い
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: レシピにそのようなフィールドはありません。"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}: エージェントにそのようなフィールドはありません。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}: {name} は組み込みのエージェントの名前です。別の名前を選んでください。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9294,6 +9304,11 @@ msgstr "{field}: この変数は宣言されていますが、一度も使われ
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}: 許可されたモデルが許可していないものを許可しています。レシピはそれを狭めることしかできません。"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}: 許可されたモデルが許可していないものを許可しています。インポートしたエージェントはそれを狭めることしかできません。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9303,6 +9318,16 @@ msgstr "{field}: null か、hostId と model のオブジェクトである必�
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}: このレシピが使えないモデルにロールを割り当てています。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}: このエージェントが使えないモデルにロールを割り当てています。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}: このエージェントが使えないモデルを指定しています。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9334,10 +9359,20 @@ msgstr "{field}: これは型 {type} に合いません。"
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field}: {size} KiB あります。レシピは最大 {most} KiB までです。"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}: {size} KiB あります。エージェントは最大 {most} KiB までです。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}: このレシピは新しいバージョンの Tureen で作られました (形式 {format})。使うには Tureen を更新してください。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: このエージェントは新しいバージョンの Tureen で作られました (形式 {format})。使うには Tureen を更新してください。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9363,6 +9398,11 @@ msgstr "{field}: {tool} はレシピのツールに含まれていません。"
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}: {tool} という名前のツールはありません。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}: {name} という名前の保存されたプロンプトレシピはありません。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9403,6 +9443,11 @@ msgstr "{field}: 変数 {name} がここで使われていますが、宣言さ�
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: 別のレシピの名前が {name} です。"
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}: 別のエージェントの名前が {name} です。"
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -9843,6 +9888,10 @@ msgstr "サーバー {name} は {address} へリダイレクトしました (HTT
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "そのようなレシピはありません。"
+
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "そのようなエージェントはありません。"
 
 #: src/agent/recipe.py
 #, python-brace-format

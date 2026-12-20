@@ -44,6 +44,7 @@ from . import records as rec
 from .errors import (ClientNotPermittedError, ContentTypeNotSupportedError, EngineError, TaskGenerationMismatchError,
                      TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, invalid)
 from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
+from .agents import AgentCalls
 from .artifacts import ArtifactCalls
 from .drafts import DraftCalls
 from .changes import ChangeCalls
@@ -1121,14 +1122,14 @@ class _Timers:
 
 
 class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
-             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, ServerCalls, FolderCalls, ChangeCalls, ToolCalls,
-             LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
+             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, ServerCalls, FolderCalls, ChangeCalls,
+             ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
-    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, outside MCP
-    servers, granted folders, file changes, tools, the knowledge library and the store itself are its too (`sessions`,
-    `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `settings_import`, `rules`, `roles`, `recipes`,
-    `servers`, `folders`, `changes`, `tools`,
+    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, saved agents,
+    outside MCP servers, granted folders, file changes, tools, the knowledge library and the store itself are its too
+    (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `settings_import`, `rules`, `roles`,
+    `recipes`, `agents`, `servers`, `folders`, `changes`, `tools`,
     `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
@@ -1141,6 +1142,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self.run_store, self.settings_store, self.artifact_store = stores.runs, stores.settings, stores.artifacts
         self.connections, self.host_store, self.rule_store = stores.connections, stores.hosts, stores.rules
         self.recipe_store, self.server_store, self.folder_store = stores.recipes, stores.servers, stores.folders
+        self.agent_store = stores.agents
         self.change_store = stores.changes
         if hasattr(self.folder_store, 'changed'):
             self.folder_store.changed = self._folders_changed

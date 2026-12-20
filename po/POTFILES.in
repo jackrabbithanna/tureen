@@ -9,6 +9,7 @@ src/agent/loop.py
 src/agent/plan.py
 src/agent/player.py
 src/agent/recipe.py
+src/agent/saved.py
 src/agent/saving.py
 src/agent/stuck.py
 src/agent/subagents.py
@@ -50,6 +51,7 @@ src/daemon.py
 src/database.py
 src/decision.py
 src/decision_run.py
+src/engine/agents.py
 src/engine/drafts.py
 src/engine/changes.py
 src/engine/folders.py

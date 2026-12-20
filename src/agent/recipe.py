@@ -523,9 +523,10 @@ def _child(field: str, key: str) -> str:
     return f'{field}.{shown(key)}' if field else shown(key)
 
 
-def _fault(document: Any) -> Optional[tuple]:
+def _fault(document: Any, whole: str = 'recipe') -> Optional[tuple]:
     """(field, words) of the first part of `document` JSON cannot hold, in the order it is written, or that nests
-    deeper than `MOST_DEPTH`; None when it is plain JSON. Walked without recursion, so no depth makes it fail."""
+    deeper than `MOST_DEPTH`; None when it is plain JSON. Walked without recursion, so no depth makes it fail. A key
+    of the document itself that is no text is found at `whole`, the document's field."""
     deep = _('{field}: is nested more than {most} levels deep.')
     value_words = _('{field}: holds a value JSON cannot hold, such as NaN or Infinity.')
     text_words = _('{field}: holds text that is not valid Unicode.')
@@ -538,7 +539,7 @@ def _fault(document: Any) -> Optional[tuple]:
             children = []
             for key, inner in value.items():
                 if not isinstance(key, str):
-                    return field or 'recipe', value_words
+                    return field or whole, value_words
                 if not _unicode(key):
                     return _child(field, key), text_words
                 children.append((inner, _child(field, key), depth + 1))
@@ -567,21 +568,28 @@ def _unicode(text: str) -> bool:
 
 
 class _Check:
-    """The checks of one document, gathering what they find."""
+    """The checks of one document, gathering what they find, for each of `profiles` (a recipe's, the one its run will
+    have). A saved agent's are a subclass (`agent.saved`): `WHOLE` is the field a finding of the whole document names,
+    `newest` the newest format this version reads, and `narrows` whether its settings may only tighten, its allowed
+    models only narrow and its roles bind only models each profile allows, as a recipe's always do."""
 
-    def __init__(self, document: Any, tools, settings, profile: str):
+    WHOLE = 'recipe'
+    newest = FORMAT
+    narrows = True
+
+    def __init__(self, document: Any, tools, settings, profiles: tuple):
         self.document = document
         self.tools = tools
         self.settings = settings
-        self.profile = profile
+        self.profiles = profiles
         self.found: list = []
 
     def add(self, field: str, message: str, **names) -> None:
         """A finding at `field` (cut to `MOST_FIELD`), `message` given it and `names`; `_Full` once there are as many
         as one check gives, with a last one that says so."""
         if len(self.found) >= MOST_FINDINGS:
-            self.found.append(finding('recipe', _('{field}: there is more to fix than these {most} findings.').format(
-                field='recipe', most=MOST_FINDINGS)))
+            self.found.append(finding(self.WHOLE, _('{field}: there is more to fix than these {most} findings.').format(
+                field=self.WHOLE, most=MOST_FINDINGS)))
             raise _Full
         field = shown(field, MOST_FIELD)
         self.found.append(finding(field, message.format(field=field, **names)))
@@ -640,11 +648,14 @@ class _Check:
         if not isinstance(given, int) or isinstance(given, bool) or given < 1:
             self.add('format', _('{field}: must be a whole number: 1 for this version of Tureen.'))
             return True
-        if given > FORMAT:
-            self.add('format', _('{field}: this recipe was made by a newer version of Tureen (format {format}). Update '
-                                 'Tureen to use it.'), format=given if given < 10 ** 9 else '…')
+        if given > self.newest:
+            self.add('format', self._newer_words(), format=given if given < 10 ** 9 else '…')
             return False
         return True
+
+    def _newer_words(self) -> str:
+        return _('{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use '
+                 'it.')
 
     def _text(self, field: str, value: Any, lines: bool, needed: bool, most: Optional[int] = None) -> bool:
         """Whether `value` is text as a field of words wants it; what it is not is found."""
@@ -800,11 +811,17 @@ class _Check:
             return
         for key, value in given.items():
             try:
-                self.settings.check_recipe({'overrides': {key: value}}, self.profile)
+                self._setting(key, value)
             except SettingRefused as exc:
                 # The store's words name the key: as a finding repeats it.
                 self.add(f'settings.{shown(key)}', _('{field}: {reason}'), reason=str(exc).replace(key, shown(key))
                          if key else str(exc))
+
+    def _setting(self, key: str, value: Any) -> None:
+        """SettingRefused for a setting the document may not hold: one a run may not set, or that does not tighten
+        what the layers below give each profile (Rule 2)."""
+        for profile in self.profiles:
+            self.settings.check_recipe({'overrides': {key: value}}, profile)
 
     def _host(self, field: str, host_id: Optional[str]) -> bool:
         """Whether a host named exists; that it does not is found."""
@@ -839,16 +856,28 @@ class _Check:
             return None
         formed = [self._entry(f'allowedModels[{number}]', entry) for number, entry in enumerate(entries, 1)]
         if self.settings is not None:
-            allowed = self.settings.allowed(self.profile)
+            allowed = [self.settings.allowed(profile) for profile in self.profiles] if self.narrows else []
             for number, (entry, good) in enumerate(zip(entries, formed), 1):
                 field = f'allowedModels[{number}]'
-                if not good or not self._host(field, entry['hostId']):
+                if not good or not self._host(field, entry['hostId']) or not allowed:
                     continue
                 wanted = (entry['hostId'], entry['model'])
-                if merged(allowed, [wanted]) != [wanted]:
-                    self.add(field, _('{field}: allows what the allowed models do not, and a recipe may only narrow '
-                                      'them.'))
+                if any(merged(each, [wanted]) != [wanted] for each in allowed):
+                    self.add(field, self._wider_words())
         return entries if all(formed) else None
+
+    def _wider_words(self) -> str:
+        return _('{field}: allows what the allowed models do not, and a recipe may only narrow them.')
+
+    def _allows(self, binding: dict, entries: Optional[list]) -> bool:
+        """Whether each profile allows the model `binding` names, `entries` (the document's allowed models, None where
+        it names none) narrowing it."""
+        recipe = {'allowedModels': entries} if entries is not None else None
+        try:
+            return all(self.settings.is_allowed(profile, binding['hostId'], binding['model'], recipe=recipe)
+                       for profile in self.profiles)
+        except SettingRefused:
+            return False
 
     def _roles(self, entries: Optional[list]) -> None:
         roles = self.document.get('roles')
@@ -861,7 +890,6 @@ class _Check:
         if len(roles) > MOST_ITEMS:
             self.add('roles', _('{field}: may hold at most {most} items.'), most=MOST_ITEMS)
             return
-        recipe = {'allowedModels': entries} if entries is not None else None
         for name, binding in roles.items():
             field = _child('roles', name)
             if self.settings is not None and self.settings.role(name) is None:
@@ -877,12 +905,11 @@ class _Check:
                 continue
             if self.settings is None or not self._host(field, binding['hostId']):
                 continue
-            try:
-                allowed = self.settings.is_allowed(self.profile, binding['hostId'], binding['model'], recipe=recipe)
-            except SettingRefused:
-                allowed = False
-            if not allowed:
-                self.add(field, _('{field}: binds the role to a model this recipe may not use.'))
+            if self.narrows and not self._allows(binding, entries):
+                self.add(field, self._unfit_role_words())
+
+    def _unfit_role_words(self) -> str:
+        return _('{field}: binds the role to a model this recipe may not use.')
 
     def _tools(self) -> Optional[list]:
         """The tools the recipe names, when it names them; None when it does not (every tool of its run). Each is
@@ -891,7 +918,7 @@ class _Check:
         tools = self._list('tools', MOST_ITEMS)
         if tools is None:
             return None
-        listed = self.tools.listed(sources()) if self.tools is not None else ()
+        listed = self._listed() if self.tools is not None else ()
         seen: list = []
         for number, name in enumerate(tools, 1):
             field = f'tools[{number}]'
@@ -904,6 +931,10 @@ class _Check:
                 if self.tools is not None and name not in listed:
                     self._no_tool(field, name)
         return seen
+
+    def _listed(self) -> list:
+        """The tools the document may name: those a recipe's run may."""
+        return self.tools.listed(sources())
 
     def _no_tool(self, field: str, name: str) -> None:
         """A tool the recipe names that is not registered: why, where its source can say (an outside server's tool
@@ -1060,7 +1091,7 @@ class _Check:
         if isinstance(value, str):
             character = hidden(value, joiner=not STRICT.fullmatch(field))
             if character is not None:
-                self.add(field or 'recipe', _('{field}: holds a hidden character, U+{code}. Remove it.'),
+                self.add(field or self.WHOLE, _('{field}: holds a hidden character, U+{code}. Remove it.'),
                          code=f'{ord(character):04X}')
         elif isinstance(value, dict):
             for key, inner in value.items():
@@ -1101,7 +1132,7 @@ def check(document: Any, tools=None, settings=None, profile: str = 'agent') -> l
     `settings` is
     the settings store (`SettingsDatabase`): without it no setting, role, host or allowed model is checked against
     what is stored. `profile` is the profile the recipe's run will have."""
-    return _Check(document, tools, settings, profile).run()
+    return _Check(document, tools, settings, (profile,)).run()
 
 
 def checked(document: Any, tools=None, settings=None, profile: str = 'agent') -> dict:

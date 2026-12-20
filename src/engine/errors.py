@@ -211,6 +211,17 @@ class ImportNotFoundError(EngineError):
     code, name = -32073, 'ImportNotFoundError'
 
 
+class AgentNotFoundError(EngineError):
+    """Tureen: no saved agent of that id (step 11, WP-271); `data` names which was asked."""
+    code, name = -32074, 'AgentNotFoundError'
+
+
+class AgentRefusedError(EngineError):
+    """Tureen: a saved agent that cannot be stored: its checks found something, or another agent has its name. The
+    message is the first finding's; `data.findings` holds each, `{field, message}`."""
+    code, name = -32075, 'AgentRefusedError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -224,7 +235,8 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           JobNotFoundError, SettingRefusedError, KnowledgeNotFoundError,
                                           KnowledgeBusyError, KnowledgeRefusedError, RecipeNotFoundError,
                                           RecipeRefusedError, ServerNotFoundError, FolderRefusedError,
-                                          FolderNotFoundError, ImportRefusedError, ImportNotFoundError)}
+                                          FolderNotFoundError, ImportRefusedError, ImportNotFoundError,
+                                          AgentNotFoundError, AgentRefusedError)}
 
 
 def from_error(error: dict) -> EngineError:

@@ -9482,6 +9482,16 @@ msgstr "{field}: системний запит іде із запитом, а н
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: рецепт не має такого поля."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}: агент не має такого поля."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}: {name} — це назва вбудованого агента. Виберіть іншу."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9512,6 +9522,11 @@ msgstr "{field}: ця змінна оголошена й ніколи не ви�
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}: дозволяє те, чого не дозволяють дозволені моделі, а рецепт може лише звужувати їх."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}: дозволяє те, чого не дозволяють дозволені моделі, а імпортований агент може лише звужувати їх."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9521,6 +9536,16 @@ msgstr "{field}: має бути null або об’єктом із hostId і mo
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}: прив’язує роль до моделі, яку цей рецепт не може використовувати."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}: прив’язує роль до моделі, яку цей агент не може використовувати."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}: називає модель, яку цей агент не може використовувати."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9552,10 +9577,20 @@ msgstr "{field}: це не відповідає типу {type}."
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field}: має {size} КіБ, а рецепт може містити щонайбільше {most} КіБ."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}: має {size} КіБ, а агент може містити щонайбільше {most} КіБ."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}: цей рецепт створено новішою версією Tureen (формат {format}). Оновіть Tureen, щоб ним скористатися."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: цього агента створено новішою версією Tureen (формат {format}). Оновіть Tureen, щоб ним скористатися."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9581,6 +9616,11 @@ msgstr "{field}: {tool} немає серед інструментів реце�
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}: немає інструмента з назвою {tool}."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}: немає збереженого рецепта запиту з назвою {name}."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9621,6 +9661,11 @@ msgstr "{field}: змінна {name} використовується тут і 
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: інший рецепт має назву {name}."
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}: інший агент має назву {name}."
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -10061,6 +10106,10 @@ msgstr "Сервер {name} переспрямував на {address} (HTTP {sta
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Такого рецепта немає."
+
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "Такого агента немає."
 
 #: src/agent/recipe.py
 #, python-brace-format

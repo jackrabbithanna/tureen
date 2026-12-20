@@ -9472,6 +9472,16 @@ msgstr "{field}: maelekezo ya mfumo huenda na maelekezo, si na hatua."
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: mapishi hayana sehemu kama hiyo."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}: wakala hana sehemu kama hiyo."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}: {name} ni jina la wakala aliyejengwa ndani. Chagua jingine."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9502,6 +9512,11 @@ msgstr "{field}: kigeu hiki kimetangazwa na hakitumiki kamwe."
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}: inaruhusu kile ambacho modeli zinazoruhusiwa haziruhusu, na mapishi yanaweza tu kuzipunguza."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}: inaruhusu kile ambacho modeli zinazoruhusiwa haziruhusu, na wakala aliyeletwa anaweza tu kuzipunguza."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9511,6 +9526,16 @@ msgstr "{field}: lazima kiwe null au kitu cha hostId na model."
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}: inafunga jukumu kwa modeli ambayo mapishi haya hayawezi kutumia."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}: inafunga jukumu kwa modeli ambayo wakala huyu hawezi kutumia."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}: inataja modeli ambayo wakala huyu hawezi kutumia."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9540,12 +9565,22 @@ msgstr "{field}: hili halilingani na aina {type}."
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
-msgstr "{field}: ni KiB {size}, na mapishi yanaweza kuwa na KiB {most} zaidi."
+msgstr "{field}: ni KiB {size}, na mapishi hayawezi kuwa na zaidi ya KiB {most}."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}: ni KiB {size}, na wakala hawezi kuwa na zaidi ya KiB {most}."
 
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}: mapishi haya yalitengenezwa na toleo jipya zaidi la Tureen (muundo {format}). Sasisha Tureen ili kuyatumia."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: wakala huyu alitengenezwa na toleo jipya zaidi la Tureen (muundo {format}). Sasisha Tureen ili kumtumia."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9571,6 +9606,11 @@ msgstr "{field}: {tool} si mojawapo ya zana za mapishi."
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}: hakuna zana inayoitwa {tool}."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}: hakuna mapishi ya maelekezo yaliyohifadhiwa yanayoitwa {name}."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9611,6 +9651,11 @@ msgstr "{field}: kigeu {name} kinatumika hapa na hakijatangazwa."
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: mapishi mengine yanaitwa {name}."
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}: wakala mwingine anaitwa {name}."
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -10051,6 +10096,10 @@ msgstr "Seva {name} ilielekeza upya kwenda {address} (HTTP {status}), na Tureen 
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Hakuna mapishi kama hayo."
+
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "Hakuna wakala kama huyo."
 
 #: src/agent/recipe.py
 #, python-brace-format

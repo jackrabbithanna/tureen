@@ -9414,6 +9414,16 @@ msgstr "{field}: सिस्टम प्रॉम्प्ट प्रॉम�
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: रेसिपी में ऐसा कोई फ़ील्ड नहीं है।"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}: एजेंट में ऐसा कोई फ़ील्ड नहीं है।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}: {name} अंतर्निहित एजेंट का नाम है। कोई दूसरा चुनें।"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9444,6 +9454,11 @@ msgstr "{field}: यह वेरिएबल घोषित है और क�
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}: वह अनुमति देता है जो अनुमत मॉडल नहीं देते, और रेसिपी उन्हें केवल सीमित कर सकती है।"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}: वह अनुमति देता है जो अनुमत मॉडल नहीं देते, और आयात किया गया एजेंट उन्हें केवल सीमित कर सकता है।"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9453,6 +9468,16 @@ msgstr "{field}: null या hostId और model का ऑब्जेक्ट
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}: भूमिका को ऐसे मॉडल से बाँधता है जिसे यह रेसिपी उपयोग नहीं कर सकती।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}: भूमिका को ऐसे मॉडल से बाँधता है जिसे यह एजेंट उपयोग नहीं कर सकता।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}: ऐसे मॉडल का नाम देता है जिसे यह एजेंट उपयोग नहीं कर सकता।"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9484,10 +9509,20 @@ msgstr "{field}: यह प्रकार {type} से मेल नहीं 
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field}: यह {size} KiB है, और एक रेसिपी में अधिकतम {most} KiB हो सकते हैं।"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}: यह {size} KiB है, और एक एजेंट में अधिकतम {most} KiB हो सकते हैं।"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}: यह रेसिपी Tureen के नए संस्करण से बनी थी (फ़ॉर्मेट {format})। इसे उपयोग करने के लिए Tureen अपडेट करें।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: यह एजेंट Tureen के नए संस्करण से बना था (फ़ॉर्मेट {format})। इसे उपयोग करने के लिए Tureen अपडेट करें।"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9513,6 +9548,11 @@ msgstr "{field}: {tool} रेसिपी के टूल में नही�
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}: {tool} नाम का कोई टूल नहीं है।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}: {name} नाम की कोई सहेजी गई प्रॉम्प्ट रेसिपी नहीं है।"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9553,6 +9593,11 @@ msgstr "{field}: वेरिएबल {name} यहाँ उपयोग ह�
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: एक अन्य रेसिपी का नाम {name} है।"
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}: एक अन्य एजेंट का नाम {name} है।"
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -9993,6 +10038,10 @@ msgstr "सर्वर {name} ने {address} पर पुनर्निर�
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "ऐसी कोई रेसिपी नहीं है।"
+
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "ऐसा कोई एजेंट नहीं है।"
 
 #: src/agent/recipe.py
 #, python-brace-format

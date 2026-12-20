@@ -9250,6 +9250,16 @@ msgstr "{field}：系统提示词与提示词搭配，而不是与步骤搭配�
 msgid "{field}: a recipe has no such field."
 msgstr "{field}：配方没有这样的字段。"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}：智能体没有这样的字段。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}：{name} 是内置智能体的名称。请换一个名称。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9280,6 +9290,11 @@ msgstr "{field}：此变量已声明但从未使用。"
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}：允许了允许的模型所不允许的内容，而配方只能缩小其范围。"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}：允许了允许的模型所不允许的内容，而导入的智能体只能缩小其范围。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9289,6 +9304,16 @@ msgstr "{field}：必须为 null 或包含 hostId 和 model 的对象。"
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}：将角色绑定到此配方不能使用的模型。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}：将角色绑定到此智能体不能使用的模型。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}：指定了此智能体不能使用的模型。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9320,10 +9345,20 @@ msgstr "{field}：这与类型 {type} 不符。"
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field}：大小为 {size} KiB，而配方最多只能有 {most} KiB。"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}：大小为 {size} KiB，而智能体最多只能有 {most} KiB。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}：此配方由更新版本的 Tureen 制作（格式 {format}）。请更新 Tureen 以使用它。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}：此智能体由更新版本的 Tureen 制作（格式 {format}）。请更新 Tureen 以使用它。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9349,6 +9384,11 @@ msgstr "{field}：{tool} 不在配方的工具中。"
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}：没有名为 {tool} 的工具。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}：没有名为 {name} 的已保存提示配方。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9389,6 +9429,11 @@ msgstr "{field}：此处使用了变量 {name}，但未声明。"
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}：另一个配方名为 {name}。"
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}：另一个智能体名为 {name}。"
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -9829,6 +9874,10 @@ msgstr "服务器 {name} 重定向到 {address}（HTTP {status}），Tureen 不�
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "没有这样的配方。"
+
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "没有这样的智能体。"
 
 #: src/agent/recipe.py
 #, python-brace-format

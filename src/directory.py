@@ -1,6 +1,6 @@
 """The window's one copy of the engine's hosts and of the knowledge library's collections, and its one listener of
-the notices of hosts, models, settings and rules, jobs, collections, recipes, outside MCP servers and the granted
-folders (`engine.own.CHANGES`), and of how the
+the notices of hosts, models, settings and rules, jobs, collections, recipes, saved agents, outside MCP servers and the
+granted folders (`engine.own.CHANGES`), and of how the
 daemon's MCP over HTTP is (`engine.attach.HTTP_CHANGED`, signal `http`), shared by every view.
 
 A view reads the hosts (`hosts`, `host`, `default`), the type each is (`type_of`, `capabilities`) and the
@@ -50,7 +50,7 @@ from .lanes import host_key, model_key
 
 # Notices a view may follow by name, and what its callback is given.
 SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
-           'servers', 'http', 'folders', 'imports')
+           'agents', 'servers', 'http', 'folders', 'imports')
 # The profiles whose allowed models the `roles` notice names once attached again (`settings_descriptors.PROFILES`).
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The `jobs` notice given once attached again (`restart`).
@@ -470,6 +470,8 @@ class Directory:
             self._emit('storage', params['message'])
         elif method == own.RECIPES_CHANGED:
             self._emit('recipes', params['recipeIds'])
+        elif method == own.AGENTS_CHANGED:
+            self._emit('agents', params['agentIds'])
         elif method == own.SERVERS_CHANGED:
             self._emit('servers', params['serverIds'])
         elif method == own.FOLDERS_CHANGED:

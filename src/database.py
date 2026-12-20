@@ -9,6 +9,7 @@ from typing import Callable, List, Optional, Union
 from . import legacy_tables
 from .agent_folders import (AgentFolderDatabase, migrate_folder_instructions, migrate_folder_repositories,
                             migrate_folder_secrets, migrate_folder_seen)
+from .agent_store import AgentDatabase, migrate_agents
 from .artifact_store import ArtifactDatabase
 from .collections_store import MIGRATION as COLLECTIONS_MIGRATION
 from .connections import ConnectionProvider
@@ -113,6 +114,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     # Version 37: an agent session or draft that names no preset and no tools marked with Conductor's preset, the
     # default it had (`run_store.CONDUCTOR_MARKS`).
     CONDUCTOR_MARKS,
+    # Version 38: the saved agents.
+    migrate_agents,
 ]
 # The migrations that make again a table other tables' foreign keys name: run with foreign keys off, so that dropping
 # the old table deletes nothing that names it. Each checks the keys that name it before it commits.
@@ -147,6 +150,7 @@ class DatabaseManager:
         self.rules = RuleDatabase(self.connections, self.settings)
         self.runs = RunDatabase(self.connections, self.artifacts, self.settings)
         self.recipes = RecipeDatabase(self.connections)
+        self.agents = AgentDatabase(self.connections)
         self.servers = McpServerDatabase(self.connections, self.settings)
         self.folders = AgentFolderDatabase(self.connections, os.path.dirname(os.path.abspath(db_path)))
         self.changes = FileChangeDatabase(self.connections, self.artifacts)

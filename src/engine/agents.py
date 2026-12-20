@@ -1,0 +1,112 @@
+"""Tureen's own calls on saved agents (step 11, WP-271), as the engine makes them in process: listing and reading the
+agents kept, putting one (new, or replacing one by its id, which renames it), deleting one, and importing one:
+checked, then put unless the checks found something or it is only tried (`dryRun`).
+
+A document is checked as it is loaded (`agent.saved.check`) against the tools the engine's context has, the settings
+store and the saved recipes. One put is the person's own, saved in the window, and is not narrowed: it holds what the
+person set, as a session's settings do; only the window puts one. One imported comes from elsewhere, and may only
+narrow and tighten what every profile a run of it may have allows (`saved.RUN_PROFILES`), whoever imports it, as a
+recipe's may for its own. A refusal names the field. Listing and reading are the Read class; deleting and importing write. Nothing reads a
+saved agent when a run starts. Each change is told to every listener of `listen_changes` as
+`notifications/agents/list_changed` with the agent's id."""
+from gettext import gettext as _
+from typing import Any, Optional
+
+from ..agent import recipe as recipes
+from ..agent import saved
+from ..agent_store import NameTaken
+from ..tools.registry import ToolRegistry
+from . import own
+from . import records as rec
+from .errors import AgentNotFoundError, AgentRefusedError
+
+
+def row(found: dict) -> dict:
+    """An agent as a list shows it: its name and its words."""
+    document = found['document']
+    return {'id': found['id'], 'name': found['name'], 'description': document.get('description') or '',
+            'createdAt': rec.timestamp(found['created_at']), 'updatedAt': rec.timestamp(found['updated_at'])}
+
+
+def whole(found: dict) -> dict:
+    """An agent with its document."""
+    return {'id': found['id'], 'name': found['name'], 'document': found['document'], 'format': found['format'],
+            'createdAt': rec.timestamp(found['created_at']), 'updatedAt': rec.timestamp(found['updated_at'])}
+
+
+def _taken(name: str) -> dict:
+    return recipes.finding('name', _('{field}: another agent is named {name}.').format(field='name', name=name))
+
+
+class AgentCalls(own.Part):
+    """The engine's calls on saved agents (`Engine` is made of this)."""
+
+    def _agent_checked(self, document: Any, imported: bool = False) -> list:
+        """What the checks find in a document: for one imported, for every profile a run of it may have."""
+        registry = self.context.tools if self.context is not None else None
+        return saved.check(document, registry if registry is not None else ToolRegistry(), self.settings_store,
+                           self.recipe_store, imported)
+
+    def _agent_put(self, document: dict, agent_id: Optional[str]) -> tuple:
+        """Store a checked document; (its row, whether it is new), told."""
+        try:
+            found, created = self.write(lambda: self.agent_store.put(document, agent_id))
+        except KeyError:
+            raise AgentNotFoundError(_('There is no such agent.'), {'id': agent_id}) from None
+        self._changed(own.AGENTS_CHANGED, {'agentIds': [found['id']]})
+        return row(found), created
+
+    def list_agents(self, params: Any = None) -> dict:
+        """`agents/list`: every agent kept, by name: `{id, name, description, createdAt, updatedAt}`."""
+        own.params('agents/list', self._in(params or {}))
+        return self._out({'agents': [row(found) for found in self.agent_store.agents()]})
+
+    def get_agent(self, params: Any) -> Optional[dict]:
+        """`agents/get`: the agent of `id`, or of `name` (case set aside), with its document; null where there is
+        none."""
+        params = own.params('agents/get', self._in(params))
+        found = self.agent_store.get(params['id']) if 'id' in params else self.agent_store.named(params['name'])
+        return self._out(None if found is None else whole(found))
+
+    def put_agent(self, params: Any) -> dict:
+        """`agents/put`: keep a document as the person set it, new, or with `id` in place of that agent (renamed when
+        its name is another); `{agent, created}`. AgentRefusedError when its checks find something or another agent
+        has its name; AgentNotFoundError for an id no agent has."""
+        params = own.params('agents/put', self._in(params))
+        document = params['document']
+        found = self._agent_checked(document)
+        if found:
+            raise AgentRefusedError(found[0]['message'], {'findings': found})
+        try:
+            made, created = self._agent_put(document, params.get('id'))
+        except NameTaken as exc:
+            taken = _taken(exc.name)
+            raise AgentRefusedError(taken['message'], {'findings': [taken]}) from None
+        return self._out({'agent': made, 'created': created})
+
+    def delete_agent(self, params: Any) -> dict:
+        """`agents/delete`: forget an agent; whether there was one. A session made from it keeps what it took."""
+        params = own.params('agents/delete', self._in(params))
+        deleted = bool(self.write(lambda: self.agent_store.delete(params['id'])))
+        if deleted:
+            self._changed(own.AGENTS_CHANGED, {'agentIds': [params['id']]})
+        return self._out({'deleted': deleted})
+
+    def import_agent(self, params: Any) -> dict:
+        """`agents/import`: a document from elsewhere, checked as one that may only narrow and tighten for every
+        profile a run of it may have, whoever imports it, and kept as a new agent when the checks find nothing; `{findings}`, and `agent` and
+        `created` when it was kept. A name another agent has is a finding (case set aside, naming the agent as it is
+        named). With `dryRun`, it is only checked: nothing is stored."""
+        params = own.params('agents/import', self._in(params))
+        document = params['document']
+        found = self._agent_checked(document, imported=True)
+        holder = None if found else self.agent_store.named(document['name'])
+        if holder is not None:
+            found = [_taken(holder['name'])]
+        made: dict = {'findings': found}
+        if not found and not params.get('dryRun'):
+            try:
+                made['agent'], made['created'] = self._agent_put(document, None)
+            except NameTaken as exc:  # stored by another between the look and the write
+                made['findings'] = [_taken(exc.name)]
+        return self._out(made)

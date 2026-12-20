@@ -9265,6 +9265,16 @@ msgstr "{field}: 시스템 프롬프트는 단계가 아니라 프롬프트와 �
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: 레시피에는 그런 필드가 없습니다."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}: 에이전트에는 그런 필드가 없습니다."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}: {name}은(는) 기본 제공 에이전트의 이름입니다. 다른 이름을 고르세요."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9295,6 +9305,11 @@ msgstr "{field}: 이 변수는 선언되었지만 사용되지 않습니다."
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}: 허용된 모델이 허용하지 않는 것을 허용합니다. 레시피는 이를 좁힐 수만 있습니다."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}: 허용된 모델이 허용하지 않는 것을 허용합니다. 가져온 에이전트는 이를 좁힐 수만 있습니다."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9304,6 +9319,16 @@ msgstr "{field}: null이거나 hostId와 model의 객체여야 합니다."
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}: 이 레시피가 사용할 수 없는 모델에 역할을 연결합니다."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}: 이 에이전트가 사용할 수 없는 모델에 역할을 연결합니다."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}: 이 에이전트가 사용할 수 없는 모델을 지정합니다."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9335,10 +9360,20 @@ msgstr "{field}: {type} 유형에 맞지 않습니다."
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field}: {size}KiB이며, 레시피는 최대 {most}KiB까지 담을 수 있습니다."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}: {size}KiB이며, 에이전트는 최대 {most}KiB까지 담을 수 있습니다."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}: 이 레시피는 더 새로운 버전의 Tureen으로 만들어졌습니다(형식 {format}). 사용하려면 Tureen을 업데이트하세요."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: 이 에이전트는 더 새로운 버전의 Tureen으로 만들어졌습니다(형식 {format}). 사용하려면 Tureen을 업데이트하세요."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9364,6 +9399,11 @@ msgstr "{field}: {tool}은(는) 레시피의 도구에 없습니다."
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}: {tool}(이)라는 도구가 없습니다."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}: {name}(이)라는 저장된 프롬프트 레시피가 없습니다."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9404,6 +9444,11 @@ msgstr "{field}: 변수 {name}이(가) 여기서 사용되지만 선언되지 �
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: 다른 레시피의 이름이 {name}입니다."
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}: 다른 에이전트의 이름이 {name}입니다."
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -9844,6 +9889,10 @@ msgstr "서버 {name}이(가) {address}(으)로 리디렉션했습니다(HTTP {s
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "그런 레시피가 없습니다."
+
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "그런 에이전트가 없습니다."
 
 #: src/agent/recipe.py
 #, python-brace-format

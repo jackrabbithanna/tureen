@@ -110,6 +110,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'list_roles', 'set_role', 'clear_role', 'list_allowed_models', 'set_allowed_models',
             # On recipes.
             'list_recipes', 'get_recipe', 'check_recipe', 'put_recipe', 'delete_recipe', 'import_recipe',
+            # On saved agents.
+            'list_agents', 'get_agent', 'put_agent', 'delete_agent', 'import_agent',
             # On outside MCP servers.
             'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server', 'test_server',
             'accept_server_tools', 'set_server_tool', 'server_log',
@@ -145,6 +147,7 @@ NOT_MIRRORED = {
     'host_store': 'A view never opens the store.',
     'rule_store': 'A view never opens the store.',
     'recipe_store': 'A view never opens the store.',
+    'agent_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
     'folder_store': 'A view never opens the store.',
     'change_store': 'A view never opens the store.',
@@ -451,6 +454,23 @@ class EngineClient:
 
     def import_recipe(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('recipes/import', params, timeout)
+
+    # On saved agents (`engine.agents`).
+
+    def list_agents(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('agents/list', params or {}, timeout)
+
+    def get_agent(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('agents/get', params, timeout)
+
+    def put_agent(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('agents/put', params, timeout)
+
+    def delete_agent(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('agents/delete', params, timeout)
+
+    def import_agent(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('agents/import', params, timeout)
 
     # On outside MCP servers (`engine.servers`).
 

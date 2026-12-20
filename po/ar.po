@@ -9452,6 +9452,16 @@ msgstr "{field}: موجّه النظام يأتي مع موجّه، لا مع خ
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: لا يوجد في الوصفة حقل كهذا."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}: لا يوجد في الوكيل حقل كهذا."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}: {name} هو اسم الوكيل المدمج. اختر اسمًا آخر."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9482,6 +9492,11 @@ msgstr "{field}: هذا المتغير مُعلن ولا يُستخدم أبدً
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}: يسمح بما لا تسمح به النماذج المسموح بها، والوصفة لا يمكنها إلا تضييقها."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}: يسمح بما لا تسمح به النماذج المسموح بها، والوكيل المستورد لا يمكنه إلا تضييقها."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9491,6 +9506,16 @@ msgstr "{field}: يجب أن يكون null أو كائنًا من hostId وmodel
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}: يربط الدور بنموذج لا يمكن لهذه الوصفة استخدامه."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}: يربط الدور بنموذج لا يمكن لهذا الوكيل استخدامه."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}: يسمّي نموذجًا لا يمكن لهذا الوكيل استخدامه."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9522,10 +9547,20 @@ msgstr "{field}: هذا لا يناسب النوع {type}."
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field}: حجمها {size} KiB، ويمكن أن تحوي الوصفة {most} KiB على الأكثر."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}: حجمه {size} KiB، ويمكن أن يحوي الوكيل {most} KiB على الأكثر."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}: صُنعت هذه الوصفة بإصدار أحدث من Tureen (التنسيق {format}). حدّث Tureen لاستخدامها."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: صُنع هذا الوكيل بإصدار أحدث من Tureen (التنسيق {format}). حدّث Tureen لاستخدامه."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9551,6 +9586,11 @@ msgstr "{field}: {tool} ليست من أدوات الوصفة."
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}: لا توجد أداة باسم {tool}."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}: لا توجد وصفة موجّه محفوظة باسم {name}."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9591,6 +9631,11 @@ msgstr "{field}: يُستخدم المتغير {name} هنا ولم يُعلن �
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: توجد وصفة أخرى باسم {name}."
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}: يوجد وكيل آخر باسم {name}."
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -10031,6 +10076,10 @@ msgstr "أعاد الخادم {name} التوجيه إلى {address} (HTTP {stat
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "لا توجد وصفة كهذه."
+
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "لا يوجد وكيل كهذا."
 
 #: src/agent/recipe.py
 #, python-brace-format

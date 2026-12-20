@@ -755,9 +755,24 @@ msgstr ""
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr ""
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr ""
+
 #: src/agent/recipe.py:559
 #, python-brace-format
 msgid "{field}: a recipe has no such field."
+msgstr ""
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr ""
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
 msgstr ""
 
 #: src/agent/recipe.py:563
@@ -786,6 +801,11 @@ msgstr ""
 msgid ""
 "{field}: this recipe was made by a newer version of Tureen (format "
 "{format}). Update Tureen to use it."
+msgstr ""
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr ""
 
 #: src/agent/recipe.py:602 src/agent/recipe.py:844 src/agent/recipe.py:922
@@ -942,6 +962,11 @@ msgid ""
 "them."
 msgstr ""
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr ""
+
 #: src/agent/recipe.py:813
 #, python-brace-format
 msgid "{field}: there is no role named {name}."
@@ -962,9 +987,24 @@ msgstr ""
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr ""
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr ""
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr ""
+
 #: src/agent/recipe.py:867
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
+msgstr ""
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
 msgstr ""
 
 #: src/agent/recipe.py:875
@@ -5036,8 +5076,17 @@ msgstr ""
 msgid "{field}: another recipe is named {name}."
 msgstr ""
 
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr ""
+
 #: src/engine/recipes.py:65
 msgid "There is no such recipe."
+msgstr ""
+
+#: src/engine/agents.py
+msgid "There is no such agent."
 msgstr ""
 
 #: src/engine/roles.py:118

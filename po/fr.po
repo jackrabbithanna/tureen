@@ -9517,6 +9517,16 @@ msgstr "{field} : une consigne système va avec une consigne, pas avec des étap
 msgid "{field}: a recipe has no such field."
 msgstr "{field} : une recette n’a pas de tel champ."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field} : un agent n’a pas de tel champ."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field} : {name} est le nom de l’agent intégré. Choisissez-en un autre."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9547,6 +9557,11 @@ msgstr "{field} : cette variable est déclarée et jamais utilisée."
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field} : autorise ce que les modèles autorisés n’autorisent pas, et une recette ne peut que les restreindre."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field} : autorise ce que les modèles autorisés n’autorisent pas, et un agent importé ne peut que les restreindre."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9556,6 +9571,16 @@ msgstr "{field} : doit être null ou un objet de hostId et model."
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field} : lie le rôle à un modèle que cette recette ne peut pas utiliser."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field} : lie le rôle à un modèle que cet agent ne peut pas utiliser."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field} : nomme un modèle que cet agent ne peut pas utiliser."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9587,10 +9612,20 @@ msgstr "{field} : ceci ne correspond pas au type {type}."
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field} : elle fait {size} Kio, et une recette peut contenir au plus {most} Kio."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field} : il fait {size} Kio, et un agent peut contenir au plus {most} Kio."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field} : cette recette a été créée par une version plus récente de Tureen (format {format}). Mettez Tureen à jour pour l’utiliser."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field} : cet agent a été créé par une version plus récente de Tureen (format {format}). Mettez Tureen à jour pour l’utiliser."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9616,6 +9651,11 @@ msgstr "{field} : {tool} ne fait pas partie des outils de la recette."
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field} : il n’y a pas d’outil nommé {tool}."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field} : il n’y a pas de recette d’invite enregistrée nommée {name}."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9656,6 +9696,11 @@ msgstr "{field} : la variable {name} est utilisée ici et n’est pas déclarée
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field} : une autre recette s’appelle {name}."
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field} : un autre agent s’appelle {name}."
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -10096,6 +10141,10 @@ msgstr "Le serveur {name} a redirigé vers {address} (HTTP {status}), et Tureen 
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Cette recette n’existe pas."
+
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "Cet agent n’existe pas."
 
 #: src/agent/recipe.py
 #, python-brace-format

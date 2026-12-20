@@ -9433,6 +9433,16 @@ msgstr "{field}: sistem istemi adımlarla değil, bir istemle birlikte kullanıl
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: bir tarifte böyle bir alan yok."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}: bir ajanda böyle bir alan yok."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}: {name}, yerleşik ajanın adıdır. Başka bir ad seçin."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9463,6 +9473,11 @@ msgstr "{field}: bu değişken bildirilmiş ve hiç kullanılmıyor."
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}: izin verilen modellerin izin vermediğine izin veriyor ve bir tarif onları yalnızca daraltabilir."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}: izin verilen modellerin izin vermediğine izin veriyor ve içe aktarılan bir ajan onları yalnızca daraltabilir."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9472,6 +9487,16 @@ msgstr "{field}: null ya da hostId ve model içeren bir nesne olmalı."
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}: rolü bu tarifin kullanamayacağı bir modele bağlıyor."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}: rolü bu ajanın kullanamayacağı bir modele bağlıyor."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}: bu ajanın kullanamayacağı bir model belirtiyor."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9503,10 +9528,20 @@ msgstr "{field}: bu {type} türüne uymuyor."
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field}: {size} KiB boyutunda ve bir tarif en çok {most} KiB olabilir."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}: {size} KiB boyutunda ve bir ajan en çok {most} KiB olabilir."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}: bu tarif Tureen’in daha yeni bir sürümüyle yapılmış (biçim {format}). Kullanmak için Tureen’i güncelleyin."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: bu ajan Tureen’in daha yeni bir sürümüyle yapılmış (biçim {format}). Kullanmak için Tureen’i güncelleyin."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9532,6 +9567,11 @@ msgstr "{field}: {tool} tarifin araçları arasında değil."
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}: {tool} adında bir araç yok."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}: {name} adında kayıtlı bir istem tarifi yok."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9572,6 +9612,11 @@ msgstr "{field}: {name} değişkeni burada kullanılıyor ve bildirilmemiş."
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: başka bir tarifin adı {name}."
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}: başka bir ajanın adı {name}."
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -10012,6 +10057,10 @@ msgstr "{name} sunucusu {address} adresine yönlendirdi (HTTP {status}); Tureen 
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Böyle bir tarif yok."
+
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "Böyle bir ajan yok."
 
 #: src/agent/recipe.py
 #, python-brace-format
