@@ -294,10 +294,65 @@ class ModelsTests(Case):
         self.assertEqual(status, statuses.OK)
         found = events_of(out)
         self.assertEqual(found[-1]['type'], ev.RUN_FINISHED)
-        self.assertEqual(found[-1]['result']['structured'], {'kind': 'image', 'models': []})
+        self.assertEqual(found[-1]['result']['structured'], {'kind': 'image', 'count': 0, 'listed': 0, 'hosts': []})
         status, out, err = self.tureen('models', '--kind', 'image')
         self.assertEqual((status, out), (statuses.OK, ''))
         self.assertIn('No model of this kind may be used', err)
+
+    def test_host_query_and_limit_are_the_tool_s_arguments(self):
+        self.add_host('First')
+        second = self.add_host('Second', 'http://127.0.0.2:11434', shortName='sec')
+        for argv, printed in ((('--host', 'sec'), 'Second\ttest\tNo\t\ttools, JSON\n'),
+                              (('--host', second['id'], '--query', 'TE'), 'Second\ttest\tNo\t\ttools, JSON\n'),
+                              (('--query', 'nothing'), '')):
+            with self.subTest(argv=argv):
+                status, out, err = self.tureen('models', *argv)
+                self.assertEqual((status, out), (statuses.OK, printed), err)
+        status, out, err = self.tureen('models', '--limit', '1')
+        self.assertEqual((status, out), (statuses.OK, 'First\ttest\tNo\t\ttools, JSON\n'))
+        self.assertEqual(err, 'tureen: 1 of 2 models are listed. To list a part, give --host or --query; --limit lists '
+                              'the first of them.\n')
+        status, out, err = self.tureen('models', '--host', 'First', '--query', 'test', '--limit', '1', '--json')
+        self.assertEqual(status, statuses.OK)
+        found = events_of(out)
+        arguments = [event for event in found if event['type'] == ev.TOOL_CALL_ARGS]
+        self.assertEqual([json.loads(event['delta']) for event in arguments],
+                         [{'kind': 'chat', 'host': 'First', 'query': 'test', 'limit': 1}])
+        self.assertEqual(found[-1]['result']['structured']['listed'], 1)
+        status, out, err = self.tureen('models', '--host', 'Nowhere')
+        self.assertNotEqual(status, statuses.OK)
+        self.assertIn('There is no host named Nowhere.', err)
+
+    def test_a_list_too_long_prints_each_host_s_count_and_how_to_narrow_it(self):
+        self.add_host('Local')
+        self.add_host('Many', 'http://many.test:11434')
+        status, out, err = self.tureen('models')
+        self.assertEqual((status, out), (statuses.OK, ''))
+        self.assertEqual(err, 'Local\t1\nMany\t300\ntureen: 0 of 301 models are listed. To list a part, give --host '
+                              'or --query; --limit lists the first of them.\n')
+        status, out, err = self.tureen('models', '--host', 'Many', '--limit', '3')
+        self.assertEqual((status, out.splitlines()), (statuses.OK, [f'Many\tmany-00{number}\tNo\t\ttools, JSON'
+                                                                    for number in range(3)]))
+        self.assertEqual(err, 'tureen: 3 of 300 models are listed. To list a part, give --host or --query; --limit '
+                              'lists the first of them.\n')
+        status, out, err = self.tureen('models', '--query', 'many-29')
+        self.assertEqual((status, len(out.splitlines()), err), (statuses.OK, 10, ''))
+
+    def test_a_limit_out_of_range_and_the_tool_s_options_with_embedding_are_bad_arguments(self):
+        self.add_host('Local')
+        from src.cli import models
+        from src.tools import tureen as tools
+        self.assertEqual(models.LIMIT_MOST, tools.LIMIT_MOST)  # the command's bound is the tool's
+        for given in ('0', '501'):
+            with self.subTest(given=given):
+                status, out, err = self.tureen('models', '--limit', given)
+                self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: --limit is a number from 1 to '
+                                                                          '500.\n'))
+        for given in (['--query', 'x'], ['--host', 'Local'], ['--limit', '3']):
+            with self.subTest(given=given):
+                status, out, err = self.tureen('models', '--kind', 'embedding', *given)
+                self.assertEqual((status, out), (statuses.USAGE, ''))
+                self.assertEqual(err, f'tureen: {given[0]} does not apply to --kind embedding, which starts no run.\n')
 
     def test_hostile_names_forge_no_line_and_work_no_terminal(self):
         self.add_host(HOSTILE_NAME, HOSTILE)

@@ -23,6 +23,7 @@ from src.engine import records as rec
 from src.knowledge import new_config, passage
 from src.providers import ProviderError, RequestCancelled
 from src.tools import Caller, ToolContext
+from src.tools import executor
 from src.tools.tureen import REF, ViewImage, tureen_tools
 from src.vectors import vector_blob
 from tool_kit import handle_tools
@@ -184,6 +185,36 @@ class SearchTests(TureenCase):
         until(lambda: self.runtime.context.knowledge.idle)
 
 
+def flat(structured):
+    """The models of a `list_models` answer, each with its host's id, in order."""
+    return [dict(model, hostId=host['hostId']) for host in structured['hosts'] for model in host['models']]
+
+
+def store(total):
+    """A scripted catalogue of `total` chat models over eight hosts, one of them OpenAI (`OPENAI`) with 95 of them
+    (all of them when `total` is less), three of which hold `luna`: by host id, its names, in order."""
+    openai = min(total, 95)
+    names = [f'gpt-{number}-sol' for number in range(openai)]
+    for place, name in zip((10, 40, 70), LUNAS):
+        if place < openai:
+            names[place] = name
+    lists = {OPENAI: names}
+    others = total - openai
+    for number, (host_id, _name) in enumerate(BIG_HOSTS[1:]):
+        share = others // 7 + (1 if number < others % 7 else 0)
+        lists[host_id] = [f'{host_id}-model-{index:04d}' for index in range(share)]
+    return lists
+
+
+OPENAI = 'c0a1'
+LUNAS = ('gpt-6-luna', 'gpt-5.6-luna', 'gpt-6-luna-healthcare')
+# The eight hosts of the scripted catalogue: OpenAI, the test's own two, and five more, each at its own address.
+BIG_HOSTS = ((OPENAI, 'OpenAI'), ('a41d', 'Local'), ('b52e', 'OpenRouter'), ('c0a2', 'Studio'), ('c0a3', 'Gateway'),
+             ('c0a4', 'Lab'), ('c0a5', 'Cloud'), ('c0a6', 'Spare'))
+# What the executor writes in place of a result too large to read.
+UNREAD = ('too large', 'cannot be read', 'not stored')
+
+
 class ListModelsTests(TureenCase):
     def listed(self, arguments=None, profile='tab', entries=CHAT_MODELS):
         with provider_patch('list_models', return_value=entries):
@@ -197,18 +228,17 @@ class ListModelsTests(TureenCase):
         settings.add_allowed_model('tab', 'b52e')  # any model on that host
         settings.bind_role('writer', 'a41d', 'qwen:latest')
         found = self.listed({'kind': 'chat'})
-        self.assertEqual(found['kind'], 'chat')
-        self.assertEqual(found['models'], [
-            {'host': 'Local', 'hostId': 'a41d', 'name': 'qwen:latest', 'paid': False, 'roles': ['writer'],
-             'vision': None, 'tools': True, 'structuredOutput': True},
-            {'host': 'OpenRouter', 'hostId': 'b52e', 'name': 'qwen:latest', 'paid': False, 'roles': [],
-             'vision': None, 'tools': True, 'structuredOutput': True},
-            {'host': 'OpenRouter', 'hostId': 'b52e', 'name': 'llava:latest', 'paid': False, 'roles': [],
-             'vision': True, 'tools': True, 'structuredOutput': True}])
+        self.assertEqual(found, {'kind': 'chat', 'count': 3, 'listed': 3, 'hosts': [
+            {'host': 'Local', 'hostId': 'a41d', 'paid': False, 'count': 1, 'models': [
+                {'name': 'qwen:latest', 'roles': ['writer'], 'vision': None, 'tools': True,
+                 'structuredOutput': True}]},
+            {'host': 'OpenRouter', 'hostId': 'b52e', 'paid': False, 'count': 2, 'models': [
+                {'name': 'qwen:latest', 'roles': [], 'vision': None, 'tools': True, 'structuredOutput': True},
+                {'name': 'llava:latest', 'roles': [], 'vision': True, 'tools': True, 'structuredOutput': True}]}]})
         # `cli` keeps "any configured host": every host's every model; the default kind is chat.
         hosts = [host['id'] for host in self.runtime.context.storage.get_all_hosts()]
         found = self.listed(profile='cli')
-        self.assertEqual(sorted((model['hostId'], model['name']) for model in found['models']),
+        self.assertEqual(sorted((model['hostId'], model['name']) for model in flat(found)),
                          sorted((host, entry['name']) for host in hosts for entry in CHAT_MODELS))
         # `mcp` is allowed nothing until the person allows something.
         with provider_patch('list_models', return_value=CHAT_MODELS) as asked:
@@ -216,7 +246,7 @@ class ListModelsTests(TureenCase):
             asked.assert_not_called()
         result = self.result(task)
         self.assertEqual((result['structured'], result['text'].split('\n')[0]),
-                         ({'kind': 'chat', 'models': []},
+                         ({'kind': 'chat', 'count': 0, 'listed': 0, 'hosts': []},
                           'No models are allowed for this run. The user allows the models outside clients may use in '
                           'Tureen’s Preferences, on the MCP Clients page.'))
 
@@ -229,7 +259,7 @@ class ListModelsTests(TureenCase):
         with provider_patch('list_models', return_value=[]):
             task = self.in_session('list_models', {'kind': 'chat'})
         result = self.result(task)
-        self.assertEqual(result['structured'], {'kind': 'chat', 'models': []})
+        self.assertEqual(result['structured'], {'kind': 'chat', 'count': 0, 'listed': 0, 'hosts': []})
         self.assertTrue(result['text'].startswith('No allowed chat models were found.'))
 
     def test_a_host_that_fails_is_named_and_the_others_listed(self):
@@ -239,15 +269,253 @@ class ListModelsTests(TureenCase):
             return CHAT_MODELS
         with provider_patch('list_models', side_effect=listing):
             task = self.in_session('list_models', {})
-        found = self.result(task)['structured']
+        result = self.result(task)
+        found = result['structured']
         self.assertEqual(found['unavailable'], ['OpenRouter'])
-        self.assertNotIn('b52e', {model['hostId'] for model in found['models']})
-        self.assertIn('a41d', {model['hostId'] for model in found['models']})
+        self.assertNotIn('b52e', [host['hostId'] for host in found['hosts']])
+        self.assertIn('a41d', [host['hostId'] for host in found['hosts']])
+        count = found['count']
+        self.assertEqual((count, found['listed']), (2 * len(found['hosts']), count))
+        self.assertTrue(result['text'].startswith(f'{count} chat models may be used. These hosts did not answer: '
+                                                  'OpenRouter.\n'), result['text'])
+
+    def test_a_stop_while_the_hosts_are_asked_ends_the_run_cancelled(self):
+        reached = threading.Event()
+
+        def listing(*_args, cancellable=None, **_kwargs):
+            reached.set()
+            until(lambda: cancellable.is_cancelled(), message='the list was never stopped')
+            raise RequestCancelled()
+        with provider_patch('list_models', side_effect=listing):
+            task = self.engine.send(tool_run.send_params('list_models', {}))
+            self.assertTrue(reached.wait(WAIT))
+            self.engine.cancel_task({'id': task['id']})
+            self.reach(task['id'], rec.CANCELED)
+        call, = self.tool_calls(task['id'])
+        self.assertEqual(call['fields']['state'], rd.CALL_ANSWERED)
 
     def test_the_collections_are_listed_by_kind(self):
         found = self.listed({'kind': 'collections'})
-        self.assertEqual(found, {'kind': 'collections', 'collections': [
+        self.assertEqual(found, {'kind': 'collections', 'count': 1, 'listed': 1, 'collections': [
             {'name': 'Notes', 'id': self.collection, 'documents': 1, 'ready': True}]})
+
+    def test_the_description_and_schema_say_how_to_ask_for_a_part(self):
+        tool = self.product('list_models')
+        for word in ('host', 'query', 'limit', 'grouped by host', 'count', 'roles', '{"host": host, "name": name}'):
+            self.assertIn(word, tool.description)
+        properties = tool.input_schema['properties']
+        self.assertEqual(sorted(properties), ['host', 'kind', 'limit', 'query'])
+        self.assertEqual((properties['limit']['minimum'], properties['limit']['maximum']), (1, 500))
+        self.assertEqual(properties['query']['maxLength'], 200)
+        for name in properties:
+            self.assertTrue(properties[name]['description'], name)
+        self.assertFalse(tool.input_schema['additionalProperties'])
+
+
+class LargeListTests(TureenCase):
+    """`list_models` over a scripted catalogue of eight hosts, as large as it is made (`store`), through `tool` runs:
+    what the model reads (the result's text) is held to the executor's bound and to saying more than a count."""
+
+    def open(self):
+        runtime = super().open()
+        for host_id, name in BIG_HOSTS:
+            if self.db.hosts.get_host(host_id) is None:
+                self.db.hosts.add_host(host_id, name, f'http://127.0.0.{len(name)}:9', False)
+        return runtime
+
+    def asked(self, total, arguments=None):
+        """The `tool` run's result over a catalogue of `total` models; the catalogue's held lists dropped first."""
+        lists = store(total)
+        self.runtime.context.services.catalog.invalidate()
+
+        def listing(*args, host=None, **_kwargs):
+            return [{'name': name} for name in lists.get((args[0] if args else host).host_id, [])]
+        with provider_patch('list_models', side_effect=listing) as asked:
+            task = self.in_session('list_models', arguments or {})
+        result = self.result(task)
+        self.read_in_full(result)
+        return result, asked
+
+    def read_in_full(self, result):
+        """What the model reads is within the executor's bound, the structured answer whole after the summary."""
+        text = result['text']
+        self.assertLessEqual(len(text.encode('utf-8')), executor.CONTENT_BYTES)
+        for word in UNREAD:
+            self.assertNotIn(word, text)
+        summary, _newline, structured = text.partition('\n')
+        self.assertEqual(json.loads(structured), result['structured'])
+        self.assertTrue(summary)
+
+    def in_order(self, total) -> list:
+        """(host's name, its models) of the catalogue of `total`, in the order the store gives the hosts."""
+        lists = store(total)
+        return [(host['name'], lists[host['id']]) for host in self.runtime.context.storage.get_all_hosts()
+                if lists.get(host['id'])]
+
+    def bind(self):
+        settings = self.db.settings
+        settings.bind_role('writer', OPENAI, 'gpt-6-luna')
+        settings.bind_role('orchestrator', 'c0a3', 'c0a3-model-0007')
+
+    def test_871_models_give_every_host_s_count_and_the_roles_models(self):
+        self.bind()
+        result, _asked = self.asked(871)
+        found = result['structured']
+        self.assertEqual((found['count'], found['listed']), (871, 2))
+        self.assertEqual([(host['host'], host['count']) for host in found['hosts']],
+                         [(name, len(models)) for name, models in self.in_order(871)])
+        self.assertIn(('OpenAI', 95), [(host['host'], host['count']) for host in found['hosts']])
+        self.assertEqual(sum(host['count'] for host in found['hosts']), 871)
+        self.assertEqual(sorted((model['hostId'], model['name'], model['roles']) for model in flat(found)),
+                         [(OPENAI, 'gpt-6-luna', ['writer']), ('c0a3', 'c0a3-model-0007', ['orchestrator'])])
+        self.assertTrue(result['text'].startswith(
+            '871 chat models may be used, on 8 hosts: too many to list at once. Each host\'s count is given, and the '
+            'models bound to roles. To list a part, give host, or query with a word of the name, or both; limit lists '
+            'the first of them.\n'), result['text'])
+
+    def test_a_host_and_a_word_find_the_three_names_case_aside(self):
+        for arguments, names in (({'host': 'OpenAI', 'query': 'luna'}, list(LUNAS)),
+                                 ({'host': 'OpenAI', 'query': 'LUNA'}, list(LUNAS)),
+                                 ({'host': OPENAI, 'query': 'gpt luna'}, list(LUNAS)),
+                                 ({'host': 'openai', 'query': 'luna health'}, ['gpt-6-luna-healthcare']),
+                                 ({'query': 'luna'}, list(LUNAS))):
+            with self.subTest(arguments=arguments):
+                result, _asked = self.asked(871, arguments)
+                self.assertEqual([model['name'] for model in flat(result['structured'])], names)
+                self.assertEqual(result['structured']['count'], len(names))
+        result, _asked = self.asked(871, {'host': 'OpenAI', 'query': 'luna'})
+        self.assertTrue(result['text'].startswith('3 chat models on OpenAI whose name holds luna may be used.\n'))
+        # One host's 95 fit: every one is listed, and that host alone is asked.
+        result, asked = self.asked(871, {'host': 'openai'})
+        found = result['structured']
+        self.assertEqual((found['count'], found['listed'], [host['host'] for host in found['hosts']]),
+                         (95, 95, ['OpenAI']))
+        self.assertEqual([model['name'] for model in flat(found)], store(871)[OPENAI])
+        self.assertEqual({call.kwargs['host'].host_id for call in asked.call_args_list}, {OPENAI})
+        self.assertTrue(result['text'].startswith('95 chat models on OpenAI may be used.\n'))
+
+    def test_every_size_fits_and_says_more_than_a_count(self):
+        self.bind()
+        for total in (1, 90, 5000):
+            with self.subTest(total=total):
+                result, _asked = self.asked(total)
+                found = result['structured']
+                self.assertEqual(found['count'], total)
+                self.assertTrue(found['hosts'])
+                if total < 100:  # these fit: every model is listed, in order
+                    names = [name for _host, models in self.in_order(total) for name in models]
+                    self.assertEqual([model['name'] for model in flat(found)], names)
+                    self.assertEqual(found['listed'], total)
+                else:
+                    self.assertEqual(len(found['hosts']), 8)
+                    self.assertEqual(found['listed'], 2)
+
+    def test_a_limit_lists_the_first_and_says_how_many_of_how_many(self):
+        result, _asked = self.asked(871, {'host': 'OpenAI', 'limit': 20})
+        found = result['structured']
+        self.assertEqual((found['count'], found['listed']), (95, 20))
+        self.assertEqual([model['name'] for model in flat(found)], store(871)[OPENAI][:20])
+        self.assertTrue(result['text'].startswith(
+            '20 of 95 chat models on OpenAI are listed. A larger limit lists more; to find others, give query with a '
+            'word of the name.\n'), result['text'])
+        result, _asked = self.asked(5000, {'limit': 500})
+        found = result['structured']
+        listed = found['listed']
+        self.assertTrue(100 < listed < 500, listed)
+        names = [name for _host, models in self.in_order(5000) for name in models]
+        self.assertEqual([model['name'] for model in flat(found)], names[:listed])
+        self.assertEqual(found['count'], 5000)
+        self.assertTrue(result['text'].startswith(f'{listed} of 5000 chat models are listed, as many as fit at once. '
+                                                  'To find others, give host, or query with a word of the name, or '
+                                                  'both.\n'), result['text'])
+
+    def test_hundreds_of_hosts_still_fit_with_how_many_are_not_shown(self):
+        for number in range(300):
+            self.db.hosts.add_host(f'd{number:03d}', f'Many host {number}', f'http://10.0.{number // 250}.{number % 250}'
+                                   ':9', False)
+        every = len(self.runtime.context.storage.get_all_hosts())
+        self.runtime.context.services.catalog.invalidate()
+        with provider_patch('list_models', return_value=[{'name': 'm'}]):
+            task = self.in_session('list_models', {})
+        result = self.result(task)
+        self.read_in_full(result)
+        found = result['structured']
+        shown = len(found['hosts'])
+        self.assertTrue(0 < shown < every, shown)
+        self.assertEqual((found['count'], found['listed']), (every, 0))
+        self.assertIn(f'too many to list at once. The counts of {shown} of {every} hosts are given. To list a part, ',
+                      result['text'])
+
+    def test_hundreds_of_hosts_that_do_not_answer_are_named_in_part(self):
+        from src.tools import tureen as tools
+        for number in range(300):
+            self.db.hosts.add_host(f'd{number:03d}', f'Down host {number}', f'http://10.1.{number // 250}.{number % 250}'
+                                   ':9', False)
+        self.runtime.context.services.catalog.invalidate()
+        with provider_patch('list_models', side_effect=ProviderError('down')):
+            task = self.in_session('list_models', {})
+        result = self.result(task)
+        self.read_in_full(result)
+        found = result['structured']
+        every = len(self.runtime.context.storage.get_all_hosts())
+        self.assertEqual((found['count'], found['hosts'], len(found['unavailable'])), (0, [], tools.NAMED))
+        self.assertTrue(result['text'].partition('\n')[0].endswith(f' and {every - tools.NAMED} more.'), result['text'])
+
+    def test_a_host_that_is_not_one_two_of_a_name_and_one_with_nothing_allowed(self):
+        self.db.hosts.add_host('e1', 'Twin', 'http://127.0.0.7:9', False)
+        self.db.hosts.add_host('e2', 'twin', 'http://127.0.0.8:9', False)
+        every = ', '.join(host['name'] for host in self.runtime.context.storage.get_all_hosts())
+        for named, words in (
+                ('Nowhere', f'There is no host named Nowhere. The hosts this run may use are: {every}.'),
+                ('TWIN', 'More than one host is named TWIN. Name one by its id: e1, e2.')):
+            with self.subTest(named=named), provider_patch('list_models') as asked:
+                task = self.in_session('list_models', {'host': named}, state=rec.FAILED)
+                self.assertEqual(self.failed(task['id'])[:2], (words, tool_run.ERROR))
+                asked.assert_not_called()
+                # The same words as the tools that ask a model.
+                task = self.in_session('generate_text', {'prompt': 'Hi', 'model': {'host': named, 'name': 'x'}},
+                                       state=rec.FAILED)
+                self.assertEqual(self.failed(task['id'])[0], words)
+        settings = self.db.settings
+        settings.remove_allowed_model('tab')
+        settings.add_allowed_model('tab', 'a41d')
+        with provider_patch('list_models') as asked:
+            task = self.in_session('list_models', {'host': 'OpenRouter'})
+            asked.assert_not_called()
+        result = self.result(task)
+        self.assertEqual(result['structured'], {'kind': 'chat', 'count': 0, 'listed': 0, 'hosts': []})
+        self.assertTrue(result['text'].startswith('This run may use no model on OpenRouter.'), result['text'])
+
+
+class CollectionListTests(TureenCase):
+    def test_collections_by_a_word_with_a_limit_as_many_as_fit_and_never_by_host(self):
+        library = self.runtime.context.storage.library
+        rows = library.knowledge_collections()
+        more = [dict(rows[0], name=f'Archive {number:04d}', id=f'{number:08d}-0000-0000-0000-000000000000')
+                for number in range(2000)]
+        with patch.object(library, 'knowledge_collections', return_value=rows + more):
+            whole = self.result(self.in_session('list_models', {'kind': 'collections'}))
+            found = self.result(self.in_session('list_models', {'kind': 'collections', 'query': 'notes'}))
+            limited = self.result(self.in_session('list_models', {'kind': 'collections', 'limit': 3}))
+        for result in (whole, found, limited):
+            text = result['text']
+            self.assertLessEqual(len(text.encode('utf-8')), executor.CONTENT_BYTES)
+            for word in UNREAD:
+                self.assertNotIn(word, text)
+        listed = whole['structured']['listed']
+        self.assertEqual(whole['structured']['count'], 2001)
+        self.assertTrue(0 < listed < 2001)
+        self.assertEqual([entry['name'] for entry in whole['structured']['collections']],
+                         ['Notes', *(f'Archive {number:04d}' for number in range(listed - 1))])
+        self.assertTrue(whole['text'].startswith(f'{listed} of 2001 collections are listed. To find others, give '
+                                                 'query with a word of the name.\n'), whole['text'])
+        self.assertEqual(found['structured'], {'kind': 'collections', 'count': 1, 'listed': 1, 'collections': [
+            {'name': 'Notes', 'id': self.collection, 'documents': 1, 'ready': True}]})
+        self.assertTrue(found['text'].startswith('1 collection whose name holds notes.\n'), found['text'])
+        self.assertEqual((limited['structured']['count'], limited['structured']['listed']), (2001, 3))
+        task = self.in_session('list_models', {'kind': 'collections', 'host': 'Local'}, state=rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[:2], ('Collections have no host: list_models with kind '
+                                                       '"collections" takes none.', tool_run.ERROR))
 
 
 class ViewImageTests(TureenCase):

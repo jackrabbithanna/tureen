@@ -294,8 +294,21 @@ Only the models allowed for commands are listed.
 .B image
 or
 .BR embedding .
+.TP
+.BI \-\-host " NAME"
+Only the models of this host, by its name, its short name or its id.
+.TP
+.BI \-\-query " WORDS"
+Only the models whose name holds each of these words, case aside.
+.TP
+.BI \-\-limit " N"
+The most models to list, from 1 to 500.
 .PP
 It also takes the run options.
+Where there are too many models to list at once and no
+.B \-\-limit
+is given, each host's count and the models bound to roles are printed;
+where fewer are listed than there are, standard error says how many of how many.
 .PP
 .B "\-\-kind embedding"
 starts no run: it asks each host whose type can embed for its embedding models, plain calls as
@@ -308,7 +321,12 @@ A host that did not answer is said on standard error.
 prints one JSON object,
 .BR "{hosts: [{id, name, paid, models}], unavailable: [name]}" .
 The run options other than
-.B \-\-json
+.BR \-\-json ,
+and
+.BR \-\-host ,
+.B \-\-query
+and
+.BR \-\-limit ,
 are bad arguments with it.
 .SS "tureen mcp"
 Serve Tureen's tools to an MCP client over standard input and output: the client starts

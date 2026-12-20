@@ -7053,12 +7053,34 @@ msgid "List the models a command may use, by host"
 msgstr "명령이 사용할 수 있는 모델을 호스트별로 보기"
 
 #: src/cli/models.py
-msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
-msgstr "Tureen 명령이 사용할 수 있는 한 종류의 모델을 호스트별로 묶어 보여 줍니다. 명령에 허용된 모델만 표시됩니다. 컬렉션이 사용하는 임베딩 모델은 임베딩할 수 있는 각 호스트에서 실행 없이 표시됩니다. 이때 --json은 JSON 객체 하나를 출력합니다."
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Where there are too many to list, each host’s count and the models bound to roles are printed: --host and --query narrow the list, --limit lists its first models. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Tureen 명령이 사용할 수 있는 한 종류의 모델을 호스트별로 묶어 보여 줍니다. 명령에 허용된 모델만 표시됩니다. 너무 많아 모두 표시할 수 없으면 각 호스트의 개수와 역할에 연결된 모델을 출력합니다. --host와 --query는 목록을 좁히고, --limit는 목록의 처음 모델들을 표시합니다. 컬렉션이 사용하는 임베딩 모델은 임베딩할 수 있는 각 호스트에서 실행 없이 표시됩니다. 이때 --json은 JSON 객체 하나를 출력합니다."
 
 #: src/cli/models.py
 msgid "The kind of model: chat (without it), decision, image or embedding"
 msgstr "모델 종류: chat(생략 시), decision, image 또는 embedding"
+
+#: src/cli/models.py
+msgid "Only the models of this host: its name, short name or id"
+msgstr "이 호스트의 모델만: 이름, 짧은 이름 또는 ID"
+
+#: src/cli/models.py
+msgid "WORDS"
+msgstr "단어"
+
+#: src/cli/models.py
+msgid "Only the models whose name holds each of these words, case aside"
+msgstr "이름에 이 단어들이 모두 들어 있는 모델만 (대소문자 구분 없음)"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "The most models to list, from 1 to {0}"
+msgstr "표시할 최대 모델 수 (1부터 {0}까지)"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} of {1} models are listed. To list a part, give --host or --query; --limit lists the first of them."
+msgstr "모델 {1}개 중 {0}개를 표시했습니다. 일부만 표시하려면 --host 또는 --query를 지정하세요. --limit는 그중 처음 것들을 표시합니다."
 
 #: src/cli/models.py
 #, python-brace-format

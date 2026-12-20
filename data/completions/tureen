@@ -7,7 +7,7 @@
 # Each name is inserted quoted as one word (printf %q).
 
 # The options that take a value, in every command that has them; but --file of `recipe run` takes none.
-_tureen_valued='--agent --allow-folder --args --budget --continue --count --criteria --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes'
+_tureen_valued='--agent --allow-folder --args --budget --continue --count --criteria --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --profile --query --question --role --schema --state --system --tool --tools --var --yes'
 # The commands that hold commands of their own.
 _tureen_groups='agents collections history hosts recipe rules settings tools'
 
@@ -54,7 +54,7 @@ _tureen_options()
         'hosts test') echo '-h --help --json' ;;
         'image') echo "-h --help -o --output --count --host --model --role $run" ;;
         'mcp') echo '' ;;
-        'models') echo "-h --help --kind $run" ;;
+        'models') echo "-h --help --kind --host --query --limit $run" ;;
         'quick-ask') echo '' ;;
         'recipe') echo '-h --help' ;;
         'recipe list') echo '-h --help --json' ;;

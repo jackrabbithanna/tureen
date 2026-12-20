@@ -7038,12 +7038,34 @@ msgid "List the models a command may use, by host"
 msgstr "按主机列出命令可以使用的模型"
 
 #: src/cli/models.py
-msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
-msgstr "列出 Tureen 的命令可以使用的某一类模型，按主机分组。只列出允许命令使用的模型。集合使用的嵌入模型，从每个能做嵌入的主机列出，不启动运行：此时 --json 输出一个 JSON 对象。"
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Where there are too many to list, each host’s count and the models bound to roles are printed: --host and --query narrow the list, --limit lists its first models. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "列出 Tureen 的命令可以使用的某一类模型，按主机分组。只列出允许命令使用的模型。模型太多而无法全部列出时，会输出每个主机的数量和绑定到角色的模型：--host 和 --query 用于缩小列表，--limit 列出其中最前面的模型。集合使用的嵌入模型，从每个能做嵌入的主机列出，不启动运行：此时 --json 输出一个 JSON 对象。"
 
 #: src/cli/models.py
 msgid "The kind of model: chat (without it), decision, image or embedding"
 msgstr "模型类型：chat（省略时）、decision、image 或 embedding"
+
+#: src/cli/models.py
+msgid "Only the models of this host: its name, short name or id"
+msgstr "只列出此主机的模型：其名称、短名称或 ID"
+
+#: src/cli/models.py
+msgid "WORDS"
+msgstr "词语"
+
+#: src/cli/models.py
+msgid "Only the models whose name holds each of these words, case aside"
+msgstr "只列出名称包含这些词中每一个的模型，不区分大小写"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "The most models to list, from 1 to {0}"
+msgstr "最多列出的模型数，从 1 到 {0}"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} of {1} models are listed. To list a part, give --host or --query; --limit lists the first of them."
+msgstr "已列出 {1} 个模型中的 {0} 个。要列出一部分，请给出 --host 或 --query；--limit 列出其中最前面的。"
 
 #: src/cli/models.py
 #, python-brace-format

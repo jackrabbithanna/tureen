@@ -305,6 +305,9 @@ _tureen__models() {
     '(- : *)-h[show this help and exit]' \
     '(- : *)--help[show this help and exit]' \
     '--kind=[the kind of model]:kind:(chat decision image embedding)' \
+    '--host=[only the models of this host]:host:_tureen_names hosts' \
+    '--query=[only the models whose name holds these words]:words: ' \
+    '--limit=[the most models to list]:number: ' \
     $_tureen_run
 }
 

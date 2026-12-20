@@ -7207,12 +7207,34 @@ msgid "List the models a command may use, by host"
 msgstr "اعرض النماذج التي يمكن لأمر أن يستخدمها، حسب المضيف"
 
 #: src/cli/models.py
-msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
-msgstr "اعرض نماذج نوع واحد يمكن لأوامر Tureen أن تستخدمها، مجمّعة حسب المضيف. لا تُعرض إلا النماذج المسموح بها للأوامر. تُعرض نماذج التضمين، التي تستخدمها المجموعة، من كل مضيف يستطيع التضمين، دون تشغيل: عندها يطبع --json كائن JSON واحدًا."
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Where there are too many to list, each host’s count and the models bound to roles are printed: --host and --query narrow the list, --limit lists its first models. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "اعرض نماذج نوع واحد يمكن لأوامر Tureen أن تستخدمها، مجمّعة حسب المضيف. لا تُعرض إلا النماذج المسموح بها للأوامر. حين تكون أكثر من أن تُعرض، يُطبع عدد كل مضيف والنماذج المربوطة بأدوار: يضيّق --host و--query القائمة، ويعرض --limit أول نماذجها. تُعرض نماذج التضمين، التي تستخدمها المجموعة، من كل مضيف يستطيع التضمين، دون تشغيل: عندها يطبع --json كائن JSON واحدًا."
 
 #: src/cli/models.py
 msgid "The kind of model: chat (without it), decision, image or embedding"
 msgstr "نوع النموذج: chat (دونه)، أو decision، أو image، أو embedding"
+
+#: src/cli/models.py
+msgid "Only the models of this host: its name, short name or id"
+msgstr "نماذج هذا المضيف فقط: اسمه أو اسمه المختصر أو معرّفه"
+
+#: src/cli/models.py
+msgid "WORDS"
+msgstr "كلمات"
+
+#: src/cli/models.py
+msgid "Only the models whose name holds each of these words, case aside"
+msgstr "النماذج التي يحتوي اسمها على كل كلمة من هذه الكلمات فقط، بصرف النظر عن حالة الأحرف"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "The most models to list, from 1 to {0}"
+msgstr "أكبر عدد من النماذج يُعرض، من 1 إلى {0}"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} of {1} models are listed. To list a part, give --host or --query; --limit lists the first of them."
+msgstr "عُرض {0} من {1} نموذجًا. لعرض جزء منها، أعطِ --host أو --query؛ ويعرض --limit أولها."
 
 #: src/cli/models.py
 #, python-brace-format

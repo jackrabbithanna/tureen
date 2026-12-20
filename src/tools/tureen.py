@@ -38,7 +38,7 @@ import re
 import time
 from dataclasses import asdict
 from gettext import gettext as _
-from typing import Any
+from typing import Any, Callable, Optional
 from urllib.parse import urlsplit
 
 from ..knowledge import DEFAULT_RAG, NothingFound, passage
@@ -286,6 +286,12 @@ class SearchCollection(Tool):
 LISTS = {'chat': ('request_models', None), 'decision': ('request_decision_models', 'decisions'),
          'image': ('request_image_models', 'image_generation')}
 QUESTION_TYPES = ('noul', 'choice', 'score')
+# The most bytes of a `list_models` answer's structured part, as compact JSON: under the executor's bound on what a
+# model reads of a result (`executor.CONTENT_BYTES`), with room for the summary, as `finding.FOUND_BYTES` is.
+LIST_BYTES = 12 * 1024
+# The most characters of `list_models`'s `query`, and the most entries its `limit` asks for.
+QUERY_CHARACTERS = 200
+LIMIT_MOST = 500
 
 
 def _plain(value: Any) -> Any:
@@ -293,16 +299,64 @@ def _plain(value: Any) -> Any:
     return json.loads(json.dumps(value))
 
 
+def _fits(structured: dict) -> bool:
+    """Whether a `list_models` answer may be given as it is: its structured part, as compact JSON (as the executor
+    writes it), at most `LIST_BYTES`."""
+    text = json.dumps(structured, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+    return len(text.encode('utf-8')) <= LIST_BYTES
+
+
+def _most(made: Callable[[int], dict], top: int) -> int:
+    """The most entries, of `top`, whose answer `made(n)` fits (`_fits`), found by halves; -1 when not even none
+    fit."""
+    low, high = -1, top
+    while low < high:
+        middle = (low + high + 1) // 2
+        if _fits(made(middle)):
+            low = middle
+        else:
+            high = middle - 1
+    return low
+
+
+def _words(query: Any) -> list:
+    """The words of a `query`, case aside."""
+    return str(query or '').casefold().split()
+
+
+def _holds(name: str, words: list) -> bool:
+    """Whether `name` holds each of `words` (`_words`), case aside."""
+    folded = name.casefold()
+    return all(word in folded for word in words)
+
+
+def _joined(words: list) -> str:
+    """Words as a sentence lists them: `a`, `a and b`, `a, b and c`."""
+    return words[0] if len(words) == 1 else ', '.join(words[:-1]) + ' and ' + words[-1]
+
+
 class ListModels(Tool):
-    """Lists the models of a kind the run may use, from the catalog's cached lists, or the library's collections."""
+    """Lists the models of a kind the run may use, from the catalog's cached lists, grouped by host, or the library's
+    collections: those that meet `host` and `query`, the first `limit` of them, as many as fit (`_fits`); where they
+    do not fit and no limit was given, each host's count and the models bound to roles (`_listed`)."""
     name = 'list_models'
     description = ('List the models this run may use, of one kind: chat (the default), decision or image; or, with '
-                   'kind "collections", the collections search_collection can search. Each model gives its host, '
-                   'its name, whether its host is paid, the roles bound to it and what it takes. Name one in a call '
-                   'as {"host": host, "name": name}.')
+                   'kind "collections", the collections search_collection can search. host lists one host\'s models, '
+                   'query those whose name holds each of its words, limit the first of them. Models come grouped by '
+                   'host, each with its name, the roles bound to it and what it takes. Where there are too many to '
+                   'list at once, the answer is each host\'s count and the models bound to roles: narrow it with host '
+                   'or query. Name one in a call as {"host": host, "name": name}.')
     input_schema = {
         'type': 'object',
-        'properties': {'kind': {'enum': ['chat', 'decision', 'image', 'collections']}},
+        'properties': {
+            'kind': {'enum': ['chat', 'decision', 'image', 'collections'],
+                     'description': 'The kind of model, chat by default; or collections.'},
+            'host': {'type': 'string', 'minLength': 1,
+                     'description': 'Only this host\'s models: its name, or its hostId. Not with collections.'},
+            'query': {'type': 'string', 'maxLength': QUERY_CHARACTERS,
+                      'description': 'Words, each of which a name must hold, case aside.'},
+            'limit': {'type': 'integer', 'minimum': 1, 'maximum': LIMIT_MOST,
+                      'description': 'List at most this many, the first in order.'}},
         'additionalProperties': False,
     }
     kind = None
@@ -318,10 +372,12 @@ class ListModels(Tool):
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         kind = args.get('kind', 'chat')
         if kind == 'collections':
-            return self._collections()
+            if args.get('host') is not None:
+                return ToolResult(error='Collections have no host: list_models with kind "collections" takes none.')
+            return self._collections(args)
+        empty = {'kind': kind, 'count': 0, 'listed': 0, 'hosts': []}
         words = 'No models are allowed for this run.'
-        none = ToolResult(structured={'kind': kind, 'models': []},
-                          summary=f'{words} {OUTSIDE_MODELS}' if ctx.profile == 'mcp' else words)
+        none = ToolResult(structured=empty, summary=f'{words} {OUTSIDE_MODELS}' if ctx.profile == 'mcp' else words)
         settings = self.settings
         if ctx.is_allowed is None or ctx.profile is None:
             return none
@@ -330,11 +386,24 @@ class ListModels(Tool):
             return none
         every = any(row['host_id'] is None for row in rows)
         named = {row['host_id'] for row in rows}
+        stored = self.app.storage.get_all_hosts()
+        wanted, where = None, ''
+        if args.get('host') is not None:
+            try:
+                wanted = targets.host_id(stored, settings.host_by_short_name, args['host'])
+            except targets.NoTarget as missing:
+                return ToolResult(error=_no_host(missing, _usable(settings, stored, ctx)))
+            where = ' on ' + next((host['name'] for host in stored if host['id'] == wanted), args['host'])
+            if not every and wanted not in named:
+                return ToolResult(structured=empty, summary=f'This run may use no model{where}.')
+        query = _words(args.get('query'))
+        if query:
+            where += f' whose name holds {_joined(query)}'
         method, needs = LISTS[kind]
         catalog = self.app.services.catalog
         asked, unavailable = [], []
-        for host in self.app.storage.get_all_hosts():
-            if not every and host['id'] not in named:
+        for host in stored:
+            if (wanted is not None and host['id'] != wanted) or (not every and host['id'] not in named):
                 continue
             try:
                 if needs is not None and not getattr(self.app.capabilities(host), needs):
@@ -347,7 +416,7 @@ class ListModels(Tool):
             asked.append((host, connection, getattr(catalog, method)(connection, cancel)))
         roles = self._roles(kind, ctx)
         deadline = time.monotonic() + HOST_SECONDS
-        models = []
+        groups = []
         for host, connection, future in asked:
             try:
                 entries = future.result(max(0.0, deadline - time.monotonic()))
@@ -358,25 +427,25 @@ class ListModels(Tool):
                 log.warning('list_models: the host %s did not answer: %r', host['name'], exc)
                 unavailable.append(host['name'])
                 continue
-            paid = settings.is_paid(host['id'])
+            models = []
             for entry in entries:
                 name = entry.get('name')
-                if not isinstance(name, str) or not name or not ctx.is_allowed(host['id'], name):
+                if not isinstance(name, str) or not name or not ctx.is_allowed(host['id'], name) \
+                        or not _holds(name, query):
                     continue
-                model = {'host': host['name'], 'hostId': host['id'], 'name': name, 'paid': paid,
-                         'roles': roles.get((host['id'], name), [])}
+                model = {'name': name, 'roles': roles.get((host['id'], name), [])}
                 model.update(self._takes(kind, catalog, connection, entry))
                 models.append(model)
-        structured: dict = {'kind': kind, 'models': models}
+            if models:
+                groups.append(({'host': host['name'], 'hostId': host['id'], 'paid': settings.is_paid(host['id'])},
+                               _plain(models)))
+        # As many of the hosts that did not answer as a list of names holds (`NAMED`): the answer fits however many.
+        silent = unavailable[:NAMED]
+        structured, summary = _listed(kind, groups, args.get('limit'), where, _narrower(args), silent)
         if unavailable:
-            structured['unavailable'] = unavailable
-        if models:
-            summary = f'{len(models)} {kind} model{"s" if len(models) != 1 else ""} may be used.'
-        else:
-            summary = f'No allowed {kind} models were found.'
-        if unavailable:
-            summary += ' These hosts did not answer: ' + ', '.join(unavailable) + '.'
-        return ToolResult(structured=_plain(structured), summary=summary)
+            more = f' and {len(unavailable) - NAMED} more' if len(unavailable) > NAMED else ''
+            summary += f' These hosts did not answer: {", ".join(silent)}{more}.'
+        return ToolResult(structured=structured, summary=summary)
 
     def _roles(self, kind: str, ctx: ToolContext) -> dict:
         """The roles of `kind` bound for this run, by (host id, model), as the tools that ask a model resolve them
@@ -407,13 +476,89 @@ class ListModels(Tool):
                     'questionLimit': capabilities.decision_question_limit or None}
         return {'settings': asdict(connection.image_parameters(entry))}
 
-    def _collections(self) -> ToolResult:
-        rows = self.app.storage.library.knowledge_collections()
+    def _collections(self, args: dict) -> ToolResult:
+        """The collections whose name holds the query's words: the first `limit` of them, as many as fit."""
+        query = _words(args.get('query'))
+        rows = [row for row in self.app.storage.library.knowledge_collections() if _holds(row['name'], query)]
         collections = [{'name': row['name'], 'id': row['id'], 'documents': row['documents'],
                         'ready': bool(row['documents']) and row['ready'] == row['documents']} for row in rows]
-        summary = (f'{len(collections)} collection{"s" if len(collections) != 1 else ""}.' if collections
-                   else 'The library has no collections.')
-        return ToolResult(structured={'kind': 'collections', 'collections': collections}, summary=summary)
+        count = len(collections)
+        top = min(count, args.get('limit') or count)
+
+        def made(listed: int) -> dict:
+            return {'kind': 'collections', 'count': count, 'listed': listed, 'collections': collections[:listed]}
+        listed = max(0, _most(made, top))
+        where = f' whose name holds {_joined(query)}' if query else ''
+        if not count:
+            summary = f'No collection{where} was found.' if query else 'The library has no collections.'
+        elif listed == count:
+            summary = f'{_plural(count, "collection")}{where}.'
+        else:
+            more = 'more words' if query else 'a word'
+            summary = f'{listed} of {count} collections{where} are listed' + \
+                (f'. A larger limit lists more; to find others, give query with {more} of the name.' if listed == top
+                 else f'. To find others, give query with {more} of the name.')
+        return ToolResult(structured=made(listed), summary=summary)
+
+
+def _narrower(args: dict) -> str:
+    """How a `list_models` call that named `args` lists fewer models, in words that follow "To ..."."""
+    more = 'more words' if _words(args.get('query')) else 'a word'
+    if args.get('host') is not None:
+        return f'give query with {more} of the name'
+    return f'give host, or query with {more} of the name, or both'
+
+
+def _listed(kind: str, groups: list, limit: Optional[int], where: str, narrower: str, unavailable: list) -> tuple:
+    """`list_models`'s structured answer and summary, of `groups` (each host's part, `{host, hostId, paid}`, and its
+    models that met the call, in order): the first `limit` of them, as many as fit; where no `limit` was given and
+    they do not fit, each host's count and its models bound to roles, as many of those as fit, then as many hosts as
+    fit. `where` says how the call narrowed the list (" on OpenAI whose name holds luna"), `narrower` how to narrow it
+    more; `unavailable` are the hosts that did not answer."""
+    count = sum(len(models) for _host, models in groups)
+    every = [(number, model) for number, (_host, models) in enumerate(groups) for model in models]
+
+    def made(picked: list, hosts: Optional[int] = None) -> dict:
+        """The answer of the models `picked`, under the hosts that have one of them; with `hosts`, under the first
+        `hosts` hosts, each whether it has one or not."""
+        shown: dict = {}
+        for number, model in picked:
+            shown.setdefault(number, []).append(model)
+        numbers = range(hosts) if hosts is not None else sorted(shown)
+        answer = {'kind': kind, 'count': count, 'listed': len(picked),
+                  'hosts': [dict(groups[number][0], count=len(groups[number][1]), models=shown.get(number, []))
+                            for number in numbers]}
+        if unavailable:
+            answer['unavailable'] = list(unavailable)
+        return answer
+    top = min(count, limit or count)
+    listed = _most(lambda many: made(every[:many]), top)
+    if listed == top or (limit is not None and listed > 0):
+        if not count:
+            return made([]), f'No allowed {kind} models{where} were found.'
+        if listed == count:
+            return made(every), f'{_plural(count, kind + " model")}{where} may be used.'
+        return made(every[:listed]), f'{listed} of {count} {kind} models{where} are listed' + \
+            (f'. A larger limit lists more; to find others, {narrower}.' if listed == top else
+             f', as many as fit at once. To find others, {narrower}.')
+    bound = [(number, model) for number, model in every if model['roles']]
+    hosts = len(groups)
+    shown = _most(lambda many: made(bound[:many], hosts), len(bound))
+    if shown < 0:
+        shown, hosts = 0, max(0, _most(lambda many: made([], many), hosts))
+    head = f'{count} {kind} models{where} may be used' + ('' if where.startswith(' on ') else
+                                                          f', on {_plural(len(groups), "host")}')
+    if len(groups) == 1:
+        counts = 'The host\'s count is given'
+    elif hosts == len(groups):
+        counts = 'Each host\'s count is given'
+    else:
+        counts = f'The counts of {hosts} of {len(groups)} hosts are given'
+    if bound:
+        counts += ', and the models bound to roles' if shown == len(bound) else \
+            f', and {shown} of the {len(bound)} models bound to roles'
+    return made(bound[:shown], hosts), f'{head}: too many to list at once. {counts}. To list a part, {narrower}; ' \
+                                       'limit lists the first of them.'
 
 
 class ViewImage(Tool):
@@ -482,6 +627,28 @@ def _images(values: list, ctx: ToolContext) -> list:
     return made
 
 
+def _no_host(missing: targets.NoTarget, usable: list) -> str:
+    """Why a call's host is none (`targets.TWO_HOSTS`, `targets.UNKNOWN_HOST`), in words a model reads: `usable` are
+    the hosts the run may use (`_usable`), named for a host that is not one."""
+    if missing.reason == targets.TWO_HOSTS:
+        return f'More than one host is named {missing.named}. Name one by its id: ' \
+               f'{", ".join(host["id"] for host in missing.found)}.'
+    return f'There is no host named {missing.named}. The hosts this run may use are: {_names(usable)}.'
+
+
+def _usable(settings, hosts: list, ctx: ToolContext) -> list:
+    """The hosts with a model this run may use, as far as the allowed list says without asking a host: every host
+    where it allows any, a host it names with any of its models, and a host it names with a model only when the run
+    may use that model. None without a profile: a host the run may not use is never named."""
+    if ctx.profile is None or ctx.is_allowed is None:
+        return []
+    rows = settings.allowed_models(ctx.profile)
+    if any(row['host_id'] is None for row in rows):
+        return hosts
+    ids = {row['host_id'] for row in rows if row['model'] is None or ctx.is_allowed(row['host_id'], row['model'])}
+    return [host for host in hosts if host['id'] in ids]
+
+
 def _answer(answer) -> dict:
     """A decision's answer to one question (`decision.Answer`) as `structured.answers` holds it: its `type` (the
     question's, or `refusal`, `missing`, `invalid`), and what it has of `answer` (the probability of yes, the choice
@@ -522,12 +689,8 @@ class _AsksAModel(Tool):
     def _missing(self, missing: targets.NoTarget, ctx: ToolContext) -> str:
         """Why the call names no model, in words a model reads."""
         kind, named = self.model_kind, missing.named
-        if missing.reason == targets.TWO_HOSTS:
-            return f'More than one host is named {named}. Name one by its id: ' \
-                   f'{", ".join(host["id"] for host in missing.found)}.'
-        if missing.reason == targets.UNKNOWN_HOST:
-            return f'There is no host named {named}. The hosts this run may use are: ' \
-                   f'{_names(self._usable(self.app.storage.get_all_hosts(), ctx))}.'
+        if missing.reason in (targets.TWO_HOSTS, targets.UNKNOWN_HOST):
+            return _no_host(missing, _usable(self.settings, self.app.storage.get_all_hosts(), ctx))
         if missing.reason == targets.NO_ROLE:
             names = [found['name'] for found in self.settings.roles() if found['kind'] == kind]
             return f'There is no role named {named}. The {kind} roles are: {", ".join(names) or "none"}.'
@@ -537,18 +700,6 @@ class _AsksAModel(Tool):
         words = f'The role {named} is not bound to a model this run may use. Name a model instead, as ' \
                 f'{{"host": host, "name": name}}; list_models with kind "{kind}" lists the models this run may use.'
         return f'{words} {OUTSIDE_MODELS}' if ctx.profile == 'mcp' else words
-
-    def _usable(self, hosts: list, ctx: ToolContext) -> list:
-        """The hosts with a model this run may use, as far as the allowed list says without asking a host: every
-        host where it allows any, a host it names with any of its models, and a host it names with a model only when
-        the run may use that model. None without a profile: a host the run may not use is never named."""
-        if ctx.profile is None or ctx.is_allowed is None:
-            return []
-        rows = self.settings.allowed_models(ctx.profile)
-        if any(row['host_id'] is None for row in rows):
-            return hosts
-        ids = {row['host_id'] for row in rows if row['model'] is None or ctx.is_allowed(row['host_id'], row['model'])}
-        return [host for host in hosts if host['id'] in ids]
 
     def checked(self, ctx: ToolContext) -> tuple:
         """(host record, model) of the host and model the policy checked for this call; ToolError when there are

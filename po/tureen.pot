@@ -3456,13 +3456,39 @@ msgstr ""
 #: src/cli/models.py:29
 msgid ""
 "List the models of one kind that Tureen’s commands may use, grouped by host. "
-"Only the models allowed for commands are listed. Embedding models, which a "
-"collection uses, are listed from each host that can embed, with no run: --"
-"json then prints one JSON object."
+"Only the models allowed for commands are listed. Where there are too many to "
+"list, each host’s count and the models bound to roles are printed: --host "
+"and --query narrow the list, --limit lists its first models. Embedding "
+"models, which a collection uses, are listed from each host that can embed, "
+"with no run: --json then prints one JSON object."
 msgstr ""
 
 #: src/cli/models.py:34
 msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr ""
+
+#: src/cli/models.py
+msgid "Only the models of this host: its name, short name or id"
+msgstr ""
+
+#: src/cli/models.py
+msgid "WORDS"
+msgstr ""
+
+#: src/cli/models.py
+msgid "Only the models whose name holds each of these words, case aside"
+msgstr ""
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "The most models to list, from 1 to {0}"
+msgstr ""
+
+#: src/cli/models.py
+#, python-brace-format
+msgid ""
+"{0} of {1} models are listed. To list a part, give --host or --query; "
+"--limit lists the first of them."
 msgstr ""
 
 #: src/cli/models.py:58

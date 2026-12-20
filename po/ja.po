@@ -7052,12 +7052,34 @@ msgid "List the models a command may use, by host"
 msgstr "コマンドが使えるモデルをホストごとに一覧表示する"
 
 #: src/cli/models.py
-msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
-msgstr "Tureen のコマンドが使える 1 種類のモデルを、ホストごとにまとめて一覧表示します。コマンドに許可されたモデルだけが表示されます。コレクションが使う埋め込みモデルは、埋め込みができる各ホストから実行なしで一覧表示します。このとき --json は JSON オブジェクトを 1 つ出力します。"
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Where there are too many to list, each host’s count and the models bound to roles are printed: --host and --query narrow the list, --limit lists its first models. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Tureen のコマンドが使える 1 種類のモデルを、ホストごとにまとめて一覧表示します。コマンドに許可されたモデルだけが表示されます。多すぎて一覧表示できないときは、各ホストの数とロールに割り当てられたモデルを出力します。--host と --query で一覧を絞り込み、--limit で最初のモデルを一覧表示します。コレクションが使う埋め込みモデルは、埋め込みができる各ホストから実行なしで一覧表示します。このとき --json は JSON オブジェクトを 1 つ出力します。"
 
 #: src/cli/models.py
 msgid "The kind of model: chat (without it), decision, image or embedding"
 msgstr "モデルの種類: chat（省略時）、decision、image、embedding のいずれか"
+
+#: src/cli/models.py
+msgid "Only the models of this host: its name, short name or id"
+msgstr "このホストのモデルだけ: その名前、短い名前、または ID"
+
+#: src/cli/models.py
+msgid "WORDS"
+msgstr "語"
+
+#: src/cli/models.py
+msgid "Only the models whose name holds each of these words, case aside"
+msgstr "名前にこれらの語をすべて含むモデルだけ (大文字と小文字は区別しません)"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "The most models to list, from 1 to {0}"
+msgstr "一覧表示するモデルの最大数 (1 から {0})"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} of {1} models are listed. To list a part, give --host or --query; --limit lists the first of them."
+msgstr "{1} 個中 {0} 個のモデルを一覧表示しています。一部を一覧表示するには --host か --query を指定します。--limit はその最初のものを一覧表示します。"
 
 #: src/cli/models.py
 #, python-brace-format

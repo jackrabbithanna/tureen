@@ -40,13 +40,14 @@ Hosts, settings and rules are changed in the window only, but for the notificati
 - `--role` uses the model bound to a role, such as `writer`, `judge` or `illustrator`, in place of the other two.
 - With none of them, `chat` uses the setting `default_model` on the default host. When there is none, it says how to name a model and sends nothing. `decide` uses the role `judge`, `image` the role `illustrator`, and `run` the role `orchestrator`.
 
-`tureen models` lists the models a command may use: only those allowed for commands, grouped by host, with whether the host is paid, the roles bound to each and what each takes. `--kind` chooses `chat` (without it), `decision`, `image` or `embedding`.
+`tureen models` lists the models a command may use: only those allowed for commands, grouped by host, with whether the host is paid, the roles bound to each and what each takes. `--kind` chooses `chat` (without it), `decision`, `image` or `embedding`. `--host` lists one host's models, `--query` those whose name holds each of its words, and `--limit` the first of them, at most 500. Where there are too many to list at once and no `--limit` is given, it prints each host's count and the models bound to roles, and standard error says how many of how many are listed.
 
 ```sh
 tureen models --kind image
+tureen models --host OpenAI --query luna
 ```
 
-`--kind embedding` lists the embedding models a collection can use (see [collections](#collections)). It starts no run: it asks each host whose type can embed for its list, as `hosts test` asks a host, and prints every model each gives, with its host and whether the host is paid. A host that did not answer is named on standard error. With `--json` it prints one JSON object, `{"hosts": [{"id", "name", "paid", "models": [...]}], "unavailable": [...]}`. `--trace`, `--no-stream`, `--yes`, `--ask-window`, `--save` and `--no-log` mean nothing here and are refused as bad arguments.
+`--kind embedding` lists the embedding models a collection can use (see [collections](#collections)). It starts no run: it asks each host whose type can embed for its list, as `hosts test` asks a host, and prints every model each gives, with its host and whether the host is paid. A host that did not answer is named on standard error. With `--json` it prints one JSON object, `{"hosts": [{"id", "name", "paid", "models": [...]}], "unavailable": [...]}`. `--trace`, `--no-stream`, `--yes`, `--ask-window`, `--save` and `--no-log`, and `--host`, `--query` and `--limit`, mean nothing here and are refused as bad arguments.
 
 ### chat
 

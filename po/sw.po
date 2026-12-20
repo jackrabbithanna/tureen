@@ -7247,12 +7247,34 @@ msgid "List the models a command may use, by host"
 msgstr "Orodhesha modeli ambazo amri inaweza kutumia, kwa seva mwenyeji"
 
 #: src/cli/models.py
-msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
-msgstr "Orodhesha modeli za aina moja ambazo amri za Tureen zinaweza kutumia, zikiwa zimepangwa kwa seva mwenyeji. Ni modeli zinazoruhusiwa kwa amri tu zinazoorodheshwa. Modeli za embedding, ambazo mkusanyiko hutumia, huorodheshwa kutoka kila seva mwenyeji inayoweza kufanya embedding, bila uendeshaji: hapo --json huchapisha kitu kimoja cha JSON."
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Where there are too many to list, each host’s count and the models bound to roles are printed: --host and --query narrow the list, --limit lists its first models. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Orodhesha modeli za aina moja ambazo amri za Tureen zinaweza kutumia, zikiwa zimepangwa kwa seva mwenyeji. Ni modeli zinazoruhusiwa kwa amri tu zinazoorodheshwa. Zikiwa nyingi mno kuorodheshwa, idadi ya kila seva mwenyeji na modeli zilizofungwa kwa majukumu huchapishwa: --host na --query hupunguza orodha, --limit huorodhesha modeli zake za kwanza. Modeli za embedding, ambazo mkusanyiko hutumia, huorodheshwa kutoka kila seva mwenyeji inayoweza kufanya embedding, bila uendeshaji: hapo --json huchapisha kitu kimoja cha JSON."
 
 #: src/cli/models.py
 msgid "The kind of model: chat (without it), decision, image or embedding"
 msgstr "Aina ya modeli: chat (bila chaguo hili), decision, image au embedding"
+
+#: src/cli/models.py
+msgid "Only the models of this host: its name, short name or id"
+msgstr "Modeli za seva mwenyeji hii tu: jina lake, jina lake fupi au kitambulisho chake"
+
+#: src/cli/models.py
+msgid "WORDS"
+msgstr "MANENO"
+
+#: src/cli/models.py
+msgid "Only the models whose name holds each of these words, case aside"
+msgstr "Modeli tu ambazo jina lake lina kila moja ya maneno haya, bila kujali herufi kubwa au ndogo"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "The most models to list, from 1 to {0}"
+msgstr "Idadi kubwa zaidi ya modeli za kuorodhesha, kuanzia 1 hadi {0}"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} of {1} models are listed. To list a part, give --host or --query; --limit lists the first of them."
+msgstr "Modeli {0} kati ya {1} zimeorodheshwa. Ili kuorodhesha sehemu, toa --host au --query; --limit huorodhesha za kwanza."
 
 #: src/cli/models.py
 #, python-brace-format

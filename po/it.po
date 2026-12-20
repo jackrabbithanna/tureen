@@ -7256,12 +7256,34 @@ msgid "List the models a command may use, by host"
 msgstr "Elencare i modelli che un comando può usare, per host"
 
 #: src/cli/models.py
-msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
-msgstr "Elencare i modelli di un tipo che i comandi di Tureen possono usare, raggruppati per host. Sono elencati solo i modelli consentiti ai comandi. I modelli di embedding, che una raccolta usa, sono elencati da ogni host che sa calcolare embedding, senza esecuzione: --json stampa allora un solo oggetto JSON."
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Where there are too many to list, each host’s count and the models bound to roles are printed: --host and --query narrow the list, --limit lists its first models. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Elencare i modelli di un tipo che i comandi di Tureen possono usare, raggruppati per host. Sono elencati solo i modelli consentiti ai comandi. Quando sono troppi per elencarli, si stampano il conteggio di ogni host e i modelli associati ai ruoli: --host e --query restringono l’elenco, --limit ne elenca i primi modelli. I modelli di embedding, che una raccolta usa, sono elencati da ogni host che sa calcolare embedding, senza esecuzione: --json stampa allora un solo oggetto JSON."
 
 #: src/cli/models.py
 msgid "The kind of model: chat (without it), decision, image or embedding"
 msgstr "Il tipo di modello: chat (senza l’opzione), decision, image o embedding"
+
+#: src/cli/models.py
+msgid "Only the models of this host: its name, short name or id"
+msgstr "Solo i modelli di questo host: il suo nome, il nome breve o l’id"
+
+#: src/cli/models.py
+msgid "WORDS"
+msgstr "PAROLE"
+
+#: src/cli/models.py
+msgid "Only the models whose name holds each of these words, case aside"
+msgstr "Solo i modelli il cui nome contiene ciascuna di queste parole, senza distinguere maiuscole e minuscole"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "The most models to list, from 1 to {0}"
+msgstr "Il numero massimo di modelli da elencare, da 1 a {0}"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} of {1} models are listed. To list a part, give --host or --query; --limit lists the first of them."
+msgstr "Sono elencati {0} modelli su {1}. Per elencarne una parte, indica --host o --query; --limit elenca i primi."
 
 #: src/cli/models.py
 #, python-brace-format

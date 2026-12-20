@@ -362,7 +362,7 @@ class CallTests(McpCase):
                     'The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients '
                     'page.'), result)
         listed = client.tool('list_models', {})['result']
-        self.assertEqual(listed['structuredContent'], {'kind': 'chat', 'models': [], '_tureen': {
+        self.assertEqual(listed['structuredContent'], {'kind': 'chat', 'count': 0, 'listed': 0, 'hosts': [], '_tureen': {
             'note': 'No models are allowed for this run. The user allows the models outside clients may use in '
                     'Tureen’s Preferences, on the MCP Clients page.'}})
         self.assertIn('on the MCP Clients page', words({'result': listed}))

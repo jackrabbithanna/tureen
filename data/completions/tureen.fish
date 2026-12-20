@@ -24,7 +24,7 @@ function __tureen_at
         end
         switch $word
             case '--*=*'
-            case --agent --allow-folder --args --budget --continue --count --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes
+            case --agent --allow-folder --args --budget --continue --count --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --profile --query --question --role --schema --state --system --tool --tools --var --yes
                 set skip 1
             case '-*'
             case '*'
@@ -212,6 +212,9 @@ complete -c tureen -n '__tureen_at "image"' -l role -x -a 'illustrator (__tureen
 
 # tureen models
 complete -c tureen -n '__tureen_at "models"' -l kind -x -a 'chat decision image embedding' -d 'The kind of model'
+complete -c tureen -n '__tureen_at "models"' -l host -x -a '(__tureen_names hosts)' -d 'Only the models of this host'
+complete -c tureen -n '__tureen_at "models"' -l query -x -d 'Only the models whose name holds these words'
+complete -c tureen -n '__tureen_at "models"' -l limit -x -d 'The most models to list'
 
 # tureen recipe
 complete -c tureen -n '__tureen_at "recipe"' -a list -d 'List the recipes'

@@ -7209,12 +7209,34 @@ msgid "List the models a command may use, by host"
 msgstr "Bir komutun kullanabileceği modelleri ana makineye göre listele"
 
 #: src/cli/models.py
-msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
-msgstr "Tureen komutlarının kullanabileceği tek türdeki modelleri ana makineye göre gruplayarak listele. Yalnızca komutlara izin verilen modeller listelenir. Bir koleksiyonun kullandığı gömme modelleri, gömme yapabilen her ana makineden çalıştırma olmadan listelenir: --json bu durumda tek bir JSON nesnesi yazdırır."
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Where there are too many to list, each host’s count and the models bound to roles are printed: --host and --query narrow the list, --limit lists its first models. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Tureen komutlarının kullanabileceği tek türdeki modelleri ana makineye göre gruplayarak listele. Yalnızca komutlara izin verilen modeller listelenir. Listelenemeyecek kadar çok olduklarında her ana makinenin sayısı ve rollere bağlı modeller yazdırılır: --host ve --query listeyi daraltır, --limit listenin ilk modellerini listeler. Bir koleksiyonun kullandığı gömme modelleri, gömme yapabilen her ana makineden çalıştırma olmadan listelenir: --json bu durumda tek bir JSON nesnesi yazdırır."
 
 #: src/cli/models.py
 msgid "The kind of model: chat (without it), decision, image or embedding"
 msgstr "Model türü: chat (verilmezse), decision, image ya da embedding"
+
+#: src/cli/models.py
+msgid "Only the models of this host: its name, short name or id"
+msgstr "Yalnızca bu ana makinenin modelleri: adı, kısa adı veya kimliği"
+
+#: src/cli/models.py
+msgid "WORDS"
+msgstr "SÖZCÜKLER"
+
+#: src/cli/models.py
+msgid "Only the models whose name holds each of these words, case aside"
+msgstr "Yalnızca adı bu sözcüklerin her birini içeren modeller, büyük-küçük harf ayrımı olmadan"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "The most models to list, from 1 to {0}"
+msgstr "Listelenecek en fazla model sayısı, 1 ile {0} arasında"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} of {1} models are listed. To list a part, give --host or --query; --limit lists the first of them."
+msgstr "{1} modelden {0} tanesi listelendi. Bir kısmını listelemek için --host veya --query verin; --limit bunların ilklerini listeler."
 
 #: src/cli/models.py
 #, python-brace-format

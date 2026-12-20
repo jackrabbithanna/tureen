@@ -8,6 +8,7 @@ import threading
 import time
 import unittest
 import uuid
+from dataclasses import asdict
 from pathlib import Path
 from unittest.mock import patch
 
@@ -18,6 +19,7 @@ import test_tureen_tools as tureen_tests
 from engine_kind import WAIT, until
 from provider_fixture import provider_patch
 from src import tool_run
+from src.image_generation import image_parameters
 from src.engine import events as ev
 from src.engine import records as rec
 from src.providers import OllamaProvider, ProviderError, RequestCancelled
@@ -396,12 +398,30 @@ class ResolveTests(ModelCase):
         self.sent('generate_text', {'prompt': 'Hi'}, roles)
         self.assertEqual((self.chats[-1]['host'], self.chats[-1]['model']), ('b52e', 'other'))
         with provider_patch('list_models', return_value=[{'name': name} for name in LISTED]):
-            listed = self.result(self.sent('list_models', {}, roles))['structured']['models']
-            plain = self.result(self.in_session('list_models', {}))['structured']['models']
+            listed = tureen_tests.flat(self.result(self.sent('list_models', {}, roles))['structured'])
+            plain = tureen_tests.flat(self.result(self.in_session('list_models', {}))['structured'])
         bound = {(model['hostId'], model['name']): model['roles'] for model in listed if model['roles']}
         self.assertEqual(bound, {('b52e', 'other'): ['writer']})
         self.assertEqual({(model['hostId'], model['name']): model['roles'] for model in plain if model['roles']},
                          {('a41d', 'one'): ['writer']})
+
+    def test_decision_and_image_models_are_listed_grouped_by_host_with_what_they_take(self):
+        self.db.settings.remove_allowed_model('tab')
+        self.db.settings.add_allowed_model('tab', 'a41d')
+        decision = self.result(self.in_session('list_models', {'kind': 'decision', 'query': 'SEE'}))
+        self.assertEqual(decision['structured'], {'kind': 'decision', 'count': 1, 'listed': 1, 'hosts': [
+            {'host': 'Local', 'hostId': 'a41d', 'paid': False, 'count': 1, 'models': [
+                {'name': 'seeing', 'roles': ['judge'], 'images': True, 'questionTypes': ['noul', 'choice', 'score'],
+                 'questionLimit': 64}]}]})
+        self.assertTrue(decision['text'].startswith('1 decision model whose name holds see may be used.\n'))
+        image = self.result(self.in_session('list_models', {'kind': 'image', 'host': 'local'}))['structured']
+        self.assertEqual((image['count'], image['listed'], [host['host'] for host in image['hosts']]),
+                         (1, 1, ['Local']))
+        painter, = image['hosts'][0]['models']
+        self.assertEqual((painter['name'], painter['roles']), ('painter', ['illustrator']))
+        self.assertEqual(painter['settings'],
+                         json.loads(json.dumps(asdict(image_parameters(IMAGING, IMAGE_MODELS[0])))))
+        self.assertTrue(painter['settings'])
 
     def test_a_session_s_binding_wins_over_the_table_s(self):
         session = str(uuid.uuid4())

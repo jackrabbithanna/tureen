@@ -7252,12 +7252,34 @@ msgid "List the models a command may use, by host"
 msgstr "Показати моделі, які може використовувати команда, за хостами"
 
 #: src/cli/models.py
-msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
-msgstr "Показати моделі одного виду, які можуть використовувати команди Tureen, згруповані за хостами. Показано лише моделі, дозволені для команд. Моделі вбудовування, які використовує колекція, показано з кожного хоста, що вміє вбудовувати, без запуску: тоді --json виводить один об’єкт JSON."
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Where there are too many to list, each host’s count and the models bound to roles are printed: --host and --query narrow the list, --limit lists its first models. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Показати моделі одного виду, які можуть використовувати команди Tureen, згруповані за хостами. Показано лише моделі, дозволені для команд. Коли їх забагато, щоб показати, виводиться кількість на кожному хості й моделі, прив’язані до ролей: --host і --query звужують список, --limit показує його перші моделі. Моделі вбудовування, які використовує колекція, показано з кожного хоста, що вміє вбудовувати, без запуску: тоді --json виводить один об’єкт JSON."
 
 #: src/cli/models.py
 msgid "The kind of model: chat (without it), decision, image or embedding"
 msgstr "Вид моделі: chat (без параметра), decision, image або embedding"
+
+#: src/cli/models.py
+msgid "Only the models of this host: its name, short name or id"
+msgstr "Лише моделі цього хоста: його назва, коротка назва або ідентифікатор"
+
+#: src/cli/models.py
+msgid "WORDS"
+msgstr "СЛОВА"
+
+#: src/cli/models.py
+msgid "Only the models whose name holds each of these words, case aside"
+msgstr "Лише моделі, назва яких містить кожне з цих слів, без огляду на регістр"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "The most models to list, from 1 to {0}"
+msgstr "Найбільша кількість моделей для показу, від 1 до {0}"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} of {1} models are listed. To list a part, give --host or --query; --limit lists the first of them."
+msgstr "Показано {0} з {1} моделей. Щоб показати частину, задайте --host або --query; --limit показує перші з них."
 
 #: src/cli/models.py
 #, python-brace-format
