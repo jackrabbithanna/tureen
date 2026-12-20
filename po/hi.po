@@ -5382,6 +5382,17 @@ msgid "More Actions"
 msgstr "अधिक क्रियाएँ"
 
 #: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "निचला पैनल दिखाएँ/छिपाएँ"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "{0} टूल"
+msgstr[1] "{0} टूल"
+
+#: src/widgets/agent_view.py
 msgid "Search tools"
 msgstr "टूल खोजें"
 

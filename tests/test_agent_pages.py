@@ -2,8 +2,10 @@
 Run at the task's right, the switcher over pages that each scroll by themselves and hold nothing that opens; and one
 kind of agent: a new tab's file tools on with Run waiting for a folder, the preset a run is sent following the working
 folder, a draft and a session opened with every value, an old Conductor's session as it was, and no New Conductor
-anywhere. A real window over a real engine, the host's chat scripted. Needs a display."""
-from gettext import gettext as _
+anywhere. Then the lower half folded to one line and opened again (WP-269): its button, the height it opens to, a
+drag to its lowest, Run folding it once sent, an approval card read whole folded, and the line's words, Run and Stop.
+A real window over a real engine, the host's chat scripted. Needs a display."""
+from gettext import gettext as _, ngettext
 import os
 import tempfile
 import threading
@@ -20,8 +22,11 @@ from src.engine import records as rec
 from src.settings_registry import MAX_OUTPUT
 from src.window import TureenWindow
 from test_agent_view import WAIT, AgentCase, made, strings
-from test_chat_view import answer, calls, find, script
+from test_chat_view import answer, calls, find, script, silent
 from test_ui import pump_until
+
+# The handle's thickness at most, in pixels: what a tab's height leaves beside its two parts.
+HANDLE = 8
 
 
 def walk(widget, popovers=True):
@@ -386,6 +391,264 @@ class AgentPagesTests(AgentCase):
                          [(_('New Agent'), 'win.new_agent')])
         tab = self.opened(window.new_agent_tab())
         self.assertEqual(tab.title, _('New Agent'))
+
+    # The lower half folded to one line and opened again (WP-269).
+
+    def given(self, tab):
+        """The lower half's height: the editor's, with its margins."""
+        editor = tab.editor
+        return editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
+
+    def laid(self, tab):
+        """Whether the tab is allocated as its handle stands: the run's area has the handle's position."""
+        split = tab.split
+        return split.placed and tab.editor.get_height() > 0 \
+            and split.get_start_child().get_height() == split.get_position()
+
+    def one_line(self, tab):
+        """Whether the tab is laid out folded: the lower half is its line, within a few pixels, the handle at its
+        lowest."""
+        editor = tab.editor
+        line = tab.line.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
+        return tab.folded and self.laid(tab) and tab.line.get_height() > 0 and abs(self.given(tab) - line) <= 2 \
+            and tab.split.get_position() == tab.split.get_property('max-position')
+
+    def at_half(self, tab):
+        """Whether the tab is laid out open with the lower half at half of its height."""
+        return not tab.folded and self.laid(tab) and abs(tab.split.get_position() - self.given(tab)) <= 2
+
+    def test_a_new_tab_begins_at_half_open_its_button_first_in_the_agent_s_row(self):
+        window = self.sized()
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        pump_until(lambda: self.at_half(tab) and tab.fold_button.get_mapped(), timeout=WAIT)
+        self.assertTrue(tab.fold_button.get_active())
+        self.assertFalse(tab.split.folded)
+        # The button starts the agent's row, so the keyboard reaches it before the row's other controls; it has a
+        # tooltip and a name, and its icon is the sidebar's turned on its side.
+        self.assertIs(tab.line, tab.agent_row)
+        self.assertIs(tab.agent_row.get_first_child(), tab.fold_button)
+        self.assertEqual(tab.fold_button.get_icon_name(), 'tureen-bottom-panel-symbolic')
+        icon = Gtk.IconTheme.get_for_display(tab.get_display()).lookup_icon(
+            'tureen-bottom-panel-symbolic', None, 16, 1, Gtk.TextDirection.LTR, Gtk.IconLookupFlags.FORCE_SYMBOLIC)
+        self.assertEqual(icon.get_file().get_uri(), 'resource:///io/github/jackrabbithanna/Tureen/icons/scalable/'
+                                                    'actions/tureen-bottom-panel-symbolic.svg')
+        self.assertEqual(tab.fold_button.get_tooltip_text(), _('Toggle Bottom Panel'))
+        self.assertTrue(Gtk.test_accessible_has_property(tab.fold_button, Gtk.AccessibleProperty.LABEL))
+        # Open, the line's words are not shown, and Run is at the task's right.
+        self.assertFalse(tab.line_label.get_visible())
+        self.assertIs(tab.run_button.get_parent(), tab.chat_input.entry.get_parent())
+        # Each tab has its own fold: another opened while this one is folded begins at half, open, and this one stays
+        # folded.
+        self.click(tab.fold_button)
+        pump_until(lambda: self.one_line(tab), timeout=WAIT)
+        other = self.ready(self.opened(window.new_agent_tab()))
+        pump_until(lambda: self.at_half(other), timeout=WAIT)
+        section = window.sections['agents']
+        section.tab_view.set_selected_page(section.tab_view.get_page(tab))
+        pump_until(lambda: self.one_line(tab), timeout=WAIT)
+        self.assertFalse(other.folded)
+
+    def test_the_button_s_pressed_state_is_said_to_a_screen_reader(self):
+        """GTK's toggle button says its pressed state itself, from its `active`: its role is a toggle button, and the
+        pressed state is set on it. GTK gives Python no reader of a state's value (`gtk_test_accessible_check_state`
+        takes a variable list of arguments, which PyGObject cannot call), so `active`, which GTK says, is read with
+        it."""
+        window, _first = self.window()
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        button = tab.fold_button
+        self.assertIsInstance(button, Gtk.ToggleButton)
+        self.assertTrue(Gtk.test_accessible_has_role(button, Gtk.AccessibleRole.TOGGLE_BUTTON))
+        self.assertTrue(Gtk.test_accessible_has_state(button, Gtk.AccessibleState.PRESSED))
+        self.assertTrue(button.get_active())
+        self.click(button)
+        pump_until(lambda: tab.folded and tab.split.folded, timeout=WAIT)
+        self.assertFalse(button.get_active())
+        self.assertTrue(Gtk.test_accessible_has_state(button, Gtk.AccessibleState.PRESSED))
+        self.click(button)
+        pump_until(lambda: not tab.folded and not tab.split.folded, timeout=WAIT)
+        self.assertTrue(button.get_active())
+
+    def test_folded_and_opened_by_its_button_the_lower_half_has_the_height_it_was_dragged_to(self):
+        window = self.sized()
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        split = tab.split
+        pump_until(lambda: self.at_half(tab), timeout=WAIT)
+        dragged = split.get_position() - 120  # the lower half given more of the height
+        split.set_position(dragged)
+        pump_until(lambda: self.laid(tab) and split.get_position() == dragged, timeout=WAIT)
+        height = self.given(tab)
+        self.click(tab.fold_button)
+        pump_until(lambda: self.one_line(tab), timeout=WAIT)
+        self.assertGreater(split.get_position(), dragged)
+        self.click(tab.fold_button)
+        pump_until(lambda: not tab.folded and self.laid(tab) and split.get_position() == dragged, timeout=WAIT)
+        self.assertEqual(self.given(tab), height)
+
+    def test_folded_the_run_s_area_has_all_but_one_line_as_the_window_shrinks_and_grows(self):
+        window = self.sized()
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        split = tab.split
+        pump_until(lambda: self.at_half(tab), timeout=WAIT)
+        self.click(tab.fold_button)
+        pump_until(lambda: self.one_line(tab) and tab.timeline.get_height() == split.get_position(), timeout=WAIT)
+
+        def rest():
+            """What the tab's height leaves beside the timeline and the folded line: the handle."""
+            return split.get_height() - tab.timeline.get_height() - self.given(tab)
+        self.assertTrue(0 <= rest() <= HANDLE, rest())
+        # Nothing of the lower half shows but the line: the button, the words and Run.
+        for shown in (tab.fold_button, tab.line_label, tab.run_button):
+            self.assertTrue(shown.get_mapped(), shown)
+        for hidden in (tab.agent_label, tab.picker, tab.menu_button, tab.chat_input, tab.folders.note, tab.switcher,
+                       tab.pages, tab.guards.notice):
+            self.assertFalse(hidden.get_mapped(), hidden)
+        # The window made lower, then higher: the line stays one line, and the run's area takes the change.
+        for height in (900, 1047):
+            before, timeline = window.get_height(), tab.timeline.get_height()
+            window.set_size_request(1374, height)
+            window.set_default_size(1374, height)
+            pump_until(lambda: window.get_height() == height and self.one_line(tab)
+                       and tab.timeline.get_height() == split.get_position(), timeout=WAIT)
+            self.assertEqual(tab.timeline.get_height() - timeline, height - before)
+            self.assertTrue(0 <= rest() <= HANDLE, rest())
+
+    def test_folded_by_run_an_approval_card_with_a_diff_of_forty_lines_is_read_whole_without_a_drag(self):
+        self.storage.db.folders.add(self.work, trust='ask')
+        window = self.sized()
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        split = tab.split
+        pump_until(lambda: self.at_half(tab), timeout=WAIT)
+        choice = tab.folders.working_choice
+        pump_until(lambda: len(strings(choice)) == 2, timeout=WAIT)
+        choice.set_selected(1)
+        pump_until(lambda: tab.preset == presets.AGENT and tab.folder_chosen(), timeout=WAIT)
+        content = ''.join(f'Line {number} of the notes, written whole.\n' for number in range(1, 41))
+        self.begin(tab, 'Write the notes.', calls(made('write', path='notes.txt', content=content)),
+                   answer('Written.'))
+        self.reach(tab, *rec.WAITING)
+        card = self.question(tab)
+        # Folded by Run, the handle untouched since: the card, scrolled to, lies whole in the timeline's view.
+        self.assertTrue(tab.folded)
+
+        def whole():
+            found, box = card.compute_bounds(tab.timeline)
+            return found and card.get_mapped() and box.get_height() > 0 and box.get_y() >= 0 \
+                and box.get_y() + box.get_height() <= tab.timeline.get_height() + 1
+        pump_until(lambda: self.one_line(tab) and whole(), timeout=WAIT)
+        self.assertEqual(split.get_position(), split.get_property('max-position'))
+        # The diff is the forty lines written.
+        self.assertEqual(len([line for line in find(card, Gtk.Label) if line.get_text().startswith('+Line ')]), 40)
+
+    def test_run_folds_it_once_sent_its_end_leaves_it_folded_and_only_the_button_opens_it(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        pump_until(lambda: self.at_half(tab), timeout=WAIT)
+        # A send that fails leaves it open.
+        with patch.object(self.context.engine, 'send', side_effect=OSError('not now')):
+            self.begin(tab, 'Wait, then answer.')
+            pump_until(lambda: tab.sending is None and tab.error == 'not now' and self.context.services.idle,
+                       timeout=WAIT)
+        self.assertFalse(tab.folded)
+        # Sent, it folds.
+        waiting = self.kit['kit_wait']
+        self.begin(tab, 'Wait, then answer.', calls(made('kit_wait')), answer('Waited.'), tools=('kit_wait',))
+        self.assertTrue(waiting.reached.wait(WAIT))
+        self.status(tab, 'running')
+        pump_until(lambda: self.one_line(tab) and tab.stop_button.get_mapped(), timeout=WAIT)
+        # Opened by its button while the run works, it stays open through the run's end.
+        self.click(tab.fold_button)
+        pump_until(lambda: not tab.folded and tab.chat_input.get_mapped(), timeout=WAIT)
+        waiting.release()
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertFalse(tab.folded)
+        # The next run folds it again, and its end leaves it folded.
+        first = self.newest(tab)
+        self.begin(tab, 'Again.', answer('Again.'))
+        pump_until(lambda: self.newest(tab) != first, timeout=WAIT)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        pump_until(lambda: self.one_line(tab) and tab.run_button.get_mapped(), timeout=WAIT)
+        self.assertTrue(tab.folded)
+
+    def test_a_drag_of_the_handle_to_its_lowest_folds_it_and_opening_gives_half(self):
+        window = self.sized()
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        split = tab.split
+        pump_until(lambda: self.at_half(tab), timeout=WAIT)
+        half = split.get_position()
+        split.set_position(half - 80)
+        pump_until(lambda: self.laid(tab) and split.get_position() == half - 80, timeout=WAIT)
+        split.set_position(split.get_property('max-position'))
+        pump_until(lambda: self.one_line(tab), timeout=WAIT)
+        self.assertFalse(tab.fold_button.get_active())  # the button follows
+        self.click(tab.fold_button)
+        pump_until(lambda: self.at_half(tab), timeout=WAIT)
+        self.assertEqual(split.get_position(), half)
+        # Folded, a drag a little way up leaves it folded; one past where the opened lower half's least would put the
+        # handle opens it there, the button following.
+        split.set_position(split.get_property('max-position'))
+        pump_until(lambda: self.one_line(tab), timeout=WAIT)
+        split.set_position(split.get_property('max-position') - 4)
+        pump_until(lambda: self.one_line(tab), timeout=WAIT)
+        split.set_position(half + 40)
+        pump_until(lambda: not tab.folded and self.laid(tab) and split.get_position() == half + 40
+                   and tab.chat_input.get_mapped(), timeout=WAIT)
+        self.assertTrue(tab.fold_button.get_active())
+
+    def test_folded_run_and_stop_act_as_open_and_the_line_says_what_the_tab_will_run(self):
+        self.storage.db.folders.add(self.work, trust='trusted')
+        window, _first = self.window()
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        self.click(tab.fold_button)
+        pump_until(lambda: tab.folded and tab.run_button.get_mapped() and tab.line_label.get_mapped(), timeout=WAIT)
+        self.assertIs(tab.run_button.get_parent(), tab.line)
+        self.assertIs(tab.stop_button.get_parent(), tab.line)
+
+        def words(folder):
+            count = len(tab._offered())
+            return ' · '.join([_('Agent'), 'test', folder, ngettext('{0} tool', '{0} tools', count).format(count)])
+        pump_until(lambda: tab.line_label.get_text() == words(_('No folder chosen')), timeout=WAIT)
+        # No task: Run is off, as it is open.
+        self.assertFalse(tab.run_button.get_sensitive())
+        # A task with a file tool on and no folder: still off, and the line on why is shown only once it is opened.
+        tab.chat_input.entry.restore_draft('Wait for it.')
+        tab.draft.changed()
+        pump_until(lambda: tab.folders.note.get_text() and self.context.services.idle, timeout=WAIT)
+        self.assertFalse(tab.folders.note.get_visible())
+        self.assertFalse(tab.run_button.get_sensitive())
+        self.click(tab.fold_button)
+        pump_until(lambda: not tab.folded and tab.folders.note.get_mapped(), timeout=WAIT)
+        self.assertFalse(tab.run_button.get_sensitive())
+        self.click(tab.fold_button)
+        pump_until(lambda: tab.folded and not tab.folders.note.get_visible(), timeout=WAIT)
+        # A folder chosen, and a tool switched off: Run is on, and the words follow.
+        tab.folders.working_choice.set_selected(1)
+        pump_until(lambda: tab.run_button.get_sensitive() and tab.line_label.get_text() == words('work'),
+                   timeout=WAIT)
+        before = len(tab._offered())
+        name = next(name for name, row in tab.switches.switches.items()
+                    if row.get_active() and name not in tab.switches.files)
+        tab.switches.switches[name].set_active(False)
+        pump_until(lambda: len(tab._offered()) == before - 1 and tab.line_label.get_text() == words('work'),
+                   timeout=WAIT)
+        # Run from the line: Stop in its place there, and it stops the run.
+        entered = threading.Event()
+        self.chat.side_effect = silent(entered)
+        self.click(tab.run_button)
+        self.assertTrue(entered.wait(WAIT))
+        self.status(tab, 'running')
+        pump_until(lambda: tab.stop_button.get_mapped() and not tab.run_button.get_visible(), timeout=WAIT)
+        self.assertIs(tab.stop_button.get_parent(), tab.line)
+        self.click(tab.stop_button)
+        self.reach(tab, rec.CANCELED)
+        self.settled(tab)
+        pump_until(lambda: tab.run_button.get_mapped() and not tab.stop_button.get_visible(), timeout=WAIT)
+        # Opened, the two are back at the task's right.
+        self.click(tab.fold_button)
+        pump_until(lambda: not tab.folded and tab.chat_input.get_mapped(), timeout=WAIT)
+        self.assertIs(tab.run_button.get_parent(), tab.chat_input.entry.get_parent())
+        self.assertIs(tab.stop_button.get_parent(), tab.run_button.get_parent())
 
 
 if __name__ == '__main__':

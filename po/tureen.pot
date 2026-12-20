@@ -12386,6 +12386,17 @@ msgstr ""
 msgid "More Actions"
 msgstr ""
 
+#: src/widgets/agent_view.py:895 src/widgets/agent_view.py:896
+msgid "Toggle Bottom Panel"
+msgstr ""
+
+#: src/widgets/agent_view.py:2451
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/widgets/agent_view.py:871
 msgid "Search tools"
 msgstr ""

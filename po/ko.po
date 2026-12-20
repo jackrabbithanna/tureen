@@ -5260,6 +5260,16 @@ msgid "More Actions"
 msgstr "추가 작업"
 
 #: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "하단 패널 표시 전환"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "도구 {0}개"
+
+#: src/widgets/agent_view.py
 msgid "Search tools"
 msgstr "도구 검색"
 

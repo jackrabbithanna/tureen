@@ -5475,6 +5475,17 @@ msgid "More Actions"
 msgstr "Weitere Aktionen"
 
 #: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "Unteren Bereich umschalten"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "{0} Werkzeug"
+msgstr[1] "{0} Werkzeuge"
+
+#: src/widgets/agent_view.py
 msgid "Search tools"
 msgstr "Werkzeuge durchsuchen"
 

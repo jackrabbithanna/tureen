@@ -5435,6 +5435,17 @@ msgid "More Actions"
 msgstr "Vitendo Zaidi"
 
 #: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "Onyesha au ficha paneli ya chini"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "zana {0}"
+msgstr[1] "zana {0}"
+
+#: src/widgets/agent_view.py
 msgid "Search tools"
 msgstr "Tafuta zana"
 

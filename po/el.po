@@ -5462,6 +5462,17 @@ msgid "More Actions"
 msgstr "Περισσότερες ενέργειες"
 
 #: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "Εναλλαγή κάτω πλαισίου"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "{0} εργαλείο"
+msgstr[1] "{0} εργαλεία"
+
+#: src/widgets/agent_view.py
 msgid "Search tools"
 msgstr "Αναζήτηση εργαλείων"
 

@@ -5396,6 +5396,21 @@ msgid "More Actions"
 msgstr "إجراءات إضافية"
 
 #: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "تبديل اللوحة السفلية"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "{0} أداة"
+msgstr[1] "{0} أداة"
+msgstr[2] "{0} أداتان"
+msgstr[3] "{0} أدوات"
+msgstr[4] "{0} أداة"
+msgstr[5] "{0} أداة"
+
+#: src/widgets/agent_view.py
 msgid "Search tools"
 msgstr "البحث في الأدوات"
 

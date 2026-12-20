@@ -1072,9 +1072,11 @@ class RecipeViewTests(AgentCase):
         self.assertTrue(tab.form_box.is_ancestor(tab.form_scroller))
         self.assertIs(picker.note.get_parent(), tab.editor)
         self.assertIs(tab.run_button.get_parent().get_parent(), tab.editor)
-        # The handle dragged as far down as it goes: a few lines of the form and Run stay in view.
-        tab.split.set_position(tab.split.get_property('max-position'))
-        self.until_laid(tab, window, lambda: tab.split.get_position() == tab.split.get_property('max-position')
+        # The handle dragged as far down as it goes but folding (its lowest folds it, WP-269): a few lines of the form
+        # and Run stay in view.
+        lowest = tab.split.get_property('max-position') - 1
+        tab.split.set_position(lowest)
+        self.until_laid(tab, window, lambda: tab.split.get_position() == lowest and not tab.folded
                         and self.least(tab) and self.in_view(tab.run_button, window)
                         and tab.form_scroller.get_height() >= FORM_LEAST)
 
@@ -1125,14 +1127,16 @@ class RecipeViewTests(AgentCase):
         window, tab = self.laid('Long')
         self.until_laid(tab, window, lambda: self.half(tab) and self.in_view(tab.run_button, window))
         before = tab.timeline.get_height()
-        step = min(120, tab.split.get_property('max-position') - tab.split.get_position())
+        step = min(120, tab.split.get_property('max-position') - 1 - tab.split.get_position())  # its lowest folds
         self.assertGreaterEqual(step, 40)
         tab.split.set_position(tab.split.get_position() + step)
         self.until_laid(tab, window, lambda: tab.timeline.get_height() >= before + step - 1
                         and self.in_view(tab.run_button, window))
-        # Dragged as far as it goes either way: neither side is made smaller than its least height.
-        tab.split.set_position(tab.split.get_property('max-position'))
-        self.until_laid(tab, window, lambda: tab.split.get_position() == tab.split.get_property('max-position')
+        # Dragged as far as it goes either way, down short of folding (WP-269): neither side is made smaller than its
+        # least height.
+        lowest = tab.split.get_property('max-position') - 1
+        tab.split.set_position(lowest)
+        self.until_laid(tab, window, lambda: tab.split.get_position() == lowest and not tab.folded
                         and self.in_view(tab.run_button, window) and tab.form_scroller.get_height() >= FORM_LEAST)
         tab.split.set_position(tab.split.get_property('min-position'))
         pump_until(lambda: tab.split.get_position() == tab.split.get_property('min-position')
@@ -1162,6 +1166,36 @@ class RecipeViewTests(AgentCase):
         self.recipe('Short', 1)
         recipe_tab = self.run_recipe(window, 'Short')
         self.assertFalse(recipe_tab.split.even)
+
+    def test_a_recipe_s_tab_folds_to_run_s_row_which_says_the_recipe_and_its_folder_and_run_folds_it(self):
+        """WP-269 in recipe mode: the fold's button starts the row that holds Run; folded, that row alone shows, with
+        the recipe's name and the working folder; Run folds it once the engine has the run, and its end leaves it
+        so."""
+        self.grant(1)
+        self.recipe('Short', 1, preset='agent')
+        window, tab = self.laid('Short')
+        self.assertIs(tab.line.get_first_child(), tab.fold_button)
+        self.assertIs(tab.run_button.get_parent(), tab.line)
+        self.assertIs(tab.line.get_parent(), tab.editor)
+        self.click(tab.fold_button)
+        pump_until(lambda: tab.folded and tab.line_label.get_mapped() and not tab.form_scroller.get_mapped()
+                   and not tab.folders.note.get_visible()
+                   and tab.line_label.get_text() == ' · '.join(['Short', _('No folder chosen')]), timeout=WAIT)
+        self.assertTrue(tab.run_button.get_mapped())
+        self.assertFalse(tab.run_button.get_sensitive())
+        self.assertFalse(tab.menu_button.get_visible())
+        tab.folders.working_choice.set_selected(1)
+        pump_until(lambda: tab.run_button.get_sensitive()
+                   and tab.line_label.get_text() == ' · '.join(['Short', 'granted0']), timeout=WAIT)
+        # Opened, the form is there again, and Run run from it folds it.
+        self.click(tab.fold_button)
+        pump_until(lambda: not tab.folded and tab.form_scroller.get_mapped(), timeout=WAIT)
+        self.chat.side_effect = script(answer('Said.'))
+        self.go(tab)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        pump_until(lambda: tab.folded and not tab.form_scroller.get_mapped() and tab.run_button.get_mapped(),
+                   timeout=WAIT)
 
 if __name__ == '__main__':
     Adw.init()

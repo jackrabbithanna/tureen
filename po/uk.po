@@ -5445,6 +5445,18 @@ msgid "More Actions"
 msgstr "Інші дії"
 
 #: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "Показати або сховати нижню панель"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "{0} інструмент"
+msgstr[1] "{0} інструменти"
+msgstr[2] "{0} інструментів"
+
+#: src/widgets/agent_view.py
 msgid "Search tools"
 msgstr "Шукати інструменти"
 

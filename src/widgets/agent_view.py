@@ -33,9 +33,14 @@ the run's actions), the task with Run at its right and the line on why Run is of
 pages of the settings (`pages`, each one scroller, `add_page`): Folders, Tools, Sub-agents, Models and Asking. In
 recipe mode the form and the folder picker scroll together above Run, and the run's area has at least half of the
 tab's height to begin with. Run stays in view in both, with the line on why it is off.
+
+A button at the start of the agent's row (in recipe mode, of Run's) folds the editor to that one line, which then says
+what the tab will run and holds Run or Stop, and opens it again to the height it had (WP-269, `fold`); a drag of the
+handle to its lowest folds it too, and Run folds it once the engine has the run. Each tab keeps its own fold and
+height while it is open; nothing is stored.
 """
 from decimal import Decimal
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 import json
 import logging
 import uuid
@@ -92,6 +97,9 @@ ORCHESTRATOR = 'orchestrator'
 # buttons, and of the scroller of the form or of a page of the settings, a few lines of them, in pixels.
 RUN_AREA_LEAST = 160
 FORM_LEAST = 96
+# How far above where the opened editor's least would put it a folded editor's handle must be dragged to open it
+# (`RunSplit`), so that a drag held at the fold neither opens nor folds it at each move.
+OPEN_DRAG = 12
 
 log = logging.getLogger(__name__)
 
@@ -106,19 +114,38 @@ class RunSplit(Gtk.Paned):
     placed at half of the height. Else (recipe mode) the editor is at its natural height where that leaves the run's
     area at least half of the height, else the run's area at half; the editor's natural height is found from what it
     holds at that moment: the folder picker's parts, read from `folders/list` on a worker, may come after, and then
-    scroll with the form. After that the handle is the person's, and nothing here moves it again; it is kept for the
-    life of the tab and stored nowhere."""
+    scroll with the form. After that the handle is the person's; it is kept for the life of the tab and stored
+    nowhere.
 
-    def __init__(self, top: Gtk.Widget, editor: Gtk.Widget, even: bool = False) -> None:
+    The editor folds to one line and opens again (WP-269, `fold`, its owner hiding and showing what the line leaves
+    out): folded, the handle is at the bottom and the run's area takes whatever the window gains or loses; opened, the
+    editor has the height it had as it was folded, or where a drag folded it, its first height again. A drag of the
+    handle to its lowest folds it, and one of a folded editor's handle up past where the opened editor's least would
+    put it opens it there (`dragged`, told whether it folded); a smaller one leaves it folded."""
+
+    def __init__(self, top: Gtk.Widget, editor: Gtk.Widget, even: bool = False,
+                 dragged: Optional[Callable[[bool], None]] = None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, start_child=top, end_child=editor,
                          resize_start_child=True, resize_end_child=False, shrink_start_child=False,
                          shrink_end_child=False, vexpand=True)
         self.even = even
         self.placed = self._forgotten = False
         self._placing = 0
+        # Folded: the editor's height to open to (None: its first height again), and the opened editor's least with
+        # the handle, as the height under the handle (None: not known, so a drag does not open it).
+        self.folded = False
+        self._kept: Optional[int] = None
+        self._least: Optional[int] = None
+        self.dragged = dragged
+        self._allocating = self._moving = False
+        self.connect('notify::position', lambda *_args: self._moved())
 
     def do_size_allocate(self, width: int, height: int, baseline: int) -> None:
-        Gtk.Paned.do_size_allocate(self, width, height, baseline)
+        self._allocating = True  # a position the allocation keeps within the least heights is no drag
+        try:
+            Gtk.Paned.do_size_allocate(self, width, height, baseline)
+        finally:
+            self._allocating = False
         if not self.placed and not self._forgotten and not self._placing and height > 0:
             # Placed after this allocation, not within it: a position set here would allocate again.
             self._placing = GLib.idle_add(self._place)
@@ -126,18 +153,64 @@ class RunSplit(Gtk.Paned):
     def _place(self) -> bool:
         """The first position (see the class), once the paned and its editor have been allocated."""
         self._placing = 0
-        height, width = self.get_height(), self.get_width()
         editor = self.get_end_child()
-        if self.placed or editor is None or height <= 0 or editor.get_height() <= 0:
+        if self.placed or editor is None or self.get_height() <= 0 or editor.get_height() <= 0:
             return GLib.SOURCE_REMOVE
-        # The handle: what the two children's allocations, with the editor's margins, leave of the height.
-        given = editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
-        handle = max(0, height - self.get_position() - given)
-        natural = editor.measure(Gtk.Orientation.VERTICAL, width)[1]
-        half = (height - handle + 1) // 2
-        self.set_position(half if self.even else max((height + 1) // 2, height - handle - natural))
+        self._move(self.get_height() if self.folded else self._first())
         self.placed = True
         return GLib.SOURCE_REMOVE
+
+    def _first(self) -> int:
+        """The first position: half of the height, or in recipe mode the editor's natural height where that leaves the
+        run's area at least half (see the class)."""
+        height, editor = self.get_height(), self.get_end_child()
+        # The handle: what the two children's allocations, with the editor's margins, leave of the height.
+        given = editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
+        handle = max(0, height - self.get_start_child().get_height() - given)
+        if self.even:
+            return (height - handle + 1) // 2
+        natural = editor.measure(Gtk.Orientation.VERTICAL, self.get_width())[1]
+        return max((height + 1) // 2, height - handle - natural)
+
+    def _move(self, position: int) -> None:
+        """The handle put at `position` by the tab, which is no drag."""
+        self._moving = True
+        try:
+            self.set_position(position)
+        finally:
+            self._moving = False
+
+    def fold(self, folded: bool, dragged: bool = False) -> None:
+        """Fold the editor, what its line leaves out hidden already, keeping its height to open to; or open it, what
+        it holds shown already, to that height. Folded or opened by a drag, the drag's position is kept: opened later,
+        the editor has its first height again."""
+        if folded == self.folded:
+            return
+        self.folded = folded
+        height = self.get_height()
+        if not self.placed or height <= 0:
+            self._kept = self._least = None  # placed folded, or as a new tab, once it has a height (`_place`)
+            return
+        if folded:
+            self._kept = None if dragged else height - self.get_position()
+            self._least = height - self.get_property('max-position')
+            self._move(height)  # at the editor's least once it is allocated
+        elif not dragged:
+            self._move(self._first() if self._kept is None else height - self._kept)
+
+    def _moved(self) -> None:
+        """The handle dragged, or moved by its keys: to its lowest it folds the editor; a folded one's stays at the
+        bottom unless moved past where the opened editor's least would put it (see the class)."""
+        if self._allocating or self._moving or not self.placed or self._forgotten or self.dragged is None:
+            return
+        height, position = self.get_height(), self.get_position()
+        if not self.folded:
+            if position >= self.get_property('max-position'):
+                self.dragged(True)
+        elif self._least is not None and position < height - self._least - OPEN_DRAG:
+            self.dragged(False)
+        else:
+            self._move(height)
 
     def forget(self) -> None:
         """No placing after the tab is closed."""
@@ -815,6 +888,14 @@ class AgentTab(Gtk.Box):
         self.task_row = self.chat_input.send_button.get_parent()
         self.task_row.append(self.run_button)
         self.task_row.append(self.stop_button)
+        # The button that folds the lower half to one line and opens it again (WP-269), first in the agent's row (in
+        # recipe mode, in Run's): that row is the line (`line`), which says, folded, what the tab will run
+        # (`line_words`), with Run and Stop moved into it.
+        self.fold_button = Gtk.ToggleButton(icon_name='tureen-bottom-panel-symbolic', active=True,
+                                            tooltip_text=_('Toggle Bottom Panel'), valign=Gtk.Align.CENTER)
+        self.fold_button.update_property([Gtk.AccessibleProperty.LABEL], [_('Toggle Bottom Panel')])
+        self.line_label = Gtk.Label(xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END, visible=False)
+        self._fold_dragged = False  # while a drag of the handle folds or opens it (`fold`)
         # The draft's and the run's actions, in the menu at the agent's row's end; each closes it as it is clicked.
         self.discard_button = Gtk.Button(label=_('Discard Draft'), css_classes=['flat'])
         # A finished run's calls saved as a recipe's steps, and the task as a prompt recipe (`recipe_dialogs`).
@@ -860,9 +941,9 @@ class AgentTab(Gtk.Box):
         chosen.model_summary.set_margin_bottom(0)
         chosen.thinking_dropdown.get_parent().get_parent().set_visible(False)
         self.agent_row = Gtk.Box(spacing=12)
-        self.agent_row.append(Gtk.Label(label=_('Agent'), xalign=0, css_classes=['heading']))
-        self.agent_row.append(self.picker)
-        self.agent_row.append(self.menu_button)
+        self.agent_label = Gtk.Label(label=_('Agent'), xalign=0, css_classes=['heading'])
+        for child in (self.agent_label, self.picker, self.menu_button):
+            self.agent_row.append(child)
         # The folders, granted ones or one granted here, and why Run is off without one (WP-183).
         self.folders = FolderPicker(context)
         self.folders.connect('changed', self._folder_chosen)
@@ -914,16 +995,24 @@ class AgentTab(Gtk.Box):
                                                     min_content_height=FORM_LEAST, propagate_natural_height=True,
                                                     vexpand=True)
             self.editor.append(self.form_scroller)
-            # The folder picker's line on why Run is off, then Run and the menu, never scrolled out of view.
+            # The folder picker's line on why Run is off, then the fold's button, Run and the menu, never scrolled out
+            # of view: the line.
             self.editor.append(self.folders.note)
-            buttons = Gtk.Box(spacing=6)
+            self.line = Gtk.Box(spacing=6)
+            self.line.append(self.fold_button)
+            self.line.append(self.line_label)
             for button in (self.run_button, self.stop_button):
                 button.set_valign(Gtk.Align.FILL)
                 self.task_row.remove(button)
-                buttons.append(button)
-            buttons.append(self.menu_button)
-            self.editor.append(buttons)
+                self.line.append(button)
+            self.line.append(self.menu_button)
+            self.editor.append(self.line)
+            # What the line leaves out, folded.
+            self._unfolded = [self.form_scroller]
         else:
+            self.line = self.agent_row
+            self.agent_row.prepend(self.fold_button)
+            self.agent_row.insert_child_after(self.line_label, self.picker)
             self.editor.append(self.agent_row)
             self.editor.append(self.chat_input)
             # The line on why Run is off, under the task; the guardrails' error over the pages, whichever is shown.
@@ -934,6 +1023,9 @@ class AgentTab(Gtk.Box):
             pages.append(self.switcher)
             pages.append(self.pages)
             self.editor.append(pages)
+            self._unfolded = [self.agent_label, self.picker, self.chat_input, pages]
+        for note in (self.folders.note, self.guards.notice):
+            note.connect('notify::visible', self._note_shown)
         self._show_menu()
         # The run's area and the editor, split by a handle to drag (`RunSplit`): the timeline and the run's lines and
         # controls under it above, as they were, the editor below.
@@ -942,8 +1034,10 @@ class AgentTab(Gtk.Box):
             self.remove(child)
             top.append(child)
         self.timeline.set_size_request(-1, RUN_AREA_LEAST)
-        self.split = RunSplit(top, self.editor, even=recipe is None)
+        self.split = RunSplit(top, self.editor, even=recipe is None,
+                              dragged=lambda folded: self.fold(folded, dragged=True))
         self.append(self.split)
+        self.fold_button.connect('notify::active', lambda *_args: self._folded())
 
         directory = context.directory
         self._tools_heard = directory.connect('tools', self._directory_tools)
@@ -1666,9 +1760,16 @@ class AgentTab(Gtk.Box):
             self.draft.flush()
         if not self.closing:
             self.timeline.follow(task['id'])
+        self._fold_sent(sending, refused)
         self.emit('chat-updated', session, self.title)
         self._changed()
         return False
+
+    def _fold_sent(self, sending, refused):
+        """Run folds the lower half once the engine has the run (WP-269); not where it refused it, nor one stopped as
+        it was sent. Nothing opens it again but the person."""
+        if not refused and not sending.cancel.is_cancelled() and not self.closing and not self._shutting_down:
+            self.fold()
 
     def _find_unanswered(self):
         """Whether the engine stored the send whose answer was lost (`chat_view.find_sent`). Stored, the tab goes
@@ -2154,7 +2255,8 @@ class AgentTab(Gtk.Box):
             self.strategy.chat_id = session
             if not self.closing:
                 self.timeline.open(self.engine, session)
-        if task['status']['state'] == rec.REJECTED:
+        refused = task['status']['state'] == rec.REJECTED
+        if refused:
             # Refused as it started: said at the form, the values kept, the variable it names marked.
             said = task['status'].get('message') or {}
             self.form.refused(''.join(part.get('text', '') for part in said.get('parts', [])) or _('Error occurred.'))
@@ -2162,6 +2264,7 @@ class AgentTab(Gtk.Box):
             self._stopping = sending.cancel.is_cancelled()
         if not self.closing:
             self.timeline.follow(task['id'])
+        self._fold_sent(sending, refused)
         self.emit('chat-updated', session, self.title)
         self._changed()
         return False
@@ -2240,6 +2343,7 @@ class AgentTab(Gtk.Box):
         for listed in (self.tools_list, self.tool_groups, self.agents_list):
             listed.set_sensitive(not sending and not self.tools_unread())
         self._label_tools()
+        self.line_label.set_text(self.line_words())
         self.run_button.set_sensitive(editing and not sending and not running and not waiting and not reading
                                       and self._unanswered is None and self._ready())
         # Stop in Run's place while a run is sent or under way.
@@ -2287,9 +2391,65 @@ class AgentTab(Gtk.Box):
         self._finish_close()
 
     def _show_menu(self):
-        """The menu, shown while one of its actions is."""
-        self.menu_button.set_visible(any(button.get_visible() for button in (
+        """The menu, shown while one of its actions is and the lower half is open."""
+        self.menu_button.set_visible(self.fold_button.get_active() and any(button.get_visible() for button in (
             self.discard_button, self.save_run_button, self.save_task_button, self.revert_all_button)))
+
+    # The lower half folded to one line and opened again (WP-269).
+
+    @property
+    def folded(self) -> bool:
+        return not self.fold_button.get_active()
+
+    def fold(self, folded: bool = True, dragged: bool = False) -> None:
+        """Fold the lower half to its line, or open it, as its button does; `dragged`, as a drag of the handle did
+        (`RunSplit.fold`)."""
+        self._fold_dragged = dragged
+        try:
+            self.fold_button.set_active(not folded)
+        finally:
+            self._fold_dragged = False
+
+    def _folded(self):
+        """The button pressed, or the lower half folded or opened for it: the line alone shown, Run and Stop moved
+        into it, and the keyboard's focus on the button where it was in what is hidden; or all shown again, Run and
+        Stop back at the task's right. Then the handle (`RunSplit.fold`)."""
+        folded = self.folded
+        root = self.get_root()
+        focus = root.get_focus() if root is not None else None
+        if folded and focus is not None and any(focus.is_ancestor(part) for part in self._unfolded):
+            self.fold_button.grab_focus()  # before what holds the focus is hidden, which would leave it nowhere
+        for part in self._unfolded:
+            part.set_visible(not folded)
+        for note in (self.folders.note, self.guards.notice):
+            note.set_visible(not folded and bool(note.get_text()))
+        self.line_label.set_visible(folded)
+        if self.recipe is None:
+            source, row = (self.task_row, self.line) if folded else (self.line, self.task_row)
+            for button in (self.run_button, self.stop_button):
+                if button.get_parent() is source:
+                    source.remove(button)
+                    row.append(button)
+        self._show_menu()
+        self.split.fold(folded, self._fold_dragged)
+
+    def _note_shown(self, note, _spec):
+        """Folded, neither the line on why Run is off nor the guardrails' error shows (`_folded` shows them again)."""
+        if self.folded and note.get_visible():
+            note.set_visible(False)
+
+    def line_words(self) -> str:
+        """What the tab will run, for its folded line: the agent, its model, the working folder's last part (or that
+        none is chosen) and how many tools are on; in recipe mode the recipe's name, and its folder where it works in
+        one."""
+        folder = tl.visible_line(GLib.path_get_basename(self._folder)) if self._folder else _('No folder chosen')
+        if self.recipe is not None:
+            return ' · '.join([self.recipe['name'], *([folder] if self.works_in_folders() else [])])
+        words = [_('Agent'), self.picker.value().get('model') or '', folder]
+        if not self.tools_unread():
+            count = len(self._offered())
+            words.append(ngettext('{0} tool', '{0} tools', count).format(count))
+        return ' · '.join(word for word in words if word)
 
     def _show_thinking(self):
         """The Thinking switch, shown for a model whose details say it can think, as switched (off until then)."""

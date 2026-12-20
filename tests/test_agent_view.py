@@ -162,14 +162,28 @@ class AgentCase(ToolCase):
         return self.reopen(window, session)
 
     def click(self, button):
-        """A control as the person meets it: one in the tab's menu once the menu is opened (WP-268)."""
+        """A control as the person meets it: one in a folded lower half once it is opened, Run, Stop and the fold's
+        button aside, which its line holds (WP-269); one in the tab's menu once the menu is opened (WP-268)."""
+        tab = button.get_ancestor(AgentTab)
+        if tab is not None and tab.folded and button.is_ancestor(tab.editor) \
+                and button not in (tab.fold_button, tab.run_button, tab.stop_button):
+            self.unfold(tab)
         popover = button.get_ancestor(Gtk.Popover)
         if popover is not None and isinstance(popover.get_parent(), Gtk.MenuButton) and not popover.get_visible():
+            pump_until(lambda: popover.get_parent().get_mapped(), timeout=WAIT)
             popover.get_parent().popup()
         super().click(button)
 
+    def unfold(self, tab):
+        """The tab's lower half opened with its button, as the person opens it (WP-269)."""
+        if tab.folded:
+            super().click(tab.fold_button)
+        pump_until(lambda: not tab.folded and tab.editor.get_mapped() and tab.split.placed, timeout=WAIT)
+
     def show_page(self, tab, name):
-        """The editor's page `name` shown, as its switcher shows it."""
+        """The editor's page `name` shown, as its switcher shows it, the lower half opened first where it is folded."""
+        if tab.folded:
+            self.unfold(tab)
         tab.pages.set_visible_child_name(name)
         pump_until(lambda: tab.page_scrollers[name].get_mapped(), timeout=WAIT)
 
@@ -740,9 +754,11 @@ class AgentViewTests(AgentCase):
             return tab.run_button.get_mapped() and found and box.get_y() + box.get_height() <= window.get_height() + 1
 
         self.assertTrue(run_in_view())
-        # The handle dragged as far down as it goes: Run stays in view, the page scrolling in what is left.
-        split.set_position(split.get_property('max-position'))
-        pump_until(lambda: split.get_position() == split.get_property('max-position') and run_in_view()
+        # The handle dragged as far down as it goes but folding (its lowest folds it, WP-269): Run stays in view, the
+        # page scrolling in what is left.
+        lowest = split.get_property('max-position') - 1
+        split.set_position(lowest)
+        pump_until(lambda: split.get_position() == lowest and not tab.folded and run_in_view()
                    and tab.page_scrollers['folders'].get_height() >= FORM_LEAST, timeout=WAIT)
 
     def test_the_agents_section_new_buttons(self):

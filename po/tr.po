@@ -5401,6 +5401,17 @@ msgid "More Actions"
 msgstr "Diğer Eylemler"
 
 #: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "Alt paneli aç/kapat"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "{0} araç"
+msgstr[1] "{0} araç"
+
+#: src/widgets/agent_view.py
 msgid "Search tools"
 msgstr "Araçlarda ara"
 
