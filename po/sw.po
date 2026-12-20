@@ -10308,6 +10308,45 @@ msgstr "Mapishi"
 msgid "Recipe actions"
 msgstr "Vitendo vya mapishi"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "Vitendo vya wakala"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "Nakili"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name} (nakala)"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name} (nakala) {number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "Badilisha jina la wakala"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "Weka jina jipya la wakala huyu."
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "Futa wakala?"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "Futa kabisa wakala “{0}”? Vipindi vilivyoundwa kutoka kwake vinabaki na mipangilio yake."
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "Hifadhi kama wakala"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "Mapishi yamehamishwa"
@@ -10339,6 +10378,59 @@ msgstr "Hifadhi uendeshaji kama mapishi…"
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "Hifadhi kazi kama mapishi…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "Hifadhi kama wakala…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "Hifadhi mabadiliko kwenye “{name}”"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "Mipangilio ya kichupo hiki inatofautiana na ya wakala aliyehifadhiwa."
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "Anza kutoka Chaguomsingi"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "Ikiachwa tupu, maelekezo chaguomsingi ya Tureen kwa wakala hutumika."
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "Tumia mipangilio yake mipya"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "Modeli ya wakala, {model}, haipo hapa, kwa hivyo modeli iliyochaguliwa inabaki."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "Yameachwa, kwa kuwa hakuna mapishi ya maelekezo yaliyohifadhiwa yenye jina hilo: {names}."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "“{name}” imefutwa. Kichupo hiki kinabaki na mipangilio kilichochukua kutoka kwake."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "“{name}” imebadilika tangu kichupo hiki kichukue mipangilio yake."
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "Wakala amehifadhiwa"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "Wakala huyu hayupo tena."
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -12870,3 +12962,7 @@ msgstr "Hufanya kazi kwa zana za Tureen zenyewe: gumzo, picha na zaidi."
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "Pia hufanya kazi kwenye faili zako, katika folda unazoipa ruhusa, na inaweza kuanzisha mawakala wengine."
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "Mawakala waliohifadhiwa"

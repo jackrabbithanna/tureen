@@ -186,6 +186,7 @@ tureen_widget_sources = [
   'widgets/recipe_dialogs.py',
   'widgets/recipe_form.py',
   'widgets/recipe_list.py',
+  'widgets/agent_list.py',
   'widgets/chat_input.py',
   'widgets/options_panel.py',
   'widgets/json_view.py',

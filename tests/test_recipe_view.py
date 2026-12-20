@@ -1171,6 +1171,30 @@ class RecipeViewTests(AgentCase):
         recipe_tab = self.run_recipe(window, 'Short')
         self.assertFalse(recipe_tab.split.even)
 
+    def test_a_recipe_s_menu_sits_in_run_s_row_after_run_and_stop_and_offers_what_recipe_mode_leaves(self):
+        """WP-269, mended in WP-272: in recipe mode the menu of the tab's actions is taken out of the agent's row,
+        which is not shown, and put in Run's, after Run and Stop; shown while one of the actions recipe mode leaves
+        is, Revert All…, and offering it alone."""
+        self.grant(1)
+        self.recipe('Short', 1, preset='agent')
+        window, tab = self.laid('Short')
+        self.assertIs(tab.menu_button.get_parent(), tab.line)
+        self.assertIs(tab.menu_button.get_prev_sibling(), tab.stop_button)
+        self.assertIsNone(tab.menu_button.get_next_sibling())
+        self.assertIsNone(tab.agent_row.get_parent())
+        self.assertFalse(tab.menu_button.get_visible())  # nothing to offer before a run
+        actions = (tab.save_agent_button, tab.save_changes_button, tab.discard_button, tab.save_run_button,
+                   tab.save_task_button, tab.revert_all_button)
+        # A run that left changes to revert: the menu shows in Run's row, with Revert All… alone in it.
+        with patch.object(tab.rows.reverting, 'run_state', return_value=(True, ['changed'])):
+            tab._changed()
+            pump_until(lambda: tab.menu_button.get_mapped() and tab.revert_all_button.get_visible(), timeout=WAIT)
+            self.assertEqual([button for button in actions if button.get_visible()], [tab.revert_all_button])
+            tab.menu_button.popup()
+            pump_until(lambda: tab.revert_all_button.get_mapped(), timeout=WAIT)
+            tab.menu_button.popdown()
+            pump_until(lambda: not tab.revert_all_button.get_mapped(), timeout=WAIT)
+
     def test_a_recipe_s_tab_folds_to_run_s_row_which_says_the_recipe_and_its_folder_and_run_folds_it(self):
         """WP-269 in recipe mode: the fold's button starts the row that holds Run; folded, that row alone shows, with
         the recipe's name and the working folder; Run folds it once the engine has the run, and its end leaves it

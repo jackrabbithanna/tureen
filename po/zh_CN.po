@@ -10086,6 +10086,45 @@ msgstr "配方"
 msgid "Recipe actions"
 msgstr "配方操作"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "智能体操作"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "复制"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name}（副本）"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name}（副本）{number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "重命名智能体"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "输入此智能体的新名称。"
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "删除智能体？"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "永久删除智能体“{0}”？由其创建的会话会保留各自的设置。"
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "保存为智能体"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "配方已导出"
@@ -10117,6 +10156,59 @@ msgstr "将运行保存为配方…"
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "将任务保存为配方…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "保存为智能体…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "将更改保存到“{name}”"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "此标签页的设置与已保存智能体的设置不同。"
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "从默认值开始"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "留空时，使用 Tureen 为智能体提供的默认指示。"
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "使用其新设置"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "智能体的模型 {model} 在此不可用，因此保留所选模型。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "已省略，因为没有同名的已保存提示配方：{names}。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "“{name}”已被删除。此标签页保留从中获取的设置。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "自此标签页获取其设置以来，“{name}”已更改。"
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "智能体已保存"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "此智能体已不存在。"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -12622,3 +12714,7 @@ msgstr "使用 Tureen 自带的工具：聊天、图像等。"
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "还能在你授权的文件夹中处理你的文件，并可以启动其他智能体。"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "已保存的智能体"

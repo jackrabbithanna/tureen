@@ -199,6 +199,7 @@ src/widgets/agent_folders.py
 src/widgets/recipe_dialogs.py
 src/widgets/recipe_form.py
 src/widgets/recipe_list.py
+src/widgets/agent_list.py
 src/widgets/history_sidebar.py
 src/widgets/workspace_section.py
 src/model_summary.py

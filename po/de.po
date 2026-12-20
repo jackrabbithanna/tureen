@@ -10353,6 +10353,45 @@ msgstr "Rezept"
 msgid "Recipe actions"
 msgstr "Rezeptaktionen"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "Agentenaktionen"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "Duplizieren"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name} (Kopie)"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name} (Kopie) {number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "Agent umbenennen"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "Geben Sie einen neuen Namen für diesen Agenten ein."
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "Agent löschen?"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "Den Agenten „{0}“ endgültig löschen? Sitzungen, die aus ihm entstanden sind, behalten ihre Einstellungen."
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "Als Agent speichern"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "Rezept exportiert"
@@ -10384,6 +10423,59 @@ msgstr "Lauf als Rezept speichern…"
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "Aufgabe als Rezept speichern…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "Als Agent speichern…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "Änderungen in „{name}“ speichern"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "Die Einstellungen dieses Tabs weichen von denen des gespeicherten Agenten ab."
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "Mit dem Standard beginnen"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "Bleibt das Feld leer, werden Tureens Standardanweisungen für einen Agenten verwendet."
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "Seine neuen Einstellungen verwenden"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "Das Modell des Agenten, {model}, ist hier nicht vorhanden, daher bleibt das gewählte Modell."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "Ausgelassen, da kein gespeichertes Prompt-Rezept so heißt: {names}."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "„{name}“ wurde gelöscht. Dieser Tab behält die Einstellungen, die er von ihm übernommen hat."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "„{name}“ wurde geändert, seit dieser Tab seine Einstellungen übernommen hat."
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "Agent gespeichert"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "Dieser Agent existiert nicht mehr."
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -12915,3 +13007,7 @@ msgstr "Arbeitet mit Tureens eigenen Werkzeugen: Chats, Bilder und mehr."
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "Arbeitet auch an deinen Dateien, in Ordnern, die du ihm freigibst, und kann andere Agenten starten."
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "Gespeicherte Agenten"

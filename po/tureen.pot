@@ -12428,6 +12428,59 @@ msgstr ""
 msgid "Save Task as Recipe…"
 msgstr ""
 
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr ""
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr ""
+
 #: src/widgets/agent_view.py:980
 #, python-brace-format
 msgid "Tools: {on}/{total}"
@@ -13856,6 +13909,45 @@ msgstr ""
 msgid "Recipe actions"
 msgstr ""
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr ""
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr ""
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr ""
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr ""
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr ""
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr ""
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr ""
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr ""
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr ""
+
 #: src/widgets/recipe_list.py:110
 msgid "Rename…"
 msgstr ""
@@ -14275,4 +14367,8 @@ msgstr ""
 
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
+msgstr ""
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
 msgstr ""

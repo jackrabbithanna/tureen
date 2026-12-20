@@ -10100,6 +10100,45 @@ msgstr "レシピ"
 msgid "Recipe actions"
 msgstr "レシピの操作"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "エージェントの操作"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "複製"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name}（コピー）"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name}（コピー）{number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "エージェントの名前を変更"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "このエージェントの新しい名前を入力してください。"
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "エージェントを削除しますか?"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "エージェント「{0}」を完全に削除しますか? これから作られたセッションは設定を保持します。"
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "エージェントとして保存"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "レシピをエクスポートしました"
@@ -10131,6 +10170,59 @@ msgstr "実行をレシピとして保存…"
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "タスクをレシピとして保存…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "エージェントとして保存…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "変更を「{name}」に保存"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "このタブの設定は保存済みのエージェントの設定と異なります。"
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "既定から始める"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "空のままにすると、エージェント向けの Tureen の既定の指示が使われます。"
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "新しい設定を使う"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "エージェントのモデル {model} がここにないため、選択中のモデルのままです。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "同じ名前の保存されたプロンプトレシピがないため、除外しました: {names}。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "「{name}」は削除されました。このタブはそこから取った設定を保持します。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "このタブが設定を取ってから「{name}」は変更されています。"
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "エージェントを保存しました"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "このエージェントはもう存在しません。"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -12636,3 +12728,7 @@ msgstr "Tureen 独自のツールで作業します：チャット、画像な�
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "許可したフォルダー内のファイルも扱い、ほかのエージェントを起動できます。"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "保存済みのエージェント"

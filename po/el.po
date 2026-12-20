@@ -10345,6 +10345,45 @@ msgstr "Συνταγή"
 msgid "Recipe actions"
 msgstr "Ενέργειες συνταγής"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "Ενέργειες πράκτορα"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "Διπλασιασμός"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name} (αντίγραφο)"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name} (αντίγραφο) {number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "Μετονομασία πράκτορα"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "Εισαγάγετε νέο όνομα για αυτόν τον πράκτορα."
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "Διαγραφή πράκτορα;"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "Οριστική διαγραφή του πράκτορα «{0}»; Οι συνεδρίες που δημιουργήθηκαν από αυτόν κρατούν τις ρυθμίσεις τους."
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "Αποθήκευση ως πράκτορα"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "Η συνταγή εξήχθη"
@@ -10376,6 +10415,59 @@ msgstr "Αποθήκευση εκτέλεσης ως συνταγής…"
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "Αποθήκευση εργασίας ως συνταγής…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "Αποθήκευση ως πράκτορα…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "Αποθήκευση αλλαγών στον «{name}»"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "Οι ρυθμίσεις αυτής της καρτέλας διαφέρουν από εκείνες του αποθηκευμένου πράκτορα."
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "Έναρξη από την προεπιλογή"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "Αν μείνει κενό, χρησιμοποιούνται οι προεπιλεγμένες οδηγίες του Tureen για έναν πράκτορα."
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "Χρήση των νέων ρυθμίσεών του"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "Το μοντέλο του πράκτορα, {model}, δεν υπάρχει εδώ, οπότε μένει το επιλεγμένο μοντέλο."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "Παραλείφθηκαν, αφού καμία αποθηκευμένη συνταγή προτροπής δεν έχει αυτό το όνομα: {names}."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "Ο «{name}» διαγράφηκε. Αυτή η καρτέλα κρατά τις ρυθμίσεις που πήρε από αυτόν."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "Ο «{name}» άλλαξε από τότε που αυτή η καρτέλα πήρε τις ρυθμίσεις του."
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "Ο πράκτορας αποθηκεύτηκε"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "Αυτός ο πράκτορας δεν υπάρχει πια."
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -12907,3 +12999,7 @@ msgstr "Δουλεύει με τα εργαλεία του ίδιου του Tur
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "Δουλεύει επίσης στα αρχεία σας, σε φακέλους που του παραχωρείτε, και μπορεί να ξεκινά άλλους πράκτορες."
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "Αποθηκευμένοι πράκτορες"

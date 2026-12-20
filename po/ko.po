@@ -10101,6 +10101,45 @@ msgstr "레시피"
 msgid "Recipe actions"
 msgstr "레시피 작업"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "에이전트 작업"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "복제"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name}(복사본)"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name}(복사본) {number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "에이전트 이름 바꾸기"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "이 에이전트의 새 이름을 입력하세요."
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "에이전트를 삭제할까요?"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "에이전트 “{0}”을(를) 영구히 삭제할까요? 이 에이전트로 만든 세션은 설정을 유지합니다."
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "에이전트로 저장"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "레시피를 내보냈습니다"
@@ -10132,6 +10171,59 @@ msgstr "실행을 레시피로 저장…"
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "작업을 레시피로 저장…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "에이전트로 저장…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "“{name}”에 변경 사항 저장"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "이 탭의 설정이 저장된 에이전트의 설정과 다릅니다."
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "기본값에서 시작"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "비워 두면 에이전트용 Tureen 기본 지시문이 사용됩니다."
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "새 설정 사용"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "에이전트의 모델 {model}이(가) 여기에 없으므로 선택한 모델이 유지됩니다."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "이 이름의 저장된 프롬프트 레시피가 없어 제외했습니다: {names}."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "“{name}”이(가) 삭제되었습니다. 이 탭은 그 에이전트에서 가져온 설정을 유지합니다."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "이 탭이 설정을 가져온 뒤로 “{name}”이(가) 바뀌었습니다."
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "에이전트를 저장했습니다"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "이 에이전트는 더 이상 없습니다."
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -12637,3 +12729,7 @@ msgstr "Tureen 자체 도구로 작업합니다: 채팅, 이미지 등."
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "허용한 폴더에서 파일 작업도 하며 다른 에이전트를 시작할 수 있습니다."
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "저장된 에이전트"

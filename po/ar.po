@@ -10288,6 +10288,45 @@ msgstr "وصفة"
 msgid "Recipe actions"
 msgstr "إجراءات الوصفة"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "إجراءات الوكيل"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "تكرار"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name} (نسخة)"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name} (نسخة) {number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "إعادة تسمية الوكيل"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "أدخل اسمًا جديدًا لهذا الوكيل."
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "حذف الوكيل؟"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "هل تريد حذف الوكيل “{0}” نهائيًا؟ تحتفظ الجلسات المنشأة منه بإعداداتها."
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "حفظ كوكيل"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "صُدّرت الوصفة"
@@ -10319,6 +10358,59 @@ msgstr "حفظ التشغيل كوصفة…"
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "حفظ المهمة كوصفة…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "حفظ كوكيل…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "حفظ التغييرات في “{name}”"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "تختلف إعدادات هذا اللسان عن إعدادات الوكيل المحفوظ."
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "البدء من الافتراضي"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "إذا تُرك فارغًا، تُستخدم تعليمات Tureen الافتراضية للوكيل."
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "استخدام إعداداته الجديدة"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "نموذج الوكيل، {model}، غير موجود هنا، لذا يبقى النموذج المختار."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "استُبعدت، إذ لا توجد وصفة موجّه محفوظة بهذا الاسم: {names}."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "حُذف “{name}”. يحتفظ هذا اللسان بالإعدادات التي أخذها منه."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "تغيّر “{name}” منذ أخذ هذا اللسان إعداداته."
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "حُفظ الوكيل"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "لم يعد هذا الوكيل موجودًا."
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -12954,3 +13046,7 @@ msgstr "يعمل بأدوات Tureen الخاصة: المحادثات والصو
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "يعمل أيضًا على ملفاتك، في المجلدات التي تمنحه إياها، ويمكنه بدء وكلاء آخرين."
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "الوكلاء المحفوظون"

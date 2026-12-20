@@ -17,8 +17,10 @@ Before there is a session the choices are the draft's (`values`, `restore`, and 
 with the first run as the settings of the session it makes (`sessionSettings`), so its first run reads them as
 every later one does. The session's writes are made one at a time, in order (`queue`), and the owner
 queues its own writes of the session's settings there too, so none is lost between another's read and write. What is
-shown is read again after each write, and on every notice of the roles or the allowed models. A part of the session's
-settings is written alone (`change_parts`), never the whole read and written back."""
+shown is read again after each write, and on every notice of the roles or the allowed models, and told as it is drawn
+(`shown`). A part of the session's settings is written alone (`change_parts`), never the whole read and written back.
+A saved agent chosen in the tab puts all three at once (`replace`, WP-272). The session's own overrides are kept
+whole: those the panel has no row for are kept as they are, and written back with them."""
 from gettext import gettext as _
 from typing import Callable, Optional
 
@@ -62,7 +64,8 @@ def _group(title: str, child: Gtk.Widget) -> Gtk.Box:
 class GuardPanel(GObject.Object):
     """See the module."""
 
-    __gsignals__ = {'changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
+    __gsignals__ = {'changed': (GObject.SignalFlags.RUN_FIRST, None, ()),
+                    'shown': (GObject.SignalFlags.RUN_FIRST, None, ())}
 
     def __init__(self, engine, directory, call: Callable, profile: str = 'agent') -> None:
         super().__init__()
@@ -73,7 +76,7 @@ class GuardPanel(GObject.Object):
         self.applies: Optional[list] = None  # what the session's runs may use, as pairs
         self.own_roles: dict = {}  # the session's own bindings: name -> {hostId, model}
         self.own_allowed: Optional[list] = None  # the session's narrowing, as pairs; None for none
-        self.own_overrides: dict = {}  # the session's own values of `OVERRIDES`
+        self.own_overrides: dict = {}  # the session's own overrides: of `OVERRIDES`, and any other it holds
         self.values_of: dict = {}  # each of those keys' value and layer for the profile (`settings/get`)
         self.error = ''
         self.closed = False
@@ -144,6 +147,11 @@ class GuardPanel(GObject.Object):
         """A draft's choices, shown; for a tab with no session."""
         if self.session is not None:
             return
+        self._take(values)
+        self._draw()
+
+    def _take(self, values: Optional[dict]) -> None:
+        """The panel's own choices made `values` (as `values` gives them; a part left out is none)."""
         values = values if isinstance(values, dict) else {}
         roles = values.get('roles')
         self.own_roles = {name: dict(binding) for name, binding in roles.items()
@@ -152,9 +160,20 @@ class GuardPanel(GObject.Object):
         self.own_allowed = _pairs([entry for entry in allowed if isinstance(entry, dict)]) \
             if isinstance(allowed, list) else None
         overrides = values.get('overrides')
-        self.own_overrides = {key: value for key, value in overrides.items() if key in OVERRIDES} \
-            if isinstance(overrides, dict) else {}
+        self.own_overrides = dict(overrides) if isinstance(overrides, dict) else {}
+
+    def replace(self, values: Optional[dict], parts: Optional[dict] = None, done: Optional[Callable] = None) -> None:
+        """The session's own roles, allowed models and overrides made `values` (as `values` gives them; a part left
+        out is none), as a saved agent chosen in the tab puts them (WP-272), and shown: before there is a session, the
+        draft's (`changed`); in one, written in one change with the owner's other `parts` of its settings
+        (`change_parts`)."""
+        self._take(values)
         self._draw()
+        if self.session is None:
+            self.emit('changed')
+            return
+        self.change_parts({'roles': dict(self.own_roles) or None, 'allowedModels': _listed(self.own_allowed),
+                           'overrides': dict(self.own_overrides) or None, **(parts or {})}, done)
 
     # The session.
 
@@ -248,8 +267,7 @@ class GuardPanel(GObject.Object):
                 settings = found['settings']
                 self.own_roles = {name: dict(binding) for name, binding in (settings.get('roles') or {}).items()}
                 self.own_allowed = _pairs(settings.get('allowedModels'))
-                self.own_overrides = {key: value for key, value in (settings.get('overrides') or {}).items()
-                                      if key in OVERRIDES}
+                self.own_overrides = dict(settings.get('overrides') or {})
                 self.applies = _pairs(found['allowed']['applies'])
             self._draw()
         self._call(work, read)
@@ -262,6 +280,7 @@ class GuardPanel(GObject.Object):
         self._draw_roles()
         self._draw_models()
         self._draw_asking()
+        self.emit('shown')
 
     def _default_words(self, role: dict) -> str:
         binding = role.get('binding')

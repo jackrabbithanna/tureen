@@ -10269,6 +10269,45 @@ msgstr "Tarif"
 msgid "Recipe actions"
 msgstr "Tarif eylemleri"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "Ajan eylemleri"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "Çoğalt"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name} (kopya)"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name} (kopya) {number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "Ajanı Yeniden Adlandır"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "Bu ajan için yeni bir ad girin."
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "Ajan silinsin mi?"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "“{0}” ajanı kalıcı olarak silinsin mi? Ondan oluşturulan oturumlar ayarlarını korur."
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "Ajan Olarak Kaydet"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "Tarif dışa aktarıldı"
@@ -10300,6 +10339,59 @@ msgstr "Çalıştırmayı Tarif Olarak Kaydet…"
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "Görevi Tarif Olarak Kaydet…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "Ajan Olarak Kaydet…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "Değişiklikleri “{name}” Ajanına Kaydet"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "Bu sekmenin ayarları kayıtlı ajanınkinden farklı."
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "Varsayılandan Başla"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "Boş bırakılırsa Tureen’in bir ajan için varsayılan yönergeleri kullanılır."
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "Yeni Ayarlarını Kullan"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "Ajanın modeli {model} burada yok, bu yüzden seçili model kalır."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "Bu adda kayıtlı bir istem tarifi olmadığından dışarıda bırakıldı: {names}."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "“{name}” silindi. Bu sekme ondan aldığı ayarları korur."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "Bu sekme ayarlarını aldığından beri “{name}” değişti."
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "Ajan kaydedildi"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "Bu ajan artık yok."
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -12831,3 +12923,7 @@ msgstr "Tureen’in kendi araçlarıyla çalışır: sohbetler, görseller ve da
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "İzin verdiğiniz klasörlerde dosyalarınız üzerinde de çalışır ve başka ajanlar başlatabilir."
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "Kayıtlı Ajanlar"

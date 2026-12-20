@@ -93,6 +93,23 @@ class AgentPagesTests(AgentCase):
     def test_the_tools_page_holds_six_rows_with_the_handle_at_half_in_a_window_of_its_size(self):
         window = self.sized()
         tab = self.ready(self.opened(window.new_agent_tab()))
+        self.six_rows(window, tab)
+
+    def test_a_saved_agent_s_long_name_chosen_costs_the_tools_page_none_of_its_six_rows(self):
+        """WP-272: the agent's drop-down, with a saved agent chosen whose name is longer than it shows, ellipsized,
+        neither widens the agent's row past the picker's room nor lowers the Tools page."""
+        name = 'A saved agent whose name is much longer than the drop-down shows'
+        stored = self.runtime.engine.put_agent({'document': {'format': 1, 'name': name}})['agent']
+        window = self.sized()
+        tab = self.ready(self.opened(window.new_agent_tab(stored['id'])))
+        pump_until(lambda: tab._agent is not None and tab.agent_choice.get_selected() == 1
+                   and not tab._agents_reading and tab.agent_choice.get_mapped(), timeout=WAIT)
+        self.assertEqual(strings(tab.agent_choice), [_('Agent'), name])
+        self.six_rows(window, tab)
+        self.assertLessEqual(tab.agent_row.get_height(), tab.picker.get_height())
+
+    def six_rows(self, window, tab):
+        """The Tools page of `tab`, in a window of the screenshot's size, holds six rows of tools."""
         self.assertEqual((window.get_width(), window.get_height()), (1374, 1047))
         self.show_page(tab, 'tools')
         scroller = tab.page_scrollers['tools']
@@ -112,9 +129,9 @@ class AgentPagesTests(AgentCase):
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
         pump_until(lambda: tab.guards.roles is not None and tab.guards.pickers, timeout=WAIT)
-        self.assertEqual(list(tab.page_scrollers), ['folders', 'tools', 'agents', 'models', 'asking'])
+        self.assertEqual(list(tab.page_scrollers), ['folders', 'tools', 'agents', 'models', 'asking', 'instructions'])
         self.assertEqual([tab.pages.get_page(scroller).get_title() for scroller in tab.page_scrollers.values()][2:],
-                         [_('Sub-agents'), _('Models'), _('Asking')])
+                         [_('Sub-agents'), _('Models'), _('Asking'), _('Instructions')])
         self.assertIs(tab.switcher.get_stack(), tab.pages)
         for name, scroller in tab.page_scrollers.items():
             with self.subTest(page=name):
@@ -566,7 +583,7 @@ class AgentPagesTests(AgentCase):
         # Nothing of the lower half shows but the line: the button, the words and Run.
         for shown in (tab.fold_button, tab.line_label, tab.run_button):
             self.assertTrue(shown.get_mapped(), shown)
-        for hidden in (tab.agent_label, tab.picker, tab.menu_button, tab.chat_input, tab.folders.note, tab.switcher,
+        for hidden in (tab.agent_choice, tab.picker, tab.menu_button, tab.chat_input, tab.folders.note, tab.switcher,
                        tab.pages, tab.guards.notice):
             self.assertFalse(hidden.get_mapped(), hidden)
         # The window made lower, then higher: the line stays one line, and the run's area takes the change.

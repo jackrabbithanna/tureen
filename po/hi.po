@@ -10250,6 +10250,45 @@ msgstr "रेसिपी"
 msgid "Recipe actions"
 msgstr "रेसिपी क्रियाएँ"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "एजेंट क्रियाएँ"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "प्रति बनाएँ"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name} (प्रति)"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name} (प्रति) {number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "एजेंट का नाम बदलें"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "इस एजेंट के लिए नया नाम दर्ज करें।"
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "एजेंट हटाएँ?"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "एजेंट “{0}” को स्थायी रूप से हटाएँ? इससे बने सत्र अपनी सेटिंग्स रखते हैं।"
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "एजेंट के रूप में सहेजें"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "रेसिपी निर्यात की गई"
@@ -10281,6 +10320,59 @@ msgstr "रन को रेसिपी के रूप में सहेज
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "कार्य को रेसिपी के रूप में सहेजें…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "एजेंट के रूप में सहेजें…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "“{name}” में बदलाव सहेजें"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "इस टैब की सेटिंग्स सहेजे गए एजेंट की सेटिंग्स से अलग हैं।"
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "डिफ़ॉल्ट से शुरू करें"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "खाली छोड़ने पर एजेंट के लिए Tureen के डिफ़ॉल्ट निर्देश उपयोग किए जाते हैं।"
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "इसकी नई सेटिंग्स उपयोग करें"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "एजेंट का मॉडल, {model}, यहाँ नहीं है, इसलिए चुना गया मॉडल बना रहता है।"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "छोड़ दी गईं, क्योंकि इस नाम की कोई सहेजी गई प्रॉम्प्ट रेसिपी नहीं है: {names}।"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "“{name}” हटा दिया गया। यह टैब उससे ली गई सेटिंग्स रखता है।"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "इस टैब के उसकी सेटिंग्स लेने के बाद से “{name}” बदल गया है।"
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "एजेंट सहेजा गया"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "यह एजेंट अब मौजूद नहीं है।"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -12812,3 +12904,7 @@ msgstr "Tureen के अपने टूल्स के साथ काम �
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "आपकी फ़ाइलों पर भी काम करता है, उन फ़ोल्डरों में जिनकी आप उसे अनुमति देते हैं, और दूसरे एजेंट शुरू कर सकता है।"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "सहेजे गए एजेंट"
