@@ -278,7 +278,6 @@ from gi.repository import Gio
 
 from ..agent import context as contexts
 from ..agent import owner as owners
-from ..agent import plan_first
 from ..agent import presets
 from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from ..cli.output import MARK, clean
@@ -2869,10 +2868,13 @@ class Executor:
                 cost = (_ours(event) if kind == ev.TEXT_MESSAGE_END else event.get('value') or {}).get('cost')
                 if isinstance(cost, dict) and _number(cost.get('amount')):
                     costs.append(cost['amount'])
-            elif kind == ev.CUSTOM and plan_first.approved_in((event,)):
-                found.plan_approved = True
-            elif kind == ev.CUSTOM and plan_first.begun(event):
-                found.plan_begun = True
+            elif kind == ev.CUSTOM and event.get('name') in (ev.PLAN_ANSWERED, ev.PLANNING_BEGUN):
+                # Asked for here and not at the top: Quick Ask loads this module at its start, and nothing of a plan.
+                from ..agent import plan_first
+                if plan_first.approved_in((event,)):
+                    found.plan_approved = True
+                elif plan_first.begun(event):
+                    found.plan_begun = True
             elif kind == ev.RUN_FINISHED:
                 outcome = event.get('outcome') or {}
                 asked = outcome.get('interrupts') if outcome.get('type') == 'interrupt' else None

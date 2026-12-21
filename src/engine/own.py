@@ -995,9 +995,14 @@ def session(row: Optional[dict]) -> Optional[dict]:
 def plan_approval(value: Any) -> Optional[dict]:
     """A session's approval of its plan as a record gives it (`{at, taskId}`, WP-285), from its row's column; None for
     none. Its text is not given here: `sessions/plan` gives it."""
-    from ..run_store import plan_approval as kept
-    found = kept(value)
-    if found is None:
+    found = value
+    if isinstance(found, str):  # the column's JSON, read here: the window loads this module, and no store
+        try:
+            found = json.loads(found)
+        except ValueError:
+            return None
+    if not isinstance(found, dict) or not isinstance(found.get('at'), (int, float)) \
+            or isinstance(found.get('at'), bool) or not isinstance(found.get('text'), str):
         return None
     task_id = found.get('taskId')
     return {'at': rec.timestamp(found['at']), 'taskId': task_id if isinstance(task_id, str) and task_id else None}

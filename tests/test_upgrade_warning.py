@@ -136,7 +136,7 @@ class UpgradeWarningTests(UpgradeCase):
         # A later upgrade has its own notice, and only that.
         window, presented = self.start(LATER)
         later = self.storage.backup_path
-        self.assertIn('.pre-v39-', later)
+        self.assertIn('.pre-v40-', later)
         self.assertEqual([dialog.get_heading() for dialog in presented], [UPGRADED])
         self.assertIn(later, presented[0].get_body())
 
@@ -162,8 +162,8 @@ class UpgradeWarningTests(UpgradeCase):
         self.release_0_21_0()
         DatabaseManager(str(self.path)).close()
         window, presented = self.start(LATER)
-        self.assertIn('.pre-v39-', self.storage.backup_path)
-        self.assertEqual(len(list(self.folder.glob('*.pre-v39-*.bak'))), 1)
+        self.assertIn('.pre-v40-', self.storage.backup_path)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v40-*.bak'))), 1)
         self.assertWarning(window, presented, str(next(self.folder.glob('*.pre-v39-*.bak'))))
 
     def test_a_new_database_warns_of_nothing(self):
