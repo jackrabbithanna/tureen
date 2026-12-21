@@ -7907,6 +7907,23 @@ msgid "Show a session"
 msgstr "Εμφάνιση μιας συνεδρίας"
 
 #: src/cli/history.py
+msgid "Show a session’s plan"
+msgstr "Εμφάνιση του σχεδίου μιας συνεδρίας"
+
+#: src/cli/history.py
+msgid "Show the plan of an agent’s session as it stands, and the plan of each sub-agent of its newest run."
+msgstr "Εμφάνιση του σχεδίου της συνεδρίας ενός πράκτορα όπως είναι τώρα, και του σχεδίου κάθε υποπράκτορα της νεότερης εκτέλεσής της."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "A session of the kind {0} has no plan: only an agent’s session keeps one."
+msgstr "Μια συνεδρία του είδους {0} δεν έχει σχέδιο: μόνο η συνεδρία ενός πράκτορα κρατά σχέδιο."
+
+#: src/cli/history.py
+msgid "This session has no plan."
+msgstr "Αυτή η συνεδρία δεν έχει σχέδιο."
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "Εμφάνιση μιας συνεδρίας: η προτροπή και η απάντηση κάθε γύρου και όσα έκανε κάθε εκτέλεση."
 
@@ -13195,6 +13212,10 @@ msgstr "Το σχέδιο είναι απενεργοποιημένο για α�
 #: src/widgets/plan_page.py
 msgid "From an earlier run."
 msgstr "Από προηγούμενη εκτέλεση."
+
+#: src/widgets/plan_page.py
+msgid "Copy Plan"
+msgstr "Αντιγραφή σχεδίου"
 
 #: src/settings_policy.py
 msgid "Plan first"

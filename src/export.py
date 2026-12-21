@@ -6,6 +6,7 @@ import re
 
 from .decision import EDGES, parse_questions, parse_result
 from .image_generation import LABELS, media_type
+from .run_words import plan_markdown
 
 
 def portable(value):
@@ -188,7 +189,7 @@ def export_markdown(snapshot):
         content = message.get('content', '')
         if message['role'] == 'plan':
             # An agent's plan (WP-265): a step a line, as a list, so that each stays a line of its own.
-            content = '\n'.join('- ' + line for line in content.splitlines())
+            content = plan_markdown(content)
         parts += ['## ' + heading, '', content, '']
         tokens = (message.get('summary') or {}).get('tokens') if message['role'] == 'summary' else None
         if isinstance(tokens, dict):

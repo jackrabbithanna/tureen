@@ -124,7 +124,7 @@ for command in chat decide image models 'recipe run' run search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end
 # What every command and every command of a group takes.
-for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history export' hosts 'hosts list' 'hosts test' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings export' 'settings import' tools 'tools list' 'tools call'
+for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history export' hosts 'hosts list' 'hosts test' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings export' 'settings import' tools 'tools list' 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
 end
 
@@ -185,6 +185,7 @@ complete -c tureen -n '__tureen_at "decide"' -l role -x -a 'judge (__tureen_name
 # tureen history
 complete -c tureen -n '__tureen_at "history"' -a list -d 'List the sessions, newest first'
 complete -c tureen -n '__tureen_at "history"' -a show -d 'Show a session'
+complete -c tureen -n '__tureen_at "history"' -a plan -d 'Show the plan of a session'
 complete -c tureen -n '__tureen_at "history"' -a export -d 'Write a session out as Markdown or JSON'
 complete -c tureen -n '__tureen_at "history list"' -l activity -d 'List what commands did'
 complete -c tureen -n '__tureen_at "history list"' -l kind -x -a 'chat comparison conversation decision image agent tool' -d 'Only sessions of this kind'
@@ -192,6 +193,8 @@ complete -c tureen -n '__tureen_at "history list"' -l limit -x -d 'The most sess
 complete -c tureen -n '__tureen_at "history list"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "history show"' -l json -d 'Print the session and its runs as JSON'
 complete -c tureen -n '__tureen_at "history show" 0' -a '(__tureen_names sessions)'
+complete -c tureen -n '__tureen_at "history plan"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "history plan" 0' -a '(__tureen_names sessions)'
 complete -c tureen -n '__tureen_at "history export"' -l format -x -a 'markdown json' -d 'markdown or json'
 complete -c tureen -n '__tureen_at "history export"' -s o -l output -r -F -d 'A new file, or a folder'
 complete -c tureen -n '__tureen_at "history export" 0' -a '(__tureen_names sessions)'

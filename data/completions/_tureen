@@ -236,7 +236,7 @@ _tureen__decide() {
 }
 
 _tureen__history() {
-  _tureen_group history list show export
+  _tureen_group history list show plan export
 }
 
 _tureen__history_list() {
@@ -254,6 +254,14 @@ _tureen__history_show() {
     '(- : *)-h[show this help and exit]' \
     '(- : *)--help[show this help and exit]' \
     '--json[print the session and its runs as JSON]' \
+    '1:session:_tureen_names sessions'
+}
+
+_tureen__history_plan() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--json[print the result as JSON]' \
     '1:session:_tureen_names sessions'
 }
 

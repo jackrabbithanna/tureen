@@ -7664,6 +7664,23 @@ msgid "Show a session"
 msgstr "セッションを表示"
 
 #: src/cli/history.py
+msgid "Show a session’s plan"
+msgstr "セッションの計画を表示"
+
+#: src/cli/history.py
+msgid "Show the plan of an agent’s session as it stands, and the plan of each sub-agent of its newest run."
+msgstr "エージェントのセッションの現在の計画と、その最新の実行の各サブエージェントの計画を表示します。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "A session of the kind {0} has no plan: only an agent’s session keeps one."
+msgstr "種類 {0} のセッションには計画がありません。計画を持つのはエージェントのセッションだけです。"
+
+#: src/cli/history.py
+msgid "This session has no plan."
+msgstr "このセッションには計画がありません。"
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "セッションを表示します。各ターンのプロンプトと返答、各実行の内容です。"
 
@@ -12921,6 +12938,10 @@ msgstr "このセッションでは計画がオフになっています。"
 #: src/widgets/plan_page.py
 msgid "From an earlier run."
 msgstr "以前の実行から。"
+
+#: src/widgets/plan_page.py
+msgid "Copy Plan"
+msgstr "計画をコピー"
 
 #: src/settings_policy.py
 msgid "Plan first"

@@ -3,7 +3,8 @@ stands with the plan of each sub-agent of the newest run, read from a run under 
 once a run is learned of, once it ends and once a session is opened; "From an earlier run." over a plan the newest run
 did not write; the lines where there is none and where the switch is off; and the title's count. A plan the
 orchestrator gives a sub-agent (WP-284), in its group and on the page before the sub-agent's first reply. A run that
-ended with its plan's steps left (WP-286), said under the count and under its last reply, or after Stopped. A real window over a
+ended with its plan's steps left (WP-286), said under the count and under its last reply, or after Stopped. Copy Plan
+(WP-287), which copies what an export writes of the plan, and is not shown with none. A real window over a
 real engine, the host's chat scripted and held turn by turn. Needs a display."""
 from gettext import gettext as _, ngettext
 import threading
@@ -13,6 +14,7 @@ from gi.repository import Gdk, Gtk
 
 from src.agent import plan as plans
 from src.engine import records as rec
+from src.engine.artifacts import read_whole
 from src.settings_policy import PLAN_FIRST
 from src.widgets import timeline as tl
 from src.widgets.plan_question import plan_question
@@ -381,9 +383,41 @@ class PlanPageTests(AgentCase):
         pump_until(lambda: texts(page.line) == [_(OFF)] and tab._tools is not None, timeout=WAIT)
         self.assertNotIn(plans.NAME, tab.tool_names())
         self.assertEqual(tab.plan_tab.get_title(), _('Plan'))
+        # No plan: no Copy Plan.
+        self.assertFalse(page.copy.is_visible())
         # A draft with no session reads nothing.
         self.assertIsNone(tab._plan_key)
         self.assertEqual(tab._plan_asked, 0)
+
+    def test_copy_plan_puts_on_the_clipboard_what_an_export_writes_of_the_plan(self):
+        # WP-287: the test display's own clipboard, read back through GDK; the export read from the engine.
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        self.assertFalse(page.copy.is_visible())
+        five = (('Read', 'completed'), ('Count', 'completed'), ('Sort', 'in_progress'), ('Write', 'pending'),
+                ('Check  twice', 'pending'))
+        self.begin(tab, 'Sort the boxes.', calls(plan_call(*five)), answer('Stopping here.'))
+        self.settled(tab)
+        self.show_page(tab, 'plan')
+        pump_until(lambda: page.copy.is_visible() and len(page.drawing.shown()) == 5 and not tab._plan_key[2]
+                   and tab._plan_read[0] == tab._plan_key, timeout=WAIT)
+        self.assertEqual(page.copy.get_label(), _('Copy Plan'))
+        read: list = []
+
+        def got(clipboard, result):
+            read.append(clipboard.read_text_finish(result))
+        clipboard = page.copy.get_clipboard()
+        self.click(page.copy)
+        pump_until(lambda: clipboard.get_content() is not None, timeout=WAIT)
+        clipboard.read_text_async(None, got)
+        pump_until(lambda: bool(read), timeout=WAIT)
+        copied = read[0]
+        self.assertEqual(copied, '- [x] Read\n- [x] Count\n- [>] Sort\n- [ ] Write\n- [ ] Check twice')
+        engine = self.runtime.engine
+        made = engine.export_session({'contextId': tab.strategy.chat_id, 'format': 'markdown'})
+        exported = read_whole(engine, made['artifactId'])[0].decode('utf-8')
+        self.assertIn(f'## Plan\n\n{copied}\n', exported)
 
     def test_plan_first_asks_on_a_card_and_approved_the_page_says_so_with_its_text_until_plan_again(self):
         # WP-285: Plan first on for the tab's runs; the orchestrator writes a plan and answers with it.

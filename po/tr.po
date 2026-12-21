@@ -7831,6 +7831,23 @@ msgid "Show a session"
 msgstr "Bir oturumu göster"
 
 #: src/cli/history.py
+msgid "Show a session’s plan"
+msgstr "Bir oturumun planını göster"
+
+#: src/cli/history.py
+msgid "Show the plan of an agent’s session as it stands, and the plan of each sub-agent of its newest run."
+msgstr "Bir ajanın oturumunun planını şu anki hâliyle ve en yeni çalıştırmasındaki her alt ajanın planını göster."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "A session of the kind {0} has no plan: only an agent’s session keeps one."
+msgstr "{0} türündeki bir oturumun planı yoktur: yalnızca bir ajanın oturumu plan tutar."
+
+#: src/cli/history.py
+msgid "This session has no plan."
+msgstr "Bu oturumun planı yok."
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "Bir oturumu göster: her turun istemi ve yanıtı, her çalıştırmanın yaptıkları."
 
@@ -13119,6 +13136,10 @@ msgstr "Plan bu oturum için kapalı."
 #: src/widgets/plan_page.py
 msgid "From an earlier run."
 msgstr "Önceki bir çalıştırmadan."
+
+#: src/widgets/plan_page.py
+msgid "Copy Plan"
+msgstr "Planı Kopyala"
 
 #: src/settings_policy.py
 msgid "Plan first"

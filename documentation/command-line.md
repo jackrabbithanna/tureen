@@ -22,7 +22,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen models` | Lists the models commands may use, by host |
 | `tureen hosts list`, `hosts test [NAME]` | Lists the hosts; asks whether they answer |
 | `tureen tools list`, `tools call NAME` | Lists Tureen's tools, and the outside MCP servers' tools you accepted; calls one |
-| `tureen history list`, `show ID`, `export ID` | Lists, shows and exports sessions |
+| `tureen history list`, `show ID`, `plan ID`, `export ID` | Lists, shows and exports sessions, and prints an agent's plan |
 | `tureen collections list`, `create`, `add`, `build`, `delete` | Manages the knowledge library's collections |
 | `tureen settings list`, `settings get KEY`, `settings export`, `settings import FILE` | Reads the settings; writes and reads [the settings file](settings-file.md) |
 | `tureen rules list` | Lists the answers to approvals Tureen remembers |
@@ -333,11 +333,13 @@ tureen tools call shell --folder ~/projects/site --args '{"command": "make check
 tureen history list
 tureen history list --activity --kind chat --limit 5
 tureen history show 3f0c9a2e-…
+tureen history plan 3f0c9a2e-…
 tureen history export 3f0c9a2e-… --format markdown -o notes/
 ```
 
 - `history list` prints the window's sessions, newest first: the id that `show`, `export` and `chat --continue` take, when each was started, its kind and its title. `--activity` lists what commands did instead (see [The activity](#the-activity)). `--kind` takes `chat`, `comparison`, `conversation`, `decision`, `image`, `agent` or `tool`; `--limit` 1 to 100, 20 without it. When there are older sessions, it says so on standard error.
 - `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result. The file step of a run with a working folder shows its path and counts, and a command's step its command and exit code. A recipe's run names its recipe, and each of its steps over its call. Each [sub-agent](agents.md#sub-agents) has one heading under the call that started it, **Sub-agent …: …** with its name, its recipe's, its state and its turns, then its plan as it last stood and its work; what was sent to it is under **Sent to …:**, and its ending is a note, **… ended and the agent was told.** The plan of the run's own agent is printed under **Plan:** as it last stood, and a project's instructions file read is a note too. A chat's turn that **Run Again** or **Edit** replaced (see [Run Again and Edit](chats.md#run-again-and-edit)) is printed as any other turn, with no mark, and `--json` gives every run with what it replaced but does not say which turns are current; `history export` writes the chat as the window exports it, its Markdown with the current turns only.
+- `history plan` prints an agent's session's plan as it stands, as the [Plan page](agents.md#the-plan) shows it: **Plan:** with how many steps are done, **From an earlier run.** where the newest run did not write it, its explanation, and a line a step marked `[x]` done, `[>]` in progress or `[ ]` pending. Where the plan was approved before the run changed anything, its text follows under **Approved on …**. Then each sub-agent of the newest run that has a plan, under **Sub-agent …: …** with its name and state. A session with no plan says so and ends with status 0; a session that is not an agent's ends with status 2. `--json` prints the plan as the daemon gives it.
 - `history export` writes a session as Markdown (without `--format`) or JSON, as the window exports it: to standard output, or with `-o` to a new file. A tool run's session cannot be exported; `history show --json` gives it whole.
 
 ### settings and rules
@@ -475,7 +477,7 @@ Two settings, under **Command Line** on the **General** page of Preferences, cha
 
 ## A command started by Tureen's agent
 
-A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list` and `show`, `settings list`, `get` and `export`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, and `agents list`, `show` and `export` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `agents import` and `delete`, `settings import` and the other `collections` commands) ends with status 3 and says:
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list`, `show` and `plan`, `settings list`, `get` and `export`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, and `agents list`, `show` and `export` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `agents import` and `delete`, `settings import` and the other `collections` commands) ends with status 3 and says:
 
 ```text
 tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.

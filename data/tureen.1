@@ -246,6 +246,18 @@ The most sessions to list, from 1 to 100; 20 without it.
 Show a session turn by turn: the prompt, the reasoning, each tool call and how it ended, and the reply.
 .B \-\-json
 prints the session and its runs.
+.SS "tureen history plan ID"
+Print an agent's session's plan as it stands: how many steps are done, its explanation and a line a step,
+.B [x]
+done,
+.B [>]
+in progress and
+.B "[ ]"
+pending; an approved plan's text after the steps; then the plan of each sub-agent of the session's newest run,
+under its name and state.
+A session with no plan says so, with status 0; a session that is no agent's is bad arguments.
+.B \-\-json
+prints the plan as the daemon gives it.
 .SS "tureen history export ID"
 Write a session of the history out, as the window exports it, to standard output.
 A tool run's session cannot be exported.

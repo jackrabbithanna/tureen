@@ -7813,6 +7813,23 @@ msgid "Show a session"
 msgstr "एक सत्र दिखाएँ"
 
 #: src/cli/history.py
+msgid "Show a session’s plan"
+msgstr "किसी सत्र की योजना दिखाएँ"
+
+#: src/cli/history.py
+msgid "Show the plan of an agent’s session as it stands, and the plan of each sub-agent of its newest run."
+msgstr "किसी एजेंट के सत्र की योजना जैसी अभी है वैसी दिखाएँ, और उसके सबसे नए रन के हर उप-एजेंट की योजना।"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "A session of the kind {0} has no plan: only an agent’s session keeps one."
+msgstr "{0} प्रकार के सत्र की कोई योजना नहीं होती: केवल एजेंट का सत्र योजना रखता है।"
+
+#: src/cli/history.py
+msgid "This session has no plan."
+msgstr "इस सत्र की कोई योजना नहीं है।"
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "एक सत्र दिखाएँ: हर बारी का प्रॉम्प्ट और जवाब, और हर रन ने क्या किया।"
 
@@ -13101,6 +13118,10 @@ msgstr "इस सत्र के लिए योजना बंद है।
 #: src/widgets/plan_page.py
 msgid "From an earlier run."
 msgstr "पिछले रन से।"
+
+#: src/widgets/plan_page.py
+msgid "Copy Plan"
+msgstr "योजना कॉपी करें"
 
 #: src/settings_policy.py
 msgid "Plan first"

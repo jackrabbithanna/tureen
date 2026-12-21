@@ -1,4 +1,5 @@
-"""`tureen run` (`cli.run`): an agent's run a command starts, printed, asked about and ended with a status.
+"""`tureen run` (`cli.run`): an agent's run a command starts, printed, asked about and ended with a status; and
+`tureen history plan` (WP-287), the plan such runs left.
 
 Most tests call `cli.main(argv)` in this process against an engine in this process (`test_agent_cost.CostCase`, an
 agent's case: the scripted host, the kit's tools on in the one default), reached over a socket by a client of kind
@@ -22,7 +23,9 @@ from unittest.mock import patch
 import test_cli_chat
 import test_tool_run
 from engine_kind import until
-from src.agent import loop, presets
+from src import run_words
+from src.agent import loop, presets, subagents
+from src.agent import plan as plans
 from src.agent import summary as summaries
 from src.cli import approver, history, options, run, runner, statuses
 from src.cli.output import Output
@@ -34,7 +37,8 @@ from src.engine.schema import validate_event
 from src.settings_registry import MAX_OUTPUT
 from src.tools import contain, policy
 from test_agent_cost import CAPABLE, MOST, CostCase, cut
-from test_chat_run import DECLINED, REPLAYED, bare, call, declined, done, piece
+from test_agent_subagents import SubagentCase, spawn, wait
+from test_chat_run import DECLINED, REPLAYED, answering, bare, call, declined, done, piece
 from test_cli_approval import AT_PROMPT, Screen, resumed
 from test_cli_chat import BASES, CHILD, MODEL, VERSION, WAIT, Piped, reply_begun, setUpModule, tearDownModule  # noqa: F401
 from test_cli_run import RUN_ID, Terminal, expanded, merged
@@ -636,6 +640,78 @@ class PlanEndTests(Case):
         self.assertEqual(shown.run(1, {}, run_of(limit={'key': 'x'}))[1:], shown.run(1, {}, run_of())[1:])
         self.assertEqual(shown.run(1, {}, run_of())[-1], '  Ended with 0 of 1 step done.')
         self.assertFalse([line for line in shown.run(1, {}, run_of()) if 'approved' in line])
+
+
+class HistoryPlanTests(SubagentCase, test_cli_chat.Case):
+    """`tureen history plan` (WP-287) on a store the scripted model wrote: the session's plan as `sessions/plan`
+    gives it, its approved text and the newest run's sub-agents' under their names; none said; `--json`; a chat's
+    session and one not found refused in words with 2."""
+
+    def test_the_plan_from_an_earlier_run_its_approved_text_and_a_sub_agent_s(self):
+        tools = ['kit_read', plans.NAME, *subagents.NAMES]
+        first = self.run_agent([piece(calls=[call(plans.NAME, explanation='Two steps.\nThen done.', plan=[
+            {'step': 'Read the notes', 'status': 'completed'}, {'step': 'Write the answer', 'status': 'in_progress'}])]),
+            done()], [piece('Later.'), done()], tools=tools)
+        session = first['contextId']
+        task = 'Task A.'
+        self.child(task, answering(piece(calls=[call(plans.NAME, plan=[
+            {'step': 'Look in the box', 'status': 'in_progress'}])]), done()), answering(piece('A.'), done()))
+        second = self.run_agent([piece(calls=[spawn(task, name='a', tools=['kit_read'])]), done()],
+                                [piece(calls=[wait('a', seconds=30)]), done()], [piece('Done.'), done()],
+                                tools=tools, prompt='Again.', context_id=session)
+        self.assertEqual(second['status']['state'], rec.COMPLETED)
+        at = 1766300000
+        self.assertTrue(self.db.runs.approve_plan(session, {'at': at, 'taskId': first['id'],
+                                                            'text': '## Approach\nRead, then write.'}))
+        status, out, err = self.tureen('history', 'plan', session)
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertEqual(out.splitlines(), [
+            'Plan: 1 of 2 done', '  From an earlier run.', '    Two steps.', '    Then done.',
+            '  [x] Read the notes', '  [>] Write the answer',
+            f'  Approved on {run_words.when(at)}', '    ## Approach', '    Read, then write.', '',
+            'Sub-agent a: Ended', '  Plan: 0 of 1 done', '    [>] Look in the box'])
+        # With --json, the engine's answer.
+        status, out, err = self.tureen('history', 'plan', session, '--json')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertEqual(json.loads(out), self.engine.session_plan({'contextId': session}))
+        self.assertEqual(json.loads(out)['approval']['taskId'], first['id'])
+        # A third run that writes its own plan: no longer from an earlier run, and no sub-agent of the newest run.
+        self.run_agent([piece(calls=[call(plans.NAME, plan=[{'step': 'Check', 'status': 'pending'}])]), done()],
+                       [piece('Checked.'), done()], tools=tools, prompt='Check.', context_id=session)
+        self.db.runs.clear_plan_approval(session)
+        status, out, err = self.tureen('history', 'plan', session)
+        self.assertEqual((status, out, err), (statuses.OK, 'Plan: 0 of 1 done\n  [ ] Check\n', ''))
+
+    def test_none_is_said_with_0_and_a_chat_s_session_and_one_not_found_are_refused_with_2(self):
+        tools = ['kit_read', plans.NAME, *subagents.NAMES]
+        agent = self.run_agent([piece('Nothing to plan.'), done()], tools=tools)
+        status, out, err = self.tureen('history', 'plan', agent['contextId'])
+        self.assertEqual((status, out, err), (statuses.OK, '', 'tureen: This session has no plan.\n'))
+        status, out, err = self.tureen('history', 'plan', agent['contextId'], '--json')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertIsNone(json.loads(out)['plan'])
+        self.replies([piece('Hello.'), done()])
+        status, _out, err = self.tureen('chat', *test_cli_chat.MODEL, 'Hi.')
+        self.assertEqual(status, statuses.OK, err)
+        chat = self.engine.list_tasks({})['tasks'][0]['contextId']  # `tasks` is the sub-agents' here
+        for argv in ((), ('--json',)):
+            with self.subTest(argv=argv):
+                status, out, err = self.tureen('history', 'plan', chat, *argv)
+                self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: A session of the kind chat has no '
+                                                                          'plan: only an agent’s session keeps one.\n'))
+                status, out, err = self.tureen('history', 'plan', 'no-such-session', *argv)
+                self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: There is no session '
+                                                                          'no-such-session.\n'))
+
+    def test_plan_shown_holds_a_name_and_a_step_to_one_line_each(self):
+        found = {'plan': {'steps': [{'step': 'One\nPlan: forged', 'status': 'pending'}]}, 'current': True,
+                 'agents': [{'id': 'x', 'name': 'b\nPlan: 9 of 9 done', 'state': 'working',
+                             'plan': {'steps': [{'step': 'Two', 'status': 'completed'}]}},
+                            {'id': 'y', 'name': 'cleared', 'state': 'ended', 'plan': {'steps': []}}],
+                 'text': 'Not approved.', 'approval': None}
+        self.assertEqual(history.plan_shown(found), ['Plan: 0 of 1 done', '  [ ] One Plan: forged', '',
+                                                     'Sub-agent b Plan: 9 of 9 done: Working', '  Plan: 1 of 1 done',
+                                                     '    [x] Two'])
 
 
 class MarkedTests(Case):

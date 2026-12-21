@@ -12,7 +12,8 @@ the message that told the run's first agent that one ended, the run's words and 
 
 **An agent's plan** (WP-265, `agent.plan`): `plan_of` finds the plan of one agent among a run's items, the activity of
 the type `plan` that stands in place of each before it, and the plan is said the same everywhere: a step's mark
-(`plan_mark`: `[x]` done, `[>]` in progress, `[ ]` pending) and its text, a line each (`plan_lines`), how many are done
+(`plan_mark`: `[x]` done, `[>]` in progress, `[ ]` pending) and its text, a line each (`plan_lines`; in Markdown, a list
+item each, `plan_markdown`), how many are done
 (`plan_done_words`), and a status in words (`plan_status_words`), for a reader of the screen. A run that ended with
 its first agent's plan not finished (`plan_at_end`, WP-286) says so in the same words everywhere
 (`plan_ended_words`)."""
@@ -352,6 +353,12 @@ def plan_line(text: str, status: str) -> str:
 def plan_lines(content: Any) -> list:
     """A plan, a line a step (`plan_line`)."""
     return [plan_line(text, status) for text, status in plan_steps(content)]
+
+
+def plan_markdown(lines: str) -> str:
+    """A plan as an export writes it in Markdown, and Copy Plan copies it (WP-287): a list, each line of `lines` (a
+    plan's `plan_lines` joined by line breaks, as an export's message holds them) an item."""
+    return '\n'.join('- ' + line for line in lines.splitlines())
 
 
 def plan_done_words(content: Any) -> str:

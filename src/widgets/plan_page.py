@@ -15,6 +15,9 @@ Plan first is on and the session's plan was approved, a line says so, with **Pla
 tab answers with `sessions/update`'s `planAgain`); and where a plan was approved, its text is drawn over the steps as a
 reply is drawn, under a line that says when (`show_approval`).
 
+**Copy Plan** (WP-287), under the session's plan and shown with it, puts the plan on the clipboard as an export writes
+it in Markdown (`markdown`), and says so as the app's other copies do (`feedback.copy_text`).
+
 What it shows is given (`show`, `show_approval`): the tab reads the plan from a run under way's events and from the
 engine's `sessions/plan` (`agent_view`). `title()` is the page's title, with the count while steps are left."""
 from gettext import gettext as _
@@ -24,6 +27,7 @@ from gi.repository import Adw, Gtk, Pango
 
 from .. import run_words
 from ..markdown_view import MarkdownView
+from .feedback import copy_text
 from .timeline import PlanDrawing
 from .tool_switches import boxed
 
@@ -57,6 +61,10 @@ class PlanPage(Gtk.Box):
         self.plan_box.append(self.approved_on)
         self.plan_box.append(self.approved_text)
         self.plan_box.append(self.drawing)
+        # Copy Plan (WP-287): the plan as an export writes it, shown with the plan.
+        self.copy = Gtk.Button(label=_('Copy Plan'), halign=Gtk.Align.START)
+        self.copy.connect('clicked', lambda button: copy_text(button, self.markdown()))
+        self.plan_box.append(self.copy)
         # Where Plan first is on and the session's plan was approved: the line, and Plan Again.
         self.approved_box = Gtk.Box(spacing=12, visible=False)
         self.approved_line = Gtk.Label(label=_('This session’s plan was approved.'), xalign=0, wrap=True,
@@ -155,6 +163,11 @@ class PlanPage(Gtk.Box):
             drawing.set_visible(False)
         self.agent_ids = [found[0] for found in listed]
         self.agents_box.set_visible(bool(listed))
+
+    def markdown(self) -> str:
+        """The session's plan as Copy Plan copies it: in Markdown as an export writes it, a list item a step
+        (`run_words.plan_markdown`); '' for none."""
+        return run_words.plan_markdown('\n'.join(run_words.plan_lines(self.plan)))
 
     def show_ended(self, words: str) -> None:
         """Under the count of the session's plan, the words of the newest run that ended with its plan's steps left

@@ -2967,6 +2967,23 @@ msgstr ""
 msgid "Show a session"
 msgstr ""
 
+#: src/cli/history.py
+msgid "Show a session’s plan"
+msgstr ""
+
+#: src/cli/history.py
+msgid "Show the plan of an agent’s session as it stands, and the plan of each sub-agent of its newest run."
+msgstr ""
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "A session of the kind {0} has no plan: only an agent’s session keeps one."
+msgstr ""
+
+#: src/cli/history.py
+msgid "This session has no plan."
+msgstr ""
+
 #: src/cli/history.py:78
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr ""
@@ -14597,6 +14614,10 @@ msgstr ""
 
 #: src/widgets/plan_page.py
 msgid "From an earlier run."
+msgstr ""
+
+#: src/widgets/plan_page.py
+msgid "Copy Plan"
 msgstr ""
 
 #: src/settings_policy.py

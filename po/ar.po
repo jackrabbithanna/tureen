@@ -7834,6 +7834,23 @@ msgid "Show a session"
 msgstr "اعرض جلسة"
 
 #: src/cli/history.py
+msgid "Show a session’s plan"
+msgstr "اعرض خطة جلسة"
+
+#: src/cli/history.py
+msgid "Show the plan of an agent’s session as it stands, and the plan of each sub-agent of its newest run."
+msgstr "اعرض خطة جلسة وكيل كما هي الآن، وخطة كل وكيل فرعي في أحدث تشغيل لها."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "A session of the kind {0} has no plan: only an agent’s session keeps one."
+msgstr "ليست لجلسة من النوع {0} خطة: جلسة الوكيل وحدها تحتفظ بخطة."
+
+#: src/cli/history.py
+msgid "This session has no plan."
+msgstr "ليست لهذه الجلسة خطة."
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "اعرض جلسة: موجّه كل دور وردّه، وما فعلته كل عملية."
 
@@ -13246,6 +13263,10 @@ msgstr "الخطة متوقفة في هذه الجلسة."
 #: src/widgets/plan_page.py
 msgid "From an earlier run."
 msgstr "من تشغيل سابق."
+
+#: src/widgets/plan_page.py
+msgid "Copy Plan"
+msgstr "نسخ الخطة"
 
 #: src/settings_policy.py
 msgid "Plan first"

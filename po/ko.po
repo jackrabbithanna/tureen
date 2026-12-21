@@ -7666,6 +7666,23 @@ msgid "Show a session"
 msgstr "세션 표시"
 
 #: src/cli/history.py
+msgid "Show a session’s plan"
+msgstr "세션의 계획 표시"
+
+#: src/cli/history.py
+msgid "Show the plan of an agent’s session as it stands, and the plan of each sub-agent of its newest run."
+msgstr "에이전트 세션의 현재 계획과 가장 최근 실행의 각 하위 에이전트 계획을 표시합니다."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "A session of the kind {0} has no plan: only an agent’s session keeps one."
+msgstr "{0} 종류의 세션에는 계획이 없습니다. 계획은 에이전트의 세션만 가집니다."
+
+#: src/cli/history.py
+msgid "This session has no plan."
+msgstr "이 세션에는 계획이 없습니다."
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "세션을 표시합니다. 각 차례의 프롬프트와 답변, 각 실행이 한 일입니다."
 
@@ -12923,6 +12940,10 @@ msgstr "이 세션에서는 계획이 꺼져 있습니다."
 #: src/widgets/plan_page.py
 msgid "From an earlier run."
 msgstr "이전 실행에서 가져옴."
+
+#: src/widgets/plan_page.py
+msgid "Copy Plan"
+msgstr "계획 복사"
 
 #: src/settings_policy.py
 msgid "Plan first"

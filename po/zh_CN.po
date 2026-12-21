@@ -7650,6 +7650,23 @@ msgid "Show a session"
 msgstr "显示会话"
 
 #: src/cli/history.py
+msgid "Show a session’s plan"
+msgstr "显示会话的计划"
+
+#: src/cli/history.py
+msgid "Show the plan of an agent’s session as it stands, and the plan of each sub-agent of its newest run."
+msgstr "显示代理会话当前的计划，以及其最新一次运行中每个子代理的计划。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "A session of the kind {0} has no plan: only an agent’s session keeps one."
+msgstr "类型为 {0} 的会话没有计划：只有代理的会话才会保存计划。"
+
+#: src/cli/history.py
+msgid "This session has no plan."
+msgstr "此会话没有计划。"
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "显示会话：每一轮的提示和回复，以及每次运行所做的事情。"
 
@@ -12907,6 +12924,10 @@ msgstr "此会话的计划已关闭。"
 #: src/widgets/plan_page.py
 msgid "From an earlier run."
 msgstr "来自之前的运行。"
+
+#: src/widgets/plan_page.py
+msgid "Copy Plan"
+msgstr "复制计划"
 
 #: src/settings_policy.py
 msgid "Plan first"

@@ -7915,6 +7915,23 @@ msgid "Show a session"
 msgstr "Afficher une session"
 
 #: src/cli/history.py
+msgid "Show a session’s plan"
+msgstr "Afficher le plan d’une session"
+
+#: src/cli/history.py
+msgid "Show the plan of an agent’s session as it stands, and the plan of each sub-agent of its newest run."
+msgstr "Afficher le plan de la session d’un agent tel qu’il est, et le plan de chaque sous-agent de son exécution la plus récente."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "A session of the kind {0} has no plan: only an agent’s session keeps one."
+msgstr "Une session du type {0} n’a pas de plan : seule la session d’un agent en tient un."
+
+#: src/cli/history.py
+msgid "This session has no plan."
+msgstr "Cette session n’a pas de plan."
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "Afficher une session : l’invite et la réponse de chaque tour, et ce qu’a fait chaque exécution."
 
@@ -13203,6 +13220,10 @@ msgstr "Le plan est désactivé pour cette session."
 #: src/widgets/plan_page.py
 msgid "From an earlier run."
 msgstr "D’une exécution précédente."
+
+#: src/widgets/plan_page.py
+msgid "Copy Plan"
+msgstr "Copier le plan"
 
 #: src/settings_policy.py
 msgid "Plan first"
