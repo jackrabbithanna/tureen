@@ -15,7 +15,7 @@ from unittest.mock import patch
 import test_cli_agent
 import test_cli_chat
 import test_tool_run
-from skill_kit import write_skill
+from skill_kit import BUILT_IN_NAMES, write_skill
 from src.cli import skills, statuses
 from src.cli.output import width_of
 from src.cli.service import Service, marked_words
@@ -25,6 +25,7 @@ from src.skills.words import place_words
 from test_cli_chat import VERSION, Piped, setUpModule, tearDownModule  # noqa: F401
 from test_cli_run import Terminal
 
+BUILT_IN = places.BUILTIN_FOLDER
 GIVES = 'tureen skills list gives the skills.'
 
 
@@ -37,9 +38,11 @@ class Case(test_cli_agent.Case):
         self.library = self.db.skills.library
         os.mkdir(self.home)
         self.db.skills.environ = {'HOME': self.home}
-        named = patch.object(places, 'SYSTEM', os.path.join(self.folder_of_files, 'etc'))
-        named.start()
-        self.addCleanup(named.stop)
+        # And no built-in skill: a case that wants Tureen's own names their folder again (`BUILT_IN`).
+        for name, folder in (('SYSTEM', os.path.join(self.folder_of_files, 'etc')), ('BUILTIN_FOLDER', None)):
+            named = patch.object(places, name, folder)
+            named.start()
+            self.addCleanup(named.stop)
 
     def skill(self, parent, name, body='Do it.\n', **header) -> Path:
         return write_skill(parent, name, {'name': name, 'description': f'What {name} does.', **header}, body)
@@ -118,6 +121,17 @@ class ListTests(Case):
                                f'({self.library}), ~/.agents/skills, ~/.claude/skills, ~/.codex/skills, '
                                '/etc/codex/skills\n'))
         self.said('list', '--place', 'builtin', err='tureen: No skill was found.\n')
+
+    def test_tureen_s_own_are_listed_under_built_in_and_one_is_shown_and_switched(self):
+        with patch.object(places, 'BUILTIN_FOLDER', BUILT_IN):
+            self.assertEqual([row[:4] for row in self.cells()], [['Built in', name, 'On', ''] for name in BUILT_IN_NAMES])
+            lines = self.on_a_terminal('list').splitlines()
+            self.assertEqual(lines[0], 'Built in')
+            self.assertEqual([line.split()[:2] for line in lines[1:]], [[name, 'On'] for name in BUILT_IN_NAMES])
+            self.assertIn('License: GPL-3.0-or-later\n', self.said('show', 'tureen-tools', '--no-text'))
+            self.assertEqual(self.said('off', 'tureen-tools'), 'tureen-tools in Built in is off.\n')
+            self.assertEqual([row[2] for row in self.cells('--place', 'builtin')], ['On', 'On', 'Off'])
+            self.assertEqual(self.said('on', 'tureen-tools'), 'tureen-tools in Built in is on.\n')
 
     def test_a_place_whose_walk_was_cut_is_said(self):
         for name in ('one', 'three', 'two'):

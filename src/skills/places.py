@@ -28,6 +28,7 @@ import time
 from collections import deque
 from dataclasses import dataclass
 from itertools import chain
+from pathlib import Path
 from typing import Iterable, Mapping, Optional
 
 from ..tools.paths import home_folder, within
@@ -47,6 +48,9 @@ ENTRIES_MOST = 50000
 # (`state.SECONDS_MOST`) below a call's own deadline (`engine.connection.CALL_SECONDS`).
 SECONDS_MOST = 16.0
 BUILTIN_SECONDS = 4.0
+# Tureen's own skills, a folder each, beside this module in the source tree and installed (`src/meson.build` names each
+# file). None of them has a script.
+BUILTIN_FOLDER = str(Path(__file__).with_name('builtin'))
 # What a place is: a folder that was read; none there; something else than a folder; one that cannot be read; a further
 # folder written as no full path.
 READ, MISSING, NOT_A_FOLDER, UNREADABLE, NOT_ABSOLUTE = STATES = (

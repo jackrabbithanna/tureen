@@ -376,6 +376,21 @@ tureen_skills_sources = [
 
 install_data(tureen_skills_sources, install_dir: moduledir / 'skills')
 
+# Tureen's own skills (step 13, WP-297), found beside `skills/places.py`: each file by its path in `skills/builtin`,
+# which `preserve_path` keeps.
+tureen_builtin_skills = [
+  'skills/builtin/tureen-skill-author/SKILL.md',
+  'skills/builtin/tureen-skill-author/references/example.md',
+  'skills/builtin/tureen-skill-author/references/header.md',
+  'skills/builtin/tureen-sub-agents/SKILL.md',
+  'skills/builtin/tureen-sub-agents/references/examples.md',
+  'skills/builtin/tureen-tools/SKILL.md',
+  'skills/builtin/tureen-tools/references/decisions.md',
+  'skills/builtin/tureen-tools/references/examples.md',
+]
+
+install_data(tureen_builtin_skills, install_dir: moduledir, preserve_path: true)
+
 tureen_mcp_sources = [
   'mcp/__init__.py',
   'mcp/client.py',

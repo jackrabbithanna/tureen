@@ -16,7 +16,7 @@ from unittest.mock import patch
 import engine_modes
 import test_engine
 from engine_kind import WAIT, until
-from skill_kit import write_skill
+from skill_kit import BUILT_IN_NAMES, write_skill
 from src.directory import SIGNALS, Directory
 from src.engine import own
 from src.engine.artifacts import read_whole
@@ -31,6 +31,8 @@ from test_socket import Checker, Daemon
 
 ROOT = Path(__file__).resolve().parents[1]
 SUMS = {'place': 'agents', 'name': 'sums'}
+# Tureen's own skills, as they ship.
+BUILT_IN = places.BUILTIN_FOLDER
 
 
 def everything(folder) -> dict:
@@ -58,9 +60,11 @@ class SkillCase(test_engine.EngineCase):
         self.system = os.path.join(self.folder, 'etc')
         os.mkdir(self.home)
         self.db.skills.environ = {'HOME': self.home}
-        named = patch.object(places, 'SYSTEM', self.system)
-        named.start()
-        self.addCleanup(named.stop)
+        # And no built-in skill: a case that wants Tureen's own names their folder again (`BUILT_IN`).
+        for name, folder in (('SYSTEM', self.system), ('BUILTIN_FOLDER', None)):
+            named = patch.object(places, name, folder)
+            named.start()
+            self.addCleanup(named.stop)
 
     def skill(self, parent, name, body='Do it.\n', **header):
         return write_skill(parent, name, {'name': name, 'description': f'What {name} does.', **header}, body)
@@ -273,9 +277,8 @@ class SkillCallTests(SkillCase):
     def test_a_built_in_skill_is_on_may_be_switched_off_and_its_scripts_always_may_run(self):
         built = os.path.join(self.folder, 'built')
         (self.skill(built, 'tureen-tools') / 'run.py').write_text('print(1)\n')
-        outside = places.outside
         which = {'place': 'builtin', 'name': 'tureen-tools'}
-        with patch.object(places, 'outside', lambda *given: outside(*given, builtin=built)):
+        with patch.object(places, 'BUILTIN_FOLDER', built):
             fields = ('on', 'reserved', 'changed', 'hasScripts', 'scriptsAllowed')
             self.assertEqual(self.skills(*fields), [(True, False, False, True, True)])
             for scripts in (True, False):
@@ -288,6 +291,47 @@ class SkillCallTests(SkillCase):
             self.assertEqual(self.skills(*fields), [(False, False, False, True, True)])
             found = self.call('get_skill', which)
             self.assertEqual((found['hash'], found['watched'], found['watchedWhole']), ('', True, True))
+
+    def test_tureen_s_own_are_there_and_on_and_one_is_switched_off_and_on(self):
+        self.skill(self.agents, 'sums')
+        with patch.object(places, 'BUILTIN_FOLDER', BUILT_IN):
+            found = self.call('list_skills')
+            self.assertEqual([(skill['place'], skill['name'], skill['on']) for skill in found['skills']],
+                             [('agents', 'sums', False), *(('builtin', name, True) for name in BUILT_IN_NAMES)])
+            self.assertEqual([(place['place'], place['state'], place['cut']) for place in found['places']][-1],
+                             ('builtin', 'read', False))
+            self.assertEqual(self.db.skills.rows(), [])
+            for name in BUILT_IN_NAMES:
+                which = {'place': 'builtin', 'name': name}
+                given = self.call('get_skill', which)
+                self.assertEqual((given['on'], given['reserved'], given['changed'], given['hasScripts'],
+                                  given['warnings'], given['unused']), (True, False, False, False, [], {}))
+                with self.assertRaises(SkillRefusedError) as raised:
+                    self.switch(scripts=True, **which)
+                self.assertEqual(raised.exception.data, {'reason': 'builtin'})
+                self.assertFalse(self.switch(on=False, **which)['on'])
+                self.assertEqual([skill for skill in self.skills('name', 'on') if skill[0] == name], [(name, False)])
+                self.assertTrue(self.switch(on=True, **which)['on'])
+
+    def test_a_skill_elsewhere_of_a_name_kept_for_tureen_s_own_hides_and_replaces_none(self):
+        for parent, name in ((self.db.skills.library, 'tureen-tools'), (self.agents, 'tureen-tools'),
+                             (self.agents, 'tureen-other')):
+            self.skill(parent, name)
+        fields = ('place', 'name', 'on', 'reserved', 'hiddenBy')
+        with patch.object(places, 'BUILTIN_FOLDER', BUILT_IN):
+            for which in ({'place': 'library', 'name': 'tureen-tools'}, {'place': 'agents', 'name': 'tureen-tools'},
+                          {'place': 'agents', 'name': 'tureen-other'}):
+                with self.assertRaises(SkillRefusedError) as raised:
+                    self.switch(on=True, **which)
+                self.assertEqual(raised.exception.data, {'reason': 'reserved'})
+            expected = [('library', 'tureen-tools', False, True, None), ('agents', 'tureen-other', False, True, None),
+                        ('agents', 'tureen-tools', False, True, None)]
+            self.assertEqual(self.skills(*fields), expected + [('builtin', name, True, False, None) for name in BUILT_IN_NAMES])
+            self.assertEqual(self.call('get_skill', {'place': 'builtin', 'name': 'tureen-tools'})['folder'],
+                             os.path.join(BUILT_IN, 'tureen-tools'))
+            # Off, Tureen's own leaves its name to nobody.
+            self.switch(on=False, place='builtin', name='tureen-tools')
+            self.assertEqual([row for row in self.skills(*fields) if row[1] == 'tureen-tools' and row[2]], [])
 
     def test_one_skill_is_given_whole(self):
         folder = self.skill(self.agents, 'sums', body='Add.\n\x00é\n', compatibility='Needs Python.',
@@ -401,10 +445,12 @@ class DaemonPlaceTests(unittest.TestCase):
         self.addCleanup(client.close)
         home = os.path.realpath(os.environ['HOME']) + '/'
         found = client.list_skills()['places']
-        self.assertEqual([place['place'] for place in found], ['library', 'agents', 'claude', 'codex', 'system'])
+        self.assertEqual([place['place'] for place in found],
+                         ['library', 'agents', 'claude', 'codex', 'system', 'builtin'])
         self.assertEqual(found[0]['path'], os.path.join(daemon.folder, 'data', 'skills'))
-        for place in found[1:]:
+        for place in found[1:-1]:
             self.assertTrue(os.path.realpath(place['path']).startswith(home), place)
+        self.assertEqual(found[-1]['path'], BUILT_IN)
 
 
 class WindowNoticeTests(unittest.TestCase):

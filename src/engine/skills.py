@@ -53,7 +53,8 @@ class SkillCalls(own.Part):
 
     def _skills_found(self) -> places.Everything:
         folders = self.settings_store.resolve_global(SKILL_FOLDERS, 'tab').value
-        return places.find(places.outside(self.skill_store.library, self.skill_store.environ, folders))
+        return places.find(places.outside(self.skill_store.library, self.skill_store.environ, folders,
+                                          builtin=places.BUILTIN_FOLDER))
 
     def _skill_named(self, found: places.Everything, params: dict,
                      before: Optional[state.State] = None) -> Optional[state.State]:

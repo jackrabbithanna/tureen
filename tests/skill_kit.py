@@ -4,6 +4,9 @@ from typing import Mapping, Union
 
 import yaml
 
+# Tureen's own skills (WP-297), in the order a list has them.
+BUILT_IN_NAMES = ['tureen-skill-author', 'tureen-sub-agents', 'tureen-tools']
+
 
 def write_skill(parent, name: str, header: Union[str, Mapping], body: str = '', *, file: str = 'SKILL.md') -> Path:
     """The folder `parent/name`, made, with `file` in it: `---`, the header (YAML text as it is, or a map written

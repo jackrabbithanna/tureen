@@ -34,7 +34,7 @@ from src.engine.errors import (ArtifactDamagedError, ArtifactMissingError, Artif
                                SessionNotFoundError, UnsupportedOperationError, UploadNotFoundError)
 from src.engine.server import READ, WINDOW, Server
 from src.export import export_json, export_markdown
-from skill_kit import write_skill
+from skill_kit import BUILT_IN_NAMES, write_skill
 from test_socket import Checker
 from tool_kit import kit_tools
 
@@ -692,7 +692,8 @@ class AccessTests(test_engine.EngineCase):
         client.delete_agent({'id': made['id']})
         self.db.skills.environ = {'HOME': os.path.join(self.folder, 'home')}
         write_skill(os.path.join(self.folder, 'home', '.agents', 'skills'), 'sums', {'description': 'Adds.'}, 'Add.\n')
-        self.assertEqual([skill['name'] for skill in client.list_skills()['skills']], ['sums'])
+        self.assertEqual([skill['name'] for skill in client.list_skills()['skills']],
+                         ['sums', *BUILT_IN_NAMES])
         client.update_skill({'place': 'agents', 'name': 'sums', 'on': True})
         client.get_skill({'place': 'agents', 'name': 'sums'})
         # A server with no secret: the keyring is not asked.
