@@ -2263,6 +2263,20 @@ msgstr "Να επιτραπεί στο {0} να χρησιμοποιήσει τ�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "The call named the model “{0}”, which {2} lists as {1}."
+msgstr "Η κλήση ονόμασε το μοντέλο «{0}», που το {2} το καταγράφει ως {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid ""
+"The call named the model “{0}”. {1} is the only model of {2} this run may "
+"use with that in its name."
+msgstr ""
+"Η κλήση ονόμασε το μοντέλο «{0}». Το {1} είναι το μόνο μοντέλο του {2} που "
+"μπορεί να χρησιμοποιήσει αυτή η εκτέλεση και το έχει στο όνομά του."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to reach {1}?"
 msgstr "Να επιτραπεί στο {0} να συνδεθεί με το {1};"
 
@@ -6014,6 +6028,11 @@ msgstr "Token εξόδου: {0}"
 #: src/widgets/decision_answers.py
 msgid "Cost: ${0}"
 msgstr "Κόστος: ${0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} (named “{1}”)"
+msgstr "{0} (με όνομα «{1}»)"
 
 #: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"

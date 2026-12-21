@@ -2224,6 +2224,20 @@ msgstr "هل تسمح لـ{0} باستخدام {1} على {2}؟"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "The call named the model “{0}”, which {2} lists as {1}."
+msgstr "سمّى الاستدعاء النموذج «{0}»، الذي يدرجه {2} باسم {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid ""
+"The call named the model “{0}”. {1} is the only model of {2} this run may "
+"use with that in its name."
+msgstr ""
+"سمّى الاستدعاء النموذج «{0}». {1} هو النموذج الوحيد لدى {2} الذي يمكن لهذا "
+"التشغيل استخدامه ويحمل ذلك في اسمه."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to reach {1}?"
 msgstr "هل تسمح لـ{0} بالوصول إلى {1}؟"
 
@@ -5952,6 +5966,11 @@ msgstr "وحدات نص الإخراج: {0}"
 #: src/widgets/decision_answers.py
 msgid "Cost: ${0}"
 msgstr "التكلفة: ${0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} (named “{1}”)"
+msgstr "{0} (المسمّى «{1}»)"
 
 #: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"

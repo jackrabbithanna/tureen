@@ -413,26 +413,41 @@ def request_from_arguments(arguments, target=None, resolve=None, context_id=None
 
 # The checks.
 
+# Why a request cannot be sent as it stands (`CannotSend.reason`).
+NO_HOST, NO_MODEL, UNLOADING, GONE, NO_VISION, NO_DOCUMENTS = (
+    'no_host', 'no_model', 'unloading', 'gone', 'no_vision', 'no_documents')
+
+
+class CannotSend(ValueError):
+    """A request that cannot be sent as it stands, for `reason` (`NO_HOST`, `NO_MODEL`, `UNLOADING`, `GONE`,
+    `NO_VISION`, `NO_DOCUMENTS`): its words are a tab's, translated, for a person; a tool that asks a model says the
+    reason in its own English (`tools.tureen.cannot_send`)."""
+
+    def __init__(self, reason: str, words: str):
+        super().__init__(words)
+        self.reason = reason
+
+
 def check_target(app, target, wire, images=False, cancellable=None, documents=False):
     """(host, connection, sees images, the model's details or None) for the record's target, or ValueError
-    (ProviderError for an address that is not one, or a host that cannot say) saying what has to change first, as
-    the tab says it. `images` says whether this turn attaches any, `documents` whether it attaches a PDF. Asks the
-    host for its models, and for the model's details when the catalog holds none, so it is called off the main
-    loop."""
+    (`CannotSend` for what has to change first, as the tab says it; ProviderError for an address that is not one, or
+    a host that cannot say). `images` says whether this turn attaches any, `documents` whether it attaches a PDF.
+    Asks the host for its models, and for the model's details when the catalog holds none, so it is called off the
+    main loop."""
     cancellable = cancellable or Gio.Cancellable()
     host = app.storage.get_host(target['hostId']) if target.get('hostId') else None
     if not host:
-        raise ValueError(_('No host configured.'))
+        raise CannotSend(NO_HOST, _('No host configured.'))
     validate_url(host['hostname'])
     model = target.get('model')
     if not model:
-        raise ValueError(_('Select an available model before sending.'))
+        raise CannotSend(NO_MODEL, _('Select an available model before sending.'))
     if model_key(host, model) in app.services.models.reserved:
-        raise ValueError(_('Wait for this model to finish unloading before sending.'))
+        raise CannotSend(UNLOADING, _('Wait for this model to finish unloading before sending.'))
     connection = app.connection(host)
     models = dict(app.services.catalog.models(connection, cancellable))
     if model not in models:
-        raise ValueError(_('Selected model is no longer available.'))
+        raise CannotSend(GONE, _('Selected model is no longer available.'))
     details = models[model]
     if details is None:
         try:
@@ -443,9 +458,9 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
             details = None
     sees = supports(details, 'vision')
     if images and sees is False:
-        raise ValueError(_('Remove draft images or select a vision model to send.'))
+        raise CannotSend(NO_VISION, _('Remove draft images or select a vision model to send.'))
     if documents and not reads_documents(connection, details):
-        raise ValueError(remove_documents())
+        raise CannotSend(NO_DOCUMENTS, remove_documents())
     connection.check(wire, host, model, details)
     return host, connection, sees, details
 

@@ -38,6 +38,7 @@ from src.engine import records as rec
 from src.tools import registry as tool_registry
 from src.providers import LOCAL_SERVER, OllamaProvider
 from src.tools import os_write, questions, running
+from src.tools import tureen as subagents_tureen
 from src.providers.transport import ProviderError
 from src.tools import executor as executors
 from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE, Executor
@@ -45,7 +46,8 @@ from src.tools.types import PAID, READ, WAITING, WRITE as WRITE_CLASS, Risk, Too
 from test_agent_loop import TARGET, AgentCase, serialised
 from test_agent_stuck import gated
 from test_new_agent import BY_RULE
-from test_chat_run import answering, bare, broken, call, done, piece, waiting
+from test_chat_run import LISTED as CHAT_LISTED, answering, bare, broken, call, done, piece, waiting
+from provider_fixture import provider_patch
 from tool_kit import KitTool, Roled, Waiting
 
 ON = ['kit_read', 'kit_write', *subagents.NAMES]
@@ -351,9 +353,10 @@ class EndingTests(SubagentCase):
         failed, = self.ended_of(task['id'], child_id)
         self.assertEqual(failed['type'], ev.SUBAGENT_ERROR)
         self.assertEqual(failed['message'], 'Selected model is no longer available.')
+        # The parent's model reads why in the tools' English (WP-276).
         waited, = self.results_of(task['id'], subagents.WAIT)
         self.assertEqual([(one['state'], one['error']) for one in waited['agents']],
-                         [('failed', 'Selected model is no longer available.')])
+                         [('failed', 'gone on Local is no longer listed by its host, so it cannot be asked.')])
         self.assertWellFormed(task['id'])
 
     def test_one_child_is_stopped_alone_and_the_parent_goes_on(self):
@@ -402,6 +405,7 @@ class KeptCommandsTests(SubagentCase):
         self.engine.stop_subagent({'taskId': task['id'], 'subagentRunId': child_id})
         task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
         self.assertEqual(task['status']['state'], rec.COMPLETED)
+        test_engine.until(lambda: parent.stopped)  # the run's commands end as it closes, after its state is told
         self.assertEqual((its.stopped, parent.stopped), ('its agent ended', 'its run ended'))
 
     def test_a_child_closed_at_work_ends_its_commands_alone(self):
@@ -419,6 +423,7 @@ class KeptCommandsTests(SubagentCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         closed, = self.ended_of(task['id'], child_id)
         self.assertEqual(closed.get('code'), 'closed')
+        test_engine.until(lambda: parent.stopped)  # the run's commands end as it closes, after its state is told
         self.assertEqual((its.stopped, parent.stopped), ('its agent ended', 'its run ended'))
 
     def test_a_child_that_fails_ends_its_commands_alone(self):
@@ -441,6 +446,7 @@ class KeptCommandsTests(SubagentCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         failed, = self.ended_of(task['id'], child_id)
         self.assertEqual(failed['type'], ev.SUBAGENT_ERROR)
+        test_engine.until(lambda: parent.stopped)  # the run's commands end as it closes, after its state is told
         self.assertEqual((its.stopped, parent.stopped), ('its agent ended', 'its run ended'))
 
 
@@ -572,6 +578,132 @@ class SpawnTests(SubagentCase):
         self.assertEqual(self.ended(task['id']), [(subagents.SPAWN, 'refused', 'model')])
         self.assertEqual(self.started(task['id']), [])
         self.assertWellFormed(task['id'])
+
+    def test_a_child_s_model_named_near_is_the_one_its_host_lists_and_several_or_none_start_no_child(self):
+        # WP-276: the parent names a model its host does not list.
+        self.child('Task A.', answering(piece('A.'), done()))
+        with provider_patch('list_models', return_value=[{'name': name} for name in CHAT_LISTED]):
+            task = self.go([piece(calls=[spawn('Task A.', name='a', model={'host': 'b52e', 'name': 'TW'})]), done()],
+                           [piece(calls=[spawn('Task B.', name='b', model={'host': 'b52e', 'name': 'o'})]), done()],
+                           [piece(calls=[spawn('Task C.', name='c', model={'host': 'OpenRouter', 'name': 'zebra'})]),
+                            done()],
+                           [piece(calls=[wait('a', seconds=30)]), done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.asked['Task A.'][0]['model'], 'two')
+        started, = self.started(task['id'])
+        found = started['metadata'][ev.TUREEN][subagents.KEY]['target']
+        self.assertEqual((started['name'], found['hostId'], found['model']), ('a', 'b52e', 'two'))
+        first, several, none = self.results_of(task['id'], subagents.SPAWN)[:3]
+        self.assertTrue(first.startswith('Sub-agent a started on two on OpenRouter (you named TW).\n{'), first)
+        self.assertEqual(several, 'OpenRouter lists no model named o. Its models with that word are one and two. '
+                                  'Name one.')
+        self.assertEqual(none, 'OpenRouter lists no model named zebra. list_models with host and query finds its '
+                               'names.')
+        self.assertNotIn('Task B.', self.asked)
+        self.assertWellFormed(task['id'])
+
+    def test_a_child_whose_model_has_gone_fails_and_its_parent_reads_why_in_english(self):
+        self.child('Task A.', answering(piece('A.'), done()))
+        with provider_patch('list_models', return_value=[{'name': name} for name in (*CHAT_LISTED, 'gone')]):
+            task = self.go([piece(calls=[spawn('Task A.', name='a', model={'host': 'b52e', 'name': 'gone'})]), done()],
+                           [piece(calls=[wait('a', seconds=30)]), done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertNotIn('Task A.', self.asked)  # the child's first request was never sent
+        failed, = [event for event in self.ended_of(task['id'], self.child_id(task['id'], 'a'))
+                   if event['type'] == ev.SUBAGENT_ERROR]
+        self.assertEqual(failed['message'], 'Selected model is no longer available.')  # a person's words, as before
+        waited, = self.results_of(task['id'], subagents.WAIT)
+        self.assertEqual(waited['agents'][0]['error'], 'gone on OpenRouter is no longer listed by its host, so it '
+                                                       'cannot be asked.')
+        self.assertWellFormed(task['id'])
+
+    def test_a_child_s_model_gone_is_told_by_the_role_or_the_name_its_spawn_named_live_and_read_back(self):
+        # WP-276: the role a spawn named, or the name it gave a model its host lists otherwise, is kept in the
+        # child's record and told with why the child could not ask its model.
+        self.db.settings.bind_role('writer', 'b52e', 'gone')
+        self.child('Task A.', answering(piece('A.'), done()))
+        self.child('Task B.', answering(piece('B.'), done()))
+        with provider_patch('list_models', return_value=[{'name': name} for name in (*CHAT_LISTED, 'gone')]):
+            task = self.go([piece(calls=[spawn('Task A.', name='a', role='writer'),
+                                         spawn('Task B.', name='b', model={'host': 'b52e', 'name': 'GONE'})]), done()],
+                           [piece(calls=[wait('a', seconds=30)]), done()], [piece(calls=[wait('b', seconds=30)]),
+                                                                            done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        words = {'a': 'The role writer is bound to gone on OpenRouter, which its host no longer lists. Name another '
+                      'model, or tell the user.',
+                 'b': 'gone on OpenRouter (you named GONE) is no longer listed by its host, so it cannot be asked.'}
+        self.assertEqual([waited['agents'][0]['error'] for waited in self.results_of(task['id'], subagents.WAIT)],
+                         [words['a'], words['b']])
+        records = {event['name']: event['metadata'][ev.TUREEN][subagents.KEY] for event in self.started(task['id'])}
+        self.assertEqual((records['a'].get('role'), records['a'].get('namedModel')), ('writer', None))
+        self.assertEqual((records['b'].get('role'), records['b'].get('namedModel')), (None, 'GONE'))
+        # Read back from the log, as a later stretch reads its children.
+        for name in ('a', 'b'):
+            failed, = [event for event in self.ended_of(task['id'], self.child_id(task['id'], name))
+                       if event['type'] == ev.SUBAGENT_ERROR]
+            self.assertEqual(subagents._failed_words(failed['message'], failed.get('metadata'), records[name]),
+                             words[name])
+        # A host not known is not named "None".
+        self.assertEqual(subagents._failed_words('x', failed['metadata'], {'target': {'model': 'gone'}}),
+                         'gone is no longer listed by its host, so it cannot be asked.')
+        self.assertWellFormed(task['id'])
+
+    def test_a_spawn_s_near_name_asks_its_host_once_across_its_question_and_answer(self):
+        # The memory of what the host gave outlives the tool, which each stretch makes again.
+        self.db.settings.set_paid('b52e', True)
+        self.child('Task A.', answering(piece('A.'), done()))
+        with provider_patch('list_models', return_value=[{'name': name} for name in CHAT_LISTED]) as listed:
+            task = self.go([piece(calls=[spawn('Task A.', name='a', model={'host': 'b52e', 'name': 'TW'})]), done()],
+                           [piece(calls=[wait('a', seconds=30)]), done()], [piece('Done.'), done()])
+            self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+            item, = self.closing(task['id'])['outcome']['interrupts']
+            asked = listed.call_count
+            self.assertLessEqual(asked, 1)
+            note = 'The call named the model “TW”. two is the only model of OpenRouter this run may use with that in ' \
+                   'its name.'
+            self.assertEqual(item['message'], f'Allow Start a Sub-agent to use two on OpenRouter? {note}')
+            facts = item['metadata'][ev.TUREEN]
+            self.assertEqual((facts['model'], facts['namedModel'], facts['notes']),
+                             ('two', 'TW', [{'kind': 'named', 'text': note}]))
+            self.catalog_dropped()
+            task = self.respond(task['id'], 'allow_once')
+            task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+            self.assertEqual(listed.call_count, asked)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.asked['Task A.'][0]['model'], 'two')
+        self.assertWellFormed(task['id'])
+
+    def catalog_dropped(self):
+        """The catalogue forgets every list it holds: a check of a call that asks a host must not ask it again."""
+        self.runtime.context.services.catalog.invalidate()
+
+    def test_a_host_s_list_is_waited_on_with_the_agents_lock_free_and_the_run_s_stop_ends_the_wait(self):
+        entered, release, free = threading.Event(), threading.Event(), []
+        self.addCleanup(release.set)
+
+        def listing(host=None, **_kw):
+            hub = self.hubs[-1]
+            took = hub.lock.acquire(blocking=False)  # the run's agents' lock is not held while the list is waited on
+            if took:
+                hub.lock.release()
+            free.append(took)
+            entered.set()
+            release.wait(WAIT)
+            return [{'name': name} for name in CHAT_LISTED]
+        self.child('Task A.', answering(piece('A.'), done()))
+        with provider_patch('list_models', side_effect=listing), patch.object(subagents_tureen, 'NAME_SECONDS', 60.0):
+            task = self.start([piece(calls=[spawn('Task A.', name='a', model={'host': 'b52e', 'name': 'TW'})]),
+                               done()], [piece('Done.'), done()])
+            self.assertTrue(entered.wait(WAIT))
+            self.assertTrue(self.hubs[-1].held is not None)
+            began = time.monotonic()
+            self.engine.cancel_task({'id': task['id']})
+            task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+            self.assertLess(time.monotonic() - began, 5.0)
+        self.assertEqual(free, [True])
+        self.assertEqual(task['status']['state'], rec.CANCELED)
+        self.assertEqual(self.started(task['id']), [])
+        self.assertNotIn('Task A.', self.asked)
 
     def test_tools_narrowed_and_a_name_the_parent_lacks_refused(self):
         self.child('Task A.', answering(piece('A.'), done()))
@@ -1183,7 +1315,8 @@ class ToldTests(SubagentCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         # Each told once, in its words; the run ends on the parent's first reply with no call after both were told.
         self.assertEqual(self.told(task['id']),
-                         [(a, 'Sub-agent a failed: Selected model is no longer available.'),
+                         [(a, 'Sub-agent a failed: gone on Local is no longer listed by its host, so it cannot be '
+                              'asked.'),
                           (b, 'Sub-agent b was stopped.')])
         self.assertEqual(self.assertToldOnce(task['id']), [a, b])
         self.assertIn(self.answer_text(task['id']), ([rec.text_part('Still waiting.')], [rec.text_part('Both over.')]))
@@ -2168,12 +2301,14 @@ class RestTests(QuestionCase):
         self.planting = ()
         self.stopped_at_rest(closing=False)
         its, parent = self.planting
+        test_engine.until(lambda: parent.stopped)  # the run's commands end as it closes, after its state is told
         self.assertEqual((its.stopped, parent.stopped), ('its agent ended', 'its run ended'))
 
     def test_a_child_closed_at_rest_ends_its_commands_alone(self):
         self.planting = ()
         self.stopped_at_rest(closing=True)
         its, parent = self.planting
+        test_engine.until(lambda: parent.stopped)  # the run's commands end as it closes, after its state is told
         self.assertEqual((its.stopped, parent.stopped), ('its agent ended', 'its run ended'))
 
     def test_a_round_that_would_ask_stopped_as_its_slow_call_runs_pauses_nobody(self):

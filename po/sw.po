@@ -2249,6 +2249,20 @@ msgstr "Ruhusu {0} itumie {1} kwenye {2}?"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "The call named the model “{0}”, which {2} lists as {1}."
+msgstr "Simu ilitaja modeli “{0}”, ambayo {2} inaiorodhesha kama {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid ""
+"The call named the model “{0}”. {1} is the only model of {2} this run may "
+"use with that in its name."
+msgstr ""
+"Simu ilitaja modeli “{0}”. {1} ndiyo modeli pekee ya {2} ambayo uendeshaji "
+"huu unaweza kutumia yenye hilo katika jina lake."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to reach {1}?"
 msgstr "Ruhusu {0} ifikie {1}?"
 
@@ -5987,6 +6001,11 @@ msgstr "Tokeni za tokeo: {0}"
 #: src/widgets/decision_answers.py
 msgid "Cost: ${0}"
 msgstr "Gharama: ${0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} (named “{1}”)"
+msgstr "{0} (iliyotajwa “{1}”)"
 
 #: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"

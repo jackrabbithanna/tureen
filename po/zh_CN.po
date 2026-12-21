@@ -2154,6 +2154,18 @@ msgstr "允许 {0} 使用 {2} 上的 {1} 吗？"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "The call named the model “{0}”, which {2} lists as {1}."
+msgstr "调用指定的模型为“{0}”，{2} 将其列为 {1}。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid ""
+"The call named the model “{0}”. {1} is the only model of {2} this run may "
+"use with that in its name."
+msgstr "调用指定的模型为“{0}”。{2} 上本次运行可用且名称中包含它的模型只有 {1}。"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to reach {1}?"
 msgstr "允许 {0} 访问 {1} 吗？"
 
@@ -5803,6 +5815,11 @@ msgstr "输出词元数：{0}"
 #: src/widgets/decision_answers.py
 msgid "Cost: ${0}"
 msgstr "费用：${0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} (named “{1}”)"
+msgstr "{0}（指定为“{1}”）"
 
 #: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"

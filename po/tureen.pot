@@ -9218,6 +9218,18 @@ msgstr ""
 msgid "Allow {0} to use {1} on {2}?"
 msgstr ""
 
+#: src/tools/executor.py:2065
+#, python-brace-format
+msgid "The call named the model “{0}”, which {2} lists as {1}."
+msgstr ""
+
+#: src/tools/executor.py:2067
+#, python-brace-format
+msgid ""
+"The call named the model “{0}”. {1} is the only model of {2} this run may "
+"use with that in its name."
+msgstr ""
+
 #: src/tools/executor.py:1612
 #, python-brace-format
 msgid "Allow {0} to run?"
@@ -10459,6 +10471,11 @@ msgstr ""
 #: src/widgets/tool_view.py:167
 #, python-brace-format
 msgid "Cost: ${0}"
+msgstr ""
+
+#: src/widgets/tool_view.py:163
+#, python-brace-format
+msgid "{0} (named “{1}”)"
 msgstr ""
 
 #: src/widgets/decision_answers.py:260 src/widgets/image_results.py:208

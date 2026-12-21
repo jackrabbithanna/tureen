@@ -2,12 +2,17 @@
 
 Three look things up (`search_collection`, `list_models`, `view_image`) and are of the `read` class. Three ask
 another model (`generate_text`, `decide`, `generate_image`): each resolves its `role` or its `model` to a host and a
-model in `risk`, from the stores alone and with no request to any host, and is `paid` on a paid host and `read` on any
-other. A model named that the run may not use is refused by the policy, before anything runs; a role with no binding
-the run may use, an unknown role or host, is an error the model reads (`ToolError`). The call then runs on the host
-and model the policy checked (`ToolContext.risk`), never on others worked out again, and reserves the model while it
-asks it. What the model made is stored, and the result gives its handle, the host's id, the model, the tokens used
-and, where the host reports it, the cost.
+model in `risk`, from the stores, and is `paid` on a paid host and `read` on any other. A model `generate_text` and
+`generate_image` (and `spawn_agent`) name that the host does not list is looked for there too (WP-276): the host is
+asked for its list before the call is checked (`_AsksAModel.before_check`), out of the lock the run's agents share,
+once for a call and once for a reply's calls of one host, its wait bounded and ended by the run's stop; the check
+(`near_name`) never waits. A name equal to one of its list with case set aside is that model; else the one near name
+the run may use is the model asked; the name given is kept beside it (`Risk.named`); several, or none, are an error
+in words. A model named that the run may not use is
+refused by the policy, before anything runs; a role with no binding the run may use, an unknown role or host, is an
+error the model reads (`ToolError`). The call then runs on the host and model the policy checked (`ToolContext.risk`),
+never on others worked out again, and reserves the model while it asks it. What the model made is stored, and the
+result gives its handle, the host's id, the model, the tokens used and, where the host reports it, the cost.
 
 `tureen_tools(app)` makes the tools over the application's context (`AppContext`: its knowledge service, storage,
 providers and catalog); `runtime.Runtime.start` registers them before the engine re-arms the runs that wait, so a
@@ -19,11 +24,12 @@ What a model reads (descriptions, errors, summaries) is English and not translat
 check a tool can make before it calls the function the app shares with a tab (`chat_run.check_target`,
 `decision_run.prepare`, `image_run.prepare` and `read_answer`, `ModelUseRegistry.using`), it makes itself, in
 English: an image that is not one or is empty, a model reserved for loading or deleting, a model that cannot see
-images it is sent, an answer with no image. What remains are the shared functions' own refusals of a request as it
-stands (a setting the host does not take, too many questions, a model no longer listed, a reservation taken in the
-moment between the tool's check and the request): those are the tab's words, in the person's language, since the
-same check says them to a person and copying each into English would be a second copy of the rules that drifts.
-A model reads them as they are, through `host_error`.
+images it is sent, an answer with no image. A model that cannot be asked as the request stands, by the check a tab
+makes (`chat_run.CannotSend`: no longer listed, being unloaded), is said in the tool's own English (`cannot_send`).
+What remains are the shared functions' other refusals of a request as it stands (a setting the host does not take,
+too many questions, a reservation taken in the moment between the tool's check and the request): those are the tab's
+words, in the person's language, since the same check says them to a person and copying each into English would be a
+second copy of the rules that drifts. A model reads them as they are, through `host_error`.
 
 A host's failure reaches a model as `host_error` words it: the kind of failure and, for an error the host answered
 with, its message, cut to `SAID` characters, with the host's address and any IP address taken out; the whole error
@@ -31,10 +37,12 @@ goes to the log only.
 Nothing here imports a store or the engine: the window's process loads this module through `chat_run`.
 """
 import base64
+import collections
 import copy
 import json
 import logging
 import re
+import threading
 import time
 from dataclasses import asdict
 from gettext import gettext as _
@@ -319,17 +327,6 @@ def _most(made: Callable[[int], dict], top: int) -> int:
     return low
 
 
-def _words(query: Any) -> list:
-    """The words of a `query`, case aside."""
-    return str(query or '').casefold().split()
-
-
-def _holds(name: str, words: list) -> bool:
-    """Whether `name` holds each of `words` (`_words`), case aside."""
-    folded = name.casefold()
-    return all(word in folded for word in words)
-
-
 def _joined(words: list) -> str:
     """Words as a sentence lists them: `a`, `a and b`, `a, b and c`."""
     return words[0] if len(words) == 1 else ', '.join(words[:-1]) + ' and ' + words[-1]
@@ -396,7 +393,7 @@ class ListModels(Tool):
             where = ' on ' + next((host['name'] for host in stored if host['id'] == wanted), args['host'])
             if not every and wanted not in named:
                 return ToolResult(structured=empty, summary=f'This run may use no model{where}.')
-        query = _words(args.get('query'))
+        query = targets.words(args.get('query'))
         if query:
             where += f' whose name holds {_joined(query)}'
         method, needs = LISTS[kind]
@@ -431,7 +428,7 @@ class ListModels(Tool):
             for entry in entries:
                 name = entry.get('name')
                 if not isinstance(name, str) or not name or not ctx.is_allowed(host['id'], name) \
-                        or not _holds(name, query):
+                        or not targets.holds(name, query):
                     continue
                 model = {'name': name, 'roles': roles.get((host['id'], name), [])}
                 model.update(self._takes(kind, catalog, connection, entry))
@@ -478,8 +475,8 @@ class ListModels(Tool):
 
     def _collections(self, args: dict) -> ToolResult:
         """The collections whose name holds the query's words: the first `limit` of them, as many as fit."""
-        query = _words(args.get('query'))
-        rows = [row for row in self.app.storage.library.knowledge_collections() if _holds(row['name'], query)]
+        query = targets.words(args.get('query'))
+        rows = [row for row in self.app.storage.library.knowledge_collections() if targets.holds(row['name'], query)]
         collections = [{'name': row['name'], 'id': row['id'], 'documents': row['documents'],
                         'ready': bool(row['documents']) and row['ready'] == row['documents']} for row in rows]
         count = len(collections)
@@ -503,7 +500,7 @@ class ListModels(Tool):
 
 def _narrower(args: dict) -> str:
     """How a `list_models` call that named `args` lists fewer models, in words that follow "To ..."."""
-    more = 'more words' if _words(args.get('query')) else 'a word'
+    more = 'more words' if targets.words(args.get('query')) else 'a word'
     if args.get('host') is not None:
         return f'give query with {more} of the name'
     return f'give host, or query with {more} of the name, or both'
@@ -662,29 +659,211 @@ def _answer(answer) -> dict:
     return _plain(made)
 
 
+def _named_of(ctx: Optional[ToolContext]) -> Optional[str]:
+    """The name the call gave its model where the model asked is another (`Risk.named`), else None."""
+    return ctx.risk.named if ctx is not None and ctx.risk is not None else None
+
+
+def _who(model: str, host_name: Optional[str], named: Optional[str] = None) -> str:
+    """`model on host`, the model a call asks, with the name the call gave where it was another (`named`): the words
+    every error of a tool that asks a model names it by. The model alone where the host is not known."""
+    return model + (f' on {host_name}' if host_name else '') + (f' (you named {named})' if named else '')
+
+
+def _asked(model: str, host_name: str, ctx: Optional[ToolContext]) -> str:
+    """`_who`, the name given read from the call's checked risk."""
+    return _who(model, host_name, _named_of(ctx))
+
+
+def _with_named(ctx: Optional[ToolContext]) -> str:
+    """The parenthesis a summary puts after its verb where the call named its model otherwise (`Risk.named`)."""
+    named = _named_of(ctx)
+    return f' (you named {named})' if named else ''
+
+
+def cannot_send(reason: str, model: str, host_name: Optional[str], role: Optional[str] = None,
+                named: Optional[str] = None) -> str:
+    """Why `model` on `host_name` cannot be asked as a request stands (`chat_run.CannotSend.reason`), in words a model
+    reads, whatever the person's language: `role` is the role the call named, where it named one; `named` the name it
+    gave, where the model asked is another. A host not known (None) is not named."""
+    from .. import chat_run  # late: chat_run imports this module
+    who = _who(model, host_name, named)
+    if reason == chat_run.GONE:
+        if role is not None:
+            return f'The role {role} is bound to {_who(model, host_name)}, which its host no longer lists. Name ' \
+                   'another model, or tell the user.'
+        return f'{who} is no longer listed by its host, so it cannot be asked.'
+    if reason == chat_run.UNLOADING:
+        return f'{who} is being unloaded, so it cannot be asked now. Try again shortly.'
+    if reason == chat_run.NO_HOST:
+        return f'The host of {model} is not configured, so it cannot be asked.'
+    if reason == chat_run.NO_MODEL:
+        return 'No model was named, so none was asked.'
+    if reason == chat_run.NO_VISION:
+        return f'{who} cannot see images, so it cannot be sent them.'
+    if reason == chat_run.NO_DOCUMENTS:
+        return f'{who} cannot read PDF documents, so it cannot be sent them.'
+    return f'{who} cannot be asked.'
+
+
+# How long a tool that asks a model waits for the host's list of models, to look for a name it does not hold
+# (`_AsksAModel.before_check`); past it, the name is taken as given.
+NAME_SECONDS = 10.0
+# How many calls' askings of a host for a name are remembered (`_lists`), the oldest forgotten first.
+NAME_CALLS = 256
+# The catalogue's list a name is looked for in, by the kind of model, and the request that asks the host for it.
+NAME_LISTS = {'chat': ('models', 'request_models'), 'image': ('image_models', 'request_image_models')}
+# What a host gave a call that named a model it did not hold, by (run id, call id): the names, or None where the asking
+# failed or did not come in time. Kept for the process, not by a tool, since a tool may be made again each stretch
+# (`spawn_agent`'s); bounded by `NAME_CALLS`.
+_lists: collections.OrderedDict = collections.OrderedDict()
+_lists_lock = threading.Lock()
+# The mark in `ToolContext.shared` of a call whose host was asked in this round (`before_check`), by its key; and of
+# what a host gave the round, by (`NAMES`, host id, list), so that the calls of one reply ask a host once.
+ASKED, NAMES = 'tureen.named.asked', 'tureen.named.names'
+
+
+def _remembered(key: tuple) -> tuple:
+    """(whether the host was asked for the call of `key`, what it gave)."""
+    with _lists_lock:
+        return key in _lists, _lists.get(key)
+
+
+def _remember(key: tuple, names: Optional[list]) -> None:
+    with _lists_lock:
+        _lists[key] = names
+        _lists.move_to_end(key)
+        while len(_lists) > NAME_CALLS:
+            _lists.popitem(last=False)
+
+
 class _AsksAModel(Tool):
     """A tool that asks another model: its target worked out in `risk`, the host and model checked used in `run`.
-    A subclass sets `role` (its natural role) and `model_kind` (the kind of role and model: chat, decision, image)."""
+    A subclass sets `role` (its natural role) and `model_kind` (the kind of role and model: chat, decision, image), and
+    `near_names` where a model the call names that its host does not list is looked for among its near names
+    (`before_check`, `near_name`, WP-276)."""
     role = ''
     model_kind = ''
+    near_names = False
 
     def __init__(self, app, settings):
         self.app, self.settings = app, settings
 
     def risk(self, args, ctx):
-        host_id, model = self.target(args, ctx)
-        return Risk(PAID if self.settings.is_paid(host_id) else READ, host_id=host_id, model=model)
+        host_id, model, named = self.target(args, ctx)
+        return Risk(PAID if self.settings.is_paid(host_id) else READ, host_id=host_id, model=model, named=named)
 
     def target(self, args: dict, ctx: ToolContext) -> tuple:
-        """(host id, model) the call names: its `model` when given, else its role's binding for the run
-        (`tools.target`). Reads the stores alone. ToolError, in words a model reads, when there is none."""
+        """(host id, model, the name the call gave or None) the call names: its `model` when given, else its role's
+        binding for the run (`tools.target`). A model the call names that its host does not list is looked for among
+        its near names, where the tool takes them (`near_name`): the name given is the third, where the model found
+        is another. ToolError, in words a model reads, when there is none."""
         try:
-            return targets.target(args, self.model_kind, self.role, self.app.storage.get_all_hosts, self.settings,
-                                  ctx.resolve_role or (lambda _name: None))
+            host_id, model = targets.target(args, self.model_kind, self.role, self.app.storage.get_all_hosts,
+                                            self.settings, ctx.resolve_role or (lambda _name: None))
         except targets.NoTarget as missing:
             if missing.reason == targets.UNBOUND:
                 raise RoleUnbound(self._missing(missing, ctx), missing.named, self.model_kind) from None
             raise ToolError(self._missing(missing, ctx)) from None
+        if args.get('model') is None or not self.near_names:
+            return host_id, model, None
+        found = self.near_name(host_id, model, ctx)
+        return host_id, found, (model if found != model else None)
+
+    def _listing(self, host_id: str) -> Optional[tuple]:
+        """(host record, connection, the catalogue's list, the catalogue's request for it) of the host `host_id`;
+        None for a host there is not, or an address that is not one."""
+        host = self.app.storage.get_host(host_id)
+        if host is None:
+            return None
+        kind, method = NAME_LISTS[self.model_kind]
+        try:
+            connection = self.app.connection(host)
+        except Exception:  # an address that is not one: the request to it says so
+            return None
+        return host, connection, kind, getattr(self.app.services.catalog, method)
+
+    def before_check(self, args, ctx, cancel) -> None:
+        """Out of the lock the run's agents share, before the call is checked: where the call names a model the
+        catalogue's held list does not have (or no list is held), the host is asked for its list (again), once for
+        the call and once for a reply's calls of one host (`ctx.shared`), waited on at most `NAME_SECONDS` or until
+        the run's stop (`cancel`); what it gave is remembered by the run and the call's id for `risk` (`near_name`)."""
+        named = args.get('model')
+        if not self.near_names or not isinstance(named, dict) or not ctx.run_id or not ctx.call_id:
+            return
+        key = (ctx.run_id, ctx.call_id)
+        if _remembered(key)[0]:
+            return
+        try:
+            host_id = targets.host_id(self.app.storage.get_all_hosts(), self.settings.host_by_short_name,
+                                      named['host'])
+        except targets.NoTarget:
+            return  # `risk` says so
+        found = self._listing(host_id)
+        if found is None:
+            return
+        _host, connection, kind, request = found
+        held = self.app.services.catalog.cached_list(connection, kind)
+        if held is not None and named['name'] in held:
+            return
+        shared = ctx.shared if ctx.shared is not None else {}
+        round_key = (NAMES, host_id, kind)
+        if round_key not in shared:
+            shared[round_key] = self._list(request, connection, held is not None, cancel)
+        _remember(key, shared[round_key])
+        shared[(ASKED, key)] = True
+
+    def near_name(self, host_id: str, given: str, ctx: ToolContext) -> str:
+        """The model of the host `host_id` that a call naming `given` asks: `given` where its host lists it, or where
+        its list cannot be had; else the one name of its list that equals `given` with case set aside (allowed or
+        not: the policy says), else its one near name (`targets.near`) among the models the run may use. ToolError, in
+        words a model reads, for several, or none.
+
+        The list: where the host was asked for the call in this round (`before_check`), what it gave, and the name as
+        given where it gave nothing; else the catalogue's held list, else what the host gave the call before, else
+        the name as given. A check the executor makes (one with a call's id) never waits on a host; one with none (a
+        test, a preview) asks the host once itself."""
+        found = self._listing(host_id)
+        if found is None:
+            return given  # the run says the host is gone, or the address is not one
+        host, connection, kind, request = found
+        held = self.app.services.catalog.cached_list(connection, kind)
+        if held is not None and given in held:
+            return given
+        if not ctx.run_id or not ctx.call_id:
+            names = self._list(request, connection, held is not None, None)
+        else:
+            key = (ctx.run_id, ctx.call_id)
+            _asked_before, gave = _remembered(key)
+            if ctx.shared is not None and ctx.shared.get((ASKED, key)):
+                names = gave
+            else:
+                names = held if held is not None else gave
+        if names is None or given in names:
+            return given
+        folded = given.casefold()
+        same = [name for name in dict.fromkeys(names) if name.casefold() == folded]
+        usable = [name for name in names if ctx.is_allowed is None or ctx.is_allowed(host_id, name)]
+        found_names = same or targets.near(given, usable)
+        if len(found_names) == 1:
+            return found_names[0]
+        said = f'{host["name"]} lists no model named {given}.'
+        if not found_names:
+            raise ToolError(f'{said} list_models with host and query finds its names.')
+        shown = found_names[:NAMED] + ([f'{len(found_names) - NAMED} more'] if len(found_names) > NAMED else [])
+        word = 'that word' if len(targets.words(given)) == 1 else 'those words'
+        raise ToolError(f'{said} Its models with {word} are {_joined(shown)}. Name one.')
+
+    @staticmethod
+    def _list(request: Callable, connection, refresh: bool, cancel) -> Optional[list]:
+        """The names of the host's list, asked of it (again, with `refresh`) by the catalogue's `request`, which shares
+        it; None where it fails, does not come within `NAME_SECONDS`, or the run is stopped (`cancel`)."""
+        try:
+            entries = request(connection, cancel, refresh).result(NAME_SECONDS)
+        except Exception:  # no answer in time, the host's error, or a stop: the name is taken as given
+            log.warning('The list of models of a host could not be had to look for a name', exc_info=True)
+            return None
+        return [entry['name'] for entry in entries if isinstance(entry, dict) and isinstance(entry.get('name'), str)]
 
     def _missing(self, missing: targets.NoTarget, ctx: ToolContext) -> str:
         """Why the call names no model, in words a model reads."""
@@ -715,32 +894,41 @@ class _AsksAModel(Tool):
         except (ProviderError, ValueError):  # an address that is not one: the request to it says so
             reserved = False
         if reserved:
-            raise ToolError(f'{risk.model} on {host["name"]} is being loaded, unloaded or deleted, so it cannot be '
-                            'asked now. Try again later.')
+            raise ToolError(f'{_asked(risk.model, host["name"], ctx)} is being loaded, unloaded or deleted, so it '
+                            'cannot be asked now. Try again later.')
         return host, risk.model
 
-    @staticmethod
-    def stopped(host, model) -> ToolResult:
-        return ToolResult(error=f'The request to {model} on {host["name"]} was stopped.', host=host['id'], model=model)
+    def cannot(self, exc, args: dict, host: dict, model: str, ctx: ToolContext) -> ToolResult:
+        """The error result for a request that cannot be sent as it stands (`chat_run.CannotSend`), in the tool's own
+        English: a role's model that has gone names the role."""
+        role = args.get('role', self.role) if args.get('model') is None else None
+        log.warning('%s on %s cannot be asked: %s', model, host['name'], exc)
+        return ToolResult(error=cannot_send(exc.reason, model, host['name'], role, _named_of(ctx)), host=host['id'],
+                          model=model)
 
     @staticmethod
-    def failed(host, model, exc, doing='failed') -> ToolResult:
+    def stopped(host, model, ctx: Optional[ToolContext] = None) -> ToolResult:
+        return ToolResult(error=f'The request to {_asked(model, host["name"], ctx)} was stopped.', host=host['id'],
+                          model=model)
+
+    @staticmethod
+    def failed(host, model, exc, doing='failed', ctx: Optional[ToolContext] = None) -> ToolResult:
         """The error result for a host that failed (`doing` says at what), in `host_error`'s words."""
         said = host_error(exc, f'{model} on {host["name"]}', [host.get('hostname')])
-        return ToolResult(error=f'{model} on {host["name"]} {doing}: {said}', host=host['id'], model=model)
+        return ToolResult(error=f'{_asked(model, host["name"], ctx)} {doing}: {said}', host=host['id'], model=model)
 
     @staticmethod
-    def unkept(record, exc, kept=(), **figures) -> ToolResult:
+    def unkept(record, exc, kept=(), ctx: Optional[ToolContext] = None, **figures) -> ToolResult:
         """The error result for an answer the host `record` gave (and was paid for) that could not be stored:
         `figures` (its host and model, what it cost and used) still go with it; `kept` are the handles stored before
         the store failed."""
         model, named = figures['model'], record['name']
         log.warning('%s on %s answered, but the answer could not be stored', model, named, exc_info=exc)
+        who = _asked(model, named, ctx)
         if kept:
-            words = f'{model} on {named} answered, but only {", ".join(kept)} could be stored; the rest of its answer ' \
-                    'is lost.'
+            words = f'{who} answered, but only {", ".join(kept)} could be stored; the rest of its answer is lost.'
         else:
-            words = f'{model} on {named} answered, but the answer could not be stored, so it is lost.'
+            words = f'{who} answered, but the answer could not be stored, so it is lost.'
         return ToolResult(error=words, artifact=kept[0] if kept else None, **figures)
 
 
@@ -762,6 +950,7 @@ class GenerateText(_AsksAModel):
     kind = 'text'
     role = 'writer'
     model_kind = 'chat'
+    near_names = True
 
     def __init__(self, app, settings):
         super().__init__(app, settings)
@@ -805,15 +994,18 @@ class GenerateText(_AsksAModel):
             options['num_predict'] = args['max_tokens']
         wire = WireOptions(options=options, system=args.get('system'), format=copy.deepcopy(schema))
         named, host_id = host['name'], host['id']
+        who, said = _asked(model, named, ctx), _with_named(ctx)
         try:
             _found, connection, sees, details = chat_run.check_target(self.app, {'hostId': host_id, 'model': model},
                                                                       wire, False, cancel)
         except RequestCancelled:
-            return self.stopped(host, model)
+            return self.stopped(host, model, ctx)
+        except chat_run.CannotSend as exc:
+            return self.cannot(exc, args, host, model, ctx)
         except Exception as exc:
-            return self.failed(host, model, exc, 'cannot be asked')
+            return self.failed(host, model, exc, 'cannot be asked', ctx)
         if images and sees is False:
-            return ToolResult(error=f'{model} on {named} cannot see images, so it cannot be sent '
+            return ToolResult(error=f'{who} cannot see images, so it cannot be sent '
                                     f'{_plural(len(images), "image")}.', host=host_id, model=model)
         user: dict = {'role': 'user', 'content': args['prompt']}
         if images:
@@ -837,24 +1029,24 @@ class GenerateText(_AsksAModel):
                 else:
                     raise ProviderError('The reply ended before it was complete.')
         except RequestCancelled:
-            return self.stopped(host, model)
+            return self.stopped(host, model, ctx)
         except Exception as exc:
             if cancel is not None and cancel.is_cancelled():
-                return self.stopped(host, model)
-            return self.failed(host, model, exc)
+                return self.stopped(host, model, ctx)
+            return self.failed(host, model, exc, ctx=ctx)
         usage = chat_run._usage(connection.kind, model, {key: done[key] for key in METRIC_KEYS if key in done})
         figures: dict = dict(host=host_id, model=model, usage=usage, cost=chat_run.reply_cost(details, usage, done),
                              elapsed_seconds=time.monotonic() - began)
         if not text.strip() and done.get('done_reason') == 'length':
             spent = ', having spent them on reasoning' if thought else ''
-            return ToolResult(error=f'The reply of {model} on {named} was cut: it reached its token limit before it '
-                                    f'gave any text{spent}. A larger max_tokens leaves it room to answer.', **figures)
+            return ToolResult(error=f'The reply of {who} was cut: it reached its token limit before it gave any '
+                                    f'text{spent}. A larger max_tokens leaves it room to answer.', **figures)
         if not text.strip():
-            return ToolResult(error=f'{model} on {named} gave an empty reply.', **figures)
+            return ToolResult(error=f'{who} gave an empty reply.', **figures)
         try:
             handle = ctx.store_artifact('text', text=text) if ctx.store_artifact is not None else None
         except Exception as exc:
-            return self.unkept(host, exc, **figures)
+            return self.unkept(host, exc, ctx=ctx, **figures)
         stored = f', stored as {handle}' if handle else ''
         if schema is None:
             if len(text) <= SHOWN:
@@ -863,7 +1055,7 @@ class GenerateText(_AsksAModel):
                 whole = f'the whole reply is {handle}' if handle else 'the rest is not stored'
                 shown = text[:SHOWN] + f'\n… (cut here; {whole})'
             return ToolResult(artifact=handle, content=[{'type': 'text', 'text': text}],
-                              summary=f'{model} on {named} replied{stored}:\n{shown}', **figures)
+                              summary=f'{model} on {named} replied{said}{stored}:\n{shown}', **figures)
         checked = validate_response(text, schema, chat_run.COMPLETE)
         if checked['status'] != 'valid':
             if checked['status'] == 'invalid_json':
@@ -873,14 +1065,15 @@ class GenerateText(_AsksAModel):
             else:
                 wrong = 'could not be checked against the schema'
             message = str(checked.get('message') or '').rstrip('.')
-            words = f'The reply of {model} on {named} {wrong}: {message}.'
+            words = f'The reply of {who} {wrong}: {message}.'
             if handle:
                 words += f' It is stored as {handle}.'
             return ToolResult(artifact=handle, content=[{'type': 'text', 'text': text}], error=words, **figures)
         value = parse_json(text)
         structured = value if isinstance(value, dict) else {'value': value}
         return ToolResult(artifact=handle, content=[{'type': 'text', 'text': text}], structured=_plain(structured),
-                          summary=f'{model} on {named} replied with JSON that matches the schema{stored}.', **figures)
+                          summary=f'{model} on {named} replied{said} with JSON that matches the schema{stored}.',
+                          **figures)
 
 
 class Decide(_AsksAModel):
@@ -905,7 +1098,8 @@ class Decide(_AsksAModel):
     def risk(self, args, ctx):
         """As any model's, and refused before anything is asked when the model is not one of its host's decision
         models, as far as the catalogue holds the host's list now (`ModelCatalog.cached_kind`; nothing is asked of
-        the host, and a list that is not held, or empty, is not known)."""
+        the host, and a list that is not held, or empty, is not known): its words name the first `NAMED` of them. No
+        near name is looked for (`near_names`)."""
         found = super().risk(args, ctx)
         host = self.app.storage.get_host(found.host_id)
         try:
@@ -913,9 +1107,10 @@ class Decide(_AsksAModel):
         except Exception:
             listed = None
         if listed is not None and found.model not in listed:
-            named = host['name']
+            named, names = host['name'], sorted(listed)
+            more = f' and {len(names) - NAMED} more' if len(names) > NAMED else ''
             raise ToolError(f'{found.model} on {named} is not a decision model, so decide cannot ask it. The decision '
-                            f'models of {named} are: {", ".join(sorted(listed))}.')
+                            f'models of {named} are: {", ".join(names[:NAMED])}{more}.')
         return found
 
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
@@ -978,6 +1173,7 @@ class GenerateImage(_AsksAModel):
     kind = 'image'
     role = 'illustrator'
     model_kind = 'image'
+    near_names = True
 
     def __init__(self, app, settings):
         super().__init__(app, settings)
@@ -1007,42 +1203,43 @@ class GenerateImage(_AsksAModel):
             entry = image_run.model_entry(self.app, connection, model, cancel)
             prepared = image_run.prepare(self.app, host, ImageSettings(ModelTarget(host_id, model=model), options),
                                          args['prompt'], references, entry)
+        except image_run.CannotSend as exc:
+            return self.cannot(exc, args, host, model, ctx)
         except Exception as exc:
             if cancel is not None and cancel.is_cancelled():
-                return self.stopped(host, model)
-            return self.failed(host, model, exc, 'cannot make this image')
+                return self.stopped(host, model, ctx)
+            return self.failed(host, model, exc, 'cannot make this image', ctx)
         try:
             raw = image_run.send(self.app, prepared, model, cancel)
         except RequestCancelled:
-            return self.stopped(host, model)
+            return self.stopped(host, model, ctx)
         except Exception as exc:
             if cancel is not None and cancel.is_cancelled():
-                return self.stopped(host, model)
-            return self.failed(host, model, exc)
+                return self.stopped(host, model, ctx)
+            return self.failed(host, model, exc, ctx=ctx)
         try:
             generated = image_run.read_answer(connection, model, raw)
         except Exception as exc:
-            return self.failed(host, model, exc, 'gave an answer that cannot be read')
+            return self.failed(host, model, exc, 'gave an answer that cannot be read', ctx)
         result = generated.result
         figures: dict = dict(host=host_id, model=model, cost=result.cost, usage=generated.usage,
                              elapsed_seconds=time.monotonic() - began)
-        said = f' It wrote: {result.text}' if result.text else ''
+        said, who = f' It wrote: {result.text}' if result.text else '', _asked(model, named, ctx)
         if not result.images:
-            return ToolResult(error=f'{model} on {named} answered without an image.{said}', **figures)
+            return ToolResult(error=f'{who} answered without an image.{said}', **figures)
         if generated.error is not None or not all(str(media).startswith('image/') for _data, media in generated.images):
-            return ToolResult(error=f'{model} on {named} sent an image that cannot be read, so none was kept.{said}',
-                              **figures)
+            return ToolResult(error=f'{who} sent an image that cannot be read, so none was kept.{said}', **figures)
         handles: list = []
         try:
             for data, media in generated.images:
                 handles.append(ctx.store_artifact('image', data=data, media_type=media))
         except Exception as exc:
-            return self.unkept(host, exc, handles, **figures)
+            return self.unkept(host, exc, handles, ctx=ctx, **figures)
         structured: dict = {'images': handles}
         if result.text:
             structured['text'] = result.text
         return ToolResult(artifact=handles[0], structured=structured,
-                          summary=f'{model} on {named} made {_plural(len(handles), "image")}, stored as '
+                          summary=f'{who} made {_plural(len(handles), "image")}, stored as '
                                   f'{", ".join(handles)}. Pass one on as {{"ref": "{handles[0]}"}}.', **figures)
 
 
@@ -1053,6 +1250,6 @@ def tureen_tools(app) -> list:
             GenerateText(app, db.settings), Decide(app, db.settings), GenerateImage(app, db.settings)]
 
 
-__all__ = ['DECIDE', 'GENERATE_IMAGE', 'GENERATE_TEXT', 'HOST_SECONDS', 'IMAGES', 'REF', 'SAID', 'Decide',
-           'GenerateImage', 'GenerateText', 'ListModels', 'SOURCE', 'SearchCollection', 'ViewImage', 'host_error',
-           'scrubbed', 'search', 'tureen_tools']
+__all__ = ['DECIDE', 'GENERATE_IMAGE', 'GENERATE_TEXT', 'HOST_SECONDS', 'IMAGES', 'NAME_SECONDS', 'REF', 'SAID',
+           'Decide', 'GenerateImage', 'GenerateText', 'ListModels', 'SOURCE', 'SearchCollection', 'ViewImage',
+           'cannot_send', 'host_error', 'scrubbed', 'search', 'tureen_tools']

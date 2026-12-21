@@ -2257,6 +2257,20 @@ msgstr "Consentire a {0} di usare {1} su {2}?"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "The call named the model “{0}”, which {2} lists as {1}."
+msgstr "La chiamata ha indicato il modello «{0}», che {2} elenca come {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid ""
+"The call named the model “{0}”. {1} is the only model of {2} this run may "
+"use with that in its name."
+msgstr ""
+"La chiamata ha indicato il modello «{0}». {1} è l’unico modello di {2} che "
+"questa esecuzione può usare e che lo contiene nel nome."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to reach {1}?"
 msgstr "Consentire a {0} di raggiungere {1}?"
 
@@ -5996,6 +6010,11 @@ msgstr "Token di output: {0}"
 #: src/widgets/decision_answers.py
 msgid "Cost: ${0}"
 msgstr "Costo: ${0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} (named “{1}”)"
+msgstr "{0} (indicato come «{1}»)"
 
 #: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"

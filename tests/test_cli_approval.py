@@ -1133,6 +1133,21 @@ class TerminalTests(unittest.TestCase):
         self.assertIn('  From outside Tureen: the server files, its tool change\ufffd[2J', lines)
         self.assertIn('outside server files', lines[0])
 
+    def test_the_name_a_call_gave_its_model_is_a_line_of_its_own_after_the_facts(self):
+        # WP-276: a call that named its model otherwise asks about the model it will ask, with a note.
+        note = ('The call named the model “Luna”. gpt-6-luna is the only model of OpenAI this run may use with '
+                'that in its name.')
+        made = dict(interrupt(policy.TERMINAL_OPTIONS, tool='generate_text', risk='paid', model='gpt-6-luna',
+                              hostId='h-1', namedModel='Luna', notes=[{'kind': 'named', 'text': note}]),
+                    message=f'Allow Generate Text to use gpt-6-luna on OpenAI? {note}')
+        lines = approver.question_lines(made, {'name': 'generate_text', 'arguments': '{}'}, width=200)
+        self.assertEqual(lines[0], 'tureen: Allow Generate Text to use gpt-6-luna on OpenAI?')
+        self.assertEqual(lines[lines.index('  Host: h-1') + 1], approver.WARN + note)
+        self.assertEqual(sum(note in line for line in lines), 1)
+        # A message that does not end with its notes is shown whole, with no note line.
+        whole = dict(made, message='Allow it?')
+        self.assertNotIn(approver.WARN + note, approver.question_lines(whole, None, width=200))
+
     def test_each_fact_and_the_message_are_cut_and_every_line_fits_the_width(self):
         long = 'w' * 1000
         made = dict(interrupt(policy.TERMINAL_OPTIONS, tool=long, risk='read', site=long, model=long, hostId=long),

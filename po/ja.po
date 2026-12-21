@@ -2159,6 +2159,18 @@ msgstr "{0} が {2} の {1} を使用することを許可しますか？"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "The call named the model “{0}”, which {2} lists as {1}."
+msgstr "呼び出しはモデル「{0}」を指定しました。{2} ではこれを {1} として掲載しています。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid ""
+"The call named the model “{0}”. {1} is the only model of {2} this run may "
+"use with that in its name."
+msgstr "呼び出しはモデル「{0}」を指定しました。この実行が使える {2} のモデルで名前にそれを含むのは {1} だけです。"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to reach {1}?"
 msgstr "{0} が {1} にアクセスすることを許可しますか？"
 
@@ -5810,6 +5822,11 @@ msgstr "出力: {0} トークン"
 #: src/widgets/decision_answers.py
 msgid "Cost: ${0}"
 msgstr "コスト: ${0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} (named “{1}”)"
+msgstr "{0}（指定名「{1}」）"
 
 #: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"

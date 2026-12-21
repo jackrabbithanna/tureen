@@ -2158,6 +2158,19 @@ msgstr "{0}이(가) {2}에서 {1}을(를) 사용하도록 허용할까요?"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "The call named the model “{0}”, which {2} lists as {1}."
+msgstr "호출이 모델 “{0}”을(를) 지정했으며, {2}은(는) 이를 {1}(으)로 나열합니다."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid ""
+"The call named the model “{0}”. {1} is the only model of {2} this run may "
+"use with that in its name."
+msgstr ""
+"호출이 모델 “{0}”을(를) 지정했습니다. 이 실행이 사용할 수 있는 {2}의 모델 중 이름에 그것이 들어간 모델은 {1}뿐입니다."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to reach {1}?"
 msgstr "{0}이(가) {1}에 접근하도록 허용할까요?"
 
@@ -5811,6 +5824,11 @@ msgstr "출력: {0}토큰"
 #: src/widgets/decision_answers.py
 msgid "Cost: ${0}"
 msgstr "비용: ${0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} (named “{1}”)"
+msgstr "{0} (지정한 이름 “{1}”)"
 
 #: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"

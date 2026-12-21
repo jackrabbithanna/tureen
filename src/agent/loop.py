@@ -131,7 +131,7 @@ from typing import Any, Optional
 from gi.repository import Gio
 
 from .. import flatpak
-from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, Spent, agui_tools, ask_model, asking,
+from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, CannotSend, Spent, agui_tools, ask_model, asking,
                         attached_kinds, calls_as_text, chat_title, check_target, close, context_of, cut_reasoning, encoder,
                         exported_runs, found_on_end, prepare, reads_documents, reply_cost, reply_figures, round_end,
                         said_nothing, search_offered, stream_model, transcript, usage_of, write_searches)
@@ -1140,6 +1140,10 @@ class AgentKind(RunKind):
             context.check()
             return context.fail(_('Stopped'), 'cancelled', metadata=not_asked)
         except (ValueError, ProviderError) as exc:
+            if owner is not None and isinstance(exc, CannotSend):
+                # A sub-agent's: its reason is kept, for its parent's model to read in English (`subagents`, WP-276).
+                return context.fail(str(exc), metadata=ev.tureen_metadata(asked=False if fresh else None,
+                                                                          cannotSend=exc.reason))
             return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
         if fresh:
             if owner is None and presets.works_in_folders(context.request):

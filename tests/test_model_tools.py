@@ -27,6 +27,10 @@ from src.tools import PAID, READ, Risk, ToolContext, ToolError
 from src.tools.executor import spent_by
 from src.providers.transport import ANSWER, CONNECTION, STATUS, TIMEOUT
 from src.tools.tureen import IMAGES as IMAGES_AT_MOST, REF, SAID, tureen_tools
+from src import chat_run
+from src.records import WireOptions
+from src.tools import target as targets
+from src.tools import tureen as tureen_module
 from test_image_run import IMAGING
 from test_tool_run import no_window
 
@@ -329,9 +333,11 @@ class ResolveTests(ModelCase):
         self.assertEqual(code, tool_run.REFUSED)
         self.assertEqual(message, 'The model two is not among the allowed models, so generate_text may not use it. '
                                   'list_models lists the models this run may use.')
-        for name, arguments in (('decide', {'state': 'x', 'questions': QUESTIONS}), ('generate_image', {'prompt': 'x'})):
+        # A model its host lists (`painter`, for generate_image: a name it does not list is looked for, WP-276).
+        for name, arguments, model in (('decide', {'state': 'x', 'questions': QUESTIONS}, 'seeing'),
+                                       ('generate_image', {'prompt': 'x'}, 'painter')):
             with self.subTest(name=name):
-                arguments = dict(arguments, model={'host': 'b52e', 'name': 'seeing'})
+                arguments = dict(arguments, model={'host': 'b52e', 'name': model})
                 self.assertEqual(self.refused(arguments, name)[1], tool_run.REFUSED)
         self.assertEqual((self.chats, self.decide.call_count, self.generate_image.call_count), ([], 0, 0))
 
@@ -922,14 +928,18 @@ class LeakTests(ModelCase):
 
 
 class RiskTests(Patched, tureen_tests.TureenCase):
-    """`risk` reads the stores alone: no host is asked, and it is quick."""
+    """`risk` reads the stores alone for a role, and for a model named that the catalogue holds: no host is asked,
+    and it is quick."""
 
     def test_risk_asks_no_host_and_names_the_host_and_model_the_call_will_use(self):
         self.db.settings.set_paid('b52e', True)
         calls = []
-        failing = [patch.object(self.runtime.context.services.catalog, name, side_effect=AssertionError(name))
+        catalog = self.runtime.context.services.catalog
+        failing = [patch.object(catalog, name, side_effect=AssertionError(name))
                    for name in ('models', 'request_models', 'request_decision_models', 'request_image_models',
                                 'details')]
+        failing.append(patch.object(catalog, 'cached_list',
+                                    side_effect=lambda _c, kind: ['p'] if kind == 'image_models' else None))
         for patcher in failing:
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -999,6 +1009,331 @@ class BudgetTests(Patched, executor_tests.ExecutorCase):
                          [('ok', 'a41d', 'one'), ('ok', 'b52e', 'two')])
         self.assertEqual(sorted((one['host'], one['model'], one['messages'][-1]['content']) for one in self.chats),
                          [('a41d', 'one', 'A'), ('b52e', 'two', 'B')])
+
+    def test_a_host_whose_list_never_comes_is_waited_on_once_for_a_reply_s_calls_that_name_a_model_of_it(self):
+        # WP-276: four calls name a model Local does not hold; its list is asked once, before the checks, and never
+        # comes. Each name is then as given, and each call fails as it runs.
+        release = threading.Event()
+        self.addCleanup(release.set)
+        patcher = provider_patch('list_models', side_effect=lambda host=None, **_kw: (release.wait(WAIT), [])[1])
+        listed = patcher.start()
+        self.addCleanup(patcher.stop)
+        timed: list = []
+
+        def action(context):
+            tools = self.runtime.context.tools.tool_set(['generate_text'])
+            began = time.monotonic()
+            made = self.executor.run_calls(context, tools, [
+                executor_tests.call('generate_text', {'prompt': str(number), 'model': {'host': 'Local',
+                                                                                       'name': 'Luna'}})
+                for number in range(4)])
+            timed.append(time.monotonic() - began)
+            self.rounds.append(made)
+            return made.ask
+        with patch.object(tureen_module, 'NAME_SECONDS', 1.0):
+            self.run_script([[action]], profile='cli')
+        made, = self.rounds
+        self.assertEqual([(one.ending, one.content) for one in made.settled],
+                         [('error', 'Luna on Local is no longer listed by its host, so it cannot be asked.')] * 4)
+        self.assertGreaterEqual(timed[0], 1.0)
+        self.assertLess(timed[0], 2.0)
+        self.assertEqual(listed.call_count, 1)
+        self.assertEqual(self.chats, [])
+
+
+# A paid host's chat models (the user's OpenAI of 2026-12-20, in part), and its image models by name.
+LUNAS = ['gpt-6.2-sol', 'gpt-6-luna', 'gpt-5.6-luna', 'gpt-6-luna-healthcare']
+ONE_LUNA = ['gpt-6.2-sol', 'gpt-6-luna']
+
+
+def image_model(name):
+    return dict(copy.deepcopy(IMAGE_MODELS[0]), name=name)
+
+
+class NearNameTests(ModelCase):
+    """A model a call names that its host does not list (WP-276): looked for before the approval, on a paid host
+    (`b52e`, OpenRouter), whose lists are `self.lists` (chat) and `self.images` (image); the catalogue's list of a
+    tab follows the same. Every list asked of a host is counted (`self.listed`)."""
+
+    def setUp(self):
+        self.lists = {'a41d': list(LISTED), 'b52e': list(ONE_LUNA)}
+        self.images = {'a41d': [image_model('painter')], 'b52e': [image_model('painter')]}
+        super().setUp()
+        for name, given in (('list_models', lambda host=None, **_kw: [{'name': name}
+                                                                      for name in self.lists.get(host.host_id, [])]),
+                            ('list_image_models', lambda host=None, **_kw: copy.deepcopy(
+                                self.images.get(host.host_id, [])))):
+            patcher = provider_patch(name, side_effect=given)
+            setattr(self, 'listed' if name == 'list_models' else 'listed_images', patcher.start())
+            self.addCleanup(patcher.stop)
+        self.db.settings.set_paid('b52e', True)
+        self.catalog = self.runtime.context.services.catalog
+        self.catalog.models.side_effect = lambda connection, cancel=None, refresh=False: [
+            (name, {'capabilities': ['completion']}) for name in self.lists.get(connection.host_id, [])]
+
+    def luna(self, name='Luna', state=rec.AUTH_REQUIRED, tool='generate_text', host='OpenRouter', **arguments):
+        return self.in_session(tool, {'prompt': 'A story.', 'model': {'host': host, 'name': name}, **arguments},
+                               state=state)
+
+    def results(self, task):
+        return [ours(event) for _s, event in self.stored(task['id']) if event['type'] == ev.TOOL_CALL_RESULT]
+
+    def interrupted(self, task):
+        return [event for _s, event in self.stored(task['id']) if (event.get('outcome') or {}).get('interrupts')]
+
+    def refreshed(self, host_id='b52e'):
+        """The catalogue holds the host's chat list as it is now."""
+        connection = self.runtime.context.connection(self.db.hosts.get_host(host_id))
+        self.catalog.request_models(connection, None, True).result(WAIT)
+
+    def test_one_near_name_is_asked_named_in_the_question_and_the_result_and_a_rule_for_it_covers_the_next(self):
+        task = self.luna()
+        item = self.asked_question(task['id'])
+        note = ('The call named the model “Luna”. gpt-6-luna is the only model of OpenRouter this run may use with '
+                'that in its name.')
+        self.assertEqual(item['message'], f'Allow Generate Text to use gpt-6-luna on OpenRouter? {note}')
+        facts = ours(item)
+        self.assertEqual({key: facts[key] for key in ('risk', 'hostId', 'model', 'namedModel', 'notes')},
+                         {'risk': PAID, 'hostId': 'b52e', 'model': 'gpt-6-luna', 'namedModel': 'Luna',
+                          'notes': [{'kind': 'named', 'text': note}]})
+        self.assertEqual(self.chats, [])
+        self.respond(task['id'], 'allow_always')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual([(one['host'], one['model']) for one in self.chats], [('b52e', 'gpt-6-luna')])
+        self.assertTrue(self.result(task)['text'].startswith(
+            'gpt-6-luna on OpenRouter replied (you named Luna), stored as text#1:\n'), self.result(task)['text'])
+        logged, = self.results(task)
+        self.assertEqual({key: logged.get(key) for key in ('host', 'model', 'namedModel', 'answer')},
+                         {'host': 'b52e', 'model': 'gpt-6-luna', 'namedModel': 'Luna', 'answer': 'allow_always'})
+        # The rule is for the model asked, by its name, and covers the next call that names it near.
+        rule, = self.db.rules.rules()
+        self.assertEqual((rule['host_id'], rule['model']), ('b52e', 'gpt-6-luna'))
+        task = self.luna(state=rec.COMPLETED)
+        self.assertEqual(self.interrupted(task), [])
+        self.assertEqual(self.chats[-1]['model'], 'gpt-6-luna')
+        # An exact name the catalogue holds asks no host: this run made no request for a list.
+        asked = self.listed.call_count
+        self.luna('gpt-6-luna', state=rec.COMPLETED)
+        self.assertEqual(self.listed.call_count, asked)
+
+    def test_several_near_names_are_listed_and_nothing_is_asked_of_anybody_then_one_named_runs(self):
+        self.lists['b52e'] = list(LUNAS)
+        task = self.luna(state=rec.FAILED)
+        message, code, _figures = self.failed(task['id'])
+        self.assertEqual((message, code), ('OpenRouter lists no model named Luna. Its models with that word are '
+                                           'gpt-6-luna, gpt-5.6-luna and gpt-6-luna-healthcare. Name one.',
+                                           tool_run.ERROR))
+        self.assertEqual((self.interrupted(task), self.chats, self.db.rules.rules()), ([], [], []))
+        self.assertNotIn('namedModel', self.results(task)[0])
+        # Two words, each in a name, and more than twenty names.
+        self.lists['b52e'] = [f'gpt-6-luna-{number}' for number in range(25)]
+        message = self.failed(self.luna('6 LUNA', state=rec.FAILED)['id'])[0]
+        self.assertTrue(message.startswith('OpenRouter lists no model named 6 LUNA. Its models with those words are '
+                                           'gpt-6-luna-0, gpt-6-luna-1, '), message)
+        self.assertTrue(message.endswith(', gpt-6-luna-19 and 5 more. Name one.'), message)
+        # The orchestrator names one: it runs.
+        self.lists['b52e'] = list(LUNAS)
+        task = self.luna('gpt-6-luna')
+        self.assertNotIn('namedModel', ours(self.asked_question(task['id'])))
+        self.respond(task['id'], 'allow_once')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual([(one['host'], one['model']) for one in self.chats], [('b52e', 'gpt-6-luna')])
+
+    def test_no_near_name_points_at_list_models_with_host_and_query(self):
+        self.lists['b52e'] = ['gpt-6.2-sol']
+        task = self.luna(state=rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[:2], ('OpenRouter lists no model named Luna. list_models with host '
+                                                       'and query finds its names.', tool_run.ERROR))
+        self.assertEqual((self.interrupted(task), self.chats), ([], []))
+
+    def test_a_name_that_differs_by_case_alone_is_the_one_near_name_though_others_hold_it(self):
+        self.lists['b52e'] = list(LUNAS)
+        task = self.luna('GPT-6-LUNA')
+        item = self.asked_question(task['id'])
+        note = 'The call named the model “GPT-6-LUNA”, which OpenRouter lists as gpt-6-luna.'
+        self.assertEqual(item['message'], f'Allow Generate Text to use gpt-6-luna on OpenRouter? {note}')
+        self.assertEqual((ours(item)['model'], ours(item)['namedModel'], ours(item)['notes']),
+                         ('gpt-6-luna', 'GPT-6-LUNA', [{'kind': 'named', 'text': note}]))
+        self.respond(task['id'], 'allow_once')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.chats[-1]['model'], 'gpt-6-luna')
+
+    def test_a_name_that_differs_by_case_alone_is_that_model_though_the_run_may_not_use_it(self):
+        # Looked for over the host's whole list: the policy then refuses it in its own words, naming the model.
+        self.lists['b52e'] = list(LUNAS)
+        settings = self.db.settings
+        settings.remove_allowed_model('tab')
+        settings.add_allowed_model('tab', 'b52e', 'gpt-5.6-luna')
+        task = self.luna('GPT-6-LUNA', state=rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[:2], ('The model gpt-6-luna is not among the allowed models, so '
+                                                       'generate_text may not use it. list_models lists the models '
+                                                       'this run may use.', tool_run.REFUSED))
+        self.assertEqual((self.interrupted(task), self.chats), ([], []))
+        # A word, not the case alone, is looked for among the models the run may use only.
+        task = self.luna('6 luna')
+        self.assertEqual(ours(self.asked_question(task['id']))['model'], 'gpt-5.6-luna')
+
+    def test_a_refresh_that_fails_leaves_the_name_as_given_and_so_does_the_next_check_of_the_call(self):
+        self.lists['b52e'] = ['gpt-6.2-sol']
+        self.refreshed()  # the catalogue holds a list without the name
+        self.lists['b52e'] = list(ONE_LUNA)
+        before = self.listed.call_count
+        held = self.listed.side_effect
+        self.listed.side_effect = ProviderError('The host is down.')
+        task = self.luna()
+        item = self.asked_question(task['id'])
+        self.assertEqual((item['message'], ours(item)['model'], ours(item).get('namedModel')),
+                         ('Allow Generate Text to use Luna on OpenRouter?', 'Luna', None))
+        self.assertEqual(self.listed.call_count, before + 1)
+        # Checked again on the answer: nothing held, what the host gave was nothing, so the name as given.
+        self.listed.side_effect = held
+        self.respond(task['id'], 'allow_once')
+        self.reach(task['id'], rec.FAILED)
+        self.assertEqual(self.listed.call_count, before + 1)
+        self.assertEqual(self.failed(task['id'])[0], 'Luna on OpenRouter is no longer listed by its host, so it '
+                                                     'cannot be asked.')
+        self.assertEqual(self.chats, [])
+
+    def test_the_name_given_is_kept_cleaned_in_the_question_and_the_result(self):
+        # U+2028 and two control characters among the white space of the name (an escape, U+001B, is no white
+        # space: a name holding it holds no near name's words).
+        given = 'Luna\u2028\x0b6\x1c'
+        task = self.luna(given)
+        item = self.asked_question(task['id'])
+        shown = 'Luna\ufffd\ufffd6\ufffd'
+        self.assertEqual((ours(item)['model'], ours(item)['namedModel']), ('gpt-6-luna', shown))
+        self.assertIn(f'“{shown}”', item['message'])
+        self.respond(task['id'], 'allow_once')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.results(task)[0]['namedModel'], shown)
+
+    def test_a_model_added_since_is_found_after_one_more_asking_however_often_the_call_is_checked(self):
+        self.lists['b52e'] = ['gpt-6.2-sol']
+        self.refreshed()
+        before = self.listed.call_count
+        self.lists['b52e'] = list(ONE_LUNA)
+        task = self.luna('gpt-6-luna')
+        item = self.asked_question(task['id'])
+        self.assertEqual((item['message'], ours(item).get('namedModel')),
+                         ('Allow Generate Text to use gpt-6-luna on OpenRouter?', None))
+        self.assertEqual(self.listed.call_count, before + 1)
+        # The held list is dropped while the question waits: the call checked again asks nothing more.
+        self.catalog.invalidate()
+        self.respond(task['id'], 'allow_once')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.listed.call_count, before + 1)
+        self.assertEqual([(one['host'], one['model']) for one in self.chats], [('b52e', 'gpt-6-luna')])
+
+    def test_a_list_changed_between_the_question_and_its_answer_never_runs_another_model_under_the_answer(self):
+        task = self.luna()
+        self.assertEqual(ours(self.asked_question(task['id']))['model'], 'gpt-6-luna')
+        # The near name is now another model: asked about again, and that answer runs it.
+        self.lists['b52e'] = ['gpt-6.2-sol', 'luna-mini']
+        self.refreshed()
+        self.respond(task['id'], 'allow_once')
+        self.reach(task['id'], rec.AUTH_REQUIRED)
+        item = self.asked_question(task['id'])
+        self.assertEqual((ours(item)['model'], ours(item)['namedModel']), ('luna-mini', 'Luna'))
+        self.assertEqual(self.chats, [])
+        self.respond(task['id'], 'allow_once')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual([(one['host'], one['model']) for one in self.chats], [('b52e', 'luna-mini')])
+        # Now several: the call ends in words, and nothing is asked of the host.
+        self.lists['b52e'] = list(ONE_LUNA)
+        self.refreshed()
+        task = self.luna()
+        self.lists['b52e'] = list(LUNAS)
+        self.refreshed()
+        self.respond(task['id'], 'allow_once')
+        self.reach(task['id'], rec.FAILED)
+        self.assertTrue(self.failed(task['id'])[0].startswith('OpenRouter lists no model named Luna. Its models with '
+                                                             'that word are '))
+        self.assertEqual(len(self.chats), 1)
+
+    def test_a_model_the_run_may_not_use_is_no_near_name(self):
+        self.lists['b52e'] = list(LUNAS)
+        settings = self.db.settings
+        settings.remove_allowed_model('tab')
+        settings.add_allowed_model('tab', 'a41d')
+        settings.add_allowed_model('tab', 'b52e', 'gpt-5.6-luna')
+        task = self.luna()
+        self.assertEqual(ours(self.asked_question(task['id']))['model'], 'gpt-5.6-luna')
+        settings.remove_allowed_model('tab', 'b52e', 'gpt-5.6-luna')
+        settings.add_allowed_model('tab', 'b52e', 'gpt-6.2-sol')
+        self.assertTrue(self.failed(self.luna(state=rec.FAILED)['id'])[0].endswith(
+            'list_models with host and query finds its names.'))
+
+    def test_a_host_that_does_not_answer_for_its_list_in_time_leaves_the_name_as_given(self):
+        release = threading.Event()
+        self.addCleanup(release.set)
+        held = self.listed.side_effect
+        self.listed.side_effect = lambda host=None, **kw: (release.wait(WAIT), held(host=host, **kw))[1]
+        began = time.monotonic()
+        with patch.object(tureen_module, 'NAME_SECONDS', 0.3):
+            task = self.luna(host='Local', state=rec.FAILED)
+        self.assertLess(time.monotonic() - began, WAIT)
+        self.assertEqual(self.failed(task['id'])[0], 'Luna on Local is no longer listed by its host, so it cannot be '
+                                                     'asked.')
+        self.assertEqual(self.chats, [])
+
+    def test_a_role_s_model_that_has_gone_fails_as_it_runs_in_english_whatever_the_language(self):
+        self.lists['a41d'] = ['two']  # the writer's model, one, is gone
+        marked = lambda text: f'[xx] {text}'  # noqa: E731 - another language, as a person reads it
+        with patch.object(chat_run, '_', marked):
+            task = self.in_session('generate_text', {'prompt': 'Hi'}, state=rec.FAILED)
+            with self.assertRaises(chat_run.CannotSend) as raised:
+                chat_run.check_target(self.runtime.context, {'hostId': 'a41d', 'model': 'one'}, WireOptions())
+        self.assertEqual(self.failed(task['id'])[0], 'The role writer is bound to one on Local, which its host no '
+                                                     'longer lists. Name another model, or tell the user.')
+        self.assertEqual((raised.exception.reason, str(raised.exception)),
+                         (chat_run.GONE, '[xx] Selected model is no longer available.'))
+        self.assertNotIn('[xx]', self.all_logged(task))
+
+    def test_generate_image_takes_one_near_name_and_lists_several_or_none(self):
+        task = self.luna('Paint', tool='generate_image')
+        item = self.asked_question(task['id'])
+        self.assertEqual((ours(item)['model'], ours(item)['namedModel']), ('painter', 'Paint'))
+        self.assertIn('The call named the model “Paint”. painter is the only model of OpenRouter', item['message'])
+        self.respond(task['id'], 'allow_once')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.generate_image.call_args.args[1], 'painter')
+        self.assertTrue(self.result(task)['text'].startswith('painter on OpenRouter (you named Paint) made 2 images, '
+                                                             'stored as '), self.result(task)['text'])
+        self.assertEqual(self.results(task)[0]['namedModel'], 'Paint')
+        self.images['b52e'] = [image_model('painter'), image_model('painter-pro')]
+        self.assertEqual(self.failed(self.luna('Paint', tool='generate_image', state=rec.FAILED)['id'])[0],
+                         'OpenRouter lists no model named Paint. Its models with that word are painter and '
+                         'painter-pro. Name one.')
+        self.assertEqual(self.failed(self.luna('Brush', tool='generate_image', state=rec.FAILED)['id'])[0],
+                         'OpenRouter lists no model named Brush. list_models with host and query finds its names.')
+        self.assertEqual(self.generate_image.call_count, 1)
+
+    def test_decide_lists_at_most_twenty_decision_models_and_how_many_more(self):
+        held = {'decision_models': [f'd{number:02d}' for number in range(50)]}
+        with patch.object(self.catalog, 'cached_list', side_effect=lambda _c, kind: held.get(kind)):
+            task = self.in_session('decide', {'state': 'x', 'questions': QUESTIONS,
+                                              'model': {'host': 'OpenRouter', 'name': 'two'}}, state=rec.FAILED)
+        names = ', '.join(f'd{number:02d}' for number in range(20))
+        self.assertEqual(self.failed(task['id'])[0], 'two on OpenRouter is not a decision model, so decide cannot ask '
+                                                     f'it. The decision models of OpenRouter are: {names} and 30 more.')
+        self.assertEqual(self.decide.call_count, 0)
+
+
+class NearTests(unittest.TestCase):
+    """The near names of a name (`tools.target.near`): each that holds every word of it, case aside; one that equals
+    it with case set aside, alone."""
+
+    def test_the_near_names_of_a_name(self):
+        names = ['gpt-6.2-sol', 'gpt-6-luna', 'gpt-5.6-luna', 'gpt-6-luna-healthcare', 'luna']
+        for given, near in (('Luna', ['luna']), ('lun', ['gpt-6-luna', 'gpt-5.6-luna', 'gpt-6-luna-healthcare', 'luna']),
+                            ('6 LUNA', ['gpt-6-luna', 'gpt-5.6-luna', 'gpt-6-luna-healthcare']),
+                            ('GPT-6-LUNA', ['gpt-6-luna']),
+                            ('gpt-6-lun', ['gpt-6-luna', 'gpt-6-luna-healthcare']), ('sol', ['gpt-6.2-sol']),
+                            ('healthcare luna 6', ['gpt-6-luna-healthcare']), ('mars', []), ('  ', []), ('', [])):
+            with self.subTest(given=given):
+                self.assertEqual(targets.near(given, names), near)
+        self.assertEqual(targets.near('one', ['one', 'one', 'someone']), ['one'])
+        self.assertEqual(targets.near('x', []), [])
 
 
 class SourceTests(unittest.TestCase):

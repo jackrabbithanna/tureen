@@ -2218,6 +2218,21 @@ msgstr "{0} को {2} पर {1} का उपयोग करने की अ
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "The call named the model “{0}”, which {2} lists as {1}."
+msgstr ""
+"कॉल ने मॉडल “{0}” का नाम दिया, जिसे {2} {1} के रूप में सूचीबद्ध करता है।"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid ""
+"The call named the model “{0}”. {1} is the only model of {2} this run may "
+"use with that in its name."
+msgstr ""
+"कॉल ने मॉडल “{0}” का नाम दिया। {2} का केवल {1} ही ऐसा मॉडल है जिसे यह रन "
+"उपयोग कर सकता है और जिसके नाम में यह है।"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to reach {1}?"
 msgstr "{0} को {1} तक पहुँचने की अनुमति दें?"
 
@@ -5934,6 +5949,11 @@ msgstr "आउटपुट टोकन: {0}"
 #: src/widgets/decision_answers.py
 msgid "Cost: ${0}"
 msgstr "लागत: ${0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} (named “{1}”)"
+msgstr "{0} (नाम दिया गया “{1}”)"
 
 #: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"

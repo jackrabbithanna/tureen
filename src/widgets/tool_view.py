@@ -154,13 +154,17 @@ def _result_text(fields):
 
 
 def figures(fields, host_name):
-    """A line naming the host and the model a tool asked, and what the call cost, where the result says them."""
+    """A line naming the host and the model a tool asked, with the name the call gave where the model asked is
+    another (`namedModel`, WP-276), and what the call cost, where the result says them."""
     ours = _ours(fields)
     said = []
-    if isinstance(ours.get('host'), str) and isinstance(ours.get('model'), str):
-        said.append(f'{host_name(ours["host"]) or ours["host"]} · {ours["model"]}')
-    elif isinstance(ours.get('model'), str):
-        said.append(ours['model'])
+    model = ours.get('model')
+    if isinstance(model, str) and isinstance(ours.get('namedModel'), str):
+        model = _('{0} (named “{1}”)').format(model, ours['namedModel'])
+    if isinstance(ours.get('host'), str) and isinstance(model, str):
+        said.append(f'{host_name(ours["host"]) or ours["host"]} · {model}')
+    elif isinstance(model, str):
+        said.append(model)
     cost = ours.get('cost')
     if isinstance(cost, dict):
         try:

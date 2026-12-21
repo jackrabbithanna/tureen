@@ -139,6 +139,23 @@ class ApprovalCardTests(unittest.TestCase):
                                                              _('Host: {0}').format('Cloud')])
         self.assertFalse(any(button.get_sensitive() for button in card.buttons[:-1]), 'not ready: not pressable')
 
+    def test_a_model_named_otherwise_shows_the_name_given_as_a_line_of_its_own(self):
+        # WP-276: the question names the model it will ask; its note says the name the call gave.
+        card = self.card()
+        note = ('The call named the model “Luna”. gpt-6-luna is the only model of OpenAI this run may use with '
+                'that in its name.')
+        named = approval(risk='paid', message=f'Allow Generate Text to use gpt-6-luna on OpenAI? {note}', metadata={
+            'asker': 'executor', 'tool': 'generate_text', 'alwaysAsk': False, 'site': None, 'hostId': 'h-1',
+            'model': 'gpt-6-luna', 'namedModel': 'Luna', 'notes': [{'kind': 'named', 'text': note}]})
+        card.draw(named, {'name': 'generate_text', 'arguments': '{"prompt": "Hi"}'},
+                  {'title': 'Generate Text', 'host': 'OpenAI', 'ready': True})
+        pump_until(lambda: card.details.get_visible() and note in [label.get_text()
+                                                                   for label in find_labels(card.details)], WAIT)
+        self.assertEqual(card.message.get_text(), 'Allow Generate Text to use gpt-6-luna on OpenAI?')
+        line, = [label for label in find_labels(card.details) if label.get_text() == note]
+        self.assertTrue(line.has_css_class('warning'))
+        self.assertIn(_('Model: {0}').format('gpt-6-luna'), card.facts.get_text().split('\n'))
+
     def test_a_limit_offers_more_or_finish_here_and_no_stop(self):
         card = self.card()
         card.draw(limit(), None, {'ready': True})

@@ -51,7 +51,12 @@ class Risk:
 
     `carried` is what a tool's `confirm` worked out and `run` must use (`ToolContext.risk`), as `fetch_url` carries
     the addresses it checked: the executor and the policy never read it, it is in no log, interrupt or rule, and it
-    takes no part in comparing two risks."""
+    takes no part in comparing two risks.
+
+    `named` is the name a call gave its model where the model it will ask is another, the one near name its host lists
+    (`tools.tureen`, WP-276): `model` is the model asked, which the policy, the rules and the question go by. The
+    question says the name given, and the result keeps it (`namedModel`); it is in no rule, and it takes no part in
+    comparing two risks."""
     risk_class: str
     always_ask: bool = False
     site: Optional[str] = None
@@ -67,6 +72,7 @@ class Risk:
     names: tuple = field(default=(), compare=False)
     unasked: bool = field(default=False, compare=False)
     carried: Any = field(default=None, compare=False, repr=False)
+    named: Optional[str] = field(default=None, compare=False)
 
     def __post_init__(self):
         if self.risk_class not in RISKS:
@@ -77,6 +83,8 @@ class Risk:
             if not isinstance(self.site, str) or not self.site.strip():
                 raise ValueError('A site is a host name')
             object.__setattr__(self, 'site', self.site.strip().lower())
+        if self.named is not None and (not isinstance(self.named, str) or not self.named or self.model is None):
+            raise ValueError('A name given is a non-empty string, beside the model asked')
         if (self.host_id is None) != (self.model is None):
             raise ValueError('A call names a host and a model, or neither')
         if self.host_id is not None and not all(isinstance(v, str) and v for v in (self.host_id, self.model)):
@@ -183,9 +191,10 @@ class Preview:
 
 # The kinds of a sentence after a question (`Preview.words`, the executor's `notes`, step 7, WP-182): where a call
 # would run when nothing about that needs care (`WHERE`), a warning, the sentence that says what is sent to which model
-# on which host (`SENT`, a warning on every card), and a plain fact (`INFO`).
-WHERE, WARNING, SENT, INFO = 'where', 'warning', 'sent', 'info'
-NOTE_KINDS = (WHERE, WARNING, SENT, INFO)
+# on which host (`SENT`, a warning on every card), a plain fact (`INFO`), and the name a call gave its model where the
+# model asked is another (`NAMED`, `Risk.named`, WP-276).
+WHERE, WARNING, SENT, INFO, NAMED = 'where', 'warning', 'sent', 'info', 'named'
+NOTE_KINDS = (WHERE, WARNING, SENT, INFO, NAMED)
 
 
 def note(kind: str, text: str) -> tuple:
@@ -248,9 +257,11 @@ class ToolContext:
     (`presets.works_in_folders`): only such a run's folders are told to an outside server that asks (WP-232,
     `tools.mcp`).
 
-    `call_id`, given to `run` alone, is the call's id in the run's log: what a file tool keeps a change under
-    (`file_changes`). `whole_lines` marks a call of `edit` Tureen made for a search/replace block of the model's text
-    (step 7, WP-181), given to `run` and `preview`: its exact rung matches whole lines only, as D1 matched blocks.
+    `call_id`, given to `before_check`, `risk` and `run`, is the call's id in the run's log: what a file tool keeps a
+    change under (`file_changes`), and what a tool that asks a model remembers a call's check of its model's name by
+    (WP-276).
+    `whole_lines` marks a call of `edit` Tureen made for a search/replace block of the model's text (step 7, WP-181),
+    given to `run` and `preview`: its exact rung matches whole lines only, as D1 matched blocks.
 
     `seen(path)`, given to `run` alone in a run of several agents (step 10, WP-260) and None in any other, says what
     the agent whose call this is last saw of a file, from the run's log: for a resolved path, (when its latest call of
@@ -271,11 +282,11 @@ class ToolContext:
     caller: Optional[Caller] = None  # the model whose call this is
     resolve_role: Optional[Callable[[str], Optional[tuple]]] = None  # a role's (host id, model) for the run
     risk: Optional[Risk] = None  # the risk the policy checked for this call, handed to `run`
-    shared: Optional[dict] = None  # what the confirms of one reply's calls share
+    shared: Optional[dict] = None  # what one reply's calls share: their `before_check`s, their confirms
     progress: Optional[Callable[[dict], None]] = None  # how far the call has come, handed to `run`
     folders: Optional[Folders] = None  # the run's working folder and the folders it may reach
     works_in_folders: bool = False  # an agent's or a recipe's run with a working folder: its folders may be told
-    call_id: Optional[str] = None  # the call's id in the log, handed to `run`
+    call_id: Optional[str] = None  # the call's id in the log, handed to `before_check`, `risk` and `run`
     whole_lines: bool = False  # a block's edit: matched by whole lines (`tools.os_write.matched`)
     # the facts of the question a person answered yes to for this call, handed to `run` (the git tool's push compares
     # what it is about to push with them, WP-179); None where nobody was asked
@@ -307,11 +318,25 @@ class Tool:
     by_host: bool = False
     unasked: bool = False
 
+    def before_check(self, args: dict, ctx: ToolContext, cancel: Any) -> None:
+        """What this call needs from the network before it is checked, made ready: called by the executor for each call
+        of a round before it takes the lock the run's agents share, with the arguments as the tool will get them, the
+        context with the call's id (`ToolContext.call_id`), the round's `ToolContext.shared` (which the calls of one
+        reply share), and `cancel`, which the run's stop sets off. It may block, bounded, and must end soon after
+        `cancel` is. A tool that asks a model asks the host a call names for its list of models here, where the
+        catalogue holds none or the name is not in it (`tools.tureen`, WP-276), and keeps what it gave for `risk`. What
+        it raises is logged and set aside: it never ends a call. By default nothing."""
+        return None
+
     def risk(self, args: dict, ctx: ToolContext) -> Union[str, Risk]:
         """The risk of this call: its class, one of `RISKS`, or a `Risk` where the call is always asked about,
-        reaches a site, names a path or runs a command. `as_risk` reads either. It reaches no network, ever, and is quick: it runs for every call,
-        before the policy, so for a call refused, asked about or over a limit as much as for one that runs. What
-        only the network can tell is `confirm`'s. ToolError, in words a model reads, for a call that cannot be made."""
+        reaches a site, names a path or runs a command. `as_risk` reads either. It reaches no network, and is quick: it
+        runs for every call, before the policy, so for a call refused, asked about or over a limit as much as for one
+        that runs. What may only be learnt by reaching the network is `before_check`'s (before the call is checked) or
+        `confirm`'s (once it is allowed); a check the executor makes, with a call's id, never waits on it. A call
+        checked with no call id (a test, a preview) is the one exception: a tool that asks a model may then ask the
+        host for its list once itself (`tools.tureen`). ToolError, in words a model reads, for a call that cannot be
+        made."""
         raise NotImplementedError
 
     def confirm(self, args: dict, ctx: ToolContext, risk: Risk) -> Union[str, Risk]:

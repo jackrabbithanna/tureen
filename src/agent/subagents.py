@@ -174,7 +174,7 @@ from ..structured import parse_json
 from ..tools import handles, policy, running
 from ..tools.executor import CONTENT_BYTES
 from ..tools.os import Read
-from ..tools.tureen import MODEL, SHOWN, _AsksAModel
+from ..tools.tureen import MODEL, SHOWN, _AsksAModel, cannot_send
 from ..tools.types import PAID, READ, ROLE, WAITING, Risk, Tool, ToolContext, ToolError, ToolResult
 from . import owner as owners
 from . import plan as plans
@@ -335,6 +335,21 @@ def placeholder(name: str) -> str:
     return f'{name} is a tool of an agent\'s run alone; it cannot be called here.'
 
 
+def _failed_words(message: Optional[str], metadata: Optional[dict], record: Optional[dict]) -> Optional[str]:
+    """A child's failure as its parent's model reads it (`_Child.error`): where its first request could not be sent as
+    it stood (`chat_run.CannotSend`, its reason kept as `cannotSend`), in the tools' own English (`cannot_send`) with
+    the model of its `record` (its `target`), and the role or the name its spawn named it by (`role`, `namedModel`);
+    else the loop's words. A host not known is not named."""
+    reason = ((metadata or {}).get(ev.TUREEN) or {}).get('cannotSend')
+    target = (record or {}).get('target') or {}
+    if isinstance(reason, str) and isinstance(target.get('model'), str):
+        host = target.get('hostName') or target.get('hostId')
+        role, named = (record or {}).get('role'), (record or {}).get('namedModel')
+        return cannot_send(reason, target['model'], host if isinstance(host, str) and host else None,
+                           role=role if isinstance(role, str) else None, named=named if isinstance(named, str) else None)
+    return message
+
+
 class SpawnAgent(_AsksAModel):
     """`spawn_agent`: the placeholder with no `Agents`, the live tool with one. Its model is the caller's, the
     parent's, unless the call names a role or a model, checked as `generate_text`'s."""
@@ -348,6 +363,7 @@ class SpawnAgent(_AsksAModel):
     input_schema = SPAWN_INPUT
     role = 'orchestrator'
     model_kind = 'chat'
+    near_names = True
 
     def __init__(self, app=None, settings=None, agents: Optional['Agents'] = None):
         super().__init__(app, settings)
@@ -363,13 +379,14 @@ class SpawnAgent(_AsksAModel):
             raise ToolError('Give spawn_agent a task, or a recipe by its name.')
         if 'variables' in args:
             raise ToolError('variables go with a recipe, not with a task.')
+        named = None
         if 'model' in args or 'role' in args:
-            host_id, model = self.target(args, ctx)
+            host_id, model, named = self.target(args, ctx)
         elif ctx.caller is not None:
             host_id, model = ctx.caller.host_id, ctx.caller.model
         else:
             raise ToolError('There is no model to start a sub-agent with. Name a role or a model.')
-        return Risk(PAID if self.settings.is_paid(host_id) else READ, host_id=host_id, model=model)
+        return Risk(PAID if self.settings.is_paid(host_id) else READ, host_id=host_id, model=model, named=named)
 
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         if self.agents is None:
@@ -378,7 +395,13 @@ class SpawnAgent(_AsksAModel):
             host, model = self.checked(ctx)
         except ToolError as exc:
             return ToolResult(error=str(exc))
-        return self.agents.spawn(args, ctx, host, model)
+        started = self.agents.spawn(args, ctx, host, model)
+        named = ctx.risk.named if ctx.risk is not None else None
+        if started.error is None and started.structured is not None and named is not None:
+            # The call named its model otherwise: the one near name its host lists is the child's (WP-276).
+            started.summary = f'Sub-agent {started.structured["name"]} started on {model} on {host["name"]} ' \
+                              f'(you named {named}).'
+        return started
 
 
 class _Prepared:
@@ -532,7 +555,7 @@ class _Child:
         self.result: Optional[dict] = None  # its SUBAGENT_FINISHED's result: the handle of its answer
         self.answer: Optional[str] = None  # its answer's text, once read
         self.figures: dict = {}  # what its SUBAGENT_FINISHED's figures say under Tureen's key (a limit, stuck...)
-        self.error: Optional[str] = None  # a failure's words, as the loop gave them
+        self.error: Optional[str] = None  # a failure's words, as the loop gave them or in English (`_failed_words`)
         self.thread: Optional[threading.Thread] = None
         self.context: Optional['Child'] = None
         self.inbox: list = []  # what `send_input` sent it and it has not taken yet
@@ -799,7 +822,8 @@ class Agents:
                 if kind == ev.SUBAGENT_ERROR:
                     code = event.get('code')
                     child.state = CLOSED if code == CLOSED_CODE else STOPPED if code == CANCELLED else FAILED
-                    child.error = event.get('message') if child.state == FAILED else None
+                    child.error = _failed_words(event.get('message'), event.get('metadata'), child.record) \
+                        if child.state == FAILED else None
                     child.told = child.state == CLOSED
                 elif (event.get('outcome') or {}).get('type') == 'suspended':
                     child.state = WORKING
@@ -1148,6 +1172,12 @@ class Agents:
             child_id = str(uuid.uuid4())
             target = rec.target(host['id'], model, host.get('name'), host.get('hostname'))
             ours = {'name': name, 'number': number, 'target': target, 'tools': names, **kept}
+            # What the call named its model by, where it was not the model itself, for a failure's words
+            # (`_failed_words`): the role it named, or the name it gave a model its host lists otherwise (WP-276).
+            if isinstance(args.get('role'), str) and args.get('model') is None and 'recipe' not in args:
+                ours['role'] = args['role']
+            if ctx.risk is not None and ctx.risk.named is not None:
+                ours['namedModel'] = ctx.risk.named
             child = _Child(child_id, name, number, ours, ctx.call_id, WORKING, ev.tureen_metadata(**{KEY: ours}))
             self.children[child_id] = child
         try:
@@ -1349,7 +1379,7 @@ class Agents:
         else:
             failure = outcome if isinstance(outcome, Fail) else Fail(_('Error occurred.'))
             context.emit(ev.subagent_error(child.id, failure.message, failure.code, metadata=failure.metadata))
-            child.error, state = failure.message, FAILED
+            child.error, state = _failed_words(failure.message, failure.metadata, child.record), FAILED
         with self.lock:
             child.state, child.told = state, told
 

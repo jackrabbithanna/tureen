@@ -29,10 +29,11 @@ How a reply's calls are settled, each step read from the run's log and from noth
    `round`. Models give ids such as `call_0` again in every turn; a context is built from the model's call kept there.
 2. `settle` checks each call's name and arguments, gets its risk, gathers the facts and runs the policy check on each
    in order before any tool starts. A verdict of `Ask` makes the call wait for an approval interrupt, with the
-   options the policy named and the facts of the call (`tool`, `alwaysAsk`, `site`, `hostId`, `model`) kept beside
-   its `risk`; a verdict of `Limit` makes the call that reached it and every call after it wait, under one
-   `tureen:limit` interrupt that names them (`calls`) and the limit (`limit`). Every interrupt of the executor's
-   carries its mark (`asker: executor`), by which it knows its own again. A call asked about holds its place in the
+   options the policy named and the facts of the call (`tool`, `alwaysAsk`, `site`, `hostId`, `model`, and
+   `namedModel` with a note where the call named its model otherwise, WP-276) kept beside its `risk`; a verdict of
+   `Limit` makes the call that reached it and every call after it wait, under one `tureen:limit` interrupt that
+   names them (`calls`) and the limit (`limit`). Every interrupt of the executor's carries its mark
+   (`asker: executor`), by which it knows its own again. A call asked about holds its place in the
    count of calls (see `_settle`). With nobody to ask, the policy refuses where it would ask, and a limit is settled
    at once: each call waiting on it gets a refusal saying so, and `round.limit` is set. So it is when
    `limits.max_tool_calls` is 0, which allows no tool call: nothing is asked.
@@ -83,7 +84,7 @@ result as compact JSON; or the words of a refusal or an error). Its `metadata`, 
 call ended (`ending`, one of `events.ENDINGS`; `code` for a refusal or a fault) and carries what the tool gave
 beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `alwaysAsk` (on a refused call that
 is asked about every time), `artifact` (the handle of what the tool stored, `text#1`) with `artifactUrl` (its
-`tureen:artifact/<id>`), `artifactUrls` (the URL of every artifact the tool stored, in order), `structured`, small `content` parts with no bytes, `host`, `model`, `cost`, `usage` (the tokens a model the tool asked used), `facts` (what a tool keeps for the record alone, on any ending: `shell`'s exit code), `elapsedSeconds`, `limit`. What the
+`tureen:artifact/<id>`), `artifactUrls` (the URL of every artifact the tool stored, in order), `structured`, small `content` parts with no bytes, `host`, `model`, `namedModel` (the name the call gave its model where the model asked is another, `Risk.named`), `cost`, `usage` (the tokens a model the tool asked used), `facts` (what a tool keeps for the record alone, on any ending: `shell`'s exit code), `elapsedSeconds`, `limit`. What the
 tools of a stretch spent is not the stretch's until the kind says so: `spent_by` adds it up for the kind's close.
 
 Artifacts and handles. A tool stores what it made with `ToolContext.store_artifact`, which writes the bytes and the
@@ -278,8 +279,8 @@ from ..model_summary import amount as _amount
 from ..settings_registry import MCP_TOOLS
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, NETWORK, READ, RISKS, SENT, WRITE, Caller, Preview, Risk, RoleUnbound, Tool,
-                    ToolContext, ToolError, ToolResult, as_risk, only_waited, planned)
+from .types import (ARTIFACT_KINDS, NAMED, NETWORK, READ, RISKS, SENT, WRITE, Caller, Preview, Risk, RoleUnbound,
+                    Tool, ToolContext, ToolError, ToolResult, as_risk, only_waited, planned)
 from .types import notes as note_list
 
 log = logging.getLogger(__name__)
@@ -1605,6 +1606,10 @@ class Executor:
                                    folders=self._folders(context), works_in_folders=works_in_folders(context),
                                    commands=self._commands(context, tools))
         found_handle = lookup(context)
+        # The checks of one round share what their tools made ready before the lock (`Tool.before_check`): a host
+        # asked once for the reply's calls that name a model of it.
+        tool_context = replace(tool_context, shared={})
+        self._before_checks(context, calls, tools, tool_context, found_handle)
         somebody = can_ask(context)
         # A call already asked about was answered by whoever could (a window, after its command went): the answer
         # stands as it would have, and only a new question needs somebody here now.
@@ -1730,6 +1735,52 @@ class Executor:
                      [call.written for call in waiting], context.ask(interrupts) if interrupts else None, limit,
                      any(call.unanswered or (call.asked is not None and call.asked.option is None) for call in calls))
 
+    def _before_checks(self, context, calls: list, tools: ToolSet, tool_context: ToolContext,
+                       lookup: handles.Lookup) -> None:
+        """What each call of the round to be checked needs from the network made ready by its tool
+        (`Tool.before_check`), one call at a time and in order, before the lock the run's agents share is taken, so
+        that no agent waits on another's host: with the arguments as the tool will get them (`_arguments`), the
+        round's context (whose `shared` the calls of one reply share) with the call's id, and a cancel the run's stop
+        sets off. What a tool raises is logged and set aside; a call whose arguments cannot be had is left to `_check`.
+        The run's stop ends the round here (`context.check`)."""
+        cancel = None
+        for call in calls:
+            if call.settled is not None or call.question is not None:
+                continue
+            found = self._arguments(call, tools, lookup)
+            if found is None or type(found[0]).before_check is Tool.before_check:
+                continue
+            if cancel is None:
+                cancel = Gio.Cancellable()
+                context.on_cancel(cancel)  # a stop of the run ends a wait at once
+            tool, resolved = found
+            try:
+                tool.before_check(resolved, replace(tool_context, call_id=call.written.call_id), cancel)
+            except Exception:
+                log.warning('What the call %s needs before its check could not be made ready', call.written.call_id,
+                            exc_info=True)
+        if cancel is not None:
+            context.check()
+
+    @staticmethod
+    def _arguments(call: _Call, tools: ToolSet, lookup: handles.Lookup) -> Optional[tuple]:
+        """(tool, arguments as it will get them) of a call, worked out as `_check` does and changing nothing; None
+        where either cannot be had (`_check` says why)."""
+        written = call.written
+        arguments = _parsed(written.arguments)
+        name = tools.repaired(written.name)
+        try:
+            if name in tools and isinstance(arguments, dict) and not written.filled:
+                arguments = handles.resolve_text(arguments, lookup)
+            checked = tools.check_call({'function': {'name': name, 'arguments': arguments}})
+            if checked.tool is None or checked.arguments is None or checked.error is not None:
+                return None
+            if checked.tool.by_host and not written.permit:
+                return None
+            return checked.tool, handles.resolve_refs(checked.arguments, lookup)
+        except Exception:
+            return None
+
     def _check(self, call: _Call, tools: ToolSet, tool_context: ToolContext, lookup: handles.Lookup,
                ask_role: bool = False):
         """The call's tool, arguments and risk; or its ending, settled, when they cannot be had.
@@ -1746,7 +1797,8 @@ class Executor:
         tool (which Tureen's MCP server never offers), is checked as any and marked so (`off`), and the policy refuses it
         (`policy.SWITCHED_OFF`); a name the set does not hold is an unknown tool, but for an outside tool's
         `server.tool`, read as the set's tool of that server and own name (`ToolSet.repaired`). A call its writer filled (`Written.filled`) has no handle in its text
-        replaced: what was put in is not read again."""
+        replaced: what was put in is not read again. The tool is given the call's id (`ToolContext.call_id`), by which
+        a tool that asks a model remembers what its check of a model's name asked of a host (WP-276)."""
         written = call.written
         arguments = _parsed(written.arguments)
         name = tools.repaired(written.name)  # an outside tool's `server.tool`, as a model may write it
@@ -1782,7 +1834,7 @@ class Executor:
         call.off = (tools.is_off(name) or outside_off(tool_context, name)
                     or tool_context.profile == 'mcp' and (checked.tool.server_id is not None or call.source == OS))
         try:
-            call.risk = as_risk(checked.tool.risk(resolved, tool_context))
+            call.risk = as_risk(checked.tool.risk(resolved, replace(tool_context, call_id=written.call_id)))
         except RoleUnbound as exc:
             if ask_role:
                 call.waits, call.role = _ROLE, (exc.role, exc.kind)
@@ -2007,6 +2059,14 @@ class Executor:
             message = _('Allow {0} to reach {1}?').format(title, verdict.site)
         elif verdict.host_id is not None:
             message = _('Allow {0} to use {1} on {2}?').format(title, verdict.model, self._host_name(verdict.host_id))
+            if risk is not None and risk.named is not None:  # the model the name the call gave found (WP-276)
+                model, host = verdict.model or '', self._host_name(verdict.host_id)
+                if risk.named.casefold() == model.casefold():
+                    said = _('The call named the model “{0}”, which {2} lists as {1}.')
+                else:
+                    said = _('The call named the model “{0}”. {1} is the only model of {2} this run may use with that '
+                             'in its name.')
+                notes.append({'kind': NAMED, 'text': said.format(clean(risk.named), clean(model), clean(host))})
         else:
             message = _('Allow {0} to run?').format(title)
         offered = verdict.options
@@ -2017,6 +2077,8 @@ class Executor:
                    for option in offered]
         facts = {'asker': ASKER, 'tool': call.tool.name, 'alwaysAsk': verdict.always_ask, 'site': verdict.site,
                  'hostId': verdict.host_id, 'model': verdict.model, 'source': call.source}
+        if risk is not None and risk.named is not None:
+            facts['namedModel'] = clean(risk.named)
         if risk is not None:  # an OS tool's: where it works, what it runs, and the prefix "always" would remember
             facts.update(_work(risk))
             if risk.command is not None:
@@ -2563,6 +2625,8 @@ class Executor:
         for key, value in (('artifact', outcome.artifact), ('host', outcome.host), ('model', outcome.model)):
             if value:
                 figures[key] = value
+        if outcome.model and call.risk is not None and call.risk.named is not None:
+            figures['namedModel'] = clean(call.risk.named)  # the name the call gave its model, the model asked another
         if outcome.cost is not None:
             figures['cost'] = ev.cost(outcome.cost)
         if outcome.usage is not None:

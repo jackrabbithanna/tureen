@@ -665,11 +665,13 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
     with the keys offered, fitted to `width` cells (`fitted`); what came from outside cleaned, on one line, and cut.
     An OS tool's question shows its change, its command or its git operation (`os_lines`) and its notes in place of
     the arguments, its long part cut to fit `height` rows with the rest of the question and the prompt (None: the
-    engine's bound alone), a diff coloured when `colour`."""
+    engine's bound alone), a diff coloured when `colour`. Any other approval's notes (the name a call gave its model,
+    WP-276) are lines of their own after its facts (`note_lines`)."""
     facts = _facts(interrupt)
     if interrupt.get('reason') != ev.LIMIT and _is_os(facts):
         return _os_question(interrupt, call, number, total, width, height, colour)
-    message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
+    words, notes = notes_of(interrupt) if interrupt.get('reason') == ev.APPROVAL else (interrupt.get('message'), [])
+    message = one_line(words or '', MESSAGE_WIDTH)
     lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
     items = [(f'{PROGRAM}: ', lead)]
     if interrupt.get('reason') != ev.LIMIT:
@@ -689,6 +691,7 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
             items.append((INDENT, _('Host: {0}').format(one_line(facts['hostId']))))
         if facts.get('alwaysAsk'):
             items.append((INDENT, _('Asked about every time: it can be allowed for this call only.')))
+        items += [(INDENT if note.get('kind') in PLAIN_NOTES else WARN, visible_line(note['text'])) for note in notes]
         if call is not None:
             shown, cut = arguments_shown(call.get('arguments'))
             items.append((INDENT, _('Arguments: {0}').format(shown)))
