@@ -13,8 +13,9 @@ was found (`places`) and what the person said of each (`skill_store`'s rows). It
 
 **The files' work** is all in `Look`. `states` does it for every skill, in at most `SECONDS_MOST` for them all, those
 the person said something of first; `named` does it for one skill alone, as whether another is on and what hides what
-need no file. A skill whose files were not looked at, for want of time or because another was asked about, has None for
-`changed` and `has_scripts`, which is neither yes nor no, and its scripts may not run."""
+need no file; `settled` does it for folders of one name in one place alone, for what a run is offered. A skill whose
+files were not looked at, for want of time or because another was asked about, has None for `changed` and
+`has_scripts`, which is neither yes nor no, and its scripts may not run."""
 import dataclasses
 import time
 from dataclasses import dataclass
@@ -99,6 +100,38 @@ def _stand(skills: list, said: Mapping, looks: Mapping) -> list:
         if on:
             holders.setdefault(found.skill.name, found.place)
     return made
+
+
+def settled(skills: Iterable[Found], rows: Iterable[dict]) -> tuple:
+    """(each skill's state, in the order given; the keys (`Found.key`) nothing could be told of in time), for what a
+    run is offered. Whether a skill is on and what hides it need no file, so `changed` and `has_scripts` are not known.
+    Files are looked at only where a name that is on and not hidden is several folders' of one place and its row keeps
+    a hash: those folders' alone, until one has it, in at most `SECONDS_MOST` for all such names. Of a name not told in
+    time, the first folder stands as the one with the row."""
+    skills, said = list(skills), _said(rows)
+    made = _stand(skills, said, {})
+    same: dict = {}
+    for index, found in enumerate(skills):
+        same.setdefault(found.key, []).append(index)
+    several = [indexes for indexes in same.values() if len(indexes) > 1 and _kept(skills[indexes[0]], said)
+               and made[indexes[0]].on and made[indexes[0]].hidden_by is None]
+    if not several:
+        return made, frozenset()
+    looks: dict = {}
+    late: set = set()
+    end = time.monotonic() + SECONDS_MOST
+    for indexes in several:
+        key = skills[indexes[0]].key
+        kept = _kept(skills[indexes[0]], said)
+        try:
+            for index in indexes:
+                look = _look(skills[index], True, end=end)
+                if look.hash == kept:
+                    looks[index] = dataclasses.replace(look, files=None)
+                    break
+        except files.Late:
+            late.add(key)
+    return _stand(skills, said, looks), frozenset(late)
 
 
 def states(skills: Iterable[Found], rows: Iterable[dict]) -> list:

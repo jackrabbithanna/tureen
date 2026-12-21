@@ -529,6 +529,8 @@ def decide(*args, **kwargs):
     threading.Event().wait(60)
 provider_patch('list_decision_models', return_value=[]).start()
 provider_patch('decide', side_effect=decide).start()
+import runner_home
+runner_home.skills_of_a_child()
 runtime = Runtime(sys.argv[2]).start()
 host = runtime.context.storage.get_all_hosts()[0]
 settings = DecisionSettings(ModelTarget(host['id'], model='seeing'), {'billing': {'type': 'noul'}}, 'text')

@@ -23,6 +23,7 @@ from unittest.mock import patch
 import test_cli_chat
 import test_tool_run
 from engine_kind import until
+from skill_kit import write_skill
 from src import run_words
 from src.agent import loop, presets, subagents
 from src.agent import plan as plans
@@ -108,6 +109,19 @@ class AnswerTests(Case):
                          ('agent', False, rec.target('a41d', 'one')))
         self.assertEqual(self.engine.get_session({'contextId': task['contextId']})['origin'], 'cli')
         self.assertEqual(self.answer_text(task['id']), [rec.text_part('All done.')])
+
+    def test_how_many_skills_the_run_was_offered_is_a_line_at_its_head(self):
+        """WP-298: its words alone, never the list the model is given; and in what `tureen history show` prints."""
+        write_skill(self.db.skills.library, 'sums', {'name': 'sums', 'description': 'SKILL-TEXT'})
+        self.db.skills.say('library', 'sums', on=True, files='0' * 64)
+        self.replies([piece('All done.'), done()])
+        status, out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'All done.\n'))
+        self.assertEqual(err, 'tureen: Offered 1 skill.\ntureen: Turn 1\n')
+        self.assertIn('- sums: SKILL-TEXT', self.given(0)[0]['content'])
+        _status, out, err = self.tureen('history', 'show', self.task_of()['contextId'])
+        self.assertIn('Offered 1 skill.', out + err)
+        self.assertNotIn('SKILL-TEXT', out + err)
 
     def test_on_a_terminal_the_step_under_way_is_one_line_rewritten_in_place(self):
         self.replies([piece('Reading.', calls=[call('kit_read', key='a')]), done(10, 2)],

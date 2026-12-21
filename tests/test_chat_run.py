@@ -2501,6 +2501,8 @@ def chat(host=None, **kwargs):
     yield dict(message={'content': ' a reply'}, done=False)
     threading.Event().wait(60)
 provider_patch('chat', side_effect=chat).start()
+import runner_home
+runner_home.skills_of_a_child()
 runtime = Runtime(sys.argv[2]).start()
 patch.object(runtime.context.services.catalog, 'models', return_value=[('one', None)]).start()
 patch.object(runtime.context.services.catalog, 'details', return_value=None).start()
@@ -2585,6 +2587,8 @@ def chat(host=None, **kwargs):
                done=False)
     yield dict(message={'content': ''}, done=True, done_reason='stop')
 provider_patch('chat', side_effect=chat).start()
+import runner_home
+runner_home.skills_of_a_child()
 runtime = Runtime(sys.argv[2]).start()
 runtime.context.tools.register('kit', [Hang()])
 patch.object(runtime.context.services.catalog, 'models', return_value=[('one', {'capabilities': ['tools']})]).start()

@@ -304,6 +304,7 @@ class _PromptLoop(AgentKind):
     nobody could be asked about refused, the run carrying on, or failing it at once (`whenUnattended`). A recipe's run
     never has the tools of sub-agents (WP-257); a recipe runs as a sub-agent through `RecipeLoop` (WP-261)."""
     offers_agents = False
+    offers_skills = False  # a recipe names its own (WP-303)
 
     def _round_ended(self, context, made, ending, spent):
         document = context.request['document']

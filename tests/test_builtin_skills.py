@@ -13,19 +13,21 @@ registry of a runtime as it starts (`Tools`), so that a tool renamed or an argum
 - A path in backticks is a file of the skill, and the body names every file there is beside it."""
 import json
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 import jsonschema
 
-from skill_kit import BUILT_IN_NAMES as NAMES
+from skill_kit import BUILT_IN, BUILT_IN_NAMES as NAMES
 from src.runtime import Runtime
 from src.skills import files, places, reading
 from src.tools import finding, handles
 
 ROOT = Path(__file__).resolve().parents[1]
-FOLDER = Path(places.BUILTIN_FOLDER)
+FOLDER = Path(BUILT_IN)
 LINES_MOST, CHARACTERS_MOST, DESCRIPTION_MOST = 500, 17500, 300
 # Words in backticks that are no tool's: fields of a skill's header, and the folder of the example.
 OTHERS = {'tureen-skill-author': {'allowed-tools', 'hooks', 'model', 'context', 'trip-reports'}}
@@ -107,6 +109,13 @@ class Tools:
 
 
 class FileTests(unittest.TestCase):
+    def test_tureen_looks_for_them_there_and_the_suite_nowhere(self):
+        self.assertIsNone(places.BUILTIN_FOLDER)
+        # A process of no test's own making, as Tureen starts.
+        code = 'from src.skills import places; print(places.BUILTIN_FOLDER)'
+        made = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        self.assertEqual((made.stdout, made.stderr), (BUILT_IN + '\n', ''))
+
     def test_these_are_the_built_in_skills_each_read_with_no_warning(self):
         self.assertEqual(sorted(path.name for path in FOLDER.iterdir()), NAMES)
         for name in NAMES:

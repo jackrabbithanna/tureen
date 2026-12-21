@@ -98,6 +98,12 @@ whether `AGENTS.md` at the top of its working folder is read: by the grant's swi
 stretch. Read, it is kept as a `CUSTOM` event `events.INSTRUCTIONS` before the run's first request, and every request
 of the run, every agent's, sends it from the log in its system prompt, after the folder's rules (`_project`).
 
+The list of skills (step 13, WP-298, `agent.skill_list`): an agent's run, by its first agent, is offered the skills that
+are on outside a project, taken once before the run's first request, last of what precedes it but the session's plan, so
+that it is fitted to the model that request asks (the planner's where the run plans first). It is kept as a `CUSTOM`
+event `events.SKILLS`, and every request of the run's first agent sends it from the log in its system prompt, after the
+project's file (`_skills`): the same bytes in each. A recipe's run (`offers_skills`) and a sub-agent have none.
+
 Sub-agents (step 10, WP-257 to WP-259, `agent.subagents`): a run whose record switches on one of the tools of
 sub-agents has the loop's own of them in place of their placeholders, and its system prompt says when to delegate
 (`subagents.PARENT`). A child is this loop on a thread of its own (`_stretch`, handed a `subagents.Child`), with the
@@ -154,8 +160,9 @@ from ..engine.run import Ask, Fail, Paused, RunKind
 from ..providers import REFUSAL, ProviderError, RequestCancelled, carried_for, thinking_values, too_long
 from ..records import WireOptions
 from ..settings_policy import MAX_MINUTES
-from ..settings_registry import DEFAULT_AGENT_PROMPT, MAX_OUTPUT, MAX_RESULT, RESULT_SHARE
+from ..settings_registry import DEFAULT_AGENT_PROMPT, LIST_SHARE, MAX_OUTPUT, MAX_RESULT, RESULT_SHARE
 from ..settings_store import ORCHESTRATOR, PLANNER
+from ..skills import offered
 from ..tools import contain, finding, paths, starting
 from ..tools import git as git_tool
 from ..tools import target as targets
@@ -172,6 +179,7 @@ from . import plan_first
 from . import presets
 from . import questions
 from . import recipe as recipes
+from . import skill_list
 from . import stuck as stuck_loops
 from . import subagents
 from . import summary as summaries
@@ -367,11 +375,13 @@ def _model(host: Optional[str], model: Optional[str]) -> str:
 
 
 def system_prompt(editable: str, roles: list, allowed: list, folder: Optional[str] = None,
-                  part: Optional[str] = None, project: Optional[str] = None, planning: Optional[str] = None) -> str:
+                  part: Optional[str] = None, project: Optional[str] = None, planning: Optional[str] = None,
+                  skills: Optional[str] = None) -> str:
     """The orchestrator's system prompt: the rules of tools and handles, the words of sub-agents where there are any
     (`part`: `agent.subagents.CHILD` for a sub-agent, `PARENT` for an agent offered `spawn_agent`), the roles with the
     model each is bound to, the models a call may name, the folder's rules where the run has the OS tools (`folder`,
     `folder_rules`), the project's instructions file where the run read one (`project`, `agent.instructions.block`),
+    the list of skills where the run is offered any (`skills`, `agent.skill_list.block`),
     the instructions of a run that plans first while its plan is not approved (`planning`, `agent.plan_first`, WP-285),
     then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None, model or None), None
     for any. Words a model reads: English."""
@@ -385,6 +395,8 @@ def system_prompt(editable: str, roles: list, allowed: list, folder: Optional[st
         lines += ['', folder]
     if project:
         lines += ['', project]
+    if skills:
+        lines += ['', skills]
     if planning:
         lines += ['', planning]
     if editable.strip():
@@ -851,6 +863,8 @@ class AgentKind(RunKind):
     pausable = True
     # Whether the run may have the tools of sub-agents (`agent.subagents`, WP-257): an agent's run, never a recipe's.
     offers_agents = True
+    # Whether the run is offered the skills that are on (`agent.skill_list`, WP-298): an agent's run, never a recipe's.
+    offers_skills = True
 
     def released(self, task_id: str) -> None:
         released(task_id)  # a server's question it held (WP-159)
@@ -858,7 +872,7 @@ class AgentKind(RunKind):
     def __init__(self, context):
         self.app = context
         db = context.storage.db
-        self.settings = db.settings
+        self.settings, self.skills = db.settings, db.skills
 
     def check(self, record):
         # A preset is still taken from a client of before (`agent.presets`), and read where nothing names the tools.
@@ -1111,7 +1125,7 @@ class AgentKind(RunKind):
             if self.planning(context) else None
         system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
                                self._allowed(context), self._folder_rules(context, form), part,
-                               self._project(context), planning)
+                               self._project(context), planning, None if child else self._skills(context))
         return WireOptions(system=system, tools=tools.wire_tools() or None)
 
     def _run_folders(self, record) -> paths.Folders:
@@ -1147,6 +1161,20 @@ class AgentKind(RunKind):
         if not presets.works_in_folders(context.request):
             return None
         return instructions.block(instructions.kept(event for _s, event in context.history()))
+
+    @staticmethod
+    def _skills(context) -> Optional[str]:
+        """The list of skills as the run kept it (`agent.skill_list`), for its first agent: read from the log; None where
+        it was offered none."""
+        return skill_list.block(skill_list.kept(event for _s, event in context.history()))
+
+    def _take_skills(self, context, stretch) -> bool:
+        """The skills the run is offered, found once, before its first request, and fitted to the context of the model
+        that request asks (`agent.skill_list.take`): whether a list was kept now. The run's own thread looks through the
+        places (`skills.places`), with no hold and nothing of the store's writer taken."""
+        return skill_list.take(
+            context, lambda: offered.offered(offered.everything(self.settings, self.skills).skills, self.skills.rows()),
+            (context.settings or {}).get(LIST_SHARE), stretch.caller.context)
 
     def _instructions(self, context) -> Optional[Ask]:
         """For a run with the OS tools, the decision on its project's instructions file, before its first request
@@ -1294,6 +1322,8 @@ class AgentKind(RunKind):
             self._stretch_model(context, target)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
                            details)
+        if fresh and owner is None and self.offers_skills and self._take_skills(context, stretch):
+            stretch.wire = replace(stretch.wire, system=self._wire(context, tools, form).system)
         if fresh and give:
             self._give_plan(context, stretch)
         # Whether this agent has not asked its host yet: the run's first stretch, or a sub-agent with no turn of its own

@@ -146,6 +146,7 @@ When a call needs a role that has no model, the run asks on a **Model needed** c
 | **Maximum reply length (tokens)** (`agent.max_output_tokens`) | Automatic | Each reply of the orchestrator. Empty is automatic, 0 leaves it to the host, a number is a fixed cap |
 | **Tool result share of the context (%)** (`agent.result_share`) | Automatic | What a model reads of one tool's result, as a percent of its context, from 1 to 100. Empty is automatic: 12.5, an eighth |
 | **Maximum tool result (tokens)** (`agent.max_result_tokens`) | Automatic | What a model reads of one tool's result, whatever its context, at least 256. Empty is automatic: 32,768 |
+| **Skill list share of the context (%)** (`skills.list_share`) | 2 | What the list of skills may fill of a model's context as an agent's run begins, as a percent, from 1 to 10. A longer list has its descriptions cut, then gives names alone, then only how many skills there are. Where a model's context is not known, the list may take 16,000 characters |
 
 They are on the **Tools** page of Preferences under **Limits**. A [recipe](recipes.md) may lower them for its own runs.
 

@@ -58,6 +58,12 @@ UNCOMMITTED = TUREEN + ':uncommitted'
 # its size as read (`bytes`), whether it was `cut`, the `content` every request of the run sends in its system prompt,
 # and the words a person reads (`text`). The run's own, never a message to the model; no view shows its `content`.
 INSTRUCTIONS = TUREEN + ':instructions'
+# The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the list of the skills
+# it is offered (`agent.skill_list`, step 13, WP-298): its `value` names the list's `form`, holds the `content` every
+# request of the run sends in its system prompt, how many skills are offered (`count`) and how many more were not
+# (`left`), each offered skill (`skills`), and the words a person reads (`text`). Never a message to the model; a view
+# shows its words alone.
+SKILLS = TUREEN + ':skills'
 # The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the session's plan of
 # an earlier run it is given (`agent.plan.given`, step 12, WP-282): its `value` holds the plan as written (`plan`), the
 # run it was written in (`taskId`), how many steps are completed of how many (`done`, `count`) and the words every

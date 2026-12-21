@@ -9394,6 +9394,14 @@ msgid "The most tokens of one tool result a model is given, whatever its context
 msgstr "Τα περισσότερα διακριτικά ενός αποτελέσματος εργαλείου που δίνονται σε ένα μοντέλο, όποιο κι αν είναι το πλαίσιό του. Το κενό είναι αυτόματο: 32.768. Όπου το πλαίσιο ενός μοντέλου δεν είναι γνωστό, ένα αποτέλεσμα κόβεται στα 4.096 διακριτικά, ή σε αυτή την τιμή όπου είναι μικρότερη."
 
 #: src/settings_registry.py
+msgid "Skill list share of the context (%)"
+msgstr "Μερίδιο της λίστας δεξιοτήτων στο πλαίσιο (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context the list of skills may fill as an agent’s run begins, as a percent. A longer list has its descriptions cut, then names alone, then only how many skills there are. Where a model’s context is not known, the list may take 16,000 characters."
+msgstr "Πόσο από το πλαίσιο ενός μοντέλου μπορεί να γεμίσει η λίστα δεξιοτήτων όταν αρχίζει μια εκτέλεση πράκτορα, ως ποσοστό. Σε μια μεγαλύτερη λίστα συντομεύονται οι περιγραφές, έπειτα μένουν μόνο τα ονόματα και έπειτα μόνο το πλήθος των δεξιοτήτων. Όπου το πλαίσιο ενός μοντέλου δεν είναι γνωστό, η λίστα μπορεί να έχει 16.000 χαρακτήρες."
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "Αυτόματα"
 
@@ -11401,6 +11409,34 @@ msgstr "Διαβάστηκαν τα πρώτα {0} των οδηγιών του 
 msgid "Read the project’s instructions, AGENTS.md ({0})."
 msgstr "Διαβάστηκαν οι οδηγίες του έργου, AGENTS.md ({0})."
 
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Told of {0} skill, which is too long to list for this model."
+msgid_plural "Told of {0} skills, which are too many to list for this model."
+msgstr[0] "Αναφέρθηκε {0} δεξιότητα, που είναι πολύ μεγάλη για να παρατεθεί σε αυτό το μοντέλο."
+msgstr[1] "Αναφέρθηκαν {0} δεξιότητες, που είναι πάρα πολλές για να παρατεθούν σε αυτό το μοντέλο."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Offered {0} skill by name alone: its description is too long for this model."
+msgid_plural "Offered {0} skills by name alone: there are too many to describe to this model."
+msgstr[0] "Προσφέρθηκε {0} δεξιότητα μόνο με το όνομά της: η περιγραφή της είναι πολύ μεγάλη για αυτό το μοντέλο."
+msgstr[1] "Προσφέρθηκαν {0} δεξιότητες μόνο με το όνομά τους: είναι πάρα πολλές για να περιγραφούν σε αυτό το μοντέλο."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Offered {0} skill."
+msgid_plural "Offered {0} skills."
+msgstr[0] "Προσφέρθηκε {0} δεξιότητα."
+msgstr[1] "Προσφέρθηκαν {0} δεξιότητες."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} more was left out."
+msgid_plural "{0} more were left out."
+msgstr[0] "Παραλείφθηκε {0} ακόμη."
+msgstr[1] "Παραλείφθηκαν {0} ακόμη."
+
 #: src/agent/instructions.py
 #, python-brace-format
 msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
@@ -12006,6 +12042,10 @@ msgstr "Ανάγνωση μυστικών αρχείων από εντολές"
 #: src/widgets/agent_folders.py src/widgets/timeline.py
 msgid "Project Instructions"
 msgstr "Οδηγίες έργου"
+
+#: src/widgets/timeline.py
+msgid "Skills"
+msgstr "Δεξιότητες"
 
 #: src/widgets/agent_folders.py
 msgid "Whether an agent’s run in this folder reads its AGENTS.md file."

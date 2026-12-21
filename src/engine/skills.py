@@ -11,8 +11,7 @@ A reason and a warning are given as codes with their facts; `skills.words` has t
 from gettext import gettext as _
 from typing import Any, Optional
 
-from ..settings_registry import SKILL_FOLDERS
-from ..skills import files, places, state
+from ..skills import files, offered, places, state
 from ..skills.reading import DESCRIPTION_MOST, NoSkill, Note, read_skill, skill_text
 from . import own
 from .errors import SkillNotFoundError, SkillRefusedError
@@ -52,9 +51,7 @@ class SkillCalls(own.Part):
     """The engine's calls on skills (`Engine` is made of this)."""
 
     def _skills_found(self) -> places.Everything:
-        folders = self.settings_store.resolve_global(SKILL_FOLDERS, 'tab').value
-        return places.find(places.outside(self.skill_store.library, self.skill_store.environ, folders,
-                                          builtin=places.BUILTIN_FOLDER))
+        return offered.everything(self.settings_store, self.skill_store)
 
     def _skill_named(self, found: places.Everything, params: dict,
                      before: Optional[state.State] = None) -> Optional[state.State]:

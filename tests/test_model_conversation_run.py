@@ -961,6 +961,8 @@ def chat(host=None, **kwargs):
     yield dict(message={'content': 'Half'}, done=False)
     threading.Event().wait(60)
 provider_patch('chat', side_effect=chat).start()
+import runner_home
+runner_home.skills_of_a_child()
 runtime = Runtime(sys.argv[2]).start()
 patch.object(runtime.context.services.catalog, 'models', return_value=[('one', None), ('two', None)]).start()
 host = runtime.context.storage.get_all_hosts()[0]

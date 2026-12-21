@@ -38,6 +38,7 @@ with tempfile.TemporaryDirectory(prefix='tureen-tests-', ignore_cleanup_errors=T
     from src import flatpak
     flatpak.FLATPAK_INFO = os.path.join(temp, 'no-flatpak-info')
     runner_home.no_system_skills()
+    runner_home.no_builtin_skills()
     from src.window_state import window_settings
     window_state = window_settings()
 

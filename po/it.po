@@ -9365,6 +9365,14 @@ msgid "The most tokens of one tool result a model is given, whatever its context
 msgstr "Il numero massimo di token di un risultato di strumento dato a un modello, qualunque sia il suo contesto. Vuoto è automatico: 32.768. Dove il contesto di un modello non è noto, un risultato viene tagliato a 4.096 token, o a questo valore dove è minore."
 
 #: src/settings_registry.py
+msgid "Skill list share of the context (%)"
+msgstr "Quota del contesto per l’elenco delle skill (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context the list of skills may fill as an agent’s run begins, as a percent. A longer list has its descriptions cut, then names alone, then only how many skills there are. Where a model’s context is not known, the list may take 16,000 characters."
+msgstr "Quanta parte del contesto di un modello può occupare l’elenco delle skill all’inizio di un’esecuzione di un agente, in percentuale. In un elenco più lungo le descrizioni vengono tagliate, poi restano solo i nomi, poi solo il numero delle skill. Se il contesto di un modello non è noto, l’elenco può occupare 16.000 caratteri."
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "Automatico"
 
@@ -11372,6 +11380,34 @@ msgstr "Letti i primi {0} delle istruzioni del progetto, AGENTS.md. Il file è p
 msgid "Read the project’s instructions, AGENTS.md ({0})."
 msgstr "Lette le istruzioni del progetto, AGENTS.md ({0})."
 
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Told of {0} skill, which is too long to list for this model."
+msgid_plural "Told of {0} skills, which are too many to list for this model."
+msgstr[0] "Segnalata {0} skill, troppo lunga da elencare a questo modello."
+msgstr[1] "Segnalate {0} skill, troppe da elencare a questo modello."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Offered {0} skill by name alone: its description is too long for this model."
+msgid_plural "Offered {0} skills by name alone: there are too many to describe to this model."
+msgstr[0] "Offerta {0} skill solo per nome: la sua descrizione è troppo lunga per questo modello."
+msgstr[1] "Offerte {0} skill solo per nome: sono troppe da descrivere a questo modello."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Offered {0} skill."
+msgid_plural "Offered {0} skills."
+msgstr[0] "Offerta {0} skill."
+msgstr[1] "Offerte {0} skill."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} more was left out."
+msgid_plural "{0} more were left out."
+msgstr[0] "{0} altra è stata esclusa."
+msgstr[1] "{0} altre sono state escluse."
+
 #: src/agent/instructions.py
 #, python-brace-format
 msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
@@ -11977,6 +12013,10 @@ msgstr "Lascia leggere ai comandi i file segreti"
 #: src/widgets/agent_folders.py src/widgets/timeline.py
 msgid "Project Instructions"
 msgstr "Istruzioni del progetto"
+
+#: src/widgets/timeline.py
+msgid "Skills"
+msgstr "Skill"
 
 #: src/widgets/agent_folders.py
 msgid "Whether an agent’s run in this folder reads its AGENTS.md file."

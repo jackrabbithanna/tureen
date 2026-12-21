@@ -9148,6 +9148,14 @@ msgid "The most tokens of one tool result a model is given, whatever its context
 msgstr "コンテキストにかかわらず、1 つのツール結果のうちモデルに渡す最大のトークン数。空欄は自動: 32,768。モデルのコンテキストがわからない場合、結果は 4,096 トークンで切られます。この値のほうが小さければこの値で切られます。"
 
 #: src/settings_registry.py
+msgid "Skill list share of the context (%)"
+msgstr "スキル一覧がコンテキストに占める割合 (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context the list of skills may fill as an agent’s run begins, as a percent. A longer list has its descriptions cut, then names alone, then only how many skills there are. Where a model’s context is not known, the list may take 16,000 characters."
+msgstr "エージェントの実行開始時に、スキルの一覧がモデルのコンテキストをどれだけ占めてよいか (パーセント)。長い一覧は説明が切り詰められ、次に名前だけ、最後にスキルの数だけになります。モデルのコンテキストが不明な場合、一覧は 16,000 文字まで使えます。"
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "自動"
 
@@ -11153,6 +11161,30 @@ msgstr "プロジェクトの指示 AGENTS.md の最初の {0} を読み込み�
 msgid "Read the project’s instructions, AGENTS.md ({0})."
 msgstr "プロジェクトの指示 AGENTS.md を読み込みました ({0})。"
 
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Told of {0} skill, which is too long to list for this model."
+msgid_plural "Told of {0} skills, which are too many to list for this model."
+msgstr[0] "{0} 個のスキルがあることを伝えました。このモデルに一覧で示すには多すぎます。"
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Offered {0} skill by name alone: its description is too long for this model."
+msgid_plural "Offered {0} skills by name alone: there are too many to describe to this model."
+msgstr[0] "{0} 個のスキルを名前だけで提示しました。このモデルに説明を示すには多すぎます。"
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Offered {0} skill."
+msgid_plural "Offered {0} skills."
+msgstr[0] "{0} 個のスキルを提示しました。"
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} more was left out."
+msgid_plural "{0} more were left out."
+msgstr[0] "ほかに {0} 個を除外しました。"
+
 #: src/agent/instructions.py
 #, python-brace-format
 msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
@@ -11745,6 +11777,10 @@ msgstr "コマンドに秘密のファイルの読み取りを許可"
 #: src/widgets/agent_folders.py src/widgets/timeline.py
 msgid "Project Instructions"
 msgstr "プロジェクトの指示"
+
+#: src/widgets/timeline.py
+msgid "Skills"
+msgstr "スキル"
 
 #: src/widgets/agent_folders.py
 msgid "Whether an agent’s run in this folder reads its AGENTS.md file."

@@ -174,6 +174,7 @@ KEYS = {
     'activity.keep_days': (30, {}, False, False),
     'agent.max_output_tokens': (None, {}, True, True),
     'agent.result_share': (None, {}, True, True),
+    'skills.list_share': (2, {}, True, False),
     'agent.max_result_tokens': (None, {}, True, True),
     'mcp_server.tools': ([], {}, False, False),
     'mcp_server.http': (False, {}, False, False),
@@ -204,6 +205,7 @@ IMPORTS = {
     'notify.approval': 'apply', 'notify.run_finished': 'apply', 'notify.reply_finished': 'apply',
     'search.enabled': 'confirm', 'search.message_text': 'confirm',
     'activity.record_commands': 'confirm', 'activity.keep_days': 'confirm',
+    'skills.list_share': 'confirm',
     'agent.max_output_tokens': 'confirm', 'agent.result_share': 'confirm', 'agent.max_result_tokens': 'confirm',
     'mcp_server.tools': 'confirm', 'mcp_server.http': 'confirm', 'mcp_server.http_port': 'confirm',
     'mcp_client.start_seconds': 'confirm', 'mcp_client.call_seconds': 'confirm',
@@ -582,7 +584,8 @@ class DescriptorTests(unittest.TestCase):
                           'approval.wait_seconds', 'approval.plan_first', 'notify.approval', 'notify.run_finished',
                           'notify.reply_finished', 'search.enabled', 'search.message_text',
                           'activity.record_commands', 'activity.keep_days',
-                          'agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens', 'agent.contain', 'agent.hide_home', 'agent.network_ports',
+                          'agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens',
+                          'skills.list_share', 'agent.contain', 'agent.hide_home', 'agent.network_ports',
                           'agent.guarded_files',
                           'agent.command_seconds', 'agent.command_seconds_max'])
         self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL), imports='confirm').shown)

@@ -305,6 +305,8 @@ def write(context):
     context.emit(ev.tool_call_start('c-crash', 'echo', 'm-crash'))
     print('working', flush=True)
 
+import runner_home
+runner_home.skills_of_a_child()
 runtime = Runtime(sys.argv[2], kinds=[kind]).start()
 context_id = str(uuid.uuid4())
 kind.script(context_id, [[write, kit.Gate()]])

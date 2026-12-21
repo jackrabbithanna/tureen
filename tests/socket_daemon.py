@@ -134,7 +134,7 @@ def main(folder, socket_path, queue_limit=None):
     from src.runtime import Runtime
 
     signal.alarm(LIFE)
-    runner_home.no_system_skills()
+    runner_home.skills_of_a_child()
     adopted = peer.adopt_orphans()
     runtime = Runtime(folder, kinds=kinds()).start()
     service = EngineService(runtime.engine, f'unix:{socket_path}', '0.0-test')

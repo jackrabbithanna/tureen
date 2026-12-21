@@ -9333,6 +9333,14 @@ msgid "The most tokens of one tool result a model is given, whatever its context
 msgstr "أكبر عدد من الرموز من نتيجة أداة واحدة يُعطى للنموذج، مهما كان سياقه. الفارغ تلقائي: 32,768. حيث لا يُعرف سياق النموذج، تُقطع النتيجة عند 4,096 رمزًا، أو عند هذه القيمة حيث تكون أقل."
 
 #: src/settings_registry.py
+msgid "Skill list share of the context (%)"
+msgstr "حصة قائمة المهارات من السياق (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context the list of skills may fill as an agent’s run begins, as a percent. A longer list has its descriptions cut, then names alone, then only how many skills there are. Where a model’s context is not known, the list may take 16,000 characters."
+msgstr "مقدار ما قد تملؤه قائمة المهارات من سياق النموذج عند بدء تشغيل الوكيل، كنسبة مئوية. القائمة الأطول تُقصَّر أوصافها، ثم تبقى الأسماء وحدها، ثم عدد المهارات فقط. وحيث لا يُعرف سياق النموذج، قد تأخذ القائمة 16,000 حرف."
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "تلقائي"
 
@@ -11348,6 +11356,50 @@ msgstr "قُرئ أول {0} من تعليمات المشروع، AGENTS.md. ال
 msgid "Read the project’s instructions, AGENTS.md ({0})."
 msgstr "قُرئت تعليمات المشروع، AGENTS.md ({0})."
 
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Told of {0} skill, which is too long to list for this model."
+msgid_plural "Told of {0} skills, which are too many to list for this model."
+msgstr[0] "أُخبر النموذج بوجود {0} مهارة، ولا يمكن إدراجها له."
+msgstr[1] "أُخبر النموذج بوجود مهارة واحدة ({0})، وهي أطول من أن تُدرج له."
+msgstr[2] "أُخبر النموذج بوجود مهارتين ({0})، وهما أكثر من أن تُدرجا له."
+msgstr[3] "أُخبر النموذج بوجود {0} مهارات، وهي أكثر من أن تُدرج له."
+msgstr[4] "أُخبر النموذج بوجود {0} مهارة، وهي أكثر من أن تُدرج له."
+msgstr[5] "أُخبر النموذج بوجود {0} مهارة، وهي أكثر من أن تُدرج له."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Offered {0} skill by name alone: its description is too long for this model."
+msgid_plural "Offered {0} skills by name alone: there are too many to describe to this model."
+msgstr[0] "عُرضت {0} مهارة بالاسم وحده."
+msgstr[1] "عُرضت مهارة واحدة ({0}) بالاسم وحده: وصفها أطول من أن يناسب هذا النموذج."
+msgstr[2] "عُرضت مهارتان ({0}) بالاسم وحده: وصفهما أطول من أن يناسب هذا النموذج."
+msgstr[3] "عُرضت {0} مهارات بالاسم وحده: هي أكثر من أن توصف لهذا النموذج."
+msgstr[4] "عُرضت {0} مهارة بالاسم وحده: هي أكثر من أن توصف لهذا النموذج."
+msgstr[5] "عُرضت {0} مهارة بالاسم وحده: هي أكثر من أن توصف لهذا النموذج."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Offered {0} skill."
+msgid_plural "Offered {0} skills."
+msgstr[0] "عُرضت {0} مهارة."
+msgstr[1] "عُرضت مهارة واحدة ({0})."
+msgstr[2] "عُرضت مهارتان ({0})."
+msgstr[3] "عُرضت {0} مهارات."
+msgstr[4] "عُرضت {0} مهارة."
+msgstr[5] "عُرضت {0} مهارة."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} more was left out."
+msgid_plural "{0} more were left out."
+msgstr[0] "تُركت {0} مهارة أخرى."
+msgstr[1] "تُركت مهارة أخرى واحدة ({0})."
+msgstr[2] "تُركت مهارتان أخريان ({0})."
+msgstr[3] "تُركت {0} مهارات أخرى."
+msgstr[4] "تُركت {0} مهارة أخرى."
+msgstr[5] "تُركت {0} مهارة أخرى."
+
 #: src/agent/instructions.py
 #, python-brace-format
 msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
@@ -12005,6 +12057,10 @@ msgstr "السماح للأوامر بقراءة الملفات السرية"
 #: src/widgets/agent_folders.py src/widgets/timeline.py
 msgid "Project Instructions"
 msgstr "تعليمات المشروع"
+
+#: src/widgets/timeline.py
+msgid "Skills"
+msgstr "المهارات"
 
 #: src/widgets/agent_folders.py
 msgid "Whether an agent’s run in this folder reads its AGENTS.md file."

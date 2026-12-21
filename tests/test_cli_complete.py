@@ -25,7 +25,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from skill_kit import BUILT_IN_NAMES, write_skill
+from skill_kit import write_skill
 from src.cli import complete, main as cli, names, skills, statuses
 from src.engine import attach as attaching
 from src.engine import lock as locks
@@ -564,10 +564,10 @@ class HelperTests(Case):
         self.assertEqual(self.complete('agents', 'Code'), ['Code review'])
 
     def test_skills(self):
-        self.assertEqual(self.complete('skills'), BUILT_IN_NAMES)
+        self.assertEqual(self.complete('skills'), [])
         for name in ('sums', 'summary', 'other'):
             write_skill(os.path.join(self.data, 'skills'), name, {'name': name, 'description': 'Does it.'})
-        self.assertEqual(sorted(self.complete('skills')), ['other', 'summary', 'sums', *BUILT_IN_NAMES])
+        self.assertEqual(sorted(self.complete('skills')), ['other', 'summary', 'sums'])
         self.assertEqual(sorted(self.complete('skills', 'sum')), ['summary', 'sums'])
 
     def test_a_prefix_keeps_the_names_that_begin_with_it(self):

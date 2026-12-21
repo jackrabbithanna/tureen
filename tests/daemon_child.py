@@ -645,7 +645,7 @@ def main(argv):
         Runtime.stop = _delayed(Runtime.stop, options.stop_delay)
     import signal
     signal.alarm(int(options.life))
-    runner_home.no_system_skills()
+    runner_home.skills_of_a_child()
     if options.listen_fd is not None:
         if options.listen_fd != 3:
             os.dup2(options.listen_fd, 3)

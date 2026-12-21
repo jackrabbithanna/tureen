@@ -347,8 +347,9 @@ FILE_TOOLS, SHELL_TOOL, GIT_TOOL = ('write', 'edit'), 'shell', 'git'
 # The most characters of a command a step's line shows (its head and tail, `approver.middle_cut`).
 COMMAND_CHARS = 200
 # The notes a run gives a person and never its model (`events.UNCOMMITTED`, `events.EDIT_FORMAT`), said as notes; and
-# that it read its project's instructions file (`events.INSTRUCTIONS`, WP-264), its words alone, never the file's text.
-NOTES = (ev.UNCOMMITTED, ev.EDIT_FORMAT, ev.INSTRUCTIONS)
+# that it read its project's instructions file (`events.INSTRUCTIONS`, WP-264) and how many skills it was offered
+# (`events.SKILLS`, WP-298), their words alone, never the text the model is given.
+NOTES = (ev.UNCOMMITTED, ev.EDIT_FORMAT, ev.INSTRUCTIONS, ev.SKILLS)
 
 
 def _arguments(text) -> dict:
@@ -395,8 +396,8 @@ def ran_words(name, arguments, facts) -> Optional[str]:
 
 def note_text(event: dict) -> Optional[str]:
     """The words of a note a run gives a person (`NOTES`: uncommitted changes where it started, the other edit
-    format, the project's instructions file read; and where the orchestrator's model takes over at a plan's approval,
-    `run_words.took_over_words`, WP-289), or None for any other event."""
+    format, the project's instructions file read, the skills offered; and where the orchestrator's model takes over at
+    a plan's approval, `run_words.took_over_words`, WP-289), or None for any other event."""
     if event.get('type') == ev.CUSTOM and event.get('name') == ev.STRETCH_MODEL:
         from ..run_words import took_over_words
         return took_over_words(event)

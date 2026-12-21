@@ -358,6 +358,7 @@ tureen_agent_sources = [
   'agent/request.py',
   'agent/saved.py',
   'agent/saving.py',
+  'agent/skill_list.py',
   'agent/stuck.py',
   'agent/subagents.py',
   'agent/summary.py',
@@ -368,6 +369,7 @@ install_data(tureen_agent_sources, install_dir: moduledir / 'agent')
 tureen_skills_sources = [
   'skills/__init__.py',
   'skills/files.py',
+  'skills/offered.py',
   'skills/places.py',
   'skills/reading.py',
   'skills/state.py',
