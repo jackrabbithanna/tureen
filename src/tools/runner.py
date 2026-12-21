@@ -46,7 +46,10 @@ signalled (decision 3): those seen while it ran that are still there as it ends 
 which says they may stay; the daemon, which adopts orphans, reaps each as it ends. Output still held open by one of
 them is not waited for past `DRAIN_SECONDS`.
 
-**The output.** The model is given the exit status and the tail (`TAIL_LINES` or `TAIL_BYTES`); the whole is kept as
+**The output.** The model is given the exit status and the tail: as much of it as the call's figure (`tail_bounds`,
+`types.reading_bytes`, WP-279), its lines going with its bytes as `TAIL_LINES` with `TAIL_BYTES`, which are the tail
+where the model's context is not known and for a call with no calling model (`Ran.tail`, which a model of 32,768 tokens
+reads too); `Ran.end` holds the end of the output it is cut from (`END_BYTES`). The whole is kept as
 a `text` artifact of at most `KEPT_BYTES` as stored (UTF-8), its middle left out beyond that, with a line that says
 how much. While it runs, no more than the head and the tail are held, whatever the command prints. Bytes that are not
 UTF-8 are decoded with replacement, and the text cleaned as outside text (`cli.output.clean`); every bound on text is
@@ -76,7 +79,7 @@ import re
 import select
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
 
 from ..cli.output import clean
@@ -87,7 +90,7 @@ from ..settings_registry import COMMAND_SECONDS as SECONDS_SETTING
 from ..settings_registry import COMMAND_SECONDS_MAX as MOST_SETTING
 from .handles import HANDLE
 from .running import Unkept
-from .types import ToolContext, how_to_read
+from .types import ToolContext, how_to_read, reading_bytes, scaled
 
 log = logging.getLogger(__name__)
 
@@ -105,11 +108,14 @@ LOOK_SECONDS = 0.05
 # How long the processes a command started are given to be gone once it has ended, before they are said to be left.
 SETTLE_SECONDS = 1.0
 READ_BYTES = 64 * 1024
-# What the model is given of the output: its last lines, and no more than these bytes of them.
+# What the model is given of the output where its context is not known: its last lines, and no more than these bytes
+# of them (see the module).
 TAIL_LINES = 200
 TAIL_BYTES = 16 * 1024
 # The most of the output kept whole; beyond it the first and last halves, the middle left out.
 KEPT_BYTES = 8 * 1024 * 1024
+# The end of the output a result holds to cut its tail from (`Ran.end`): all that is held of it.
+END_BYTES = KEPT_BYTES // 2
 # The latest output the run is given while the command runs: how often at most for its first seconds and after them,
 # and how much of its end (lines, and bytes of the text as UTF-8).
 ACTIVITY_SECONDS = 0.5
@@ -175,7 +181,8 @@ class Ran:
     could not watch it to its end, and ended it if it had not ended. `left_ended` says those `left` were ended with
     the sandbox once the command had ended (the Flatpak's, `tools.portal`), where natively they may stay. `unended`,
     where not empty, says in words why Tureen could not see the command end nor end it (the Flatpak's: its connection
-    to the session bus lost, or the portal not taking the signal), so that it may still be running."""
+    to the session bus lost, or the portal not taking the signal), so that it may still be running. `end` is the end
+    of its output as it ended, at most `END_BYTES`, from which the tail a call's model reads is cut (`shown`)."""
     command: str
     where: str
     folder: str
@@ -202,6 +209,16 @@ class Ran:
     life: float = 0.0
     stdin: bool = False
     unkept: str = ''
+    end: bytes = field(default=b'', repr=False, compare=False)
+
+    def shown(self, ctx: Optional[ToolContext] = None) -> tuple:
+        """(The tail the model of the call `ctx` reads, whether it is less than the whole): `tail` and `cut` where the
+        call has today's bounds (`tail_bounds`), or where `end` was not kept."""
+        lines, most = tail_bounds(ctx)
+        if (lines, most) == (TAIL_LINES, TAIL_BYTES) or not self.end:
+            return self.tail, self.cut
+        tail, cut = _lines(self.end[-most:], lines, most)
+        return tail, cut or self.size > most
 
     def status(self) -> str:
         """How it ended, in a sentence."""
@@ -231,8 +248,9 @@ class Ran:
         tail, with where the whole is kept and how the call's run (`ctx`) reads it (`types.how_to_read`, from its
         start: the tail is its end). A command kept running: that it runs on, its handle and what may be done with
         it, and its output so far."""
+        tail, cut = self.shown(ctx)
         if self.running:
-            return self._running_words()
+            return self._running_words(tail, cut)
         lines = [f'{self.status()} It ran {self.where}, in {self.folder}, for {self.seconds:.1f} seconds.']
         if self.unkept:
             lines.append(self.unkept)
@@ -247,7 +265,7 @@ class Ran:
         if not self.size:
             lines.append('It printed nothing.')
             return '\n'.join(lines)
-        if self.cut:
+        if cut:
             # Said for a handle of the session alone: a run for a tool's own sake (git's quiet runs) keeps the
             # output under a name of its own, which no call can read.
             kept = (f' The whole is kept as {self.artifact}. {how_to_read(self.artifact, ctx)}'
@@ -255,10 +273,10 @@ class Ran:
             lines.append(f'The end of its output ({self.size} bytes in all).{kept}')
         else:
             lines.append('Its output:')
-        lines.append(self.tail.rstrip('\n'))
+        lines.append(tail.rstrip('\n'))
         return '\n'.join(lines)
 
-    def _running_words(self) -> str:
+    def _running_words(self, tail: str, cut: bool) -> str:
         can = 'waits for it, reads what it writes, sends it input or stops it' if self.stdin else \
             'waits for it, reads what it writes or stops it'
         lines = [f'It is still running after {self.seconds:.1f} seconds, {self.where}, in {self.folder}, and is kept '
@@ -269,10 +287,17 @@ class Ran:
         if not self.size:
             lines.append('It has printed nothing yet.')
             return '\n'.join(lines)
-        lines.append(f'The end of its output so far ({self.size} bytes in all):' if self.cut else
+        lines.append(f'The end of its output so far ({self.size} bytes in all):' if cut else
                      'Its output so far:')
-        lines.append(self.tail.rstrip('\n'))
+        lines.append(tail.rstrip('\n'))
         return '\n'.join(lines)
+
+
+def tail_bounds(ctx: Optional[ToolContext]) -> tuple:
+    """(lines, bytes) of a command's output the model of the call `ctx` is given (see the module): the call's figure,
+    its lines going with it as `TAIL_LINES` with `TAIL_BYTES`; those two where the context is not known."""
+    most = reading_bytes(ctx, TAIL_BYTES)
+    return scaled(TAIL_LINES, most, TAIL_BYTES), most
 
 
 def _fits(seconds) -> bool:
@@ -621,11 +646,12 @@ class _Keeping:
                 self._close_input()
             return written, why
 
-    def since(self, size: int) -> tuple:
-        """(what it wrote after the first `size` bytes, as text, at most `TAIL_LINES` and `TAIL_BYTES` of its end;
-        the bytes of it left out; how many it wrote in all)."""
-        data, now = self.output.since(size, TAIL_BYTES)  # type: ignore[attr-defined]
-        shown, _cut = _lines(data, TAIL_LINES, TAIL_BYTES)
+    def since(self, size: int, bounds: tuple = (TAIL_LINES, TAIL_BYTES)) -> tuple:
+        """(what it wrote after the first `size` bytes, as text, at most `bounds` (lines, bytes, `tail_bounds`) of its
+        end; the bytes of it left out; how many it wrote in all)."""
+        lines, most = bounds
+        data, now = self.output.since(size, most)  # type: ignore[attr-defined]
+        shown, _cut = _lines(data, lines, most)
         return shown, max(0, now - size - len(shown.encode('utf-8', 'replace'))), now
 
     def then(self, hook: Callable[[], None]):
@@ -954,4 +980,4 @@ def _result(running: Any, command: str, folder: str, form: Form, seconds: float,
                left=() if still else running.left, held_open=running.held_open and not still,
                failed=running.failed and not still, unended=getattr(running, 'unended', ''),
                left_ended=getattr(running, 'left_ended', False), running=still, handle=running.handle,
-               life=running.life, stdin=running.stdin, unkept=running.unkept)
+               life=running.life, stdin=running.stdin, unkept=running.unkept, end=output.last(END_BYTES))

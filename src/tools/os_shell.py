@@ -215,7 +215,7 @@ class Shell(Tool):
     name = 'shell'
     description = ('Run a command line in the working folder, through sh, with no terminal and no input unless stdin '
                    'keeps it open, and get its exit code and the end of its output (standard output and error '
-                   'together, the last 200 lines or 16 KiB); a longer output is kept whole as text#n, and the '
+                   'together, as much of its end as fits); a longer output is kept whole as text#n, and the '
                    'result says how to read it. Where it runs is said in the result: in a sandbox, where only the run\'s folders can be '
                    'changed, .git is read-only and the network is off unless the folder turns it on; or, where there '
                    'is no sandbox, on this computer. At its time limit a command is stopped, unless the run has the '
@@ -677,7 +677,7 @@ class Command(Tool):
         if kept.ended:
             return _unreported(kept) if runner._cancelled(cancel) else _reported(ctx, kept)
         if action == READ_OUTPUT:
-            return _so_far(kept)
+            return _so_far(kept, ctx)
         asked = args.get('seconds')
         seconds = float(asked) if runner._fits(asked) else runner.limit(ctx.settings)
         until = time.monotonic() + min(seconds, runner.most(ctx.settings))
@@ -693,7 +693,7 @@ class Command(Tool):
             return _unreported(kept)
         if kept.ended:
             return _reported(ctx, kept)
-        return _so_far(kept, waited=True)
+        return _so_far(kept, ctx, waited=True)
 
 
 def _held(ctx: ToolContext, handle: Any) -> running.Kept:
@@ -720,9 +720,10 @@ def _unreported(kept: running.Kept) -> ToolResult:
     return ToolResult(error=f'The call was stopped; {kept.handle} is still held.', code='cancelled', facts=_facts(kept))
 
 
-def _so_far(kept: running.Kept, waited: bool = False) -> ToolResult:
-    """What a command still running wrote since it was last looked at; a wait that only waited marked so."""
-    text, left_out, size = kept.running.since(kept.seen)
+def _so_far(kept: running.Kept, ctx: Optional[ToolContext] = None, waited: bool = False) -> ToolResult:
+    """What a command still running wrote since it was last looked at, as much of its end as the model of the call
+    `ctx` reads (`runner.tail_bounds`); a wait that only waited marked so."""
+    text, left_out, size = kept.running.since(kept.seen, runner.tail_bounds(ctx))
     new = size - kept.seen
     kept.seen = size
     seconds = time.monotonic() - kept.running.started_at

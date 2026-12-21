@@ -289,7 +289,9 @@ class ToolContext:
     `result_bytes` is the most the calling model reads of one result, in bytes as UTF-8, set by the executor for every
     call of a round from the caller's context and the run's `agent.result_share` and `agent.max_result_tokens`
     (`agent.context.result_tokens`, WP-278); None where the run has no calling model: `RESULT_BYTES` then
-    (`result_bytes`)."""
+    (`result_bytes`). `context_known` says that the figure was worked out from a context the calling model is known to
+    be loaded with, not the fixed figure for a context not known: the file tools follow the one, and keep their own caps
+    for the other (`reading_bytes`, WP-279)."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -314,12 +316,32 @@ class ToolContext:
     commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
     reads_results: bool = False  # the run has `read_result` on
     result_bytes: Optional[int] = None  # the most the calling model reads of one result, in bytes
+    context_known: bool = False  # `result_bytes` follows a context the calling model is known to be loaded with
 
 
 def result_bytes(ctx: Optional[ToolContext]) -> int:
     """The most a model reads of one result of the call `ctx`, in bytes as UTF-8: the call's own figure
     (`ToolContext.result_bytes`), else `RESULT_BYTES`."""
     return RESULT_BYTES if ctx is None or ctx.result_bytes is None else ctx.result_bytes
+
+
+def reading_bytes(ctx: Optional[ToolContext], today: int, twice: bool = False) -> int:
+    """The most bytes a file tool gives of one answer of the call `ctx` (WP-279), its cap of before being `today`: the
+    call's own figure (`result_bytes`), doubled for a tool whose whole purpose is reading (`twice`), where the calling
+    model's context is known (`ToolContext.context_known`); else `today`, or the figure where the person set a ceiling
+    that brings it under the fixed one (`RESULT_BYTES`), whichever is less. A call with no calling model (a `tool` run,
+    an outside client) gives `today`."""
+    if ctx is None or ctx.result_bytes is None:
+        return today
+    figure = ctx.result_bytes * (2 if twice else 1)
+    if ctx.context_known:
+        return figure
+    return today if ctx.result_bytes >= RESULT_BYTES else min(today, figure)
+
+
+def scaled(count: int, given: int, today: int) -> int:
+    """A count of lines or entries that goes with `given` bytes as `count` went with `today`'s, at least 1."""
+    return max(1, count * given // today)
 
 
 def dotted(handle: str, path: str) -> str:

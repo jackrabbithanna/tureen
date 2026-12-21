@@ -13,9 +13,10 @@ A kind that knows the model whose calls these are passes it to both as `caller=`
 must know who looks (`view_image`), and for what it may read of a result: the round's figure is worked out once from
 the caller's context and the run's `agent.result_share` and `agent.max_result_tokens` (`agent.context.result_tokens`,
 WP-278) and handed to every call (`ToolContext.result_bytes`); a run with no caller (a `tool` run, an outside client
-of Tureen's MCP server) reads neither setting, and has the fixed figure (`types.RESULT_BYTES`). Each interrupt the
-round asks with keeps its figure (`RESULT_KEY`), and `resume` measures the calls it takes up by it, whatever caller it
-is given: a later stretch needs no host to know the model's context. A kind makes at most one `run_calls` that asks in a stretch: the stretch ends with that round's `ask`. `resume`
+of Tureen's MCP server) reads neither setting, and has the fixed figure (`types.RESULT_BYTES`). Whether the caller's
+context is known goes with the figure (`ToolContext.context_known`), for the file tools' caps (`types.reading_bytes`,
+WP-279). Each interrupt the round asks with keeps its figure and that (`RESULT_KEY`, `CONTEXT_KEY`), and `resume`
+measures the calls it takes up by them, whatever caller it is given: a later stretch needs no host to know the model's context. A kind makes at most one `run_calls` that asks in a stretch: the stretch ends with that round's `ask`. `resume`
 takes up every round the last stretch's interrupts name, as one `Round`; called again in the same stretch it runs
 nothing twice, as the calls it settled have their results in the log by then. Calls a kind leaves to the user (the
 chat's playground, `Pending`) are never written through `write_calls` or `run_calls`: the executor would take them
@@ -461,8 +462,11 @@ ROLE_SCHEMA = {'type': 'object', 'required': ['hostId', 'model', 'remember'], 'a
 # The mark the executor's own interrupts carry under Tureen's key (`asker`), by which it knows them again.
 ASKER = 'executor'
 # On each interrupt the executor asks with, under Tureen's key: the bytes its round's results are measured by, which
-# the stretch that takes the calls up reads back (`resume`), so that it needs no host for the model's context (WP-278).
+# the stretch that takes the calls up reads back (`resume`), so that it needs no host for the model's context (WP-278);
+# and, written only where true, that the figure follows a context the model is known to be loaded with (`CONTEXT_KEY`,
+# `ToolContext.context_known`, WP-279): an interrupt without it is taken as a context not known.
 RESULT_KEY = 'resultBytes'
+CONTEXT_KEY = 'contextKnown'
 # What a sub-agent's question names it by under Tureen's key: `{id, name}` (WP-259).
 AGENT = 'agent'
 # How long an agent waits on another's permit of the host's search being taken up (`permit`), in seconds.
@@ -625,11 +629,18 @@ def _ours(event: dict) -> dict:
     return (event.get('metadata') or {}).get(ev.TUREEN) or {}
 
 
-def _measured(item: dict, figure: int) -> dict:
-    """An interrupt with the bytes its round's results were measured by kept under Tureen's key (`RESULT_KEY`)."""
+def _measured(item: dict, figure: int, known: bool = False) -> dict:
+    """An interrupt with the bytes its round's results were measured by kept under Tureen's key (`RESULT_KEY`), and
+    whether the context they follow is known (`CONTEXT_KEY`), written only where it is."""
     metadata = dict(item.get('metadata') or {})
-    metadata[ev.TUREEN] = {**(metadata.get(ev.TUREEN) or {}), RESULT_KEY: figure}
+    metadata[ev.TUREEN] = {**(metadata.get(ev.TUREEN) or {}), RESULT_KEY: figure,
+                           **({CONTEXT_KEY: True} if known else {})}
     return {**item, 'metadata': metadata}
+
+
+def _known(caller: Optional[Caller]) -> bool:
+    """Whether the calling model's context is known: a whole number of tokens above 0 (`Caller.context`)."""
+    return caller is not None and type(caller.context) is int and caller.context > 0
 
 
 def _compact(value: Any) -> str:
@@ -1570,10 +1581,11 @@ class Executor:
         elicited: dict = {}
         limit_items: list = []
         kept: Optional[int] = None  # the bytes the round's results were measured by when it asked (`RESULT_KEY`)
+        known = False  # and whether they follow a context known (`CONTEXT_KEY`)
         for item in context.asked():
             figure = _ours(item).get(RESULT_KEY)
             if kept is None and type(figure) is int and figure > 0 and owners.mine(item, owner):
-                kept = figure
+                kept, known = figure, _ours(item).get(CONTEXT_KEY) is True
             if _elicitation_of(item):
                 elicited[item['toolCallId']] = (item, entries.get(item['id']))
             elif _approval_of(item):
@@ -1623,7 +1635,7 @@ class Executor:
                 if call.settled is None and call_id in finished:
                     call.settled = self._over(call, finished[call_id])
             calls.append(call)
-        return self._settle(context, tools, calls, found, finishing, caller, answerer, kept)
+        return self._settle(context, tools, calls, found, finishing, caller, answerer, kept, known)
 
     def close_waiting(self, context, owner: Optional[str]) -> int:
         """At a run's end that the agent `owner` (a sub-agent, `agent.owner`) was not started again to reach: each of
@@ -1656,12 +1668,12 @@ class Executor:
 
     def _settle(self, context, tools: ToolSet, calls: list, found: _Log, finishing: Optional[dict] = None,
                 caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
-                kept: Optional[int] = None) -> Round:
+                kept: Optional[int] = None, known: bool = False) -> Round:
         """Decide each call not yet settled, in order, before any tool starts; then run the allowed ones, write each
         result in order, and ask. `finishing` is a limit already answered "finish": a call that reaches a limit now
         is refused with it. The round's results are measured by `kept`, the figure the round asked with, where
-        `resume` read one; else by the caller's (`_result_bytes`); each interrupt asked keeps the figure
-        (`RESULT_KEY`).
+        `resume` read one, with whether it followed a context known (`known`); else by the caller's (`_result_bytes`),
+        known where the caller's context is; each interrupt asked keeps the figure (`RESULT_KEY`, `CONTEXT_KEY`).
 
         How the calls are counted toward `limits.max_tool_calls`, from the log alone: the calls whose result says
         what allowed them, and every call asked about whose approval is open (one the stretch before asked, which
@@ -1682,7 +1694,8 @@ class Executor:
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name, found),
                                    folders=self._folders(context), works_in_folders=works_in_folders(context),
                                    commands=self._commands(context, tools),
-                                   result_bytes=kept if kept is not None else self._result_bytes(context, caller))
+                                   result_bytes=kept if kept is not None else self._result_bytes(context, caller),
+                                   context_known=known if kept is not None else _known(caller))
         # Whether the run reads a stored result with `read_result`, for every note that names one (`how_to_read`).
         tool_context = replace(tool_context, reads_results=READ_RESULT in tools and not tools.is_off(READ_RESULT)
                                and not outside_off(tool_context, READ_RESULT))
@@ -1813,7 +1826,8 @@ class Executor:
         if reached is not None and limit is None:
             interrupts.append(self._limit(context, reached, [call for call in waiting if call.waits == _LIMIT]))
         if tool_context.result_bytes is not None:
-            interrupts = [_measured(item, tool_context.result_bytes) for item in interrupts]
+            interrupts = [_measured(item, tool_context.result_bytes, tool_context.context_known)
+                          for item in interrupts]
         return Round([call.settled for call in calls if call.settled is not None],
                      [call.written for call in waiting], context.ask(interrupts) if interrupts else None, limit,
                      any(call.unanswered or (call.asked is not None and call.asked.option is None) for call in calls))

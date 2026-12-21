@@ -4,8 +4,13 @@ settings (`agent.result_share`, `agent.max_result_tokens`), with none for a run 
 small model's reading of one result, the small one paging it with `read_result`; a sub-agent measured by its own model;
 a chat's tools by its model and its session's layer; calls taken up in a later stretch measured as the first stretch
 would; `find_tools` and `list_models` sized to the figure; the log's own fixed bound; and what two results at the limit
-in one reply come to against the context and the point where the loop summarises."""
+in one reply come to against the context and the point where the loop summarises. And the file tools' figures
+(WP-279): the helper's table (`types.reading_bytes`), whether the context is known handed to each call and kept on a
+question for a later stretch, and a `tool` run's `read` as before."""
 import json
+import os
+import shutil
+import tempfile
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -26,8 +31,10 @@ from src.settings_registry import MAX_RESULT, RESULT_SHARE
 from src.tools import Caller, ToolContext, ToolResult, finding
 from src.tools import executor as executor_module
 from src.tools import mcp as outside
+from src.tools import os as os_tools
+from src.tools import runner, web
 from src.tools import tureen as tureen_module
-from src.tools.types import RESULT_BYTES, result_bytes
+from src.tools.types import RESULT_BYTES, reading_bytes, result_bytes, scaled
 from test_chat_run import answering, call, done, piece
 from test_find_tools import Stand
 from test_mcp_client_forms import tool as defined
@@ -109,6 +116,67 @@ class FunctionTests(unittest.TestCase):
         self.assertEqual(result_bytes(ToolContext(result_bytes=4000)), 4000)
         self.assertEqual(executor_module.LOG_BYTES, 16 * 1024)
         self.assertIsNone(Caller('h', 'm').context)
+
+
+class FileFiguresTests(unittest.TestCase):
+    """What each file tool gives a call by its model's context and the two settings (WP-279): `read` at twice the
+    figure and its lines scaled from 500 per 32 KiB, `ls` and `find` at the figure with 1,000 entries per 32 KiB,
+    `grep` 200 lines per 32 KiB, a command and `git` 200 lines per 16 KiB, `fetch_url` by default at twice the figure
+    in bytes and no more than 200,000 characters; today's caps where the context is not known, or the person's lower
+    ceiling."""
+
+    @staticmethod
+    def row(share, ceiling, window):
+        """(read's bytes and lines, ls's bytes and entries, grep's bytes and lines, a command's bytes and lines,
+        fetch_url's characters and bytes by default) for a call whose round has the context `window`."""
+        figure = contexts.RESULT_BYTES_PER_TOKEN * contexts.result_tokens(share, ceiling, window)
+        ctx = ToolContext(result_bytes=figure, context_known=window is not None)
+        read = reading_bytes(ctx, os_tools.READ_BYTES, twice=True)
+        listed = reading_bytes(ctx, os_tools.SHOWN_BYTES)
+        lines, tail = runner.tail_bounds(ctx)
+        return ((read, scaled(os_tools.READ_LINES, read, os_tools.READ_BYTES)),
+                (listed, scaled(os_tools.LIST_ENTRIES, listed, os_tools.SHOWN_BYTES)),
+                (listed, scaled(os_tools.GREP_LINES, listed, os_tools.SHOWN_BYTES)), (tail, lines),
+                web._bounds(None, ctx))
+
+    def test_the_table(self):
+        automatic = {
+            8192: ((8192, 125), (4096, 125), (4096, 25), (4096, 50), (200000, 8192)),
+            32768: ((32768, 500), (16384, 500), (16384, 100), (16384, 200), (200000, 32768)),
+            131072: ((131072, 2000), (65536, 2000), (65536, 400), (65536, 800), (200000, 131072)),
+            262144: ((262144, 4000), (131072, 4000), (131072, 800), (131072, 1600), (200000, 262144)),
+            None: ((32768, 500), (32768, 1000), (32768, 200), (16384, 200), (50000, web.UNBOUND))}
+        for window, cells in automatic.items():
+            with self.subTest(window=window):
+                self.assertEqual(self.row(None, None, window), cells)
+        # A share of 25 doubles each known row up to the ceiling; the context not known keeps today's caps.
+        quarter = {
+            8192: ((16384, 250), (8192, 250), (8192, 50), (8192, 100), (200000, 16384)),
+            32768: ((65536, 1000), (32768, 1000), (32768, 200), (32768, 400), (200000, 65536)),
+            131072: automatic[262144], 262144: automatic[262144], None: automatic[None]}
+        for window, cells in quarter.items():
+            with self.subTest(share=25, window=window):
+                self.assertEqual(self.row(25, None, window), cells)
+        # A ceiling of 2,000 tokens, 8,000 bytes, bounds every known row but the smallest; with the context not known
+        # it is lower than the fixed figure, and holds too.
+        lower = ((16000, 244), (8000, 244), (8000, 48), (8000, 97), (200000, 16000))
+        ceiling = {8192: automatic[8192], 32768: lower, 131072: lower, 262144: lower,
+                   None: ((16000, 244), (8000, 244), (8000, 48), (8000, 97), (50000, 16000))}
+        for window, cells in ceiling.items():
+            with self.subTest(ceiling=2000, window=window):
+                self.assertEqual(self.row(None, 2000, window), cells)
+        # A ceiling not lower than the fixed figure leaves a context not known with today's caps.
+        self.assertEqual(self.row(None, 4096, None), automatic[None])
+        self.assertEqual(self.row(None, 100000, None), automatic[None])
+
+    def test_a_call_with_no_calling_model_has_today_s_caps(self):
+        for ctx in (None, ToolContext(), ToolContext(context_known=True)):
+            with self.subTest(ctx=ctx):
+                self.assertEqual(reading_bytes(ctx, os_tools.READ_BYTES, twice=True), os_tools.READ_BYTES)
+                self.assertEqual(runner.tail_bounds(ctx), (runner.TAIL_LINES, runner.TAIL_BYTES))
+                self.assertEqual(web._bounds(None, ctx), (web.DEFAULT_CHARS, web.UNBOUND))
+                self.assertEqual(web._bounds(5000, ctx), (5000, 2 * web.UNBOUND))
+        self.assertEqual((scaled(200, 1, 16384), scaled(500, 0, 32768)), (1, 1))  # never under one
 
 
 class SizedTests(unittest.TestCase):
@@ -288,6 +356,7 @@ class ExecutorTests(executor_tests.ExecutorCase):
     def setUp(self):
         super().setUp()
         self.handed: list = []  # each call's `ToolContext.result_bytes`, as the tool was handed it
+        self.known: list = []  # and its `ToolContext.context_known`
 
     def tools(self):
         return self.runtime.context.tools.tool_set([*self.kit, 'read_result'])
@@ -303,6 +372,7 @@ class ExecutorTests(executor_tests.ExecutorCase):
         """kit_read gives `value` as its structured result, and keeps the figure it was handed."""
         def run(args, ctx, cancel):
             self.handed.append(ctx.result_bytes)
+            self.known.append(ctx.context_known)
             return ToolResult(summary=summary, structured=value)
         return patch.object(self.kit['kit_read'], 'run', side_effect=run)
 
@@ -379,6 +449,14 @@ class ExecutorTests(executor_tests.ExecutorCase):
         self.assertEqual(self.read(small, caller=False)[0], f's\n{compact(small)}')
         self.assertIsNone(self.handed[-1])
 
+    def test_each_call_is_told_whether_its_model_s_context_is_known(self):
+        for context, known in ((8192, True), (32768, True), (None, False), (0, False)):
+            with self.subTest(context=context):
+                self.read(filled(100), context)
+                self.assertEqual(self.known[-1], known)
+        self.read(filled(100), caller=False)
+        self.assertEqual((self.handed[-1], self.known[-1]), (None, False))
+
     def test_the_log_keeps_at_most_its_own_bound_of_a_result_whatever_the_model(self):
         value = filled(60000)
         words, kept = self.read(value, 262144)
@@ -410,6 +488,27 @@ class ToolRunTests(test_tool_run.ToolCase):
         self.assertEqual(given, [None, None, None])
 
 
+class ToolReadTests(test_tool_run.ToolCase):
+    """A `tool` run of `read` gives what it gave before WP-279, whatever the settings: 500 lines or 32 KiB."""
+
+    def test_a_tool_run_of_read_gives_today_s_page(self):
+        self.db.settings.set(RESULT_SHARE, 1)
+        self.db.settings.set(MAX_RESULT, 256)
+        folder = tempfile.mkdtemp(prefix='tureen-read-')
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, 'long.txt')
+        with open(path, 'w', encoding='utf-8') as file:
+            file.write(''.join(f'line {number}\n' for number in range(1, 5001)))
+        for profile in ('cli',):  # `tureen tools call read`: typing it is its approval
+            with self.subTest(profile=profile):
+                task = self.ran('read', {'path': path}, profile=profile)
+                result, = [event for _s, event in self.stored(task['id']) if event['type'] == ev.TOOL_CALL_RESULT]
+                self.assertIn('— lines 1 to 500:\n\nline 1\n', result['content'])
+                self.assertTrue(result['content'].endswith('line 500\n\n[More follows: read again with offset 501 to '
+                                                           'go on. A call gives at most 500 lines or 32 KiB.]'),
+                                result['content'][-200:])
+
+
 class AgentTests(test_agent_cost.CostCase):
     """An agent's run on scripted models whose context is known: the round's figure is its model's."""
 
@@ -427,8 +526,11 @@ class AgentTests(test_agent_cost.CostCase):
         asked = watched(self)
         ran: list = []
 
+        known: list = []
+
         def run(args, ctx, cancel):
             ran.append((list(asked), ctx.result_bytes))
+            known.append(ctx.context_known)
             return ToolResult(summary='s', structured=value)
         with patch.object(self.kit['kit_network'], 'run', side_effect=run):
             task = self.agent('tight', [piece(calls=[call('kit_network', url='https://example.org')]), done()],
@@ -436,10 +538,12 @@ class AgentTests(test_agent_cost.CostCase):
             self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
             item, = self.stored(task['id'])[-1][1]['outcome']['interrupts']
             self.assertEqual(item['metadata'][ev.TUREEN][executor_module.RESULT_KEY], 4096)
+            # Whether the context is known goes with the figure (WP-279), for the file tools' caps.
+            self.assertIs(item['metadata'][ev.TUREEN][executor_module.CONTEXT_KEY], True)
             asked.clear()
             task = self.respond(task['id'], 'allow_once')
         self.assertEqual(task['status']['state'], rec.COMPLETED)
-        self.assertEqual(ran, [([], 4096)])
+        self.assertEqual((ran, known), ([([], 4096)], [True]))
         given, = self.contents(task['id'])
         self.assertIn(NOTED, given)  # 4,096 bytes, as in the first stretch; 16 KiB would have read it whole
         self.assertLessEqual(len(given.encode('utf-8')), 4096)

@@ -2,8 +2,10 @@
 executor of a real engine with a scripted run, holds part of the answer or the handle and a way to read it that the
 run has; `read_result`, which pages a stored result or reads one part of a stored JSON, alone and in a run with no
 folder, a chat and a sub-agent; the executor storing a structured result too large to read that its tool did not
-store; and `read` a file's alone. Hosts, stores and outputs are scripted in memory; no provider is called, no process
-is started and nothing large is written to disk."""
+store; and `read` a file's alone. The file tools' rows run at a small context, the one of before, a large one and none
+(WP-279): what each gives is within its own figure and its note. Hosts, stores and outputs are scripted in memory; no
+provider is called, no process is started and nothing large is written to disk."""
+import contextlib
 import json
 import os
 import re
@@ -16,6 +18,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from provider_fixture import provider_patch
+from src.agent import context as contexts
 from src.agent import plan as plans
 from src.agent import recipe as recipes
 from src.agent import subagents
@@ -45,6 +48,22 @@ UNREAD = ('cannot be read', 'not stored', 'too large to give here')
 NAMED = (READ_RESULT, 'view_image', 'wait_agent')
 HANDLE = re.compile(r'\b[a-z]+#[0-9]+\b')
 CALLER = Caller('a41d', 'one', True)
+# The contexts the file tools' rows run at (WP-279): a small model's, the one every model read as before, a large one's,
+# and one not known; and the room a result's head and note may take beside what its tool gives of the answer.
+CONTEXTS = (8192, 32768, 131072, None)
+NOTE_ROOM = 1024
+
+
+def caller(context):
+    return Caller('a41d', 'one', True, context)
+
+
+def figure(context, today, twice=False):
+    """The most bytes a file tool gives of an answer at `context`, `today` its cap where the context is not known, by
+    the arithmetic of WP-279 and not by its helper: the round's figure, doubled for `read` and `fetch_url`."""
+    if context is None:
+        return today
+    return contexts.RESULT_BYTES_PER_TOKEN * contexts.result_tokens(None, None, context) * (2 if twice else 1)
 
 
 def lines(size, width=60):
@@ -132,6 +151,18 @@ class Fake:
     def read(self, artifact_id):
         self.reads += 1
         return self.held[artifact_id]
+
+
+def fetching(text):
+    """`fetch_url` with its fetch, resolving and extracting scripted, the page's text `text`: a context's patches."""
+    def confirm(tool, args, ctx, risk):
+        return replace(risk, carried=web.Checked(web.target_of(args['url']), ('93.184.216.34',)))
+    page = SimpleNamespace(content_type='text/plain', body=b'plain', url='https://example.org/big')
+    stack = contextlib.ExitStack()
+    for patched in (patch.object(web.FetchUrl, 'confirm', confirm), patch.object(web, 'fetch', return_value=page),
+                    patch.object(web, 'extract', return_value=({'text': text, 'title': 'Big'}, 'text/plain'))):
+        stack.enter_context(patched)
+    return stack
 
 
 class ReadResultTests(unittest.TestCase):
@@ -438,13 +469,14 @@ class FitsCase(ExecutorCase):
         registry.register('kit', [given.get(name) or self.runtime.context.tools.get(name) for name in names])
         return registry.tool_set(names)
 
-    def replies(self, tools, *replies, folder=False):
-        """Run each reply's calls in turn, in one run of the session, with the tool set `tools`: what each settled."""
+    def replies(self, tools, *replies, folder=False, by=CALLER):
+        """Run each reply's calls in turn, in one run of the session, with the tool set `tools`, the model `by` calling:
+        what each settled."""
         made = []
 
         def action(calls):
             def run(context):
-                found = self.executor.run_calls(context, tools, calls, caller=CALLER)
+                found = self.executor.run_calls(context, tools, calls, caller=by)
                 made.append(found.settled)
                 return found.ask
             return run
@@ -452,11 +484,13 @@ class FitsCase(ExecutorCase):
         self.run_script([[action(calls) for calls in replies]], record, context_id=self.session)
         return made
 
-    def assert_fits(self, content, names, part):
-        """What a model reads holds `part`, says nothing cannot be read without a handle after it, and names no way
-        to read that the run does not have."""
+    def assert_fits(self, content, names, part, most=None):
+        """What a model reads holds `part`, is within what its tool may give (`most`, the measure where None) and its
+        note's room, says nothing cannot be read without a handle after it, and names no way to read that the run does
+        not have."""
         self.assertIn(part, content)
-        self.assertLessEqual(len(content.encode('utf-8')), 3 * result_bytes(None), 'far past what a model reads')
+        most = result_bytes(None) if most is None else most
+        self.assertLessEqual(len(content.encode('utf-8')), most + NOTE_ROOM, 'past what its tool may give')
         lowered = content.lower()
         for word in UNREAD:
             for found in re.finditer(re.escape(word), lowered):
@@ -515,10 +549,11 @@ class GuardTests(FitsCase):
 class Rows(FitsCase):
     """Each row twice: with `read_result` in the run's set and without it."""
 
-    def both(self, name, before, calls, part, names=(), stands=(), folder=False, reader=True):
+    def both(self, name, before, calls, part, names=(), stands=(), folder=False, reader=True, by=CALLER, most=None):
         """Run `before` then `calls` in a run whose set is `name`, `names`, `view_image` and the kit's maker, with and
-        without `read_result`: the last result as the model read it, each time held to `assert_fits`; where `reader`,
-        the note names `read_result` when the run has it. The contents, with and without."""
+        without `read_result`, the model `by` calling: the last result as the model read it, each time held to
+        `assert_fits` with `most`; where `reader`, the note names `read_result` when the run has it. The contents, with
+        and without."""
         made = []
         for reads in (True, False):
             self.session = str(uuid.uuid4())
@@ -526,10 +561,10 @@ class Rows(FitsCase):
             every = list(dict.fromkeys(every))
             given = calls(reads) if callable(calls) else calls
             replies = [[*before], given] if before else [given]
-            settled = self.replies(self.tools(every, stands), *replies, folder=folder)
+            settled = self.replies(self.tools(every, stands), *replies, folder=folder, by=by)
             last = settled[-1][-1]
             self.assertEqual(last.ending, 'ok', last.content[:500])
-            self.assert_fits(last.content, every, part)
+            self.assert_fits(last.content, every, part, most)
             if not reads:
                 self.assertNotIn(READ_RESULT, last.content)
             elif reader:
@@ -582,17 +617,27 @@ class ProductRows(Rows):
 
     def test_fetch_url(self):
         text = lines(MEGABYTE)
-
-        def confirm(tool, args, ctx, risk):
-            return replace(risk, carried=web.Checked(web.target_of(args['url']), ('93.184.216.34',)))
-        page = SimpleNamespace(content_type='text/plain', body=b'plain', url='https://example.org/big')
-        with patch.object(web.FetchUrl, 'confirm', confirm), patch.object(web, 'fetch', return_value=page), \
-                patch.object(web, 'extract', return_value=({'text': text, 'title': 'Big'}, 'text/plain')):
+        with fetching(text):
             given, without = self.both('fetch_url', [], [call('fetch_url', {'url': 'https://example.org/big',
                                                                              'max_chars': 1000})], text[:900])
-        self.assertIn('(cut at 1000 of', given.content)
-        self.assertIn('"offset": 1000} reads on', given.content)
-        self.assertIn('Write {{text#1}} in a later call', without.content)
+            self.assertIn('(cut at 1000 of', given.content)
+            self.assertIn('"offset": 1000} reads on', given.content)
+            self.assertIn('Write {{text#1}} in a later call', without.content)
+            # The call that gives no max_chars, at each context: the page's start, up to twice the figure in bytes
+            # (50,000 characters where the context is not known), and how to read on from where it was cut.
+            for context in CONTEXTS:
+                with self.subTest(context=context):
+                    most = figure(context, web.DEFAULT_CHARS, twice=True)
+                    given, without = self.both('fetch_url', [], [call('fetch_url', {
+                        'url': 'https://example.org/big'})], text[:900], by=caller(context), most=most)
+                    shown = given.content.split('\n\n', 1)[1].split('\n… (cut at ', 1)[0]
+                    self.assertTrue(text.startswith(shown))
+                    self.assertGreater(len(shown), most - 100)
+                    self.assertLessEqual(len(shown.encode('utf-8')), most)
+                    self.assertIn(f'(cut at {len(shown)} of {len(text)} characters; the whole text is text#1) '
+                                  f'read_result {{"result": {{"ref": "text#1"}}, "offset": {len(shown)}}} reads on',
+                                  given.content)
+                    self.assertIn('Write {{text#1}} in a later call', without.content)
 
 
 class ModelRows(Patched, Rows):
@@ -623,31 +668,89 @@ class ModelRows(Patched, Rows):
 
 
 class FileRows(Rows):
+    """Each file tool's row at each context (`CONTEXTS`, WP-279): within its own figure and its note, the answer's
+    own lines up to the cut, how to go on; at 32,768 tokens `read` and a command give what they gave before, which is
+    what a model whose context is not known still reads."""
+
     def entries(self, count):
         """`_entries` giving `count` files from memory, wherever a folder is listed."""
         made = [os_tools._Entry(f'f{number:06d}.txt', 'file') for number in range(count)]
         return patch.object(os_tools, '_entries', lambda fd, most: (made[:most], len(made) > most))
 
+    def assert_listed(self, given, without, whole, count, room, what):
+        """A list's result: its first lines in order, `count` of them or as many as fit `room` bytes, the sentence on
+        the rest, and how the run reads the whole."""
+        listed = given.content.split('\n\n')[0].splitlines()[1:]
+        self.assertEqual(listed, whole[:len(listed)])
+        size = sum(len(line.encode('utf-8')) + 1 for line in listed)
+        self.assertLessEqual(size, room)
+        self.assertTrue(len(listed) == count or size + len(whole[len(listed)]) + 1 > room, (len(listed), count))
+        offset = sum(len(line) + 1 for line in listed)
+        self.assertIn(f'Showing {len(listed)} of {len(whole)} {what}. The whole list is kept as text#1. read_result '
+                      f'{{"result": {{"ref": "text#1"}}, "offset": {offset}}} reads on', given.content)
+        self.assertIn(f'Showing {len(listed)} of {len(whole)} {what}. The whole list is kept as text#1. Write '
+                      '{{text#1}} in a later call', without.content)
+        return len(listed)
+
     def test_ls(self):
-        with self.entries(50_000):
-            given, _without = self.both('ls', [], [call('ls', {'path': self.work})], 'f000000.txt', folder=True)
-        self.assertIn('Showing 1000 of 50000 entries. The whole list is kept as text#1.', given.content)
+        names = [f'f{number:06d}.txt' for number in range(5000)]
+        shown = {}
+        with self.entries(5000):
+            for context in CONTEXTS:
+                with self.subTest(context=context):
+                    room = figure(context, os_tools.SHOWN_BYTES)
+                    given, without = self.both('ls', [], [call('ls', {'path': self.work})], 'f000000.txt',
+                                               folder=True, by=caller(context), most=room)
+                    shown[context] = self.assert_listed(given, without, names, os_tools.LIST_ENTRIES * room
+                                                        // os_tools.SHOWN_BYTES, room, 'entries')
+        self.assertEqual(shown, {8192: 125, 32768: 500, 131072: 2000, None: 1000})
 
     def test_find(self):
-        with self.entries(50_000):
-            self.both('find', [], [call('find', {'path': self.work, 'name': '*.txt'})], 'f000000.txt', folder=True)
+        names = [f'{self.work}/f{number:06d}.txt' for number in range(5000)]
+        with self.entries(5000):
+            for context in CONTEXTS:
+                with self.subTest(context=context):
+                    room = figure(context, os_tools.SHOWN_BYTES)
+                    given, without = self.both('find', [], [call('find', {'path': self.work, 'name': '*.txt'})],
+                                               'f000000.txt', folder=True, by=caller(context), most=room)
+                    self.assert_listed(given, without, names, os_tools.LIST_ENTRIES * room // os_tools.SHOWN_BYTES,
+                                       room, 'matches')
 
     def test_grep(self):
         def opened(search, name, parent, shown, real):
             search.found.append(f'{shown}:1: a match')
             search.full = len(search.found) >= os_tools.KEPT_LINES
-        with self.entries(50_000), patch.object(os_tools._Search, 'opened', opened):
-            self.both('grep', [], [call('grep', {'pattern': 'match', 'paths': [self.work]})], 'f000000.txt:1: a match',
-                      folder=True)
+        found = [f'{self.work}/f{number:06d}.txt:1: a match' for number in range(5000)]
+        with self.entries(5000), patch.object(os_tools._Search, 'opened', opened):
+            for context in CONTEXTS:
+                with self.subTest(context=context):
+                    room = figure(context, os_tools.SHOWN_BYTES)
+                    given, without = self.both('grep', [], [call('grep', {'pattern': 'match', 'paths': [self.work]})],
+                                               'f000000.txt:1: a match', folder=True, by=caller(context), most=room)
+                    self.assert_listed(given, without, found, os_tools.GREP_LINES * room // os_tools.SHOWN_BYTES,
+                                       room, 'matching lines')
 
     def test_read(self):
-        Path(self.work, 'long.txt').write_text(lines(60_000), encoding='utf-8')
-        self.both('read', [], [call('read', {'path': 'long.txt'})], 'line 0 ', folder=True, reader=False)
+        text = lines(5000 * 61)
+        whole = text.splitlines()
+        self.assertEqual(len(whole), 5000)
+        Path(self.work, 'long.txt').write_text(text, encoding='utf-8')
+        contents = {}
+        for context in CONTEXTS:
+            with self.subTest(context=context):
+                most = figure(context, os_tools.READ_BYTES, twice=True)
+                count = os_tools.READ_LINES * most // os_tools.READ_BYTES
+                given, without = self.both('read', [], [call('read', {'path': 'long.txt'})], 'line 0 ', folder=True,
+                                           reader=False, by=caller(context), most=most)
+                self.assertEqual(given.content, without.content)
+                body = given.content.split('\n\n')[1].splitlines()
+                self.assertEqual(body, whole[:len(body)])
+                self.assertEqual(len(body), min(count, most // 61))
+                size = f'{most // 1024} KiB'
+                self.assertIn(f'[More follows: read again with offset {len(body) + 1} to go on. A call gives at most '
+                              f'{count} lines or {size}.]', given.content)
+                contents[context] = given.content
+        self.assertEqual(contents[32768], contents[None])
 
     def test_write(self):
         text = lines(300_000, 50)
@@ -661,27 +764,177 @@ class FileRows(Rows):
                   'Edited', names=('read',), folder=True)
 
     def ran(self, ctx, size=MEGABYTE):
-        """How a command of an output of `size` went, its whole kept as the run's artifact."""
+        """How a command of an output of `size` went, its whole kept as the run's artifact, its tail and end as the
+        runner makes them (`runner._result`)."""
         text = lines(size)
         handle = ctx.store_artifact('text', text=text)
-        tail = text[-runner.TAIL_BYTES:]
+        data = text.encode('utf-8')
+        tail, _cut = runner._lines(data[-runner.TAIL_BYTES:], runner.TAIL_LINES, runner.TAIL_BYTES)
         return runner.Ran(command='make', where='in a sandbox', folder=self.work, code=0, signal=None, timed_out=False,
                           cancelled=False, stage=None, tail=tail, cut=True, artifact=handle, size=len(text),
-                          left_out=0, seconds=1.0, waited=0.0, limit=60.0, left=(), held_open=False)
+                          left_out=0, seconds=1.0, waited=0.0, limit=60.0, left=(), held_open=False,
+                          end=data[-runner.END_BYTES:])
+
+    def tails(self, name, stand):
+        """The row of a command's output at each context: its end, its own lines, within its figure; what a model of
+        32,768 tokens reads is what one whose context is not known reads, as before."""
+        text = lines(MEGABYTE)
+        contents = {}
+        for context in CONTEXTS:
+            with self.subTest(context=context):
+                room = figure(context, runner.TAIL_BYTES)
+                count = runner.TAIL_LINES * room // runner.TAIL_BYTES
+                given, without = self.both(name, [], [call(name)], 'line 17', stands=[stand], by=caller(context),
+                                           most=room)
+                tail = given.content.split('The end of its output', 1)[1].split('\n', 1)[1]
+                tail = tail.split('\n' + os_shell.NOT_STOPPABLE, 1)[0]
+                self.assertTrue(text.endswith(tail + '\n'), tail[-200:])
+                self.assertLessEqual(len(tail.encode('utf-8')) + 1, room)
+                self.assertEqual(len(tail.splitlines()), count)
+                self.assertIn(f'The end of its output ({len(text)} bytes in all). The whole is kept as text#1. '
+                              'read_result', given.content)
+                self.assertIn('The whole is kept as text#1. Write {{text#1}} in a later call', without.content)
+                contents[context] = given.content
+        self.assertEqual(contents[32768], contents[None])
 
     def test_shell(self):
-        stand = Stand('shell', lambda args, ctx: os_shell._result(self.ran(ctx), True, False, ctx=ctx))
-        self.both('shell', [], [call('shell')], 'line 17', stands=[stand])
+        self.tails('shell', Stand('shell', lambda args, ctx: os_shell._result(self.ran(ctx), True, False, ctx=ctx)))
 
     def test_command(self):
-        stand = Stand('command', lambda args, ctx: os_shell._result(self.ran(ctx), True, False, ctx=ctx))
-        self.both('command', [], [call('command')], 'line 17', stands=[stand])
+        self.tails('command', Stand('command', lambda args, ctx: os_shell._result(self.ran(ctx), True, False,
+                                                                                 ctx=ctx)))
 
     def test_git(self):
         def made(args, ctx):
             ran = self.ran(ctx)
             return ToolResult(summary='git log: ' + ran.words(ctx), artifact=ran.artifact)
-        self.both('git', [], [call('git')], 'line 17', stands=[Stand('git', made)])
+        self.tails('git', Stand('git', made))
+
+
+class PagingTests(FitsCase):
+    """A small model reads a file to its end with `read`, and a web page with `fetch_url` and then `read_result`, by
+    the offsets the notes give (WP-279); the calls a file of 2,000 lines and 80 KB takes at each context."""
+
+    def setUp(self):
+        super().setUp()
+        self.db.settings.set('limits.max_tool_calls', 1000)  # the pages are many
+
+    def read_through(self, name, context):
+        """Every page `read` gives of the file `name` from its start, read on as each says, by a model of `context`."""
+        self.session = str(uuid.uuid4())
+        tools = self.tools(['read'])
+        pages: list = []
+
+        def paging(run):
+            offset = 1
+            while offset is not None:
+                (made,) = self.executor.run_calls(run, tools, [call('read', {'path': name, 'offset': offset})],
+                                                  caller=caller(context)).settled
+                self.assertEqual(made.ending, 'ok', made.content[:300])
+                pages.append(made.content)
+                found = re.search(r'read again with offset ([0-9]+) to go on', made.content)
+                offset = int(found.group(1)) if found else None
+        self.run_script([[paging]], {'kind': 'agent', 'folder': self.work}, context_id=self.session)
+        return pages
+
+    def test_a_small_model_reads_a_file_to_its_end_in_pages_that_join_to_the_file(self):
+        text = lines(5000 * 61)
+        Path(self.work, 'long.txt').write_text(text, encoding='utf-8')
+        pages = self.read_through('long.txt', 8192)
+        self.assertEqual(len(pages), 40)
+        self.assertEqual('\n'.join(page.split('\n\n')[1] for page in pages) + '\n', text)
+        self.assertTrue(all(len(page.encode('utf-8')) <= 8192 + NOTE_ROOM for page in pages))
+        self.assertIn('— lines 4876 to 5000 of 5000:', pages[-1])
+
+    def test_the_calls_a_file_of_2000_lines_and_80_kb_takes_at_each_context(self):
+        text = lines(80_000, 39)
+        self.assertEqual((len(text), len(text.splitlines())), (80_000, 2000))
+        Path(self.work, 'eighty.txt').write_text(text, encoding='utf-8')
+        calls = {context: len(self.read_through('eighty.txt', context)) for context in CONTEXTS}
+        self.assertEqual(calls, {8192: 16, 32768: 4, 131072: 1, None: 4})
+
+    def test_a_small_model_reads_a_web_page_to_its_end_with_fetch_url_then_read_result(self):
+        text = lines(100_000)
+        tools = self.tools(['fetch_url', READ_RESULT])
+        small = caller(8192)
+        fetched: list = []
+        pages: list = []
+
+        def reading(run):
+            (made,) = self.executor.run_calls(run, tools, [call('fetch_url', {'url': 'https://example.org/big'})],
+                                              caller=small).settled
+            fetched.append(made.content)
+            found = re.search(r'"offset": ([0-9]+)\} reads on', made.content)
+            offset = int(found.group(1)) if found else None
+            while offset is not None:
+                (made,) = self.executor.run_calls(run, tools, [call(READ_RESULT, {
+                    'result': {'ref': 'text#1'}, 'offset': offset})], caller=small).settled
+                self.assertEqual(made.ending, 'ok', made.content[:300])
+                self.assertLessEqual(len(made.content.encode('utf-8')), 4096)
+                pages.append(page_of(made.content))
+                offset = next_offset(made.content)
+        with fetching(text):
+            self.run_script([[reading]], {'kind': 'agent'}, context_id=self.session)
+        first, = fetched
+        shown = first.split('\n\n', 1)[1].split('\n… (cut at ', 1)[0]
+        self.assertEqual(len(shown), 8192)
+        self.assertEqual(shown + ''.join(pages), text)
+        self.assertGreater(len(pages), 20)
+
+
+class FetchBytesTests(FitsCase):
+    """`fetch_url` cuts by bytes as UTF-8, whole characters (WP-279): a page of characters of three bytes stays within
+    its bytes; `max_chars` past the most is given the most, and said."""
+
+    def test_a_page_of_three_byte_characters_stays_within_its_bytes_and_max_chars_past_the_most_is_said(self):
+        text = '日' * 300_000
+        rows = ((None, 8192, 8192 // 3, ''), (200_000, 8192, 16384 // 3, 'max_chars 200000 is more than a call gives '
+                                                                       'here: it gives at most 16 KiB of text, the '
+                                                                       'most there is room for.'),
+                (1000, 131072, 1000, ''), (None, None, web.DEFAULT_CHARS, ''), (200_000, None, web.MOST_CHARS, ''))
+        with fetching(text):
+            for asked, context, count, said in rows:
+                with self.subTest(asked=asked, context=context):
+                    self.session = str(uuid.uuid4())
+                    arguments = {'url': 'https://example.org/big', **({'max_chars': asked} if asked else {})}
+                    (made,), = self.replies(self.tools(['fetch_url', READ_RESULT]), [call('fetch_url', arguments)],
+                                            by=caller(context))
+                    shown = made.content.split('\n\n', 1)[1].split('\n… (cut at ', 1)[0]
+                    self.assertEqual(shown, '日' * count)
+                    self.assertIn(f'(cut at {count} of 300000 characters; the whole text is text#1)', made.content)
+                    if said:
+                        self.assertIn(' reads on, and {{text#1}} puts it whole into a later call\'s text. ' + said,
+                                      made.content)
+                    else:
+                        self.assertNotIn('max_chars', made.content)
+
+
+class DescriptionTests(unittest.TestCase):
+    """No description of the file tools states a figure the call does not keep (WP-279)."""
+    OLD = ('500', '32 KiB', '1000', '1,000', '200 lines', '16 KiB', '50000', '50,000')
+
+    def described(self, value):
+        """Every description in a schema."""
+        if isinstance(value, dict):
+            found = [value['description']] if isinstance(value.get('description'), str) else []
+            return found + [one for part in value.values() for one in self.described(part)]
+        if isinstance(value, list):
+            return [one for part in value for one in self.described(part)]
+        return []
+
+    def test_no_description_names_an_old_cap_and_fetch_url_gives_no_default(self):
+        tools = [*os_tools.os_tools(), *os_shell.shell_tools(), *web.web_tools(), *git_tools.git_tools()]
+        self.assertEqual(sorted(tool.name for tool in tools), ['command', 'fetch_url', 'find', 'git', 'grep', 'ls',
+                                                               'read', 'shell'])
+        for tool in tools:
+            for words in [tool.description, *self.described(tool.input_schema)]:
+                for old in self.OLD:
+                    with self.subTest(tool=tool.name, old=old):
+                        self.assertNotIn(old, words)
+        fetch, = web.web_tools()
+        self.assertNotIn('default', fetch.input_schema['properties']['max_chars'])
+        self.assertEqual((fetch.input_schema['properties']['max_chars']['minimum'],
+                          fetch.input_schema['properties']['max_chars']['maximum']), (1000, 200_000))
 
 
 def children(count, answer=None):
