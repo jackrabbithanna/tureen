@@ -302,6 +302,7 @@ tureen_cli_sources = [
   'cli/search.py',
   'cli/service.py',
   'cli/settings.py',
+  'cli/skills.py',
   'cli/statuses.py',
   'cli/tools.py',
 ]

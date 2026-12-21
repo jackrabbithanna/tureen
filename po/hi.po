@@ -10755,6 +10755,182 @@ msgstr "एक सहेजा गया एजेंट हटाएँ; इस
 msgid "There is no agent named {0}. tureen agents list gives the agents."
 msgstr "{0} नाम का कोई एजेंट नहीं है। tureen agents list एजेंट देता है।"
 
+#: src/cli/skills.py
+msgid "List and show skills, and switch them on and off"
+msgstr "स्किल सूचीबद्ध करें और दिखाएँ, और उन्हें चालू और बंद करें"
+
+#: src/cli/skills.py
+msgid "Skills: folders of instructions an agent reads when a task calls for them. These commands are for the skills outside a project: Tureen’s library, the folders other programs keep, each further folder, and the built-in ones."
+msgstr "स्किल: निर्देशों के फ़ोल्डर जिन्हें एजेंट तब पढ़ता है जब किसी कार्य को उनकी ज़रूरत हो। ये कमांड प्रोजेक्ट के बाहर के स्किल के लिए हैं: Tureen की लाइब्रेरी, दूसरे प्रोग्रामों के फ़ोल्डर, हर अतिरिक्त फ़ोल्डर, और अंतर्निहित स्किल।"
+
+#: src/cli/skills.py
+msgid "List the skills"
+msgstr "स्किल सूचीबद्ध करें"
+
+#: src/cli/skills.py
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
+msgstr "प्रोजेक्ट के बाहर का हर स्किल उसके स्थान के अनुसार सूचीबद्ध करें: उसका नाम, वह चालू है या नहीं, कोई दूसरा उसे छिपाता है या नहीं, और उसका विवरण।"
+
+#: src/cli/skills.py
+msgid "Show a skill"
+msgstr "एक स्किल दिखाएँ"
+
+#: src/cli/skills.py
+msgid "Show one skill: where it is, whether it is on, its files, what Tureen warns of, and the text of its SKILL.md."
+msgstr "एक स्किल दिखाएँ: वह कहाँ है, चालू है या नहीं, उसकी फ़ाइलें, Tureen किस बारे में चेतावनी देता है, और उसके SKILL.md का टेक्स्ट।"
+
+#: src/cli/skills.py
+msgid "Leave out the text of SKILL.md"
+msgstr "SKILL.md का टेक्स्ट छोड़ दें"
+
+#: src/cli/skills.py
+msgid "Switch a skill on"
+msgstr "एक स्किल चालू करें"
+
+#: src/cli/skills.py
+msgid "Switch a skill on. Where skills in several places have its name, --place says which."
+msgstr "एक स्किल चालू करें। जहाँ कई स्थानों के स्किल का यही नाम हो, वहाँ --place बताता है कि कौन-सा।"
+
+#: src/cli/skills.py
+msgid "Switch a skill off"
+msgstr "एक स्किल बंद करें"
+
+#: src/cli/skills.py
+msgid "Switch a skill off. Where skills in several places have its name, --place says which."
+msgstr "एक स्किल बंद करें। जहाँ कई स्थानों के स्किल का यही नाम हो, वहाँ --place बताता है कि कौन-सा।"
+
+#: src/cli/skills.py
+msgid "The skill’s name, as tureen skills list gives it"
+msgstr "स्किल का नाम, जैसा tureen skills list देता है"
+
+#: src/cli/skills.py
+msgid "PLACE"
+msgstr "स्थान"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Only this place: {0}, or the path of a further folder"
+msgstr "केवल यह स्थान: {0}, या किसी अतिरिक्त फ़ोल्डर का पथ"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
+msgstr "{0} में कोई स्किल नहीं रखे जाते। इनमें से कोई स्थान, या किसी अतिरिक्त फ़ोल्डर का पथ दें: {1}"
+
+#: src/cli/skills.py
+msgid "name kept for Tureen’s built-in skills"
+msgstr "नाम Tureen के अंतर्निहित स्किल के लिए आरक्षित"
+
+#: src/cli/skills.py
+msgid "hidden by another folder of this name in the same place"
+msgstr "उसी स्थान में इसी नाम के दूसरे फ़ोल्डर से छिपा"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "hidden by {0}"
+msgstr "{0} से छिपा"
+
+#: src/cli/skills.py
+msgid "changed"
+msgstr "बदला हुआ"
+
+#: src/cli/skills.py
+msgid "has scripts, which may run"
+msgstr "इसमें स्क्रिप्ट हैं, जो चल सकती हैं"
+
+#: src/cli/skills.py
+msgid "has scripts, which may not run"
+msgstr "इसमें स्क्रिप्ट हैं, जो नहीं चल सकतीं"
+
+#: src/cli/skills.py
+msgid "Place"
+msgstr "स्थान"
+
+#: src/cli/skills.py
+msgid "Version"
+msgstr "संस्करण"
+
+#: src/cli/skills.py
+msgid "Compatibility"
+msgstr "संगतता"
+
+#: src/cli/skills.py
+msgid "Another folder of this name in the same place"
+msgstr "उसी स्थान में इसी नाम का दूसरा फ़ोल्डर"
+
+#: src/cli/skills.py
+msgid "Also in"
+msgstr "यहाँ भी"
+
+#: src/cli/skills.py
+msgid "Other fields"
+msgstr "अन्य फ़ील्ड"
+
+#: src/cli/skills.py
+msgid "Tureen acts on none of these."
+msgstr "Tureen इनमें से किसी का उपयोग नहीं करता।"
+
+#: src/cli/skills.py
+msgid "The skill has more files than these."
+msgstr "स्किल में इनसे अधिक फ़ाइलें हैं।"
+
+#: src/cli/skills.py
+msgid "Warnings"
+msgstr "चेतावनियाँ"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skill was found. Skills are looked for in: {0}"
+msgstr "कोई स्किल नहीं मिला। स्किल यहाँ खोजे जाते हैं: {0}"
+
+#: src/cli/skills.py
+msgid "No skill was found."
+msgstr "कोई स्किल नहीं मिला।"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} holds no skill: {1}"
+msgstr "{0} में कोई स्किल नहीं है: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Not all of {0} was looked through, as it holds too much or took too long: a skill there may be missing from this list."
+msgstr "{0} को पूरा नहीं देखा गया, क्योंकि उसमें बहुत कुछ है या बहुत समय लगा: वहाँ का कोई स्किल इस सूची में छूटा हो सकता है।"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0}. tureen skills list gives the skills."
+msgstr "{0} नाम का कोई स्किल नहीं है। tureen skills list स्किल देता है।"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. tureen skills list gives the skills."
+msgstr "{1} में {0} नाम का कोई स्किल नहीं है। tureen skills list स्किल देता है।"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} is in more than one place. Give --place with one of these: {1}"
+msgstr "{0} एक से अधिक स्थानों में है। इनमें से एक के साथ --place दें: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is on."
+msgstr "{1} में {0} चालू है।"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is off."
+msgstr "{1} में {0} बंद है।"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "It is hidden by the skill of the same name in {0}."
+msgstr "इसे {0} में इसी नाम का स्किल छिपाता है।"
+
+#: src/cli/skills.py
+msgid "It has scripts, and they may not run."
+msgstr "इसमें स्क्रिप्ट हैं, और वे नहीं चल सकतीं।"
+
 #: src/cli/agents.py src/widgets/agent_list.py
 #, python-brace-format
 msgid "The model bound to the role {0}"
@@ -13606,3 +13782,7 @@ msgstr "हेडर में ऐसे फ़ील्ड हैं जो म
 #, python-brace-format
 msgid "The value of {0} is too long to keep, and is left out."
 msgstr "{0} का मान रखने के लिए बहुत लंबा है, और इसे छोड़ दिया जाता है।"
+
+#: src/skills/words.py
+msgid "Tureen’s library"
+msgstr "Tureen की लाइब्रेरी"

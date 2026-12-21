@@ -10587,6 +10587,182 @@ msgstr "删除已保存的智能体；由其创建的会话会保留各自的设
 msgid "There is no agent named {0}. tureen agents list gives the agents."
 msgstr "没有名为 {0} 的智能体。tureen agents list 会列出智能体。"
 
+#: src/cli/skills.py
+msgid "List and show skills, and switch them on and off"
+msgstr "列出和显示技能，并将其开启和关闭"
+
+#: src/cli/skills.py
+msgid "Skills: folders of instructions an agent reads when a task calls for them. These commands are for the skills outside a project: Tureen’s library, the folders other programs keep, each further folder, and the built-in ones."
+msgstr "技能是智能体在任务需要时读取的指令文件夹。这些命令用于项目之外的技能：Tureen 的库、其他程序的文件夹、每个附加文件夹，以及内置技能。"
+
+#: src/cli/skills.py
+msgid "List the skills"
+msgstr "列出技能"
+
+#: src/cli/skills.py
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
+msgstr "按所在位置列出项目之外的每个技能：名称、是否开启、是否被其他技能遮盖，以及说明。"
+
+#: src/cli/skills.py
+msgid "Show a skill"
+msgstr "显示技能"
+
+#: src/cli/skills.py
+msgid "Show one skill: where it is, whether it is on, its files, what Tureen warns of, and the text of its SKILL.md."
+msgstr "显示一个技能：所在位置、是否开启、文件、Tureen 的警告，以及其 SKILL.md 的文本。"
+
+#: src/cli/skills.py
+msgid "Leave out the text of SKILL.md"
+msgstr "省略 SKILL.md 的文本"
+
+#: src/cli/skills.py
+msgid "Switch a skill on"
+msgstr "开启技能"
+
+#: src/cli/skills.py
+msgid "Switch a skill on. Where skills in several places have its name, --place says which."
+msgstr "开启技能。如果多个位置的技能同名，用 --place 指明是哪一个。"
+
+#: src/cli/skills.py
+msgid "Switch a skill off"
+msgstr "关闭技能"
+
+#: src/cli/skills.py
+msgid "Switch a skill off. Where skills in several places have its name, --place says which."
+msgstr "关闭技能。如果多个位置的技能同名，用 --place 指明是哪一个。"
+
+#: src/cli/skills.py
+msgid "The skill’s name, as tureen skills list gives it"
+msgstr "技能的名称，与 tureen skills list 给出的一致"
+
+#: src/cli/skills.py
+msgid "PLACE"
+msgstr "位置"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Only this place: {0}, or the path of a further folder"
+msgstr "仅此位置：{0}，或附加文件夹的路径"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
+msgstr "{0} 中不存放技能。请给出以下位置之一，或附加文件夹的路径：{1}"
+
+#: src/cli/skills.py
+msgid "name kept for Tureen’s built-in skills"
+msgstr "名称保留给 Tureen 的内置技能"
+
+#: src/cli/skills.py
+msgid "hidden by another folder of this name in the same place"
+msgstr "被同一位置的另一个同名文件夹遮盖"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "hidden by {0}"
+msgstr "被 {0} 遮盖"
+
+#: src/cli/skills.py
+msgid "changed"
+msgstr "已更改"
+
+#: src/cli/skills.py
+msgid "has scripts, which may run"
+msgstr "有脚本，允许运行"
+
+#: src/cli/skills.py
+msgid "has scripts, which may not run"
+msgstr "有脚本，不允许运行"
+
+#: src/cli/skills.py
+msgid "Place"
+msgstr "位置"
+
+#: src/cli/skills.py
+msgid "Version"
+msgstr "版本"
+
+#: src/cli/skills.py
+msgid "Compatibility"
+msgstr "兼容性"
+
+#: src/cli/skills.py
+msgid "Another folder of this name in the same place"
+msgstr "同一位置的另一个同名文件夹"
+
+#: src/cli/skills.py
+msgid "Also in"
+msgstr "也在"
+
+#: src/cli/skills.py
+msgid "Other fields"
+msgstr "其他字段"
+
+#: src/cli/skills.py
+msgid "Tureen acts on none of these."
+msgstr "Tureen 不使用其中任何一个。"
+
+#: src/cli/skills.py
+msgid "The skill has more files than these."
+msgstr "该技能还有未列出的文件。"
+
+#: src/cli/skills.py
+msgid "Warnings"
+msgstr "警告"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skill was found. Skills are looked for in: {0}"
+msgstr "未找到技能。查找技能的位置：{0}"
+
+#: src/cli/skills.py
+msgid "No skill was found."
+msgstr "未找到技能。"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} holds no skill: {1}"
+msgstr "{0} 中没有技能：{1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Not all of {0} was looked through, as it holds too much or took too long: a skill there may be missing from this list."
+msgstr "{0} 未全部查看，因为内容过多或耗时过长：其中的技能可能不在此列表中。"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0}. tureen skills list gives the skills."
+msgstr "没有名为 {0} 的技能。tureen skills list 会列出技能。"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. tureen skills list gives the skills."
+msgstr "{1} 中没有名为 {0} 的技能。tureen skills list 会列出技能。"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} is in more than one place. Give --place with one of these: {1}"
+msgstr "{0} 位于多个位置。请用 --place 给出其中之一：{1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is on."
+msgstr "{1} 中的 {0} 已开启。"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is off."
+msgstr "{1} 中的 {0} 已关闭。"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "It is hidden by the skill of the same name in {0}."
+msgstr "它被 {0} 中的同名技能遮盖。"
+
+#: src/cli/skills.py
+msgid "It has scripts, and they may not run."
+msgstr "它有脚本，但不允许运行。"
+
 #: src/cli/agents.py src/widgets/agent_list.py
 #, python-brace-format
 msgid "The model bound to the role {0}"
@@ -13410,3 +13586,7 @@ msgstr "头部有标准中没有的字段，保留以供显示，但不会被任
 #, python-brace-format
 msgid "The value of {0} is too long to keep, and is left out."
 msgstr "{0} 的值太长，无法保留，已略去。"
+
+#: src/skills/words.py
+msgid "Tureen’s library"
+msgstr "Tureen 的库"

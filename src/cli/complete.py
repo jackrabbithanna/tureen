@@ -7,8 +7,9 @@ and name), `collections` (`collections/list`: each name), `tools` (`tools/list`:
 (`sessions/list` of the history, of the commands' activity and of the outside clients', the newest `SESSIONS` of
 each: each id), `settings`
 (`settings/get`: each key), `chat-roles`, `decision-roles` and `image-roles` (`roles/list`: each name of a role of
-that kind the user added; the scripts name the built-in ones), `recipes` (`recipes/list`: each name) and `agents`
-(`agents/list`: each saved agent's name, WP-273). `variables
+that kind the user added; the scripts name the built-in ones), `recipes` (`recipes/list`: each name), `agents`
+(`agents/list`: each saved agent's name, WP-273) and `skills` (`skills/list`: the name of each skill outside a project,
+WP-296). `variables
 RECIPE [PREFIX]` gives the variables of the kept recipe named `RECIPE` (`recipes/get`), each as `NAME=`, what
 `tureen recipe run --var` takes. Each is a Read call the daemon answers from its own stores; none makes it ask a host.
 Models are not completed: `models/list` asks the host for its list whenever the daemon has none at hand.
@@ -90,6 +91,10 @@ def agents(call: Call) -> list:
     return [agent.get('name') for agent in _listed(call('agents/list', {}), 'agents')]
 
 
+def skills(call: Call) -> list:
+    return [skill.get('name') for skill in _listed(call('skills/list', {}), 'skills')]
+
+
 def variables(call: Call, recipe: str) -> list:
     """The variables of the kept recipe named `recipe`, each as `NAME=`."""
     found = call('recipes/get', {'name': recipe})
@@ -100,7 +105,7 @@ def variables(call: Call, recipe: str) -> list:
 
 KINDS = {'hosts': hosts, 'collections': collections, 'tools': tools, 'sessions': sessions, 'settings': settings,
          'chat-roles': roles_of('chat'), 'decision-roles': roles_of('decision'), 'image-roles': roles_of('image'),
-         'recipes': recipes, 'agents': agents}
+         'recipes': recipes, 'agents': agents, 'skills': skills}
 # The kinds that take an argument before the prefix: the recipe whose variables are given.
 GIVEN = {'variables': variables}
 

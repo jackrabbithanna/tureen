@@ -27,7 +27,7 @@ With a
 .IR COMMAND ,
 it does from a terminal or a script what the window does: it asks a model, makes a decision or an image, searches
 a collection, gives a model a task to work on with Tureen's tools, runs recipes, lists hosts, models, tools,
-sessions, settings, rules and saved agents, and exports and imports the settings and saved agents.
+sessions, settings, rules, saved agents and skills, and exports and imports the settings and saved agents.
 .PP
 Every command is a client of Tureen's background service, the daemon that the window uses too.
 The command opens no database and reads no keyring: it asks the daemon.
@@ -677,6 +677,78 @@ nothing is changed, with status 2; so is any file while eight imports wait to be
 A command Tureen's agent started may not import.
 .PP
 .BR \-\-json .
+.SS "tureen skills list"
+List the skills outside a project, in the order a name is taken from: those of Tureen's library, of
+.IR ~/.agents/skills ,
+.IR ~/.claude/skills ,
+.I ~/.codex/skills
+and
+.IR /etc/codex/skills ,
+of each folder the setting
+.B skills.folders
+names, and the built-in ones.
+Each has a line: its name, whether it is on, what else there is to say of it, and its description; what other programs
+keep is off until it is switched on.
+A skill that is on is hidden by one of its name that is on in an earlier place.
+Not in a terminal, each line begins with the skill's place, and its cells are parted by tabs.
+The folders that hold a
+.I SKILL.md
+and no skill are said on standard error, each with why.
+.TP
+.BI \-\-place " PLACE"
+Only the skills of this place:
+.BR library ,
+.BR agents ,
+.BR claude ,
+.BR codex ,
+.B system
+.RI ( /etc/codex/skills ),
+.B folder
+(every further folder) or
+.BR builtin ,
+or the path of a further folder.
+.PP
+.BR \-\-json .
+.SS "tureen skills show NAME"
+Show one skill: its place and folder, whether it is on, its description, version, licence and compatibility, the
+fields Tureen does not act on, its files, what Tureen warns of, and the text of its
+.IR SKILL.md .
+Of several skills with the name, it is the one that is on and hidden by no other, else the first, and the places of the
+others are named.
+.TP
+.BI \-\-place " PLACE"
+The skill of this place.
+.TP
+.B \-\-no\-text
+Leave out the text of
+.IR SKILL.md .
+.PP
+.B \-\-json
+prints the skill whole, its text too.
+.SS "tureen skills on NAME"
+Switch a skill on, and print what is now so: also where another skill of its name hides it, and where it has scripts
+that may not run.
+A name in several places is bad arguments without
+.BR \-\-place .
+A name that begins with
+.B tureen\-
+is kept for the built-in skills: elsewhere it is refused, with status 3.
+.TP
+.BI \-\-place " PLACE"
+The skill of this place.
+.PP
+.BR \-\-json .
+.SS "tureen skills off NAME"
+Switch a skill off.
+It takes
+.B \-\-place
+and
+.B \-\-json
+as
+.B on
+does.
+.PP
+A command Tureen's agent started may list and show skills, and is refused switching them, with status 3.
 .SS "tureen tools list"
 List Tureen's own tools and the tools of outside MCP servers that are accepted and on: the name to call each by,
 its title and what it does.
@@ -882,7 +954,7 @@ Bad arguments, found by the command or by the daemon before a run started.
 .TP
 .B 3
 Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because
-the command was started by Tureen's agent.
+the command was started by Tureen's agent; or a skill that may not be switched on.
 .TP
 .B 4
 A limit on the run was reached; or an agent's run
@@ -970,7 +1042,7 @@ in the Flatpak,
 .TQ
 .I /usr/share/fish/vendor_completions.d/tureen.fish
 Completion for bash, zsh and fish, under the install's prefix.
-They complete the names of hosts, collections, tools, sessions, settings, recipes and saved agents, and a recipe's
+They complete the names of hosts, collections, tools, sessions, settings, recipes, saved agents and skills, and a recipe's
 variables,
 from a daemon that is running, and
 never start one.

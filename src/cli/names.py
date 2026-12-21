@@ -4,7 +4,7 @@ imports nothing, as the launcher reads it before anything else is loaded.
 `COMMANDS` is the one list: the parser (`cli.main`) registers a module of this package for each name, and the
 launcher sends each to the command line. A later command adds its module and its name here."""
 
-COMMANDS = ('agents', 'chat', 'collections', 'decide', 'history', 'hosts', 'image', 'models', 'recipe', 'rules', 'run', 'search', 'settings', 'tools')
+COMMANDS = ('agents', 'chat', 'collections', 'decide', 'history', 'hosts', 'image', 'models', 'recipe', 'rules', 'run', 'search', 'settings', 'skills', 'tools')
 # The hidden command, in no help: the names a shell's completion offers (`cli.complete`).
 COMPLETE = 'complete'
 # The bridge an MCP client starts (`cli.bridge`): a branch of its own, before the parser, which has no module for it.

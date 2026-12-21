@@ -2,9 +2,10 @@
 #
 # zsh completion for tureen, Tureen's command line. Installed where zsh looks for completion functions
 # (data/meson.build). The commands and their options are fixed text, kept in step with the command line's parsers
-# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings, recipes, saved agents, a
-# recipe's variables and the roles the user added come from `tureen complete`, which asks a Tureen that is running and
-# never starts one: with none running, nothing is offered. compadd quotes each name as one word as it inserts it.
+# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings, recipes, saved agents,
+# skills, a recipe's variables and the roles the user added come from `tureen complete`, which asks a Tureen that is
+# running and never starts one: with none running, nothing is offered. compadd quotes each name as one word as it
+# inserts it.
 
 # The names of $1, from a Tureen that is running.
 _tureen_names() {
@@ -84,6 +85,7 @@ _tureen() {
         'run:give a model a task to work on with Tureen'\''s tools'
         'search:search a collection for passages'
         'settings:list, read, export and import the settings'
+        'skills:list and show skills, and switch them on and off'
         'tools:list and call tools'
       )
       _describe -t commands command commands
@@ -446,6 +448,46 @@ _tureen__settings_import() {
     '(- : *)--help[show this help and exit]' \
     '--json[print the result as JSON]' \
     '1:file:_files'
+}
+
+_tureen__skills() {
+  _tureen_group skills list show on off
+}
+
+_tureen__skills_list() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--place=[only this place]:place:(library agents claude codex system folder builtin)' \
+    '--json[print the result as JSON]'
+}
+
+_tureen__skills_show() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--place=[only this place]:place:(library agents claude codex system folder builtin)' \
+    '--no-text[leave out the text of SKILL.md]' \
+    '--json[print the result as JSON]' \
+    '1:skill:_tureen_names skills'
+}
+
+_tureen__skills_on() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--place=[only this place]:place:(library agents claude codex system folder builtin)' \
+    '--json[print the result as JSON]' \
+    '1:skill:_tureen_names skills'
+}
+
+_tureen__skills_off() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--place=[only this place]:place:(library agents claude codex system folder builtin)' \
+    '--json[print the result as JSON]' \
+    '1:skill:_tureen_names skills'
 }
 
 _tureen__tools() {

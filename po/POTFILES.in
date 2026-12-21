@@ -45,6 +45,7 @@ src/cli/runner.py
 src/cli/search.py
 src/cli/service.py
 src/cli/settings.py
+src/cli/skills.py
 src/cli/tools.py
 src/collections_store.py
 src/comparison.py

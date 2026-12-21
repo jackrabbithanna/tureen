@@ -10601,6 +10601,182 @@ msgstr "保存されたエージェントを削除します。それから作ら
 msgid "There is no agent named {0}. tureen agents list gives the agents."
 msgstr "{0} という名前のエージェントはありません。tureen agents list でエージェントがわかります。"
 
+#: src/cli/skills.py
+msgid "List and show skills, and switch them on and off"
+msgstr "スキルを一覧表示、表示し、オンとオフを切り替える"
+
+#: src/cli/skills.py
+msgid "Skills: folders of instructions an agent reads when a task calls for them. These commands are for the skills outside a project: Tureen’s library, the folders other programs keep, each further folder, and the built-in ones."
+msgstr "スキルは、作業に必要なときにエージェントが読む指示のフォルダーです。これらのコマンドは、プロジェクトの外にあるスキルを扱います。Tureen のライブラリ、ほかのプログラムのフォルダー、追加の各フォルダー、組み込みのスキルです。"
+
+#: src/cli/skills.py
+msgid "List the skills"
+msgstr "スキルを一覧表示"
+
+#: src/cli/skills.py
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
+msgstr "プロジェクトの外にあるすべてのスキルを、置かれている場所ごとに一覧表示します。名前、オンかどうか、ほかのスキルに隠されているかどうか、説明を示します。"
+
+#: src/cli/skills.py
+msgid "Show a skill"
+msgstr "スキルを表示"
+
+#: src/cli/skills.py
+msgid "Show one skill: where it is, whether it is on, its files, what Tureen warns of, and the text of its SKILL.md."
+msgstr "スキルを 1 つ表示します。場所、オンかどうか、ファイル、Tureen の警告、SKILL.md のテキストを示します。"
+
+#: src/cli/skills.py
+msgid "Leave out the text of SKILL.md"
+msgstr "SKILL.md のテキストを省く"
+
+#: src/cli/skills.py
+msgid "Switch a skill on"
+msgstr "スキルをオンにする"
+
+#: src/cli/skills.py
+msgid "Switch a skill on. Where skills in several places have its name, --place says which."
+msgstr "スキルをオンにします。複数の場所に同じ名前のスキルがある場合は、--place でどれかを示します。"
+
+#: src/cli/skills.py
+msgid "Switch a skill off"
+msgstr "スキルをオフにする"
+
+#: src/cli/skills.py
+msgid "Switch a skill off. Where skills in several places have its name, --place says which."
+msgstr "スキルをオフにします。複数の場所に同じ名前のスキルがある場合は、--place でどれかを示します。"
+
+#: src/cli/skills.py
+msgid "The skill’s name, as tureen skills list gives it"
+msgstr "tureen skills list が示すスキルの名前"
+
+#: src/cli/skills.py
+msgid "PLACE"
+msgstr "場所"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Only this place: {0}, or the path of a further folder"
+msgstr "この場所だけ: {0}、または追加のフォルダーのパス"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
+msgstr "{0} にスキルは置かれていません。次の場所のいずれか、または追加のフォルダーのパスを指定してください: {1}"
+
+#: src/cli/skills.py
+msgid "name kept for Tureen’s built-in skills"
+msgstr "Tureen の組み込みスキル用に予約された名前"
+
+#: src/cli/skills.py
+msgid "hidden by another folder of this name in the same place"
+msgstr "同じ場所にある同名の別のフォルダーに隠されています"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "hidden by {0}"
+msgstr "{0} に隠されています"
+
+#: src/cli/skills.py
+msgid "changed"
+msgstr "変更あり"
+
+#: src/cli/skills.py
+msgid "has scripts, which may run"
+msgstr "スクリプトあり、実行可"
+
+#: src/cli/skills.py
+msgid "has scripts, which may not run"
+msgstr "スクリプトあり、実行不可"
+
+#: src/cli/skills.py
+msgid "Place"
+msgstr "場所"
+
+#: src/cli/skills.py
+msgid "Version"
+msgstr "バージョン"
+
+#: src/cli/skills.py
+msgid "Compatibility"
+msgstr "互換性"
+
+#: src/cli/skills.py
+msgid "Another folder of this name in the same place"
+msgstr "同じ場所にある同名の別のフォルダー"
+
+#: src/cli/skills.py
+msgid "Also in"
+msgstr "ほかの場所"
+
+#: src/cli/skills.py
+msgid "Other fields"
+msgstr "その他のフィールド"
+
+#: src/cli/skills.py
+msgid "Tureen acts on none of these."
+msgstr "Tureen はこれらのどれも使いません。"
+
+#: src/cli/skills.py
+msgid "The skill has more files than these."
+msgstr "このスキルにはこれ以外にもファイルがあります。"
+
+#: src/cli/skills.py
+msgid "Warnings"
+msgstr "警告"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skill was found. Skills are looked for in: {0}"
+msgstr "スキルが見つかりませんでした。スキルを探す場所: {0}"
+
+#: src/cli/skills.py
+msgid "No skill was found."
+msgstr "スキルが見つかりませんでした。"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} holds no skill: {1}"
+msgstr "{0} にスキルはありません: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Not all of {0} was looked through, as it holds too much or took too long: a skill there may be missing from this list."
+msgstr "{0} は、内容が多すぎるか時間がかかりすぎたため、すべては調べていません。そこにあるスキルがこの一覧にない可能性があります。"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0}. tureen skills list gives the skills."
+msgstr "{0} という名前のスキルはありません。tureen skills list でスキルがわかります。"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. tureen skills list gives the skills."
+msgstr "{1} に {0} という名前のスキルはありません。tureen skills list でスキルがわかります。"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} is in more than one place. Give --place with one of these: {1}"
+msgstr "{0} は複数の場所にあります。--place に次のいずれかを指定してください: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is on."
+msgstr "{1} の {0} はオンです。"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is off."
+msgstr "{1} の {0} はオフです。"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "It is hidden by the skill of the same name in {0}."
+msgstr "{0} にある同じ名前のスキルに隠されています。"
+
+#: src/cli/skills.py
+msgid "It has scripts, and they may not run."
+msgstr "スクリプトがありますが、実行できません。"
+
 #: src/cli/agents.py src/widgets/agent_list.py
 #, python-brace-format
 msgid "The model bound to the role {0}"
@@ -13424,3 +13600,7 @@ msgstr "ヘッダーに標準にないフィールドがあります。表示の
 #, python-brace-format
 msgid "The value of {0} is too long to keep, and is left out."
 msgstr "{0} の値は長すぎて保持できないため、省きます。"
+
+#: src/skills/words.py
+msgid "Tureen’s library"
+msgstr "Tureen のライブラリ"

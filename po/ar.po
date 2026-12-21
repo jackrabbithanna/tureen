@@ -10796,6 +10796,182 @@ msgstr "احذف وكيلًا محفوظًا؛ تحتفظ الجلسات الم�
 msgid "There is no agent named {0}. tureen agents list gives the agents."
 msgstr "لا يوجد وكيل باسم {0}. يعطي tureen agents list الوكلاء."
 
+#: src/cli/skills.py
+msgid "List and show skills, and switch them on and off"
+msgstr "اعرض المهارات واسردها، وشغّلها وأوقفها"
+
+#: src/cli/skills.py
+msgid "Skills: folders of instructions an agent reads when a task calls for them. These commands are for the skills outside a project: Tureen’s library, the folders other programs keep, each further folder, and the built-in ones."
+msgstr "المهارات: مجلدات تعليمات يقرؤها الوكيل حين تتطلبها مهمة. هذه الأوامر للمهارات خارج أي مشروع: مكتبة Tureen، والمجلدات التي تحتفظ بها البرامج الأخرى، وكل مجلد إضافي، والمهارات المدمجة."
+
+#: src/cli/skills.py
+msgid "List the skills"
+msgstr "اسرد المهارات"
+
+#: src/cli/skills.py
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
+msgstr "اسرد كل مهارة خارج أي مشروع حسب المكان المحفوظة فيه: اسمها، وهل هي مفعّلة، وهل تخفيها أخرى، ووصفها."
+
+#: src/cli/skills.py
+msgid "Show a skill"
+msgstr "اعرض مهارة"
+
+#: src/cli/skills.py
+msgid "Show one skill: where it is, whether it is on, its files, what Tureen warns of, and the text of its SKILL.md."
+msgstr "اعرض مهارة واحدة: أين هي، وهل هي مفعّلة، وملفاتها، وما يحذّر منه Tureen، ونص SKILL.md الخاص بها."
+
+#: src/cli/skills.py
+msgid "Leave out the text of SKILL.md"
+msgstr "احذف نص SKILL.md من العرض"
+
+#: src/cli/skills.py
+msgid "Switch a skill on"
+msgstr "شغّل مهارة"
+
+#: src/cli/skills.py
+msgid "Switch a skill on. Where skills in several places have its name, --place says which."
+msgstr "شغّل مهارة. إذا حملت مهارات في عدة أماكن اسمها، يحدد --place أيها المقصود."
+
+#: src/cli/skills.py
+msgid "Switch a skill off"
+msgstr "أوقف مهارة"
+
+#: src/cli/skills.py
+msgid "Switch a skill off. Where skills in several places have its name, --place says which."
+msgstr "أوقف مهارة. إذا حملت مهارات في عدة أماكن اسمها، يحدد --place أيها المقصود."
+
+#: src/cli/skills.py
+msgid "The skill’s name, as tureen skills list gives it"
+msgstr "اسم المهارة، كما يعطيه tureen skills list"
+
+#: src/cli/skills.py
+msgid "PLACE"
+msgstr "المكان"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Only this place: {0}, or the path of a further folder"
+msgstr "هذا المكان فقط: {0}، أو مسار مجلد إضافي"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
+msgstr "لا تُحفظ مهارات في {0}. أعطِ أحد هذه الأماكن، أو مسار مجلد إضافي: {1}"
+
+#: src/cli/skills.py
+msgid "name kept for Tureen’s built-in skills"
+msgstr "الاسم محجوز لمهارات Tureen المدمجة"
+
+#: src/cli/skills.py
+msgid "hidden by another folder of this name in the same place"
+msgstr "يخفيها مجلد آخر بهذا الاسم في المكان نفسه"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "hidden by {0}"
+msgstr "تخفيها {0}"
+
+#: src/cli/skills.py
+msgid "changed"
+msgstr "تغيّرت"
+
+#: src/cli/skills.py
+msgid "has scripts, which may run"
+msgstr "لها نصوص برمجية، ويُسمح بتشغيلها"
+
+#: src/cli/skills.py
+msgid "has scripts, which may not run"
+msgstr "لها نصوص برمجية، ولا يُسمح بتشغيلها"
+
+#: src/cli/skills.py
+msgid "Place"
+msgstr "المكان"
+
+#: src/cli/skills.py
+msgid "Version"
+msgstr "الإصدار"
+
+#: src/cli/skills.py
+msgid "Compatibility"
+msgstr "التوافق"
+
+#: src/cli/skills.py
+msgid "Another folder of this name in the same place"
+msgstr "مجلد آخر بهذا الاسم في المكان نفسه"
+
+#: src/cli/skills.py
+msgid "Also in"
+msgstr "أيضًا في"
+
+#: src/cli/skills.py
+msgid "Other fields"
+msgstr "حقول أخرى"
+
+#: src/cli/skills.py
+msgid "Tureen acts on none of these."
+msgstr "لا يستخدم Tureen أيًا من هذه."
+
+#: src/cli/skills.py
+msgid "The skill has more files than these."
+msgstr "للمهارة ملفات أكثر من هذه."
+
+#: src/cli/skills.py
+msgid "Warnings"
+msgstr "تحذيرات"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skill was found. Skills are looked for in: {0}"
+msgstr "لم يُعثر على أي مهارة. يُبحث عن المهارات في: {0}"
+
+#: src/cli/skills.py
+msgid "No skill was found."
+msgstr "لم يُعثر على أي مهارة."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} holds no skill: {1}"
+msgstr "لا يحتوي {0} على مهارة: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Not all of {0} was looked through, as it holds too much or took too long: a skill there may be missing from this list."
+msgstr "لم يُفحص {0} كاملًا، لأنه يحتوي على الكثير أو استغرق وقتًا طويلًا: قد تنقص هذه القائمة مهارة موجودة هناك."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0}. tureen skills list gives the skills."
+msgstr "لا توجد مهارة باسم {0}. يعطي tureen skills list المهارات."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. tureen skills list gives the skills."
+msgstr "لا توجد مهارة باسم {0} في {1}. يعطي tureen skills list المهارات."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} is in more than one place. Give --place with one of these: {1}"
+msgstr "توجد {0} في أكثر من مكان. أعطِ --place مع أحد هذه: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is on."
+msgstr "المهارة {0} في {1} مفعّلة."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is off."
+msgstr "المهارة {0} في {1} متوقفة."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "It is hidden by the skill of the same name in {0}."
+msgstr "تخفيها المهارة ذات الاسم نفسه في {0}."
+
+#: src/cli/skills.py
+msgid "It has scripts, and they may not run."
+msgstr "لها نصوص برمجية، ولا يُسمح بتشغيلها."
+
 #: src/cli/agents.py src/widgets/agent_list.py
 #, python-brace-format
 msgid "The model bound to the role {0}"
@@ -13759,3 +13935,7 @@ msgstr "في الترويسة حقول ليست في المعيار، تُحفظ
 #, python-brace-format
 msgid "The value of {0} is too long to keep, and is left out."
 msgstr "قيمة {0} أطول من أن تُحفظ، ولذا تُترك."
+
+#: src/skills/words.py
+msgid "Tureen’s library"
+msgstr "مكتبة Tureen"

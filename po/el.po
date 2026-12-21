@@ -10849,6 +10849,182 @@ msgstr "Διαγραφή ενός αποθηκευμένου πράκτορα· 
 msgid "There is no agent named {0}. tureen agents list gives the agents."
 msgstr "Δεν υπάρχει πράκτορας με όνομα {0}. Το tureen agents list δίνει τους πράκτορες."
 
+#: src/cli/skills.py
+msgid "List and show skills, and switch them on and off"
+msgstr "Λίστα και εμφάνιση δεξιοτήτων, ενεργοποίηση και απενεργοποίησή τους"
+
+#: src/cli/skills.py
+msgid "Skills: folders of instructions an agent reads when a task calls for them. These commands are for the skills outside a project: Tureen’s library, the folders other programs keep, each further folder, and the built-in ones."
+msgstr "Δεξιότητες: φάκελοι με οδηγίες που διαβάζει ένας πράκτορας όταν το ζητά μια εργασία. Αυτές οι εντολές αφορούν τις δεξιότητες εκτός έργου: τη βιβλιοθήκη του Tureen, τους φακέλους άλλων προγραμμάτων, κάθε επιπλέον φάκελο και τις ενσωματωμένες."
+
+#: src/cli/skills.py
+msgid "List the skills"
+msgstr "Λίστα των δεξιοτήτων"
+
+#: src/cli/skills.py
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
+msgstr "Λίστα κάθε δεξιότητας εκτός έργου, κατά τη θέση όπου βρίσκεται: το όνομά της, αν είναι ενεργή, αν την κρύβει άλλη, και η περιγραφή της."
+
+#: src/cli/skills.py
+msgid "Show a skill"
+msgstr "Εμφάνιση μιας δεξιότητας"
+
+#: src/cli/skills.py
+msgid "Show one skill: where it is, whether it is on, its files, what Tureen warns of, and the text of its SKILL.md."
+msgstr "Εμφάνιση μιας δεξιότητας: πού βρίσκεται, αν είναι ενεργή, τα αρχεία της, για τι προειδοποιεί το Tureen, και το κείμενο του SKILL.md της."
+
+#: src/cli/skills.py
+msgid "Leave out the text of SKILL.md"
+msgstr "Παράλειψη του κειμένου του SKILL.md"
+
+#: src/cli/skills.py
+msgid "Switch a skill on"
+msgstr "Ενεργοποίηση μιας δεξιότητας"
+
+#: src/cli/skills.py
+msgid "Switch a skill on. Where skills in several places have its name, --place says which."
+msgstr "Ενεργοποίηση μιας δεξιότητας. Όπου δεξιότητες σε πολλές θέσεις έχουν το όνομά της, το --place λέει ποια."
+
+#: src/cli/skills.py
+msgid "Switch a skill off"
+msgstr "Απενεργοποίηση μιας δεξιότητας"
+
+#: src/cli/skills.py
+msgid "Switch a skill off. Where skills in several places have its name, --place says which."
+msgstr "Απενεργοποίηση μιας δεξιότητας. Όπου δεξιότητες σε πολλές θέσεις έχουν το όνομά της, το --place λέει ποια."
+
+#: src/cli/skills.py
+msgid "The skill’s name, as tureen skills list gives it"
+msgstr "Το όνομα της δεξιότητας, όπως το δίνει το tureen skills list"
+
+#: src/cli/skills.py
+msgid "PLACE"
+msgstr "ΘΕΣΗ"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Only this place: {0}, or the path of a further folder"
+msgstr "Μόνο αυτή η θέση: {0}, ή η διαδρομή ενός επιπλέον φακέλου"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
+msgstr "Δεν φυλάσσονται δεξιότητες στο {0}. Δώστε μία από αυτές τις θέσεις ή τη διαδρομή ενός επιπλέον φακέλου: {1}"
+
+#: src/cli/skills.py
+msgid "name kept for Tureen’s built-in skills"
+msgstr "όνομα που προορίζεται για τις ενσωματωμένες δεξιότητες του Tureen"
+
+#: src/cli/skills.py
+msgid "hidden by another folder of this name in the same place"
+msgstr "κρυμμένη από άλλον φάκελο με αυτό το όνομα στην ίδια θέση"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "hidden by {0}"
+msgstr "κρυμμένη από: {0}"
+
+#: src/cli/skills.py
+msgid "changed"
+msgstr "αλλαγμένη"
+
+#: src/cli/skills.py
+msgid "has scripts, which may run"
+msgstr "έχει σενάρια, που μπορούν να εκτελεστούν"
+
+#: src/cli/skills.py
+msgid "has scripts, which may not run"
+msgstr "έχει σενάρια, που δεν μπορούν να εκτελεστούν"
+
+#: src/cli/skills.py
+msgid "Place"
+msgstr "Θέση"
+
+#: src/cli/skills.py
+msgid "Version"
+msgstr "Έκδοση"
+
+#: src/cli/skills.py
+msgid "Compatibility"
+msgstr "Συμβατότητα"
+
+#: src/cli/skills.py
+msgid "Another folder of this name in the same place"
+msgstr "Άλλος φάκελος με αυτό το όνομα στην ίδια θέση"
+
+#: src/cli/skills.py
+msgid "Also in"
+msgstr "Επίσης σε"
+
+#: src/cli/skills.py
+msgid "Other fields"
+msgstr "Άλλα πεδία"
+
+#: src/cli/skills.py
+msgid "Tureen acts on none of these."
+msgstr "Το Tureen δεν χρησιμοποιεί κανένα από αυτά."
+
+#: src/cli/skills.py
+msgid "The skill has more files than these."
+msgstr "Η δεξιότητα έχει περισσότερα αρχεία από αυτά."
+
+#: src/cli/skills.py
+msgid "Warnings"
+msgstr "Προειδοποιήσεις"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skill was found. Skills are looked for in: {0}"
+msgstr "Δεν βρέθηκε καμία δεξιότητα. Δεξιότητες αναζητούνται σε: {0}"
+
+#: src/cli/skills.py
+msgid "No skill was found."
+msgstr "Δεν βρέθηκε καμία δεξιότητα."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} holds no skill: {1}"
+msgstr "Το {0} δεν περιέχει δεξιότητα: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Not all of {0} was looked through, as it holds too much or took too long: a skill there may be missing from this list."
+msgstr "Δεν εξετάστηκε ολόκληρη η θέση {0}, επειδή περιέχει πάρα πολλά ή πήρε πολύ χρόνο: μια δεξιότητα εκεί μπορεί να λείπει από αυτή τη λίστα."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0}. tureen skills list gives the skills."
+msgstr "Δεν υπάρχει δεξιότητα με όνομα {0}. Το tureen skills list δίνει τις δεξιότητες."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. tureen skills list gives the skills."
+msgstr "Δεν υπάρχει δεξιότητα με όνομα {0} στη θέση {1}. Το tureen skills list δίνει τις δεξιότητες."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} is in more than one place. Give --place with one of these: {1}"
+msgstr "Η δεξιότητα {0} βρίσκεται σε περισσότερες από μία θέσεις. Δώστε --place με μία από αυτές: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is on."
+msgstr "Η δεξιότητα {0} στη θέση {1} είναι ενεργή."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is off."
+msgstr "Η δεξιότητα {0} στη θέση {1} είναι ανενεργή."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "It is hidden by the skill of the same name in {0}."
+msgstr "Την κρύβει η δεξιότητα με το ίδιο όνομα στη θέση {0}."
+
+#: src/cli/skills.py
+msgid "It has scripts, and they may not run."
+msgstr "Έχει σενάρια, και δεν μπορούν να εκτελεστούν."
+
 #: src/cli/agents.py src/widgets/agent_list.py
 #, python-brace-format
 msgid "The model bound to the role {0}"
@@ -13700,3 +13876,7 @@ msgstr "Η κεφαλίδα έχει πεδία που δεν έχει το πρ
 #, python-brace-format
 msgid "The value of {0} is too long to keep, and is left out."
 msgstr "Η τιμή του {0} είναι πολύ μεγάλη για να κρατηθεί και παραλείπεται."
+
+#: src/skills/words.py
+msgid "Tureen’s library"
+msgstr "Βιβλιοθήκη του Tureen"

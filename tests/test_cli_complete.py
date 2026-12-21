@@ -25,7 +25,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from src.cli import complete, main as cli, names, statuses
+from skill_kit import write_skill
+from src.cli import complete, main as cli, names, skills, statuses
 from src.engine import attach as attaching
 from src.engine import lock as locks
 from src.engine.connection import Connection, hello
@@ -262,6 +263,7 @@ class KeptInStepTests(unittest.TestCase):
                     for option, choices in found['choices'].items():
                         self.assertIn(' '.join(choices), text, f'{path} {option}')
                 self.assertIn(' '.join(SKIPPABLE), text)
+                self.assertIn(' '.join(skills.PLACES), text)
                 self.assertNotIn('execute', text)
                 for role in roles:
                     self.assertIn(role, text)
@@ -275,7 +277,7 @@ class KeptInStepTests(unittest.TestCase):
                 self.assertTrue(calls)
                 for call in calls:
                     self.assertIn('2>/dev/null', call)
-                for what in ('hosts', 'collections', 'tools', 'sessions', 'settings', 'recipes', 'agents'):
+                for what in ('hosts', 'collections', 'tools', 'sessions', 'settings', 'recipes', 'agents', 'skills'):
                     self.assertTrue(re.search(rf'names {what}\b', text), what)
                 for kind in ('chat', 'decision', 'image'):
                     self.assertTrue(re.search(rf'(names {kind}-roles|roles {kind}\b)', text), kind)
@@ -337,6 +339,7 @@ case $2 in
     chat-roles) printf '%s\\n' 'poet' ;;
     recipes) printf '%s\\n' 'Weekly report' ;;
     agents) printf '%s\\n' 'Code review' ;;
+    skills) printf '%s\\n' 'sums' 'summary' ;;
     variables) [ "$3" = 'Weekly report' ] && printf '%s\\n' 'topic=' 'tone=' ;;
 esac
 '''
@@ -460,6 +463,20 @@ class BashTests(unittest.TestCase):
         self.assertEqual(asked, ['complete agents ', 'complete agents C', 'complete agents ', 'complete agents ',
                                  'complete agents '])
 
+    def test_skills_their_commands_and_places(self):
+        replies, asked = self.complete(['tureen', 'skills', ''], ['tureen', 'skills', 'show', ''],
+                                       ['tureen', 'skills', 'on', 's'], ['tureen', 'skills', 'off', ''],
+                                       ['tureen', 'skills', 'on', '--place', 'claude', ''],
+                                       ['tureen', 'skills', 'on', '--place', ''],
+                                       ['tureen', 'skills', 'list', '--place', 'c'], ['tureen', 'skills', 'show', '--'],
+                                       ['tureen', 'skills', 'list', ''], ['tureen', 'skills', 'on', 'sums', ''])
+        self.assertEqual(replies[0], ['list', 'show', 'on', 'off'])
+        self.assertEqual(replies[1:5], [['sums', 'summary']] * 4)
+        self.assertEqual(replies[5:7], [list(skills.PLACES), ['claude', 'codex']])
+        self.assertEqual(replies[7], ['--help', '--place', '--no-text', '--json'])
+        self.assertEqual(replies[8:], [[], []])
+        self.assertEqual(asked, ['complete skills ', 'complete skills s', 'complete skills ', 'complete skills '])
+
     def test_files_where_an_option_takes_a_file(self):
         replies, asked = self.complete(['tureen', 'chat', '--image', 'dri'],
                                        ['tureen', 'tools', 'call', 'x', '--args', '@dri'],
@@ -545,6 +562,13 @@ class HelperTests(Case):
             client.put_agent({'document': {'format': 1, 'name': name}})
         self.assertEqual(sorted(self.complete('agents')), ['Code review', 'Copy editor'])
         self.assertEqual(self.complete('agents', 'Code'), ['Code review'])
+
+    def test_skills(self):
+        self.assertEqual(self.complete('skills'), [])
+        for name in ('sums', 'summary', 'other'):
+            write_skill(os.path.join(self.data, 'skills'), name, {'name': name, 'description': 'Does it.'})
+        self.assertEqual(sorted(self.complete('skills')), ['other', 'summary', 'sums'])
+        self.assertEqual(sorted(self.complete('skills', 'sum')), ['summary', 'sums'])
 
     def test_a_prefix_keeps_the_names_that_begin_with_it(self):
         self.add_host('Lab Box', shortName='lab')

@@ -10857,6 +10857,182 @@ msgstr "Einen gespeicherten Agenten löschen; Sitzungen, die aus ihm entstanden 
 msgid "There is no agent named {0}. tureen agents list gives the agents."
 msgstr "Es gibt keinen Agenten namens {0}. tureen agents list gibt die Agenten an."
 
+#: src/cli/skills.py
+msgid "List and show skills, and switch them on and off"
+msgstr "Skills auflisten, zeigen, ein- und ausschalten"
+
+#: src/cli/skills.py
+msgid "Skills: folders of instructions an agent reads when a task calls for them. These commands are for the skills outside a project: Tureen’s library, the folders other programs keep, each further folder, and the built-in ones."
+msgstr "Skills: Ordner mit Anweisungen, die ein Agent liest, wenn eine Aufgabe danach verlangt. Diese Befehle gelten für die Skills außerhalb eines Projekts: Tureens Bibliothek, die Ordner anderer Programme, jeden weiteren Ordner und die eingebauten."
+
+#: src/cli/skills.py
+msgid "List the skills"
+msgstr "Die Skills auflisten"
+
+#: src/cli/skills.py
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
+msgstr "Jeden Skill außerhalb eines Projekts auflisten, nach dem Ort, an dem er liegt: seinen Namen, ob er eingeschaltet ist, ob ein anderer ihn verdeckt, und seine Beschreibung."
+
+#: src/cli/skills.py
+msgid "Show a skill"
+msgstr "Einen Skill zeigen"
+
+#: src/cli/skills.py
+msgid "Show one skill: where it is, whether it is on, its files, what Tureen warns of, and the text of its SKILL.md."
+msgstr "Einen Skill zeigen: wo er liegt, ob er eingeschaltet ist, seine Dateien, wovor Tureen warnt, und den Text seiner SKILL.md."
+
+#: src/cli/skills.py
+msgid "Leave out the text of SKILL.md"
+msgstr "Den Text von SKILL.md weglassen"
+
+#: src/cli/skills.py
+msgid "Switch a skill on"
+msgstr "Einen Skill einschalten"
+
+#: src/cli/skills.py
+msgid "Switch a skill on. Where skills in several places have its name, --place says which."
+msgstr "Einen Skill einschalten. Haben Skills an mehreren Orten seinen Namen, sagt --place, welcher gemeint ist."
+
+#: src/cli/skills.py
+msgid "Switch a skill off"
+msgstr "Einen Skill ausschalten"
+
+#: src/cli/skills.py
+msgid "Switch a skill off. Where skills in several places have its name, --place says which."
+msgstr "Einen Skill ausschalten. Haben Skills an mehreren Orten seinen Namen, sagt --place, welcher gemeint ist."
+
+#: src/cli/skills.py
+msgid "The skill’s name, as tureen skills list gives it"
+msgstr "Der Name des Skills, wie tureen skills list ihn angibt"
+
+#: src/cli/skills.py
+msgid "PLACE"
+msgstr "ORT"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Only this place: {0}, or the path of a further folder"
+msgstr "Nur dieser Ort: {0} oder der Pfad eines weiteren Ordners"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
+msgstr "In {0} liegen keine Skills. Geben Sie einen dieser Orte oder den Pfad eines weiteren Ordners an: {1}"
+
+#: src/cli/skills.py
+msgid "name kept for Tureen’s built-in skills"
+msgstr "Name den eingebauten Skills von Tureen vorbehalten"
+
+#: src/cli/skills.py
+msgid "hidden by another folder of this name in the same place"
+msgstr "verdeckt durch einen anderen Ordner dieses Namens am selben Ort"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "hidden by {0}"
+msgstr "verdeckt durch {0}"
+
+#: src/cli/skills.py
+msgid "changed"
+msgstr "geändert"
+
+#: src/cli/skills.py
+msgid "has scripts, which may run"
+msgstr "hat Skripte, die ausgeführt werden dürfen"
+
+#: src/cli/skills.py
+msgid "has scripts, which may not run"
+msgstr "hat Skripte, die nicht ausgeführt werden dürfen"
+
+#: src/cli/skills.py
+msgid "Place"
+msgstr "Ort"
+
+#: src/cli/skills.py
+msgid "Version"
+msgstr "Version"
+
+#: src/cli/skills.py
+msgid "Compatibility"
+msgstr "Kompatibilität"
+
+#: src/cli/skills.py
+msgid "Another folder of this name in the same place"
+msgstr "Ein weiterer Ordner dieses Namens am selben Ort"
+
+#: src/cli/skills.py
+msgid "Also in"
+msgstr "Auch in"
+
+#: src/cli/skills.py
+msgid "Other fields"
+msgstr "Weitere Felder"
+
+#: src/cli/skills.py
+msgid "Tureen acts on none of these."
+msgstr "Tureen wertet keines davon aus."
+
+#: src/cli/skills.py
+msgid "The skill has more files than these."
+msgstr "Der Skill hat mehr Dateien als diese."
+
+#: src/cli/skills.py
+msgid "Warnings"
+msgstr "Warnungen"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skill was found. Skills are looked for in: {0}"
+msgstr "Kein Skill gefunden. Skills werden gesucht in: {0}"
+
+#: src/cli/skills.py
+msgid "No skill was found."
+msgstr "Kein Skill gefunden."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} holds no skill: {1}"
+msgstr "{0} enthält keinen Skill: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Not all of {0} was looked through, as it holds too much or took too long: a skill there may be missing from this list."
+msgstr "{0} wurde nicht vollständig durchsucht, weil der Ort zu viel enthält oder es zu lange dauerte: Ein Skill dort kann in dieser Liste fehlen."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0}. tureen skills list gives the skills."
+msgstr "Es gibt keinen Skill namens {0}. tureen skills list gibt die Skills an."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. tureen skills list gives the skills."
+msgstr "Es gibt keinen Skill namens {0} in {1}. tureen skills list gibt die Skills an."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} is in more than one place. Give --place with one of these: {1}"
+msgstr "{0} liegt an mehr als einem Ort. Geben Sie --place mit einem davon an: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is on."
+msgstr "{0} in {1} ist eingeschaltet."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is off."
+msgstr "{0} in {1} ist ausgeschaltet."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "It is hidden by the skill of the same name in {0}."
+msgstr "Er wird durch den gleichnamigen Skill in {0} verdeckt."
+
+#: src/cli/skills.py
+msgid "It has scripts, and they may not run."
+msgstr "Er hat Skripte, und sie dürfen nicht ausgeführt werden."
+
 #: src/cli/agents.py src/widgets/agent_list.py
 #, python-brace-format
 msgid "The model bound to the role {0}"
@@ -13708,3 +13884,7 @@ msgstr "Der Kopfteil hat Felder, die der Standard nicht kennt; sie werden zur An
 #, python-brace-format
 msgid "The value of {0} is too long to keep, and is left out."
 msgstr "Der Wert von {0} ist zu lang, um ihn zu behalten, und wird ausgelassen."
+
+#: src/skills/words.py
+msgid "Tureen’s library"
+msgstr "Tureens Bibliothek"

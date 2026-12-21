@@ -10773,6 +10773,182 @@ msgstr "Kaydedilmiş bir ajanı sil; ondan oluşturulan oturumlar ayarlarını k
 msgid "There is no agent named {0}. tureen agents list gives the agents."
 msgstr "{0} adlı bir ajan yok. tureen agents list ajanları verir."
 
+#: src/cli/skills.py
+msgid "List and show skills, and switch them on and off"
+msgstr "Becerileri listele ve göster, aç ve kapat"
+
+#: src/cli/skills.py
+msgid "Skills: folders of instructions an agent reads when a task calls for them. These commands are for the skills outside a project: Tureen’s library, the folders other programs keep, each further folder, and the built-in ones."
+msgstr "Beceriler: bir görev gerektirdiğinde ajanın okuduğu yönerge klasörleri. Bu komutlar proje dışındaki beceriler içindir: Tureen’in kitaplığı, diğer programların klasörleri, her ek klasör ve yerleşik olanlar."
+
+#: src/cli/skills.py
+msgid "List the skills"
+msgstr "Becerileri listele"
+
+#: src/cli/skills.py
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
+msgstr "Proje dışındaki her beceriyi bulunduğu yere göre listele: adı, açık olup olmadığı, başka birinin onu gizleyip gizlemediği ve açıklaması."
+
+#: src/cli/skills.py
+msgid "Show a skill"
+msgstr "Bir beceriyi göster"
+
+#: src/cli/skills.py
+msgid "Show one skill: where it is, whether it is on, its files, what Tureen warns of, and the text of its SKILL.md."
+msgstr "Bir beceriyi göster: nerede olduğu, açık olup olmadığı, dosyaları, Tureen’in neye karşı uyardığı ve SKILL.md metni."
+
+#: src/cli/skills.py
+msgid "Leave out the text of SKILL.md"
+msgstr "SKILL.md metnini gösterme"
+
+#: src/cli/skills.py
+msgid "Switch a skill on"
+msgstr "Bir beceriyi aç"
+
+#: src/cli/skills.py
+msgid "Switch a skill on. Where skills in several places have its name, --place says which."
+msgstr "Bir beceriyi aç. Birden çok yerdeki becerilerin adı aynıysa, hangisi olduğunu --place söyler."
+
+#: src/cli/skills.py
+msgid "Switch a skill off"
+msgstr "Bir beceriyi kapat"
+
+#: src/cli/skills.py
+msgid "Switch a skill off. Where skills in several places have its name, --place says which."
+msgstr "Bir beceriyi kapat. Birden çok yerdeki becerilerin adı aynıysa, hangisi olduğunu --place söyler."
+
+#: src/cli/skills.py
+msgid "The skill’s name, as tureen skills list gives it"
+msgstr "Becerinin adı, tureen skills list’in verdiği gibi"
+
+#: src/cli/skills.py
+msgid "PLACE"
+msgstr "YER"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Only this place: {0}, or the path of a further folder"
+msgstr "Yalnızca bu yer: {0} ya da ek bir klasörün yolu"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
+msgstr "{0} içinde beceri tutulmuyor. Bu yerlerden birini ya da ek bir klasörün yolunu verin: {1}"
+
+#: src/cli/skills.py
+msgid "name kept for Tureen’s built-in skills"
+msgstr "ad Tureen’in yerleşik becerilerine ayrılmış"
+
+#: src/cli/skills.py
+msgid "hidden by another folder of this name in the same place"
+msgstr "aynı yerdeki bu adlı başka bir klasör tarafından gizleniyor"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "hidden by {0}"
+msgstr "gizleyen: {0}"
+
+#: src/cli/skills.py
+msgid "changed"
+msgstr "değişti"
+
+#: src/cli/skills.py
+msgid "has scripts, which may run"
+msgstr "betikleri var, çalışabilirler"
+
+#: src/cli/skills.py
+msgid "has scripts, which may not run"
+msgstr "betikleri var, çalışamazlar"
+
+#: src/cli/skills.py
+msgid "Place"
+msgstr "Yer"
+
+#: src/cli/skills.py
+msgid "Version"
+msgstr "Sürüm"
+
+#: src/cli/skills.py
+msgid "Compatibility"
+msgstr "Uyumluluk"
+
+#: src/cli/skills.py
+msgid "Another folder of this name in the same place"
+msgstr "Aynı yerde bu adlı başka bir klasör"
+
+#: src/cli/skills.py
+msgid "Also in"
+msgstr "Ayrıca şurada"
+
+#: src/cli/skills.py
+msgid "Other fields"
+msgstr "Diğer alanlar"
+
+#: src/cli/skills.py
+msgid "Tureen acts on none of these."
+msgstr "Tureen bunların hiçbirini kullanmaz."
+
+#: src/cli/skills.py
+msgid "The skill has more files than these."
+msgstr "Becerinin bunlardan başka dosyaları da var."
+
+#: src/cli/skills.py
+msgid "Warnings"
+msgstr "Uyarılar"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skill was found. Skills are looked for in: {0}"
+msgstr "Hiçbir beceri bulunamadı. Becerilerin arandığı yerler: {0}"
+
+#: src/cli/skills.py
+msgid "No skill was found."
+msgstr "Hiçbir beceri bulunamadı."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} holds no skill: {1}"
+msgstr "{0} bir beceri içermiyor: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Not all of {0} was looked through, as it holds too much or took too long: a skill there may be missing from this list."
+msgstr "{0} tümüyle taranmadı, çünkü çok fazla şey içeriyor ya da çok uzun sürdü: oradaki bir beceri bu listede eksik olabilir."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0}. tureen skills list gives the skills."
+msgstr "{0} adlı bir beceri yok. tureen skills list becerileri verir."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. tureen skills list gives the skills."
+msgstr "{1} içinde {0} adlı bir beceri yok. tureen skills list becerileri verir."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} is in more than one place. Give --place with one of these: {1}"
+msgstr "{0} birden çok yerde var. --place ile bunlardan birini verin: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is on."
+msgstr "{0} ({1}) açık."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is off."
+msgstr "{0} ({1}) kapalı."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "It is hidden by the skill of the same name in {0}."
+msgstr "{0} içindeki aynı adlı beceri onu gizliyor."
+
+#: src/cli/skills.py
+msgid "It has scripts, and they may not run."
+msgstr "Betikleri var ve çalışamazlar."
+
 #: src/cli/agents.py src/widgets/agent_list.py
 #, python-brace-format
 msgid "The model bound to the role {0}"
@@ -13624,3 +13800,7 @@ msgstr "Başlıkta standartta olmayan alanlar var; gösterilmek için tutuluyor 
 #, python-brace-format
 msgid "The value of {0} is too long to keep, and is left out."
 msgstr "{0} değeri tutulamayacak kadar uzun ve dışarıda bırakılıyor."
+
+#: src/skills/words.py
+msgid "Tureen’s library"
+msgstr "Tureen’in kitaplığı"

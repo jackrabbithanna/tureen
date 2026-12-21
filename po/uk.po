@@ -10823,6 +10823,182 @@ msgstr "Видалити збереженого агента; сеанси, ст
 msgid "There is no agent named {0}. tureen agents list gives the agents."
 msgstr "Немає агента з назвою {0}. tureen agents list дає агентів."
 
+#: src/cli/skills.py
+msgid "List and show skills, and switch them on and off"
+msgstr "Перелічити й показати навички, увімкнути й вимкнути їх"
+
+#: src/cli/skills.py
+msgid "Skills: folders of instructions an agent reads when a task calls for them. These commands are for the skills outside a project: Tureen’s library, the folders other programs keep, each further folder, and the built-in ones."
+msgstr "Навички: теки з інструкціями, які агент читає, коли цього потребує завдання. Ці команди — для навичок поза проєктом: бібліотеки Tureen, тек інших програм, кожної додаткової теки та вбудованих."
+
+#: src/cli/skills.py
+msgid "List the skills"
+msgstr "Перелічити навички"
+
+#: src/cli/skills.py
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
+msgstr "Перелічити кожну навичку поза проєктом за місцем, де вона зберігається: її назву, чи вона ввімкнена, чи приховує її інша, та її опис."
+
+#: src/cli/skills.py
+msgid "Show a skill"
+msgstr "Показати навичку"
+
+#: src/cli/skills.py
+msgid "Show one skill: where it is, whether it is on, its files, what Tureen warns of, and the text of its SKILL.md."
+msgstr "Показати одну навичку: де вона, чи ввімкнена, її файли, про що попереджає Tureen, і текст її SKILL.md."
+
+#: src/cli/skills.py
+msgid "Leave out the text of SKILL.md"
+msgstr "Не показувати текст SKILL.md"
+
+#: src/cli/skills.py
+msgid "Switch a skill on"
+msgstr "Увімкнути навичку"
+
+#: src/cli/skills.py
+msgid "Switch a skill on. Where skills in several places have its name, --place says which."
+msgstr "Увімкнути навичку. Якщо її назву мають навички в кількох місцях, --place каже, котра з них."
+
+#: src/cli/skills.py
+msgid "Switch a skill off"
+msgstr "Вимкнути навичку"
+
+#: src/cli/skills.py
+msgid "Switch a skill off. Where skills in several places have its name, --place says which."
+msgstr "Вимкнути навичку. Якщо її назву мають навички в кількох місцях, --place каже, котра з них."
+
+#: src/cli/skills.py
+msgid "The skill’s name, as tureen skills list gives it"
+msgstr "Назва навички, як її дає tureen skills list"
+
+#: src/cli/skills.py
+msgid "PLACE"
+msgstr "МІСЦЕ"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Only this place: {0}, or the path of a further folder"
+msgstr "Лише це місце: {0} або шлях до додаткової теки"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
+msgstr "У {0} не зберігають навичок. Укажіть одне з цих місць або шлях до додаткової теки: {1}"
+
+#: src/cli/skills.py
+msgid "name kept for Tureen’s built-in skills"
+msgstr "назву зарезервовано для вбудованих навичок Tureen"
+
+#: src/cli/skills.py
+msgid "hidden by another folder of this name in the same place"
+msgstr "прихована іншою текою з цією назвою в тому самому місці"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "hidden by {0}"
+msgstr "прихована: {0}"
+
+#: src/cli/skills.py
+msgid "changed"
+msgstr "змінена"
+
+#: src/cli/skills.py
+msgid "has scripts, which may run"
+msgstr "має скрипти, які можна виконувати"
+
+#: src/cli/skills.py
+msgid "has scripts, which may not run"
+msgstr "має скрипти, які не можна виконувати"
+
+#: src/cli/skills.py
+msgid "Place"
+msgstr "Місце"
+
+#: src/cli/skills.py
+msgid "Version"
+msgstr "Версія"
+
+#: src/cli/skills.py
+msgid "Compatibility"
+msgstr "Сумісність"
+
+#: src/cli/skills.py
+msgid "Another folder of this name in the same place"
+msgstr "Інша тека з цією назвою в тому самому місці"
+
+#: src/cli/skills.py
+msgid "Also in"
+msgstr "Також у"
+
+#: src/cli/skills.py
+msgid "Other fields"
+msgstr "Інші поля"
+
+#: src/cli/skills.py
+msgid "Tureen acts on none of these."
+msgstr "Tureen не використовує жодного з них."
+
+#: src/cli/skills.py
+msgid "The skill has more files than these."
+msgstr "Навичка має більше файлів, ніж ці."
+
+#: src/cli/skills.py
+msgid "Warnings"
+msgstr "Попередження"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skill was found. Skills are looked for in: {0}"
+msgstr "Не знайдено жодної навички. Навички шукають у: {0}"
+
+#: src/cli/skills.py
+msgid "No skill was found."
+msgstr "Не знайдено жодної навички."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} holds no skill: {1}"
+msgstr "{0} не містить навички: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Not all of {0} was looked through, as it holds too much or took too long: a skill there may be missing from this list."
+msgstr "{0} переглянуто не повністю, бо там забагато всього або це тривало надто довго: якоїсь навички звідти може бракувати в цьому списку."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0}. tureen skills list gives the skills."
+msgstr "Немає навички з назвою {0}. tureen skills list дає навички."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. tureen skills list gives the skills."
+msgstr "Немає навички з назвою {0} у {1}. tureen skills list дає навички."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} is in more than one place. Give --place with one of these: {1}"
+msgstr "{0} є в кількох місцях. Укажіть --place з одним із них: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is on."
+msgstr "{0} у {1} увімкнено."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is off."
+msgstr "{0} у {1} вимкнено."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "It is hidden by the skill of the same name in {0}."
+msgstr "Її приховує навичка з такою самою назвою у {0}."
+
+#: src/cli/skills.py
+msgid "It has scripts, and they may not run."
+msgstr "Вона має скрипти, і їх не можна виконувати."
+
 #: src/cli/agents.py src/widgets/agent_list.py
 #, python-brace-format
 msgid "The model bound to the role {0}"
@@ -13702,3 +13878,7 @@ msgstr "Заголовок має поля, яких немає в станда�
 #, python-brace-format
 msgid "The value of {0} is too long to keep, and is left out."
 msgstr "Значення {0} задовге, щоб його зберегти, тому його пропущено."
+
+#: src/skills/words.py
+msgid "Tureen’s library"
+msgstr "Бібліотека Tureen"

@@ -1,9 +1,9 @@
 """A skill's reasons and warnings (`skills.reading`'s `Note`) in the words a person reads, one sentence each, for the
 Skill Manager and `tureen skills show` (WP-296 on). The codes are English, and are what a test and a `--json` answer
-hold. The facts are given as the file had them: whoever shows the words in a widget makes them plain there. No
-widgets."""
+hold. The facts are given as the file had them: whoever shows the words in a widget makes them plain there. The places
+outside a project (`skills.places`) are named here too, for both. No widgets."""
 from gettext import gettext as _
-from typing import Callable
+from typing import Callable, Mapping
 
 
 def _listed(items) -> str:
@@ -96,3 +96,19 @@ def note_words(note) -> str:
     """A reason or a warning (`reading.Note`) in words; its code, for one these do not know."""
     words = WORDS.get(note.code)
     return words(note.facts or {}) if words is not None else note.code
+
+
+# The places other programs and an administrator keep skills in, which are their paths in every language.
+PATHS = {'agents': '~/.agents/skills', 'claude': '~/.claude/skills', 'codex': '~/.codex/skills',
+         'system': '/etc/codex/skills'}
+
+
+def place_words(place: Mapping) -> str:
+    """A place in words, from any record of the engine's that names one (`place`, and a further folder's `path`): a
+    further folder is its path; a code these do not know, itself."""
+    code = place['place']
+    if code == 'library':
+        return _('Tureen’s library')
+    if code == 'builtin':
+        return _('Built in')
+    return str(place.get('path') or code) if code == 'folder' else PATHS.get(code, code)

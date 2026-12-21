@@ -1,0 +1,312 @@
+"""`tureen skills`: the skills outside a project from a terminal (step 13, WP-296). A skill is a folder with a
+`SKILL.md`, kept in one of `PLACES`; the daemon looks through them at each call (`skills/...`) and keeps what the
+person said of each.
+
+**Reading** (`list`, `show`) makes Read calls alone (`skills/list`, `skills/get`), so that a command Tureen's agent
+started may make them. `on` and `off` (`skills/update`) write, and such a command is refused them. No command here lets
+a skill's scripts run.
+
+**Which skill.** A name, as it is written, and `--place`, a place's code or a further folder's path, where the name is
+in several. `show` with none shows the skill an agent would be offered, on and hidden by no other, else the first in
+the order a name is taken from, and says where the others are. `on` and `off` guess nothing: they are refused, with the
+places listed.
+
+**What is not known is not said:** whether a skill changed or has scripts is null where the engine had no time to look
+at its files, and then no mark speaks of it.
+
+**A skill's text is another's:** every control character and direction mark of it is shown by its code point
+(`output.visible`), wherever it is printed; only `SKILL.md`'s own text goes to a pipe as it is on disk."""
+import json
+import os
+from gettext import gettext as _
+from types import SimpleNamespace
+from typing import Any, Optional
+
+from . import statuses
+from .output import GAP, INDENT, NARROWEST, SHARE, cut, flat, pad, visible, visible_line, width_of, wrap
+
+# The places' codes, in the order a name is taken from (`skills.places.CODES`), and the one whose path tells it apart.
+PLACES = ('library', 'agents', 'claude', 'codex', 'system', 'folder', 'builtin')
+FOLDER = 'folder'
+BETWEEN = ' · '
+
+
+def add(commands):
+    skills = commands.add_parser('skills', help=_('List and show skills, and switch them on and off'),
+                                 description=_('Skills: folders of instructions an agent reads when a task calls for '
+                                               'them. These commands are for the skills outside a project: Tureen’s '
+                                               'library, the folders other programs keep, each further folder, and '
+                                               'the built-in ones.'))
+    actions = skills.add_subparsers(title=_('Commands'), metavar=_('COMMAND'))
+    skills.set_defaults(run=None, parser=skills)
+    listing = actions.add_parser('list', help=_('List the skills'),
+                                 description=_('List every skill outside a project, by the place it is kept in: its '
+                                               'name, whether it is on, whether another hides it, and its '
+                                               'description.'))
+    _add_place(listing)
+    listing.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
+    listing.set_defaults(run=list_skills)
+    show = actions.add_parser('show', help=_('Show a skill'),
+                              description=_('Show one skill: where it is, whether it is on, its files, what Tureen '
+                                            'warns of, and the text of its SKILL.md.'))
+    _add_name(show)
+    _add_place(show)
+    show.add_argument('--no-text', dest='no_text', action='store_true', help=_('Leave out the text of SKILL.md'))
+    show.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
+    show.set_defaults(run=show_skill)
+    for name, on, brief, whole in (
+            ('on', True, _('Switch a skill on'),
+             _('Switch a skill on. Where skills in several places have its name, --place says which.')),
+            ('off', False, _('Switch a skill off'),
+             _('Switch a skill off. Where skills in several places have its name, --place says which.'))):
+        switch = actions.add_parser(name, help=brief, description=whole)
+        _add_name(switch)
+        _add_place(switch)
+        switch.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
+        switch.set_defaults(run=switch_skill, on=on)
+
+
+def _add_name(parser):
+    parser.add_argument('name', metavar=_('NAME'), help=_('The skill’s name, as tureen skills list gives it'))
+
+
+def _add_place(parser):
+    parser.add_argument('--place', metavar=_('PLACE'),
+                        help=_('Only this place: {0}, or the path of a further folder').format(', '.join(PLACES)))
+
+
+# The places.
+
+def key(record: dict) -> tuple:
+    """What tells a record's place from another: its code, and a further folder's path."""
+    return record['place'], record.get('path', '') if record['place'] == FOLDER else ''
+
+
+def place_said(record: dict) -> str:
+    from ..skills.words import place_words
+    return visible_line(place_words(record))
+
+
+def place_whole(record: dict) -> str:
+    """A place of `skills/list`'s `places`, in words, Tureen's library with its path."""
+    words = place_said(record)
+    return _('{0} ({1})').format(words, visible_line(record['path'])) if record['place'] == 'library' else words
+
+
+def place_given(record: dict) -> str:
+    """What `--place` takes for a record's place."""
+    return visible_line(record['path']) if record['place'] == FOLDER else \
+        _('{0} ({1})').format(record['place'], place_said(record))
+
+
+def found_in(service, place: Optional[str]) -> Optional[dict]:
+    """`skills/list`'s result, of the place `--place` names alone where one is given; None once it has been said that
+    there is no such place."""
+    found = service.call(lambda engine: engine.list_skills())
+    if place is None:
+        return found
+    path = os.path.abspath(os.path.expanduser(place))
+    keys = {key(record) for record in found['places']
+            if (record['place'] == place if place in PLACES else record['path'] == path)}
+    if not keys and place not in PLACES:
+        service.output.say(_('No skills are kept in {0}. Give one of these places, or the path of a further folder: '
+                             '{1}').format(visible_line(place), ', '.join(PLACES)))
+        return None
+    return {**found, **{part: [record for record in found[part] if key(record) in keys]
+                        for part in ('skills', 'unread', 'places')}}
+
+
+# A skill in words.
+
+def shown(value: Any) -> str:
+    """A field of a skill on one line, what works a terminal shown by its code point."""
+    return flat(visible(value))
+
+
+def doubled(skill: dict) -> bool:
+    """Whether a skill is a second folder of its name in its place, which is never on."""
+    return skill['hiddenBy'] is not None and key(skill['hiddenBy']) == key(skill)
+
+
+def marks(skill: dict) -> list:
+    """What there is to say of a skill beside on or off; nothing of what is null, which was not looked at."""
+    made = []
+    if skill['reserved']:
+        made.append(_('name kept for Tureen’s built-in skills'))
+    if skill['hiddenBy'] is not None:
+        made.append(_('hidden by another folder of this name in the same place') if doubled(skill)
+                    else _('hidden by {0}').format(place_said(skill['hiddenBy'])))
+    if skill['changed']:
+        made.append(_('changed'))
+    if skill['hasScripts']:
+        made.append(_('has scripts, which may run') if skill['scriptsAllowed']
+                    else _('has scripts, which may not run'))
+    return made
+
+
+def state(skill: dict) -> str:
+    return _('On') if skill['on'] else _('Off')
+
+
+def lines_of(skills: list, width: int) -> list:
+    """A place's skills for a terminal of `width`: a line each, its description cut to what is left; where less than
+    `NARROWEST` is left, the marks and the description on lines of their own, no mark ever cut."""
+    names = min(max(width_of(visible_line(skill['name'])) for skill in skills), max(8, width // SHARE))
+    states = max(width_of(_('On')), width_of(_('Off')))
+    further = INDENT * 2
+    made = []
+    for skill in skills:
+        line = INDENT + pad(visible_line(skill['name']), names) + GAP + pad(state(skill), states)
+        said, description = BETWEEN.join(marks(skill)), shown(skill['description'])
+        whole = line + (GAP + said if said else '') + GAP
+        if width - width_of(whole) >= NARROWEST:
+            made.append(whole + cut(description, width - width_of(whole)))
+            continue
+        made.append(line.rstrip())
+        if said:
+            made += [further + part for part in wrap(said, width - len(further))]
+        made.append(further + cut(description, max(NARROWEST, width - len(further))))
+    return made
+
+
+def about(skill: dict, others: list, text: bool) -> list:
+    """The lines `show` prints of a skill (`skills/get`), but its `SKILL.md`; `others` are the rows of its name
+    elsewhere, `text` whether its text follows."""
+    from ..skills.words import note_words
+    from .history import size_text
+
+    def line(label: str, value: str) -> str:
+        return _('{0}: {1}').format(label, value)
+    made = [line(_('Name'), visible_line(skill['name'])), line(_('Place'), place_said(skill)),
+            line(_('Folder'), visible_line(skill['folder'])), line(_('Description'), shown(skill['description'])),
+            line(_('State'), BETWEEN.join([state(skill), *marks(skill)]))]
+    made += [line(label, shown(value)) for label, value in (
+        (_('Version'), skill['version']), (_('License'), skill['license']),
+        (_('Compatibility'), skill['compatibility'])) if value]
+    for other in others:
+        made.append(line(_('Another folder of this name in the same place'), visible_line(other['folder']))
+                    if key(other) == key(skill) else
+                    line(_('Also in'), _('{0} ({1})').format(place_said(other), BETWEEN.join(
+                        [state(other), *marks(other)]))))
+    if skill['unused']:
+        made += ['', _('Other fields'), INDENT + _('Tureen acts on none of these.')]
+        made += [INDENT + line(shown(name), shown(value if isinstance(value, str) else
+                                                  json.dumps(value, ensure_ascii=False)))
+                 for name, value in skill['unused'].items()]
+    made += ['', _('Files'), *(INDENT + _('{0} ({1})').format(visible_line(file['name']), size_text(file['size']))
+                               for file in skill['files'])]
+    if skill['moreFiles'] or skill['fileCount'] > len(skill['files']):
+        made.append(INDENT + _('The skill has more files than these.'))
+    if skill['warnings']:
+        made += ['', _('Warnings'), *(INDENT + shown(note_words(SimpleNamespace(**note)))
+                                      for note in skill['warnings'])]
+    return made + (['', line(os.path.basename(skill['file']), '').rstrip()] if text else [])
+
+
+# The commands.
+
+def list_skills(arguments, service) -> int:
+    from ..skills.words import note_words
+    output = service.output
+    found = found_in(service, arguments.place)
+    if found is None:
+        return statuses.USAGE
+    if arguments.json:
+        output.json(found)
+        return statuses.OK
+    if not output.terminal:
+        output.table([], [[place_said(skill), visible_line(skill['name']), state(skill), BETWEEN.join(marks(skill)),
+                           shown(skill['description'])] for skill in found['skills']])
+    else:
+        width, begun = output.width(), False
+        for place in found['places']:
+            skills = [skill for skill in found['skills'] if key(skill) == key(place)]
+            if skills:
+                for line in [*([''] if begun else []), place_whole(place), *lines_of(skills, width)]:
+                    output.answer(line)
+                begun = True
+    output.flush()  # what follows is said on standard error, after the list
+    if not found['skills']:
+        places = [place_whole(place) for place in found['places'] if place['place'] != 'builtin']
+        output.say(_('No skill was found. Skills are looked for in: {0}').format(', '.join(places)) if places else
+                   _('No skill was found.'))
+    for folder in found['unread']:
+        output.say(_('{0} holds no skill: {1}').format(visible_line(folder['folder']), shown(note_words(
+            SimpleNamespace(**folder['reason'])))))
+    for place in found['places']:
+        if place['cut']:
+            output.say(_('Not all of {0} was looked through, as it holds too much or took too long: a skill there may '
+                         'be missing from this list.').format(place_whole(place)))
+    return statuses.OK
+
+
+def named(service, arguments) -> Optional[list]:
+    """The skills of the name given, in the place given, as `skills/list` has them; None once it has been said that
+    there is none."""
+    found = found_in(service, arguments.place)
+    if found is None:
+        return None
+    rows = [skill for skill in found['skills'] if skill['name'] == arguments.name]
+    if not rows:
+        no_skill(service, arguments)
+        return None
+    return rows
+
+
+def no_skill(service, arguments):
+    name = visible_line(arguments.name)
+    service.output.say(
+        _('There is no skill named {0}. tureen skills list gives the skills.').format(name) if arguments.place is None
+        else _('There is no skill named {0} in {1}. tureen skills list gives the skills.').format(
+            name, visible_line(arguments.place)))
+
+
+def naming(skill: dict) -> dict:
+    """What the engine's calls find a skill by."""
+    return {'place': skill['place'], 'name': skill['name'],
+            **({'path': skill['path']} if skill['place'] == FOLDER else {})}
+
+
+def show_skill(arguments, service) -> int:
+    output = service.output
+    rows = named(service, arguments)
+    if rows is None:
+        return statuses.USAGE
+    chosen = next((skill for skill in rows if skill['on'] and skill['hiddenBy'] is None), rows[0])
+    found = service.call(lambda engine: engine.get_skill(naming(chosen)))
+    if found is None:  # gone since the list
+        no_skill(service, arguments)
+        return statuses.USAGE
+    if arguments.json:
+        output.json(found)
+        return statuses.OK
+    for line in about(found, [skill for skill in rows if skill['folder'] != found['folder']], not arguments.no_text):
+        output.answer(line)
+    if not arguments.no_text:
+        text = visible(found['text']) if output.terminal else found['text']
+        output.put(text if text.endswith('\n') else text + '\n', terminal=False)
+    return statuses.OK
+
+
+def switch_skill(arguments, service) -> int:
+    output = service.output
+    rows = named(service, arguments)
+    if rows is None:
+        return statuses.USAGE
+    places = {key(skill): skill for skill in rows}
+    if len(places) > 1:
+        output.say(_('{0} is in more than one place. Give --place with one of these: {1}').format(
+            visible_line(arguments.name), ', '.join(place_given(skill) for skill in places.values())))
+        return statuses.USAGE
+    made = service.call(lambda engine: engine.update_skill({**naming(rows[0]), 'on': arguments.on}))
+    if arguments.json:
+        output.json(made)
+        return statuses.OK
+    skill = made['skill']
+    output.answer((_('{0} in {1} is on.') if skill['on'] else _('{0} in {1} is off.')).format(
+        visible_line(skill['name']), place_said(skill)))
+    if arguments.on and skill['hiddenBy'] is not None:
+        output.answer(_('It is hidden by the skill of the same name in {0}.').format(place_said(skill['hiddenBy'])))
+    if arguments.on and skill['hasScripts'] and not skill['scriptsAllowed']:
+        output.answer(_('It has scripts, and they may not run.'))
+    return statuses.OK

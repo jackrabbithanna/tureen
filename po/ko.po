@@ -10603,6 +10603,182 @@ msgstr "저장된 에이전트를 삭제합니다. 이 에이전트로 만든 �
 msgid "There is no agent named {0}. tureen agents list gives the agents."
 msgstr "{0}라는 이름의 에이전트가 없습니다. tureen agents list가 에이전트를 보여 줍니다."
 
+#: src/cli/skills.py
+msgid "List and show skills, and switch them on and off"
+msgstr "스킬을 나열하고 표시하며 켜고 끄기"
+
+#: src/cli/skills.py
+msgid "Skills: folders of instructions an agent reads when a task calls for them. These commands are for the skills outside a project: Tureen’s library, the folders other programs keep, each further folder, and the built-in ones."
+msgstr "스킬은 작업에 필요할 때 에이전트가 읽는 지침 폴더입니다. 이 명령은 프로젝트 밖의 스킬을 다룹니다. Tureen의 라이브러리, 다른 프로그램의 폴더, 각 추가 폴더, 기본 제공 스킬입니다."
+
+#: src/cli/skills.py
+msgid "List the skills"
+msgstr "스킬 나열"
+
+#: src/cli/skills.py
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
+msgstr "프로젝트 밖의 모든 스킬을 보관된 위치별로 나열합니다. 이름, 켜져 있는지, 다른 스킬이 가리는지, 설명을 보여 줍니다."
+
+#: src/cli/skills.py
+msgid "Show a skill"
+msgstr "스킬 표시"
+
+#: src/cli/skills.py
+msgid "Show one skill: where it is, whether it is on, its files, what Tureen warns of, and the text of its SKILL.md."
+msgstr "스킬 하나를 표시합니다. 위치, 켜져 있는지, 파일, Tureen의 경고, SKILL.md의 텍스트를 보여 줍니다."
+
+#: src/cli/skills.py
+msgid "Leave out the text of SKILL.md"
+msgstr "SKILL.md의 텍스트 생략"
+
+#: src/cli/skills.py
+msgid "Switch a skill on"
+msgstr "스킬 켜기"
+
+#: src/cli/skills.py
+msgid "Switch a skill on. Where skills in several places have its name, --place says which."
+msgstr "스킬을 켭니다. 여러 위치의 스킬이 같은 이름을 가지면 --place로 어느 것인지 지정합니다."
+
+#: src/cli/skills.py
+msgid "Switch a skill off"
+msgstr "스킬 끄기"
+
+#: src/cli/skills.py
+msgid "Switch a skill off. Where skills in several places have its name, --place says which."
+msgstr "스킬을 끕니다. 여러 위치의 스킬이 같은 이름을 가지면 --place로 어느 것인지 지정합니다."
+
+#: src/cli/skills.py
+msgid "The skill’s name, as tureen skills list gives it"
+msgstr "tureen skills list가 보여 주는 스킬 이름"
+
+#: src/cli/skills.py
+msgid "PLACE"
+msgstr "위치"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Only this place: {0}, or the path of a further folder"
+msgstr "이 위치만: {0} 또는 추가 폴더의 경로"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
+msgstr "{0}에는 스킬이 보관되지 않습니다. 다음 위치 중 하나나 추가 폴더의 경로를 지정하세요: {1}"
+
+#: src/cli/skills.py
+msgid "name kept for Tureen’s built-in skills"
+msgstr "Tureen의 기본 제공 스킬용으로 예약된 이름"
+
+#: src/cli/skills.py
+msgid "hidden by another folder of this name in the same place"
+msgstr "같은 위치에 있는 같은 이름의 다른 폴더가 가림"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "hidden by {0}"
+msgstr "{0}의 스킬이 가림"
+
+#: src/cli/skills.py
+msgid "changed"
+msgstr "변경됨"
+
+#: src/cli/skills.py
+msgid "has scripts, which may run"
+msgstr "스크립트 있음, 실행 가능"
+
+#: src/cli/skills.py
+msgid "has scripts, which may not run"
+msgstr "스크립트 있음, 실행 불가"
+
+#: src/cli/skills.py
+msgid "Place"
+msgstr "위치"
+
+#: src/cli/skills.py
+msgid "Version"
+msgstr "버전"
+
+#: src/cli/skills.py
+msgid "Compatibility"
+msgstr "호환성"
+
+#: src/cli/skills.py
+msgid "Another folder of this name in the same place"
+msgstr "같은 위치에 있는 같은 이름의 다른 폴더"
+
+#: src/cli/skills.py
+msgid "Also in"
+msgstr "다른 위치"
+
+#: src/cli/skills.py
+msgid "Other fields"
+msgstr "기타 필드"
+
+#: src/cli/skills.py
+msgid "Tureen acts on none of these."
+msgstr "Tureen은 이 중 어느 것도 사용하지 않습니다."
+
+#: src/cli/skills.py
+msgid "The skill has more files than these."
+msgstr "이 스킬에는 이 밖에도 파일이 더 있습니다."
+
+#: src/cli/skills.py
+msgid "Warnings"
+msgstr "경고"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skill was found. Skills are looked for in: {0}"
+msgstr "스킬을 찾지 못했습니다. 스킬을 찾는 위치: {0}"
+
+#: src/cli/skills.py
+msgid "No skill was found."
+msgstr "스킬을 찾지 못했습니다."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} holds no skill: {1}"
+msgstr "{0}에 스킬이 없습니다: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Not all of {0} was looked through, as it holds too much or took too long: a skill there may be missing from this list."
+msgstr "내용이 너무 많거나 시간이 너무 오래 걸려 {0}을(를) 모두 살펴보지 못했습니다. 그곳의 스킬이 이 목록에 빠져 있을 수 있습니다."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0}. tureen skills list gives the skills."
+msgstr "{0}라는 이름의 스킬이 없습니다. tureen skills list가 스킬을 보여 줍니다."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. tureen skills list gives the skills."
+msgstr "{1}에 {0}라는 이름의 스킬이 없습니다. tureen skills list가 스킬을 보여 줍니다."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} is in more than one place. Give --place with one of these: {1}"
+msgstr "{0}이(가) 여러 위치에 있습니다. --place에 다음 중 하나를 지정하세요: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is on."
+msgstr "{1}의 {0} 스킬이 켜져 있습니다."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is off."
+msgstr "{1}의 {0} 스킬이 꺼져 있습니다."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "It is hidden by the skill of the same name in {0}."
+msgstr "{0}에 있는 같은 이름의 스킬이 이 스킬을 가립니다."
+
+#: src/cli/skills.py
+msgid "It has scripts, and they may not run."
+msgstr "스크립트가 있지만 실행할 수 없습니다."
+
 #: src/cli/agents.py src/widgets/agent_list.py
 #, python-brace-format
 msgid "The model bound to the role {0}"
@@ -13426,3 +13602,7 @@ msgstr "헤더에 표준에 없는 필드가 있습니다. 표시용으로 보�
 #, python-brace-format
 msgid "The value of {0} is too long to keep, and is left out."
 msgstr "{0}의 값이 너무 길어 보관하지 않고 제외합니다."
+
+#: src/skills/words.py
+msgid "Tureen’s library"
+msgstr "Tureen의 라이브러리"
