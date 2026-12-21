@@ -2612,6 +2612,10 @@ msgid "View Image"
 msgstr "चित्र देखें"
 
 #: src/tools/tureen.py
+msgid "Read Stored Result"
+msgstr "सहेजा गया परिणाम पढ़ें"
+
+#: src/tools/tureen.py
 msgid "Generate Text"
 msgstr "पाठ बनाएँ"
 

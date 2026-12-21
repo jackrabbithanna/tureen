@@ -279,8 +279,9 @@ from ..model_summary import amount as _amount
 from ..settings_registry import MCP_TOOLS
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, NAMED, NETWORK, READ, RISKS, SENT, WRITE, Caller, Preview, Risk, RoleUnbound,
-                    Tool, ToolContext, ToolError, ToolResult, as_risk, only_waited, planned)
+from .types import (ARTIFACT_KINDS, NAMED, NETWORK, READ, READ_RESULT, RISKS, SENT, WRITE, Caller, Preview, Risk,
+                    RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted, how_to_read, only_waited,
+                    planned, result_bytes)
 from .types import notes as note_list
 
 log = logging.getLogger(__name__)
@@ -403,8 +404,10 @@ PARALLEL = 'limits.parallel_tool_calls'
 # place among a reply's OS calls (`_in_order`).
 GIT = 'git'
 # Content parts, and the structured result, are kept in a result's metadata when each comes to no more than this,
-# as JSON. The text the model reads carries the structured result after the summary while the two together come to
-# no more than this (as UTF-8; some four thousand tokens); past it, the summary and where the whole is (`_too_large`).
+# as JSON: the log's own bound, equal today to what a model reads of a result (`types.RESULT_BYTES`). The text the
+# model reads carries the structured result after the summary while it comes to no more than `types.result_bytes`
+# (as UTF-8); past it, the summary and where the whole is, stored by the executor where the tool stored nothing
+# (`_too_large`, `_keep_whole`).
 CONTENT_BYTES = 16 * 1024
 # How long the calls still running are waited for once they are told to stop (the run stopped, or a write was
 # refused); a tool that takes no notice by then is given up on and its thread left to end by itself.
@@ -564,6 +567,7 @@ class _Call:
     question: Any = None  # the server's question it waits on (`questions.Question`), or follows once answered
     began: Optional[float] = None  # when its tool first ran, for how long it took
     source: Optional[str] = None  # the source its tool was registered under (`ToolSet.source`)
+    own: Optional[ToolContext] = None  # the context its tool ran with: what the note on its result goes by
 
 
 @dataclass
@@ -616,16 +620,66 @@ def _compact(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
 
 
-def _too_large(summary: str, size: int, artifact: Optional[str]) -> str:
-    """What a model reads of a result whose structured part makes it too long (`CONTENT_BYTES`): the summary, and
-    where the whole is: under the result's handle, read by `{{handle}}` or a part by a path into it."""
-    note = f'The structured result ({size} bytes as JSON) is too large to give here.'
-    if artifact:
-        note += (f' It is stored whole as {artifact}: write {{{{{artifact}}}}} in a later call to put it into text, '
-                 f'or a path such as {{{{{artifact}.name}}}} or {{{{{artifact}.items[0]}}}} for one part of it.')
-    else:
-        note += ' It is not stored, so it cannot be read here.'
+def _example(value: Any) -> Optional[str]:
+    """A path into a structured value to give as an example: its first member's name, or `[0]` for a list; None for
+    neither, or a name a path cannot hold."""
+    if isinstance(value, list) and value:
+        return '[0]'
+    if isinstance(value, dict) and value:
+        first = next(iter(value))
+        return first if handles.PATH.fullmatch('.' + first) else None
+    return None
+
+
+def _too_large(summary: str, size: int, artifact: Optional[str], ctx: Optional[ToolContext], value: Any,
+               text: str) -> str:
+    """What a model reads of a result whose structured part, `text` as compact JSON of `value`, is too long to give
+    after the summary (`types.result_bytes`): the summary, and where the whole is: under the result's handle, read as
+    the run can (`types.how_to_read`), with a path into it taken from the value. Where it could not be kept
+    (`_keep_whole`), the beginning of its JSON that fits."""
+    if not artifact:
+        room = max(result_bytes(ctx) - len(summary.encode('utf-8')) - 200, 0)
+        note = (f'The structured result ({size} bytes as JSON) could not be kept, and is too long to give whole: its '
+                f'beginning follows.\n{_start_of(text, room)}')
+        return f'{summary}\n{note}' if summary else note
+    note = f'The structured result ({size} bytes as JSON) is too large to give here. It is stored whole as {artifact}'
+    example = _example(value)
+    if ctx is not None and ctx.reads_results:
+        note += f'. {how_to_read(artifact, ctx)}' + (f' {how_to_read(artifact, ctx, path=example)}' if example else '')
+    else:  # `{{handle}}` alone, whole or by a path
+        note += (f': write {{{{{artifact}}}}} in a later call to put it into text'
+                 + (f', or a path such as {{{{{dotted(artifact, example)}}}}} for one part of it' if example else '')
+                 + '.')
     return f'{summary}\n{note}' if summary else note
+
+
+def _start_of(text: str, most: int) -> str:
+    """The start of `text`, at most `most` bytes of it as UTF-8, whole characters."""
+    return text.encode('utf-8', 'replace')[:most].decode('utf-8', 'ignore')
+
+
+def _keep_whole(outcome: Any, ctx: ToolContext, cancel: Any = None) -> None:
+    """Store, as the next `text#n` of the session, the structured part of a tool's result that is too long for a model
+    to read (`types.result_bytes`) where the tool stored nothing, and make it the result's artifact, on the tool's
+    thread as it ends, so that its URL is among those the call stored. Where it cannot be kept, the result keeps none
+    and its note says so (`_too_large`). Nothing is stored for a result that will be refused as ill-typed
+    (`_ill_typed`), nor for a call stopped or given up on (`cancel`, which `_give_up` cancels too): its result is
+    not read, and a handle it took would leave a gap in the session's numbers."""
+    if not isinstance(outcome, ToolResult) or outcome.error is not None or outcome.artifact is not None \
+            or outcome.structured is None or ctx.store_artifact is None:
+        return
+    if (cancel is not None and cancel.is_cancelled()) or _ill_typed(outcome) is not None:
+        return
+    try:
+        size = len(_compact(outcome.structured).encode('utf-8'))
+    except (TypeError, ValueError, RecursionError):
+        return  # not JSON: `_from_tool` says so
+    if size <= result_bytes(ctx):
+        return
+    try:
+        outcome.artifact = ctx.store_artifact('text', structured=outcome.structured)
+    except Exception:
+        log.warning('The structured result of the call %s could not be kept', ctx.call_id, exc_info=True)
 
 
 def _has_bytes(value: Any) -> bool:
@@ -1605,6 +1659,9 @@ class Executor:
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name, found),
                                    folders=self._folders(context), works_in_folders=works_in_folders(context),
                                    commands=self._commands(context, tools))
+        # Whether the run reads a stored result with `read_result`, for every note that names one (`how_to_read`).
+        tool_context = replace(tool_context, reads_results=READ_RESULT in tools and not tools.is_off(READ_RESULT)
+                               and not outside_off(tool_context, READ_RESULT))
         found_handle = lookup(context)
         # The checks of one round share what their tools made ready before the lock (`Tool.before_check`): a host
         # asked once for the reply's calls that name a model of it.
@@ -2540,6 +2597,7 @@ class Executor:
                       seen=self._seen(context, tool_context.folders, call.written.call_id) if holding is not None
                       else None,
                       commands=None if call.written.check else tool_context.commands)  # a check is never kept
+        call.own = own
         following = call.question
 
         def work():
@@ -2549,6 +2607,7 @@ class Executor:
                     outcome: Any = following.follow(call.cancel)
                 else:
                     outcome = call.tool.run(call.arguments, own, call.cancel)
+                _keep_whole(outcome, own, call.cancel)
             except BaseException as exc:
                 log.warning('The tool %s raised', call.written.name, exc_info=True)
                 outcome = exc
@@ -2651,9 +2710,12 @@ class Executor:
             size = len(structured.encode('utf-8'))
             if size <= CONTENT_BYTES:
                 figures['structured'] = outcome.structured
-            # The structured value is given after the summary unless it alone passes the bound.
-            words = (f'{words}\n{structured}' if words else structured) if size <= CONTENT_BYTES else \
-                _too_large(words, size, outcome.artifact)
+            # The structured value is given after the summary unless it alone passes what a model reads; past it, the
+            # summary and where the whole is, unless the tool's summary says so itself (`ToolResult.told`).
+            if size <= result_bytes(call.own):
+                words = f'{words}\n{structured}' if words else structured
+            elif not (outcome.told and outcome.artifact):
+                words = _too_large(words, size, outcome.artifact, call.own, outcome.structured, structured)
         elif not words:
             words = ''.join(part.get('text', '') for part in parts or () if part.get('type') == 'text')
         ending = ev.ENDED_CANCELLED if call.cancel.is_cancelled() else ev.ENDED_OK

@@ -9821,6 +9821,10 @@ msgstr ""
 msgid "View Image"
 msgstr ""
 
+#: src/tools/tureen.py:430
+msgid "Read Stored Result"
+msgstr ""
+
 #: src/tools/tureen.py:617
 msgid "Generate Text"
 msgstr ""

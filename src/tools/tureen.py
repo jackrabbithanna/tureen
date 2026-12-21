@@ -1,18 +1,19 @@
 """Tureen's own tools, the registry's source `tureen`, and `search`, the one way the app searches its library.
 
-Three look things up (`search_collection`, `list_models`, `view_image`) and are of the `read` class. Three ask
-another model (`generate_text`, `decide`, `generate_image`): each resolves its `role` or its `model` to a host and a
-model in `risk`, from the stores, and is `paid` on a paid host and `read` on any other. A model `generate_text` and
-`generate_image` (and `spawn_agent`) name that the host does not list is looked for there too (WP-276): the host is
-asked for its list before the call is checked (`_AsksAModel.before_check`), out of the lock the run's agents share,
-once for a call and once for a reply's calls of one host, its wait bounded and ended by the run's stop; the check
-(`near_name`) never waits. A name equal to one of its list with case set aside is that model; else the one near name
-the run may use is the model asked; the name given is kept beside it (`Risk.named`); several, or none, are an error
-in words. A model named that the run may not use is
-refused by the policy, before anything runs; a role with no binding the run may use, an unknown role or host, is an
-error the model reads (`ToolError`). The call then runs on the host and model the policy checked (`ToolContext.risk`),
-never on others worked out again, and reserves the model while it asks it. What the model made is stored, and the
-result gives its handle, the host's id, the model, the tokens used and, where the host reports it, the cost.
+Four look things up (`search_collection`, `list_models`, `view_image`, `read_result`, which pages a stored result,
+WP-277) and are of the `read` class. Three ask another model (`generate_text`, `decide`, `generate_image`): each
+resolves its `role` or its `model` to a host and a model in `risk`, from the stores, and is `paid` on a paid host
+and `read` on any other. A model `generate_text` and `generate_image` (and `spawn_agent`) name that the host does not
+list is looked for there too (WP-276): the host is asked for its list before the call is checked
+(`_AsksAModel.before_check`), out of the lock the run's agents share, once for a call and once for a reply's calls
+of one host, its wait bounded and ended by the run's stop; the check (`near_name`) never waits. A name equal to
+one of its list with case set aside is that model; else the one near name the run may use is the model asked; the
+name given is kept beside it (`Risk.named`); several, or none, are an error in words. A model named that the run may
+not use is refused by the policy, before anything runs; a role with no binding the run may use, an unknown role or
+host, is an error the model reads (`ToolError`). The call then runs on the host and model the policy checked
+(`ToolContext.risk`), never on others worked out again, and reserves the model while it asks it. What the model
+made is stored, and the result gives its handle, the host's id, the model, the tokens used and, where the host
+reports it, the cost.
 
 `tureen_tools(app)` makes the tools over the application's context (`AppContext`: its knowledge service, storage,
 providers and catalog); `runtime.Runtime.start` registers them before the engine re-arms the runs that wait, so a
@@ -53,9 +54,10 @@ from ..knowledge import DEFAULT_RAG, NothingFound, passage
 from ..lanes import model_key
 from ..providers import ProviderError, RequestCancelled, supports
 from ..providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
-from . import target as targets
+from . import handles as found_handles, target as targets
 from .policy import OUTSIDE_MODELS
-from .types import PAID, READ, ROLE, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult
+from .types import (PAID, READ, READ_RESULT, ROLE, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult,
+                    how_to_read, result_bytes)
 
 log = logging.getLogger(__name__)
 
@@ -282,12 +284,52 @@ class SearchCollection(Tool):
             return ToolResult(error=f'The search of the collection {name} failed: {said}')
         structured = {'hits': [_hit(hit) for hit in found['hits']]}
         handle = ctx.store_artifact('passages', structured=structured) if ctx.store_artifact is not None else None
-        text = '\n\n'.join(passage(number, hit) for number, hit in enumerate(found['hits'], 1))
+        texts = [passage(number, hit) for number, hit in enumerate(found['hits'], 1)]
         count = len(structured['hits'])
         stored = f', stored as {handle}' if handle else ''
-        return ToolResult(artifact=handle, content=[{'type': 'text', 'text': text}], structured=structured,
-                          summary=f'{count} passage{"s" if count != 1 else ""} found in the collection {name}{stored}.',
-                          model=collection['model'], elapsed_seconds=time.monotonic() - began)
+        summary = f'{count} passage{"s" if count != 1 else ""} found in the collection {name}{stored}.'
+        told = handle is not None and not _fits_reading(structured, ctx)
+        if handle is not None and told:
+            summary = _passages_shown(summary, texts, handle, ctx)
+        return ToolResult(artifact=handle, content=[{'type': 'text', 'text': '\n\n'.join(texts)}],
+                          structured=structured, summary=summary, told=told, model=collection['model'],
+                          elapsed_seconds=time.monotonic() - began)
+
+
+def _fits_reading(structured: dict, ctx: ToolContext) -> bool:
+    """Whether a result's structured part, as compact JSON (as the executor writes it after the summary), is within
+    what a model reads of a result (`types.result_bytes`)."""
+    text = json.dumps(structured, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+    return len(text.encode('utf-8')) <= result_bytes(ctx)
+
+
+def _passages_shown(summary: str, texts: list, handle: str, ctx: ToolContext) -> str:
+    """What a model reads of a search whose passages, as JSON, are too long to read whole (WP-277): the summary, which
+    of them follow and how to read the next, then the first passages whose text fits what a model reads of a result
+    (`types.result_bytes`), whole, the first one at least, cut with a mark where it alone is too long."""
+    most = result_bytes(ctx)
+
+    def made(shown: list, cut: bool = False) -> str:
+        if cut:
+            which = f'The first passage follows, cut to fit. {how_to_read(handle, ctx, path="hits[0]")}'
+        elif len(shown) == len(texts):
+            span = f'All {len(texts)} follow' if len(texts) > 1 else 'It follows'
+            which = f'{span}. {how_to_read(handle, ctx)}'
+        else:
+            span = 'The first passage follows' if len(shown) == 1 else f'Passages 1 to {len(shown)} follow'
+            which = f'{span}. {how_to_read(handle, ctx, path=f"hits[{len(shown)}]")}'
+        return f'{summary} {which}\n\n' + '\n\n'.join(shown)
+    shown = [texts[0]]
+    for text in texts[1:]:
+        if len(made([*shown, text]).encode('utf-8')) > most:
+            break
+        shown.append(text)
+    words = made(shown)
+    if len(shown) == 1 and len(words.encode('utf-8')) > most:
+        mark = ' … [the passage is cut here]'
+        room = most - len(made([''], cut=True).encode('utf-8')) - len(mark.encode('utf-8'))
+        words = made([texts[0].encode('utf-8')[:max(room, 0)].decode('utf-8', 'ignore') + mark], cut=True)
+    return words
 
 
 # What `list_models` asks the catalog for each kind of model, and what a host's type must offer for it.
@@ -595,6 +637,144 @@ class ViewImage(Tool):
         return ToolResult(artifact=handle,
                           content=[{'type': 'image', 'data': base64.b64encode(data).decode('ascii'), 'mimeType': mime}],
                           summary=f'{handle}: a {mime} image of {len(data)} bytes.')
+
+
+# The most characters of `read_result`'s path; the most of them a page's head and note show (cut with `…`), so that
+# they stay small whatever the path; the fewest bytes of a page's text, so that a page always goes on (room for a
+# character of four bytes many times over), which a measure of 1 KiB, its head and note taken, always leaves; and the
+# most bytes of a stored result it pages (`READ_MOST`): one larger is not read whole for a page.
+PATH_CHARACTERS = 200
+PATH_SHOWN = 60
+PAGE_LEAST = 64
+READ_MOST = 16 * 1024 * 1024
+# The text of the last stored value `read_result` read, by (its artifact's id, the path): the pages of one result
+# read, decode and parse it once. One entry; an artifact is never changed once stored.
+_last_read: dict = {}
+_last_lock = threading.Lock()
+
+
+class ReadResult(Tool):
+    """Gives the model that calls it a page of a result stored under a handle of the session, or of one part of a
+    stored JSON by a path (WP-277); stores nothing. A page is held to what a model reads of a result
+    (`types.result_bytes`), counted in characters from `offset`, and ends at a line break in its last fifth where it
+    can."""
+    name = READ_RESULT
+    description = ('Read a result stored under a handle (text#n, passages#n, decision#n), a page at a time: offset is '
+                   'the character to begin at, and a page that does not reach the end says the offset to go on from. '
+                   'path reaches one part of a stored JSON, such as hits[3] or hits[3].text. An image is looked at '
+                   'with view_image. {{text#n}} still puts a stored result into another call\'s text.')
+    input_schema = {
+        'type': 'object',
+        'properties': {
+            'result': dict(REF, description='The stored result, as {"ref": "text#3"}.'),
+            'path': {'type': 'string', 'minLength': 1, 'maxLength': PATH_CHARACTERS,
+                     'description': 'A path into a stored JSON, such as hits[3] or hits[3].text.'},
+            'offset': {'type': 'integer', 'minimum': 0, 'default': 0,
+                       'description': 'The character to begin at, counting from 0.'},
+            'limit': {'type': 'integer', 'minimum': 1, 'description': 'The most characters to give.'},
+        },
+        'required': ['result'],
+        'additionalProperties': False,
+    }
+    read_only = True  # its risk is `read` for every call
+
+    def __init__(self):
+        self.title = _('Read Stored Result')
+
+    def risk(self, args, ctx):
+        return READ
+
+    def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
+        value = args['result']
+        handle = str(value.get('ref', ''))
+        media = str(value.get('mediaType') or '').split(';')[0].strip().lower()
+        if 'artifactId' not in value or ctx.read_artifact is None:
+            return ToolResult(error=f'There is no stored result {handle} in this session.')
+        if media.startswith('image/'):
+            return ToolResult(error=f'{handle} is an image ({media}), not text: look at it with view_image '
+                                    f'{{"image": {{"ref": "{handle}"}}}}.')
+        size = value.get('size') if isinstance(value.get('size'), int) else 0
+        if not media.startswith('text/') and media != 'application/json':
+            return ToolResult(error=f'{handle} is {media or "of no stated type"}, {_plural(size, "byte")}, not text, so '
+                                    'read_result does not read it.')
+        if size > READ_MOST:
+            put = (f'{{{{{handle}.path}}}} puts one part of it into a later call\'s text, such as '
+                   f'{{{{{handle}.hits[3].text}}}}' if media == 'application/json' else
+                   f'{{{{{handle}}}}} puts it into a later call\'s text')
+            return ToolResult(error=f'{handle} is {_plural(size, "byte")}, more than the {READ_MOST} bytes '
+                                    f'read_result pages, so it is not read here; {put}.')
+        path = args.get('path')
+        key = (value['artifactId'], path)
+        with _last_lock:
+            text = _last_read.get(key)
+        if text is None:
+            try:
+                data, _stored = ctx.read_artifact(value['artifactId'])
+            except (KeyError, OSError, ValueError):
+                return ToolResult(error=f'The stored result {handle} could not be read.')
+            stored = found_handles.Artifact(handle, value['artifactId'], media, len(data), lambda: data)
+            try:
+                if path is not None:
+                    text = _as_text(found_handles.value_at(stored, path))
+                elif media == 'application/json':
+                    text = _as_text(json.loads(data.decode('utf-8')))
+                else:
+                    text = data.decode('utf-8', 'replace')
+            except found_handles.HandleError as exc:
+                return ToolResult(error=str(exc))
+            except (UnicodeDecodeError, ValueError, RecursionError):
+                return ToolResult(error=f'The stored result {handle} cannot be read: it is not the JSON it says it '
+                                        'is.')
+            text = text.encode('utf-8', 'replace').decode('utf-8')
+            with _last_lock:
+                _last_read.clear()
+                _last_read[key] = text
+        return _page_of(_shown_name(handle, path), text, args.get('offset', 0), args.get('limit'), result_bytes(ctx))
+
+
+def _shown_name(handle: str, path: Optional[str]) -> str:
+    """A stored result as a page's head and note name it: its handle, and its path, at most `PATH_SHOWN` characters
+    of it, cut with `…`."""
+    if path is None:
+        return handle
+    shown = path.strip().lstrip('.')
+    return f'{handle} {shown[:PATH_SHOWN - 1] + "…" if len(shown) > PATH_SHOWN else shown}'
+
+
+def _as_text(value: Any) -> str:
+    """A stored value as `read_result` reads it: a string as it is, anything else as JSON a page of which reads."""
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=1)
+
+
+def _page_of(name: str, text: str, offset: int, limit: Optional[int], most: int) -> ToolResult:
+    """A page of `text`, stored as `name`, from the character `offset`: at most `limit` characters, and with its head
+    and its note at most `most` bytes as UTF-8, never cut inside a character, ended at a line break in its last fifth
+    where the text goes on."""
+    total = len(text)
+    if not total and not offset:
+        return ToolResult(summary=f'{name} is empty: it holds no characters.')
+    if offset >= total:
+        return ToolResult(error=f'{name} has {_plural(total, "character")}; offset {offset} is past its end.')
+    head = f'{name} — characters {total} to {total} of {total}:\n\n'
+    widest = max(len(f'{head}\n\n[More follows: read_result again with offset {total} to go on.]'.encode('utf-8')),
+                 len(f'{head}\n\n[That is the end of {name}.]'.encode('utf-8')))
+    room = max(most - widest, PAGE_LEAST)
+    piece = text[offset:offset + min(limit or room, room)]
+    raw = piece.encode('utf-8')
+    if len(raw) > room:
+        piece = raw[:room].decode('utf-8', 'ignore')
+    if offset + len(piece) < total:
+        line = piece.rfind('\n', len(piece) * 4 // 5)
+        if line >= 0:
+            piece = piece[:line + 1]
+    end = offset + len(piece)
+    if not offset and end == total:
+        head, note = f'{name} — all {_plural(total, "character")}:', ''
+    else:
+        head = f'{name} — characters {offset} to {end} of {total}:'
+        note = (f'\n\n[More follows: read_result again with offset {end} to go on.]' if end < total
+                else f'\n\n[That is the end of {name}.]')
+    return ToolResult(content=[{'type': 'text', 'text': piece}], summary=f'{head}\n\n{piece}{note}')
 
 
 # The tools that ask a model.
@@ -1052,8 +1232,9 @@ class GenerateText(_AsksAModel):
             if len(text) <= SHOWN:
                 shown = text
             else:
-                whole = f'the whole reply is {handle}' if handle else 'the rest is not stored'
-                shown = text[:SHOWN] + f'\n… (cut here; {whole})'
+                whole = f'the whole reply is {handle}) {how_to_read(handle, ctx, offset=SHOWN)}' if handle else \
+                    'the rest is not stored)'
+                shown = text[:SHOWN] + f'\n… (cut here; {whole}'
             return ToolResult(artifact=handle, content=[{'type': 'text', 'text': text}],
                               summary=f'{model} on {named} replied{said}{stored}:\n{shown}', **figures)
         checked = validate_response(text, schema, chat_run.COMPLETE)
@@ -1246,10 +1427,11 @@ class GenerateImage(_AsksAModel):
 def tureen_tools(app) -> list:
     """Tureen's own tools over the application's context `app`, to register under `SOURCE`."""
     db = app.storage.db
-    return [SearchCollection(app), ListModels(app, db.settings), ViewImage(),
+    return [SearchCollection(app), ListModels(app, db.settings), ViewImage(), ReadResult(),
             GenerateText(app, db.settings), Decide(app, db.settings), GenerateImage(app, db.settings)]
 
 
 __all__ = ['DECIDE', 'GENERATE_IMAGE', 'GENERATE_TEXT', 'HOST_SECONDS', 'IMAGES', 'NAME_SECONDS', 'REF', 'SAID',
-           'Decide', 'GenerateImage', 'GenerateText', 'ListModels', 'SOURCE', 'SearchCollection', 'ViewImage',
+           'Decide', 'GenerateImage', 'GenerateText', 'ListModels', 'ReadResult', 'SOURCE', 'SearchCollection',
+           'ViewImage',
            'cannot_send', 'host_error', 'scrubbed', 'search', 'tureen_tools']

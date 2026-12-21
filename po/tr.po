@@ -2623,6 +2623,10 @@ msgid "View Image"
 msgstr "Görüntüyü göster"
 
 #: src/tools/tureen.py
+msgid "Read Stored Result"
+msgstr "Kaydedilen sonucu oku"
+
+#: src/tools/tureen.py
 msgid "Generate Text"
 msgstr "Metin oluştur"
 

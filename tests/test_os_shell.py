@@ -99,7 +99,7 @@ class ShellCase(OsCase):
         return patch.object(contain, 'prepared', side_effect=form)
 
     def tools(self):
-        return self.runtime.context.tools.tool_set(['shell', 'read'])
+        return self.runtime.context.tools.tool_set(['shell', 'read', 'read_result'])
 
     def network(self, on=True):
         self.db.folders.update(self.folder_id, {'network': on})
@@ -322,15 +322,17 @@ class ContainedTests(ShellCase):
         self.assertEqual((locked.ending, locked.metadata.get('code')), ('error', 'unread'))
         self.assertIn('keyring is locked', locked.content)
 
-    def test_a_long_output_is_cut_and_kept_whole_for_read_and_a_failure_is_an_error_with_its_code(self):
+    def test_a_long_output_is_cut_and_kept_whole_for_read_result_and_a_failure_is_an_error_with_its_code(self):
+        offset = len(''.join(f'{number}\n' for number in range(1, 2999)))  # in characters, where 2999 begins
         with self.faked():
             self.run_script([[self.calling([shell('seq 1 3000')]),
-                              self.calling([call('read', {'path': {'ref': 'text#1'}, 'offset': 2999})])]],
+                              self.calling([call('read_result', {'result': {'ref': 'text#1'}, 'offset': offset})])]],
                             self.record())
             failed, = self.ran(shell('echo oops; exit 3'))
         (long,), (paged,) = self.settled[:2]
         self.assertEqual((long.ending, long.metadata['artifact']), ('ok', 'text#1'))
-        self.assertIn('The whole is kept as text#1', long.content)
+        self.assertIn('The whole is kept as text#1. read_result {"result": {"ref": "text#1"}} reads it a page at a time',
+                      long.content)
         self.assertEqual(long.content.splitlines()[-1], '3000')
         self.assertNotIn('\n1\n', long.content)
         self.assertEqual(paged.content.split('\n\n')[1].splitlines(), ['2999', '3000'])

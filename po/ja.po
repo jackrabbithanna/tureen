@@ -2545,6 +2545,10 @@ msgid "View Image"
 msgstr "画像を表示"
 
 #: src/tools/tureen.py
+msgid "Read Stored Result"
+msgstr "保存された結果を読む"
+
+#: src/tools/tureen.py
 msgid "Generate Text"
 msgstr "テキストを生成"
 

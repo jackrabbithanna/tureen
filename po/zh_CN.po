@@ -2540,6 +2540,10 @@ msgid "View Image"
 msgstr "查看图片"
 
 #: src/tools/tureen.py
+msgid "Read Stored Result"
+msgstr "读取已保存的结果"
+
+#: src/tools/tureen.py
 msgid "Generate Text"
 msgstr "生成文本"
 

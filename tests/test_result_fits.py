@@ -1,0 +1,956 @@
+"""No result is a count alone (WP-277): what a model reads of every built-in tool's largest answer, through the
+executor of a real engine with a scripted run, holds part of the answer or the handle and a way to read it that the
+run has; `read_result`, which pages a stored result or reads one part of a stored JSON, alone and in a run with no
+folder, a chat and a sub-agent; the executor storing a structured result too large to read that its tool did not
+store; and `read` a file's alone. Hosts, stores and outputs are scripted in memory; no provider is called, no process
+is started and nothing large is written to disk."""
+import json
+import os
+import re
+import tempfile
+import unittest
+import uuid
+from dataclasses import replace
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from provider_fixture import provider_patch
+from src.agent import plan as plans
+from src.agent import recipe as recipes
+from src.agent import subagents
+from src.engine import events as ev
+from src.engine import records as rec
+from src.tools import Caller, ToolContext, ToolRegistry, ToolResult
+from src.tools import executor as executor_module
+from src.tools import finding
+from src.tools import os as os_tools
+from src.tools import git as git_tools
+from src.tools import os_shell, runner, web
+from src.tools import tureen as tureen_module
+from src.tools.os import files_alone
+from src.tools.tureen import ReadResult
+from src.tools.types import READ, READ_RESULT, how_to_read, result_bytes
+from test_agent_subagents import RecipeChildCase, SubagentCase, recipe_doc, spawn, spawn_recipe, wait
+from test_chat_run import LoopCase, answering, call as chat_call, done, piece
+from test_model_tools import Patched
+from test_tool_executor import ExecutorCase, call
+from test_tureen_tools import BIG_HOSTS, add_collection, store
+from tool_kit import KitTool, _object, handle_tools
+
+ROOT = Path(__file__).resolve().parents[1]
+MEGABYTE = 1024 * 1024
+# What a note must never say without a handle after it, and the tools a note may name as a way to read.
+UNREAD = ('cannot be read', 'not stored', 'too large to give here')
+NAMED = (READ_RESULT, 'view_image', 'wait_agent')
+HANDLE = re.compile(r'\b[a-z]+#[0-9]+\b')
+CALLER = Caller('a41d', 'one', True)
+
+
+def lines(size, width=60):
+    """A text of numbered lines, `size` characters at least."""
+    made, number = [], 0
+    while sum(map(len, made)) < size:
+        made.append(f'line {number} '.ljust(width, '.') + '\n')
+        number += 1
+    return ''.join(made)
+
+
+def wide(size):
+    """One line of `size` characters, with a character of four bytes as UTF-8 every so often."""
+    return ''.join('😀' if number % 7 == 0 else 'x' for number in range(size))
+
+
+def rows(size):
+    """A JSON value of about `size` bytes as compact JSON: rows of words."""
+    return {'rows': [{'number': number, 'words': 'word ' * 40} for number in range(size // 220 + 1)]}
+
+
+TEXTS = {'lines': lines, 'wide': wide, 'line': lambda size: 'y' * size}
+
+
+class Make(KitTool):
+    """Makes in memory, and stores as `kind`: a text (`what`, of `size` characters, `TEXTS`), or a structured value
+    (`rows`). With `keep` false it stores nothing, and gives the structured value back as its result's."""
+    name, title, risk_class, kind = 'kit_make', 'Make', READ, 'text'
+    description = 'Make something large.'
+    input_schema = _object({'what': {'type': 'string'}, 'size': {'type': 'integer'}, 'keep': {'type': 'boolean'},
+                            'kind': {'type': 'string'}, 'bad': {'type': 'boolean'}})
+
+    def run(self, args, ctx, cancel):
+        size = args.get('size', MEGABYTE)
+        if args.get('what') == 'rows':
+            value = rows(size)
+            if args.get('bad'):  # a host that is not a string: the executor refuses the result
+                return ToolResult(summary='Done.', structured=value, host=5)  # type: ignore[arg-type]
+            if args.get('keep') is False:
+                return ToolResult(summary='Done.', structured=value)
+            handle = ctx.store_artifact(args.get('kind', 'text'), structured=value)
+        else:
+            handle = ctx.store_artifact('text', text=TEXTS[args.get('what', 'lines')](size))
+        return ToolResult(artifact=handle, summary=f'made {handle}')
+
+
+class Stand(KitTool):
+    """A tool of a registry of the test's own under a built-in tool's name, whose answer is made by the code that
+    makes that tool's (`made(args, ctx)`): where the tool itself cannot run here (a command, a sub-agent)."""
+
+    def __init__(self, name, made, kind=None):
+        super().__init__()
+        self.name, self.title, self.kind = name, name, kind
+        self.description = f'Stands for {name}.'
+        self.input_schema = {'type': 'object', 'properties': {}}
+        self.made = made
+
+    def run(self, args, ctx, cancel):
+        return self.made(args, ctx)
+
+
+def page_of(content):
+    """The text of a page as `read_result` gives it: what is between its head and its note."""
+    body = content.split('\n\n', 1)[1]
+    return body.rsplit('\n\n[', 1)[0] if body.endswith(']') and '\n\n[' in body else body
+
+
+def next_offset(content):
+    found = re.search(r'read_result again with offset ([0-9]+) to go on', content)
+    return int(found.group(1)) if found else None
+
+
+class Fake:
+    """`ToolContext.read_artifact` over artifacts in memory, and `{"ref"}` values as the executor puts them in."""
+
+    def __init__(self):
+        self.held = {}
+        self.reads = 0
+
+    def add(self, handle, data, media):
+        made = str(uuid.uuid4())  # as a store's: `read_result` keeps the text last read by its artifact's id
+        self.held[made] = (data.encode('utf-8') if isinstance(data, str) else data, media)
+        return {'ref': handle, 'artifactId': made, 'mediaType': media, 'size': len(self.held[made][0])}
+
+    def read(self, artifact_id):
+        self.reads += 1
+        return self.held[artifact_id]
+
+
+class ReadResultTests(unittest.TestCase):
+    """`read_result` alone, over artifacts in memory."""
+
+    def setUp(self):
+        self.fake = Fake()
+        self.ctx = ToolContext(read_artifact=self.fake.read, reads_results=True)
+        self.tool = ReadResult()
+
+    def read(self, ref, **args):
+        return self.tool.run({'result': ref, **args}, self.ctx, None)
+
+    def pages(self, ref, **args):
+        """Every page from the start, as a model would go on: their texts, and the last page's words."""
+        found, offset = [], 0
+        for _turn in range(1000):
+            made = self.read(ref, offset=offset, **args)
+            self.assertIsNone(made.error, made.error)
+            self.assertLessEqual(len(made.summary.encode('utf-8')), result_bytes(self.ctx))
+            self.assertEqual(made.content, [{'type': 'text', 'text': page_of(made.summary)}])
+            found.append(page_of(made.summary))
+            offset = next_offset(made.summary)
+            if offset is None:
+                return found, made.summary
+        self.fail('The pages never ended')
+
+    def test_a_megabyte_of_lines_pages_to_its_end_whole_and_the_last_page_says_so(self):
+        text = lines(MEGABYTE)
+        found, last = self.pages(self.fake.add('text#3', text, 'text/plain'))
+        self.assertEqual(''.join(found), text)
+        self.assertGreater(len(found), 60)
+        self.assertTrue(all(page.endswith('\n') for page in found))  # each ends at a line break where it can
+        self.assertTrue(last.endswith('\n\n[That is the end of text#3.]'), last[-80:])
+        first = self.read(self.fake.add('text#3', text, 'text/plain'))
+        self.assertTrue(first.summary.startswith(f'text#3 — characters 0 to {len(found[0])} of {len(text)}:\n\n'))
+        self.assertIn(f'[More follows: read_result again with offset {len(found[0])} to go on.]', first.summary)
+
+    def test_one_line_of_a_megabyte_and_four_byte_characters_at_the_edges_page_to_their_end_whole(self):
+        for name, text in (('line', 'y' * MEGABYTE), ('wide', wide(200_000))):
+            with self.subTest(name):
+                found, _last = self.pages(self.fake.add(f'text#{len(name)}', text, 'text/plain'))
+                self.assertEqual(''.join(found), text)
+                self.assertGreater(len(found), 2)
+
+    def test_a_small_text_is_given_whole_and_a_limit_gives_fewer_characters(self):
+        ref = self.fake.add('text#1', 'Hello there.', 'text/plain')
+        self.assertEqual(self.read(ref).summary, 'text#1 — all 12 characters:\n\nHello there.')
+        self.assertEqual(self.read(ref, offset=6, limit=3).summary,
+                         'text#1 — characters 6 to 9 of 12:\n\nthe\n\n[More follows: read_result again with offset 9 to '
+                         'go on.]')
+
+    def test_a_path_reaches_one_hit_of_stored_passages_and_a_stored_json_reads_as_indented_json(self):
+        value = {'hits': [{'title': f'Doc {number}', 'text': f'Passage {number}.'} for number in range(6)]}
+        ref = self.fake.add('passages#1', json.dumps(value), 'application/json')
+        fourth = self.read(ref, path='hits[3]')
+        shown = json.dumps(value['hits'][3], ensure_ascii=False, indent=1)
+        self.assertEqual(fourth.summary, f'passages#1 hits[3] — all {len(shown)} characters:\n\n{shown}')
+        self.assertEqual(self.read(ref, path='.hits[3].text').summary,
+                         'passages#1 hits[3].text — all 10 characters:\n\nPassage 3.')
+        whole = self.read(ref, limit=100000).summary
+        self.assertEqual(page_of(whole), json.dumps(value, ensure_ascii=False, indent=1))
+
+    def test_what_cannot_be_read_is_said_in_words(self):
+        image = self.fake.add('image#2', b'\x89PNG', 'image/png')
+        self.assertEqual(self.read(image).error, 'image#2 is an image (image/png), not text: look at it with view_image '
+                                                 '{"image": {"ref": "image#2"}}.')
+        audio = self.fake.add('text#9', b'RIFF', 'audio/wav')
+        self.assertEqual(self.read(audio).error, 'text#9 is audio/wav, 4 bytes, not text, so read_result does not '
+                                                 'read it.')
+        value = self.fake.add('decision#1', json.dumps({'answers': {'age': 3}}), 'application/json')
+        self.assertEqual(self.read(value, path='answers.size').error,
+                         'The path .answers.size leads nowhere in decision#1: there is no .size in '
+                         'decision#1.answers.')
+        self.assertEqual(self.read(value, path='answers[').error,
+                         'answers[ is not a path: write one as hits[3], hits[3].text or title.')
+        plain = self.fake.add('text#2', 'just words', 'text/plain')
+        self.assertIn('holds plain text, not structured data', self.read(plain, path='hits').error)
+        self.assertEqual(self.read(plain, offset=10).error, 'text#2 has 10 characters; offset 10 is past its end.')
+        empty = self.fake.add('text#4', '', 'text/plain')
+        self.assertEqual(self.read(empty).summary, 'text#4 is empty: it holds no characters.')
+        self.assertEqual(self.read({'ref': 'text#5'}).error, 'There is no stored result text#5 in this session.')
+
+
+class BoundTests(unittest.TestCase):
+    """A page with its head and note within the measure whatever the path and the measure (WP-277's fix round); the
+    most a stored result may be to be paged; one parse for the pages of one result."""
+
+    def setUp(self):
+        self.fake = Fake()
+        self.ctx = ToolContext(read_artifact=self.fake.read, reads_results=True)
+        self.tool = ReadResult()
+
+    def read(self, ref, **args):
+        return self.tool.run({'result': ref, **args}, self.ctx, None)
+
+    def test_a_last_page_under_a_long_path_of_four_byte_characters_fills_the_room_and_stays_within_the_measure(self):
+        key = '😀' * tureen_module.PATH_CHARACTERS
+        first_text = 'a' * 100_000
+        ref = self.fake.add('decision#1', json.dumps({key: first_text}), 'application/json')
+        first = self.read(ref, path=key)
+        self.assertIsNone(first.error, first.error)
+        shown = '😀' * (tureen_module.PATH_SHOWN - 1) + '…'
+        self.assertTrue(first.summary.startswith(f'decision#1 {shown} — characters 0 to '), first.summary[:300])
+        room = len(page_of(first.summary))
+        # A text whose last page is as long as the first: it fills the room, and carries the end's note.
+        ref = self.fake.add('decision#2', json.dumps({key: 'b' * (2 * room)}), 'application/json')
+        last = self.read(ref, path=key, offset=room)
+        self.assertEqual(len(page_of(last.summary)), room)
+        self.assertTrue(last.summary.endswith(f'\n\n[That is the end of decision#2 {shown}.]'), last.summary[-300:])
+        for made in (first, last):
+            self.assertLessEqual(len(made.summary.encode('utf-8')), result_bytes(self.ctx))
+
+    def test_at_a_measure_of_one_kib_every_page_of_four_byte_characters_fits_and_the_pages_join_whole(self):
+        text = ''.join('😀' if number % 3 else 'x\n'[number % 2] for number in range(6000))
+        name = 'text#12 ' + '😀' * (tureen_module.PATH_SHOWN - 1) + '…'
+        for offset in range(0, len(text), 37):
+            made = tureen_module._page_of(name, text, offset, None, 1024)
+            self.assertLessEqual(len(made.summary.encode('utf-8')), 1024, offset)
+        joined, offset = [], 0
+        while offset < len(text):
+            made = tureen_module._page_of(name, text, offset, None, 1024)
+            page = made.content[0]['text']
+            self.assertTrue(page)
+            joined.append(page)
+            offset += len(page)
+        self.assertEqual(''.join(joined), text)
+
+    def test_a_stored_result_past_the_most_read_is_not_read_and_says_how_to_put_a_part_in(self):
+        big = tureen_module.READ_MOST + 1
+        made = self.read({'ref': 'decision#4', 'artifactId': 'nowhere', 'mediaType': 'application/json',
+                          'size': big})
+        self.assertEqual(made.error, f'decision#4 is {big} bytes, more than the {tureen_module.READ_MOST} bytes read_result '
+                                     'pages, so it is not read here; {{decision#4.path}} puts one part of it into a '
+                                     'later call\'s text, such as {{decision#4.hits[3].text}}.')
+        made = self.read({'ref': 'text#4', 'artifactId': 'nowhere', 'mediaType': 'text/plain', 'size': big})
+        self.assertEqual(made.error, f'text#4 is {big} bytes, more than the {tureen_module.READ_MOST} bytes read_result '
+                                     'pages, so it is not read here; {{text#4}} puts it into a later call\'s text.')
+        self.assertEqual(self.fake.reads, 0)
+
+    def test_the_pages_of_one_stored_json_read_and_parse_it_once(self):
+        ref = self.fake.add('text#2', json.dumps(rows(200_000)), 'application/json')
+        with patch.object(tureen_module, '_as_text', wraps=tureen_module._as_text) as made:
+            first = self.read(ref)
+            second = self.read(ref, offset=next_offset(first.summary))
+            self.assertIsNone(second.error)
+            self.assertEqual(made.call_count, 1)
+            self.assertEqual(self.fake.reads, 1)
+            # Another value read is read anew, and the first again after it.
+            other = self.fake.add('text#3', 'words', 'text/plain')
+            self.read(other)
+            self.read(ref, offset=10)
+        self.assertEqual(self.fake.reads, 3)
+        self.assertEqual(made.call_count, 2)
+
+
+class PassageWordsTests(unittest.TestCase):
+    """What a search too long to read whole says of the passages that follow, in each form, with read_result and
+    without it."""
+
+    def heading(self, texts, reads):
+        made = tureen_module._passages_shown('6 passages found, stored as passages#1.', texts, 'passages#1',
+                                             ToolContext(reads_results=reads))
+        self.assertLessEqual(len(made.encode('utf-8')), result_bytes(None))
+        return made.split('\n\n', 1)[0]
+
+    def test_each_form_is_whole_sentences(self):
+        small, large, huge = 'p' * 100, 'q' * 6000, 'r' * 40_000
+        found = {(name, reads): self.heading(texts, reads)
+                 for name, texts in (('all', [small] * 3), ('some', [large] * 4), ('cut', [huge, small]),
+                                     ('one', [small]))
+                 for reads in (True, False)}
+        start = '6 passages found, stored as passages#1. '
+        self.assertEqual(found['all', True], start + 'All 3 follow. read_result {"result": {"ref": "passages#1"}} '
+                                                     'reads it a page at a time, and {{passages#1}} puts it into a '
+                                                     'later call\'s text.')
+        self.assertEqual(found['all', False], start + 'All 3 follow. Write {{passages#1}} in a later call to put it '
+                                                      'into text.')
+        self.assertEqual(found['one', False], start + 'It follows. Write {{passages#1}} in a later call to put it into '
+                                                      'text.')
+        self.assertEqual(found['some', True], start + 'Passages 1 to 2 follow. read_result {"result": {"ref": '
+                                                      '"passages#1"}, "path": "hits[2]"} reads one part of it, and '
+                                                      '{{passages#1.hits[2]}} puts that part into a later call\'s text.')
+        self.assertEqual(found['some', False], start + 'Passages 1 to 2 follow. Write {{passages#1.hits[2]}} in a '
+                                                       'later call to put that part of it into text.')
+        self.assertEqual(found['cut', True], start + 'The first passage follows, cut to fit. read_result {"result": '
+                                                     '{"ref": "passages#1"}, "path": "hits[0]"} reads one part of it, '
+                                                     'and {{passages#1.hits[0]}} puts that part into a later call\'s '
+                                                     'text.')
+        self.assertEqual(found['cut', False], start + 'The first passage follows, cut to fit. Write '
+                                                      '{{passages#1.hits[0]}} in a later call to put that part of it '
+                                                      'into text.')
+
+
+class QuietTests(unittest.TestCase):
+    def test_a_failed_quiet_git_names_no_handle(self):
+        # Git's runs for its own sake keep their output under a name of their own: its words name no handle.
+        def through(argv, shown, working, seconds=None, cancel=None, store=None):
+            text = lines(MEGABYTE)
+            kept = store('text', text=text)
+            return runner.Ran(command=shown, where='on this computer', folder=working, code=1, signal=None,
+                              timed_out=False, cancelled=False, stage=None, tail=text[-runner.TAIL_BYTES:], cut=True,
+                              artifact=kept, size=len(text), left_out=0, seconds=1.0, waited=0.0, limit=60.0, left=(),
+                              held_open=False)
+        code, text, ran = git_tools._quietly(['git', 'status'], 'git status', '/', [], 60.0, None, through=through)
+        self.assertEqual((code, len(text)), (1, len(lines(MEGABYTE))))
+        words = ran.words()
+        self.assertIn(f'The end of its output ({len(text)} bytes in all).', words)
+        self.assertNotIn('kept as', words)
+        self.assertNotIn('{{', words)
+
+
+class KeepTests(unittest.TestCase):
+    def test_nothing_is_stored_for_a_stopped_call_or_an_ill_typed_result(self):
+        stored = []
+        ctx = ToolContext(store_artifact=lambda *args, **kwargs: stored.append(kwargs) or 'text#1')
+        stopped = SimpleNamespace(is_cancelled=lambda: True)
+        result = ToolResult(summary='Done.', structured=rows(MEGABYTE))
+        executor_module._keep_whole(result, ctx, stopped)
+        bad = ToolResult(summary='Done.', structured=rows(MEGABYTE), host=5)
+        executor_module._keep_whole(bad, ctx, None)
+        self.assertEqual((stored, result.artifact, bad.artifact), ([], None, None))
+        executor_module._keep_whole(result, ctx, SimpleNamespace(is_cancelled=lambda: False))
+        self.assertEqual((len(stored), result.artifact), (1, 'text#1'))
+
+
+class NoteTests(unittest.TestCase):
+    def test_how_to_read_names_read_result_only_where_the_run_has_it(self):
+        reads, plain = ToolContext(reads_results=True), ToolContext()
+        self.assertEqual(how_to_read('text#3', reads, offset=24000),
+                         'read_result {"result": {"ref": "text#3"}, "offset": 24000} reads on, and {{text#3}} puts it '
+                         'whole into a later call\'s text.')
+        self.assertEqual(how_to_read('text#3', reads),
+                         'read_result {"result": {"ref": "text#3"}} reads it a page at a time, and {{text#3}} puts it '
+                         'into a later call\'s text.')
+        self.assertEqual(how_to_read('passages#1', reads, path='hits[3]'),
+                         'read_result {"result": {"ref": "passages#1"}, "path": "hits[3]"} reads one part of it, and '
+                         '{{passages#1.hits[3]}} puts that part into a later call\'s text.')
+        for ctx in (plain, None):
+            self.assertEqual(how_to_read('text#3', ctx, offset=5), 'Write {{text#3}} in a later call to put it into '
+                                                                   'text.')
+            self.assertEqual(how_to_read('passages#1', ctx, path='hits[3]'),
+                             'Write {{passages#1.hits[3]}} in a later call to put that part of it into text.')
+        self.assertEqual(result_bytes(None), executor_module.CONTENT_BYTES)
+
+    def test_no_note_in_the_source_says_a_result_cannot_be_read_here(self):
+        found = [str(path.relative_to(ROOT)) for path in (ROOT / 'src').rglob('*.py')
+                 if 'cannot be read here' in path.read_text(encoding='utf-8')]
+        self.assertEqual(found, [])
+
+    def test_read_reads_files_alone_in_words_that_name_the_way_the_run_has(self):
+        self.assertEqual(files_alone({'ref': 'text#3'}, ToolContext(reads_results=True)),
+                         'read reads files alone. Read a stored result with read_result {"result": {"ref": '
+                         '"text#3"}}.')
+        self.assertEqual(files_alone({'ref': 'text#3'}, ToolContext()),
+                         'read reads files alone. Write {{text#3}} in a later call to put it into text.')
+
+
+class RecipeTests(unittest.TestCase):
+    def test_a_recipe_whose_step_reads_a_handle_with_read_fails_its_check(self):
+        # `read` is a tool for files: a recipe whose step names it works in a folder, and such a recipe has a prompt,
+        # not steps; it is refused before any step's arguments are looked at, a handle among them.
+        document = {'format': 1, 'name': 'Replay', 'steps': [
+            {'tool': 'kit_make', 'args': {}}, {'tool': 'read', 'args': {'path': {'ref': 'text#1'}}}]}
+        self.assertEqual(recipes.check(document), [{
+            'field': 'steps', 'message': 'steps: a recipe that works in a folder, with tools for files and commands, '
+                                         'has a prompt, not steps: a recipe’s fixed steps write no file and run no '
+                                         'command.'}])
+
+
+class FitsCase(ExecutorCase):
+    """The engine's executor with the product's tools, the kit's and `kit_make`, a folder the test made granted
+    trusted, and the run's replies scripted: each call of `reply` is one reply's calls in a run of its own of the
+    session `session`."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix='tureen-fits-')
+        self.addCleanup(temp.cleanup)
+        root = os.path.realpath(temp.name)
+        self.work, home = os.path.join(root, 'work'), os.path.join(root, 'home')
+        os.makedirs(self.work)
+        os.makedirs(home)
+        self.session = str(uuid.uuid4())
+        super().setUp()
+        self.db.folders.environ = {'HOME': home}
+        self.db.folders.add(self.work, trust='trusted')
+        self.db.settings.set('approval.network', 'never')
+
+    def open(self):
+        self.kit.update((tool.name, tool) for tool in self.__dict__.setdefault('extra', [*handle_tools(), Make()]))
+        runtime = super().open()
+        if not runtime.context.storage.db.knowledge.knowledge_collections():
+            add_collection(runtime.context.storage)
+        return runtime
+
+    def tools(self, names, stands=()):
+        """The set a run has: the product's and the kit's `names`, or, with `stands`, a registry of the test's own
+        that holds them in place of the product's of the same name."""
+        if not stands:
+            return self.runtime.context.tools.tool_set(names)
+        registry = ToolRegistry()
+        given = {stand.name: stand for stand in stands}
+        registry.register('kit', [given.get(name) or self.runtime.context.tools.get(name) for name in names])
+        return registry.tool_set(names)
+
+    def replies(self, tools, *replies, folder=False):
+        """Run each reply's calls in turn, in one run of the session, with the tool set `tools`: what each settled."""
+        made = []
+
+        def action(calls):
+            def run(context):
+                found = self.executor.run_calls(context, tools, calls, caller=CALLER)
+                made.append(found.settled)
+                return found.ask
+            return run
+        record = {'kind': 'agent', 'folder': self.work} if folder else {'kind': 'agent'}
+        self.run_script([[action(calls) for calls in replies]], record, context_id=self.session)
+        return made
+
+    def assert_fits(self, content, names, part):
+        """What a model reads holds `part`, says nothing cannot be read without a handle after it, and names no way
+        to read that the run does not have."""
+        self.assertIn(part, content)
+        self.assertLessEqual(len(content.encode('utf-8')), 3 * result_bytes(None), 'far past what a model reads')
+        lowered = content.lower()
+        for word in UNREAD:
+            for found in re.finditer(re.escape(word), lowered):
+                self.assertRegex(content[found.end():found.end() + 400], HANDLE, f'"{word}" with no handle after it')
+        for name in NAMED:
+            if name in content:
+                self.assertIn(name, names, f'{name} is named but the run does not have it')
+
+
+# One row for every tool the app registers that is not an outside server's, and `find_tools`, which no registry
+# holds: the class whose test drives it to its largest answer, and what that is.
+TABLE = {
+    'search_collection': ('ProductRows', 'a search at its default budget, 8,000 tokens of passages'),
+    'list_models': ('ProductRows', 'a catalogue of 5,000 chat models over eight hosts (WP-275 fits it)'),
+    'view_image': ('ProductRows', 'an image of the session'),
+    'read_result': ('ProductRows', 'a stored text of 1 MB, its first page'),
+    'fetch_url': ('ProductRows', 'a page of 1 MB of text, its fetch and resolving scripted'),
+    'generate_text': ('ModelRows', 'a reply of 1 MB from a scripted host'),
+    'decide': ('ModelRows', 'a decision of every question of the fixture, stored as decision#n'),
+    'generate_image': ('ModelRows', 'two images from a scripted host, stored as image#n'),
+    'web_search': (None, 'the model\'s host runs it as it answers (`tools.host_search`): a call of it is never run, '
+                         'so it has no result here'),
+    'ls': ('FileRows', 'a folder of 50,000 entries, listed from memory'),
+    'find': ('FileRows', '50,000 matches, walked from memory'),
+    'grep': ('FileRows', '50,000 matching lines, searched from memory'),
+    'read': ('FileRows', 'a file past its cap of lines and bytes'),
+    'write': ('FileRows', 'a new file of 5,000 lines: a diff too long to show'),
+    'edit': ('FileRows', 'an edit that adds 5,000 lines: a diff too long to show'),
+    'shell': ('FileRows', 'an output of 1 MB, its command scripted (the sandbox is not here): `os_shell`\'s result'),
+    'command': ('FileRows', 'a kept command\'s report of an output of 1 MB, scripted: the same result as `shell`\'s'),
+    'git': ('FileRows', 'an output of 1 MB, git scripted: the runner\'s words as the git tool gives them'),
+    'update_plan': ('AgentRows', 'its one sentence (`plan.UPDATED`): a plan is not given back'),
+    'spawn_agent': ('AgentRows', 'its id and name, the most it gives'),
+    'wait_agent': ('AgentRows', '200 sub-agents ended with answers of 20,000 characters'),
+    'send_input': ('AgentRows', 'its state, the most it gives'),
+    'close_agent': ('AgentRows', 'its state, the most it gives'),
+    'list_agents': ('AgentRows', '200 sub-agents'),
+    'find_tools': ('AgentRows', 'matches among 200 outside tools with long descriptions'),
+}
+
+
+class GuardTests(FitsCase):
+    def test_every_tool_the_app_registers_has_a_row(self):
+        registry = self.runtime.context.tools
+        built_in = [name for name in registry.names() if registry.source(name) != 'kit'
+                    and not finding.is_outside(registry.get(name))]
+        # This case's kit holds a `shell` of its own (`test_tool_executor.Push`) in place of the app's.
+        self.assertEqual(registry.source('shell'), 'kit')
+        self.assertEqual(sorted(TABLE), sorted([*built_in, 'shell', finding.NAME]))
+        for name, (case, why) in TABLE.items():
+            self.assertTrue(why)
+            if case is not None:
+                self.assertTrue(hasattr(globals()[case], f'test_{name}'), name)
+
+
+class Rows(FitsCase):
+    """Each row twice: with `read_result` in the run's set and without it."""
+
+    def both(self, name, before, calls, part, names=(), stands=(), folder=False, reader=True):
+        """Run `before` then `calls` in a run whose set is `name`, `names`, `view_image` and the kit's maker, with and
+        without `read_result`: the last result as the model read it, each time held to `assert_fits`; where `reader`,
+        the note names `read_result` when the run has it. The contents, with and without."""
+        made = []
+        for reads in (True, False):
+            self.session = str(uuid.uuid4())
+            every = [name, *names, 'view_image', 'kit_make', 'kit_store', *([READ_RESULT] if reads else [])]
+            every = list(dict.fromkeys(every))
+            given = calls(reads) if callable(calls) else calls
+            replies = [[*before], given] if before else [given]
+            settled = self.replies(self.tools(every, stands), *replies, folder=folder)
+            last = settled[-1][-1]
+            self.assertEqual(last.ending, 'ok', last.content[:500])
+            self.assert_fits(last.content, every, part)
+            if not reads:
+                self.assertNotIn(READ_RESULT, last.content)
+            elif reader:
+                self.assertIn(READ_RESULT, last.content)
+            made.append(last)
+        return made
+
+
+class ProductRows(Rows):
+    def test_search_collection(self):
+        hits = [{'title': f'Doc {number}', 'text': f'Passage {number}. ' + 'words ' * 700, 'score': 0.9,
+                 'document_id': f'd{number}', 'pages': []} for number in range(6)]
+        with patch.object(tureen_module, 'search', return_value={'hits': hits}):
+            given, _without = self.both('search_collection', [], [call('search_collection', {
+                'collection': 'Notes', 'query': 'Alpha?'})], 'Passage 0. words')
+        self.assertEqual(given.metadata['artifact'], 'passages#1')
+        self.assertIn('6 passages found in the collection Notes, stored as passages#1. Passages 1 to ', given.content)
+
+    def test_list_models(self):
+        for host_id, name in BIG_HOSTS:
+            if self.db.hosts.get_host(host_id) is None:
+                self.db.hosts.add_host(host_id, name, f'http://127.0.0.{len(name)}:9', False)
+        lists = store(5000)
+        self.runtime.context.services.catalog.invalidate()
+
+        def listing(*args, host=None, **_kwargs):
+            return [{'name': name} for name in lists.get((args[0] if args else host).host_id, [])]
+        with provider_patch('list_models', side_effect=listing):
+            given, _without = self.both('list_models', [], [call('list_models', {})], '"host":"OpenAI"',
+                                        reader=False)
+        self.assertLessEqual(len(given.content.encode('utf-8')), result_bytes(None))
+
+    def test_view_image(self):
+        png = b'\x89PNG\r\n\x1a\n' + bytes(range(64))
+        import base64
+        store_image = call('kit_store', {'kind': 'image', 'data': base64.b64encode(png).decode(),
+                                         'media_type': 'image/png'})
+        self.both('view_image', [store_image], [call('view_image', {'image': {'ref': 'image#1'}})], 'image#1',
+                  reader=False)
+
+    def test_read_result(self):
+        # The tool reads only where the run has it: once, with it.
+        self.session = str(uuid.uuid4())
+        every = [READ_RESULT, 'kit_make']
+        settled = self.replies(self.tools(every), [call('kit_make', {'what': 'lines'})],
+                               [call(READ_RESULT, {'result': {'ref': 'text#1'}})])
+        first = settled[-1][0]
+        self.assert_fits(first.content, every, 'line 0 ')
+        self.assertIn('[More follows: read_result again with offset ', first.content)
+
+    def test_fetch_url(self):
+        text = lines(MEGABYTE)
+
+        def confirm(tool, args, ctx, risk):
+            return replace(risk, carried=web.Checked(web.target_of(args['url']), ('93.184.216.34',)))
+        page = SimpleNamespace(content_type='text/plain', body=b'plain', url='https://example.org/big')
+        with patch.object(web.FetchUrl, 'confirm', confirm), patch.object(web, 'fetch', return_value=page), \
+                patch.object(web, 'extract', return_value=({'text': text, 'title': 'Big'}, 'text/plain')):
+            given, without = self.both('fetch_url', [], [call('fetch_url', {'url': 'https://example.org/big',
+                                                                             'max_chars': 1000})], text[:900])
+        self.assertIn('(cut at 1000 of', given.content)
+        self.assertIn('"offset": 1000} reads on', given.content)
+        self.assertIn('Write {{text#1}} in a later call', without.content)
+
+
+class ModelRows(Patched, Rows):
+    def open(self):
+        runtime = super().open()
+        settings = self.db.settings
+        if settings.role('writer')['host_id'] is None:
+            settings.bind_role('writer', 'a41d', 'one')
+            settings.bind_role('judge', 'a41d', 'seeing')
+            settings.bind_role('illustrator', 'a41d', 'painter')
+        return runtime
+
+    def test_generate_text(self):
+        text = lines(MEGABYTE)
+        self.script += [lambda kwargs: iter([{'message': {'content': text}, 'done': False},
+                                             dict(message={'content': ''}, done=True, done_reason='stop')])] * 2
+        given, _without = self.both('generate_text', [], [call('generate_text', {'prompt': 'Write.'})], text[:900])
+        self.assertIn(f'the whole reply is text#1) read_result {{"result": {{"ref": "text#1"}}, "offset": '
+                      f'{tureen_module.SHOWN}}} reads on', given.content)
+
+    def test_decide(self):
+        from test_model_tools import QUESTIONS
+        self.both('decide', [], [call('decide', {'state': 'A bill.', 'questions': QUESTIONS})], 'decision#1',
+                  reader=False)
+
+    def test_generate_image(self):
+        self.both('generate_image', [], [call('generate_image', {'prompt': 'A bird.'})], 'image#1', reader=False)
+
+
+class FileRows(Rows):
+    def entries(self, count):
+        """`_entries` giving `count` files from memory, wherever a folder is listed."""
+        made = [os_tools._Entry(f'f{number:06d}.txt', 'file') for number in range(count)]
+        return patch.object(os_tools, '_entries', lambda fd, most: (made[:most], len(made) > most))
+
+    def test_ls(self):
+        with self.entries(50_000):
+            given, _without = self.both('ls', [], [call('ls', {'path': self.work})], 'f000000.txt', folder=True)
+        self.assertIn('Showing 1000 of 50000 entries. The whole list is kept as text#1.', given.content)
+
+    def test_find(self):
+        with self.entries(50_000):
+            self.both('find', [], [call('find', {'path': self.work, 'name': '*.txt'})], 'f000000.txt', folder=True)
+
+    def test_grep(self):
+        def opened(search, name, parent, shown, real):
+            search.found.append(f'{shown}:1: a match')
+            search.full = len(search.found) >= os_tools.KEPT_LINES
+        with self.entries(50_000), patch.object(os_tools._Search, 'opened', opened):
+            self.both('grep', [], [call('grep', {'pattern': 'match', 'paths': [self.work]})], 'f000000.txt:1: a match',
+                      folder=True)
+
+    def test_read(self):
+        Path(self.work, 'long.txt').write_text(lines(60_000), encoding='utf-8')
+        self.both('read', [], [call('read', {'path': 'long.txt'})], 'line 0 ', folder=True, reader=False)
+
+    def test_write(self):
+        text = lines(300_000, 50)
+        self.both('write', [], lambda reads: [call('write', {'path': f'new-{reads}.txt', 'content': text})],
+                  'a new file of 5883 lines', folder=True)
+
+    def test_edit(self):
+        Path(self.work, 'small.txt').write_text('first\nsecond\n', encoding='utf-8')
+        self.both('edit', [call('read', {'path': 'small.txt'})],
+                  [call('edit', {'path': 'small.txt', 'old_text': 'first', 'new_text': 'first\n' + lines(300_000, 50)})],
+                  'Edited', names=('read',), folder=True)
+
+    def ran(self, ctx, size=MEGABYTE):
+        """How a command of an output of `size` went, its whole kept as the run's artifact."""
+        text = lines(size)
+        handle = ctx.store_artifact('text', text=text)
+        tail = text[-runner.TAIL_BYTES:]
+        return runner.Ran(command='make', where='in a sandbox', folder=self.work, code=0, signal=None, timed_out=False,
+                          cancelled=False, stage=None, tail=tail, cut=True, artifact=handle, size=len(text),
+                          left_out=0, seconds=1.0, waited=0.0, limit=60.0, left=(), held_open=False)
+
+    def test_shell(self):
+        stand = Stand('shell', lambda args, ctx: os_shell._result(self.ran(ctx), True, False, ctx=ctx))
+        self.both('shell', [], [call('shell')], 'line 17', stands=[stand])
+
+    def test_command(self):
+        stand = Stand('command', lambda args, ctx: os_shell._result(self.ran(ctx), True, False, ctx=ctx))
+        self.both('command', [], [call('command')], 'line 17', stands=[stand])
+
+    def test_git(self):
+        def made(args, ctx):
+            ran = self.ran(ctx)
+            return ToolResult(summary='git log: ' + ran.words(ctx), artifact=ran.artifact)
+        self.both('git', [], [call('git')], 'line 17', stands=[Stand('git', made)])
+
+
+def children(count, answer=None):
+    """`count` sub-agents of a run, as `Agents` holds them, each ended with `answer`."""
+    return {f'id{number}': SimpleNamespace(id=f'id{number}', name=f'agent-{number}', state=subagents.ENDED,
+                                           record={}, result={'handle': f'text#{number + 1}'}, figures={},
+                                           answer=answer, told=False)
+            for number in range(count)}
+
+
+class AgentRows(Rows):
+    def test_update_plan(self):
+        stand = Stand('update_plan', lambda args, ctx: ToolResult(summary=plans.UPDATED))
+        self.both('update_plan', [], [call('update_plan')], plans.UPDATED, stands=[stand], reader=False)
+
+    def test_spawn_agent(self):
+        stand = Stand('spawn_agent', lambda args, ctx: ToolResult(structured={'agent': str(uuid.uuid4()),
+                                                                              'name': 'agent-200'}))
+        self.both('spawn_agent', [], [call('spawn_agent')], 'agent-200', stands=[stand], reader=False)
+
+    def test_wait_agent(self):
+        # The most at once (`limits.agents_at_once`, 8), each ended with an answer of 20,000 characters: each answer
+        # cut, with its handle and how to read on; and 200 that ended in one run, too many for that: the executor
+        # stores the whole and says how to read it.
+        for count, part in ((8, '"name":"agent-7"'), (200, 'It is stored whole as text#1')):
+            held = children(count, 'z' * 20_000)
+            states = [dict(agent=child.id, name=child.name, state=subagents.ENDED, turns=3, answer=child.answer,
+                           handle=child.result['handle']) for child in held.values()]
+            stand = Stand('wait_agent', lambda args, ctx, states=states: ToolResult(structured={
+                'agents': subagents.Agents._shown([dict(state) for state in states], ctx)}))
+            given, _without = self.both('wait_agent', [], [call('wait_agent')], part, stands=[stand])
+            if count == 8:
+                self.assertIn('(cut here; the whole answer is text#8) read_result', given.content)
+
+    def test_send_input(self):
+        stand = Stand('send_input', lambda args, ctx: ToolResult(structured={'agent': 'id1', 'name': 'agent-1',
+                                                                             'state': subagents.WORKING}))
+        self.both('send_input', [], [call('send_input')], 'agent-1', stands=[stand], reader=False)
+
+    def test_close_agent(self):
+        stand = Stand('close_agent', lambda args, ctx: ToolResult(structured={'agent': 'id1', 'name': 'agent-1',
+                                                                              'state': subagents.CLOSED}))
+        self.both('close_agent', [], [call('close_agent')], 'agent-1', stands=[stand], reader=False)
+
+    def test_list_agents(self):
+        import threading
+        hub = SimpleNamespace(start_again=lambda: None, lock=threading.Lock(), children=children(400), context=None)
+        stands = [Stand('list_agents', lambda args, ctx: subagents.Agents.listed(hub, ctx)),
+                  Stand('wait_agent', lambda args, ctx: ToolResult(summary='waited'))]
+        with patch('src.agent.loop.turns', lambda context, owner=None: 4):
+            given, _without = self.both('list_agents', [], [call('list_agents')], '"name":"agent-0"', stands=stands,
+                                        names=('wait_agent',), reader=False)
+        listed = json.loads(given.content.split('\n', 1)[1])
+        self.assertEqual((listed['count'], listed['listed']), (400, len(listed['agents'])))
+        self.assertLess(listed['listed'], 400)
+        self.assertTrue(given.content.startswith(f'400 sub-agents in this run, too many to list at once: the first '
+                                                 f'{listed["listed"]} are listed. wait_agent with one\'s name'))
+
+    def test_find_tools(self):
+        pool = [Stand(f'server__tool{number}', None) for number in range(200)]
+        for number, tool in enumerate(pool):
+            tool.server_id = 'server'
+            tool.description = f'Tool {number} finds words. ' + 'Long words here. ' * 200
+        self.both(finding.NAME, [], [call(finding.NAME, {'query': 'finds words'})], '"name":"server__tool',
+                  stands=[finding.FindTools(pool)], reader=False)
+
+
+class StoringTests(FitsCase):
+    """The executor stores a structured result too large to read that its tool did not store (WP-277)."""
+
+    def test_a_megabyte_unstored_is_stored_as_the_next_text_and_its_note_names_it(self):
+        every = ['kit_make', READ_RESULT]
+        settled = self.replies(self.tools(every), [call('kit_make', {'what': 'line', 'size': 10})],
+                               [call('kit_make', {'what': 'rows', 'keep': False})])
+        (made,), (done_,) = settled
+        self.assertEqual(made.metadata['artifact'], 'text#1')
+        self.assertEqual(done_.metadata['artifact'], 'text#2')  # the next of its kind in the session
+        row = self.db.artifacts.find(self.session, 'text#2')
+        self.assertEqual(row['media_type'], 'application/json')
+        self.assertEqual(json.loads(self.db.artifacts.read(row['id'])), rows(MEGABYTE))
+        self.assertEqual(done_.metadata['artifactUrl'], f'tureen:artifact/{row["id"]}')
+        self.assertEqual(done_.metadata['artifactUrls'], [done_.metadata['artifactUrl']])
+        self.assertNotIn('structured', done_.metadata)  # the log keeps its own bound
+        size = len(json.dumps(rows(MEGABYTE), separators=(',', ':')))
+        self.assertEqual(done_.content, f'Done.\nThe structured result ({size} bytes as JSON) is too large to give '
+                                        'here. It is stored whole as text#2. read_result {"result": {"ref": "text#2"}} '
+                                        'reads it a page at a time, and {{text#2}} puts it into a later call\'s text. '
+                                        'read_result {"result": {"ref": "text#2"}, "path": "rows"} reads one part of '
+                                        'it, and {{text#2.rows}} puts that part into a later call\'s text.')
+
+    def test_an_ill_typed_large_result_takes_no_handle_and_the_next_stored_takes_the_next_number(self):
+        settled = self.replies(self.tools(['kit_make', READ_RESULT]),
+                               [call('kit_make', {'what': 'rows', 'bad': True})],
+                               [call('kit_make', {'what': 'rows', 'keep': False})])
+        (bad,), (made,) = settled
+        self.assertEqual(bad.ending, 'error')
+        self.assertNotIn('artifact', bad.metadata)
+        self.assertEqual(made.metadata['artifact'], 'text#1')
+        self.assertIsNone(self.db.artifacts.find(self.session, 'text#2'))
+
+    def test_a_result_within_the_measure_reads_as_it_did(self):
+        settled = self.replies(self.tools(['kit_make', READ_RESULT]),
+                               [call('kit_make', {'what': 'rows', 'keep': False, 'size': 2000})])
+        (made,), = settled
+        self.assertNotIn('artifact', made.metadata)
+        self.assertEqual(made.content, 'Done.\n' + json.dumps(rows(2000), ensure_ascii=False, separators=(',', ':')))
+
+    def test_a_result_that_cannot_be_kept_gives_its_beginning_in_words(self):
+        with patch.object(executor_module, '_storer', lambda context, kept=None: (
+                lambda *args, **kwargs: (_ for _ in ()).throw(ValueError('full')))), \
+                self.assertLogs('src.tools.executor', 'WARNING'):
+            (made,), = self.replies(self.tools(['kit_make']), [call('kit_make', {'what': 'rows', 'keep': False})])
+        self.assertNotIn('artifact', made.metadata)
+        self.assertTrue(made.content.startswith('Done.\nThe structured result ('), made.content[:100])
+        self.assertIn('could not be kept, and is too long to give whole: its beginning follows.\n{"rows":[',
+                      made.content)
+        self.assertNotIn('cannot be read', made.content)
+        self.assertLessEqual(len(made.content.encode('utf-8')), result_bytes(None))
+
+    def test_a_run_with_no_folder_pages_the_stored_result_to_its_end_and_reads_one_hit_by_its_path(self):
+        self.db.settings.set('limits.max_tool_calls', 1000)  # the pages are many
+        tools = self.tools(['kit_make', READ_RESULT, 'search_collection'])
+        hits = [{'title': f'Doc {number}', 'text': f'Passage {number}. ' + 'words ' * 1300, 'score': 0.9,
+                 'document_id': f'd{number}', 'pages': []} for number in range(6)]
+        pages: list = []
+        found: list = []
+
+        def paging(context):
+            """A scripted model reading on from where each page says, to the end."""
+            offset = 0
+            while offset is not None:
+                (made,) = self.executor.run_calls(context, tools, [call(READ_RESULT, {
+                    'result': {'ref': 'text#1'}, 'offset': offset})], caller=CALLER).settled
+                self.assertEqual(made.ending, 'ok', made.content)
+                pages.append(made.content)
+                offset = next_offset(made.content)
+
+        def searching(context):
+            with patch.object(tureen_module, 'search', return_value={'hits': hits}):
+                found.extend(self.executor.run_calls(context, tools, [call('search_collection', {
+                    'collection': 'Notes', 'query': 'Alpha?'})], caller=CALLER).settled)
+            found.extend(self.executor.run_calls(context, tools, [call(READ_RESULT, {
+                'result': {'ref': 'passages#1'}, 'path': 'hits[3]'})], caller=CALLER).settled)
+
+        def making(context):
+            self.executor.run_calls(context, tools, [call('kit_make', {'what': 'rows', 'keep': False})],
+                                    caller=CALLER)
+        self.run_script([[making, paging, searching]], {'kind': 'agent'}, context_id=self.session)
+        whole = json.dumps(rows(MEGABYTE), ensure_ascii=False, indent=1)
+        self.assertEqual(''.join(page_of(page) for page in pages), whole)
+        self.assertTrue(pages[-1].endswith('[That is the end of text#1.]'))
+        searched, fourth = found
+        # The search at its default budget gives the model passages and the handle; the fourth by its path.
+        self.assertIn('stored as passages#1. Passages 1 to ', searched.content)
+        self.assertIn('Passage 0. words', searched.content)
+        self.assertLessEqual(len(searched.content.encode('utf-8')), result_bytes(None))
+        self.assertEqual(fourth.ending, 'ok', fourth.content)
+        self.assertIn('"text": "Passage 3. words', fourth.content)
+        self.assertTrue(fourth.content.startswith('passages#1 hits[3] — '))
+
+    def test_read_with_a_handle_fails_in_words_that_name_read_result(self):
+        Path(self.work, 'a.txt').write_text('a', encoding='utf-8')
+        settled = self.replies(self.tools(['kit_make', 'read', READ_RESULT]),
+                               [call('kit_make', {'what': 'line', 'size': 10})],
+                               [call('read', {'path': {'ref': 'text#1'}})], folder=True)
+        failed = settled[-1][0]
+        self.assertEqual((failed.ending, failed.content), ('error', 'read reads files alone. Read a stored result with '
+                                                                    'read_result {"result": {"ref": "text#1"}}.'))
+        self.session = str(uuid.uuid4())
+        settled = self.replies(self.tools(['kit_make', 'read']), [call('kit_make', {'what': 'line', 'size': 10})],
+                               [call('read', {'path': {'ref': 'text#1'}})], folder=True)
+        self.assertEqual(settled[-1][0].content, 'read reads files alone. Write {{text#1}} in a later call to put it '
+                                                 'into text.')
+
+    def test_with_read_result_switched_off_no_note_names_it(self):
+        tools = self.runtime.context.tools.tool_set(['kit_make'], off=[READ_RESULT])
+        (made,), = self.replies(tools, [call('kit_make', {'what': 'rows', 'keep': False})])
+        self.assertIn('It is stored whole as text#1: write {{text#1}}', made.content)
+        self.assertNotIn(READ_RESULT, made.content)
+
+
+def pager(handle, read, script):
+    """A scripted model's reply that reads `handle` with `read_result` from where the last page said to go on, and
+    answers once a page says it is the end; it puts itself back in `script` while it reads. Each page read is kept in
+    `read`."""
+    def reply(kwargs):
+        said = [message for message in kwargs['messages'] if message.get('role') == 'tool']
+        last = said[-1]['content'] if said else ''
+        if last.startswith(f'{handle} — characters '):
+            read.append(last)
+        offset = next_offset(last) if read else 0
+        if offset is None:
+            return iter([piece('Read it all.'), done()])
+        script.insert(0, reply)
+        return iter([piece(calls=[chat_call(READ_RESULT, result={'ref': handle}, offset=offset)]), done()])
+    return reply
+
+
+class ChatTests(LoopCase):
+    def test_a_chat_with_tools_pages_a_stored_text_with_read_result(self):
+        text = lines(40_000)
+        read: list = []
+        self.script += [answering(piece(calls=[chat_call('kit_store', kind='text', text=text)]), done()),
+                        pager('text#1', read, self.script)]
+        task = self.turn(prompt='Read it.', names=('kit_store', READ_RESULT))
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertGreater(len(read), 1)
+        self.assertEqual(''.join(page_of(page) for page in read), text)
+        offered = [tool['function']['name'] for tool in self.calls[0]['tools']]
+        self.assertIn(READ_RESULT, offered)
+
+
+class SubagentTests(SubagentCase):
+    def test_a_sub_agent_given_a_narrowed_list_keeps_read_result_and_pages_with_it(self):
+        text = lines(40_000)
+        read: list = []
+        replies = self.tasks.setdefault('Read the notes.', [])
+        replies += [answering(piece(calls=[chat_call('kit_store', kind='text', text=text)]), done()),
+                    pager('text#1', read, replies)]
+        task = self.go([piece(calls=[spawn('Read the notes.', name='reader', tools=['kit_store'])]), done()],
+                       [piece(calls=[{'function': {'name': subagents.WAIT, 'arguments': {'seconds': 60}}}]), done()],
+                       [piece('Done.'), done()], tools=[*subagents.NAMES, 'kit_store', READ_RESULT])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        asked = self.asked['Read the notes.']
+        self.assertEqual(self.offered(asked[0]), sorted(['kit_store', READ_RESULT]))
+        self.assertEqual(''.join(page_of(page) for page in read), text)
+        started, = self.started(task['id'])
+        self.assertEqual(started['metadata'][ev.TUREEN][subagents.KEY]['tools'], ['kit_store', READ_RESULT])
+
+
+class RecipeChildTests(RecipeChildCase):
+    """A recipe run as a sub-agent keeps its own tools, and `read_result` beside them where its parent has it."""
+
+    def recipe(self):
+        row = self.keep(recipe_doc('Read', prompt='Read {{source}}.', tools=['kit_store'],
+                                   variables=[{'name': 'source', 'type': 'file', 'label': 'The text'}]))
+        self.chosen = [row['id']]
+
+    def test_a_recipe_child_given_a_handle_pages_it_with_read_result_where_its_parent_has_it(self):
+        self.recipe()
+        text = lines(40_000)
+        read: list = []
+        replies = self.tasks.setdefault('Read text#1.', [])
+        replies.append(pager('text#1', read, replies))
+        task = self.go([piece(calls=[chat_call('kit_store', kind='text', text=text)]), done()],
+                       [piece(calls=[spawn_recipe('Read', {'source': {'ref': 'text#1'}}, name='r')]), done()],
+                       [piece(calls=[wait('r', seconds=60)]), done()], [piece('Done.'), done()],
+                       tools=['kit_store', READ_RESULT, *subagents.NAMES])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ours_of(task['id'], 'r')['tools'], ['kit_store', READ_RESULT])
+        self.assertEqual(self.ours_of(task['id'], 'r')['document']['tools'], ['kit_store'])
+        self.assertEqual(self.offered(self.asked['Read text#1.'][0]), ['kit_store', READ_RESULT])
+        self.assertGreater(len(read), 1)
+        self.assertEqual(''.join(page_of(page) for page in read), text)
+
+    def test_a_recipe_child_of_a_parent_without_read_result_does_not_get_it(self):
+        self.recipe()
+        self.child('Read text#1.', answering(piece(calls=[chat_call('kit_store', kind='text', text='x')]), done()),
+                   answering(piece('Read.'), done()))
+        task = self.go([piece(calls=[chat_call('kit_store', kind='text', text='blue')]), done()],
+                       [piece(calls=[spawn_recipe('Read', {'source': {'ref': 'text#1'}}, name='r')]), done()],
+                       [piece(calls=[wait('r', seconds=60)]), done()], [piece('Done.'), done()],
+                       tools=['kit_store', *subagents.NAMES])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ours_of(task['id'], 'r')['tools'], ['kit_store'])
+        asked = self.asked['Read text#1.']
+        self.assertEqual([self.offered(request) for request in asked], [['kit_store'], ['kit_store']])
+        said = json.dumps([request['messages'] for request in asked])
+        self.assertNotIn(READ_RESULT, said)
+
+
+if __name__ == '__main__':
+    unittest.main()

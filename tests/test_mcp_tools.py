@@ -32,6 +32,7 @@ from src.engine import servers as server_calls
 from src.engine.errors import ClientNotPermittedError, EngineError
 from src.mcp import client
 from src.tools import ToolRegistry, ToolResult
+from src.tools.types import how_to_read
 from src.tools import mcp as outside
 from src.tools.executor import CONTENT_BYTES
 from src.tools.registry import InvalidTool
@@ -225,8 +226,11 @@ class ResultTests(unittest.TestCase):
         made = self.result({'content': [{'type': 'text', 'text': text}]})
         self.assertEqual(self.stored, [('text', text, None, None)])
         self.assertLessEqual(len(made.summary.encode()), CONTENT_BYTES)
-        self.assertTrue(made.summary.endswith(f'(cut at {(CONTENT_BYTES - 200) // 2} of {CONTENT_BYTES} characters; '
-                                              'the whole text is text#1)'))
+        # How to read on is said from where it was cut, as the call's run reads it: here with {{text#1}} alone.
+        cut = (CONTENT_BYTES - 200 - len(how_to_read('text#1', None, offset=CONTENT_BYTES))) // 2
+        self.assertTrue(made.summary.endswith(f'(cut at {cut} of {CONTENT_BYTES} characters; the whole text is '
+                                              'text#1) Write {{text#1}} in a later call to put it into text.'),
+                        made.summary[-300:])
 
     def test_many_parts_are_counted_past_the_first_and_the_whole_stays_within_the_bound(self):
         links = [{'type': 'resource_link', 'uri': 'file:///' + 'u' * 5000 + str(number)} for number in range(50)]

@@ -2642,6 +2642,10 @@ msgid "View Image"
 msgstr "Tazama picha"
 
 #: src/tools/tureen.py
+msgid "Read Stored Result"
+msgstr "Soma matokeo yaliyohifadhiwa"
+
+#: src/tools/tureen.py
 msgid "Generate Text"
 msgstr "Tengeneza maandishi"
 

@@ -1340,7 +1340,7 @@ class SourceTests(unittest.TestCase):
     def test_the_model_tools_are_registered_with_their_titles_schemas_and_roles(self):
         tools = tureen_tools(type('App', (), {'storage': type('S', (), {'db': type('D', (), {
             'settings': None, 'runs': None})})}))
-        made = {tool.name: tool for tool in tools[3:]}
+        made = {tool.name: tool for tool in tools[4:]}
         self.assertEqual(list(made), ['generate_text', 'decide', 'generate_image'])
         self.assertEqual([tool.title for tool in made.values()], ['Generate Text', 'Decide', 'Generate Image'])
         self.assertEqual([(tool.kind, tool.role) for tool in made.values()],

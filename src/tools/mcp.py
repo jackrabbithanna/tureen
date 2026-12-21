@@ -51,7 +51,8 @@ inside another told already left out, each as a `file://` URI of its real path (
 name (`roots_of`). Any other run, a chat's, a typed call's, and a run with no working folder, is told none.
 
 **Its result** (`result_of`): the text parts, joined, are a `text` artifact and what the model reads, cut to leave
-room for the rest within the executor's bound (`executor.CONTENT_BYTES`) with the handle to the whole; each image an
+room for the rest within the executor's bound (`executor.CONTENT_BYTES`) with the handle to the whole and how the run
+reads on from the cut (`types.how_to_read`); each image an
 `image` artifact, named to the model by its handle; an embedded text resource a `text` artifact, named by its handle;
 `structuredContent` the result's `structured`, and stored as an artifact of its own, the result's handle, when it is
 too large to give whole, so that the handle and a path into it reach it; `isError` the tool's error, in the server's
@@ -83,7 +84,7 @@ from ..settings_registry import MCP_CALL_SECONDS, MCP_IDLE_SECONDS
 from . import paths, questions
 from .executor import CONTENT_BYTES
 from .registry import OUTSIDE_JOIN, TAKEN, UNFIT, ToolRegistry
-from .types import NETWORK, WRITE, Tool, ToolContext, ToolResult
+from .types import NETWORK, WRITE, Tool, ToolContext, ToolResult, how_to_read
 
 log = logging.getLogger(__name__)
 
@@ -721,11 +722,15 @@ def result_of(result: dict, tool: OutsideTool, ctx: ToolContext) -> ToolResult:
     if len(lines) > LINES:
         lines = lines[:LINES] + [f'… and {len(lines) - LINES} more parts, not described here.']
     told = '\n'.join(lines)
-    room = CONTENT_BYTES - _bytes(told) - 100  # the line break, and the note on the text
+    # The line break, and the note on the text: how to read on is said from where the text was cut, as long as at most
+    # that offset makes it.
+    said = len(how_to_read(handle, ctx, offset=len(text)).encode('utf-8')) if handle else 0
+    room = CONTENT_BYTES - _bytes(told) - 100 - said
     shown = _cut(text, room - 100) if _bytes(text) > room else text
     if shown != text:
-        whole = f'the whole text is {handle}' if handle else 'the rest is not stored'
-        shown += f'\n… (cut at {len(shown)} of {len(text)} characters; {whole})'
+        whole = f'the whole text is {handle}) {how_to_read(handle, ctx, offset=len(shown))}' if handle else \
+            'the rest is not stored)'
+        shown += f'\n… (cut at {len(shown)} of {len(text)} characters; {whole}'
     elif handle is not None and shown:
         shown += f'\n(stored as {handle})'
     summary = _cut('\n'.join(piece for piece in (shown, told) if piece), CONTENT_BYTES)

@@ -1,5 +1,5 @@
-"""Tureen's own lookup tools (`tools.tureen`): `search_collection`, `list_models` and `view_image`, each as a `tool` run
-against the test fixtures (a collection over a fake embedding host, whose provider calls are patched; hosts on a
+"""Tureen's own lookup tools (`tools.tureen`): `search_collection`, `list_models`, `view_image` and `read_result`, each
+as a `tool` run against the test fixtures (a collection over a fake embedding host, whose provider calls are patched; hosts on a
 loopback port nothing listens on), in process and over the socket. No provider is called."""
 import base64
 import json
@@ -637,12 +637,15 @@ class RestartTests(TureenCase):
 class SourceTests(unittest.TestCase):
     """The source as made, with no runtime."""
 
-    def test_three_read_tools_with_titles_descriptions_and_schemas(self):
+    def test_four_read_tools_with_titles_descriptions_and_schemas(self):
         stores = SimpleNamespace(settings=None, runs=None)
-        tools = tureen_tools(SimpleNamespace(storage=SimpleNamespace(db=stores)))[:3]  # then the model tools
-        self.assertEqual([tool.name for tool in tools], ['search_collection', 'list_models', 'view_image'])
-        self.assertEqual([tool.title for tool in tools], ['Search Collection', 'List Models', 'View Image'])
-        self.assertEqual([tool.kind for tool in tools], ['passages', None, 'image'])
+        tools = tureen_tools(SimpleNamespace(storage=SimpleNamespace(db=stores)))[:4]  # then the model tools
+        self.assertEqual([tool.name for tool in tools], ['search_collection', 'list_models', 'view_image',
+                                                         'read_result'])
+        self.assertEqual([tool.title for tool in tools], ['Search Collection', 'List Models', 'View Image',
+                                                          'Read Stored Result'])
+        self.assertEqual([tool.kind for tool in tools], ['passages', None, 'image', None])
+        self.assertEqual([tool.read_only for tool in tools], [True, True, True, True])
         for tool in tools:
             with self.subTest(tool=tool.name):
                 self.assertEqual(tool.risk({}, ToolContext()), 'read')
@@ -651,6 +654,9 @@ class SourceTests(unittest.TestCase):
                 self.assertFalse(tool.input_schema['additionalProperties'])
         # One form of a handle as a value, for every tool that takes one.
         self.assertIs(tools[2].input_schema['properties']['image'], REF)
+        self.assertEqual(tools[3].input_schema['properties']['result'], dict(REF, description='The stored result, as '
+                                                                                          '{"ref": "text#3"}.'))
+        self.assertEqual(tools[3].input_schema['required'], ['result'])
         self.assertFalse(REF['additionalProperties'])
 
 

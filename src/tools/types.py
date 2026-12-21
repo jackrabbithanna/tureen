@@ -1,4 +1,5 @@
 """What a tool is, what it is handed and what it returns. Every source of tools builds on these."""
+import json
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional, Union
 
@@ -120,6 +121,11 @@ def as_risk(value: Union[str, Risk]) -> Risk:
 
 # The kinds of artifact a tool makes; a tool that makes none has the kind None.
 ARTIFACT_KINDS = ('text', 'decision', 'image', 'passages')
+# The most a model reads of one result, in bytes as UTF-8 (`result_bytes`): what the executor gives of a structured
+# result, and what a page of `read_result` holds (some four thousand tokens). One figure for every model, today.
+RESULT_BYTES = 16 * 1024
+# The tool of Tureen's own that reads a stored result by its handle (`tools.tureen.ReadResult`, WP-277).
+READ_RESULT = 'read_result'
 
 
 @dataclass
@@ -140,6 +146,9 @@ class ToolResult:
     code: Optional[str] = None  # with `error`, a short code for what failed, kept in the result's metadata as `code`
     usage: Optional[dict] = None  # the tokens a model the tool asked used: one `events.token_usage` entry
     facts: Optional[dict] = None  # kept in the result's metadata as `facts`, never read by a model
+    # the summary already gives what fits of a structured part too large to give whole, with its handle and how to
+    # read the rest (`search_collection`): the executor adds no note of its own
+    told: bool = False
 
 
 # The mark a result keeps in its `facts` when its call only waited and nothing it waited for came (`wait_agent` whose
@@ -270,7 +279,10 @@ class ToolContext:
 
     `commands` are the run's commands kept running past their call, as the agent whose call this is reaches them
     (`tools.running.Commands`, step 10, WP-266), where the run's tools have `command` on; None in any other call, and in a
-    recipe's check, whose command is ended at its time limit (`tools.os_shell`)."""
+    recipe's check, whose command is ended at its time limit (`tools.os_shell`).
+
+    `reads_results` says whether the run has `read_result` (`READ_RESULT`) on, set by the executor for every call: a
+    note that names a stored result says how to read it by what the run has (`how_to_read`)."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -293,6 +305,39 @@ class ToolContext:
     answered: Optional[dict] = None
     seen: Optional[Callable[[str], Optional[tuple]]] = None  # what this agent last saw of a file, handed to `run`
     commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
+    reads_results: bool = False  # the run has `read_result` on
+
+
+def result_bytes(ctx: Optional[ToolContext]) -> int:
+    """The most a model reads of one result of the call `ctx`, in bytes as UTF-8: `RESULT_BYTES`, whatever the call."""
+    return RESULT_BYTES
+
+
+def dotted(handle: str, path: str) -> str:
+    """`handle` with `path` (`hits[3]`, `.title`) after it, as `{{handle.path}}` writes it."""
+    path = path.strip()
+    return handle + ('' if not path or path[0] in '.[' else '.') + path
+
+
+def how_to_read(handle: str, ctx: Optional[ToolContext], offset: Optional[int] = None,
+                path: Optional[str] = None) -> str:
+    """The sentence every note that names a stored result ends with: how the call's run reads it. With `read_result`
+    (`ToolContext.reads_results`), a call of it (from `offset`, or of one part by `path`) and `{{handle}}`; without it,
+    `{{handle}}` alone. Words a model reads: English."""
+    put = '{{' + (dotted(handle, path) if path else handle) + '}}'
+    if ctx is None or not ctx.reads_results:
+        return f'Write {put} in a later call to put {"that part of it" if path else "it"} into text.'
+    call: dict = {'result': {'ref': handle}}
+    if path:
+        call['path'] = path
+    elif offset is not None:
+        call['offset'] = offset
+    asked = f'{READ_RESULT} {json.dumps(call, ensure_ascii=False)}'
+    if path:
+        return f'{asked} reads one part of it, and {put} puts that part into a later call\'s text.'
+    if offset is not None:
+        return f'{asked} reads on, and {put} puts it whole into a later call\'s text.'
+    return f'{asked} reads it a page at a time, and {put} puts it into a later call\'s text.'
 
 
 class Tool:

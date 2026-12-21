@@ -1796,7 +1796,7 @@ class Git(Tool):
                                  started=watch.take if watch is not None and index == 0 else None)
             except runner.NotRun as exc:
                 return self._reached(ToolResult(error=str(exc), code=exc.reason), watch, cancel, facts)
-            said.append(f'git {words[0]}: ' + ran.words() + _hint(ran, reach))
+            said.append(f'git {words[0]}: ' + ran.words(ctx) + _hint(ran, reach))
             if ran.timed_out or ran.cancelled or ran.failed or ran.code != 0:
                 break
             if operation == 'pull' and words[0] == 'fetch':
@@ -2035,7 +2035,7 @@ class Git(Tool):
                                  argv=[*front(plan.git), *words])
         except runner.NotRun as exc:
             return ToolResult(error=str(exc), code=exc.reason)
-        said = f'git {operation}: ' + ran.words() + ''.join('\n' + note for note in notes)
+        said = f'git {operation}: ' + ran.words(ctx) + ''.join('\n' + note for note in notes)
         facts = {'operation': operation, 'where': ran.where, 'git': plan.git, 'exitCode': ran.code,
                  'signal': ran.signal, 'timedOut': ran.timed_out, 'cancelled': ran.cancelled,
                  'seconds': round(ran.seconds, 3), 'outputBytes': ran.size, 'leftOut': list(plan.secrets)}

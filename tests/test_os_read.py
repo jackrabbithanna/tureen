@@ -70,7 +70,7 @@ class OsCase(ExecutorCase):
         return path
 
     def tools(self):
-        return self.runtime.context.tools.tool_set(NAMES)
+        return self.runtime.context.tools.tool_set([*NAMES, 'read_result'])
 
     def calling(self, calls, parent=None):
         def action(context):
@@ -119,16 +119,18 @@ class ListTests(OsCase):
         self.assertIn('There is no file or folder', missing)
         self.assertIn(os.path.join(self.work, 'b.txt'), missing)  # the name close by
 
-    def test_ls_shows_its_limit_and_keeps_the_whole_list_which_read_pages_by_its_handle(self):
+    def test_ls_shows_its_limit_and_keeps_the_whole_list_which_read_result_pages_by_its_handle(self):
         for number in range(os_tools.LIST_ENTRIES + 5):
             self.write(f'f{number:05d}', '')
+        # The list's lines joined: the first not shown begins after those shown and their line breaks.
+        offset = os_tools.LIST_ENTRIES * len('f00000\n')
         self.run_script([[self.calling([call('ls', {'path': '.'})]),
-                          self.calling([call('read', {'path': {'ref': 'text#1'}, 'offset': os_tools.LIST_ENTRIES + 1})])]],
+                          self.calling([call('read_result', {'result': {'ref': 'text#1'}, 'offset': offset})])]],
                         self.record())
         (listed,), (paged,) = self.settled
         self.assertEqual(len(listed.content.split('\n\n')[0].splitlines()), os_tools.LIST_ENTRIES + 1)
         self.assertIn(f'Showing {os_tools.LIST_ENTRIES} of {os_tools.LIST_ENTRIES + 5} entries', listed.content)
-        self.assertIn('"ref": "text#1"', listed.content)
+        self.assertIn(f'read_result {{"result": {{"ref": "text#1"}}, "offset": {offset}}} reads on', listed.content)
         self.assertEqual(listed.metadata['artifact'], 'text#1')
         self.assertEqual(paged.ending, 'ok', paged.content)
         self.assertEqual(paged.content.split('\n\n')[1].splitlines(),
@@ -254,14 +256,20 @@ class ReadTests(OsCase):
         self.assertIn('larger than', large.content)
         self.assertNotIn('artifact', large.metadata)
 
-    def test_a_folder_is_not_read_and_a_handle_that_is_an_image_is_sent_to_view_image(self):
+    def test_a_folder_is_not_read_and_a_handle_is_read_result_s_whose_image_is_sent_to_view_image(self):
         self.place('work/sub')
         self.write('pic.png', PNG)
         self.run_script([[self.calling([call('read', {'path': 'sub'}), call('read', {'path': 'pic.png'})]),
-                          self.calling([call('read', {'path': {'ref': 'image#1'}})])]], self.record())
-        (folder, _picture), (handle,) = self.settled
+                          self.calling([call('read', {'path': {'ref': 'image#1'}}),
+                                        call('read_result', {'result': {'ref': 'image#1'}})])]], self.record())
+        (folder, _picture), (handle, image) = self.settled
         self.assertIn('is a folder, not a file: list it with ls', folder.content)
-        self.assertIn('view_image', handle.content)
+        # read reads files alone (WP-277), in words that name read_result: the run has it.
+        self.assertEqual((handle.ending, handle.content), ('error', 'read reads files alone. Read a stored result with '
+                                                                    'read_result {"result": {"ref": "image#1"}}.'))
+        self.assertEqual((image.ending, image.content),
+                         ('error', 'image#1 is an image (image/png), not text: look at it with view_image '
+                                   '{"image": {"ref": "image#1"}}.'))
 
     def test_a_relative_path_with_no_working_folder_is_refused_in_words(self):
         self.write('a.txt', 'a')

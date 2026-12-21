@@ -27,8 +27,8 @@ the words a person reads) and its time limit (`seconds`, `runner.limit`, as the 
 every time, the word that made it so, and for a file that holds secrets the model and host what it prints goes to.
 
 **The result** is the runner's (`Ran.words`): how it ended, where it ran, for how long, and the end of its output,
-the whole kept as `text#n` (the result's artifact), which `read` pages. A command that did not end with exit code 0,
-or that was ended at its time limit or by a stop, is an error result with its output attached (the plan's tools
+the whole kept as `text#n` (the result's artifact), and the result says how the run reads it. A command that did not
+end with exit code 0, or that was ended at its time limit or by a stop, is an error result with its output attached (the plan's tools
 section); `ToolResult.facts` keeps `where`, `contained`, `network`, `exitCode`, `signal`, `timedOut`, `cancelled`,
 `stoppable`, the processes `left` and how many files were `covered`. Not contained, the result says a command may not be fully stoppable. Its time is
 `runner.limit` of the run's settings and the call's `timeout`; its environment the runner's (`runner.environment`)
@@ -215,8 +215,8 @@ class Shell(Tool):
     name = 'shell'
     description = ('Run a command line in the working folder, through sh, with no terminal and no input unless stdin '
                    'keeps it open, and get its exit code and the end of its output (standard output and error '
-                   'together, the last 200 lines or 16 KiB); a longer output is kept whole as text#n, which read '
-                   'pages. Where it runs is said in the result: in a sandbox, where only the run\'s folders can be '
+                   'together, the last 200 lines or 16 KiB); a longer output is kept whole as text#n, and the '
+                   'result says how to read it. Where it runs is said in the result: in a sandbox, where only the run\'s folders can be '
                    'changed, .git is read-only and the network is off unless the folder turns it on; or, where there '
                    'is no sandbox, on this computer. At its time limit a command is stopped, unless the run has the '
                    'command tool: then it is left running and the result gives a handle for the command tool to wait '
@@ -459,7 +459,7 @@ class Shell(Tool):
         except Exception:
             log.exception('The folders of a command could not be made ready to check')
         def report(ran: runner.Ran, held: list, notes: list) -> ToolResult:
-            return _result(ran, contained, risk.network, held, notes, found, working)
+            return _result(ran, contained, risk.network, held, notes, found, working, ctx)
         try:
             variables, hidden = runner.environment(row, self.secrets())
             ran = runner.run(risk.command, working, cwd=working, form=form,
@@ -492,7 +492,7 @@ class Shell(Tool):
         where = portal.NETWORK_WHERE if risk.network else portal.NO_NETWORK_WHERE
 
         def report(ran: runner.Ran, held: list, notes: list) -> ToolResult:
-            return _result(ran, True, risk.network, held, notes)
+            return _result(ran, True, risk.network, held, notes, ctx=ctx)
         try:
             variables, hidden = portal.environment(row, self.secrets(), paths.home_folder())
             ran = portal.run(risk.command or '', working, where=where, cwd=working,
@@ -519,7 +519,7 @@ class Shell(Tool):
         except Exception:
             log.exception('The folders of a command could not be made ready to check')
         def report(ran: runner.Ran, held: list, notes: list) -> ToolResult:
-            return _result(ran, True, risk.network, held, notes, found, working)
+            return _result(ran, True, risk.network, held, notes, found, working, ctx)
         try:
             variables, hidden = host.environment(row, self.secrets(), call.home)
             ran = host.run(host.Contained(call, found, risk.command or '', facts), working, where=where,
@@ -886,10 +886,11 @@ def _unguarded(ran: runner.Ran, network: bool) -> ToolResult:
 
 
 def _result(ran: runner.Ran, contained: bool, network: bool, found: Optional[list] = None,
-            notes: Iterable[str] = (), covered: contain.Scan = contain.Scan(), working: str = '/') -> ToolResult:
+            notes: Iterable[str] = (), covered: contain.Scan = contain.Scan(), working: str = '/',
+            ctx: Optional[ToolContext] = None) -> ToolResult:
     """The call's result from how the command went (see the module), what the check after it found, and what was
-    covered for it."""
-    words = ran.words()
+    covered for it; where the whole output is kept, said as the call's run (`ctx`) reads it."""
+    words = ran.words(ctx)
     if not contained:
         words += '\n' + NOT_STOPPABLE
     if covered.covered:

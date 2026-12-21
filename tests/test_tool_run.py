@@ -37,8 +37,8 @@ NETWORK_CALL = {'url': 'https://example.org'}
 # A call the kit's `kit_site` marks always-ask: a private address.
 PRIVATE_CALL = {'url': 'http://10.0.0.5/'}
 # The product's own tools, which every runtime registers as it starts.
-PRODUCT = ['search_collection', 'list_models', 'view_image', 'generate_text', 'decide', 'generate_image',
-           'fetch_url']
+PRODUCT = ['search_collection', 'list_models', 'view_image', 'read_result', 'generate_text', 'decide',
+           'generate_image', 'fetch_url']
 # The client kind a connection says it is, for the profile a run it starts begins from (`calls.CLIENT_KINDS`). The
 # `mcp` profile has no client kind: only the daemon gives it, through the door (`tureen mcp`). Over the socket its
 # runs are MCP's `tools/call` on a bridged connection (`through_door`); in process the engine is told the profile.
@@ -483,7 +483,8 @@ class ProductListTests(test_engine.EngineCase):
         mcp_schema.check(found, 'ListToolsResult')
         self.assertEqual([(tool['name'], tool['title']) for tool in found['tools']],
                          [('search_collection', 'Search Collection'), ('list_models', 'List Models'),
-                          ('view_image', 'View Image'), ('generate_text', 'Generate Text'), ('decide', 'Decide'),
+                          ('view_image', 'View Image'), ('read_result', 'Read Stored Result'),
+                          ('generate_text', 'Generate Text'), ('decide', 'Decide'),
                           ('generate_image', 'Generate Image'), ('fetch_url', 'Fetch Web Page')])
         self.assertEqual(self.engine.list_tools({}), found)
         self.assertEqual(self.runtime.context.tools.names('tureen'), PRODUCT)

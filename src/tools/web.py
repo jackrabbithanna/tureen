@@ -44,7 +44,7 @@ from ..knowledge import Bounded, image_mime
 from ..providers import RequestCancelled
 from ..web_import import MAX_REDIRECTS, REDIRECTS, REQUEST_TIMEOUT, extract_bytes, is_html, normalize_url
 from .tureen import SAID, scrubbed
-from .types import NETWORK, Risk, Tool, ToolContext, ToolError, ToolResult
+from .types import NETWORK, Risk, Tool, ToolContext, ToolError, ToolResult, how_to_read
 
 from gi.repository import Gio, GLib, GObject, Soup  # Soup 3, as `web_import` requires it
 
@@ -564,8 +564,9 @@ class FetchUrl(Tool):
         stored = f', stored as {handle}' if handle else ''
         summary = f'{title}\n{page.url} ({kind}, {len(text)} characters{stored})\n\n{shown}'
         if truncated:
-            whole = f'the whole text is {handle}' if handle else 'the rest is not stored'
-            summary += f'\n… (cut at {limit} of {len(text)} characters; {whole})'
+            whole = f'the whole text is {handle}) {how_to_read(handle, ctx, offset=limit)}' if handle else \
+                'the rest is not stored)'
+            summary += f'\n… (cut at {limit} of {len(text)} characters; {whole}'
         return ToolResult(artifact=handle, content=[{'type': 'text', 'text': shown}],
                           structured={'url': page.url, 'title': title, 'truncated': truncated, 'contentType': kind},
                           summary=summary, elapsed_seconds=time.monotonic() - began)

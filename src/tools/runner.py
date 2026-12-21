@@ -85,7 +85,9 @@ from ..keys import CredentialError
 from ..mcp_servers import DENIED
 from ..settings_registry import COMMAND_SECONDS as SECONDS_SETTING
 from ..settings_registry import COMMAND_SECONDS_MAX as MOST_SETTING
+from .handles import HANDLE
 from .running import Unkept
+from .types import ToolContext, how_to_read
 
 log = logging.getLogger(__name__)
 
@@ -224,9 +226,10 @@ class Ran:
             return f'It was ended by signal {self.signal}.'
         return f'Exit code {self.code}.'
 
-    def words(self) -> str:
+    def words(self, ctx: Optional[ToolContext] = None) -> str:
         """The result as the model reads it: how it ended, where and for how long, what it left, and its output's
-        tail, with where the whole is kept. A command kept running: that it runs on, its handle and what may be done with
+        tail, with where the whole is kept and how the call's run (`ctx`) reads it (`types.how_to_read`, from its
+        start: the tail is its end). A command kept running: that it runs on, its handle and what may be done with
         it, and its output so far."""
         if self.running:
             return self._running_words()
@@ -245,7 +248,10 @@ class Ran:
             lines.append('It printed nothing.')
             return '\n'.join(lines)
         if self.cut:
-            kept = f' The whole is kept as {self.artifact}.' if self.artifact else ''
+            # Said for a handle of the session alone: a run for a tool's own sake (git's quiet runs) keeps the
+            # output under a name of its own, which no call can read.
+            kept = (f' The whole is kept as {self.artifact}. {how_to_read(self.artifact, ctx)}'
+                    if self.artifact and HANDLE.fullmatch(self.artifact) else '')
             lines.append(f'The end of its output ({self.size} bytes in all).{kept}')
         else:
             lines.append('Its output:')

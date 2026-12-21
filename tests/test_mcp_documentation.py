@@ -178,7 +178,7 @@ class PageTests(Launcher):
 
         listed = next(answer for answer in real.values() if methods[answer['id']] == 'tools/list')
         names = [tool['name'] for tool in listed['result']['tools']]
-        self.assertEqual(len(names), 7)
+        self.assertEqual(len(names), 8)
         table = re.findall(r'^\| `([a-z_]+)` \|', PAGE.read_text(encoding='utf-8'), re.M)
         self.assertEqual(sorted(table), sorted(names))
 

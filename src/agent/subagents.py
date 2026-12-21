@@ -175,7 +175,8 @@ from ..tools import handles, policy, running
 from ..tools.executor import CONTENT_BYTES
 from ..tools.os import Read
 from ..tools.tureen import MODEL, SHOWN, _AsksAModel, cannot_send
-from ..tools.types import PAID, READ, ROLE, WAITING, Risk, Tool, ToolContext, ToolError, ToolResult
+from ..tools.types import (PAID, READ, READ_RESULT, ROLE, WAITING, Risk, Tool, ToolContext, ToolError, ToolResult,
+                          how_to_read, result_bytes)
 from . import owner as owners
 from . import plan as plans
 from . import presets
@@ -448,7 +449,7 @@ class WaitAgent(Tool):
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         if self.agents is None:
             return ToolResult(error=placeholder(self.name))
-        return self.agents.wait(args, cancel)
+        return self.agents.wait(args, cancel, ctx)
 
 
 class SendInput(Tool):
@@ -521,7 +522,7 @@ class ListAgents(Tool):
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         if self.agents is None:
             return ToolResult(error=placeholder(self.name))
-        return self.agents.listed()
+        return self.agents.listed(ctx)
 
 
 def agent_tools() -> list:
@@ -1141,7 +1142,11 @@ class Agents:
                 task = recipes.fill(prepared.document['prompt'], prepared.shown)
             except (ToolError, recipes.RecipeError) as exc:
                 return ToolResult(error=str(exc))
-            names = prepared.tools
+            names = list(prepared.tools)
+            if READ_RESULT in self.parent_tools and READ_RESULT not in names:
+                # A recipe's child keeps its own list, but reads a stored result where its parent can, a file given
+                # to it as a handle among them (WP-277): added to the child's tools, not to the recipe's.
+                names.append(READ_RESULT)
             row = prepared.row
             kept = {'recipe': {'id': row['id'], 'name': row['name'], 'updatedAt': rec.timestamp(row['updated_at'])},
                     'document': prepared.document, 'values': prepared.shown}
@@ -1155,6 +1160,8 @@ class Agents:
                                         f'are: {", ".join(self.parent_tools) or "none"}.')
             if plans.NAME in self.parent_tools and plans.NAME not in names:
                 names.append(plans.NAME)  # a child keeps a plan of its own whenever the run has it on (WP-265)
+            if READ_RESULT in self.parent_tools and READ_RESULT not in names:
+                names.append(READ_RESULT)  # and reads a stored result where its parent can (WP-277)
         with self.lock:
             working = self._working()
             if working >= self.most():
@@ -1482,15 +1489,30 @@ class Agents:
                 state = child.state  # one that has not ended yet is still working: its end is written `closed`
         return ToolResult(structured={'agent': child.id, 'name': child.name, 'state': state})
 
-    def listed(self) -> ToolResult:
-        """`list_agents`: each child's id, name, state and turns."""
+    def listed(self, ctx: Optional[ToolContext] = None) -> ToolResult:
+        """`list_agents`: each child's id, name, state and turns; where they are too many for a model to read
+        (`types.result_bytes`), the first that fit, with how many there are and how many are listed (WP-277)."""
         from .loop import turns  # late: the loop imports this module
         self.start_again()
         with self.lock:
             states = [(child, child.state) for child in self.children.values()]
-        return ToolResult(structured={'agents': [{'agent': child.id, 'name': child.name, **_recipe_of(child),
-                                                  'state': state, 'turns': turns(self.context, owner=child.id)}
-                                                 for child, state in states]})
+        agents = [{'agent': child.id, 'name': child.name, **_recipe_of(child), 'state': state,
+                   'turns': turns(self.context, owner=child.id)} for child, state in states]
+        most = result_bytes(ctx)
+        if _size({'agents': agents}) <= most:
+            return ToolResult(structured={'agents': agents})
+        summary = (f'{len(agents)} sub-agents in this run, too many to list at once: the first of them are listed. '
+                   'wait_agent with one\'s name, {"agents": ["agent-7"]}, reads it.')
+        room = most - len(summary.encode('utf-8')) - 1
+        low, high = 0, len(agents)
+        while low < high:  # the most that fit, found by halves
+            middle = (low + high + 1) // 2
+            if _size({'agents': agents[:middle], 'count': len(agents), 'listed': middle}) <= room:
+                low = middle
+            else:
+                high = middle - 1
+        return ToolResult(structured={'agents': agents[:low], 'count': len(agents), 'listed': low},
+                          summary=summary.replace('the first of them', f'the first {low}'))
 
     # Telling the parent, and waiting with it.
 
@@ -1552,7 +1574,7 @@ class Agents:
         point (WP-263)."""
         return due is not None and self.kind.app.executor.clock() >= due
 
-    def wait(self, args: dict, cancel: Any) -> ToolResult:
+    def wait(self, args: dict, cancel: Any, ctx: Optional[ToolContext] = None) -> ToolResult:
         """`wait_agent`: until one of the children named that was working as the wait began has ended, the seconds
         have passed, or the stretch must end (a stop, a pause asked, an agent's question); each one's state as it is
         then. With none of them working as it begins, at once. A wait that comes back with none of those it waited for ended is marked
@@ -1585,7 +1607,8 @@ class Agents:
                 if state in ENDINGS:
                     child.told = True
             nothing = bool(awaited) and all(child.state == WORKING for child in awaited)
-        return ToolResult(structured={'agents': self._shown([self._state(child, state) for child, state in states])},
+        return ToolResult(structured={'agents': self._shown([self._state(child, state) for child, state in states],
+                                                            ctx)},
                           facts={WAITING: True} if nothing else None)
 
     def _state(self, child: _Child, state: str) -> dict:
@@ -1625,9 +1648,9 @@ class Agents:
         return child.answer
 
     @staticmethod
-    def _shown(states: list) -> list:
-        """Each answer cut at `SHOWN` characters, marked with its handle; then cut further, evenly, until the whole
-        fits `CONTENT_BYTES`."""
+    def _shown(states: list, ctx: Optional[ToolContext] = None) -> list:
+        """Each answer cut at `SHOWN` characters, marked with its handle and how the run reads the rest
+        (`types.how_to_read`); then cut further, evenly, until the whole fits `CONTENT_BYTES`."""
         whole = {id(found): found.get('answer') for found in states}
 
         def cut(most: int) -> list:
@@ -1638,7 +1661,11 @@ class Agents:
                     written = json.dumps(text, ensure_ascii=False)
                     text = written if len(written) > most else None
                 if isinstance(text, str) and len(text) > most:
-                    found = dict(found, answer=text[:most] + f'\n… (cut here; the whole answer is {found["handle"]})')
+                    # Where the answer is its text, the rest is read on from where it was cut; a recipe's JSON from
+                    # its start.
+                    offset = most if isinstance(whole[id(found)], str) else None
+                    found = dict(found, answer=text[:most] + f'\n… (cut here; the whole answer is {found["handle"]}) '
+                                                             f'{how_to_read(found["handle"], ctx, offset=offset)}')
                 made.append(found)
             return made
         most = SHOWN
@@ -1814,6 +1841,11 @@ def _recipe_of(child: _Child) -> dict:
     """`{recipe: name}` for a recipe's sub-agent, as `list_agents` and `wait_agent` name it; else nothing."""
     found = (child.record or {}).get('recipe')
     return {'recipe': found['name']} if isinstance(found, dict) and isinstance(found.get('name'), str) else {}
+
+
+def _size(structured: dict) -> int:
+    """A structured result's bytes as compact JSON, as the executor writes it after the summary."""
+    return len(json.dumps(structured, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
 
 
 def words(child: bool, folders: bool) -> str:
