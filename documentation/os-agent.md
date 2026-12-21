@@ -97,9 +97,25 @@ A project may hold instructions for agents in a file `AGENTS.md` at the top of i
 - **One more, beside `shell`:** `command` (**Running Commands**) waits for, reads, sends input to or stops a command that was still running when its `shell` call returned. It is offered wherever `shell` is, and is on in a new session: see [Commands that keep running](#commands-that-keep-running).
 
 - **What a question says.** A read that names a path says where its content goes: **What it holds will be sent to {model} on {host}.** A write or an edit shows the file, its counts of lines added and removed, and the diff, and warns when a write shrinks a file sharply or an edit only deletes. A command shows the command whole, its folder, its time limit and where it would run.
-- **Limits.** `read` gives at most 500 lines or 32 KiB a call and says where to go on; `ls` and `find` give 1,000 entries, `grep` 200 matching lines. A longer list is kept whole under a handle such as `text#1`, which `read` pages. `write` and `edit` change no file over 16 MiB.
+- **Limits.** How much `read`, `ls`, `find` and `grep` give a call follows the model's context: see [What a tool gives a model](#what-a-tool-gives-a-model). `read` says where to go on. A longer list is kept whole under a handle such as `text#1`, which **Read Stored Result** (`read_result`) pages. `read` reads files alone: a call of it with a handle is refused, in words that name `read_result`. `write` and `edit` change no file over 16 MiB.
 - **Never changed:** a `.git` folder, which only the git tool changes, and Tureen's own folders. A path in the folders that is, or goes through, a link leading out of them is refused for a change, in words that say where it leads. The searches follow no link, and do not enter `.git` or Tureen's own folders.
 - **Files that may hold secrets**, such as `.env`, `.netrc`, `*.pem`, `*.key`, SSH keys and the files of `.ssh` and `.gnupg`: a `read`, `write` or `edit` of one asks every time, and its content is not shown on the card; `find` and `grep` list its name and skip its content. **Files that hold secrets** (`agent.guarded_files`) on the **Folders** page adds patterns of your own, such as `*.secret` or `private/*`, to Tureen's list; clearing it removes only yours.
+
+### What a tool gives a model
+
+What one call gives the model follows the context the calling model is loaded with, by the figure an agent's [Limits](agents.md#limits) give for one result: `read` and **Fetch Web Page** (`fetch_url`), whose purpose is reading, give up to twice the figure; `ls`, `find`, `grep`, a command's output and `git` up to the figure. Each count of lines or entries goes with its bytes. With **Tool result share of the context (%)** and **Maximum tool result (tokens)** empty:
+
+| The model's context | `read` | `ls`, `find` | `grep` | A command, `git` | `fetch_url` |
+| --- | --- | --- | --- | --- | --- |
+| 8,192 tokens | 8 KiB or 125 lines | 4 KiB or 125 entries | 4 KiB or 25 lines | 4 KiB or 50 lines | 8 KiB |
+| 32,768 tokens | 32 KiB or 500 lines | 16 KiB or 500 entries | 16 KiB or 100 lines | 16 KiB or 200 lines | 32 KiB |
+| 131,072 tokens | 128 KiB or 2,000 lines | 64 KiB or 2,000 entries | 64 KiB or 400 lines | 64 KiB or 800 lines | 128 KiB |
+| 262,144 tokens and more | 256 KiB or 4,000 lines | 128 KiB or 4,000 entries | 128 KiB or 800 lines | 128 KiB or 1,600 lines | 256 KiB |
+| Not known | 32 KiB or 500 lines | 32 KiB or 1,000 entries | 32 KiB or 200 lines | 16 KiB or 200 lines | 50,000 characters |
+
+- **`fetch_url`** never gives more than 200,000 characters. A call that asks for a number of characters, `max_chars`, gets at most that many, and, where the context is known, no more than four times the figure in bytes, which its note says where that cuts it first.
+- **Where the context is not known,** and for a call with no model, one typed with `tureen tools call` or an outside client's of [Tureen's MCP server](mcp-server.md), each tool gives what it gave before: the last row. For a call with no model, the two settings change nothing; in a run, **Maximum tool result (tokens)** set under 4,096 brings each tool down by its figure, never above the last row.
+- **A small model reads a long file in more calls.** A file of 2,000 lines and 80 KB takes 16 calls of `read` on a model of 8,192 tokens, 4 on one of 32,768 and 1 on one of 131,072. **Maximum tool calls** is the same for each, so a small model spends more of it reading.
 
 ## Commands
 
@@ -107,7 +123,7 @@ A command runs in the run's working folder, one at a time in a folder, with no t
 
 - **Its environment** is a short fixed list (`PATH` as Tureen's background service has it, `HOME`, `USER`, `LOGNAME`, `LANG=C.UTF-8`, `TERM=dumb`, `PAGER=cat`, `NO_COLOR=1`, `GIT_EDITOR=true`, `PYTHONDONTWRITEBYTECODE=1`, so that Python leaves no `__pycache__` behind), then the folder's **Variables**. A variable that changes which program a command runs, such as `LD_PRELOAD`, is refused. A value marked **Secret** is kept in the keyring, and replaced by `[hidden]` wherever a command prints it.
 - **Its time limit** is **Time for a command (seconds)** (`agent.command_seconds`, 120), unless the model asks for longer, up to **Longest time for a command (seconds)** (`agent.command_seconds_max`, 3600). At the limit it is sent a terminate signal, and two seconds later a kill signal; its result says it was stopped. In a run that has the tool `command` on, it is handed back still running instead: see [Commands that keep running](#commands-that-keep-running).
-- **Its output:** standard output and error in one stream, as it came. The model gets the exit code and the last 200 lines or 16 KiB; the whole, up to 8 MiB, is kept under a handle. While it runs, the timeline shows **Output so far**, and `tureen run --trace` prints it.
+- **Its output:** standard output and error in one stream, as it came. The model gets the exit code and the end of the output, as much as [What a tool gives a model](#what-a-tool-gives-a-model) says for its context; the whole, up to 8 MiB, is kept under a handle. While it runs, the timeline shows **Output so far**, and `tureen run --trace` prints it.
 
 Commands are in one of three modes, decided once as Tureen's background service starts and again when **Contain commands** changes. The **Folders** page shows the mode at the head of **Commands** with why: **Contained**, **Ask by Rule** or **No Shell**.
 

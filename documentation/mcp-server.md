@@ -134,7 +134,7 @@ claude mcp add --scope user --transport http tureen http://127.0.0.1:7750/mcp --
 
 This puts the token on a command line, so it is in your shell's history and in Claude Code's own configuration file. Standard input and output needs no token, and is the simpler choice for Claude Code.
 
-In a new Claude Code session, `/mcp` shows whether `tureen` is connected and lists its seven tools, named `mcp__tureen__fetch_url` and so on. Claude Code asks you, as it does for any tool, whether its model may call one. Tureen's own question comes after that: Claude Code can ask its user, so Tureen's question appears in Claude Code too, and not on Tureen's card (see [A client that can ask its own user](#a-client-that-can-ask-its-own-user)). `claude mcp remove --scope user tureen` takes Tureen out again.
+In a new Claude Code session, `/mcp` shows whether `tureen` is connected and lists its eight tools, named `mcp__tureen__fetch_url` and so on. Claude Code asks you, as it does for any tool, whether its model may call one. Tureen's own question comes after that: Claude Code can ask its user, so Tureen's question appears in Claude Code too, and not on Tureen's card (see [A client that can ask its own user](#a-client-that-can-ask-its-own-user)). `claude mcp remove --scope user tureen` takes Tureen out again.
 
 Tried with Claude Code 2.1.337 over standard input and output, natively: it uses the newer form of the protocol (revision 2026-07-28).
 

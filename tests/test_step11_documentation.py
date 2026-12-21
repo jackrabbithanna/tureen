@@ -1,7 +1,10 @@
 """The pages for users that step 11 changed (WP-274), read against the source: the Agents tab's pages, its fold, its
 instructions, one kind of agent and saved agents in `documentation/agents.md`; a run in a folder in `os-agent.md`; a
 recipe that works in a folder in `recipes.md`; `tureen agents` and `tureen run --agent` in `command-line.md`; and what
-the other pages said of the New Agent as a kind.
+the other pages said of the New Agent as a kind. And what step 12 added to `agents.md` (WP-281): `list_models`'s
+parameters and Read Stored Result in its tools, the two settings of what a model reads of a tool's result in its
+limits, with each limit's label and default, and its table of that figure by context, held to the source's names,
+schema and function.
 
 What the pages quote in bold for what step 11 built is a msgid of the template, or an instance of one
 (`test_step9_documentation.Words`). No page names New Conductor or its key, and "Conductor" is said only of a session
@@ -16,9 +19,15 @@ import shlex
 import unittest
 
 from src import export
+from src.agent import context as contexts
 from src.agent import recipe, saved
 from src.cli import main as cli
 from src.cli import run as cli_run
+from src.settings_descriptors import LIMITS
+from src.settings_policy import CHAT_TOOL_ROUNDS
+from src.settings_registry import MAX_RESULT, RESULT_SHARE, default_registry
+from src.tools import tureen
+from src.tools.types import READ_RESULT
 from test_step9_documentation import (BLOCK, DOCS, ROOT, SPAN, Words, anchors, command_lines, options, page, prose,
                                       reached, section, subcommands)
 
@@ -47,7 +56,10 @@ QUOTED = {
         'Agents', 'Agent actions', 'Rename…', 'Rename Agent', 'Duplicate', '… (Copy)', 'Export…', 'Delete…',
         'Permanently delete the agent “…”? Sessions made from it keep their settings.',
         'Saved Agents', 'Import…', 'Import Recipe…', 'Import Agent…', 'Import Agent', 'Import', 'Agent imported',
-        'name: Agent is the built-in agent’s name. Choose another.', 'target: names a host that does not exist.'),
+        'name: Agent is the built-in agent’s name. Choose another.', 'target: names a host that does not exist.',
+        'Read Stored Result', 'Tool result share of the context (%)', 'Maximum tool result (tokens)',
+        'The call named the model “…”, which … lists as ….',
+        'The call named the model “…”. … is the only model of … this run may use with that in its name.'),
     'os-agent.md': (
         'Files and Commands', 'Folders',
         'No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run.',
@@ -116,6 +128,18 @@ def agent_commands(name: str) -> tuple:
     wanted = lambda words: bool(words) and (words[0] == 'agents' or words[0] == 'run' and '--agent' in words)  # noqa: E731
     return ([words for words in spoken(name) if wanted(words)],
             [line for line in command_lines(name) if wanted(shlex.split(line)[1:])])
+
+
+def tables(text: str) -> list:
+    """Each table of `text`, in order: its rows, each a list of its cells, the header and rule left out."""
+    made, rows = [], []
+    for line in [*text.splitlines(), '']:
+        if line.startswith('|'):
+            rows.append(line)
+        elif rows:
+            made.append([[cell.strip() for cell in row.strip().strip('|').split('|')] for row in rows[2:]])
+            rows = []
+    return made
 
 
 def bold_after(text: str, opening: str) -> list:
@@ -235,6 +259,68 @@ class SourceTests(unittest.TestCase):
         self.assertIsNotNone(said)
         self.assertEqual(re.findall(r'`([a-z-]+)`', said.group(1)),  # type: ignore[union-attr]
                          [each for each, _name in actions if each != 'quick-ask'])
+
+
+class ResultTests(unittest.TestCase):
+    """What step 12 added to `agents.md`, by the source's own names (WP-281)."""
+
+    def test_the_tools_name_read_stored_result_and_list_models_parameters_as_the_source_does(self):
+        said = section('agents.md', 'Tools')
+        rows = {row[1].strip('`'): row[0] for row in tables(said)[0]}
+        self.assertEqual(rows[READ_RESULT], f'**{tureen.ReadResult().title}**')
+        self.assertEqual(rows[tureen.ListModels.name], f'**{tureen.ListModels(None, None).title}**')
+        properties = tureen.ListModels.input_schema['properties']
+        for name in ('host', 'query', 'limit'):
+            with self.subTest(parameter=name):
+                self.assertIn(name, properties)
+                self.assertIn(f'`{name}`', said)
+        self.assertEqual(properties['limit']['maximum'], tureen.LIMIT_MOST)
+        self.assertIn(f'at most {tureen.LIMIT_MOST}', said)
+        self.assertIn(f'`{READ_RESULT}`', said)
+
+    def test_the_limits_table_names_each_limit_by_its_label_and_default(self):
+        registry = default_registry()
+        rows = tables(section('agents.md', 'Limits'))[0]
+        keys = []
+        for row in rows:
+            found = re.fullmatch(r'\*\*(.+)\*\* \(`([a-z_.]+)`\)', row[0])
+            self.assertIsNotNone(found, row)
+            label, key = found.groups()  # type: ignore[union-attr]
+            descriptor = registry.get(key)
+            default = descriptor.default
+            with self.subTest(key=key):
+                self.assertEqual(label, descriptor.label())
+                self.assertEqual(row[1], (descriptor.empty() if descriptor.empty else 'None') if default is None
+                                 else str(default))
+            keys.append(key)
+        self.assertLessEqual({RESULT_SHARE, MAX_RESULT}, set(keys))
+        # Every limit an agent's run has; a chat's rounds are a chat's.
+        self.assertEqual(set(keys), {descriptor.key for descriptor in registry if descriptor.group is LIMITS}
+                         - {CHAT_TOOL_ROUNDS})
+        said = section('agents.md', 'Limits')
+        self.assertIn(f'Empty is automatic: {contexts.AUTO_SHARE:g}, an eighth', said)
+        self.assertEqual(contexts.AUTO_SHARE, 100 / 8)
+        self.assertIn(f'Empty is automatic: {contexts.AUTO_RESULT:,} |', said)
+        self.assertIn(f'at least {registry.get(MAX_RESULT).minimum:g}', said)
+
+    def test_the_result_table_is_what_the_function_gives_for_each_context(self):
+        said = section('agents.md', 'Limits')
+        rows = tables(said)[1]
+        windows = {'8,192 tokens': 8192, '32,768 tokens': 32768, '131,072 tokens': 131072,
+                   '262,144 tokens and more': 262144, 'Not known': None}
+        self.assertEqual([row[0] for row in rows], list(windows))
+        for row in rows:
+            tokens = contexts.result_tokens(None, None, windows[row[0]])
+            size = contexts.RESULT_BYTES_PER_TOKEN * tokens
+            with self.subTest(context=row[0]):
+                self.assertEqual(size % 1024, 0)
+                self.assertEqual(row[1], f'{tokens:,} tokens, {size // 1024} KiB')
+        self.assertEqual(contexts.result_tokens(None, None, 4 * 262144), contexts.result_tokens(None, None, 262144))
+        self.assertIn(f'an eighth and {contexts.AUTO_RESULT:,} tokens while both are empty', said)
+        self.assertIn(f'it is {contexts.UNKNOWN_RESULT:,} tokens, or the maximum where that is lower; it is never '
+                      f'under {contexts.RESULT_FLOOR}', said)
+        self.assertEqual(contexts.RESULT_BYTES_PER_TOKEN, 4)
+        self.assertIn('A token is counted as four bytes.', said)
 
 
 class LinkTests(unittest.TestCase):
