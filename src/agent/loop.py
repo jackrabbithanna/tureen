@@ -72,7 +72,11 @@ what it cost is the run's, counted against the budget. The first request that re
 is marked on its reply's end (`nearFull`), which the timeline shows on its turn. Each request asks for at most the
 output cap worked out from `agent.max_output_tokens` for the model and its context (`capped`), worked out again where
 the context is learned after the run's first request, and for the thinking the record asks for, off unless the
-request or the session switched it on (`sent_thinking`).
+request or the session switched it on (`sent_thinking`). The model's context is also what its calls' results are
+measured by (`types.Caller.context`, WP-278): the stretch's as it stands when a reply's calls are run; calls taken up
+in a later stretch are measured as their round was when it asked, which the executor keeps on its question
+(`executor.RESULT_KEY`); and a recipe's check, made after the answer, by the context the answer's request was measured
+against, as its reply's end keeps it (`kept_window`).
 
 Between turns, after a round's results and before the next request, is the run's safe point. There the messages sent
 to the working run are taken (`RunContext.steering`: the engine writes each into the log as the user's, so the next
@@ -580,6 +584,26 @@ def _near_before(context, owner=None) -> bool:
     return bool(kept) and contexts.was_near(kept[-1])
 
 
+def kept_window(context, owner=None) -> Optional[int]:
+    """The context the latest request of the agent `owner` was measured against, as its reply's end keeps it
+    (`CONTEXT`'s `limit`); None where it was not known, or no request was measured."""
+    kept = None
+    for _s, event in context.history():
+        if event['type'] == ev.TEXT_MESSAGE_END and owners.mine(event, owner):
+            figures = _ours(event).get(CONTEXT)
+            if isinstance(figures, dict):
+                limit = figures.get('limit')
+                kept = limit if type(limit) is int and limit > 0 else None
+    return kept
+
+
+def kept_caller(context, target) -> Caller:
+    """The caller of calls made after the stretch's replies, where the stretch's context is not at hand (a recipe's
+    check, `agent.player`): the model of `target`, whether it sees images not known, and the context its last request
+    was measured against (`kept_window`), read from the log with no host asked."""
+    return Caller(target['hostId'], target['model'], None, kept_window(context, owner=owners.of(context)))
+
+
 def _is_summary(event: dict, owner=None) -> bool:
     return event['type'] == ev.CUSTOM and event.get('name') == ev.SUMMARY and owners.mine(event, owner)
 
@@ -745,7 +769,6 @@ class _Stretch:
     def __init__(self, context, target, connection, host_name, sees, tools, wire, spent, details):
         self.target, self.connection, self.host_name, self.tools, self.wire = target, connection, host_name, tools, wire
         self.model = target['model']
-        self.caller = Caller(target['hostId'], self.model, sees)
         self.sees = sees
         self.spent = spent
         self.details = details
@@ -761,6 +784,11 @@ class _Stretch:
         self.asked_at: Optional[float] = None
         self.form = blocks.TOOL  # the model's edit format (`AgentKind.edit_form`)
         self.telling = False  # the request only tells the parent, after its answer, that a sub-agent ended
+
+    @property
+    def caller(self) -> Caller:
+        """The model whose calls these are, with the context it has now: what its results are measured by."""
+        return Caller(self.target['hostId'], self.model, self.sees, self.window.limit)
 
 
 @dataclass(frozen=True)

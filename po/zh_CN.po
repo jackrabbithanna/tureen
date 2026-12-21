@@ -9069,6 +9069,22 @@ msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty i
 msgstr "代理的编排器每次回复最多可包含的令牌数。留空为自动：按每个模型的上下文及其最多可写的量计算。0 则由主机决定。超过模型自身上限的数值会降到该上限。"
 
 #: src/settings_registry.py
+msgid "Tool result share of the context (%)"
+msgstr "工具结果占上下文的比例（%）"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context one tool result may fill, as a percent. Empty is automatic: 12.5, an eighth. A result that is larger is stored, and the model is given what fits and how to read the rest."
+msgstr "一个工具结果可以占用模型上下文的多少，以百分比表示。留空为自动：12.5，即八分之一。更大的结果会被存储，模型会得到能容纳的部分以及如何读取其余部分。"
+
+#: src/settings_registry.py
+msgid "Maximum tool result (tokens)"
+msgstr "最大工具结果（令牌）"
+
+#: src/settings_registry.py
+msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
+msgstr "无论模型的上下文多大，一个工具结果中给模型的最多令牌数。留空为自动：32,768。在模型的上下文未知时，结果会截断为 4,096 个令牌，若此值更低则截断为此值。"
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "自动"
 

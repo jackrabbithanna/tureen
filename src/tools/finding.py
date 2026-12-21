@@ -5,10 +5,14 @@
 holds every chosen outside tool back (`ToolSet.searching`): each stays callable, under the same policy as any outside
 call, but its definition is not offered. `find_tools` takes words and gives back the best matches among the run's
 chosen outside tools alone, those of servers left out excepted (and, in a chat, those its server marks read-only):
-their names, descriptions and input schemas, at most `MOST`, and no more than `FOUND_BYTES` of them, so that the
-result's structured value is kept in the log whole. A tool found is offered from the next request on, for the rest
-of the run: what was found is read from the run's log (`found`), so a later stretch, after a question or a restart,
-offers the same (`offering`). At or under the limit nothing changes, and `find_tools` is not offered.
+their names, descriptions and input schemas, at most `MOST`, and no more than three quarters of what the calling model
+reads of a result (`found_bytes`), with room for the summary. Every tool that matched is found, whatever the model
+(WP-278): a definition that does not fit is given by its name and as much of its description as fits, without its
+schema, which the next request's tools hold; where not even the names fit, the first that do, with how many more
+matched (`_definitions`). A tool found is offered from the next request on, for
+the rest of the run: what was found is read from the run's log (`found`), the names the result keeps in its facts
+(`FOUND`, kept whatever the model; a result written before WP-278 by its structured value), so a later stretch, after
+a question or a restart, offers the same (`offering`). At or under the limit nothing changes, and `find_tools` is not offered.
 
 `find_tools` is in no registry: it is not in `tools/list`, a panel cannot choose it, and Tureen's MCP server does not
 offer it. Its class is `read`. Its call is recorded as any of Tureen's tools', its result what it returned.
@@ -31,7 +35,7 @@ from ..engine import events as ev
 from ..settings_registry import MCP_MAX_TOOLS
 from ..structured import schema_validator
 from .registry import ToolSet
-from .types import READ, Tool, ToolContext, ToolResult
+from .types import READ, Tool, ToolContext, ToolResult, result_bytes
 
 # The source `find_tools` counts as, for the answers that cover its calls: Tureen's own (`tools.tureen.SOURCE`).
 SOURCE = 'tureen'
@@ -39,10 +43,10 @@ SOURCE = 'tureen'
 NAME = 'find_tools'
 # The default most outside tools in a run (`mcp_client.max_tools`).
 MOST_TOOLS = 40
-# The most matches one call gives, and the most bytes of definitions it gives as compact JSON: under the executor's
-# bound on a structured result kept in the log (`executor.CONTENT_BYTES`).
+# The most matches one call gives.
 MOST = 5
-FOUND_BYTES = 12 * 1024
+# The names of the tools a call found, in its result's facts (`ToolResult.facts`): what later requests offer.
+FOUND = 'found'
 # BM25's constants.
 K1, B = 1.2, 0.75
 WORDS = re.compile(r'[^\W_]+')
@@ -58,6 +62,12 @@ def most_tools(settings: Any) -> int:
     found = settings.get(MCP_MAX_TOOLS) if isinstance(settings, dict) else None
     value = found.get('value') if isinstance(found, dict) else found
     return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else MOST_TOOLS
+
+
+def found_bytes(ctx: Optional[ToolContext]) -> int:
+    """The most bytes of definitions one call gives, as compact JSON: three quarters of what the calling model reads of
+    a result (`types.result_bytes`), with room for the summary."""
+    return result_bytes(ctx) * 3 // 4
 
 
 def over(tools: ToolSet, settings: Any) -> bool:
@@ -139,24 +149,97 @@ class FindTools(Tool):
         return READ
 
     def run(self, args: dict, ctx: ToolContext, cancel: Any) -> ToolResult:
-        most = args.get('limit') or MOST
-        given: list = []
-        size = 2
-        for tool in ranked(args['query'], self.pool):
-            if len(given) >= most:
-                break
-            one = definition(tool)
-            length = len(json.dumps(one, ensure_ascii=False, separators=(',', ':')).encode('utf-8')) + 1
-            if size + length > FOUND_BYTES:
-                continue
-            given.append(one)
-            size += length
-        if not given:
-            summary = 'No tool matched those words. Try other words.'
+        matched = ranked(args['query'], self.pool)[:args.get('limit') or MOST]
+        if not matched:
+            return ToolResult(summary='No tool matched those words. Try other words.', structured={'tools': []},
+                              facts={FOUND: []})
+        names = [tool.name for tool in matched]
+        # The longest summary the call can have without the names, so that what is left for the definitions is known
+        # before they are made; the names are said in it where they fit beside them.
+        longest = max((_found_words([], len(names), True, listed) for listed in range(len(names) + 1)),
+                      key=lambda words: len(words.encode('utf-8')))
+        most = result_bytes(ctx)
+        room = min(found_bytes(ctx), most - len(longest.encode('utf-8')) - 1) - len('{"tools":}')
+        given, cut = _definitions(matched, room)
+        shown = [one['name'] for one in given]
+        summary = _found_words(shown, len(matched), cut, len(given))
+        if len(summary.encode('utf-8')) + 1 + _size({'tools': given}) > most:
+            summary = _found_words([], len(matched), cut, len(given))
+        return ToolResult(summary=summary, structured={'tools': given}, facts={FOUND: names})
+
+
+def _size(value: Any) -> int:
+    return len(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
+
+
+def _short(tool: Tool, room: int) -> Optional[dict]:
+    """A tool's name and as much of its description as fits `room` bytes as compact JSON, without its schema; None
+    where not even its name does."""
+    one = {'name': tool.name, 'description': ''}
+    if _size(one) > room:
+        return None
+    text = str(tool.description or '')
+    low, high = 0, len(text)
+    while low < high:  # the most characters of the description that fit
+        middle = (low + high + 1) // 2
+        if _size({**one, 'description': text[:middle] + '…'}) <= room:
+            low = middle
         else:
-            summary = (f'Found {len(given)}: ' + ', '.join(one['name'] for one in given)
-                       + '. Each is now among your tools; call it by its name.')
-        return ToolResult(summary=summary, structured={'tools': given})
+            high = middle - 1
+    if low:
+        one['description'] = text if low == len(text) else text[:low] + '…'
+    return one
+
+
+def _definitions(matched: list, room: int) -> tuple:
+    """What a call gives of the tools it `matched`, in order, within `room` bytes of compact JSON (the list's, with
+    its brackets and commas): each tool's whole definition where it fits beside the names of those after it; else its name
+    and as much of its description as fits its share of what is left, without its schema; and, where not even the
+    names fit, the first that do. The definitions, and whether any was given without its schema."""
+    reserve = [_size({'name': tool.name, 'description': ''}) + 1 for tool in matched]
+    count = len(matched)
+    while count and sum(reserve[:count]) + 2 > room:
+        count -= 1
+    given: list = []
+    cut = False
+    used = 2
+    for index, tool in enumerate(matched[:count]):
+        later = sum(reserve[index + 1:count])
+        whole = definition(tool)
+        if used + _size(whole) + 1 + later <= room:
+            given.append(whole)
+            used += _size(whole) + 1
+            continue
+        # Its own name, and an even share of what is left past the names of it and those after it.
+        share = reserve[index] - 1 + (room - used - later - reserve[index]) // (count - index)
+        short = _short(tool, share)
+        if short is None:  # cannot be: its name was reserved
+            break
+        given.append(short)
+        used += _size(short) + 1
+        cut = True
+    return given, cut
+
+
+def _found_words(shown: list, matched: int, cut: bool, listed: int) -> str:
+    """The summary of a call that matched `matched` tools and gives the definitions of the first `listed`, named
+    `shown` (none: they are named below alone)."""
+    named = ', '.join(shown) if shown else 'named below'
+    if not listed:
+        words = (f'Found {matched}, too many to describe here: each is among your tools now, with its name, '
+                 'description and parameters. Call each by its name.')
+    elif listed == matched:
+        words = f'Found {matched}: {named}. Each is now among your tools; call it by its name.'
+    else:
+        more = (f'the {matched - listed} more are among your tools now too, with their names, descriptions and '
+                'parameters' if matched - listed > 1 else 'the one more is among your tools now too, with its name, '
+                'description and parameters')
+        words = (f'Found {matched}, too many to describe here: the first {listed} are given, {named}; {more}. Call '
+                 'each by its name.')
+    if cut:
+        words += (' A tool given below with no inputSchema has a definition too long to give here whole: its '
+                  'parameters are in your tools now.')
+    return words
 
 
 def searching(tools: ToolSet, search: bool, chat: bool = False) -> ToolSet:
@@ -186,7 +269,11 @@ def found(events: Iterable, owner: Optional[str] = None) -> list:
         if event['type'] == ev.TOOL_CALL_START and event.get('toolCallName') == NAME:
             calls.add(event['toolCallId'])
         elif event['type'] == ev.TOOL_CALL_RESULT and event.get('toolCallId') in calls:
-            given = _ours(event).get('structured')
+            facts, given = _ours(event).get('facts'), _ours(event).get('structured')
+            kept = facts.get(FOUND) if isinstance(facts, dict) else None
+            if isinstance(kept, list):
+                names.extend(name for name in kept if isinstance(name, str))
+                continue
             for one in (given.get('tools') if isinstance(given, dict) else None) or ():
                 if isinstance(one, dict) and isinstance(one.get('name'), str):
                     names.append(one['name'])

@@ -31,6 +31,7 @@ from src.tools import NETWORK, PAID, READ, Risk, Tool, ToolContext, ToolError, T
 from src.tools import executor as executor_module
 from src.tools import policy
 from src.tools.executor import APPROVERS, LIMIT_FINISH, LIMIT_RAISE, Executor
+from src.tools.types import RESULT_BYTES
 from test_engine import TOOL, EngineCase, answer, answering, asking, user
 from tool_kit import KitTool, Roled, _object, kit_tools
 
@@ -479,7 +480,7 @@ class FaultTests(ExecutorCase):
         self.assertEqual(settled.content, 'The tool kit_raise failed: AssertionError')
 
     def test_metadata_keeps_no_bytes_and_no_large_structured_result(self):
-        big = {'text': 'x' * (executor_module.CONTENT_BYTES + 1)}
+        big = {'text': 'x' * (executor_module.LOG_BYTES + 1)}
         parts = [{'type': 'text', 'text': 'kept'}, {'type': 'image', 'data': 'AAAA', 'mimeType': 'image/png'},
                  {'type': 'resource_link', 'uri': 'data:image/png;base64,AAAA'},
                  {'type': 'resource', 'resource': {'uri': 'x:/y', 'blob': 'AAAA'}}]
@@ -496,7 +497,8 @@ class FaultTests(ExecutorCase):
         self.assertEqual(stored[2]['artifact'], 'text#1')
 
     def test_what_a_model_reads_is_bounded_and_says_where_the_whole_result_is(self):
-        bound = executor_module.CONTENT_BYTES
+        bound = RESULT_BYTES
+        self.assertEqual(bound, executor_module.LOG_BYTES)  # a run with no calling model reads what the log keeps
         # The structured result at the bound is read whole after the summary, however long the summary; a byte past
         # it, not.
         for extra, whole, summary in ((0, True, 's'), (1, False, 's'), (0, True, 's' * (2 * bound))):
@@ -520,7 +522,7 @@ class FaultTests(ExecutorCase):
         kept = executor_module._too_large('', 20000, None, None, value, text)
         self.assertTrue(kept.startswith('The structured result (20000 bytes as JSON) could not be kept, and is too long '
                                         'to give whole: its beginning follows.\n{"items":["éé'), kept[:200])
-        self.assertLessEqual(len(kept.encode('utf-8')), executor_module.CONTENT_BYTES)
+        self.assertLessEqual(len(kept.encode('utf-8')), RESULT_BYTES)
         self.assertEqual(executor_module._too_large('Done.', 20000, 'text#3', None, value, text),
                          'Done.\nThe structured result (20000 bytes as JSON) is too large to give here. It is stored '
                          'whole as text#3: write {{text#3}} in a later call to put it into text, or a path such as '

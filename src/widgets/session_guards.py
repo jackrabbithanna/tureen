@@ -9,8 +9,9 @@ from; its owner places `models_page`, `asking_page` and `notice`.
 - **Models**: the session's narrowing of the allowed models (`allowedModels/list`'s `own`): none, or whole hosts
   and host and model pairs among those every session of the profile may use; written whole (`allowedModels/set`
   with `contextId`).
-- **Asking**: the per-class `approval.*` values for this session, and the most a reply may be long
-  (`agent.max_output_tokens`), as its `overrides` (`OVERRIDES`), in Preferences' rows (`SettingRow` writing the
+- **Asking**: the per-class `approval.*` values for this session, the most a reply may be long
+  (`agent.max_output_tokens`) and what a model reads of a tool's result (`agent.result_share`,
+  `agent.max_result_tokens`), as its `overrides` (`OVERRIDES`), in Preferences' rows (`SettingRow` writing the
   session's layer); a session may set them either way, looser or tighter.
 
 Before there is a session the choices are the draft's (`values`, `restore`, and `changed` when one is made), sent
@@ -27,7 +28,7 @@ from typing import Callable, Optional
 from gi.repository import Adw, GObject, Gtk
 
 from ..allowed_entries import merged
-from ..settings_registry import MAX_OUTPUT, default_registry
+from ..settings_registry import MAX_OUTPUT, MAX_RESULT, RESULT_SHARE, default_registry
 from .role_picker import RolePicker, entries_of
 from .setting_rows import SettingRow
 from .timeline import plain
@@ -35,8 +36,9 @@ from .tool_switches import boxed
 
 # The classes of risk a session's panel says when to ask about.
 ASKING = tuple(f'approval.{name}' for name in ('paid', 'read', 'write', 'execute', 'network'))
-# The settings the panel writes to the session's layer: the asking rows, and the most a reply may be long.
-OVERRIDES = (*ASKING, MAX_OUTPUT)
+# The settings the panel writes to the session's layer: the asking rows, the most a reply may be long, and what a model
+# reads of a tool's result.
+OVERRIDES = (*ASKING, MAX_OUTPUT, RESULT_SHARE, MAX_RESULT)
 
 
 def kind_words(kind: str) -> str:

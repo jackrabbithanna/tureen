@@ -8527,6 +8527,28 @@ msgid ""
 "to it."
 msgstr ""
 
+#: src/settings_registry.py:176
+msgid "Tool result share of the context (%)"
+msgstr ""
+
+#: src/settings_registry.py:177
+msgid ""
+"How much of a model’s context one tool result may fill, as a percent. "
+"Empty is automatic: 12.5, an eighth. A result that is larger is stored, "
+"and the model is given what fits and how to read the rest."
+msgstr ""
+
+#: src/settings_registry.py:183
+msgid "Maximum tool result (tokens)"
+msgstr ""
+
+#: src/settings_registry.py:184
+msgid ""
+"The most tokens of one tool result a model is given, whatever its context. "
+"Empty is automatic: 32,768. Where a model’s context is not known, a result "
+"is cut to 4,096 tokens, or to this where it is lower."
+msgstr ""
+
 #: src/settings_registry.py:167
 msgid "Automatic"
 msgstr ""

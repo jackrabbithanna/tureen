@@ -51,8 +51,9 @@ inside another told already left out, each as a `file://` URI of its real path (
 name (`roots_of`). Any other run, a chat's, a typed call's, and a run with no working folder, is told none.
 
 **Its result** (`result_of`): the text parts, joined, are a `text` artifact and what the model reads, cut to leave
-room for the rest within the executor's bound (`executor.CONTENT_BYTES`) with the handle to the whole and how the run
-reads on from the cut (`types.how_to_read`); each image an
+room for the rest within what the calling model reads of a result (`types.result_bytes`), and at least a first part
+of it beside many other parts (`_fitted`), with the handle to the whole
+and how the run reads on from the cut (`types.how_to_read`); each image an
 `image` artifact, named to the model by its handle; an embedded text resource a `text` artifact, named by its handle;
 `structuredContent` the result's `structured`, and stored as an artifact of its own, the result's handle, when it is
 too large to give whole, so that the handle and a path into it reach it; `isError` the tool's error, in the server's
@@ -82,9 +83,8 @@ from ..cli.output import MARK, clean
 from ..mcp import client
 from ..settings_registry import MCP_CALL_SECONDS, MCP_IDLE_SECONDS
 from . import paths, questions
-from .executor import CONTENT_BYTES
 from .registry import OUTSIDE_JOIN, TAKEN, UNFIT, ToolRegistry
-from .types import NETWORK, WRITE, Tool, ToolContext, ToolResult, how_to_read
+from .types import NETWORK, WRITE, Tool, ToolContext, ToolResult, how_to_read, result_bytes
 
 log = logging.getLogger(__name__)
 
@@ -643,6 +643,56 @@ def _typed(value: Any) -> str:
     return f' ({_said(value, LINE_SAID)})' if isinstance(value, str) else ''
 
 
+def _more(count: int) -> str:
+    return f'… and {count} more parts, not described here.'
+
+
+def _cut_note(length: int, at: int, handle: Optional[str], ctx: ToolContext) -> str:
+    """The note after a text of `length` characters cut at `at`: where the whole is and how to read on from there."""
+    whole = f'the whole text is {handle}) {how_to_read(handle, ctx, offset=at)}' if handle else 'the rest is not stored)'
+    return f'\n… (cut at {at} of {length} characters; {whole}'
+
+
+def _text_note(text: str, shown: str, handle: Optional[str], ctx: ToolContext) -> str:
+    """What follows the text a model reads of a result's text parts: where the rest is, from where it was cut, or the
+    handle of the whole; '' for a text given whole that was not stored."""
+    if shown != text:
+        return _cut_note(len(text), len(shown), handle, ctx)
+    return f'\n(stored as {handle})' if handle is not None and text else ''
+
+
+def _fitted(text: str, handle: Optional[str], lines: list, ctx: ToolContext, most: int) -> tuple:
+    """The lines on the result's other parts and the text a model reads, together within `most` bytes with the line
+    break between them: the text keeps at least a first part of it with its note (the handle of the whole and how to
+    read on, where it is stored), the lines what is left after it, whole and in order (the first `LINES` at most),
+    with a last line saying how many more parts are not described; the text then has what the lines leave. Nothing is
+    cut within a line or a character."""
+    whole = text + _text_note(text, text, handle, ctx)
+    # The longest note a cut text can have, and the least of the text that is given with it.
+    note = _bytes(_cut_note(len(text), len(text), handle, ctx)) if text else 0  # its offset at its longest
+    least = min(_bytes(whole), note + min(_bytes(text), max(256, most // 4))) if text else 0
+    room = most - least - (1 if text else 0)
+    kept: list = []
+    used = 0
+    for number, line in enumerate(lines[:LINES]):
+        more = len(lines) - number - 1
+        after = used + _bytes(line) + (1 if kept else 0)
+        if after + (1 + _bytes(_more(more)) if more else 0) > room:
+            break
+        kept.append(line)
+        used = after
+    if len(kept) < len(lines):
+        last = _more(len(lines) - len(kept))
+        if used + _bytes(last) + (1 if kept else 0) <= room:
+            kept.append(last)
+    told = '\n'.join(kept)
+    left = most - _bytes(told) - (1 if told and text else 0)
+    if _bytes(whole) <= left:
+        return told, whole
+    shown = _cut(text, left - note)
+    return told, shown + _text_note(text, shown, handle, ctx)
+
+
 def result_of(result: dict, tool: OutsideTool, ctx: ToolContext) -> ToolResult:
     """A `tools/call` result as Tureen's (see the module)."""
     result = scrubbed(result)
@@ -715,23 +765,11 @@ def result_of(result: dict, tool: OutsideTool, ctx: ToolContext) -> ToolResult:
         content.append({'type': 'image', 'mimeType': media, 'data': data})
         lines.append(f'Image {stored} ({_said(media, LINE_SAID)}, {len(body)} bytes).')
         first = first or stored
+    most = result_bytes(ctx)
     if structured is not None:
-        if _bytes(json.dumps(structured, ensure_ascii=False, separators=(',', ':'))) > CONTENT_BYTES:
+        if _bytes(json.dumps(structured, ensure_ascii=False, separators=(',', ':'))) > most:
             # Too large to give: the executor names the result's handle, which is then this value's.
             first = _stored(store, 'text', structured=structured)
-    if len(lines) > LINES:
-        lines = lines[:LINES] + [f'… and {len(lines) - LINES} more parts, not described here.']
-    told = '\n'.join(lines)
-    # The line break, and the note on the text: how to read on is said from where the text was cut, as long as at most
-    # that offset makes it.
-    said = len(how_to_read(handle, ctx, offset=len(text)).encode('utf-8')) if handle else 0
-    room = CONTENT_BYTES - _bytes(told) - 100 - said
-    shown = _cut(text, room - 100) if _bytes(text) > room else text
-    if shown != text:
-        whole = f'the whole text is {handle}) {how_to_read(handle, ctx, offset=len(shown))}' if handle else \
-            'the rest is not stored)'
-        shown += f'\n… (cut at {len(shown)} of {len(text)} characters; {whole}'
-    elif handle is not None and shown:
-        shown += f'\n(stored as {handle})'
-    summary = _cut('\n'.join(piece for piece in (shown, told) if piece), CONTENT_BYTES)
+    told, shown = _fitted(text, handle, lines, ctx, most)
+    summary = '\n'.join(piece for piece in (shown, told) if piece)
     return ToolResult(artifact=first, content=content, structured=structured, summary=summary)

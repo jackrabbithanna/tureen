@@ -9083,6 +9083,22 @@ msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty i
 msgstr "エージェントのオーケストレーターの各返信が含められるトークン数。空欄は自動で、モデルごとにそのコンテキストと書ける最大量から決まります。0 ならホストに任せます。モデル自身の最大量を超える数はその最大量まで下げられます。"
 
 #: src/settings_registry.py
+msgid "Tool result share of the context (%)"
+msgstr "ツール結果がコンテキストに占める割合 (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context one tool result may fill, as a percent. Empty is automatic: 12.5, an eighth. A result that is larger is stored, and the model is given what fits and how to read the rest."
+msgstr "1 つのツール結果がモデルのコンテキストをどれだけ占めてよいか (パーセント)。空欄は自動: 12.5、8 分の 1。これより大きい結果は保存され、モデルには収まる分と残りの読み方が渡されます。"
+
+#: src/settings_registry.py
+msgid "Maximum tool result (tokens)"
+msgstr "ツール結果の最大 (トークン)"
+
+#: src/settings_registry.py
+msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
+msgstr "コンテキストにかかわらず、1 つのツール結果のうちモデルに渡す最大のトークン数。空欄は自動: 32,768。モデルのコンテキストがわからない場合、結果は 4,096 トークンで切られます。この値のほうが小さければこの値で切られます。"
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "自動"
 

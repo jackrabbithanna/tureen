@@ -9085,6 +9085,22 @@ msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty i
 msgstr "에이전트 오케스트레이터의 각 응답이 담을 수 있는 토큰 수입니다. 비어 있으면 자동이며, 모델마다 컨텍스트와 모델이 쓸 수 있는 최대치로 정해집니다. 0이면 호스트에 맡깁니다. 모델 자체의 최대치보다 큰 수는 그 최대치로 낮춰집니다."
 
 #: src/settings_registry.py
+msgid "Tool result share of the context (%)"
+msgstr "컨텍스트 중 도구 결과의 비율(%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context one tool result may fill, as a percent. Empty is automatic: 12.5, an eighth. A result that is larger is stored, and the model is given what fits and how to read the rest."
+msgstr "도구 결과 하나가 모델의 컨텍스트를 얼마나 채울 수 있는지를 백분율로 나타냅니다. 비워 두면 자동: 12.5, 8분의 1입니다. 이보다 큰 결과는 저장되고, 모델에는 들어맞는 만큼과 나머지를 읽는 방법이 주어집니다."
+
+#: src/settings_registry.py
+msgid "Maximum tool result (tokens)"
+msgstr "최대 도구 결과(토큰)"
+
+#: src/settings_registry.py
+msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
+msgstr "컨텍스트와 관계없이 도구 결과 하나에서 모델에 주는 최대 토큰 수입니다. 비워 두면 자동: 32,768입니다. 모델의 컨텍스트를 알 수 없으면 결과는 4,096 토큰에서 잘리며, 이 값이 더 작으면 이 값에서 잘립니다."
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "자동"
 

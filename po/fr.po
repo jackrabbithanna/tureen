@@ -9337,6 +9337,22 @@ msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty i
 msgstr "Combien de jetons chaque réponse de l’orchestrateur d’un agent peut contenir. Vide signifie automatique : calculé pour chaque modèle d’après son contexte et le maximum qu’il écrit. 0 laisse l’hôte en décider. Un nombre au-delà du maximum du modèle est ramené à ce maximum."
 
 #: src/settings_registry.py
+msgid "Tool result share of the context (%)"
+msgstr "Part du contexte pour un résultat d’outil (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context one tool result may fill, as a percent. Empty is automatic: 12.5, an eighth. A result that is larger is stored, and the model is given what fits and how to read the rest."
+msgstr "La part du contexte d’un modèle qu’un résultat d’outil peut occuper, en pourcentage. Vide est automatique : 12,5, un huitième. Un résultat plus grand est stocké, et le modèle reçoit ce qui tient et comment lire le reste."
+
+#: src/settings_registry.py
+msgid "Maximum tool result (tokens)"
+msgstr "Résultat d’outil maximal (jetons)"
+
+#: src/settings_registry.py
+msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
+msgstr "Le nombre maximal de jetons d’un résultat d’outil donné à un modèle, quel que soit son contexte. Vide est automatique : 32 768. Là où le contexte d’un modèle n’est pas connu, un résultat est coupé à 4 096 jetons, ou à cette valeur là où elle est inférieure."
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "Automatique"
 

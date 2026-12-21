@@ -336,9 +336,6 @@ def _passages_shown(summary: str, texts: list, handle: str, ctx: ToolContext) ->
 LISTS = {'chat': ('request_models', None), 'decision': ('request_decision_models', 'decisions'),
          'image': ('request_image_models', 'image_generation')}
 QUESTION_TYPES = ('noul', 'choice', 'score')
-# The most bytes of a `list_models` answer's structured part, as compact JSON: under the executor's bound on what a
-# model reads of a result (`executor.CONTENT_BYTES`), with room for the summary, as `finding.FOUND_BYTES` is.
-LIST_BYTES = 12 * 1024
 # The most characters of `list_models`'s `query`, and the most entries its `limit` asks for.
 QUERY_CHARACTERS = 200
 LIMIT_MOST = 500
@@ -349,20 +346,26 @@ def _plain(value: Any) -> Any:
     return json.loads(json.dumps(value))
 
 
-def _fits(structured: dict) -> bool:
+def list_bytes(ctx: Optional[ToolContext]) -> int:
+    """The most bytes of a `list_models` answer's structured part, as compact JSON: three quarters of what the calling
+    model reads of a result (`types.result_bytes`), with room for the summary, as `find_tools`'s is."""
+    return result_bytes(ctx) * 3 // 4
+
+
+def _fits(structured: dict, most: int) -> bool:
     """Whether a `list_models` answer may be given as it is: its structured part, as compact JSON (as the executor
-    writes it), at most `LIST_BYTES`."""
+    writes it), at most `most` bytes (`list_bytes`)."""
     text = json.dumps(structured, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
-    return len(text.encode('utf-8')) <= LIST_BYTES
+    return len(text.encode('utf-8')) <= most
 
 
-def _most(made: Callable[[int], dict], top: int) -> int:
-    """The most entries, of `top`, whose answer `made(n)` fits (`_fits`), found by halves; -1 when not even none
-    fit."""
+def _most(made: Callable[[int], dict], top: int, most: int) -> int:
+    """The most entries, of `top`, whose answer `made(n)` fits in `most` bytes (`_fits`), found by halves; -1 when not
+    even none fit."""
     low, high = -1, top
     while low < high:
         middle = (low + high + 1) // 2
-        if _fits(made(middle)):
+        if _fits(made(middle), most):
             low = middle
         else:
             high = middle - 1
@@ -413,7 +416,7 @@ class ListModels(Tool):
         if kind == 'collections':
             if args.get('host') is not None:
                 return ToolResult(error='Collections have no host: list_models with kind "collections" takes none.')
-            return self._collections(args)
+            return self._collections(args, list_bytes(ctx))
         empty = {'kind': kind, 'count': 0, 'listed': 0, 'hosts': []}
         words = 'No models are allowed for this run.'
         none = ToolResult(structured=empty, summary=f'{words} {OUTSIDE_MODELS}' if ctx.profile == 'mcp' else words)
@@ -480,7 +483,8 @@ class ListModels(Tool):
                                _plain(models)))
         # As many of the hosts that did not answer as a list of names holds (`NAMED`): the answer fits however many.
         silent = unavailable[:NAMED]
-        structured, summary = _listed(kind, groups, args.get('limit'), where, _narrower(args), silent)
+        structured, summary = _listed(kind, groups, args.get('limit'), where, _narrower(args), silent,
+                                      list_bytes(ctx))
         if unavailable:
             more = f' and {len(unavailable) - NAMED} more' if len(unavailable) > NAMED else ''
             summary += f' These hosts did not answer: {", ".join(silent)}{more}.'
@@ -515,8 +519,9 @@ class ListModels(Tool):
                     'questionLimit': capabilities.decision_question_limit or None}
         return {'settings': asdict(connection.image_parameters(entry))}
 
-    def _collections(self, args: dict) -> ToolResult:
-        """The collections whose name holds the query's words: the first `limit` of them, as many as fit."""
+    def _collections(self, args: dict, most: int) -> ToolResult:
+        """The collections whose name holds the query's words: the first `limit` of them, as many as fit in `most`
+        bytes."""
         query = targets.words(args.get('query'))
         rows = [row for row in self.app.storage.library.knowledge_collections() if targets.holds(row['name'], query)]
         collections = [{'name': row['name'], 'id': row['id'], 'documents': row['documents'],
@@ -526,7 +531,7 @@ class ListModels(Tool):
 
         def made(listed: int) -> dict:
             return {'kind': 'collections', 'count': count, 'listed': listed, 'collections': collections[:listed]}
-        listed = max(0, _most(made, top))
+        listed = max(0, _most(made, top, most))
         where = f' whose name holds {_joined(query)}' if query else ''
         if not count:
             summary = f'No collection{where} was found.' if query else 'The library has no collections.'
@@ -548,12 +553,13 @@ def _narrower(args: dict) -> str:
     return f'give host, or query with {more} of the name, or both'
 
 
-def _listed(kind: str, groups: list, limit: Optional[int], where: str, narrower: str, unavailable: list) -> tuple:
+def _listed(kind: str, groups: list, limit: Optional[int], where: str, narrower: str, unavailable: list,
+            most: int) -> tuple:
     """`list_models`'s structured answer and summary, of `groups` (each host's part, `{host, hostId, paid}`, and its
     models that met the call, in order): the first `limit` of them, as many as fit; where no `limit` was given and
     they do not fit, each host's count and its models bound to roles, as many of those as fit, then as many hosts as
     fit. `where` says how the call narrowed the list (" on OpenAI whose name holds luna"), `narrower` how to narrow it
-    more; `unavailable` are the hosts that did not answer."""
+    more; `unavailable` are the hosts that did not answer; `most` the bytes the answer may hold (`list_bytes`)."""
     count = sum(len(models) for _host, models in groups)
     every = [(number, model) for number, (_host, models) in enumerate(groups) for model in models]
 
@@ -571,7 +577,7 @@ def _listed(kind: str, groups: list, limit: Optional[int], where: str, narrower:
             answer['unavailable'] = list(unavailable)
         return answer
     top = min(count, limit or count)
-    listed = _most(lambda many: made(every[:many]), top)
+    listed = _most(lambda many: made(every[:many]), top, most)
     if listed == top or (limit is not None and listed > 0):
         if not count:
             return made([]), f'No allowed {kind} models{where} were found.'
@@ -582,9 +588,9 @@ def _listed(kind: str, groups: list, limit: Optional[int], where: str, narrower:
              f', as many as fit at once. To find others, {narrower}.')
     bound = [(number, model) for number, model in every if model['roles']]
     hosts = len(groups)
-    shown = _most(lambda many: made(bound[:many], hosts), len(bound))
+    shown = _most(lambda many: made(bound[:many], hosts), len(bound), most)
     if shown < 0:
-        shown, hosts = 0, max(0, _most(lambda many: made([], many), hosts))
+        shown, hosts = 0, max(0, _most(lambda many: made([], many), hosts, most))
     head = f'{count} {kind} models{where} may be used' + ('' if where.startswith(' on ') else
                                                           f', on {_plural(len(groups), "host")}')
     if len(groups) == 1:

@@ -759,7 +759,8 @@ class PageRowsTests(FoldersPageCase):
 
     def test_each_setting_of_the_page_writes_what_its_reader_reads(self):
         rows = self.dialog.setting_rows
-        self.assertEqual([key for key in rows if key.startswith('agent.') and key != 'agent.max_output_tokens'],
+        limits = ('agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens')  # the Tools page's
+        self.assertEqual([key for key in rows if key.startswith('agent.') and key not in limits],
                          [CONTAIN, HIDE_HOME, NETWORK_PORTS, COMMAND_SECONDS, COMMAND_SECONDS_MAX, SECRET_PATTERNS])
         # Turned off only after a question, Cancel its default; cancelled, the row shows the value stored.
         for key, heading in ((CONTAIN, 'Stop Containing Commands?'), (HIDE_HOME, 'Show Your Home Folder to Commands?')):

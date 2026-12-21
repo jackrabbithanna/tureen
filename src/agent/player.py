@@ -103,7 +103,7 @@ from ..tools.types import Caller
 from . import owner as owners
 from . import presets
 from . import recipe as recipes
-from .loop import AgentKind, _said_last, abandoned
+from .loop import AgentKind, _said_last, abandoned, kept_caller
 from .request import KIND as AGENT, RECIPE
 
 KIND = RECIPE
@@ -360,7 +360,7 @@ class _PromptLoop(AgentKind):
         if check is None or _check_passed(context):
             return super()._completing(context, text, spent, **figures)
         target = self._target(context)
-        caller = Caller(target['hostId'], target['model'], None) if isinstance(target, dict) else None
+        caller = kept_caller(context, target) if isinstance(target, dict) else None
         closing = {'answer': text, 'figures': {key: value for key, value in figures.items() if value is not None}}
         return self._check(context, text, _last_reply(context), spent, caller, check['command'], closing)
 

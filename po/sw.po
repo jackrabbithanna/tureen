@@ -9292,6 +9292,22 @@ msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty i
 msgstr "Idadi ya tokeni ambazo kila jibu la mratibu wa wakala linaweza kubeba. Tupu ni kiotomatiki: hukokotolewa kwa kila modeli kutokana na muktadha wake na kiwango cha juu inachoandika. 0 huachia seva pangishi. Nambari iliyo juu ya kiwango cha juu cha modeli hupunguzwa hadi hicho."
 
 #: src/settings_registry.py
+msgid "Tool result share of the context (%)"
+msgstr "Sehemu ya muktadha kwa tokeo la zana (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context one tool result may fill, as a percent. Empty is automatic: 12.5, an eighth. A result that is larger is stored, and the model is given what fits and how to read the rest."
+msgstr "Kiasi cha muktadha wa modeli ambacho tokeo moja la zana linaweza kujaza, kwa asilimia. Tupu ni kiotomatiki: 12.5, moja ya nane. Tokeo kubwa zaidi huhifadhiwa, na modeli hupewa kinachotosha na jinsi ya kusoma kilichobaki."
+
+#: src/settings_registry.py
+msgid "Maximum tool result (tokens)"
+msgstr "Tokeo la juu la zana (tokeni)"
+
+#: src/settings_registry.py
+msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
+msgstr "Idadi ya juu ya tokeni za tokeo moja la zana ambazo modeli hupewa, bila kujali muktadha wake. Tupu ni kiotomatiki: 32,768. Pale ambapo muktadha wa modeli haujulikani, tokeo hukatwa kwenye tokeni 4,096, au kwenye thamani hii pale ilipo chini."
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "Kiotomatiki"
 

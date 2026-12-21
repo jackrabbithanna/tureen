@@ -9301,6 +9301,22 @@ msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty i
 msgstr "Скільки токенів може містити кожна відповідь оркестратора агента. Порожнє поле означає автоматично: обчислюється для кожної моделі з її контексту та найбільшого, що вона пише. 0 залишає це хосту. Число, більше за власний максимум моделі, зменшується до нього."
 
 #: src/settings_registry.py
+msgid "Tool result share of the context (%)"
+msgstr "Частка контексту для результату інструмента (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context one tool result may fill, as a percent. Empty is automatic: 12.5, an eighth. A result that is larger is stored, and the model is given what fits and how to read the rest."
+msgstr "Яку частину контексту моделі може заповнити один результат інструмента, у відсотках. Порожнє — автоматично: 12,5, восьма частина. Більший результат зберігається, а модель отримує те, що вміщається, і як прочитати решту."
+
+#: src/settings_registry.py
+msgid "Maximum tool result (tokens)"
+msgstr "Найбільший результат інструмента (токени)"
+
+#: src/settings_registry.py
+msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
+msgstr "Найбільше токенів одного результату інструмента, які отримує модель, хоч би яким був її контекст. Порожнє — автоматично: 32 768. Де контекст моделі невідомий, результат обрізається до 4096 токенів або до цього значення, де воно менше."
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "Автоматично"
 

@@ -375,7 +375,8 @@ class NoteTests(unittest.TestCase):
                                                                    'text.')
             self.assertEqual(how_to_read('passages#1', ctx, path='hits[3]'),
                              'Write {{passages#1.hits[3]}} in a later call to put that part of it into text.')
-        self.assertEqual(result_bytes(None), executor_module.CONTENT_BYTES)
+        # A call with no figure of its own reads the fixed 16 KiB; the log keeps as much of a result, whatever the model.
+        self.assertEqual((result_bytes(None), result_bytes(ToolContext()), executor_module.LOG_BYTES), (16384,) * 3)
 
     def test_no_note_in_the_source_says_a_result_cannot_be_read_here(self):
         found = [str(path.relative_to(ROOT)) for path in (ROOT / 'src').rglob('*.py')

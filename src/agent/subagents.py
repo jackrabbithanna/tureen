@@ -172,7 +172,6 @@ from ..engine.run import Ask, Cancel, Fail, Finish, Paused, Stopped
 from ..settings_policy import AGENTS_AT_ONCE
 from ..structured import parse_json
 from ..tools import handles, policy, running
-from ..tools.executor import CONTENT_BYTES
 from ..tools.os import Read
 from ..tools.tureen import MODEL, SHOWN, _AsksAModel, cannot_send
 from ..tools.types import (PAID, READ, READ_RESULT, ROLE, WAITING, Risk, Tool, ToolContext, ToolError, ToolResult,
@@ -1650,7 +1649,8 @@ class Agents:
     @staticmethod
     def _shown(states: list, ctx: Optional[ToolContext] = None) -> list:
         """Each answer cut at `SHOWN` characters, marked with its handle and how the run reads the rest
-        (`types.how_to_read`); then cut further, evenly, until the whole fits `CONTENT_BYTES`."""
+        (`types.how_to_read`); then cut further, evenly, until the whole fits what the calling model reads of a result
+        (`types.result_bytes`)."""
         whole = {id(found): found.get('answer') for found in states}
 
         def cut(most: int) -> list:
@@ -1668,10 +1668,10 @@ class Agents:
                                                              f'{how_to_read(found["handle"], ctx, offset=offset)}')
                 made.append(found)
             return made
-        most = SHOWN
+        most, bound = SHOWN, result_bytes(ctx)
         made = cut(most)
         while most > 0 and len(json.dumps({'agents': made}, ensure_ascii=False, separators=(',', ':'))
-                               .encode('utf-8')) > CONTENT_BYTES:
+                               .encode('utf-8')) > bound:
             most = most * 3 // 4
             made = cut(most)
         return made

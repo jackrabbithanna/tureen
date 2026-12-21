@@ -121,8 +121,8 @@ def as_risk(value: Union[str, Risk]) -> Risk:
 
 # The kinds of artifact a tool makes; a tool that makes none has the kind None.
 ARTIFACT_KINDS = ('text', 'decision', 'image', 'passages')
-# The most a model reads of one result, in bytes as UTF-8 (`result_bytes`): what the executor gives of a structured
-# result, and what a page of `read_result` holds (some four thousand tokens). One figure for every model, today.
+# The most a model reads of one result, in bytes as UTF-8, where the call has no figure of its own (`result_bytes`):
+# a run with no calling model (a `tool` run, an outside client of Tureen's MCP server), some four thousand tokens.
 RESULT_BYTES = 16 * 1024
 # The tool of Tureen's own that reads a stored result by its handle (`tools.tureen.ReadResult`, WP-277).
 READ_RESULT = 'read_result'
@@ -220,12 +220,14 @@ def notes(words) -> list:
 
 @dataclass(frozen=True)
 class Caller:
-    """The model whose call a tool is running, as the kind that asked it knows it: its host and model, and whether it
-    sees images (`providers.supports(details, 'vision')`: True, False, or None where its details are silent). A run
-    with no calling model (a `tool` run) has none."""
+    """The model whose call a tool is running, as the kind that asked it knows it: its host and model, whether it
+    sees images (`providers.supports(details, 'vision')`: True, False, or None where its details are silent), and the
+    context it is loaded with, in tokens (`agent.context.window`'s `limit`), None where not known: what it may read of
+    a result follows it (`ToolContext.result_bytes`). A run with no calling model (a `tool` run) has none."""
     host_id: str
     model: str
     sees_images: Optional[bool] = None
+    context: Optional[int] = None
 
 
 @dataclass
@@ -282,7 +284,12 @@ class ToolContext:
     recipe's check, whose command is ended at its time limit (`tools.os_shell`).
 
     `reads_results` says whether the run has `read_result` (`READ_RESULT`) on, set by the executor for every call: a
-    note that names a stored result says how to read it by what the run has (`how_to_read`)."""
+    note that names a stored result says how to read it by what the run has (`how_to_read`).
+
+    `result_bytes` is the most the calling model reads of one result, in bytes as UTF-8, set by the executor for every
+    call of a round from the caller's context and the run's `agent.result_share` and `agent.max_result_tokens`
+    (`agent.context.result_tokens`, WP-278); None where the run has no calling model: `RESULT_BYTES` then
+    (`result_bytes`)."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -306,11 +313,13 @@ class ToolContext:
     seen: Optional[Callable[[str], Optional[tuple]]] = None  # what this agent last saw of a file, handed to `run`
     commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
     reads_results: bool = False  # the run has `read_result` on
+    result_bytes: Optional[int] = None  # the most the calling model reads of one result, in bytes
 
 
 def result_bytes(ctx: Optional[ToolContext]) -> int:
-    """The most a model reads of one result of the call `ctx`, in bytes as UTF-8: `RESULT_BYTES`, whatever the call."""
-    return RESULT_BYTES
+    """The most a model reads of one result of the call `ctx`, in bytes as UTF-8: the call's own figure
+    (`ToolContext.result_bytes`), else `RESULT_BYTES`."""
+    return RESULT_BYTES if ctx is None or ctx.result_bytes is None else ctx.result_bytes
 
 
 def dotted(handle: str, path: str) -> str:

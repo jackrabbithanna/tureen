@@ -172,6 +172,8 @@ KEYS = {
     'activity.record_commands': (True, {}, False, False),
     'activity.keep_days': (30, {}, False, False),
     'agent.max_output_tokens': (None, {}, True, True),
+    'agent.result_share': (None, {}, True, True),
+    'agent.max_result_tokens': (None, {}, True, True),
     'mcp_server.tools': ([], {}, False, False),
     'mcp_server.http': (False, {}, False, False),
     'mcp_server.http_port': (7750, {}, False, False),
@@ -199,7 +201,7 @@ IMPORTS = {
     'notify.approval': 'apply', 'notify.run_finished': 'apply', 'notify.reply_finished': 'apply',
     'search.enabled': 'confirm', 'search.message_text': 'confirm',
     'activity.record_commands': 'confirm', 'activity.keep_days': 'confirm',
-    'agent.max_output_tokens': 'confirm',
+    'agent.max_output_tokens': 'confirm', 'agent.result_share': 'confirm', 'agent.max_result_tokens': 'confirm',
     'mcp_server.tools': 'confirm', 'mcp_server.http': 'confirm', 'mcp_server.http_port': 'confirm',
     'mcp_client.start_seconds': 'confirm', 'mcp_client.call_seconds': 'confirm',
     'mcp_client.idle_seconds': 'confirm', 'mcp_client.max_tools': 'confirm',
@@ -517,11 +519,14 @@ class DescriptorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'neither apply nor confirm'):
             Descriptor('a', 'switch', False, imports='ask')
         self.assertEqual(Descriptor('a', 'switch', False, imports='apply').imports, 'apply')
-        # A word for an empty value only on a setting that may be empty (WP-240); only the reply's length has one.
+        # A word for an empty value only on a setting that may be empty (WP-240); the reply's length has one, and what a
+        # model reads of a tool's result, its share and its most (WP-278).
         with self.assertRaisesRegex(ValueError, 'a word for an empty value'):
             Descriptor('a', 'number', 1, empty=lambda: 'Automatic', imports='confirm')
-        self.assertEqual([d.key for d in default_registry() if d.empty is not None], ['agent.max_output_tokens'])
-        self.assertEqual(default_registry().get('agent.max_output_tokens').empty(), 'Automatic')
+        automatic = ['agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens']
+        self.assertEqual([d.key for d in default_registry() if d.empty is not None], automatic)
+        for key in automatic:
+            self.assertEqual(default_registry().get(key).empty(), 'Automatic')
 
     def test_every_setting_says_what_an_import_does_with_it(self):
         # Kept by hand, key by key (WP-228): a setting added, or moved from one to the other, is seen here. `apply`
@@ -542,7 +547,7 @@ class DescriptorTests(unittest.TestCase):
                           'approval.wait_seconds', 'notify.approval', 'notify.run_finished',
                           'notify.reply_finished', 'search.enabled', 'search.message_text',
                           'activity.record_commands', 'activity.keep_days',
-                          'agent.max_output_tokens', 'agent.contain', 'agent.hide_home', 'agent.network_ports',
+                          'agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens', 'agent.contain', 'agent.hide_home', 'agent.network_ports',
                           'agent.guarded_files',
                           'agent.command_seconds', 'agent.command_seconds_max'])
         self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL), imports='confirm').shown)

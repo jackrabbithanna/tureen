@@ -9268,6 +9268,22 @@ msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty i
 msgstr "عدد الرموز التي قد يحملها كل رد من منسق الوكيل. الفراغ يعني تلقائيًا، فيُحسب لكل نموذج من سياقه وأقصى ما يكتبه. 0 يترك ذلك للمضيف. والعدد الذي يتجاوز أقصى ما يكتبه النموذج يُخفَّض إليه."
 
 #: src/settings_registry.py
+msgid "Tool result share of the context (%)"
+msgstr "حصة نتيجة الأداة من السياق (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context one tool result may fill, as a percent. Empty is automatic: 12.5, an eighth. A result that is larger is stored, and the model is given what fits and how to read the rest."
+msgstr "مقدار ما قد تملؤه نتيجة أداة واحدة من سياق النموذج، كنسبة مئوية. الفارغ تلقائي: 12.5، أي الثُمن. النتيجة الأكبر تُخزَّن، ويُعطى النموذج ما يتسع منها وكيف يقرأ الباقي."
+
+#: src/settings_registry.py
+msgid "Maximum tool result (tokens)"
+msgstr "أقصى نتيجة للأداة (رموز)"
+
+#: src/settings_registry.py
+msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
+msgstr "أكبر عدد من الرموز من نتيجة أداة واحدة يُعطى للنموذج، مهما كان سياقه. الفارغ تلقائي: 32,768. حيث لا يُعرف سياق النموذج، تُقطع النتيجة عند 4,096 رمزًا، أو عند هذه القيمة حيث تكون أقل."
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "تلقائي"
 

@@ -9253,6 +9253,22 @@ msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty i
 msgstr "Bir ajanın düzenleyicisinin her yanıtının en fazla kaç belirteç içerebileceği. Boş, otomatik demektir: her model için bağlamından ve en fazla ne kadar yazdığından hesaplanır. 0 bunu sunucuya bırakır. Modelin kendi üst sınırının üzerindeki bir sayı bu sınıra indirilir."
 
 #: src/settings_registry.py
+msgid "Tool result share of the context (%)"
+msgstr "Araç sonucunun bağlamdaki payı (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context one tool result may fill, as a percent. Empty is automatic: 12.5, an eighth. A result that is larger is stored, and the model is given what fits and how to read the rest."
+msgstr "Bir araç sonucunun bir modelin bağlamının ne kadarını doldurabileceği, yüzde olarak. Boş otomatiktir: 12,5, sekizde bir. Daha büyük bir sonuç saklanır ve modele sığan kısmı ile gerisini nasıl okuyacağı verilir."
+
+#: src/settings_registry.py
+msgid "Maximum tool result (tokens)"
+msgstr "En büyük araç sonucu (belirteç)"
+
+#: src/settings_registry.py
+msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
+msgstr "Bağlamı ne olursa olsun, bir araç sonucundan bir modele verilen en fazla belirteç. Boş otomatiktir: 32.768. Bir modelin bağlamı bilinmediğinde sonuç 4.096 belirteçte kesilir, ya da bu değer daha düşükse bunda."
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "Otomatik"
 

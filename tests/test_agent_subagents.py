@@ -42,7 +42,8 @@ from src.tools import tureen as subagents_tureen
 from src.providers.transport import ProviderError
 from src.tools import executor as executors
 from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE, Executor
-from src.tools.types import PAID, READ, WAITING, WRITE as WRITE_CLASS, Risk, ToolResult, only_waited
+from src.tools.types import (PAID, READ, RESULT_BYTES, WAITING, WRITE as WRITE_CLASS, Risk, ToolResult,
+                             only_waited)
 from test_agent_loop import TARGET, AgentCase, serialised
 from test_agent_stuck import gated
 from test_new_agent import BY_RULE
@@ -3241,7 +3242,7 @@ class PlaceholderTests(unittest.TestCase):
         self.assertEqual(shown[1]['answer'], 'short')
         many = subagents.Agents._shown([{'name': str(n), 'answer': long, 'handle': f'text#{n}'} for n in range(8)])
         size = len(json.dumps({'agents': many}, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
-        self.assertLessEqual(size, subagents.CONTENT_BYTES)
+        self.assertLessEqual(size, RESULT_BYTES)
         self.assertEqual(len({len(found['answer']) for found in many}), 1)
 
 

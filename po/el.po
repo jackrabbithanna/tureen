@@ -9329,6 +9329,22 @@ msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty i
 msgstr "Πόσα διακριτικά μπορεί να έχει κάθε απάντηση του ενορχηστρωτή ενός πράκτορα. Το κενό σημαίνει αυτόματα: υπολογίζεται για κάθε μοντέλο από το πλαίσιό του και το μέγιστο που γράφει. Το 0 το αφήνει στον διακομιστή. Ένας αριθμός πάνω από το μέγιστο του μοντέλου μειώνεται σε αυτό."
 
 #: src/settings_registry.py
+msgid "Tool result share of the context (%)"
+msgstr "Μερίδιο αποτελέσματος εργαλείου στο πλαίσιο (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context one tool result may fill, as a percent. Empty is automatic: 12.5, an eighth. A result that is larger is stored, and the model is given what fits and how to read the rest."
+msgstr "Πόσο από το πλαίσιο ενός μοντέλου μπορεί να γεμίσει ένα αποτέλεσμα εργαλείου, ως ποσοστό. Το κενό είναι αυτόματο: 12,5, ένα όγδοο. Ένα μεγαλύτερο αποτέλεσμα αποθηκεύεται, και το μοντέλο λαμβάνει ό,τι χωράει και πώς να διαβάσει το υπόλοιπο."
+
+#: src/settings_registry.py
+msgid "Maximum tool result (tokens)"
+msgstr "Μέγιστο αποτέλεσμα εργαλείου (διακριτικά)"
+
+#: src/settings_registry.py
+msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
+msgstr "Τα περισσότερα διακριτικά ενός αποτελέσματος εργαλείου που δίνονται σε ένα μοντέλο, όποιο κι αν είναι το πλαίσιό του. Το κενό είναι αυτόματο: 32.768. Όπου το πλαίσιο ενός μοντέλου δεν είναι γνωστό, ένα αποτέλεσμα κόβεται στα 4.096 διακριτικά, ή σε αυτή την τιμή όπου είναι μικρότερη."
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "Αυτόματα"
 

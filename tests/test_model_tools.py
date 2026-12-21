@@ -25,6 +25,7 @@ from src.engine import records as rec
 from src.providers import OllamaProvider, ProviderError, RequestCancelled
 from src.tools import PAID, READ, Risk, ToolContext, ToolError
 from src.tools.executor import spent_by
+from src.tools.types import RESULT_BYTES
 from src.providers.transport import ANSWER, CONNECTION, STATUS, TIMEOUT
 from src.tools.tureen import IMAGES as IMAGES_AT_MOST, REF, SAID, tureen_tools
 from src import chat_run
@@ -309,7 +310,7 @@ class GenerateTextTests(ModelCase):
         self.script.append(lambda kwargs: iter([piece(json.dumps({'items': items})), done(1, 2)]))
         task = self.in_session('generate_text', {'prompt': 'A long list.', 'schema': {'type': 'object'}}, session)
         text = self.result(task)['text']
-        self.assertLessEqual(len(text.encode('utf-8')), executor_tests.executor_module.CONTENT_BYTES)
+        self.assertLessEqual(len(text.encode('utf-8')), RESULT_BYTES)
         self.assertTrue(text.startswith('one on Local replied with JSON that matches the schema, stored as text#1.\n'
                                         'The structured result ('), text)
         self.assertIn('It is stored whole as text#1: write {{text#1}}', text)

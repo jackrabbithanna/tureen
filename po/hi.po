@@ -9235,6 +9235,22 @@ msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty i
 msgstr "किसी एजेंट के ऑर्केस्ट्रेटर का हर उत्तर कितने टोकन रख सकता है। खाली होने पर यह स्वचालित है: हर मॉडल के लिए उसके संदर्भ और उसके अधिकतम लेखन से तय होता है। 0 होने पर होस्ट तय करता है। मॉडल की अपनी अधिकतम सीमा से बड़ी संख्या उस सीमा तक घटा दी जाती है।"
 
 #: src/settings_registry.py
+msgid "Tool result share of the context (%)"
+msgstr "संदर्भ में टूल परिणाम का हिस्सा (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context one tool result may fill, as a percent. Empty is automatic: 12.5, an eighth. A result that is larger is stored, and the model is given what fits and how to read the rest."
+msgstr "एक टूल परिणाम मॉडल के संदर्भ का कितना भाग भर सकता है, प्रतिशत में। खाली स्वचालित है: 12.5, आठवाँ भाग। इससे बड़ा परिणाम सहेजा जाता है, और मॉडल को उतना दिया जाता है जितना समाए और बाकी पढ़ने का तरीका।"
+
+#: src/settings_registry.py
+msgid "Maximum tool result (tokens)"
+msgstr "अधिकतम टूल परिणाम (टोकन)"
+
+#: src/settings_registry.py
+msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
+msgstr "एक टूल परिणाम के अधिकतम टोकन जो मॉडल को दिए जाते हैं, उसका संदर्भ जो भी हो। खाली स्वचालित है: 32,768। जहाँ मॉडल का संदर्भ ज्ञात नहीं है, वहाँ परिणाम 4,096 टोकन पर काटा जाता है, या इस मान पर जहाँ यह कम हो।"
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "स्वचालित"
 

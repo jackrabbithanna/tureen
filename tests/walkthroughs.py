@@ -412,7 +412,10 @@ def engine_tool_call():
     question = ev.interrupt('i1', ev.APPROVAL, 'Allow Fetch to run?', 'c1', ev.approval_schema(TOOL_OPTIONS),
                             '2026-11-27T18:30:00Z', TOOL_OPTIONS, 'network',
                             metadata={'asker': 'executor', 'tool': 'kit_network', 'alwaysAsk': False,
-                                      'source': 'kit'})
+                                      'source': 'kit',
+                                      # What the round's results are measured by (WP-278): 4,096 tokens, as the
+                                      # model's context is not known here.
+                                      'resultBytes': 16384})
     walk.finish(ident('S1'), ev.interrupted([question]))
     walk.state(rec.AUTH_REQUIRED, rec.message(ident('why'), rec.ROLE_AGENT, [rec.text_part('Allow Fetch to run?')]))
     entries = [ev.resume_entry('i1', payload={'optionId': 'allow_once'})]

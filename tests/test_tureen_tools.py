@@ -23,7 +23,7 @@ from src.engine import records as rec
 from src.knowledge import new_config, passage
 from src.providers import ProviderError, RequestCancelled
 from src.tools import Caller, ToolContext
-from src.tools import executor
+from src.tools.types import RESULT_BYTES
 from src.tools.tureen import REF, ViewImage, tureen_tools
 from src.vectors import vector_blob
 from tool_kit import handle_tools
@@ -339,7 +339,7 @@ class LargeListTests(TureenCase):
     def read_in_full(self, result):
         """What the model reads is within the executor's bound, the structured answer whole after the summary."""
         text = result['text']
-        self.assertLessEqual(len(text.encode('utf-8')), executor.CONTENT_BYTES)
+        self.assertLessEqual(len(text.encode('utf-8')), RESULT_BYTES)
         for word in UNREAD:
             self.assertNotIn(word, text)
         summary, _newline, structured = text.partition('\n')
@@ -499,7 +499,7 @@ class CollectionListTests(TureenCase):
             limited = self.result(self.in_session('list_models', {'kind': 'collections', 'limit': 3}))
         for result in (whole, found, limited):
             text = result['text']
-            self.assertLessEqual(len(text.encode('utf-8')), executor.CONTENT_BYTES)
+            self.assertLessEqual(len(text.encode('utf-8')), RESULT_BYTES)
             for word in UNREAD:
                 self.assertNotIn(word, text)
         listed = whole['structured']['listed']

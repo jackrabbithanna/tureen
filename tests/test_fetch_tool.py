@@ -35,6 +35,7 @@ from src.engine import events as ev
 from src.engine import records as rec
 from src.tools import NETWORK, Risk, ToolContext, ToolError
 from src.tools import web
+from src.tools.types import RESULT_BYTES
 from src.tools.web import FetchUrl, local_address, local_name, web_tools
 from test_tool_run import no_window
 from tool_kit import KitTool, _object
@@ -222,7 +223,7 @@ class FetchTests(FetchCase):
         self.site.pages['/longer'] = html(f'<html><title>Longer</title><main><p>{"owl " * 6000}</p></main></html>')
         result = self.result(self.fetched({'url': self.url('/longer'), 'max_chars': 20000}))
         text = result['text']
-        self.assertGreater(len(text.encode()), executor_tests.executor_module.CONTENT_BYTES)
+        self.assertGreater(len(text.encode()), RESULT_BYTES)
         self.assertTrue(text.endswith('\n' + json.dumps(result['structured'], separators=(',', ':'))), text[-300:])
         self.assertNotIn('too large', text)
 

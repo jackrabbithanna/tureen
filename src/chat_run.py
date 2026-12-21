@@ -55,6 +55,7 @@ from .model_summary import prices
 from .settings_policy import CHAT_TOOL_ROUNDS, DESCRIPTORS
 from .structured import schema_validator, validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools, valid_call
+from .agent import context as contexts
 from .agent import owner as owners
 from .agent.blocks import result_note
 from .agent.recipe import fix_note
@@ -463,6 +464,13 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
         raise CannotSend(NO_DOCUMENTS, remove_documents())
     connection.check(wire, host, model, details)
     return host, connection, sees, details
+
+
+def loaded_context(connection, details, options) -> Optional[int]:
+    """The context, in tokens, the model of `details` is loaded with on `connection`'s host for a request sent
+    `options` (`agent.context.window`'s `limit`); None where not known: what its calls' results are measured by
+    (`types.Caller.context`, WP-278)."""
+    return contexts.window(details, options, bool(connection.model_capabilities(details).context_size)).limit
 
 
 def reads_documents(connection, details):
@@ -1808,7 +1816,8 @@ class ChatKind(RunKind):
         if not context.first and choice is None and question is None:
             # What the executor left waiting is taken up first, before the host is asked anything: a turn that ends
             # here (an approval nobody answered, a limit nobody raised) needs no host. Whether the model sees images
-            # is not known yet: a tool refuses only a model known not to.
+            # is not known yet: a tool refuses only a model known not to. Its results are measured as the round's
+            # were when it asked, which the executor kept on its question (`executor.RESULT_KEY`, WP-278).
             waited = app.executor.resume(context, tools, caller=Caller(record['target']['hostId'], model, None))
             if waited is not None:
                 outcome = self._after(context, waited, spent, spent_by)
@@ -1835,7 +1844,7 @@ class ChatKind(RunKind):
                 return started
             tools = finding.offering(finding.searching(plain, search, chat=True), context.history())
             sending = dataclasses.replace(wire, tools=[*(wire.tools or []), *tools.wire_tools()] or None)
-        caller = Caller(record['target']['hostId'], model, sees)
+        caller = Caller(record['target']['hostId'], model, sees, loaded_context(connection, details, wire.options))
         said, retrieval = context_of(context.context_details(), context.task_id)
         if first_ask and knowledge.get('enabled') and choice != WITHOUT:
             retrieval = self._search(context, knowledge, settings.view.query_override, parts, cancel)

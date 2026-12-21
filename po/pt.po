@@ -9295,6 +9295,22 @@ msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty i
 msgstr "Quantos tokens cada resposta do orquestrador de um agente pode conter. Vazio é automático: calculado para cada modelo a partir do seu contexto e do máximo que ele escreve. 0 deixa para o host. Um número acima do máximo do próprio modelo é reduzido a esse máximo."
 
 #: src/settings_registry.py
+msgid "Tool result share of the context (%)"
+msgstr "Parte do contexto para um resultado de ferramenta (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context one tool result may fill, as a percent. Empty is automatic: 12.5, an eighth. A result that is larger is stored, and the model is given what fits and how to read the rest."
+msgstr "Quanto do contexto de um modelo um resultado de ferramenta pode ocupar, em percentagem. Vazio é automático: 12,5, um oitavo. Um resultado maior é guardado, e o modelo recebe o que cabe e como ler o resto."
+
+#: src/settings_registry.py
+msgid "Maximum tool result (tokens)"
+msgstr "Resultado máximo de ferramenta (tokens)"
+
+#: src/settings_registry.py
+msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
+msgstr "O máximo de tokens de um resultado de ferramenta dado a um modelo, seja qual for o seu contexto. Vazio é automático: 32 768. Onde o contexto de um modelo não é conhecido, um resultado é cortado em 4096 tokens, ou neste valor onde for menor."
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "Automático"
 

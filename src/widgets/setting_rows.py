@@ -9,7 +9,8 @@ layer's value through them instead (`layer`: a session's own, which the session'
 has its reset button while that layer holds one. It writes the value for every profile with
 `settings/set` and `settings/clear` on its dialog's one ordered worker (`submit`), so they are stored in the order
 made: a switch or a choice at once, a text, a list of names or of whole numbers (separated by commas, a list of
-numbers written sorted) or a nullable number when applied, a
+numbers written sorted) or a nullable number when applied (one that need not be whole written with a dot or a comma
+before its decimals, and shown with a dot, a whole one without its `.0`), a
 number in a spin row once its edit has settled. A value the descriptor or the store refuses, or a write that fails, is shown on the row, and the
 stored value stays as it was. Until its value has come the row cannot be changed; if it cannot be read, the row
 says so and can be. A value told while a spin row's edit has not settled leaves the edit as it is.
@@ -165,8 +166,13 @@ class SettingRow:
         if not text:
             return None
         try:
-            return int(text) if descriptor.integer else float(text)
-        except ValueError:
+            if descriptor.integer:
+                return int(text)
+            # A number that need not be whole is written with a dot or with a comma, as many languages write it; a
+            # whole one is kept whole (12, not 12.0).
+            value = float(text.replace(',', '.', 1) if text.count(',') == 1 and '.' not in text else text)
+            return int(value) if value.is_integer() else value
+        except (ValueError, OverflowError):
             # Kept as written, for the descriptor to refuse with its own message.
             return text
 
@@ -293,6 +299,8 @@ class SettingRow:
                 row.set_value(value)
             elif self.descriptor.kind in ('names', 'numbers'):
                 row.set_text(', '.join(str(item) for item in value or ()))
+            elif isinstance(value, float) and value.is_integer() and abs(value) < 2 ** 53:
+                row.set_text(str(int(value)))  # a whole number written as a float, shown as written: 12, not 12.0
             else:
                 row.set_text('' if value is None else str(value))
         finally:
