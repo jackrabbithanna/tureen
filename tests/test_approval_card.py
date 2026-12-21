@@ -139,6 +139,23 @@ class ApprovalCardTests(unittest.TestCase):
                                                              _('Host: {0}').format('Cloud')])
         self.assertFalse(any(button.get_sensitive() for button in card.buttons[:-1]), 'not ready: not pressable')
 
+    def test_a_model_named_otherwise_shows_the_name_given_as_a_line_of_its_own(self):
+        # WP-276: the question names the model it will ask; its note says the name the call gave.
+        card = self.card()
+        note = ('The call named the model “Luna”. gpt-6-luna is the only model of OpenAI this run may use with '
+                'that in its name.')
+        named = approval(risk='paid', message=f'Allow Generate Text to use gpt-6-luna on OpenAI? {note}', metadata={
+            'asker': 'executor', 'tool': 'generate_text', 'alwaysAsk': False, 'site': None, 'hostId': 'h-1',
+            'model': 'gpt-6-luna', 'namedModel': 'Luna', 'notes': [{'kind': 'named', 'text': note}]})
+        card.draw(named, {'name': 'generate_text', 'arguments': '{"prompt": "Hi"}'},
+                  {'title': 'Generate Text', 'host': 'OpenAI', 'ready': True})
+        pump_until(lambda: card.details.get_visible() and note in [label.get_text()
+                                                                   for label in find_labels(card.details)], WAIT)
+        self.assertEqual(card.message.get_text(), 'Allow Generate Text to use gpt-6-luna on OpenAI?')
+        line, = [label for label in find_labels(card.details) if label.get_text() == note]
+        self.assertTrue(line.has_css_class('warning'))
+        self.assertIn(_('Model: {0}').format('gpt-6-luna'), card.facts.get_text().split('\n'))
+
     def test_a_limit_offers_more_or_finish_here_and_no_stop(self):
         card = self.card()
         card.draw(limit(), None, {'ready': True})
@@ -190,6 +207,92 @@ class ApprovalCardTests(unittest.TestCase):
         self.assertIsNone(expires_words('not a time'))
         self.assertIsNone(expires_words(None))
         self.assertEqual(chosen({}, 'i-1', OPTIONS), {})
+
+
+def agent_question(**changed):
+    """The agent's two questions (`ask_user`, WP-290) as the reader gives their interrupt item, waiting: the first
+    recommends its second option, the second none."""
+    from src.agent import ask_user as asks
+    questions = asks.checked({'questions': [
+        {'question': 'Which database?', 'recommended': 'Postgres',
+         'options': [{'label': 'SQLite', 'description': 'One file.'},
+                     {'label': 'Postgres', 'description': 'A server.'}]},
+        {'question': HOSTILE, 'options': [{'label': 'Here', 'description': 'This computer.'},
+                                          {'label': 'There', 'description': 'Elsewhere.'}]}]})
+    made = asks.question(questions)
+    fields = {'interruptId': 'i-ask', 'reason': ev.QUESTION, 'message': made.message, 'toolCallId': 'c-ask',
+              'expiresAt': '2026-12-03T10:05:00Z', 'state': rd.OPEN, 'payload': None,
+              'metadata': {**made.facts, 'asker': 'executor', 'question': 'call', 'tool': asks.NAME}}
+    fields.update(changed)
+    return fields
+
+
+@unittest.skipUnless(DISPLAY, 'GTK tests require a display')
+class AskQuestionCardTests(unittest.TestCase):
+    def card(self):
+        from src.widgets.ask_question import AskQuestionCard
+        self.answers, self.stops = [], []
+        card = AskQuestionCard(self.answers.append, lambda: self.stops.append(True))
+        shown(self, card, width=700, height=700)
+        return card
+
+    def test_options_to_pick_words_that_win_send_off_until_each_has_an_answer_and_stop(self):
+        from src.widgets.ask_question import ask_question
+        fields = agent_question()
+        self.assertTrue(ask_question(fields))
+        self.assertFalse(ask_question(approval()))
+        card = self.card()
+        card.draw(fields, {'ready': True})
+        pump_until(lambda: card.get_mapped(), WAIT)
+        labels = [label.get_text() for label in find_labels(card)]
+        for text in (_('Question'), _('Waiting for an answer'), 'Which database?', 'SQLite', 'One file.', 'Postgres',
+                     _('Recommended'), tl.plain(HOSTILE)):
+            self.assertIn(text, labels)
+        self.assertFalse(any(label.get_use_markup() for label in find_labels(card)))
+        first, second = card.asked
+        self.assertEqual(len(first.buttons), 2)
+        self.assertFalse(card.send.get_sensitive())
+        first.buttons[1].set_active(True)
+        self.assertFalse(card.send.get_sensitive())  # the second has no answer yet
+        second.buttons[0].set_active(True)
+        self.assertTrue(card.send.get_sensitive())
+        second.buttons[1].set_active(True)
+        self.assertFalse(second.buttons[0].get_active())  # a choice of one
+        # Words written win: the options are not to be chosen, and the line says so.
+        first.words.set_text('  MariaDB, please.  ')
+        self.assertFalse(any(button.get_sensitive() for button in first.buttons))
+        self.assertTrue(first.sent.get_visible())
+        self.assertEqual(first.sent.get_text(), _('Your words are sent in place of an option.'))
+        card.send.emit('clicked')
+        self.assertEqual(self.answers, [{'answers': [{'words': 'MariaDB, please.'}, {'label': 'There'}]}])
+        self.assertFalse(card.send.get_sensitive())  # one press answers
+        card.stop.emit('clicked')
+        self.assertEqual(self.stops, [True])
+        # Not ready (another question of the run's answered first): nothing may be pressed.
+        card.draw(fields, {'ready': False})
+        self.assertFalse(card.send.get_sensitive())
+        self.assertFalse(first.words.get_sensitive())
+
+    def test_a_screen_reader_is_told_each_question_its_options_and_which_is_recommended(self):
+        card = self.card()
+        card.draw(agent_question(), {'ready': True})
+        first, second = card.asked
+        for widget, words in ((first.box, 'Which database?'), (second.box, tl.plain(HOSTILE)),
+                              (first.buttons[0], 'SQLite'), (first.buttons[1], _('{0}, recommended').format('Postgres')),
+                              (first.words, _('Your own answer to: {0}').format('Which database?'))):
+            with self.subTest(words=words):
+                self.assertTrue(Gtk.test_accessible_has_property(widget, Gtk.AccessibleProperty.LABEL))
+        self.assertTrue(Gtk.test_accessible_has_property(first.buttons[1], Gtk.AccessibleProperty.DESCRIPTION))
+
+    def test_answered_it_says_each_answer_and_offers_nothing(self):
+        card = self.card()
+        payload = {'answers': [{'label': 'Postgres'}, {'words': 'Over there.'}]}
+        card.draw(agent_question(state=ev.RESOLVED, payload=payload), {})
+        self.assertFalse(card.actions.get_visible())
+        self.assertFalse(card.form.get_visible())
+        self.assertEqual(card.answered.get_text().split('\n'), [
+            _('{question} — {answer}').format(question='Which database?', answer='Postgres'),
+            _('{question} — in your words: {answer}').format(question=tl.plain(HOSTILE), answer='Over there.')])
 
 
 if __name__ == '__main__':

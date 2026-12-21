@@ -783,6 +783,35 @@ class RoundTripTests(ImportCase):
                           {'key': 'agent.max_output_tokens', 'profile': 'cli', 'value': 0}])
         self.assertEqual(self.cap(engine), (None, 'global'))  # stored null: automatic
 
+    def test_what_a_model_reads_of_a_result_travels_for_every_profile_and_one_and_waits_for_the_window(self):
+        # WP-278: the share of the context (a number that need not be whole) and the most tokens, each for every
+        # profile or for one, are written, imported once a window confirms them, and read back as they were.
+        self.engine.set_setting({'key': 'agent.result_share', 'value': 6.5})
+        self.engine.set_setting({'key': 'agent.result_share', 'value': 25, 'profile': 'cli'})
+        self.engine.set_setting({'key': 'agent.max_result_tokens', 'value': 2048, 'profile': 'agent'})
+        exported = json.loads(self.export()[1])
+        written = [setting for setting in exported['settings'] if setting['key'].startswith('agent.')]
+        self.assertEqual(written, [{'key': 'agent.max_result_tokens', 'profile': 'agent', 'value': 2048},
+                                   {'key': 'agent.result_share', 'profile': '', 'value': 6.5},
+                                   {'key': 'agent.result_share', 'profile': 'cli', 'value': 25}])
+        engine, _keys = self.target()
+        file = engine.artifact_store.write(json.dumps(exported).encode('utf-8'), 'application/json')
+        made = engine.import_settings({'artifactId': engine.write(lambda: engine.artifact_store.add(file))['id'],
+                                       'filename': FILE})
+        waiting = [change for change in made['waiting'] if change['kind'] == 'setting']
+        self.assertEqual(sorted((change['named']['key'], change['named']['profile']) for change in waiting),
+                         [('agent.max_result_tokens', 'agent'), ('agent.result_share', ''),
+                          ('agent.result_share', 'cli')])
+        self.assertEqual(made['applied'], [])
+        self.confirmed(made['importId'], [change['id'] for change in waiting], engine)
+        again = json.loads(self.export(engine)[1])
+        self.assertEqual([setting for setting in again['settings'] if setting['key'].startswith('agent.')], written)
+        for profile, share, most in (('tab', 6.5, None), ('cli', 25, None), ('agent', 6.5, 2048)):
+            found = engine.get_settings({'keys': ['agent.result_share', 'agent.max_result_tokens'],
+                                         'profile': profile})['values']
+            self.assertEqual((found['agent.result_share']['value'], found['agent.max_result_tokens']['value']),
+                             (share, most), profile)
+
     def test_what_the_file_cannot_carry_is_what_differs_after_a_round_trip(self):
         self.source()
         self.engine.add_host({'name': 'Keyed', 'url': 'http://127.0.0.1:5/v1', 'provider': 'openai', 'apiKey': KEY})

@@ -41,7 +41,7 @@ from .widgets.agent_folders import AgentFolders, FolderMode, setting_question
 from .widgets.mcp_clients import McpHttp, McpModels, McpTools
 from .widgets.mcp_servers import McpServers
 from .widgets.role_picker import RolePicker, entries_of
-from .widgets.session_guards import ASKING, kind_words
+from .widgets.session_guards import ASKING, role_words
 from .widgets.setting_rows import SettingRow
 from .widgets.timeline import plain, visible_line
 
@@ -723,7 +723,7 @@ class RolesList:
             for role in self.roles:
                 picker = RolePicker(self.directory, role['kind'], role['name'], _('None'))
                 picker.connect('changed', lambda made, name=role['name']: self._bound(name, made.selection()))
-                row = Adw.ActionRow(title=plain(role['name']), subtitle=kind_words(role['kind']), use_markup=False)
+                row = Adw.ActionRow(title=plain(role['name']), subtitle=role_words(role), use_markup=False)
                 row.add_suffix(picker)
                 self.pickers[role['name']] = picker
                 self.list.append(row)

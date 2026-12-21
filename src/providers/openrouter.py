@@ -10,10 +10,12 @@ from .transport import ProviderError
 URL = 'https://openrouter.ai/api'
 
 # The thinking settings as `reasoning.effort` takes them. On has no effort of its own.
+# model-updates: openrouter-efforts
 EFFORTS = {False: 'none', 'low': 'low', 'medium': 'medium', 'high': 'high', 'max': 'max'}
 # The models a prompt cache's markers are sent to, by how their id begins after a leading `~` (an alias): Anthropic's
 # alone. A Gemini model is sent none: a marker that moves with each request makes it write a new cache of the whole
 # prompt every time, at more than the plain price (measured), and it caches by itself.
+# model-updates: openrouter-cache
 CACHE_MARKED = ('anthropic/',)
 
 

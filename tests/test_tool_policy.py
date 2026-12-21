@@ -14,8 +14,8 @@ from src.tools import EXECUTE, NETWORK, PAID, READ, RISKS, WRITE, Risk, ToolCont
 from src.tools.policy import (ALLOW_ALWAYS, ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE, BY_ANSWER, BY_RULE, BY_SETTING, BY_TYPED,
                               BY_YES, CHAT,
                               COST_BUDGET, DENY, MAX_TOOL_CALLS, MODEL, NOBODY, OPTION_IDS, OPTION_KINDS, REJECT_ALWAYS,
-                              OUTSIDE_MODELS, REJECT_ONCE, SWITCHED_OFF, Allow, Answer, Ask, Call, Limit, Refuse,
-                              check)
+                              OUTSIDE_MODELS, PLANNING, REJECT_ONCE, SWITCHED_OFF, Allow, Answer, Ask, Call, Limit,
+                              Refuse, check)
 from tool_kit import Execute, Fetch, Look, Note, Spend, Visit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +23,7 @@ NEVER, ONCE_PER_RUN, ALWAYS = ASKING
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 TOOLS = {READ: Look(), WRITE: Note(), EXECUTE: Execute(), NETWORK: Fetch(), PAID: Spend()}
 VISIT = Visit()
+CHANGES = Risk(NETWORK, changes=True)  # git's fetch, as its tool says it (WP-285)
 PUBLIC, PRIVATE = {'url': 'https://Example.org/a'}, {'url': 'http://10.0.0.5/'}
 PLAIN = (ALLOW_ONCE, ALLOW_RUN, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)
 SITED = (ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE, REJECT_ONCE, REJECT_ALWAYS)
@@ -295,6 +296,33 @@ def rows():
         ('an unknown value asks', call(values=settings(read='sometimes')), asks()),
         # A trust level is an outside tool's alone (`test_mcp_policy`): Tureen's own tools never read one.
         ('a trust level is not read for an own tool', call(values=settings(read=NEVER), trust='ask'), by_setting()),
+        # While the run plans first (WP-285): a write or a paid call refused, whatever would allow it; the rest as ever.
+        *((f'planning: {risk} refused under never', call(risk, values=settings(**{risk: NEVER}), planning=True),
+           refused(PLANNING)) for risk in (WRITE, PAID)),
+        ('planning: a write refused under an allow rule', call(WRITE, rules=(rule(1),), planning=True),
+         refused(PLANNING)),
+        ('planning: a write refused under yes', call(WRITE, profile='cli', yes=frozenset({WRITE}), planning=True),
+         refused(PLANNING)),
+        ('planning: a write refused when typed', call(WRITE, planning=True, **TYPED), refused(PLANNING)),
+        ('planning: a write refused after an answer for the run', call(WRITE, answers=(answer(ALLOW_RUN, WRITE),),
+                                                                       planning=True), refused(PLANNING)),
+        ('planning: a deny rule still names its rule', call(WRITE, rules=(rule(2, 'deny'),), planning=True),
+         refused(DENY, (2,))),
+        ('planning: the switch off before it', call(WRITE, switched_off=True, planning=True), refused(SWITCHED_OFF)),
+        ('planning: a read as its setting says', call(values=settings(read=NEVER), planning=True), by_setting()),
+        ('planning: the network as its setting says', call(NETWORK, planning=True), asks(NETWORK)),
+        ('planning: a write refused with nobody to ask', call(WRITE, can_ask=False, planning=True),
+         refused(PLANNING)),
+        # A call that changes something though its class is network (git's fetch and push, `Risk.changes`).
+        ('planning: a change refused under never', call(tool=TOOLS[NETWORK], risk=CHANGES, planning=True,
+                                                        values=settings(network=NEVER)), refused(PLANNING)),
+        ('planning: a change refused under yes', call(tool=TOOLS[NETWORK], risk=CHANGES, profile='cli',
+                                                      yes=frozenset({NETWORK}), planning=True), refused(PLANNING)),
+        ('planning: a change refused under an allow rule', call(tool=TOOLS[NETWORK], risk=CHANGES, rules=(rule(1),),
+                                                                planning=True), refused(PLANNING)),
+        ('approved: a change under never as its setting says', call(tool=TOOLS[NETWORK], risk=CHANGES,
+                                                                    values=settings(network=NEVER)), by_setting(NETWORK)),
+        ('approved: a change asked as its setting says', call(tool=TOOLS[NETWORK], risk=CHANGES), asks(NETWORK)),
     ]
 
 

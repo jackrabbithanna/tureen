@@ -28,6 +28,8 @@ HANDLE = re.compile(r'[a-z]+#[0-9]+')
 _STEP = r'(?:\.[^\s.\[\]{}]+|\[[0-9]+\])'
 IN_TEXT = re.compile(r'\{\{\s*([a-z]+#[0-9]+)(' + _STEP + r'*)\s*\}\}')
 _STEPS = re.compile(r'\.([^\s.\[\]{}]+)|\[([0-9]+)\]')
+# A whole path, as a tool takes one apart from a handle (`read_result`'s `path`): its steps and nothing else.
+PATH = re.compile(_STEP + '+')
 
 
 class HandleError(ValueError):
@@ -111,6 +113,16 @@ def follow(value: Any, path: str, handle: str = '') -> Any:
     return value
 
 
+def value_at(artifact: Artifact, path: str) -> Any:
+    """What `path` (`hits[3]`, `.hits[3].text`; a first member's dot may be left out) reaches in the JSON the artifact
+    holds. `HandleError` for a path that is not one, an artifact that holds no JSON, or a path that leads nowhere."""
+    path = path.strip()
+    written = path if path[:1] in ('.', '[') else '.' + path
+    if not PATH.fullmatch(written):
+        raise HandleError(f'{path} is not a path: write one as hits[3], hits[3].text or title.')
+    return follow(_value(artifact, path), written, artifact.handle)
+
+
 def text_of(artifact: Artifact, path: str = '') -> str:
     """The artifact as text, as `{{handle}}` puts it in: a text artifact's text; a decision's answers, and any other
     structured data, as compact JSON; passages joined as a chat's search joins them. With `path`, what the path
@@ -177,5 +189,5 @@ def resolve_refs(value: Any, lookup: Lookup) -> Any:
     return value
 
 
-__all__ = ['Artifact', 'HANDLE', 'HandleError', 'IN_TEXT', 'Lookup', 'follow', 'is_ref', 'ref_value', 'resolve_refs',
-           'resolve_text', 'text_of']
+__all__ = ['Artifact', 'HANDLE', 'HandleError', 'IN_TEXT', 'Lookup', 'PATH', 'follow', 'is_ref', 'ref_value',
+           'resolve_refs', 'resolve_text', 'text_of', 'value_at']

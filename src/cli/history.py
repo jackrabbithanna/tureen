@@ -13,16 +13,23 @@ arguments as the terminal's approver cuts them); a file's change (its path and c
 (`runner.ran_words`, as a run says them as it goes); the notes a run gives a person (uncommitted changes where it
 started, the other edit format), each a line; a decision's state, its questions and the answers; an image's
 prompt and the files it made, by id, type and size (`artifacts/read` of no bytes); a tool run's tool, arguments,
-ending and result in full; an agent's plan as it last stood, once, under its agent's heading (WP-265); and why a run
-did not complete. A session says where it is kept: in the history, or in
-the activity, made by a command or by an MCP client. A file is never read whole. With `--json`, one JSON object:
-`{"session": sessions/get's record, "runs": every run as sessions/read gives it, oldest first}`.
+ending and result in full; an agent's plan as it last stood, once, under its agent's heading (WP-265); why a run
+did not complete; why a plan was not approved (WP-285); and, last, the words of a run that ended with its plan's
+steps left (WP-286). A session says where it is kept: in the history, or in the activity, made by a command or by an
+MCP client. A file is never read whole. With `--json`, one JSON object: `{"session": sessions/get's record, "runs":
+every run as sessions/read gives it, oldest first}`.
 
 **Text from a session is a stranger's.** The lines that are the program's start at the start of a line (a session's
 and a run's heading) or after `INDENT` (a label); what a session holds is on a label's line made one line and
 cleaned (`cell_text`), or in a block under it whose every line starts two indents in, so that no stored reply can
 make a line look like a heading or a label. The block is cleaned for a terminal and as written in a pipe, as an
 answer is; on a terminal every line is broken to the width, a broken line going on further in.
+
+`history plan ID` (WP-287) reads an agent's session's plan as it stands (`sessions/plan`, one Read call) and prints
+it as the Plan page shows it: how many steps are done, "From an earlier run." where the newest run did not write it,
+its explanation, a line a step with its mark, and an approved plan's text under when it was approved; then each
+sub-agent's of the newest run under its name and state. A session with none says so and ends with 0; a session of
+another kind is bad arguments, as one not found is. With `--json`, the call's result.
 
 `history export ID [--format markdown|json] [-o FILE]` asks the daemon to write the session out
 (`sessions/export`, a Write call: a command Tureen's agent started is refused it) and reads the text back
@@ -47,6 +54,8 @@ EXPORTED = ('chat', 'comparison', 'conversation', 'decision', 'image', 'agent')
 HISTORY, ACTIVITY, OUTSIDE = 'window', 'cli', 'mcp'
 # A recipe's run (`agent.request.RECIPE`), shown with its recipe's name and its steps.
 RECIPE = 'recipe'
+# The kind of an agent's session, the one kind that keeps a plan (`plan`).
+AGENT = 'agent'
 # How many sessions `list` gives without `--limit`, and the most it may (`own.PAGE_MOST`).
 LIMIT, MOST = 20, 100
 # The most cells a summary takes (reasoning, a call's result, a question).
@@ -80,6 +89,12 @@ def add(commands):
     show.add_argument('session', metavar=_('ID'), help=_('The session’s id, as tureen history list gives it'))
     show.add_argument('--json', action='store_true', help=_('Print the session and its runs as JSON'))
     show.set_defaults(run=show_session)
+    plan = actions.add_parser('plan', help=_('Show a session’s plan'),
+                              description=_('Show the plan of an agent’s session as it stands, and the plan of each '
+                                            'sub-agent of its newest run.'))
+    plan.add_argument('session', metavar=_('ID'), help=_('The session’s id, as tureen history list gives it'))
+    plan.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
+    plan.set_defaults(run=show_plan)
     export = actions.add_parser('export', help=_('Write a session out as Markdown or JSON'),
                                 description=_('Write a session of the history out, as the window exports it: to '
                                               'standard output, or to a new file with -o.'))
@@ -256,6 +271,9 @@ class Shown:
         error = fields.get('error') or (fields.get('statusMessage') if fields.get('state') == 'rejected' else None)
         record = fields.get('request') or row.get('request') or {}
         target = record.get('target') if isinstance(record.get('target'), dict) else None
+        # A run that planned first with the planner's model says that model, and its note where the orchestrator's
+        # took over (WP-289).
+        target = run_words.first_model(tree) or target
         if record.get('kind') == RECIPE:
             made.append(INDENT + _('{0}: {1}').format(_('Recipe'), cell_text((record.get('recipe') or {}).get('name')
                                                                             or (record.get('document') or {}).get('name'))))
@@ -272,6 +290,15 @@ class Shown:
                 made += self.items(stretch['children'], record, INDENT)
         if error and fields.get('state') != 'finished':
             made.append(INDENT + _('Why: {0}').format(summary(error)))
+        # A plan not approved (WP-285): why, in the words of its closing's figure, before how far the plan came.
+        missing = (fields.get('figures') or {}).get('planNotApproved')
+        if isinstance(missing, str) and missing:
+            from ..agent.plan_first import unapproved_words
+            made.append(INDENT + unapproved_words(missing))
+        # The run's first agent's plan with steps left at the run's end (WP-286), after how it ended.
+        planned = run_words.plan_ended_words(tree)
+        if planned:
+            made.append(INDENT + planned)
         return made
 
     # What a run holds.
@@ -451,11 +478,20 @@ class Shown:
             if isinstance(payload.get('content'), dict):
                 made.append(lead + INDENT + _('Sent: {0}').format(summary(json.dumps(payload['content'],
                                                                                    ensure_ascii=False))))
+        elif isinstance(payload.get('answers'), list):
+            # The agent's questions (WP-290): each with its answer, as the card says them.
+            asked = run_words.asked_questions(fields.get('metadata')) or []
+            made += [lead + INDENT + _('Answer: {0}').format(summary(line))
+                     for line in run_words.answer_lines(asked, payload)]
         elif payload.get('optionId'):
             # The option by its name, as the question offered it and its card says it; else by its id.
             name = next((option.get('name') for option in fields.get('options') or () if isinstance(option, dict)
                          and option.get('optionId') == payload['optionId'] and option.get('name')), None)
             made.append(lead + INDENT + _('Answer: {0}').format(summary(name or payload['optionId'])))
+            if isinstance((fields.get('metadata') or {}).get('planApproval'), dict) \
+                    and isinstance(payload.get('message'), str) and payload['message'].strip():
+                # The words a plan was sent back with (WP-285), which the run took as the person's message.
+                made.append(lead + INDENT + _('Words: {0}').format(summary(payload['message'])))
         elif fields.get('state') == 'open':
             made.append(lead + INDENT + _('Not answered yet'))
         else:
@@ -533,6 +569,67 @@ def answer_text(answer) -> str:
                 return f'{value:.2f}'
             return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
     return json.dumps(answer, ensure_ascii=False)
+
+
+# plan
+
+def show_plan(arguments, service) -> int:
+    output = service.output
+    session = _session(service, arguments.session)
+    if session is None:
+        return statuses.USAGE
+    if session.get('kind') != AGENT:
+        output.say(_('A session of the kind {0} has no plan: only an agent’s session keeps one.').format(
+            cell_text(session.get('kind'))))
+        return statuses.USAGE
+    found = service.call(lambda engine: engine.session_plan({'contextId': arguments.session}))
+    if arguments.json:
+        output.json(found)
+        return statuses.OK
+    if not run_words.plan_steps(found.get('plan')):
+        output.say(_('This session has no plan.'))
+    width = output.width() if output.terminal else None
+    for line in plan_shown(found):
+        for fitted in fit(line, width):
+            output.answer(fitted)
+    return statuses.OK
+
+
+def plan_shown(found: dict) -> list:
+    """The lines `plan` prints of `sessions/plan`'s answer (`found`): the session's plan (`plan_block`), said to be
+    from an earlier run where the newest did not write it, and where it was approved (WP-285), its text after the
+    steps under when; then each sub-agent's of the newest run under its name and state, as `show` heads one."""
+    made: list = []
+    plan = found.get('plan')
+    if isinstance(plan, dict) and run_words.plan_steps(plan):
+        made += plan_block(plan, '')
+        if not found.get('current'):
+            made.insert(1, INDENT + _('From an earlier run.'))
+        approval, text = found.get('approval'), found.get('text')
+        if isinstance(approval, dict) and isinstance(text, str) and text.strip():
+            date = when(approval.get('at'))
+            made.append(INDENT + (_('Approved on {date}').format(date=date) if date else
+                                  _('This session’s plan was approved.')))
+            made += block(text, CONTENT)
+    for agent in found.get('agents') or ():
+        if not isinstance(agent, dict) or not run_words.plan_steps(agent.get('plan')):
+            continue
+        if made:
+            made.append('')
+        made.append(_('Sub-agent {0}: {1}').format(summary(agent.get('name') or agent.get('id') or ''),
+                                                   run_words.agent_state_words(str(agent.get('state') or ''))))
+        made += plan_block(agent['plan'], INDENT)
+    return made
+
+
+def plan_block(content: dict, lead: str) -> list:
+    """A plan as `plan` prints it: `Plan:` and how many steps are done, its explanation in a block two indents in,
+    then a line a step with its mark, as `show` and `tureen run` print them."""
+    made = [lead + _('{0}: {1}').format(_('Plan'), run_words.plan_done_words(content))]
+    explanation = content.get('explanation')
+    if isinstance(explanation, str):
+        made += block(explanation, lead + CONTENT)
+    return made + [lead + INDENT + cell_text(line) for line in run_words.plan_lines(content)]
 
 
 # export

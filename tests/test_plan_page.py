@@ -1,0 +1,622 @@
+"""The agent tab's Plan page (step 12, WP-283): the last page, the plan's switch at its head, the session's plan as it
+stands with the plan of each sub-agent of the newest run, read from a run under way's events and from `sessions/plan`
+once a run is learned of, once it ends and once a session is opened; "From an earlier run." over a plan the newest run
+did not write; the lines where there is none and where the switch is off; and the title's count. A plan the
+orchestrator gives a sub-agent (WP-284), in its group and on the page before the sub-agent's first reply. A run that
+ended with its plan's steps left (WP-286), said under the count and under its last reply, or after Stopped. Copy Plan
+(WP-287), which copies what an export writes of the plan, and is not shown with none. The model bound to the role
+planner (WP-289): named on the plan's card beside the run's own, the note where the run's own took over, each reply's
+model, and the role's row on the Models page. A real window over a
+real engine, the host's chat scripted and held turn by turn. Needs a display."""
+from gettext import gettext as _, ngettext
+import threading
+import unittest
+
+from gi.repository import Adw, Gdk, Gtk
+
+from src.agent import plan as plans
+from src.engine import events as ev
+from src.engine import records as rec
+from src.engine.artifacts import read_whole
+from src.settings_policy import PLAN_FIRST
+from src.widgets import timeline as tl
+from src.widgets.plan_question import plan_question
+from provider_fixture import provider_patch
+from test_agent_subagents import spawn, wait
+from test_agent_view import WAIT, AgentCase
+from test_chat_view import answer, calls, silent
+from test_ui import pump_until
+
+NONE = 'No plan yet. The agent writes one for work of several steps.'
+OFF = 'The plan is switched off for this session.'
+EARLIER = 'From an earlier run.'
+
+
+def texts(widget):
+    """The text of every label under `widget` that is shown, in order."""
+    found = []
+
+    def walk(node):
+        if not node.get_visible():
+            return
+        if isinstance(node, Gtk.Label) and node.get_text():
+            found.append(node.get_text())
+        child = node.get_first_child()
+        while child is not None:
+            walk(child)
+            child = child.get_next_sibling()
+    walk(widget)
+    return found
+
+
+# What the planner's row says under its kind (WP-289).
+PLANNER_WORDS = ('Used while a run plans first. At the approval the orchestrator’s model takes over, and the prompt cache '
+                 'and the planner’s reasoning are not carried over.')
+
+
+def role_rows(listed):
+    """Each role's row in a list of roles: {its name: what it says under it}."""
+    found = {}
+    child = listed.get_first_child()
+    while child is not None:
+        if isinstance(child, Adw.ActionRow):
+            found[child.get_title()] = child.get_subtitle()
+        child = child.get_next_sibling()
+    return found
+
+
+def plan_call(*pairs):
+    """A call of `update_plan` writing `pairs`, each (text, status); none clears the plan."""
+    return {'function': {'name': plans.NAME, 'arguments': {
+        'plan': [{'step': text, 'status': status} for text, status in pairs]}}}
+
+
+class Turns:
+    """Each agent's turns held until the test lets them go: `wait(agent, turn)` on the host's thread, `let(agent)` from
+    the test. A turn not let go in time fails the host's call."""
+
+    def __init__(self):
+        self.condition = threading.Condition()
+        self.allowed: dict = {}
+
+    def wait(self, agent, turn):
+        with self.condition:
+            if not self.condition.wait_for(lambda: self.allowed.get(agent, 0) > turn, timeout=WAIT * 4):
+                raise RuntimeError(f'turn {turn} of {agent} was never let go')
+
+    def let(self, agent):
+        with self.condition:
+            self.allowed[agent] = self.allowed.get(agent, 0) + 1
+            self.condition.notify_all()
+
+
+# The orchestrator's turns: a plan written, a step in progress, a step completed, rewritten with other steps,
+# cleared, written again; two sub-agents started; then waits and the answer, not held.
+PARENT = [calls(plan_call(('One', 'pending'), ('Two', 'pending'), ('Three', 'pending'))),
+          calls(plan_call(('One', 'in_progress'), ('Two', 'pending'), ('Three', 'pending'))),
+          calls(plan_call(('One', 'completed'), ('Two', 'in_progress'), ('Three', 'pending'))),
+          calls(plan_call(('Gather', 'in_progress'), ('Report', 'pending'))),
+          calls(plan_call()),
+          calls(plan_call(('Gather', 'completed'), ('Report', 'pending'))),
+          calls(spawn('Task A: look in the box.', name='alpha'), spawn('Task B: look under the bed.', name='beta')),
+          calls(wait(seconds=60)), calls(wait(seconds=60)), answer('All done.')]
+HELD = 7  # the orchestrator's turns held, the first seven
+# Each sub-agent's: a plan written, rewritten, and its answer.
+CHILD = [calls(plan_call(('Look', 'in_progress'), ('Tell', 'pending'))),
+         calls(plan_call(('Look', 'completed'), ('Tell', 'in_progress'))),
+         answer('Found it.')]
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class PlanPageTests(AgentCase):
+
+    def held(self, turns):
+        """The host's chat: each agent's next turn, told apart by its first message, held until let go."""
+        def chat(**kwargs):
+            messages = kwargs.get('messages') or []
+            users = [str(message.get('content') or '') for message in messages if message.get('role') == 'user']
+            turn = sum(1 for message in messages if message.get('role') == 'assistant')
+            first = users[0] if users else ''
+            agent = 'alpha' if 'Task A' in first else 'beta' if 'Task B' in first else 'parent'
+            if agent != 'parent':
+                turns.wait(agent, turn)
+                return CHILD[min(turn, len(CHILD) - 1)](**kwargs)
+            if turn < HELD:
+                turns.wait(agent, turn)
+            return PARENT[min(turn, len(PARENT) - 1)](**kwargs)
+        return chat
+
+    def tab(self, window):
+        tab = self.opened(window.new_agent_tab())
+        tab.switches.files_switch.set_active(False)  # no folder needed
+        pump_until(lambda: tab.folder_chosen() and not tab.switches.files_on() and not tab.tools_unread(),
+                   timeout=WAIT)
+        return tab
+
+    def page(self, tab):
+        return tab.plan_page
+
+    def counted(self, tab):
+        """Every `sessions/plan` the tab calls, counted: the list it is told in."""
+        asked: list = []
+        real = tab.engine.session_plan
+
+        def session_plan(params, *args, **kwargs):
+            asked.append(params)
+            return real(params, *args, **kwargs)
+        tab.engine.session_plan = session_plan
+        self.addCleanup(lambda: tab.engine.__dict__.pop('session_plan', None))
+        return asked
+
+    def agents_shown(self, page):
+        """Each sub-agent's drawing shown: (its name, its state's words, its steps as drawn)."""
+        return [(drawing.heading.get_text(), drawing.note.get_text(), drawing.shown())
+                for drawing in page.agent_drawings if drawing.get_visible()]
+
+    def test_the_page_follows_the_plan_and_two_sub_agents_and_reads_the_session_once_a_run_begins_and_ends(self):
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        # The last page; a new tab opens on the page it opens on today, with no plan.
+        names = list(tab.page_scrollers)
+        self.assertEqual(names[-2:], ['instructions', 'plan'])
+        self.assertEqual(tab.pages.get_visible_child_name(), 'folders')
+        self.assertIs(tab.plan_tab.get_child(), tab.page_scrollers['plan'])
+        self.assertEqual(texts(page.line), [_(NONE)])
+        self.assertEqual(tab.plan_tab.get_title(), _('Plan'))
+        asked = self.counted(tab)
+        turns = Turns()
+        self.addCleanup(lambda: [turns.let(agent) for agent in ('parent', 'alpha', 'beta') for _turn in range(12)])
+        self.chat.side_effect = self.held(turns)
+        self.begin(tab, 'Plan the work.')
+        self.status(tab, 'running')
+        self.show_page(tab, 'plan')
+        # The run learned of: the session read once; the run has written nothing, and the session has no plan.
+        pump_until(lambda: len(asked) == 1 and tab._plan_read[0] == tab._plan_key, timeout=WAIT)
+        self.assertEqual(texts(page.line), [_(NONE)])
+        self.assertFalse(page.plan_box.get_visible())
+
+        def drawn(steps, title):
+            pump_until(lambda: page.plan_box.get_visible() and page.drawing.shown() == steps
+                       and tab.plan_tab.get_title() == title, timeout=WAIT)
+            self.assertFalse(page.line.get_visible())
+            self.assertFalse(page.earlier.get_visible())
+
+        # Written: each step pending, said in words to a reader of the screen as the timeline's row says them.
+        turns.let('parent')
+        pending = ('○', _('Pending'))
+        drawn([(*pending, 'One'), (*pending, 'Two'), (*pending, 'Three')], _('Plan {done}/{count}').format(done=0,
+                                                                                                         count=3))
+        self.assertEqual(texts(page.drawing)[:2], [_('Plan'), _('{0} of {1} done').format(0, 3)])
+        for (_line, mark, _words), heard in zip(page.drawing.lines, page.drawing.heard):
+            self.assertTrue(Gtk.test_accessible_has_property(mark, Gtk.AccessibleProperty.LABEL))
+            self.assertEqual(heard, _('Pending'))
+        # A step in progress, then completed.
+        turns.let('parent')
+        drawn([('▶', _('In progress'), 'One'), (*pending, 'Two'), (*pending, 'Three')],
+              _('Plan {done}/{count}').format(done=0, count=3))
+        turns.let('parent')
+        drawn([('✓', _('Done'), 'One'), ('▶', _('In progress'), 'Two'), (*pending, 'Three')],
+              _('Plan {done}/{count}').format(done=1, count=3))
+        # Rewritten with other steps.
+        turns.let('parent')
+        drawn([('▶', _('In progress'), 'Gather'), (*pending, 'Report')], _('Plan {done}/{count}').format(done=0,
+                                                                                                       count=2))
+        # Cleared: no plan, and the title is the page's name.
+        turns.let('parent')
+        pump_until(lambda: not page.plan_box.get_visible() and texts(page.line) == [_(NONE)]
+                   and tab.plan_tab.get_title() == _('Plan'), timeout=WAIT)
+        # Written again.
+        turns.let('parent')
+        later = [('✓', _('Done'), 'Gather'), (*pending, 'Report')]
+        drawn(later, _('Plan {done}/{count}').format(done=1, count=2))
+        # Two sub-agents, each under its name and its state, in the order they were started.
+        turns.let('parent')
+        for agent in ('alpha', 'beta'):
+            turns.let(agent)
+        first = [('▶', _('In progress'), 'Look'), (*pending, 'Tell')]
+        pump_until(lambda: self.agents_shown(page) == [('alpha', _('Working'), first), ('beta', _('Working'), first)]
+                   and page.agents_box.get_visible(), timeout=WAIT)
+        second = [('✓', _('Done'), 'Look'), ('▶', _('In progress'), 'Tell')]
+        turns.let('alpha')
+        pump_until(lambda: self.agents_shown(page) == [('alpha', _('Working'), second), ('beta', _('Working'), first)],
+                   timeout=WAIT)
+        turns.let('beta')
+        pump_until(lambda: self.agents_shown(page) == [('alpha', _('Working'), second), ('beta', _('Working'), second)],
+                   timeout=WAIT)
+        # However many times the plans changed, the session was read once while the run worked.
+        self.assertEqual(len(asked), 1)
+        self.assertEqual(page.drawing.shown(), later)
+        # The run ends: read once more, and drawn from the engine's answer.
+        for agent in ('alpha', 'beta'):
+            turns.let(agent)
+        self.settled(tab)
+        pump_until(lambda: len(asked) == 2 and tab._plan_read[0] == tab._plan_key
+                   and self.agents_shown(page) == [('alpha', _('Ended'), second), ('beta', _('Ended'), second)]
+                   and page.drawing.shown() == later, timeout=WAIT)
+        self.assertEqual(asked, [{'contextId': tab.strategy.chat_id}] * 2)
+        self.assertFalse(page.earlier.get_visible())
+        self.assertEqual(tab.plan_tab.get_title(), _('Plan {done}/{count}').format(done=1, count=2))
+        # The window opened again on the session: its plan and the newest run's sub-agents'.
+        session = tab.strategy.chat_id
+        self.close_agent(tab)
+        again = self.reopen(window, session)
+        self.assertEqual(again.pages.get_visible_child_name(), 'folders')
+        page = again.plan_page
+        pump_until(lambda: page.drawing.shown() == later and page.plan_box.get_visible()
+                   and self.agents_shown(page) == [('alpha', _('Ended'), second), ('beta', _('Ended'), second)]
+                   and again.plan_tab.get_title() == _('Plan {done}/{count}').format(done=1, count=2), timeout=WAIT)
+        self.assertFalse(page.earlier.get_visible())
+        # The switch off: said so, and the plan that stands still shown under it; on again, the line goes.
+        self.show_page(again, 'plan')
+        page.switch.set_active(False)
+        pump_until(lambda: texts(page.line) == [_(OFF)] and page.plan_box.get_visible(), timeout=WAIT)
+        page.switch.set_active(True)
+        pump_until(lambda: not page.line.get_visible(), timeout=WAIT)
+        # A second run that writes no plan: the first's, from an earlier run, while it works and after it ends.
+        second_run = Turns()
+        self.addCleanup(lambda: [second_run.let('second') for _turn in range(4)])
+
+        def chat(**kwargs):
+            second_run.wait('second', 0)
+            return answer('Nothing to plan.')(**kwargs)
+        self.chat.side_effect = chat
+        first_run = self.newest(again)
+        self.begin(again, 'Say hello.')
+        pump_until(lambda: self.newest(again) != first_run, timeout=WAIT)
+        self.status(again, 'running')
+        pump_until(lambda: page.earlier.get_visible() and page.drawing.shown() == later
+                   and texts(page.plan_box)[0] == _(EARLIER) and not page.agents_box.get_visible(), timeout=WAIT)
+        second_run.let('second')
+        self.settled(again)
+        pump_until(lambda: again._plan_read[0] == again._plan_key and not again._plan_key[2]
+                   and page.earlier.get_visible() and page.drawing.shown() == later
+                   and again.plan_tab.get_title() == _('Plan {done}/{count}').format(done=1, count=2), timeout=WAIT)
+        self.assertFalse(page.agents_box.get_visible())
+
+    def test_a_plan_given_to_a_sub_agent_is_shown_in_its_group_and_on_the_page_before_its_first_reply(self):
+        # WP-284: the orchestrator starts a sub-agent with a plan of three steps; the sub-agent's first turn is held.
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        turns = Turns()
+        self.addCleanup(lambda: [turns.let('alpha') for _turn in range(4)])
+        given = [calls(spawn('Task A: count the boxes.', name='alpha', plan=['Look', 'Count', 'Tell'])),
+                 calls(wait(seconds=60)), answer('All done.')]
+
+        def chat(**kwargs):
+            messages = kwargs.get('messages') or []
+            users = [str(message.get('content') or '') for message in messages if message.get('role') == 'user']
+            turn = sum(1 for message in messages if message.get('role') == 'assistant')
+            if users and 'Task A' in users[0]:
+                turns.wait('alpha', turn)
+                return answer('Counted.')(**kwargs)
+            return given[min(turn, len(given) - 1)](**kwargs)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Count the boxes.')
+        self.status(tab, 'running')
+        self.show_page(tab, 'plan')
+        pending = ('○', _('Pending'))
+        steps = [(*pending, 'Look'), (*pending, 'Count'), (*pending, 'Tell')]
+        # On the page, under its name and its state.
+        pump_until(lambda: self.agents_shown(page) == [('alpha', _('Working'), steps)] and page.agents_box.get_visible(),
+                   timeout=WAIT)
+
+        def grouped():
+            """The plan rows of a sub-agent in the timeline: (the row is shown, its steps' texts and statuses)."""
+            shown = {row_id for row_id, _kind in tab.timeline.rows()}
+            return [(row.id in shown, [(step['step'], step['status']) for step in row.fields['content']['steps']])
+                    for row in tab.timeline.store if row.kind == tl.PLAN and row.fields.get('owner')]
+        # In its group of the timeline, at its head.
+        pump_until(lambda: grouped() == [(True, [('Look', 'pending'), ('Count', 'pending'), ('Tell', 'pending')])],
+                   timeout=WAIT)
+        # Both before the sub-agent's first reply: none is in its group yet.
+        self.assertFalse([row for row in tab.timeline.store if row.kind == tl.ASSISTANT and row.fields.get('owner')])
+        turns.let('alpha')
+        self.settled(tab)
+        pump_until(lambda: self.agents_shown(page) == [('alpha', _('Ended'), steps)], timeout=WAIT)
+
+    def test_a_run_that_ends_with_steps_left_says_so_under_its_reply_and_the_count_and_a_stopped_one_after_stopped(self):
+        # WP-286: two of five steps done; the next run writes none, and says it again; a run stopped says it after.
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        words = ngettext('Ended with {done} of {count} step done.', 'Ended with {done} of {count} steps done.',
+                         5).format(done=2, count=5)
+        five = (('Read', 'completed'), ('Count', 'completed'), ('Sort', 'in_progress'), ('Write', 'pending'),
+                ('Check', 'pending'))
+
+        def shown(tab, page):
+            """The words under the count on the page and under the newest run's last reply, its first agent's."""
+            replies = [row for row in self.rows(tab, tl.ASSISTANT) if not row.fields.get('owner')
+                       and row.task_id == tab._newest().task_id]
+            if not replies:
+                return False
+            tab.timeline.show_row(replies[-1].id)
+            widget = tab.timeline.row_widget(replies[-1].id)
+            return (page.drawing.note.get_visible() and page.drawing.note.get_text() == words
+                    and page.plan_box.get_visible() and widget is not None and widget.note is not None
+                    and widget.note.get_visible() and widget.note.get_text() == words)
+
+        self.begin(tab, 'Sort the boxes.', calls(plan_call(*five)), answer('Stopping here.'))
+        self.settled(tab)
+        self.show_page(tab, 'plan')
+        pump_until(lambda: shown(tab, page), timeout=WAIT)
+        # Under the count, as the drawing places a note.
+        drawing = page.drawing
+        self.assertIs(drawing.note.get_prev_sibling(), drawing.top)
+        self.assertEqual(texts(drawing)[:3], [_('Plan'), _('{0} of {1} done').format(2, 5), words])
+        self.assertEqual(self.rows(tab, tl.ENDING), [])
+        # A second run that writes no plan: gone while it works, said again once it ends.
+        gate = threading.Event()
+        self.addCleanup(gate.set)
+
+        def held(**kwargs):
+            if not gate.wait(WAIT * 4):
+                raise RuntimeError('the second run was never let go')
+            return answer('Not yet.')(**kwargs)
+        first_run = self.newest(tab)
+        self.begin(tab, 'Go on.', held)
+        pump_until(lambda: self.newest(tab) != first_run, timeout=WAIT)
+        self.status(tab, 'running')
+        pump_until(lambda: not page.drawing.note.get_visible() and page.earlier.get_visible(), timeout=WAIT)
+        gate.set()
+        self.settled(tab)
+        pump_until(lambda: shown(tab, page) and not tab._plan_key[2], timeout=WAIT)
+        # A session opened again in a fresh tab: on the page and under the reply.
+        session = tab.strategy.chat_id
+        self.close_agent(tab)
+        again = self.reopen(window, session)
+        page = again.plan_page
+        self.show_page(again, 'plan')
+        pump_until(lambda: shown(again, page), timeout=WAIT)
+        # Stopped: its closing row says Stopped, then the words; nothing under a reply.
+        entered = threading.Event()
+        self.begin(again, 'Once more.', silent(entered))
+        self.assertTrue(entered.wait(WAIT))
+        self.status(again, 'running')
+        self.click(again.stop_button)
+        self.reach(again, rec.CANCELED)
+        self.settled(again)
+
+        def stopped():
+            endings = [row for row in self.rows(again, tl.ENDING) if row.task_id == again._newest().task_id]
+            if not endings:
+                return False
+            again.timeline.show_row(endings[-1].id)
+            widget = again.timeline.row_widget(endings[-1].id)
+            return widget is not None and widget.title.get_text() == _('Stopped') \
+                and widget.detail.get_visible() and widget.detail.get_text() == words
+        pump_until(lambda: stopped() and page.drawing.note.get_text() == words and page.drawing.note.get_visible(),
+                   timeout=WAIT)
+
+    def test_a_new_tab_has_no_plan_and_with_the_switch_off_says_so(self):
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        self.assertTrue(page.on())
+        self.assertEqual(texts(page), [_('Plan tool'), _('The agent can keep a list of steps and marks them as it works.'),
+                                       _('Plan first'),
+                                       _('The agent plans before it changes anything, and you approve the plan.'),
+                                       _(NONE)])
+        page.switch.set_active(False)
+        pump_until(lambda: texts(page.line) == [_(OFF)] and tab._tools is not None, timeout=WAIT)
+        self.assertNotIn(plans.NAME, tab.tool_names())
+        self.assertEqual(tab.plan_tab.get_title(), _('Plan'))
+        # No plan: no Copy Plan.
+        self.assertFalse(page.copy.is_visible())
+        # A draft with no session reads nothing.
+        self.assertIsNone(tab._plan_key)
+        self.assertEqual(tab._plan_asked, 0)
+
+    def test_copy_plan_puts_on_the_clipboard_what_an_export_writes_of_the_plan(self):
+        # WP-287: the test display's own clipboard, read back through GDK; the export read from the engine.
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        self.assertFalse(page.copy.is_visible())
+        five = (('Read', 'completed'), ('Count', 'completed'), ('Sort', 'in_progress'), ('Write', 'pending'),
+                ('Check  twice', 'pending'))
+        self.begin(tab, 'Sort the boxes.', calls(plan_call(*five)), answer('Stopping here.'))
+        self.settled(tab)
+        self.show_page(tab, 'plan')
+        pump_until(lambda: page.copy.is_visible() and len(page.drawing.shown()) == 5 and not tab._plan_key[2]
+                   and tab._plan_read[0] == tab._plan_key, timeout=WAIT)
+        self.assertEqual(page.copy.get_label(), _('Copy Plan'))
+        read: list = []
+
+        def got(clipboard, result):
+            read.append(clipboard.read_text_finish(result))
+        clipboard = page.copy.get_clipboard()
+        self.click(page.copy)
+        pump_until(lambda: clipboard.get_content() is not None, timeout=WAIT)
+        clipboard.read_text_async(None, got)
+        pump_until(lambda: bool(read), timeout=WAIT)
+        copied = read[0]
+        self.assertEqual(copied, '- [x] Read\n- [x] Count\n- [>] Sort\n- [ ] Write\n- [ ] Check twice')
+        engine = self.runtime.engine
+        made = engine.export_session({'contextId': tab.strategy.chat_id, 'format': 'markdown'})
+        exported = read_whole(engine, made['artifactId'])[0].decode('utf-8')
+        self.assertIn(f'## Plan\n\n{copied}\n', exported)
+
+    def test_plan_first_asks_on_a_card_and_approved_the_page_says_so_with_its_text_until_plan_again(self):
+        # WP-285: Plan first on for the tab's runs; the orchestrator writes a plan and answers with it.
+        self.storage.db.settings.set(PLAN_FIRST, True)
+        self.storage.db.settings.set('approval.write', 'never')
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        planned = 'The plan: count, then tell.'
+        script = [calls(plan_call(('Count', 'in_progress'), ('Tell', 'pending'))), answer(planned),
+                  answer('Counted and told.')]
+
+        def chat(**kwargs):
+            messages = kwargs.get('messages') or []
+            turn = sum(1 for message in messages if message.get('role') == 'assistant')
+            return script[min(turn, len(script) - 1)](**kwargs)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Count the boxes.')
+        pump_until(lambda: any(plan_question(row.fields) for row in self.rows(tab, tl.INTERRUPT)), timeout=WAIT)
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if plan_question(row.fields))
+        widget = self.widget(tab, row)
+        card = widget.planned
+        pump_until(lambda: card is not None and card.get_visible() and all(b.get_sensitive() for b in card.buttons),
+                   timeout=WAIT)
+        self.assertEqual(card.heading.get_text(), _('Approve the plan?'))
+        self.assertEqual([button.get_label() for button in card.buttons],
+                         [_('Approve'), _('Send Back With Words'), _('Stop')])
+        self.assertEqual(card.plan.shown(), [('▶', _('In progress'), 'Count'), ('○', _('Pending'), 'Tell')])
+        self.assertTrue(card.text.get_visible())
+        self.assertFalse(widget.large.get_visible())
+        self.click(card.buttons[0])
+        self.settled(tab)
+        session = tab.strategy.chat_id
+        pump_until(lambda: page.approved_box.get_visible() and page.approved_text.get_visible(), timeout=WAIT)
+        self.assertEqual(texts(page.approved_box), [_('This session’s plan was approved.'), _('Plan Again')])
+        self.assertTrue(page.approved_on.get_text().startswith(_('Approved on {date}').split('{')[0]))
+        self.assertEqual(self.runtime.engine.session_plan({'contextId': session})['text'], planned)
+        self.assertIn(_('Approve'), card.answered.get_text())
+        # Plan Again: the mark gone, the line with it.
+        self.show_page(tab, 'plan')
+        self.click(page.again)
+        pump_until(lambda: not page.approved_box.get_visible() and not page.approved_text.get_visible(), timeout=WAIT)
+        self.assertIsNone(self.runtime.engine.session_plan({'contextId': session})['approval'])
+
+    def test_planned_by_the_planner_s_model_the_card_names_both_and_the_timeline_says_where_the_run_s_own_took_over(self):
+        # WP-289: the role planner bound to another model than the tab's own, one listed after it, which the tab does
+        # not choose.
+        self.stack.enter_context(provider_patch('list_models', return_value=['test', 'zulu']))
+        self.storage.db.settings.set(PLAN_FIRST, True)
+        window, _first = self.window()
+        self.runtime.engine.set_role({'name': 'planner', 'hostId': self.storage.get_all_hosts()[0]['id'],
+                                      'model': 'zulu'})
+        tab = self.tab(window)
+        script = [calls(plan_call(('Count', 'in_progress'), ('Tell', 'pending'))), answer('The plan: count, then tell.'),
+                  answer('Counted and told.')]
+        asked: list = []
+
+        def chat(**kwargs):
+            asked.append(kwargs.get('model'))
+            turn = sum(1 for message in kwargs.get('messages') or () if message.get('role') == 'assistant')
+            return script[min(turn, len(script) - 1)](**kwargs)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Count the boxes.')
+        pump_until(lambda: any(plan_question(row.fields) for row in self.rows(tab, tl.INTERRUPT)), timeout=WAIT)
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if plan_question(row.fields))
+        card = self.widget(tab, row).planned
+        pump_until(lambda: card is not None and card.get_visible() and card.models.get_visible()
+                   and all(button.get_sensitive() for button in card.buttons), timeout=WAIT)
+        self.assertEqual(card.models.get_text(), _('Planned by {0}. {1} does the work.').format('zulu', 'test'))
+        self.click(card.buttons[0])
+        took = _('The plan was approved. {0} goes on from here.').format('test')
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(asked, ['zulu', 'zulu', 'test'])
+        pump_until(lambda: any(row.fields.get('name') == ev.STRETCH_MODEL for row in self.rows(tab, tl.NOTE)),
+                   timeout=WAIT)
+        # One note, where the run's own model took over, after the answer that ended planning; none where the planner's
+        # began.
+        notes = [row for row in self.rows(tab, tl.NOTE) if row.fields.get('name') == ev.STRETCH_MODEL]
+        self.assertEqual(len(notes), 1)
+        kinds = [row.kind for row in self.rows(tab)]
+        self.assertEqual(kinds[kinds.index(tl.INTERRUPT) + 1], tl.NOTE)
+        drawn = self.widget(tab, notes[0])
+        pump_until(lambda: drawn.content.get_text() == took, timeout=WAIT)
+        self.assertEqual(drawn.title.get_text(), _('Model Changed'))
+        # Each reply under its own model.
+        replies = [row for row in self.rows(tab, tl.ASSISTANT) if row.fields.get('text')]
+        pump_until(lambda: len([row for row in self.rows(tab, tl.ASSISTANT) if row.fields.get('text')]) == 2,
+                   timeout=WAIT)
+        replies = [row for row in self.rows(tab, tl.ASSISTANT) if row.fields.get('text')]
+        self.assertEqual([tab.rows.labels(row)['model'] for row in replies], ['zulu', 'test'])
+        # The role's row on the Models page says what the change costs; no other row does.
+        pump_until(lambda: 'planner' in tab.guards.pickers, timeout=WAIT)
+        self.assertEqual(role_rows(tab.guards.roles_list)['planner'],
+                         _('Chat') + '\n' + _(PLANNER_WORDS))
+        self.assertEqual({name: said for name, said in role_rows(tab.guards.roles_list).items() if name != 'planner'},
+                         {name: _('Chat') for name in ('writer', 'orchestrator')}
+                         | {'judge': _('Decision'), 'illustrator': _('Image'), 'researcher': _('Embedding')})
+
+
+def ask_call(*questions):
+    """A call of `ask_user` asking `questions` (WP-290)."""
+    return {'function': {'name': 'ask_user', 'arguments': {'questions': list(questions)}}}
+
+
+DATABASE = {'question': 'Which database?', 'recommended': 'Postgres',
+            'options': [{'label': 'SQLite', 'description': 'One file.'},
+                        {'label': 'Postgres', 'description': 'A server.'}]}
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class AskQuestionTests(AgentCase):
+    """The agent's questions with options (WP-290) in the agent tab: the switch on the Asking page and the card. Kept
+    with the plan's card, whose window it shares."""
+    tab = PlanPageTests.tab
+
+    def test_the_switch_heads_the_asking_page_on_in_a_new_tab_and_off_leaves_the_tool_out(self):
+        window, _first = self.window()
+        tab = self.tab(window)
+        self.show_page(tab, 'asking')
+        self.assertTrue(tab.ask_switch.get_active())
+        self.assertEqual(tab.ask_switch.get_title(), _('Ask a Question'))
+        self.assertIs(tab.guards.asking_list.get_row_at_index(0), tab.ask_switch)
+        pump_until(lambda: tab._tools is not None and 'ask_user' in tab.tool_names(), timeout=WAIT)
+        tab.ask_switch.set_active(False)
+        pump_until(lambda: 'ask_user' not in tab.tool_names(), timeout=WAIT)
+        self.assertFalse(tab.ask_on())
+        self.assertIn(plans.NAME, tab.tool_names())  # the plan's switch is its own
+        tab.ask_switch.set_active(True)
+        pump_until(lambda: 'ask_user' in tab.tool_names(), timeout=WAIT)
+
+    def test_the_card_asks_and_the_answer_is_the_call_s_result_and_the_row_says_it(self):
+        from src.widgets.ask_question import ask_question
+        window, _first = self.window()
+        tab = self.tab(window)
+        script = [calls(ask_call(DATABASE)), answer('Postgres it is.')]
+        seen: list = []
+
+        def chat(**kwargs):
+            messages = kwargs.get('messages') or []
+            seen.append(messages)
+            turn = sum(1 for message in messages if message.get('role') == 'assistant')
+            return script[min(turn, len(script) - 1)](**kwargs)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Set up the store.')
+        pump_until(lambda: any(ask_question(row.fields) for row in self.rows(tab, tl.INTERRUPT)), timeout=WAIT)
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if ask_question(row.fields))
+        widget = self.widget(tab, row)
+        pump_until(lambda: widget.agent is not None and widget.agent.get_visible() and widget.agent.asked
+                   and widget.agent.asked[0].buttons[0].get_sensitive(), timeout=WAIT)
+        card = widget.agent
+        self.assertFalse(widget.large.get_visible())
+        self.assertTrue(widget.planned is None or not widget.planned.get_visible())
+        self.assertFalse(card.send.get_sensitive())
+        card.asked[0].buttons[1].set_active(True)
+        pump_until(card.send.get_sensitive, timeout=WAIT)
+        self.click(card.send)
+        self.settled(tab)
+        pump_until(lambda: _('{question} — {answer}').format(question='Which database?', answer='Postgres')
+                   in card.answered.get_text(), timeout=WAIT)
+        tool = [message for message in seen[-1] if message.get('role') == 'tool']
+        self.assertTrue(tool and tool[-1]['content'].startswith('The person answered.'), tool)
+        self.assertIn('"picked":"Postgres"', tool[-1]['content'].replace(' ', ''))
+
+    def test_stop_on_the_card_stops_the_run(self):
+        from src.widgets.ask_question import ask_question
+        window, _first = self.window()
+        tab = self.tab(window)
+        self.chat.side_effect = calls(ask_call(DATABASE))
+        self.begin(tab, 'Set up the store.')
+        pump_until(lambda: any(ask_question(row.fields) for row in self.rows(tab, tl.INTERRUPT)), timeout=WAIT)
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if ask_question(row.fields))
+        widget = self.widget(tab, row)
+        pump_until(lambda: widget.agent is not None and widget.agent.stop.get_visible(), timeout=WAIT)
+        self.click(widget.agent.stop)
+        self.settled(tab)
+        pump_until(lambda: self.runtime.engine.get_task({'id': self.newest(tab)})['status']['state'] == rec.CANCELED,
+                   timeout=WAIT)
+
+
+if __name__ == '__main__':
+    unittest.main()

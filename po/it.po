@@ -2257,6 +2257,20 @@ msgstr "Consentire a {0} di usare {1} su {2}?"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "The call named the model “{0}”, which {2} lists as {1}."
+msgstr "La chiamata ha indicato il modello «{0}», che {2} elenca come {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid ""
+"The call named the model “{0}”. {1} is the only model of {2} this run may "
+"use with that in its name."
+msgstr ""
+"La chiamata ha indicato il modello «{0}». {1} è l’unico modello di {2} che "
+"questa esecuzione può usare e che lo contiene nel nome."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to reach {1}?"
 msgstr "Consentire a {0} di raggiungere {1}?"
 
@@ -2566,6 +2580,30 @@ msgid "The model bound to the role orchestrator is not allowed here. Bind an all
 msgstr "Il modello associato al ruolo orchestrator non è consentito qui. Associane uno consentito, o indica un host e un modello."
 
 #: src/agent/loop.py
+msgid "The model bound to the role planner is not allowed here. Bind an allowed one, or clear the role."
+msgstr "Il modello associato al ruolo planner non è consentito qui. Associane uno consentito, o svuota il ruolo."
+
+#. Translators: a note in an agent's run where the plan was approved and the model bound to the role orchestrator goes on from the model bound to the role planner; {0} is the model's name.
+#: src/run_words.py
+#, python-brace-format
+msgid "The plan was approved. {0} goes on from here."
+msgstr "Il piano è stato approvato. {0} prosegue da qui."
+
+#. Translators: on the card that asks to approve a plan; {0} is the model bound to the role planner, {1} the model that does the work once the plan is approved.
+#: src/run_words.py
+#, python-brace-format
+msgid "Planned by {0}. {1} does the work."
+msgstr "Pianificato da {0}. {1} fa il lavoro."
+
+#: src/widgets/session_guards.py
+msgid "Used while a run plans first. At the approval the orchestrator’s model takes over, and the prompt cache and the planner’s reasoning are not carried over."
+msgstr "Usato mentre un’esecuzione pianifica prima. All’approvazione subentra il modello dell’orchestratore, e né la cache del prompt né il ragionamento del pianificatore vengono mantenuti."
+
+#: src/widgets/timeline.py
+msgid "Model Changed"
+msgstr "Modello cambiato"
+
+#: src/agent/loop.py
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "Il modello non ha dato alcuna risposta né chiamato alcuno strumento, nemmeno quando gli è stato chiesto."
 
@@ -2634,6 +2672,10 @@ msgstr "Elenca modelli"
 #: src/tools/tureen.py
 msgid "View Image"
 msgstr "Visualizza immagine"
+
+#: src/tools/tureen.py
+msgid "Read Stored Result"
+msgstr "Leggi risultato salvato"
 
 #: src/tools/tureen.py
 msgid "Generate Text"
@@ -5997,6 +6039,11 @@ msgstr "Token di output: {0}"
 msgid "Cost: ${0}"
 msgstr "Costo: ${0}"
 
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} (named “{1}”)"
+msgstr "{0} (indicato come «{1}»)"
+
 #: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "Annullata"
@@ -7256,12 +7303,34 @@ msgid "List the models a command may use, by host"
 msgstr "Elencare i modelli che un comando può usare, per host"
 
 #: src/cli/models.py
-msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
-msgstr "Elencare i modelli di un tipo che i comandi di Tureen possono usare, raggruppati per host. Sono elencati solo i modelli consentiti ai comandi. I modelli di embedding, che una raccolta usa, sono elencati da ogni host che sa calcolare embedding, senza esecuzione: --json stampa allora un solo oggetto JSON."
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Where there are too many to list, each host’s count and the models bound to roles are printed: --host and --query narrow the list, --limit lists its first models. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Elencare i modelli di un tipo che i comandi di Tureen possono usare, raggruppati per host. Sono elencati solo i modelli consentiti ai comandi. Quando sono troppi per elencarli, si stampano il conteggio di ogni host e i modelli associati ai ruoli: --host e --query restringono l’elenco, --limit ne elenca i primi modelli. I modelli di embedding, che una raccolta usa, sono elencati da ogni host che sa calcolare embedding, senza esecuzione: --json stampa allora un solo oggetto JSON."
 
 #: src/cli/models.py
 msgid "The kind of model: chat (without it), decision, image or embedding"
 msgstr "Il tipo di modello: chat (senza l’opzione), decision, image o embedding"
+
+#: src/cli/models.py
+msgid "Only the models of this host: its name, short name or id"
+msgstr "Solo i modelli di questo host: il suo nome, il nome breve o l’id"
+
+#: src/cli/models.py
+msgid "WORDS"
+msgstr "PAROLE"
+
+#: src/cli/models.py
+msgid "Only the models whose name holds each of these words, case aside"
+msgstr "Solo i modelli il cui nome contiene ciascuna di queste parole, senza distinguere maiuscole e minuscole"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "The most models to list, from 1 to {0}"
+msgstr "Il numero massimo di modelli da elencare, da 1 a {0}"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} of {1} models are listed. To list a part, give --host or --query; --limit lists the first of them."
+msgstr "Sono elencati {0} modelli su {1}. Per elencarne una parte, indica --host o --query; --limit elenca i primi."
 
 #: src/cli/models.py
 #, python-brace-format
@@ -7831,6 +7900,23 @@ msgstr "Il numero massimo di sessioni da elencare, da 1 a {0}; {1} senza"
 #: src/cli/history.py
 msgid "Show a session"
 msgstr "Mostra una sessione"
+
+#: src/cli/history.py
+msgid "Show a session’s plan"
+msgstr "Mostra il piano di una sessione"
+
+#: src/cli/history.py
+msgid "Show the plan of an agent’s session as it stands, and the plan of each sub-agent of its newest run."
+msgstr "Mostra il piano della sessione di un agente com’è ora, e il piano di ogni sottoagente della sua esecuzione più recente."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "A session of the kind {0} has no plan: only an agent’s session keeps one."
+msgstr "Una sessione del tipo {0} non ha un piano: solo la sessione di un agente ne tiene uno."
+
+#: src/cli/history.py
+msgid "This session has no plan."
+msgstr "Questa sessione non ha un piano."
 
 #: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
@@ -9253,6 +9339,22 @@ msgstr "Lunghezza massima della risposta (token)"
 #: src/settings_registry.py
 msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
 msgstr "Quanti token può contenere ogni risposta dell’orchestratore di un agente. Vuoto è automatico: calcolato per ogni modello dal suo contesto e dal massimo che scrive. 0 lo lascia decidere all’host. Un numero oltre il massimo del modello viene ridotto a quel massimo."
+
+#: src/settings_registry.py
+msgid "Tool result share of the context (%)"
+msgstr "Quota del contesto per un risultato di strumento (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context one tool result may fill, as a percent. Empty is automatic: 12.5, an eighth. A result that is larger is stored, and the model is given what fits and how to read the rest."
+msgstr "Quanta parte del contesto di un modello può occupare un risultato di strumento, in percentuale. Vuoto è automatico: 12,5, un ottavo. Un risultato più grande viene memorizzato, e il modello riceve ciò che ci sta e come leggere il resto."
+
+#: src/settings_registry.py
+msgid "Maximum tool result (tokens)"
+msgstr "Risultato massimo di strumento (token)"
+
+#: src/settings_registry.py
+msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
+msgstr "Il numero massimo di token di un risultato di strumento dato a un modello, qualunque sia il suo contesto. Vuoto è automatico: 32.768. Dove il contesto di un modello non è noto, un risultato viene tagliato a 4.096 token, o a questo valore dove è minore."
 
 #: src/settings_registry.py
 msgid "Automatic"
@@ -13080,13 +13182,196 @@ msgstr "L’agente può avviare altri agenti e affidare loro del lavoro."
 msgid "Keep a Plan"
 msgstr "Tenere un piano"
 
-#: src/widgets/timeline.py src/widgets/tool_switches.py
+#: src/agent/ask_user.py
+msgid "Ask a Question"
+msgstr "Fai una domanda"
+
+#: src/agent/ask_user.py
+#, python-brace-format
+msgid "The agent asks a question."
+msgid_plural "The agent asks {0} questions."
+msgstr[0] "L’agente fa una domanda."
+msgstr[1] "L’agente fa {0} domande."
+
+#: src/widgets/ask_question.py
+msgid "Recommended"
+msgstr "Consigliata"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "{0}, recommended"
+msgstr "{0}, consigliata"
+
+#: src/widgets/ask_question.py
+msgid "Or write your own answer"
+msgstr "Oppure scrivi la tua risposta"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "Your own answer to: {0}"
+msgstr "La tua risposta a: {0}"
+
+#: src/widgets/ask_question.py
+msgid "Your words are sent in place of an option."
+msgstr "Le tue parole vengono inviate al posto di un’opzione."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (recommended)"
+msgstr "{0} (consigliata)"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [1-{0}, or your own words; Enter = {1}]: "
+msgstr "La tua risposta [1-{0}, o parole tue; Invio = {1}]: "
+
+#: src/cli/approver.py
+msgid "The questions were not answered."
+msgstr "Le domande non hanno ricevuto risposta."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — in your words: {answer}"
+msgstr "{question} — con parole tue: {answer}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — {answer}"
+msgstr "{question} — {answer}"
+
+#: src/widgets/agent_view.py
+msgid "The agent may ask you a question with options to pick from, when a choice is yours to make."
+msgstr "L’agente può farti una domanda con opzioni tra cui scegliere, quando la scelta spetta a te."
+
+#: src/widgets/answering.py
+msgid "Answered here. Sent once every question here is answered."
+msgstr "Risposto qui. Inviato quando ogni domanda qui ha una risposta."
+
+#: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "Piano"
 
-#: src/widgets/tool_switches.py
-msgid "The agent keeps a list of steps and marks them as it works."
-msgstr "L’agente tiene un elenco di passi e li spunta mentre lavora."
+#: src/widgets/plan_page.py
+msgid "Plan tool"
+msgstr "Strumento del piano"
+
+#: src/widgets/plan_page.py
+msgid "The agent can keep a list of steps and marks them as it works."
+msgstr "L’agente può tenere un elenco di passi e spuntarli mentre lavora."
+
+#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Plan {done}/{count}"
+msgstr "Piano {done}/{count}"
+
+#: src/widgets/plan_page.py
+msgid "No plan yet. The agent writes one for work of several steps."
+msgstr "Ancora nessun piano. L’agente ne scrive uno per un lavoro in più passaggi."
+
+#: src/widgets/plan_page.py
+msgid "The plan is switched off for this session."
+msgstr "Il piano è disattivato per questa sessione."
+
+#: src/widgets/plan_page.py
+msgid "From an earlier run."
+msgstr "Da un’esecuzione precedente."
+
+#: src/widgets/plan_page.py
+msgid "Copy Plan"
+msgstr "Copia piano"
+
+#: src/settings_policy.py
+msgid "Plan first"
+msgstr "Prima il piano"
+
+#: src/settings_policy.py
+msgid "The agent plans before it changes anything, and you approve the plan."
+msgstr "L’agente pianifica prima di cambiare qualsiasi cosa, e tu approvi il piano."
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve"
+msgstr "Approva"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Send Back With Words"
+msgstr "Rimanda con parole"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve the plan?"
+msgstr "Approvare il piano?"
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved: nobody could be asked."
+msgstr "Il piano non è stato approvato: non c’era nessuno a cui chiedere."
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved in time."
+msgstr "Il piano non è stato approvato in tempo."
+
+#: src/agent/plan_first.py
+msgid "The plan was not answered, so it was not approved."
+msgstr "Al piano non è stata data risposta, quindi non è stato approvato."
+
+#: src/widgets/plan_question.py
+msgid "What to change"
+msgstr "Cosa cambiare"
+
+#: src/widgets/plan_page.py
+msgid "This session’s plan was approved."
+msgstr "Il piano di questa sessione è stato approvato."
+
+#: src/widgets/plan_page.py
+msgid "Plan Again"
+msgstr "Pianifica di nuovo"
+
+#. Translators: over the approved plan's text on the agent tab's Plan page; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved on {date}"
+msgstr "Approvato il {date}"
+
+#: src/cli/run.py
+msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
+msgstr "Pianifica prima di cambiare qualsiasi cosa e attendi che il piano sia approvato; in una sessione il cui piano è stato approvato, pianifica di nuovo"
+
+#: src/cli/approver.py
+msgid "approve the plan"
+msgstr "approva il piano"
+
+#: src/cli/approver.py
+msgid "send it back with words"
+msgstr "rimandalo con parole"
+
+#: src/cli/approver.py
+msgid "stop the run"
+msgstr "ferma l’esecuzione"
+
+#: src/cli/approver.py
+msgid "The answer:"
+msgstr "La risposta:"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [{0}]: "
+msgstr "La tua risposta [{0}]: "
+
+#: src/cli/approver.py
+msgid "The plan was not answered."
+msgstr "Al piano non è stata data risposta."
+
+#: src/cli/approver.py
+msgid "What to change: "
+msgstr "Cosa cambiare: "
+
+#: src/cli/approver.py
+msgid "--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window."
+msgstr "--plan-first richiede qualcuno che approvi il piano: eseguilo in un terminale, oppure indica --ask-window con Tureen aperto per approvarlo nella finestra."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Words: {0}"
+msgstr "Parole: {0}"
 
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py
@@ -13101,6 +13386,14 @@ msgstr "In corso"
 #: src/run_words.py
 msgid "Pending"
 msgstr "In attesa"
+
+#. Translators: at the end of an agent's run whose plan has steps left: how many steps are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "Ended with {done} of {count} step done."
+msgid_plural "Ended with {done} of {count} steps done."
+msgstr[0] "Terminato con {done} di {count} passo fatto."
+msgstr[1] "Terminato con {done} di {count} passi fatti."
 
 #: src/cli/history.py src/cli/runner.py
 msgid "Plan:"

@@ -154,6 +154,29 @@ class OutputTests(RunnerCase):
         self.assertLessEqual(len(text.encode()), runner.KEPT_BYTES)
         self.assertIn(f'The whole is kept as {ran.artifact}.', ran.words())
 
+    def test_the_tail_a_model_reads_follows_its_figure_and_is_as_before_where_its_context_is_not_known(self):
+        # WP-279: the tail is cut from the end the result holds, by the call's figure; today's bounds otherwise.
+        ran = self.run_line(self.line('lots', str(1024 * 1024)))
+        self.assertTrue(ran.cut)
+        self.assertEqual(len(ran.end), 1024 * 1024)
+        before = ran.words()
+        for ctx in (None, ToolContext(), ToolContext(result_bytes=16384, context_known=True),
+                    ToolContext(result_bytes=16384)):
+            with self.subTest(ctx=ctx):
+                self.assertEqual(ran.words(ctx), before)
+                self.assertEqual(ran.shown(ctx), (ran.tail, True))
+        for figure, count in ((4096, 50), (65536, 800)):
+            with self.subTest(figure=figure):
+                ctx = ToolContext(result_bytes=figure, context_known=True)
+                tail, cut = ran.shown(ctx)
+                self.assertTrue(cut)
+                self.assertEqual(len(tail.splitlines()), count)
+                self.assertLessEqual(len(tail.encode()), figure)
+                self.assertTrue(ran.end.decode().endswith(tail))
+                self.assertTrue(ran.words(ctx).endswith('\n' + tail.rstrip('\n')))
+        # Where the person set a ceiling under the fixed figure, a model whose context is not known has it.
+        self.assertLessEqual(len(ran.shown(ToolContext(result_bytes=2048))[0].encode()), 2048)
+
     def test_the_memory_held_stays_bounded_whatever_is_printed(self):
         output = runner._Output(kept=1000)
         for _number in range(100):

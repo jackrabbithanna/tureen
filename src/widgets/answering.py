@@ -10,7 +10,7 @@ has moved on since is refused and said. The card may be answered at once, before
 given meanwhile is held, and sent with the generation once it is read, or dropped and said when the run no longer
 waits. A pause is carried on at once; an approval, a limit or a role's model is kept until every question of the
 run's last stretch has its answer, then all are sent as one resume; so is an outside server's question
-(`server_question`), its form as filled in. One answer is in flight at a time. A role's
+(`server_question`), its form as filled in, the plan's question and the agent's (`ask_question`, WP-290). One answer is in flight at a time. A role's
 question has its picker (`role_picker.Pickers`), kept while it waits.
 
 Who may answer is the engine's (WP-108): a window may answer any run, so the view only says when its buttons may be
@@ -28,6 +28,8 @@ from ..engine.errors import TaskGenerationMismatchError
 from ..run_words import walk
 from .approval_card import answer_payload, chosen, executors, role_chosen, role_question
 from .role_picker import Pickers, session_picker
+from .ask_question import ask_question, is_answer as agent_answer
+from .plan_question import is_answer as plan_answer, plan_question
 from .server_question import is_answer, server_chosen, server_question
 
 
@@ -176,6 +178,16 @@ class Answering:
             if not is_answer(payload):
                 return
             option = dict(payload)
+        elif plan_question(item.fields):
+            # The plan's question (WP-285): the option, with the words sent back where there are any.
+            if not plan_answer(payload):
+                return
+            option = dict(payload)
+        elif ask_question(item.fields):
+            # The agent's questions (WP-290): an option's label or the person's words for each.
+            if not agent_answer(payload):
+                return
+            option = dict(payload)
         elif role_question(item.fields):
             # A role's model: the payload as the card made it, the host and model chosen and how long.
             if not (isinstance(payload, dict) and payload.get('hostId') and payload.get('model')):
@@ -258,6 +270,11 @@ class Answering:
         choice = choices.get(row.fields.get('interruptId'))
         if isinstance(choice, dict) and server_question(row.fields):
             return server_chosen(choice)
+        if isinstance(choice, dict) and plan_question(row.fields):
+            interrupt_id = row.fields.get('interruptId')
+            return chosen({interrupt_id: choice.get('optionId')}, interrupt_id, row.fields.get('options'))
+        if isinstance(choice, dict) and ask_question(row.fields):
+            return {'choice': choice, 'chosen': _('Answered here. Sent once every question here is answered.')}
         if isinstance(choice, dict):
             return role_chosen(choice, {host['id']: host.get('name') for host in self.directory.hosts})
         return chosen(choices, row.fields.get('interruptId'), row.fields.get('options'))

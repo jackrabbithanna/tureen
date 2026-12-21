@@ -98,11 +98,11 @@ Give a model a task, and it works on it in turns, calling tools and reading thei
 - Save what a tab is set to, its model, instructions, tools and limits, as a named agent, choose it again in a new tab, and move it to another computer as a file
 - Every call is checked by your approval settings and rules, and the ones that must be asked about wait for you on a card in the timeline
 - Limits on turns, tool calls, cost, and run time, with spending shown as the run works
-- A plan the agent keeps and updates as it goes
+- A plan the agent keeps and updates as it goes, which it can write first, reading and changing nothing, for you to approve
 - Message the agent while it works, pause and continue, and get a desktop notification when it needs you or ends
 - The run and its settings are split by a handle you can drag, and the settings fold away to one line
 
-[Agent runs →](documentation/agents.md) · [Files, commands and git →](documentation/os-agent.md)
+[Agent runs →](documentation/agents.md) · [Planning →](documentation/planning.md) · [Files, commands and git →](documentation/os-agent.md)
 
 ### Sub-agents
 

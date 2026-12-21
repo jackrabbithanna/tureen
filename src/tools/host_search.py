@@ -28,6 +28,7 @@ SOURCE = 'host'
 NAME = 'web_search'
 # The most searches one request may make (`max_uses`), a chat's and an agent's run alike: the run's Maximum tool
 # calls where that is lower, this where it is not or there is none (the lead's).
+# model-updates: host-search-most
 MOST = 5
 # The key of the search's entry that holds what was left of the run's count of calls when the turn began (None where
 # the run has none): a provider reads it, to bound a turn it sends again, and never sends it.

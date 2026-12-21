@@ -24,7 +24,7 @@ function __tureen_at
         end
         switch $word
             case '--*=*'
-            case --agent --allow-folder --args --budget --continue --count --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes
+            case --agent --allow-folder --args --budget --continue --count --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --profile --query --question --role --schema --state --system --tool --tools --var --yes
                 set skip 1
             case '-*'
             case '*'
@@ -124,7 +124,7 @@ for command in chat decide image models 'recipe run' run search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end
 # What every command and every command of a group takes.
-for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history export' hosts 'hosts list' 'hosts test' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings export' 'settings import' tools 'tools list' 'tools call'
+for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history export' hosts 'hosts list' 'hosts test' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings export' 'settings import' tools 'tools list' 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
 end
 
@@ -155,7 +155,7 @@ complete -c tureen -n '__tureen_at "chat"' -l tool -x -a '(__tureen_names tools)
 complete -c tureen -n '__tureen_at "chat"' -l continue -x -a '(__tureen_names sessions)' -d 'A new turn in this session'
 complete -c tureen -n '__tureen_at "chat"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "chat"' -l model -x -d 'The model'
-complete -c tureen -n '__tureen_at "chat"' -l role -x -a 'writer orchestrator (__tureen_names chat-roles)' -d 'A role whose model to use'
+complete -c tureen -n '__tureen_at "chat"' -l role -x -a 'writer orchestrator planner (__tureen_names chat-roles)' -d 'A role whose model to use'
 
 # tureen collections
 complete -c tureen -n '__tureen_at "collections"' -a list -d 'List the collections'
@@ -185,6 +185,7 @@ complete -c tureen -n '__tureen_at "decide"' -l role -x -a 'judge (__tureen_name
 # tureen history
 complete -c tureen -n '__tureen_at "history"' -a list -d 'List the sessions, newest first'
 complete -c tureen -n '__tureen_at "history"' -a show -d 'Show a session'
+complete -c tureen -n '__tureen_at "history"' -a plan -d 'Show the plan of a session'
 complete -c tureen -n '__tureen_at "history"' -a export -d 'Write a session out as Markdown or JSON'
 complete -c tureen -n '__tureen_at "history list"' -l activity -d 'List what commands did'
 complete -c tureen -n '__tureen_at "history list"' -l kind -x -a 'chat comparison conversation decision image agent tool' -d 'Only sessions of this kind'
@@ -192,6 +193,8 @@ complete -c tureen -n '__tureen_at "history list"' -l limit -x -d 'The most sess
 complete -c tureen -n '__tureen_at "history list"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "history show"' -l json -d 'Print the session and its runs as JSON'
 complete -c tureen -n '__tureen_at "history show" 0' -a '(__tureen_names sessions)'
+complete -c tureen -n '__tureen_at "history plan"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "history plan" 0' -a '(__tureen_names sessions)'
 complete -c tureen -n '__tureen_at "history export"' -l format -x -a 'markdown json' -d 'markdown or json'
 complete -c tureen -n '__tureen_at "history export"' -s o -l output -r -F -d 'A new file, or a folder'
 complete -c tureen -n '__tureen_at "history export" 0' -a '(__tureen_names sessions)'
@@ -212,6 +215,9 @@ complete -c tureen -n '__tureen_at "image"' -l role -x -a 'illustrator (__tureen
 
 # tureen models
 complete -c tureen -n '__tureen_at "models"' -l kind -x -a 'chat decision image embedding' -d 'The kind of model'
+complete -c tureen -n '__tureen_at "models"' -l host -x -a '(__tureen_names hosts)' -d 'Only the models of this host'
+complete -c tureen -n '__tureen_at "models"' -l query -x -d 'Only the models whose name holds these words'
+complete -c tureen -n '__tureen_at "models"' -l limit -x -d 'The most models to list'
 
 # tureen recipe
 complete -c tureen -n '__tureen_at "recipe"' -a list -d 'List the recipes'
@@ -246,11 +252,12 @@ complete -c tureen -n '__tureen_at "run"' -l tools -x -a '(__tureen_tool_set)' -
 complete -c tureen -n '__tureen_at "run"' -l system -x -d 'What to tell the model besides Tureen’s rules'
 complete -c tureen -n '__tureen_at "run"' -l max-turns -x -d 'The most turns, no more than the setting'
 complete -c tureen -n '__tureen_at "run"' -l max-minutes -x -d 'The most minutes of work, no more than the setting'
+complete -c tureen -n '__tureen_at "run"' -l plan-first -d 'Plan first, and wait for the plan to be approved'
 complete -c tureen -n '__tureen_at "run"' -l folder -x -a '(__fish_complete_directories)' -d 'Work in this folder, with the tools for files and commands'
 complete -c tureen -n '__tureen_at "run"' -l allow-folder -x -a '(__fish_complete_directories)' -d 'A further folder the run may use'
 complete -c tureen -n '__tureen_at "run"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "run"' -l model -x -d 'The model'
-complete -c tureen -n '__tureen_at "run"' -l role -x -a 'writer orchestrator (__tureen_names chat-roles)' -d 'A role whose model to use'
+complete -c tureen -n '__tureen_at "run"' -l role -x -a 'writer orchestrator planner (__tureen_names chat-roles)' -d 'A role whose model to use'
 
 # tureen search
 complete -c tureen -n '__tureen_at "search"' -l count -x -d 'The most passages, from 1 to 20'

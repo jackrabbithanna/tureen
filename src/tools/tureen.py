@@ -1,13 +1,19 @@
 """Tureen's own tools, the registry's source `tureen`, and `search`, the one way the app searches its library.
 
-Three look things up (`search_collection`, `list_models`, `view_image`) and are of the `read` class. Three ask
-another model (`generate_text`, `decide`, `generate_image`): each resolves its `role` or its `model` to a host and a
-model in `risk`, from the stores alone and with no request to any host, and is `paid` on a paid host and `read` on any
-other. A model named that the run may not use is refused by the policy, before anything runs; a role with no binding
-the run may use, an unknown role or host, is an error the model reads (`ToolError`). The call then runs on the host
-and model the policy checked (`ToolContext.risk`), never on others worked out again, and reserves the model while it
-asks it. What the model made is stored, and the result gives its handle, the host's id, the model, the tokens used
-and, where the host reports it, the cost.
+Four look things up (`search_collection`, `list_models`, `view_image`, `read_result`, which pages a stored result,
+WP-277) and are of the `read` class. Three ask another model (`generate_text`, `decide`, `generate_image`): each
+resolves its `role` or its `model` to a host and a model in `risk`, from the stores, and is `paid` on a paid host
+and `read` on any other. A model `generate_text` and `generate_image` (and `spawn_agent`) name that the host does not
+list is looked for there too (WP-276): the host is asked for its list before the call is checked
+(`_AsksAModel.before_check`), out of the lock the run's agents share, once for a call and once for a reply's calls
+of one host, its wait bounded and ended by the run's stop; the check (`near_name`) never waits. A name equal to
+one of its list with case set aside is that model; else the one near name the run may use is the model asked; the
+name given is kept beside it (`Risk.named`); several, or none, are an error in words. A model named that the run may
+not use is refused by the policy, before anything runs; a role with no binding the run may use, an unknown role or
+host, is an error the model reads (`ToolError`). The call then runs on the host and model the policy checked
+(`ToolContext.risk`), never on others worked out again, and reserves the model while it asks it. What the model
+made is stored, and the result gives its handle, the host's id, the model, the tokens used and, where the host
+reports it, the cost.
 
 `tureen_tools(app)` makes the tools over the application's context (`AppContext`: its knowledge service, storage,
 providers and catalog); `runtime.Runtime.start` registers them before the engine re-arms the runs that wait, so a
@@ -19,11 +25,12 @@ What a model reads (descriptions, errors, summaries) is English and not translat
 check a tool can make before it calls the function the app shares with a tab (`chat_run.check_target`,
 `decision_run.prepare`, `image_run.prepare` and `read_answer`, `ModelUseRegistry.using`), it makes itself, in
 English: an image that is not one or is empty, a model reserved for loading or deleting, a model that cannot see
-images it is sent, an answer with no image. What remains are the shared functions' own refusals of a request as it
-stands (a setting the host does not take, too many questions, a model no longer listed, a reservation taken in the
-moment between the tool's check and the request): those are the tab's words, in the person's language, since the
-same check says them to a person and copying each into English would be a second copy of the rules that drifts.
-A model reads them as they are, through `host_error`.
+images it is sent, an answer with no image. A model that cannot be asked as the request stands, by the check a tab
+makes (`chat_run.CannotSend`: no longer listed, being unloaded), is said in the tool's own English (`cannot_send`).
+What remains are the shared functions' other refusals of a request as it stands (a setting the host does not take,
+too many questions, a reservation taken in the moment between the tool's check and the request): those are the tab's
+words, in the person's language, since the same check says them to a person and copying each into English would be a
+second copy of the rules that drifts. A model reads them as they are, through `host_error`.
 
 A host's failure reaches a model as `host_error` words it: the kind of failure and, for an error the host answered
 with, its message, cut to `SAID` characters, with the host's address and any IP address taken out; the whole error
@@ -31,23 +38,26 @@ goes to the log only.
 Nothing here imports a store or the engine: the window's process loads this module through `chat_run`.
 """
 import base64
+import collections
 import copy
 import json
 import logging
 import re
+import threading
 import time
 from dataclasses import asdict
 from gettext import gettext as _
-from typing import Any
+from typing import Any, Callable, Optional
 from urllib.parse import urlsplit
 
 from ..knowledge import DEFAULT_RAG, NothingFound, passage
 from ..lanes import model_key
 from ..providers import ProviderError, RequestCancelled, supports
 from ..providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
-from . import target as targets
+from . import handles as found_handles, target as targets
 from .policy import OUTSIDE_MODELS
-from .types import PAID, READ, ROLE, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult
+from .types import (PAID, READ, READ_RESULT, ROLE, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult,
+                    how_to_read, result_bytes)
 
 log = logging.getLogger(__name__)
 
@@ -274,18 +284,61 @@ class SearchCollection(Tool):
             return ToolResult(error=f'The search of the collection {name} failed: {said}')
         structured = {'hits': [_hit(hit) for hit in found['hits']]}
         handle = ctx.store_artifact('passages', structured=structured) if ctx.store_artifact is not None else None
-        text = '\n\n'.join(passage(number, hit) for number, hit in enumerate(found['hits'], 1))
+        texts = [passage(number, hit) for number, hit in enumerate(found['hits'], 1)]
         count = len(structured['hits'])
         stored = f', stored as {handle}' if handle else ''
-        return ToolResult(artifact=handle, content=[{'type': 'text', 'text': text}], structured=structured,
-                          summary=f'{count} passage{"s" if count != 1 else ""} found in the collection {name}{stored}.',
-                          model=collection['model'], elapsed_seconds=time.monotonic() - began)
+        summary = f'{count} passage{"s" if count != 1 else ""} found in the collection {name}{stored}.'
+        told = handle is not None and not _fits_reading(structured, ctx)
+        if handle is not None and told:
+            summary = _passages_shown(summary, texts, handle, ctx)
+        return ToolResult(artifact=handle, content=[{'type': 'text', 'text': '\n\n'.join(texts)}],
+                          structured=structured, summary=summary, told=told, model=collection['model'],
+                          elapsed_seconds=time.monotonic() - began)
+
+
+def _fits_reading(structured: dict, ctx: ToolContext) -> bool:
+    """Whether a result's structured part, as compact JSON (as the executor writes it after the summary), is within
+    what a model reads of a result (`types.result_bytes`)."""
+    text = json.dumps(structured, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+    return len(text.encode('utf-8')) <= result_bytes(ctx)
+
+
+def _passages_shown(summary: str, texts: list, handle: str, ctx: ToolContext) -> str:
+    """What a model reads of a search whose passages, as JSON, are too long to read whole (WP-277): the summary, which
+    of them follow and how to read the next, then the first passages whose text fits what a model reads of a result
+    (`types.result_bytes`), whole, the first one at least, cut with a mark where it alone is too long."""
+    most = result_bytes(ctx)
+
+    def made(shown: list, cut: bool = False) -> str:
+        if cut:
+            which = f'The first passage follows, cut to fit. {how_to_read(handle, ctx, path="hits[0]")}'
+        elif len(shown) == len(texts):
+            span = f'All {len(texts)} follow' if len(texts) > 1 else 'It follows'
+            which = f'{span}. {how_to_read(handle, ctx)}'
+        else:
+            span = 'The first passage follows' if len(shown) == 1 else f'Passages 1 to {len(shown)} follow'
+            which = f'{span}. {how_to_read(handle, ctx, path=f"hits[{len(shown)}]")}'
+        return f'{summary} {which}\n\n' + '\n\n'.join(shown)
+    shown = [texts[0]]
+    for text in texts[1:]:
+        if len(made([*shown, text]).encode('utf-8')) > most:
+            break
+        shown.append(text)
+    words = made(shown)
+    if len(shown) == 1 and len(words.encode('utf-8')) > most:
+        mark = ' … [the passage is cut here]'
+        room = most - len(made([''], cut=True).encode('utf-8')) - len(mark.encode('utf-8'))
+        words = made([texts[0].encode('utf-8')[:max(room, 0)].decode('utf-8', 'ignore') + mark], cut=True)
+    return words
 
 
 # What `list_models` asks the catalog for each kind of model, and what a host's type must offer for it.
 LISTS = {'chat': ('request_models', None), 'decision': ('request_decision_models', 'decisions'),
          'image': ('request_image_models', 'image_generation')}
 QUESTION_TYPES = ('noul', 'choice', 'score')
+# The most characters of `list_models`'s `query`, and the most entries its `limit` asks for.
+QUERY_CHARACTERS = 200
+LIMIT_MOST = 500
 
 
 def _plain(value: Any) -> Any:
@@ -293,16 +346,59 @@ def _plain(value: Any) -> Any:
     return json.loads(json.dumps(value))
 
 
+def list_bytes(ctx: Optional[ToolContext]) -> int:
+    """The most bytes of a `list_models` answer's structured part, as compact JSON: three quarters of what the calling
+    model reads of a result (`types.result_bytes`), with room for the summary, as `find_tools`'s is."""
+    return result_bytes(ctx) * 3 // 4
+
+
+def _fits(structured: dict, most: int) -> bool:
+    """Whether a `list_models` answer may be given as it is: its structured part, as compact JSON (as the executor
+    writes it), at most `most` bytes (`list_bytes`)."""
+    text = json.dumps(structured, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+    return len(text.encode('utf-8')) <= most
+
+
+def _most(made: Callable[[int], dict], top: int, most: int) -> int:
+    """The most entries, of `top`, whose answer `made(n)` fits in `most` bytes (`_fits`), found by halves; -1 when not
+    even none fit."""
+    low, high = -1, top
+    while low < high:
+        middle = (low + high + 1) // 2
+        if _fits(made(middle), most):
+            low = middle
+        else:
+            high = middle - 1
+    return low
+
+
+def _joined(words: list) -> str:
+    """Words as a sentence lists them: `a`, `a and b`, `a, b and c`."""
+    return words[0] if len(words) == 1 else ', '.join(words[:-1]) + ' and ' + words[-1]
+
+
 class ListModels(Tool):
-    """Lists the models of a kind the run may use, from the catalog's cached lists, or the library's collections."""
+    """Lists the models of a kind the run may use, from the catalog's cached lists, grouped by host, or the library's
+    collections: those that meet `host` and `query`, the first `limit` of them, as many as fit (`_fits`); where they
+    do not fit and no limit was given, each host's count and the models bound to roles (`_listed`)."""
     name = 'list_models'
     description = ('List the models this run may use, of one kind: chat (the default), decision or image; or, with '
-                   'kind "collections", the collections search_collection can search. Each model gives its host, '
-                   'its name, whether its host is paid, the roles bound to it and what it takes. Name one in a call '
-                   'as {"host": host, "name": name}.')
+                   'kind "collections", the collections search_collection can search. host lists one host\'s models, '
+                   'query those whose name holds each of its words, limit the first of them. Models come grouped by '
+                   'host, each with its name, the roles bound to it and what it takes. Where there are too many to '
+                   'list at once, the answer is each host\'s count and the models bound to roles: narrow it with host '
+                   'or query. Name one in a call as {"host": host, "name": name}.')
     input_schema = {
         'type': 'object',
-        'properties': {'kind': {'enum': ['chat', 'decision', 'image', 'collections']}},
+        'properties': {
+            'kind': {'enum': ['chat', 'decision', 'image', 'collections'],
+                     'description': 'The kind of model, chat by default; or collections.'},
+            'host': {'type': 'string', 'minLength': 1,
+                     'description': 'Only this host\'s models: its name, or its hostId. Not with collections.'},
+            'query': {'type': 'string', 'maxLength': QUERY_CHARACTERS,
+                      'description': 'Words, each of which a name must hold, case aside.'},
+            'limit': {'type': 'integer', 'minimum': 1, 'maximum': LIMIT_MOST,
+                      'description': 'List at most this many, the first in order.'}},
         'additionalProperties': False,
     }
     kind = None
@@ -318,10 +414,12 @@ class ListModels(Tool):
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         kind = args.get('kind', 'chat')
         if kind == 'collections':
-            return self._collections()
+            if args.get('host') is not None:
+                return ToolResult(error='Collections have no host: list_models with kind "collections" takes none.')
+            return self._collections(args, list_bytes(ctx))
+        empty = {'kind': kind, 'count': 0, 'listed': 0, 'hosts': []}
         words = 'No models are allowed for this run.'
-        none = ToolResult(structured={'kind': kind, 'models': []},
-                          summary=f'{words} {OUTSIDE_MODELS}' if ctx.profile == 'mcp' else words)
+        none = ToolResult(structured=empty, summary=f'{words} {OUTSIDE_MODELS}' if ctx.profile == 'mcp' else words)
         settings = self.settings
         if ctx.is_allowed is None or ctx.profile is None:
             return none
@@ -330,11 +428,24 @@ class ListModels(Tool):
             return none
         every = any(row['host_id'] is None for row in rows)
         named = {row['host_id'] for row in rows}
+        stored = self.app.storage.get_all_hosts()
+        wanted, where = None, ''
+        if args.get('host') is not None:
+            try:
+                wanted = targets.host_id(stored, settings.host_by_short_name, args['host'])
+            except targets.NoTarget as missing:
+                return ToolResult(error=_no_host(missing, _usable(settings, stored, ctx)))
+            where = ' on ' + next((host['name'] for host in stored if host['id'] == wanted), args['host'])
+            if not every and wanted not in named:
+                return ToolResult(structured=empty, summary=f'This run may use no model{where}.')
+        query = targets.words(args.get('query'))
+        if query:
+            where += f' whose name holds {_joined(query)}'
         method, needs = LISTS[kind]
         catalog = self.app.services.catalog
         asked, unavailable = [], []
-        for host in self.app.storage.get_all_hosts():
-            if not every and host['id'] not in named:
+        for host in stored:
+            if (wanted is not None and host['id'] != wanted) or (not every and host['id'] not in named):
                 continue
             try:
                 if needs is not None and not getattr(self.app.capabilities(host), needs):
@@ -347,7 +458,7 @@ class ListModels(Tool):
             asked.append((host, connection, getattr(catalog, method)(connection, cancel)))
         roles = self._roles(kind, ctx)
         deadline = time.monotonic() + HOST_SECONDS
-        models = []
+        groups = []
         for host, connection, future in asked:
             try:
                 entries = future.result(max(0.0, deadline - time.monotonic()))
@@ -358,25 +469,26 @@ class ListModels(Tool):
                 log.warning('list_models: the host %s did not answer: %r', host['name'], exc)
                 unavailable.append(host['name'])
                 continue
-            paid = settings.is_paid(host['id'])
+            models = []
             for entry in entries:
                 name = entry.get('name')
-                if not isinstance(name, str) or not name or not ctx.is_allowed(host['id'], name):
+                if not isinstance(name, str) or not name or not ctx.is_allowed(host['id'], name) \
+                        or not targets.holds(name, query):
                     continue
-                model = {'host': host['name'], 'hostId': host['id'], 'name': name, 'paid': paid,
-                         'roles': roles.get((host['id'], name), [])}
+                model = {'name': name, 'roles': roles.get((host['id'], name), [])}
                 model.update(self._takes(kind, catalog, connection, entry))
                 models.append(model)
-        structured: dict = {'kind': kind, 'models': models}
+            if models:
+                groups.append(({'host': host['name'], 'hostId': host['id'], 'paid': settings.is_paid(host['id'])},
+                               _plain(models)))
+        # As many of the hosts that did not answer as a list of names holds (`NAMED`): the answer fits however many.
+        silent = unavailable[:NAMED]
+        structured, summary = _listed(kind, groups, args.get('limit'), where, _narrower(args), silent,
+                                      list_bytes(ctx))
         if unavailable:
-            structured['unavailable'] = unavailable
-        if models:
-            summary = f'{len(models)} {kind} model{"s" if len(models) != 1 else ""} may be used.'
-        else:
-            summary = f'No allowed {kind} models were found.'
-        if unavailable:
-            summary += ' These hosts did not answer: ' + ', '.join(unavailable) + '.'
-        return ToolResult(structured=_plain(structured), summary=summary)
+            more = f' and {len(unavailable) - NAMED} more' if len(unavailable) > NAMED else ''
+            summary += f' These hosts did not answer: {", ".join(silent)}{more}.'
+        return ToolResult(structured=structured, summary=summary)
 
     def _roles(self, kind: str, ctx: ToolContext) -> dict:
         """The roles of `kind` bound for this run, by (host id, model), as the tools that ask a model resolve them
@@ -407,13 +519,91 @@ class ListModels(Tool):
                     'questionLimit': capabilities.decision_question_limit or None}
         return {'settings': asdict(connection.image_parameters(entry))}
 
-    def _collections(self) -> ToolResult:
-        rows = self.app.storage.library.knowledge_collections()
+    def _collections(self, args: dict, most: int) -> ToolResult:
+        """The collections whose name holds the query's words: the first `limit` of them, as many as fit in `most`
+        bytes."""
+        query = targets.words(args.get('query'))
+        rows = [row for row in self.app.storage.library.knowledge_collections() if targets.holds(row['name'], query)]
         collections = [{'name': row['name'], 'id': row['id'], 'documents': row['documents'],
                         'ready': bool(row['documents']) and row['ready'] == row['documents']} for row in rows]
-        summary = (f'{len(collections)} collection{"s" if len(collections) != 1 else ""}.' if collections
-                   else 'The library has no collections.')
-        return ToolResult(structured={'kind': 'collections', 'collections': collections}, summary=summary)
+        count = len(collections)
+        top = min(count, args.get('limit') or count)
+
+        def made(listed: int) -> dict:
+            return {'kind': 'collections', 'count': count, 'listed': listed, 'collections': collections[:listed]}
+        listed = max(0, _most(made, top, most))
+        where = f' whose name holds {_joined(query)}' if query else ''
+        if not count:
+            summary = f'No collection{where} was found.' if query else 'The library has no collections.'
+        elif listed == count:
+            summary = f'{_plural(count, "collection")}{where}.'
+        else:
+            more = 'more words' if query else 'a word'
+            summary = f'{listed} of {count} collections{where} are listed' + \
+                (f'. A larger limit lists more; to find others, give query with {more} of the name.' if listed == top
+                 else f'. To find others, give query with {more} of the name.')
+        return ToolResult(structured=made(listed), summary=summary)
+
+
+def _narrower(args: dict) -> str:
+    """How a `list_models` call that named `args` lists fewer models, in words that follow "To ..."."""
+    more = 'more words' if targets.words(args.get('query')) else 'a word'
+    if args.get('host') is not None:
+        return f'give query with {more} of the name'
+    return f'give host, or query with {more} of the name, or both'
+
+
+def _listed(kind: str, groups: list, limit: Optional[int], where: str, narrower: str, unavailable: list,
+            most: int) -> tuple:
+    """`list_models`'s structured answer and summary, of `groups` (each host's part, `{host, hostId, paid}`, and its
+    models that met the call, in order): the first `limit` of them, as many as fit; where no `limit` was given and
+    they do not fit, each host's count and its models bound to roles, as many of those as fit, then as many hosts as
+    fit. `where` says how the call narrowed the list (" on OpenAI whose name holds luna"), `narrower` how to narrow it
+    more; `unavailable` are the hosts that did not answer; `most` the bytes the answer may hold (`list_bytes`)."""
+    count = sum(len(models) for _host, models in groups)
+    every = [(number, model) for number, (_host, models) in enumerate(groups) for model in models]
+
+    def made(picked: list, hosts: Optional[int] = None) -> dict:
+        """The answer of the models `picked`, under the hosts that have one of them; with `hosts`, under the first
+        `hosts` hosts, each whether it has one or not."""
+        shown: dict = {}
+        for number, model in picked:
+            shown.setdefault(number, []).append(model)
+        numbers = range(hosts) if hosts is not None else sorted(shown)
+        answer = {'kind': kind, 'count': count, 'listed': len(picked),
+                  'hosts': [dict(groups[number][0], count=len(groups[number][1]), models=shown.get(number, []))
+                            for number in numbers]}
+        if unavailable:
+            answer['unavailable'] = list(unavailable)
+        return answer
+    top = min(count, limit or count)
+    listed = _most(lambda many: made(every[:many]), top, most)
+    if listed == top or (limit is not None and listed > 0):
+        if not count:
+            return made([]), f'No allowed {kind} models{where} were found.'
+        if listed == count:
+            return made(every), f'{_plural(count, kind + " model")}{where} may be used.'
+        return made(every[:listed]), f'{listed} of {count} {kind} models{where} are listed' + \
+            (f'. A larger limit lists more; to find others, {narrower}.' if listed == top else
+             f', as many as fit at once. To find others, {narrower}.')
+    bound = [(number, model) for number, model in every if model['roles']]
+    hosts = len(groups)
+    shown = _most(lambda many: made(bound[:many], hosts), len(bound), most)
+    if shown < 0:
+        shown, hosts = 0, max(0, _most(lambda many: made([], many), hosts, most))
+    head = f'{count} {kind} models{where} may be used' + ('' if where.startswith(' on ') else
+                                                          f', on {_plural(len(groups), "host")}')
+    if len(groups) == 1:
+        counts = 'The host\'s count is given'
+    elif hosts == len(groups):
+        counts = 'Each host\'s count is given'
+    else:
+        counts = f'The counts of {hosts} of {len(groups)} hosts are given'
+    if bound:
+        counts += ', and the models bound to roles' if shown == len(bound) else \
+            f', and {shown} of the {len(bound)} models bound to roles'
+    return made(bound[:shown], hosts), f'{head}: too many to list at once. {counts}. To list a part, {narrower}; ' \
+                                       'limit lists the first of them.'
 
 
 class ViewImage(Tool):
@@ -455,6 +645,144 @@ class ViewImage(Tool):
                           summary=f'{handle}: a {mime} image of {len(data)} bytes.')
 
 
+# The most characters of `read_result`'s path; the most of them a page's head and note show (cut with `…`), so that
+# they stay small whatever the path; the fewest bytes of a page's text, so that a page always goes on (room for a
+# character of four bytes many times over), which a measure of 1 KiB, its head and note taken, always leaves; and the
+# most bytes of a stored result it pages (`READ_MOST`): one larger is not read whole for a page.
+PATH_CHARACTERS = 200
+PATH_SHOWN = 60
+PAGE_LEAST = 64
+READ_MOST = 16 * 1024 * 1024
+# The text of the last stored value `read_result` read, by (its artifact's id, the path): the pages of one result
+# read, decode and parse it once. One entry; an artifact is never changed once stored.
+_last_read: dict = {}
+_last_lock = threading.Lock()
+
+
+class ReadResult(Tool):
+    """Gives the model that calls it a page of a result stored under a handle of the session, or of one part of a
+    stored JSON by a path (WP-277); stores nothing. A page is held to what a model reads of a result
+    (`types.result_bytes`), counted in characters from `offset`, and ends at a line break in its last fifth where it
+    can."""
+    name = READ_RESULT
+    description = ('Read a result stored under a handle (text#n, passages#n, decision#n), a page at a time: offset is '
+                   'the character to begin at, and a page that does not reach the end says the offset to go on from. '
+                   'path reaches one part of a stored JSON, such as hits[3] or hits[3].text. An image is looked at '
+                   'with view_image. {{text#n}} still puts a stored result into another call\'s text.')
+    input_schema = {
+        'type': 'object',
+        'properties': {
+            'result': dict(REF, description='The stored result, as {"ref": "text#3"}.'),
+            'path': {'type': 'string', 'minLength': 1, 'maxLength': PATH_CHARACTERS,
+                     'description': 'A path into a stored JSON, such as hits[3] or hits[3].text.'},
+            'offset': {'type': 'integer', 'minimum': 0, 'default': 0,
+                       'description': 'The character to begin at, counting from 0.'},
+            'limit': {'type': 'integer', 'minimum': 1, 'description': 'The most characters to give.'},
+        },
+        'required': ['result'],
+        'additionalProperties': False,
+    }
+    read_only = True  # its risk is `read` for every call
+
+    def __init__(self):
+        self.title = _('Read Stored Result')
+
+    def risk(self, args, ctx):
+        return READ
+
+    def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
+        value = args['result']
+        handle = str(value.get('ref', ''))
+        media = str(value.get('mediaType') or '').split(';')[0].strip().lower()
+        if 'artifactId' not in value or ctx.read_artifact is None:
+            return ToolResult(error=f'There is no stored result {handle} in this session.')
+        if media.startswith('image/'):
+            return ToolResult(error=f'{handle} is an image ({media}), not text: look at it with view_image '
+                                    f'{{"image": {{"ref": "{handle}"}}}}.')
+        size = value.get('size') if isinstance(value.get('size'), int) else 0
+        if not media.startswith('text/') and media != 'application/json':
+            return ToolResult(error=f'{handle} is {media or "of no stated type"}, {_plural(size, "byte")}, not text, so '
+                                    'read_result does not read it.')
+        if size > READ_MOST:
+            put = (f'{{{{{handle}.path}}}} puts one part of it into a later call\'s text, such as '
+                   f'{{{{{handle}.hits[3].text}}}}' if media == 'application/json' else
+                   f'{{{{{handle}}}}} puts it into a later call\'s text')
+            return ToolResult(error=f'{handle} is {_plural(size, "byte")}, more than the {READ_MOST} bytes '
+                                    f'read_result pages, so it is not read here; {put}.')
+        path = args.get('path')
+        key = (value['artifactId'], path)
+        with _last_lock:
+            text = _last_read.get(key)
+        if text is None:
+            try:
+                data, _stored = ctx.read_artifact(value['artifactId'])
+            except (KeyError, OSError, ValueError):
+                return ToolResult(error=f'The stored result {handle} could not be read.')
+            stored = found_handles.Artifact(handle, value['artifactId'], media, len(data), lambda: data)
+            try:
+                if path is not None:
+                    text = _as_text(found_handles.value_at(stored, path))
+                elif media == 'application/json':
+                    text = _as_text(json.loads(data.decode('utf-8')))
+                else:
+                    text = data.decode('utf-8', 'replace')
+            except found_handles.HandleError as exc:
+                return ToolResult(error=str(exc))
+            except (UnicodeDecodeError, ValueError, RecursionError):
+                return ToolResult(error=f'The stored result {handle} cannot be read: it is not the JSON it says it '
+                                        'is.')
+            text = text.encode('utf-8', 'replace').decode('utf-8')
+            with _last_lock:
+                _last_read.clear()
+                _last_read[key] = text
+        return _page_of(_shown_name(handle, path), text, args.get('offset', 0), args.get('limit'), result_bytes(ctx))
+
+
+def _shown_name(handle: str, path: Optional[str]) -> str:
+    """A stored result as a page's head and note name it: its handle, and its path, at most `PATH_SHOWN` characters
+    of it, cut with `…`."""
+    if path is None:
+        return handle
+    shown = path.strip().lstrip('.')
+    return f'{handle} {shown[:PATH_SHOWN - 1] + "…" if len(shown) > PATH_SHOWN else shown}'
+
+
+def _as_text(value: Any) -> str:
+    """A stored value as `read_result` reads it: a string as it is, anything else as JSON a page of which reads."""
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=1)
+
+
+def _page_of(name: str, text: str, offset: int, limit: Optional[int], most: int) -> ToolResult:
+    """A page of `text`, stored as `name`, from the character `offset`: at most `limit` characters, and with its head
+    and its note at most `most` bytes as UTF-8, never cut inside a character, ended at a line break in its last fifth
+    where the text goes on."""
+    total = len(text)
+    if not total and not offset:
+        return ToolResult(summary=f'{name} is empty: it holds no characters.')
+    if offset >= total:
+        return ToolResult(error=f'{name} has {_plural(total, "character")}; offset {offset} is past its end.')
+    head = f'{name} — characters {total} to {total} of {total}:\n\n'
+    widest = max(len(f'{head}\n\n[More follows: read_result again with offset {total} to go on.]'.encode('utf-8')),
+                 len(f'{head}\n\n[That is the end of {name}.]'.encode('utf-8')))
+    room = max(most - widest, PAGE_LEAST)
+    piece = text[offset:offset + min(limit or room, room)]
+    raw = piece.encode('utf-8')
+    if len(raw) > room:
+        piece = raw[:room].decode('utf-8', 'ignore')
+    if offset + len(piece) < total:
+        line = piece.rfind('\n', len(piece) * 4 // 5)
+        if line >= 0:
+            piece = piece[:line + 1]
+    end = offset + len(piece)
+    if not offset and end == total:
+        head, note = f'{name} — all {_plural(total, "character")}:', ''
+    else:
+        head = f'{name} — characters {offset} to {end} of {total}:'
+        note = (f'\n\n[More follows: read_result again with offset {end} to go on.]' if end < total
+                else f'\n\n[That is the end of {name}.]')
+    return ToolResult(content=[{'type': 'text', 'text': piece}], summary=f'{head}\n\n{piece}{note}')
+
+
 # The tools that ask a model.
 
 def _plural(count: int, word: str) -> str:
@@ -482,6 +810,28 @@ def _images(values: list, ctx: ToolContext) -> list:
     return made
 
 
+def _no_host(missing: targets.NoTarget, usable: list) -> str:
+    """Why a call's host is none (`targets.TWO_HOSTS`, `targets.UNKNOWN_HOST`), in words a model reads: `usable` are
+    the hosts the run may use (`_usable`), named for a host that is not one."""
+    if missing.reason == targets.TWO_HOSTS:
+        return f'More than one host is named {missing.named}. Name one by its id: ' \
+               f'{", ".join(host["id"] for host in missing.found)}.'
+    return f'There is no host named {missing.named}. The hosts this run may use are: {_names(usable)}.'
+
+
+def _usable(settings, hosts: list, ctx: ToolContext) -> list:
+    """The hosts with a model this run may use, as far as the allowed list says without asking a host: every host
+    where it allows any, a host it names with any of its models, and a host it names with a model only when the run
+    may use that model. None without a profile: a host the run may not use is never named."""
+    if ctx.profile is None or ctx.is_allowed is None:
+        return []
+    rows = settings.allowed_models(ctx.profile)
+    if any(row['host_id'] is None for row in rows):
+        return hosts
+    ids = {row['host_id'] for row in rows if row['model'] is None or ctx.is_allowed(row['host_id'], row['model'])}
+    return [host for host in hosts if host['id'] in ids]
+
+
 def _answer(answer) -> dict:
     """A decision's answer to one question (`decision.Answer`) as `structured.answers` holds it: its `type` (the
     question's, or `refusal`, `missing`, `invalid`), and what it has of `answer` (the probability of yes, the choice
@@ -495,39 +845,217 @@ def _answer(answer) -> dict:
     return _plain(made)
 
 
+def _named_of(ctx: Optional[ToolContext]) -> Optional[str]:
+    """The name the call gave its model where the model asked is another (`Risk.named`), else None."""
+    return ctx.risk.named if ctx is not None and ctx.risk is not None else None
+
+
+def _who(model: str, host_name: Optional[str], named: Optional[str] = None) -> str:
+    """`model on host`, the model a call asks, with the name the call gave where it was another (`named`): the words
+    every error of a tool that asks a model names it by. The model alone where the host is not known."""
+    return model + (f' on {host_name}' if host_name else '') + (f' (you named {named})' if named else '')
+
+
+def _asked(model: str, host_name: str, ctx: Optional[ToolContext]) -> str:
+    """`_who`, the name given read from the call's checked risk."""
+    return _who(model, host_name, _named_of(ctx))
+
+
+def _with_named(ctx: Optional[ToolContext]) -> str:
+    """The parenthesis a summary puts after its verb where the call named its model otherwise (`Risk.named`)."""
+    named = _named_of(ctx)
+    return f' (you named {named})' if named else ''
+
+
+def cannot_send(reason: str, model: str, host_name: Optional[str], role: Optional[str] = None,
+                named: Optional[str] = None) -> str:
+    """Why `model` on `host_name` cannot be asked as a request stands (`chat_run.CannotSend.reason`), in words a model
+    reads, whatever the person's language: `role` is the role the call named, where it named one; `named` the name it
+    gave, where the model asked is another. A host not known (None) is not named."""
+    from .. import chat_run  # late: chat_run imports this module
+    who = _who(model, host_name, named)
+    if reason == chat_run.GONE:
+        if role is not None:
+            return f'The role {role} is bound to {_who(model, host_name)}, which its host no longer lists. Name ' \
+                   'another model, or tell the user.'
+        return f'{who} is no longer listed by its host, so it cannot be asked.'
+    if reason == chat_run.UNLOADING:
+        return f'{who} is being unloaded, so it cannot be asked now. Try again shortly.'
+    if reason == chat_run.NO_HOST:
+        return f'The host of {model} is not configured, so it cannot be asked.'
+    if reason == chat_run.NO_MODEL:
+        return 'No model was named, so none was asked.'
+    if reason == chat_run.NO_VISION:
+        return f'{who} cannot see images, so it cannot be sent them.'
+    if reason == chat_run.NO_DOCUMENTS:
+        return f'{who} cannot read PDF documents, so it cannot be sent them.'
+    return f'{who} cannot be asked.'
+
+
+# How long a tool that asks a model waits for the host's list of models, to look for a name it does not hold
+# (`_AsksAModel.before_check`); past it, the name is taken as given.
+NAME_SECONDS = 10.0
+# How many calls' askings of a host for a name are remembered (`_lists`), the oldest forgotten first.
+NAME_CALLS = 256
+# The catalogue's list a name is looked for in, by the kind of model, and the request that asks the host for it.
+NAME_LISTS = {'chat': ('models', 'request_models'), 'image': ('image_models', 'request_image_models')}
+# What a host gave a call that named a model it did not hold, by (run id, call id): the names, or None where the asking
+# failed or did not come in time. Kept for the process, not by a tool, since a tool may be made again each stretch
+# (`spawn_agent`'s); bounded by `NAME_CALLS`.
+_lists: collections.OrderedDict = collections.OrderedDict()
+_lists_lock = threading.Lock()
+# The mark in `ToolContext.shared` of a call whose host was asked in this round (`before_check`), by its key; and of
+# what a host gave the round, by (`NAMES`, host id, list), so that the calls of one reply ask a host once.
+ASKED, NAMES = 'tureen.named.asked', 'tureen.named.names'
+
+
+def _remembered(key: tuple) -> tuple:
+    """(whether the host was asked for the call of `key`, what it gave)."""
+    with _lists_lock:
+        return key in _lists, _lists.get(key)
+
+
+def _remember(key: tuple, names: Optional[list]) -> None:
+    with _lists_lock:
+        _lists[key] = names
+        _lists.move_to_end(key)
+        while len(_lists) > NAME_CALLS:
+            _lists.popitem(last=False)
+
+
 class _AsksAModel(Tool):
     """A tool that asks another model: its target worked out in `risk`, the host and model checked used in `run`.
-    A subclass sets `role` (its natural role) and `model_kind` (the kind of role and model: chat, decision, image)."""
+    A subclass sets `role` (its natural role) and `model_kind` (the kind of role and model: chat, decision, image), and
+    `near_names` where a model the call names that its host does not list is looked for among its near names
+    (`before_check`, `near_name`, WP-276)."""
     role = ''
     model_kind = ''
+    near_names = False
 
     def __init__(self, app, settings):
         self.app, self.settings = app, settings
 
     def risk(self, args, ctx):
-        host_id, model = self.target(args, ctx)
-        return Risk(PAID if self.settings.is_paid(host_id) else READ, host_id=host_id, model=model)
+        host_id, model, named = self.target(args, ctx)
+        return Risk(PAID if self.settings.is_paid(host_id) else READ, host_id=host_id, model=model, named=named)
 
     def target(self, args: dict, ctx: ToolContext) -> tuple:
-        """(host id, model) the call names: its `model` when given, else its role's binding for the run
-        (`tools.target`). Reads the stores alone. ToolError, in words a model reads, when there is none."""
+        """(host id, model, the name the call gave or None) the call names: its `model` when given, else its role's
+        binding for the run (`tools.target`). A model the call names that its host does not list is looked for among
+        its near names, where the tool takes them (`near_name`): the name given is the third, where the model found
+        is another. ToolError, in words a model reads, when there is none."""
         try:
-            return targets.target(args, self.model_kind, self.role, self.app.storage.get_all_hosts, self.settings,
-                                  ctx.resolve_role or (lambda _name: None))
+            host_id, model = targets.target(args, self.model_kind, self.role, self.app.storage.get_all_hosts,
+                                            self.settings, ctx.resolve_role or (lambda _name: None))
         except targets.NoTarget as missing:
             if missing.reason == targets.UNBOUND:
                 raise RoleUnbound(self._missing(missing, ctx), missing.named, self.model_kind) from None
             raise ToolError(self._missing(missing, ctx)) from None
+        if args.get('model') is None or not self.near_names:
+            return host_id, model, None
+        found = self.near_name(host_id, model, ctx)
+        return host_id, found, (model if found != model else None)
+
+    def _listing(self, host_id: str) -> Optional[tuple]:
+        """(host record, connection, the catalogue's list, the catalogue's request for it) of the host `host_id`;
+        None for a host there is not, or an address that is not one."""
+        host = self.app.storage.get_host(host_id)
+        if host is None:
+            return None
+        kind, method = NAME_LISTS[self.model_kind]
+        try:
+            connection = self.app.connection(host)
+        except Exception:  # an address that is not one: the request to it says so
+            return None
+        return host, connection, kind, getattr(self.app.services.catalog, method)
+
+    def before_check(self, args, ctx, cancel) -> None:
+        """Out of the lock the run's agents share, before the call is checked: where the call names a model the
+        catalogue's held list does not have (or no list is held), the host is asked for its list (again), once for
+        the call and once for a reply's calls of one host (`ctx.shared`), waited on at most `NAME_SECONDS` or until
+        the run's stop (`cancel`); what it gave is remembered by the run and the call's id for `risk` (`near_name`)."""
+        named = args.get('model')
+        if not self.near_names or not isinstance(named, dict) or not ctx.run_id or not ctx.call_id:
+            return
+        key = (ctx.run_id, ctx.call_id)
+        if _remembered(key)[0]:
+            return
+        try:
+            host_id = targets.host_id(self.app.storage.get_all_hosts(), self.settings.host_by_short_name,
+                                      named['host'])
+        except targets.NoTarget:
+            return  # `risk` says so
+        found = self._listing(host_id)
+        if found is None:
+            return
+        _host, connection, kind, request = found
+        held = self.app.services.catalog.cached_list(connection, kind)
+        if held is not None and named['name'] in held:
+            return
+        shared = ctx.shared if ctx.shared is not None else {}
+        round_key = (NAMES, host_id, kind)
+        if round_key not in shared:
+            shared[round_key] = self._list(request, connection, held is not None, cancel)
+        _remember(key, shared[round_key])
+        shared[(ASKED, key)] = True
+
+    def near_name(self, host_id: str, given: str, ctx: ToolContext) -> str:
+        """The model of the host `host_id` that a call naming `given` asks: `given` where its host lists it, or where
+        its list cannot be had; else the one name of its list that equals `given` with case set aside (allowed or
+        not: the policy says), else its one near name (`targets.near`) among the models the run may use. ToolError, in
+        words a model reads, for several, or none.
+
+        The list: where the host was asked for the call in this round (`before_check`), what it gave, and the name as
+        given where it gave nothing; else the catalogue's held list, else what the host gave the call before, else
+        the name as given. A check the executor makes (one with a call's id) never waits on a host; one with none (a
+        test, a preview) asks the host once itself."""
+        found = self._listing(host_id)
+        if found is None:
+            return given  # the run says the host is gone, or the address is not one
+        host, connection, kind, request = found
+        held = self.app.services.catalog.cached_list(connection, kind)
+        if held is not None and given in held:
+            return given
+        if not ctx.run_id or not ctx.call_id:
+            names = self._list(request, connection, held is not None, None)
+        else:
+            key = (ctx.run_id, ctx.call_id)
+            _asked_before, gave = _remembered(key)
+            if ctx.shared is not None and ctx.shared.get((ASKED, key)):
+                names = gave
+            else:
+                names = held if held is not None else gave
+        if names is None or given in names:
+            return given
+        folded = given.casefold()
+        same = [name for name in dict.fromkeys(names) if name.casefold() == folded]
+        usable = [name for name in names if ctx.is_allowed is None or ctx.is_allowed(host_id, name)]
+        found_names = same or targets.near(given, usable)
+        if len(found_names) == 1:
+            return found_names[0]
+        said = f'{host["name"]} lists no model named {given}.'
+        if not found_names:
+            raise ToolError(f'{said} list_models with host and query finds its names.')
+        shown = found_names[:NAMED] + ([f'{len(found_names) - NAMED} more'] if len(found_names) > NAMED else [])
+        word = 'that word' if len(targets.words(given)) == 1 else 'those words'
+        raise ToolError(f'{said} Its models with {word} are {_joined(shown)}. Name one.')
+
+    @staticmethod
+    def _list(request: Callable, connection, refresh: bool, cancel) -> Optional[list]:
+        """The names of the host's list, asked of it (again, with `refresh`) by the catalogue's `request`, which shares
+        it; None where it fails, does not come within `NAME_SECONDS`, or the run is stopped (`cancel`)."""
+        try:
+            entries = request(connection, cancel, refresh).result(NAME_SECONDS)
+        except Exception:  # no answer in time, the host's error, or a stop: the name is taken as given
+            log.warning('The list of models of a host could not be had to look for a name', exc_info=True)
+            return None
+        return [entry['name'] for entry in entries if isinstance(entry, dict) and isinstance(entry.get('name'), str)]
 
     def _missing(self, missing: targets.NoTarget, ctx: ToolContext) -> str:
         """Why the call names no model, in words a model reads."""
         kind, named = self.model_kind, missing.named
-        if missing.reason == targets.TWO_HOSTS:
-            return f'More than one host is named {named}. Name one by its id: ' \
-                   f'{", ".join(host["id"] for host in missing.found)}.'
-        if missing.reason == targets.UNKNOWN_HOST:
-            return f'There is no host named {named}. The hosts this run may use are: ' \
-                   f'{_names(self._usable(self.app.storage.get_all_hosts(), ctx))}.'
+        if missing.reason in (targets.TWO_HOSTS, targets.UNKNOWN_HOST):
+            return _no_host(missing, _usable(self.settings, self.app.storage.get_all_hosts(), ctx))
         if missing.reason == targets.NO_ROLE:
             names = [found['name'] for found in self.settings.roles() if found['kind'] == kind]
             return f'There is no role named {named}. The {kind} roles are: {", ".join(names) or "none"}.'
@@ -537,18 +1065,6 @@ class _AsksAModel(Tool):
         words = f'The role {named} is not bound to a model this run may use. Name a model instead, as ' \
                 f'{{"host": host, "name": name}}; list_models with kind "{kind}" lists the models this run may use.'
         return f'{words} {OUTSIDE_MODELS}' if ctx.profile == 'mcp' else words
-
-    def _usable(self, hosts: list, ctx: ToolContext) -> list:
-        """The hosts with a model this run may use, as far as the allowed list says without asking a host: every
-        host where it allows any, a host it names with any of its models, and a host it names with a model only when
-        the run may use that model. None without a profile: a host the run may not use is never named."""
-        if ctx.profile is None or ctx.is_allowed is None:
-            return []
-        rows = self.settings.allowed_models(ctx.profile)
-        if any(row['host_id'] is None for row in rows):
-            return hosts
-        ids = {row['host_id'] for row in rows if row['model'] is None or ctx.is_allowed(row['host_id'], row['model'])}
-        return [host for host in hosts if host['id'] in ids]
 
     def checked(self, ctx: ToolContext) -> tuple:
         """(host record, model) of the host and model the policy checked for this call; ToolError when there are
@@ -564,32 +1080,41 @@ class _AsksAModel(Tool):
         except (ProviderError, ValueError):  # an address that is not one: the request to it says so
             reserved = False
         if reserved:
-            raise ToolError(f'{risk.model} on {host["name"]} is being loaded, unloaded or deleted, so it cannot be '
-                            'asked now. Try again later.')
+            raise ToolError(f'{_asked(risk.model, host["name"], ctx)} is being loaded, unloaded or deleted, so it '
+                            'cannot be asked now. Try again later.')
         return host, risk.model
 
-    @staticmethod
-    def stopped(host, model) -> ToolResult:
-        return ToolResult(error=f'The request to {model} on {host["name"]} was stopped.', host=host['id'], model=model)
+    def cannot(self, exc, args: dict, host: dict, model: str, ctx: ToolContext) -> ToolResult:
+        """The error result for a request that cannot be sent as it stands (`chat_run.CannotSend`), in the tool's own
+        English: a role's model that has gone names the role."""
+        role = args.get('role', self.role) if args.get('model') is None else None
+        log.warning('%s on %s cannot be asked: %s', model, host['name'], exc)
+        return ToolResult(error=cannot_send(exc.reason, model, host['name'], role, _named_of(ctx)), host=host['id'],
+                          model=model)
 
     @staticmethod
-    def failed(host, model, exc, doing='failed') -> ToolResult:
+    def stopped(host, model, ctx: Optional[ToolContext] = None) -> ToolResult:
+        return ToolResult(error=f'The request to {_asked(model, host["name"], ctx)} was stopped.', host=host['id'],
+                          model=model)
+
+    @staticmethod
+    def failed(host, model, exc, doing='failed', ctx: Optional[ToolContext] = None) -> ToolResult:
         """The error result for a host that failed (`doing` says at what), in `host_error`'s words."""
         said = host_error(exc, f'{model} on {host["name"]}', [host.get('hostname')])
-        return ToolResult(error=f'{model} on {host["name"]} {doing}: {said}', host=host['id'], model=model)
+        return ToolResult(error=f'{_asked(model, host["name"], ctx)} {doing}: {said}', host=host['id'], model=model)
 
     @staticmethod
-    def unkept(record, exc, kept=(), **figures) -> ToolResult:
+    def unkept(record, exc, kept=(), ctx: Optional[ToolContext] = None, **figures) -> ToolResult:
         """The error result for an answer the host `record` gave (and was paid for) that could not be stored:
         `figures` (its host and model, what it cost and used) still go with it; `kept` are the handles stored before
         the store failed."""
         model, named = figures['model'], record['name']
         log.warning('%s on %s answered, but the answer could not be stored', model, named, exc_info=exc)
+        who = _asked(model, named, ctx)
         if kept:
-            words = f'{model} on {named} answered, but only {", ".join(kept)} could be stored; the rest of its answer ' \
-                    'is lost.'
+            words = f'{who} answered, but only {", ".join(kept)} could be stored; the rest of its answer is lost.'
         else:
-            words = f'{model} on {named} answered, but the answer could not be stored, so it is lost.'
+            words = f'{who} answered, but the answer could not be stored, so it is lost.'
         return ToolResult(error=words, artifact=kept[0] if kept else None, **figures)
 
 
@@ -611,6 +1136,7 @@ class GenerateText(_AsksAModel):
     kind = 'text'
     role = 'writer'
     model_kind = 'chat'
+    near_names = True
 
     def __init__(self, app, settings):
         super().__init__(app, settings)
@@ -654,15 +1180,18 @@ class GenerateText(_AsksAModel):
             options['num_predict'] = args['max_tokens']
         wire = WireOptions(options=options, system=args.get('system'), format=copy.deepcopy(schema))
         named, host_id = host['name'], host['id']
+        who, said = _asked(model, named, ctx), _with_named(ctx)
         try:
             _found, connection, sees, details = chat_run.check_target(self.app, {'hostId': host_id, 'model': model},
                                                                       wire, False, cancel)
         except RequestCancelled:
-            return self.stopped(host, model)
+            return self.stopped(host, model, ctx)
+        except chat_run.CannotSend as exc:
+            return self.cannot(exc, args, host, model, ctx)
         except Exception as exc:
-            return self.failed(host, model, exc, 'cannot be asked')
+            return self.failed(host, model, exc, 'cannot be asked', ctx)
         if images and sees is False:
-            return ToolResult(error=f'{model} on {named} cannot see images, so it cannot be sent '
+            return ToolResult(error=f'{who} cannot see images, so it cannot be sent '
                                     f'{_plural(len(images), "image")}.', host=host_id, model=model)
         user: dict = {'role': 'user', 'content': args['prompt']}
         if images:
@@ -686,33 +1215,34 @@ class GenerateText(_AsksAModel):
                 else:
                     raise ProviderError('The reply ended before it was complete.')
         except RequestCancelled:
-            return self.stopped(host, model)
+            return self.stopped(host, model, ctx)
         except Exception as exc:
             if cancel is not None and cancel.is_cancelled():
-                return self.stopped(host, model)
-            return self.failed(host, model, exc)
+                return self.stopped(host, model, ctx)
+            return self.failed(host, model, exc, ctx=ctx)
         usage = chat_run._usage(connection.kind, model, {key: done[key] for key in METRIC_KEYS if key in done})
         figures: dict = dict(host=host_id, model=model, usage=usage, cost=chat_run.reply_cost(details, usage, done),
                              elapsed_seconds=time.monotonic() - began)
         if not text.strip() and done.get('done_reason') == 'length':
             spent = ', having spent them on reasoning' if thought else ''
-            return ToolResult(error=f'The reply of {model} on {named} was cut: it reached its token limit before it '
-                                    f'gave any text{spent}. A larger max_tokens leaves it room to answer.', **figures)
+            return ToolResult(error=f'The reply of {who} was cut: it reached its token limit before it gave any '
+                                    f'text{spent}. A larger max_tokens leaves it room to answer.', **figures)
         if not text.strip():
-            return ToolResult(error=f'{model} on {named} gave an empty reply.', **figures)
+            return ToolResult(error=f'{who} gave an empty reply.', **figures)
         try:
             handle = ctx.store_artifact('text', text=text) if ctx.store_artifact is not None else None
         except Exception as exc:
-            return self.unkept(host, exc, **figures)
+            return self.unkept(host, exc, ctx=ctx, **figures)
         stored = f', stored as {handle}' if handle else ''
         if schema is None:
             if len(text) <= SHOWN:
                 shown = text
             else:
-                whole = f'the whole reply is {handle}' if handle else 'the rest is not stored'
-                shown = text[:SHOWN] + f'\n… (cut here; {whole})'
+                whole = f'the whole reply is {handle}) {how_to_read(handle, ctx, offset=SHOWN)}' if handle else \
+                    'the rest is not stored)'
+                shown = text[:SHOWN] + f'\n… (cut here; {whole}'
             return ToolResult(artifact=handle, content=[{'type': 'text', 'text': text}],
-                              summary=f'{model} on {named} replied{stored}:\n{shown}', **figures)
+                              summary=f'{model} on {named} replied{said}{stored}:\n{shown}', **figures)
         checked = validate_response(text, schema, chat_run.COMPLETE)
         if checked['status'] != 'valid':
             if checked['status'] == 'invalid_json':
@@ -722,14 +1252,15 @@ class GenerateText(_AsksAModel):
             else:
                 wrong = 'could not be checked against the schema'
             message = str(checked.get('message') or '').rstrip('.')
-            words = f'The reply of {model} on {named} {wrong}: {message}.'
+            words = f'The reply of {who} {wrong}: {message}.'
             if handle:
                 words += f' It is stored as {handle}.'
             return ToolResult(artifact=handle, content=[{'type': 'text', 'text': text}], error=words, **figures)
         value = parse_json(text)
         structured = value if isinstance(value, dict) else {'value': value}
         return ToolResult(artifact=handle, content=[{'type': 'text', 'text': text}], structured=_plain(structured),
-                          summary=f'{model} on {named} replied with JSON that matches the schema{stored}.', **figures)
+                          summary=f'{model} on {named} replied{said} with JSON that matches the schema{stored}.',
+                          **figures)
 
 
 class Decide(_AsksAModel):
@@ -754,7 +1285,8 @@ class Decide(_AsksAModel):
     def risk(self, args, ctx):
         """As any model's, and refused before anything is asked when the model is not one of its host's decision
         models, as far as the catalogue holds the host's list now (`ModelCatalog.cached_kind`; nothing is asked of
-        the host, and a list that is not held, or empty, is not known)."""
+        the host, and a list that is not held, or empty, is not known): its words name the first `NAMED` of them. No
+        near name is looked for (`near_names`)."""
         found = super().risk(args, ctx)
         host = self.app.storage.get_host(found.host_id)
         try:
@@ -762,9 +1294,10 @@ class Decide(_AsksAModel):
         except Exception:
             listed = None
         if listed is not None and found.model not in listed:
-            named = host['name']
+            named, names = host['name'], sorted(listed)
+            more = f' and {len(names) - NAMED} more' if len(names) > NAMED else ''
             raise ToolError(f'{found.model} on {named} is not a decision model, so decide cannot ask it. The decision '
-                            f'models of {named} are: {", ".join(sorted(listed))}.')
+                            f'models of {named} are: {", ".join(names[:NAMED])}{more}.')
         return found
 
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
@@ -827,6 +1360,7 @@ class GenerateImage(_AsksAModel):
     kind = 'image'
     role = 'illustrator'
     model_kind = 'image'
+    near_names = True
 
     def __init__(self, app, settings):
         super().__init__(app, settings)
@@ -856,52 +1390,54 @@ class GenerateImage(_AsksAModel):
             entry = image_run.model_entry(self.app, connection, model, cancel)
             prepared = image_run.prepare(self.app, host, ImageSettings(ModelTarget(host_id, model=model), options),
                                          args['prompt'], references, entry)
+        except image_run.CannotSend as exc:
+            return self.cannot(exc, args, host, model, ctx)
         except Exception as exc:
             if cancel is not None and cancel.is_cancelled():
-                return self.stopped(host, model)
-            return self.failed(host, model, exc, 'cannot make this image')
+                return self.stopped(host, model, ctx)
+            return self.failed(host, model, exc, 'cannot make this image', ctx)
         try:
             raw = image_run.send(self.app, prepared, model, cancel)
         except RequestCancelled:
-            return self.stopped(host, model)
+            return self.stopped(host, model, ctx)
         except Exception as exc:
             if cancel is not None and cancel.is_cancelled():
-                return self.stopped(host, model)
-            return self.failed(host, model, exc)
+                return self.stopped(host, model, ctx)
+            return self.failed(host, model, exc, ctx=ctx)
         try:
             generated = image_run.read_answer(connection, model, raw)
         except Exception as exc:
-            return self.failed(host, model, exc, 'gave an answer that cannot be read')
+            return self.failed(host, model, exc, 'gave an answer that cannot be read', ctx)
         result = generated.result
         figures: dict = dict(host=host_id, model=model, cost=result.cost, usage=generated.usage,
                              elapsed_seconds=time.monotonic() - began)
-        said = f' It wrote: {result.text}' if result.text else ''
+        said, who = f' It wrote: {result.text}' if result.text else '', _asked(model, named, ctx)
         if not result.images:
-            return ToolResult(error=f'{model} on {named} answered without an image.{said}', **figures)
+            return ToolResult(error=f'{who} answered without an image.{said}', **figures)
         if generated.error is not None or not all(str(media).startswith('image/') for _data, media in generated.images):
-            return ToolResult(error=f'{model} on {named} sent an image that cannot be read, so none was kept.{said}',
-                              **figures)
+            return ToolResult(error=f'{who} sent an image that cannot be read, so none was kept.{said}', **figures)
         handles: list = []
         try:
             for data, media in generated.images:
                 handles.append(ctx.store_artifact('image', data=data, media_type=media))
         except Exception as exc:
-            return self.unkept(host, exc, handles, **figures)
+            return self.unkept(host, exc, handles, ctx=ctx, **figures)
         structured: dict = {'images': handles}
         if result.text:
             structured['text'] = result.text
         return ToolResult(artifact=handles[0], structured=structured,
-                          summary=f'{model} on {named} made {_plural(len(handles), "image")}, stored as '
+                          summary=f'{who} made {_plural(len(handles), "image")}, stored as '
                                   f'{", ".join(handles)}. Pass one on as {{"ref": "{handles[0]}"}}.', **figures)
 
 
 def tureen_tools(app) -> list:
     """Tureen's own tools over the application's context `app`, to register under `SOURCE`."""
     db = app.storage.db
-    return [SearchCollection(app), ListModels(app, db.settings), ViewImage(),
+    return [SearchCollection(app), ListModels(app, db.settings), ViewImage(), ReadResult(),
             GenerateText(app, db.settings), Decide(app, db.settings), GenerateImage(app, db.settings)]
 
 
-__all__ = ['DECIDE', 'GENERATE_IMAGE', 'GENERATE_TEXT', 'HOST_SECONDS', 'IMAGES', 'REF', 'SAID', 'Decide',
-           'GenerateImage', 'GenerateText', 'ListModels', 'SOURCE', 'SearchCollection', 'ViewImage', 'host_error',
-           'scrubbed', 'search', 'tureen_tools']
+__all__ = ['DECIDE', 'GENERATE_IMAGE', 'GENERATE_TEXT', 'HOST_SECONDS', 'IMAGES', 'NAME_SECONDS', 'REF', 'SAID',
+           'Decide', 'GenerateImage', 'GenerateText', 'ListModels', 'ReadResult', 'SOURCE', 'SearchCollection',
+           'ViewImage',
+           'cannot_send', 'host_error', 'scrubbed', 'search', 'tureen_tools']

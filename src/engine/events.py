@@ -58,6 +58,28 @@ UNCOMMITTED = TUREEN + ':uncommitted'
 # its size as read (`bytes`), whether it was `cut`, the `content` every request of the run sends in its system prompt,
 # and the words a person reads (`text`). The run's own, never a message to the model; no view shows its `content`.
 INSTRUCTIONS = TUREEN + ':instructions'
+# The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the session's plan of
+# an earlier run it is given (`agent.plan.given`, step 12, WP-282): its `value` holds the plan as written (`plan`), the
+# run it was written in (`taskId`), how many steps are completed of how many (`done`, `count`) and the words every
+# request of the run sends after the person's message (`content`). No view shows it.
+PLAN_GIVEN = TUREEN + ':planGiven'
+# The name of the `CUSTOM` event by which an agent's run keeps the person's answer to its plan's question (`agent.plan_first`,
+# step 12, WP-285): its `value` names the answer that ended planning (`messageId`), what was answered (`choice`:
+# `approved` or `sentBack`) and the words every later request sends after that answer (`content`; none where the
+# person's own words were sent as their message). No view shows it.
+PLAN_ANSWERED = TUREEN + ':planAnswered'
+# A run that plans first (`agent.plan_first`, step 12, WP-285): written once by the agent's loop before the run's first
+# request where the run begins by planning, and nowhere else; from then on the run plans until its log holds the
+# approval (PLAN_ANSWERED approved). Its `value` says whether the run's request itself switched Plan first on
+# (`again`, `tureen run --plan-first`). No view shows it.
+PLANNING_BEGUN = TUREEN + ':planningBegun'
+# The model of an agent's run's stretch where it is not the one the run had (`agent.loop`, step 12, WP-289): written by
+# the run's first agent before the stretch's first request, at the start of a stretch whose model is the one bound to
+# the role planner, as the run plans first, and where the orchestrator's model takes over again at the plan's approval.
+# Its `value` names the host (`hostId`, and `hostName` as it was then called), the `model`, and `why`: `planning` or
+# `approved`. Each reply of the run's first agent after it is that model's, a reader's word for which model a reply was;
+# the timeline, `tureen run` and `tureen history show` say a note at an `approved` one.
+STRETCH_MODEL = TUREEN + ':stretchModel'
 RESOLVED, CANCELLED = 'resolved', 'cancelled'
 ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS = 'allow_once', 'allow_always', 'reject_once', 'reject_always'
 OPTION_KINDS = (ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)

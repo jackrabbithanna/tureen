@@ -31,12 +31,20 @@ AGENT_PROMPT = 'agent.system_prompt'
 DEFAULT_AGENT_PROMPT = (
     'You help the user with a task. Work one step at a time: when you need to find, read or change something, call '
     'a tool, read its result, then decide the next step. Do not guess what a tool would return; call it. If a call '
-    'fails or is refused, read why, then try another way or tell the user. When the task is done, or you cannot go '
-    'further, answer the user plainly: what you did, what you found, and anything left to do.')
+    'fails or is refused, read why, then try another way or tell the user. To use a model the user names, find its '
+    'exact name first where you do not know it: call list_models with host and query, a word of the name. If a model '
+    'the user named cannot be used, use the likeliest other and go on without asking, and say in your answer which '
+    'model you used and why. When the task is done, or you cannot go further, answer the user plainly: what you did, '
+    'what you found, and anything left to do.')
 # The most tokens each reply of an agent's orchestrator may hold (step 4, WP-106; step 10, WP-240), sent as the
 # request's maximum output tokens (`num_predict`): empty is automatic, worked out for each model; 0 sends none; a
 # number is fixed, brought down to the model's own most. Read by its loop (`agent.loop`, `agent.context.output_cap`).
 MAX_OUTPUT = 'agent.max_output_tokens'
+# What a model reads of one tool's result (step 12, WP-278): the share of its context, a percent, and the most tokens,
+# each empty for automatic (12.5, and 32,768). Read by the executor for each round of a run with a calling model, an
+# agent's and a chat's, from the caller's context (`agent.context.result_tokens`); a run with none reads neither.
+RESULT_SHARE = 'agent.result_share'
+MAX_RESULT = 'agent.max_result_tokens'
 # The desktop's notifications (step 4, WP-109), read by the window and by the daemon (`notifications`): a run that
 # waits for an answer nobody sees; an agent's run that finished, or any run that finished with no window; a chat,
 # decision or image reply that finished.
@@ -165,6 +173,20 @@ DESCRIPTORS = (
                help=lambda: _('How many tokens each reply of an agent’s orchestrator may hold. Empty is '
                               'automatic, worked out for each model from its context and the most it writes. 0 '
                               'leaves it to the host. A number above the model’s own most is brought down to it.'),
+               empty=lambda: _('Automatic'),
+               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+    Descriptor(RESULT_SHARE, 'number', None, minimum=1, maximum=100, nullable=True,
+               label=lambda: _('Tool result share of the context (%)'),
+               help=lambda: _('How much of a model’s context one tool result may fill, as a percent. Empty is '
+                              'automatic: 12.5, an eighth. A result that is larger is stored, and the model is given '
+                              'what fits and how to read the rest.'),
+               empty=lambda: _('Automatic'),
+               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+    Descriptor(MAX_RESULT, 'number', None, integer=True, minimum=256, nullable=True,
+               label=lambda: _('Maximum tool result (tokens)'),
+               help=lambda: _('The most tokens of one tool result a model is given, whatever its context. Empty is '
+                              'automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 '
+                              'tokens, or to this where it is lower.'),
                empty=lambda: _('Automatic'),
                per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
     Descriptor(MCP_TOOLS, 'names', [],

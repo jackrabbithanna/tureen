@@ -1325,10 +1325,10 @@ class Git(Tool):
                 except ToolError as exc:
                     raise ToolError(f'The push is not asked about: what it would push could not be worked out. {exc}') \
                         from None
-                return Risk(NETWORK, ask_every=True)
+                return Risk(NETWORK, ask_every=True, changes=True)
             if operation == 'pull':  # it writes the working tree there, and reaches the network
                 return Risk(WRITE, where=state.where, reaches=True)
-            return Risk(NETWORK, where=state.where)
+            return Risk(NETWORK, where=state.where, changes=True)  # it rewrites FETCH_HEAD and the remote's refs
         named = self._paths(fields, state, ctx)
         secret = next((path for path in named if path.secret), None) if operation in ('diff', 'show', 'add') else None
         if operation in READING:  # a read of its working folder in the executor's order (`Risk.names`)
@@ -1796,7 +1796,7 @@ class Git(Tool):
                                  started=watch.take if watch is not None and index == 0 else None)
             except runner.NotRun as exc:
                 return self._reached(ToolResult(error=str(exc), code=exc.reason), watch, cancel, facts)
-            said.append(f'git {words[0]}: ' + ran.words() + _hint(ran, reach))
+            said.append(f'git {words[0]}: ' + ran.words(ctx) + _hint(ran, reach))
             if ran.timed_out or ran.cancelled or ran.failed or ran.code != 0:
                 break
             if operation == 'pull' and words[0] == 'fetch':
@@ -2035,7 +2035,7 @@ class Git(Tool):
                                  argv=[*front(plan.git), *words])
         except runner.NotRun as exc:
             return ToolResult(error=str(exc), code=exc.reason)
-        said = f'git {operation}: ' + ran.words() + ''.join('\n' + note for note in notes)
+        said = f'git {operation}: ' + ran.words(ctx) + ''.join('\n' + note for note in notes)
         facts = {'operation': operation, 'where': ran.where, 'git': plan.git, 'exitCode': ran.code,
                  'signal': ran.signal, 'timedOut': ran.timed_out, 'cancelled': ran.cancelled,
                  'seconds': round(ran.seconds, 3), 'outputBytes': ran.size, 'leftOut': list(plan.secrets)}

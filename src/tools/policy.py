@@ -9,8 +9,8 @@ The order is the layering rule's, and the first step that settles a call ends th
 1. fixed refusals: the tool or its source switched off; a `write` or `execute` call in a chat; a command on the
 blocked list (`commands.blocked`); a write to a protected path (`.git`, Tureen's own folders) or into a `read_only`
 folder;
-2. allowed models; 3. a `deny` rule (for a command, one for its tool or for the words of any of its pieces);
-4. the limits; 5. whether to ask, from the class and `approval.<class>`, or for an outside MCP server's tool
+2. allowed models; 3. a `deny` rule (for a command, one for its tool or for the words of any of its pieces), and, while
+the run plans first, its own refusals (below); 4. the limits; 5. whether to ask, from the class and `approval.<class>`, or for an outside MCP server's tool
 (`Tool.server_id`) from its trust level instead (L5, `TRUST`), or for a file tool's write inside a granted folder from
 the folder's trust level instead (S20);
 6. an `allow` rule, or an answer "for this run" that covers the call; 7. ask, or refuse with nobody to ask.
@@ -63,6 +63,14 @@ asks every call; `ask_writes` asks a call of a tool its server does not mark rea
 `never_ask` asks none (`by` `trust`). A level the check does not know asks. Its `deny` and `allow` rules are its own
 (`mcp_tool`, matched by its server and its own name), and "for this run" covers it as any tool.
 
+**While the run plans first** (`Call.planning`, step 12, WP-285), a step of its own after the deny rules and before
+everything that allows: a call of the class `write` or `paid`, or one that changes something though its class is
+neither (`Risk.changes`: the git tool's `fetch` and `push`), is refused (`PLANNING`), and no rule, `--yes`, trust of a
+folder, typed call or earlier answer lets it through; a command that is not contained and not on the unasked list is
+asked about every time, offered once or no (refused with nobody to ask). Everything else goes on as above: reading and
+the web as the settings say, a contained command as a contained command is decided (its tool holds the run's folders
+read-only while it plans).
+
 Reasons are for the model and are not translated; the executor words the card.
 """
 from dataclasses import dataclass, field
@@ -71,7 +79,7 @@ from typing import Any, Mapping, Optional, Sequence, Union
 from ..settings_descriptors import PROFILES
 from ..settings_policy import ASKING, DESCRIPTORS, MAX_MINUTES, SKIPPABLE
 from . import commands
-from .types import EXECUTE, NETWORK, WRITE, Risk, Tool, as_risk
+from .types import EXECUTE, NETWORK, PAID, WRITE, Risk, Tool, as_risk
 
 # The answers an approval may offer, in the order they are offered.
 ALLOW_ONCE = 'allow_once'
@@ -111,6 +119,11 @@ NOBODY = 'nobody'
 BLOCKED = 'blocked'  # a command on the blocked list
 PROTECTED = 'protected'  # a write to `.git` or Tureen's own folders
 READ_ONLY = 'read_only'  # a write into a `read_only` folder
+PLANNING = 'planning'  # a write, a paid call or one that changes (`Risk.changes`) while the run plans first (WP-285)
+
+# What the model reads of a call refused while the run plans first (WP-285): words a model reads, in English.
+PLANNING_WORDS = ('The plan is not approved yet, so nothing is changed and no paid call is made. Write the steps with '
+                  'update_plan and answer with the plan; the person approves it or sends it back.')
 
 # An outside MCP server's trust levels (`mcp_servers.TRUST`), a server's or one tool's: ask every call, ask a call of
 # a tool not marked read-only, ask none.
@@ -177,7 +190,8 @@ class Call:
     (`commands.Line.guessed`; for an unknown line only a deny among them is read); `rules` are then its tool's.
     `command_denies` are the deny `command` rules `matching` found for each command the line runs as seen through its
     wrappers, its program by name (`commands.unwrapped`): `nice npm publish` and `/usr/bin/npm publish` meet a deny
-    for `npm publish`; an allow is matched only as typed."""
+    for `npm publish`; an allow is matched only as typed. `planning` is whether the run plans first and its plan is
+    not approved yet (`agent.plan_first.planning`, WP-285), for every agent of it."""
     tool: Tool
     risk: Union[str, Risk]
     arguments: Mapping[str, Any]
@@ -201,6 +215,7 @@ class Call:
     source: Optional[str] = None
     command_rules: Sequence[Sequence[Mapping[str, Any]]] = ()
     command_denies: Sequence[Mapping[str, Any]] = ()
+    planning: bool = False
 
 
 @dataclass(frozen=True)
@@ -467,6 +482,15 @@ def check(call: Call) -> Verdict:
                     if rule['effect'] == 'deny')
     if denying:
         return Refuse(DENY, f'A rule the user set refuses this call to {name}.', tuple(dict.fromkeys(denying)))
+    # While the run plans first (WP-285): a write, a paid call or one that changes something besides (`Risk.changes`:
+    # git's fetch and push) is refused, whatever allows it below; a command not
+    # on the unasked list runs only contained (in the sandbox, its folders held read-only by the tool), and where it
+    # cannot be, it is asked about every time.
+    if call.planning:
+        if risk.risk_class in (WRITE, PAID) or risk.changes:
+            return Refuse(PLANNING, PLANNING_WORDS)
+        if line is not None and not risk.contained and not commands.unasked(line):
+            return _ask(call, risk, every=True)
     # 4. Limits, but for a tool that changes nothing but the run's own record (`Tool.unasked`, the agent's plan,
     # WP-265): it costs nothing, counts toward no limit, and is never asked about, whatever the profile or the setting.
     if getattr(call.tool, 'unasked', False):

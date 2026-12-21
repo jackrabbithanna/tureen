@@ -34,15 +34,17 @@ TUREEN, OS = 'tureen', 'os'
 # no default.
 HOST = 'host'
 # The source of an agent's loop's own tools (`tools.registry.AGENTS`): the tools of sub-agents (`agent.subagents`,
-# WP-257) and the agent's plan (`agent.plan`, WP-265); listed for an agent's run (`listed(agents=True)`), never a
+# WP-257), the agent's plan (`agent.plan`, WP-265) and its question to the person (`agent.ask_user`, WP-290); listed for an agent's run (`listed(agents=True)`), never a
 # recipe's, so no recipe names them. Which are on by default is each preset's (`Preset.own`), where the run's kind
 # offers them (`default_tools` with `agents`): never in a recipe's run. The tools of sub-agents (`subagents.NAMES`) go
 # together.
 AGENTS = 'agents'
 AGENT_TOOLS = ('spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_agents')
 PLAN = 'update_plan'
+# The agent's question to the person (WP-290): the run's first agent alone has it, never a sub-agent.
+ASK = 'ask_user'
 # Every tool of an agent's loop's own, in the order a default lists them.
-OWN_TOOLS = (PLAN, *AGENT_TOOLS)
+OWN_TOOLS = (PLAN, ASK, *AGENT_TOOLS)
 SHELL = 'shell'
 # The OS tool that works with a command kept running past its `shell` call (`tools.os_shell.Command`, WP-266): offered
 # wherever `shell` is, and nowhere it is not.

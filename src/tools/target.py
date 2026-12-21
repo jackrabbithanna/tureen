@@ -1,7 +1,10 @@
 """Which model a call names, worked out once for the tools that ask a model (`tools.tureen`) and for the call that
 names one for a client (`models/resolve`): `model: {host, name}`, its host found by its id, else its name (case
 aside), else its short name; or a `role`, of the kind asked, and its binding as the caller may use it. Each says in
-its own words why there is none: a tool to a model, in English; the call to a person, translated (`NoTarget`)."""
+its own words why there is none: a tool to a model, in English; the call to a person, translated (`NoTarget`).
+
+`near` gives the names near a model's name that its host does not list, for the tools that ask a model (WP-276); a
+name `holds` the words of a query (`words`) as `list_models` finds names by them. Nothing here reads a store."""
 from typing import Callable, Optional
 
 # Why a call names no model (`NoTarget.reason`).
@@ -53,3 +56,27 @@ def target(args: dict, kind: str, role: str, hosts: Callable[[], list], settings
     if bound is None:
         raise NoTarget(UNBOUND, role)
     return bound
+
+
+def words(query) -> list:
+    """The words of a `query`, cut at white space, case aside."""
+    return str(query or '').casefold().split()
+
+
+def holds(name: str, wanted: list) -> bool:
+    """Whether `name` holds each of `wanted` (`words`), case aside."""
+    folded = name.casefold()
+    return all(word in folded for word in wanted)
+
+
+def near(given: str, names) -> list:
+    """The names of `names` near `given`, a name not among them: each that equals it with case set aside, where any
+    does, whatever else matches; else each that holds every word of it (`holds`). In the order of `names`, each
+    once; none for a name with no word."""
+    listed = list(dict.fromkeys(names))
+    folded = given.casefold()
+    same = [name for name in listed if name.casefold() == folded]
+    if same:
+        return same
+    wanted = words(given)
+    return [name for name in listed if holds(name, wanted)] if wanted else []

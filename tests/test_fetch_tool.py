@@ -33,8 +33,10 @@ from engine_kind import WAIT, until
 from src import tool_run
 from src.engine import events as ev
 from src.engine import records as rec
+from src.settings_registry import MAX_RESULT, RESULT_SHARE
 from src.tools import NETWORK, Risk, ToolContext, ToolError
 from src.tools import web
+from src.tools.types import RESULT_BYTES
 from src.tools.web import FetchUrl, local_address, local_name, web_tools
 from test_tool_run import no_window
 from tool_kit import KitTool, _object
@@ -222,9 +224,24 @@ class FetchTests(FetchCase):
         self.site.pages['/longer'] = html(f'<html><title>Longer</title><main><p>{"owl " * 6000}</p></main></html>')
         result = self.result(self.fetched({'url': self.url('/longer'), 'max_chars': 20000}))
         text = result['text']
-        self.assertGreater(len(text.encode()), executor_tests.executor_module.CONTENT_BYTES)
+        self.assertGreater(len(text.encode()), RESULT_BYTES)
         self.assertTrue(text.endswith('\n' + json.dumps(result['structured'], separators=(',', ':'))), text[-300:])
         self.assertNotIn('too large', text)
+
+    def test_a_tool_run_and_an_outside_client_read_a_page_as_before_whatever_the_settings(self):
+        # No calling model (WP-279): 50,000 characters unless max_chars asks otherwise, up to 200,000, as before.
+        self.allow()
+        self.db.rules.add('site', 'allow', profile='mcp', tool='fetch_url', site=self.at())  # `mcp`'s rules are its own
+        self.db.settings.set(RESULT_SHARE, 1)
+        self.db.settings.set(MAX_RESULT, 256)
+        self.site.pages['/big'] = html(f'<html><title>Big</title><main><p>{"owl " * 30000}</p></main></html>')
+        for profile in ('tab', 'cli', 'mcp'):
+            with self.subTest(profile=profile):
+                text = self.result(self.fetched({'url': self.url('/big')}, profile=profile))['text']
+                self.assertRegex(text, r'\n… \(cut at 50000 of 1[0-9]{5} characters; the whole text is text#1\)')
+                whole = self.result(self.fetched({'url': self.url('/big'), 'max_chars': 200000}, profile=profile))
+                self.assertNotIn('(cut at', whole['text'])
+                self.assertIn('owl ' * 29000, whole['text'])
 
     def test_a_short_page_is_not_cut_and_a_plain_text_is_read(self):
         self.allow()

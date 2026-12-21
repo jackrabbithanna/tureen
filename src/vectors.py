@@ -8,6 +8,7 @@ from typing import Any
 from gettext import gettext as _
 
 
+# model-updates: vector-dimensions
 MAX_DIMENSIONS = 8192
 SEARCH_METRICS = ('cosine', 'euclidean', 'manhattan')
 

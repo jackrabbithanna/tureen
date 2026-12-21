@@ -45,6 +45,10 @@ tools, and without `--folder` the tools for files and commands it names are left
 does not list and, where its recipes are sent, those no saved prompt recipe names. `--max-turns` and `--max-minutes`
 may only lower the agent's own limit where it sets one. A run without `--agent` sends no `sessionSettings`.
 
+**`--plan-first`** (step 12, WP-285) switches the setting `approval.plan_first` on for the run, in the request's own
+layer, which may switch it on and never off; and plans again in a session whose plan was approved. The run plans,
+changing nothing, until its plan is approved on the terminal (`approver`), or in the window with `--ask-window`.
+
 **`--no-log` is refused** (decision 11 of step 4): a run can always be looked at. `--save` keeps it in the history,
 where the window's Agents section lists it; without it, it is in the activity."""
 from gettext import gettext as _, ngettext
@@ -68,6 +72,8 @@ RESULT = 'result'
 MAX_TURNS = 'limits.max_turns'
 MAX_MINUTES = 'limits.max_minutes'
 PROFILE = 'cli'
+# The setting `--plan-first` switches on for the run (`settings_policy.PLAN_FIRST`, WP-285).
+PLAN_FIRST = 'approval.plan_first'
 
 
 def add(commands):
@@ -94,6 +100,9 @@ def add(commands):
                             'setting limits.max_turns'))
     run.add_argument('--max-minutes', dest='max_minutes', type=int, metavar=_('N'),
                      help=_('Stop the run after N minutes of work, at most the setting limits.max_minutes'))
+    run.add_argument('--plan-first', dest='plan_first', action='store_true',
+                     help=_('Plan before changing anything, and wait for the plan to be approved; in a session whose '
+                            'plan was approved, plan again'))
     folders.add(run, _('Work in this folder, with the tools for files and commands; without it the run has none of '
                        'them. A folder no grant holds is asked about on the terminal, for this run only'),
                 _('A further folder the run may use; may be given more than once. Needs --folder'))
@@ -271,6 +280,8 @@ def run_agent(arguments, service) -> int:
             output.say(words.format(allowed))
             return statuses.USAGE
         layer[MAX_MINUTES] = arguments.max_minutes
+    if getattr(arguments, 'plan_first', False):
+        layer[PLAN_FIRST] = True  # the request's own: it plans again in a session already approved (WP-285)
     grants: list = []
     if where.working is not None:
         status, grants = folders.grant_for_run(service, where)
@@ -371,8 +382,8 @@ def ending(made, status: int) -> int:
         return status
     closing = made.printer.closing or {}
     ours = (closing.get('metadata') or {}).get(ev.TUREEN) or {}
-    if ours.get('unanswered'):
-        return statuses.REFUSED
+    if ours.get('unanswered') or ours.get('planNotApproved'):
+        return statuses.REFUSED  # a question nobody answered; a plan nobody approved (WP-285)
     if any(ours.get(key) for key in ('limit', 'stuck', 'contextFull')):
         return statuses.LIMIT
     return status

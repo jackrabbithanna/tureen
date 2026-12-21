@@ -246,6 +246,18 @@ The most sessions to list, from 1 to 100; 20 without it.
 Show a session turn by turn: the prompt, the reasoning, each tool call and how it ended, and the reply.
 .B \-\-json
 prints the session and its runs.
+.SS "tureen history plan ID"
+Print an agent's session's plan as it stands: how many steps are done, its explanation and a line a step,
+.B [x]
+done,
+.B [>]
+in progress and
+.B "[ ]"
+pending; an approved plan's text after the steps; then the plan of each sub-agent of the session's newest run,
+under its name and state.
+A session with no plan says so, with status 0; a session that is no agent's is bad arguments.
+.B \-\-json
+prints the plan as the daemon gives it.
 .SS "tureen history export ID"
 Write a session of the history out, as the window exports it, to standard output.
 A tool run's session cannot be exported.
@@ -294,8 +306,21 @@ Only the models allowed for commands are listed.
 .B image
 or
 .BR embedding .
+.TP
+.BI \-\-host " NAME"
+Only the models of this host, by its name, its short name or its id.
+.TP
+.BI \-\-query " WORDS"
+Only the models whose name holds each of these words, case aside.
+.TP
+.BI \-\-limit " N"
+The most models to list, from 1 to 500.
 .PP
 It also takes the run options.
+Where there are too many models to list at once and no
+.B \-\-limit
+is given, each host's count and the models bound to roles are printed;
+where fewer are listed than there are, standard error says how many of how many.
 .PP
 .B "\-\-kind embedding"
 starts no run: it asks each host whose type can embed for its embedding models, plain calls as
@@ -308,7 +333,12 @@ A host that did not answer is said on standard error.
 prints one JSON object,
 .BR "{hosts: [{id, name, paid, models}], unavailable: [name]}" .
 The run options other than
-.B \-\-json
+.BR \-\-json ,
+and
+.BR \-\-host ,
+.B \-\-query
+and
+.BR \-\-limit ,
 are bad arguments with it.
 .SS "tureen mcp"
 Serve Tureen's tools to an MCP client over standard input and output: the client starts
@@ -529,6 +559,18 @@ Stop the run after N minutes of work, the time spent waiting for an answer not c
 It may only lower the setting
 .B limits.max_minutes
 (none unless set); a higher value is bad arguments.
+.TP
+.B \-\-plan\-first
+Plan before changing anything, and wait for the plan to be approved: the setting
+.B approval.plan_first
+switched on for this run, and in a session whose plan was approved, plan again.
+While it plans, the run reads and runs commands only where they can change nothing, and asks the model bound to
+the role
+.B planner
+where one is bound; from the approval on, the run's own model goes on.
+Its plan is approved, sent back with words or the run stopped on the terminal, or in Tureen's window with
+.BR \-\-ask\-window ;
+with no one to ask, the run ends with the plan as its answer, and the status is 3.
 .TP
 .BI \-\-folder " PATH"
 Work in this folder, with the tools that list, search, read, write and edit files and run commands, and git.

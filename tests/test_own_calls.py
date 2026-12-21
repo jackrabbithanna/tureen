@@ -43,7 +43,7 @@ PNG = export_files.PNG
 # Calls with params any session may be given, for the access tables: each method's least valid params.
 SOME = {
     'sessions/get': {'contextId': 'x'}, 'sessions/overview': {}, 'sessions/list': {}, 'sessions/search': {'query': 'a'},
-    'sessions/context': {'contextId': 'x'}, 'sessions/export': {'contextId': 'x', 'format': 'json'},
+    'sessions/context': {'contextId': 'x'}, 'sessions/plan': {'contextId': 'x'}, 'sessions/export': {'contextId': 'x', 'format': 'json'},
     'sessions/update': {'contextId': 'x', 'title': 'T'}, 'sessions/deleteAll': {'kinds': ['image']},
     'drafts/list': {}, 'drafts/get': {'id': 'x'},
     'drafts/save': {'draft': {'id': 'x', 'mode': 'chat', 'revision': 1}}, 'drafts/delete': {'id': 'x'},
@@ -660,6 +660,7 @@ class AccessTests(test_engine.EngineCase):
         client.search_sessions({'query': 'lantern', 'contextId': session_id})
         client.update_session({'contextId': session_id, 'title': 'Lantern room'})
         client.session_context({'contextId': session_id})
+        client.session_plan({'contextId': session_id})
         exported = client.export_session({'contextId': session_id, 'format': 'markdown'})
         read_whole(client, exported['artifactId'])
         client.delete_draft({'id': 'd'})

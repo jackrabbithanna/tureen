@@ -9,9 +9,13 @@ from; its owner places `models_page`, `asking_page` and `notice`.
 - **Models**: the session's narrowing of the allowed models (`allowedModels/list`'s `own`): none, or whole hosts
   and host and model pairs among those every session of the profile may use; written whole (`allowedModels/set`
   with `contextId`).
-- **Asking**: the per-class `approval.*` values for this session, and the most a reply may be long
-  (`agent.max_output_tokens`), as its `overrides` (`OVERRIDES`), in Preferences' rows (`SettingRow` writing the
-  session's layer); a session may set them either way, looser or tighter.
+- **Asking**: the per-class `approval.*` values for this session, the most a reply may be long
+  (`agent.max_output_tokens`) and what a model reads of a tool's result (`agent.result_share`,
+  `agent.max_result_tokens`), as its `overrides` (`OVERRIDES`), in Preferences' rows (`SettingRow` writing the
+  session's layer); a session may set them either way, looser or tighter. Plan first (`approval.plan_first`, WP-285)
+  is one of them, though its row (`plan_first`) is placed by the owner on the Plan page. The owner places the switch
+  of the agent's question to the person at the head of the page's list (`place_ask`, WP-290): a tool's switch, stored
+  in the session's tools and not here.
 
 Before there is a session the choices are the draft's (`values`, `restore`, and `changed` when one is made), sent
 with the first run as the settings of the session it makes (`sessionSettings`), so its first run reads them as
@@ -27,7 +31,8 @@ from typing import Callable, Optional
 from gi.repository import Adw, GObject, Gtk
 
 from ..allowed_entries import merged
-from ..settings_registry import MAX_OUTPUT, default_registry
+from ..settings_policy import PLAN_FIRST
+from ..settings_registry import MAX_OUTPUT, MAX_RESULT, RESULT_SHARE, default_registry
 from .role_picker import RolePicker, entries_of
 from .setting_rows import SettingRow
 from .timeline import plain
@@ -35,14 +40,29 @@ from .tool_switches import boxed
 
 # The classes of risk a session's panel says when to ask about.
 ASKING = tuple(f'approval.{name}' for name in ('paid', 'read', 'write', 'execute', 'network'))
-# The settings the panel writes to the session's layer: the asking rows, and the most a reply may be long.
-OVERRIDES = (*ASKING, MAX_OUTPUT)
+# The built-in role whose row says what the change of model at a plan's approval costs (`settings_store.PLANNER`, named
+# here so that the window loads no store).
+PLANNER = 'planner'
+# The settings the panel writes to the session's layer: the asking rows, the most a reply may be long, what a model
+# reads of a tool's result, and Plan first, whose row is on the Plan page.
+OVERRIDES = (*ASKING, MAX_OUTPUT, RESULT_SHARE, MAX_RESULT, PLAN_FIRST)
 
 
 def kind_words(kind: str) -> str:
     """A role's kind, in words."""
     return {'chat': _('Chat'), 'decision': _('Decision'), 'image': _('Image'),
             'embedding': _('Embedding')}.get(kind, plain(kind))
+
+
+def role_words(role: dict) -> str:
+    """What a role's row says under its name, in Preferences' roles and on the agent tab's Models page alike: its
+    kind, and for the built-in planner (`settings_store.PLANNER`, WP-289) what the change of model at a plan's
+    approval costs."""
+    said = kind_words(role['kind'])
+    if role.get('builtin') and role['name'] == PLANNER:
+        said += '\n' + _('Used while a run plans first. At the approval the orchestrator’s model takes over, and the '
+                         'prompt cache and the planner’s reasoning are not carried over.')
+    return said
 
 
 def _pairs(listed: Optional[list]) -> Optional[list]:
@@ -117,10 +137,18 @@ class GuardPanel(GObject.Object):
                              write=lambda value, key=key: self._override(key, value),
                              clear=lambda key=key: self._override(key, None, clear=True), layer='session')
             self.asking[key] = row
-            self.asking_list.append(row.row)
+            if key != PLAN_FIRST:
+                self.asking_list.append(row.row)
+        # Plan first's row, for the owner to place (the agent tab's Plan page).
+        self.plan_first = self.asking[PLAN_FIRST]
         self._heard = [directory.connect('roles', lambda *_args: self.load()),
                        directory.connect('hosts', lambda *_args: self.load())]
         self.load()
+
+    def place_ask(self, row: Gtk.Widget) -> None:
+        """The switch of the agent's question to the person (`ask_user`, WP-290), the owner's, at the head of the
+        Asking page's list."""
+        self.asking_list.prepend(row)
 
     def close(self) -> None:
         self.closed = True
@@ -300,7 +328,7 @@ class GuardPanel(GObject.Object):
                 picker = RolePicker(self.directory, role['kind'], role['name'], self._default_words(role))
                 picker.connect('changed', lambda made, name=role['name']: self._bound(name, made.selection()))
                 self.pickers[role['name']] = picker
-                row = Adw.ActionRow(title=plain(role['name']), subtitle=kind_words(role['kind']), use_markup=False)
+                row = Adw.ActionRow(title=plain(role['name']), subtitle=role_words(role), use_markup=False)
                 row.add_suffix(picker)
                 self.roles_list.append(row)
         for role in self.roles or ():
@@ -439,4 +467,4 @@ class GuardPanel(GObject.Object):
                           lambda _result, error: self.asking[key].refused(error) if error else None)
 
 
-__all__ = ['ASKING', 'GuardPanel', 'OVERRIDES', 'entries_of', 'kind_words']
+__all__ = ['ASKING', 'GuardPanel', 'OVERRIDES', 'PLANNER', 'entries_of', 'kind_words', 'role_words']

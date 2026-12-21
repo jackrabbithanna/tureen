@@ -27,10 +27,11 @@ from src.engine.errors import (ClientNotPermittedError, EngineError, InvalidPara
 from src.engine.server import Server
 from src.run_store import RunStoreError
 from src.settings_registry import MCP_TOOLS
-from src.tools import NETWORK, PAID, READ, Risk, Tool, ToolError, ToolResult
+from src.tools import NETWORK, PAID, READ, Risk, Tool, ToolContext, ToolError, ToolResult
 from src.tools import executor as executor_module
 from src.tools import policy
 from src.tools.executor import APPROVERS, LIMIT_FINISH, LIMIT_RAISE, Executor
+from src.tools.types import RESULT_BYTES
 from test_engine import TOOL, EngineCase, answer, answering, asking, user
 from tool_kit import KitTool, Roled, _object, kit_tools
 
@@ -479,7 +480,7 @@ class FaultTests(ExecutorCase):
         self.assertEqual(settled.content, 'The tool kit_raise failed: AssertionError')
 
     def test_metadata_keeps_no_bytes_and_no_large_structured_result(self):
-        big = {'text': 'x' * (executor_module.CONTENT_BYTES + 1)}
+        big = {'text': 'x' * (executor_module.LOG_BYTES + 1)}
         parts = [{'type': 'text', 'text': 'kept'}, {'type': 'image', 'data': 'AAAA', 'mimeType': 'image/png'},
                  {'type': 'resource_link', 'uri': 'data:image/png;base64,AAAA'},
                  {'type': 'resource', 'resource': {'uri': 'x:/y', 'blob': 'AAAA'}}]
@@ -489,11 +490,15 @@ class FaultTests(ExecutorCase):
         self.assertEqual(stored[2]['content'], [{'type': 'text', 'text': 'kept'}])
         self.assertNotIn('structured', stored[2])
         size = len(json.dumps(big, separators=(',', ':')))
+        # Stored by the executor, as the run's tools have no read_result: {{handle}} alone, with a path from the value.
         self.assertEqual(settled.content, f's\nThe structured result ({size} bytes as JSON) is too large to give here. '
-                                          'It is not stored, so it cannot be read here.')
+                                          'It is stored whole as text#1: write {{text#1}} in a later call to put it '
+                                          'into text, or a path such as {{text#1.text}} for one part of it.')
+        self.assertEqual(stored[2]['artifact'], 'text#1')
 
     def test_what_a_model_reads_is_bounded_and_says_where_the_whole_result_is(self):
-        bound = executor_module.CONTENT_BYTES
+        bound = RESULT_BYTES
+        self.assertEqual(bound, executor_module.LOG_BYTES)  # a run with no calling model reads what the log keeps
         # The structured result at the bound is read whole after the summary, however long the summary; a byte past
         # it, not.
         for extra, whole, summary in ((0, True, 's'), (1, False, 's'), (0, True, 's' * (2 * bound))):
@@ -512,13 +517,23 @@ class FaultTests(ExecutorCase):
                     self.assertTrue(settled.content.startswith('s\nThe structured result ('), settled.content[:80])
                     self.assertNotIn('structured', stored[2])
         # With no summary, the note alone; with a handle, how to read it whole or in part.
-        self.assertEqual(executor_module._too_large('', 20000, None),
-                         'The structured result (20000 bytes as JSON) is too large to give here. It is not stored, so '
-                         'it cannot be read here.')
-        self.assertEqual(executor_module._too_large('Done.', 20000, 'text#3'),
+        value = {'items': ['é' * 9000]}
+        text = json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+        kept = executor_module._too_large('', 20000, None, None, value, text)
+        self.assertTrue(kept.startswith('The structured result (20000 bytes as JSON) could not be kept, and is too long '
+                                        'to give whole: its beginning follows.\n{"items":["éé'), kept[:200])
+        self.assertLessEqual(len(kept.encode('utf-8')), RESULT_BYTES)
+        self.assertEqual(executor_module._too_large('Done.', 20000, 'text#3', None, value, text),
                          'Done.\nThe structured result (20000 bytes as JSON) is too large to give here. It is stored '
                          'whole as text#3: write {{text#3}} in a later call to put it into text, or a path such as '
-                         '{{text#3.name}} or {{text#3.items[0]}} for one part of it.')
+                         '{{text#3.items}} for one part of it.')
+        reads = ToolContext(reads_results=True)
+        self.assertEqual(executor_module._too_large('Done.', 20000, 'text#3', reads, [1, 2], '[1,2]'),
+                         'Done.\nThe structured result (20000 bytes as JSON) is too large to give here. It is stored '
+                         'whole as text#3. read_result {"result": {"ref": "text#3"}} reads it a page at a time, and '
+                         '{{text#3}} puts it into a later call\'s text. read_result {"result": {"ref": "text#3"}, '
+                         '"path": "[0]"} reads one part of it, and {{text#3[0]}} puts that part into a later call\'s '
+                         'text.')
 
     def test_a_call_that_cannot_be_made_is_an_error_in_the_tool_s_words_and_the_risk_checked_is_handed_to_run(self):
         settled, stored, _items = self.one([call('kit_certain', {'refuse': True}), call('kit_certain')])

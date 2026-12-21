@@ -17,7 +17,8 @@ OPEN = 'TASK_STATE_WORKING'
 COLUMNS = {
     'sessions': [('id', 'TEXT', 0, None, 1), ('kind', 'TEXT', 1, None, 0), ('title', 'TEXT', 1, None, 0),
                  ('is_pinned', 'INTEGER', 1, '0', 0), ('origin', 'TEXT', 1, "'window'", 0),
-                 ('settings', 'TEXT', 1, "'{}'", 0), ('created_at', 'REAL', 1, None, 0), ('updated_at', 'REAL', 1, None, 0)],
+                 ('settings', 'TEXT', 1, "'{}'", 0), ('created_at', 'REAL', 1, None, 0), ('updated_at', 'REAL', 1, None, 0),
+                 ('plan_approval', 'TEXT', 0, None, 0)],
     'runs': [('id', 'TEXT', 0, None, 1), ('session_id', 'TEXT', 1, None, 0), ('ordinal', 'INTEGER', 1, None, 0),
              ('kind', 'TEXT', 1, None, 0), ('state', 'TEXT', 1, None, 0), ('status_message', 'TEXT', 0, None, 0),
              ('generation', 'INTEGER', 1, '1', 0), ('last_sequence', 'INTEGER', 1, '0', 0), ('request', 'TEXT', 1, None, 0),
@@ -110,7 +111,7 @@ class RunSchemaTests(unittest.TestCase):
 
     def test_a_new_database_has_the_schemas_tables_as_written(self):
         db = self.open()
-        self.assertEqual(self.version(self.path), 38)
+        self.assertEqual(self.version(self.path), 40)
         self.assertIsNone(db.backup_path)
         with db._get_conn() as conn:
             for table, columns in COLUMNS.items():
@@ -226,7 +227,7 @@ class RunSchemaTests(unittest.TestCase):
             self.assertIn('order_index', [c[1] for c in conn.execute('PRAGMA table_info(messages)')])
             self.assertEqual(conn.execute('SELECT title FROM chats').fetchall(), [('Kept title',)])
         self.open()
-        self.assertEqual(self.version(self.path), 38)
+        self.assertEqual(self.version(self.path), 40)
 
     def add_session(self, conn, id):
         conn.execute("INSERT INTO sessions(id,kind,title,created_at,updated_at) VALUES (?,'chat','A title',1,1)", (id,))

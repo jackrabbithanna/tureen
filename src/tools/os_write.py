@@ -74,7 +74,7 @@ from ..knowledge import image_mime
 from . import files, paths
 from . import os as reading
 from .policy import EDIT_NO_MATCH, EDIT_TOOL
-from .types import WRITE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult
+from .types import WRITE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult, how_to_read
 
 log = logging.getLogger(__name__)
 
@@ -649,8 +649,7 @@ class _FileTool(Tool):
         notes = list(change.said)
         if cut:
             notes.append(f'The diff has {_plural(len(change.diff), "line")}, too many to show here'
-                         + (f'; the whole is kept as {handle}: read {{"path": {{"ref": "{handle}"}}}} to see it.'
-                            if handle else '.'))
+                         + (f'; the whole is kept as {handle}. {how_to_read(handle, ctx)}' if handle else '.'))
         body = '' if cut or not shown_lines else '\n\n' + '\n'.join(shown_lines)
         summary = head + (' ' + ' '.join(notes) if notes else '') + body
         # For a person's view of the step (`tureen history`, a command's run, WP-184): which file, and how much.

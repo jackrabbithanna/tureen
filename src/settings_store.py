@@ -25,10 +25,12 @@ from .settings_registry import default_registry
 from .store_common import Repository
 
 SET_BY = ('preferences', 'approval', 'command', 'import', 'default')
-# The built-in roles version 18 made; version 21 added the orchestrator, the model an agent's loop asks (`agent`).
+# The built-in roles version 18 made; version 21 added the orchestrator, the model an agent's loop asks (`agent`), and
+# version 40 the planner, the model it asks while a run plans first (`agent.plan_first`, WP-289).
 ROLES_V18 = (('writer', 'chat'), ('judge', 'decision'), ('illustrator', 'image'), ('researcher', 'embedding'))
 ORCHESTRATOR = 'orchestrator'
-BUILTIN_ROLES = (*ROLES_V18, (ORCHESTRATOR, 'chat'))
+PLANNER = 'planner'
+BUILTIN_ROLES = (*ROLES_V18, (ORCHESTRATOR, 'chat'), (PLANNER, 'chat'))
 ROLE_KINDS = ('chat', 'decision', 'image', 'embedding')
 # The profiles given "any configured host" when the database is made; `mcp` allows nothing until the user adds some.
 ANY_HOST_PROFILES = ('tab', 'cli', 'agent')
@@ -188,15 +190,25 @@ def migrate_refusal_fallback(conn, progress=None):
     conn.execute(REFUSAL_FALLBACK)
 
 
-def migrate_roles(conn, progress=None):
-    """Version 21: the orchestrator, a built-in role of kind chat. A role of that name a person made becomes it: of
-    kind chat, its binding kept when it was a chat role's."""
+def _builtin_role(conn, name: str) -> None:
+    """`name` made a built-in role of kind chat. A role of that name a person made becomes it: of kind chat, its
+    binding kept when it was a chat role's."""
     at = time.time()
     conn.execute("INSERT INTO roles(name, kind, is_builtin, updated_at) VALUES (?, 'chat', 1, ?) "
                  "ON CONFLICT(name) DO UPDATE SET is_builtin=1, kind='chat', "
                  "host_id=CASE WHEN roles.kind='chat' THEN roles.host_id END, "
                  "model=CASE WHEN roles.kind='chat' THEN roles.model END, updated_at=excluded.updated_at",
-                 (ORCHESTRATOR, at))
+                 (name, at))
+
+
+def migrate_roles(conn, progress=None):
+    """Version 21: the orchestrator, a built-in role of kind chat (`_builtin_role`)."""
+    _builtin_role(conn, ORCHESTRATOR)
+
+
+def migrate_planner(conn, progress=None):
+    """Version 40: the planner, a built-in role of kind chat (`_builtin_role`), unbound."""
+    _builtin_role(conn, PLANNER)
 
 
 class Resolved(NamedTuple):

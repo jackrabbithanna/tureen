@@ -114,6 +114,7 @@ def add(commands):
     delete.set_defaults(run=delete_collection)
 
 
+# model-updates: preset-by-name
 def preset_for(model: str) -> str:
     """The embedding format a model's name calls for, as the window chooses it (`IndexDialog._model_changed`)."""
     if 'embeddinggemma' in model or model.startswith('gemini-embedding-2'):

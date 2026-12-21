@@ -168,6 +168,8 @@ class CheckTests(Fixture):
 
     def test_roles_and_allowed_models_are_formed_as_a_session_s(self):
         self.refused(changed(AGENT, roles={'poet': None}), 'roles.poet', 'no role named poet')
+        # The planner is a built-in role from version 40 (WP-289): an agent may bind it.
+        self.assertEqual(self.found(changed(AGENT, roles={'planner': {'hostId': 'a41d', 'model': 'one'}})), [])
         self.refused(changed(AGENT, roles={'writer': {'hostId': 'a41d'}}), 'roles.writer', 'hostId and model')
         self.refused(changed(AGENT, roles={'writer': {'hostId': 'gone', 'model': 'one'}}), 'roles.writer',
                      'names a host that does not exist')
@@ -196,6 +198,16 @@ class ImportedTests(Fixture):
         self.assertEqual(self.found(looser), [])
         self.refused(looser, 'settings.limits.max_turns', 'can only be made stricter', imported=True)
         self.assertEqual(self.found(changed(AGENT, settings={'limits.max_turns': 3}), imported=True), [])
+
+    def test_plan_first_may_be_switched_on_by_an_import_and_not_off(self):
+        # WP-285: a switch that only tightens on. Switched off where a profile has it on, an import is refused.
+        on, off = changed(AGENT, settings={'approval.plan_first': True}), changed(AGENT, settings={'approval.plan_first': False})
+        self.assertEqual(self.found(on, imported=True), [])
+        self.assertEqual(self.found(off, imported=True), [])
+        self.settings.set('approval.plan_first', True, 'cli')
+        self.refused(off, 'settings.approval.plan_first', 'can only be made stricter', imported=True)
+        self.assertEqual(self.found(off), [])
+        self.assertEqual(self.found(on, imported=True), [])
 
     def test_a_wider_allowed_model_is_refused_on_import_and_kept_when_put(self):
         self.settings.set_allowed_models('agent', [('a41d', None)])
@@ -275,7 +287,7 @@ class StoreTests(Fixture):
 
     def test_a_new_database_has_the_table_as_written(self):
         with sqlite3.connect(self.path) as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 38)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 40)
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE name='agents'").fetchone()[0]
         self.assertIn('name TEXT NOT NULL UNIQUE', sql)
         self.assertEqual(recipe.MOST_ITEMS, 100)

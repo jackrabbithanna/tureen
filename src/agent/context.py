@@ -22,7 +22,13 @@ reply's cap pass it is not sent; one that reaches `NEAR` of it is warned of, onc
 The reply's cap (`output_cap`) is worked out from `agent.max_output_tokens` for each model: a number is the person's,
 brought down to the most the model writes in a reply (its details' `max_completion_tokens`); 0 sends none; empty is
 automatic, the least of that most, a quarter of the context it is loaded with and `AUTO_MOST`, with `FLAT_OUTPUT`
-where neither of the first two is known. A host or model that takes no cap is sent none."""
+where neither of the first two is known. A host or model that takes no cap is sent none.
+
+What a model reads of one tool's result (`result_tokens`, step 12, WP-278) follows the context it is loaded with too:
+the least of a share of it (`agent.result_share`, `AUTO_SHARE` percent where empty) and a ceiling
+(`agent.max_result_tokens`, `AUTO_RESULT` where empty); `UNKNOWN_RESULT` where the context is not known, or the
+ceiling where it is lower; never less than `RESULT_FLOOR`. Bytes are four to a token, as the estimate counts them
+(`RESULT_BYTES_PER_TOKEN`): the executor hands the figure to each call as bytes (`ToolContext.result_bytes`)."""
 import json
 import math
 import re
@@ -32,14 +38,25 @@ from typing import Any, Iterable, Optional
 from ..context import estimate_tokens
 
 # What one image is counted as: hosts do not say before, and models differ widely.
+# model-updates: image-tokens
 IMAGE_TOKENS = 1024
 # What each message's frame (its role and the template's markers) is counted as.
 FRAME_TOKENS = 8
 # The share of the context from which a request is warned of.
 NEAR = 0.8
 # The automatic output cap where neither the model's most for a reply nor its context is known, and the most it is.
+# model-updates: output-cap
 FLAT_OUTPUT = 8192
 AUTO_MOST = 32768
+# What a model reads of one result (`result_tokens`): the share of its context and the ceiling where their settings are
+# empty, what it reads where its context is not known (16 KiB), the least it ever reads (1 KiB), and the bytes a token
+# is counted as.
+# model-updates: result-limit
+AUTO_SHARE = 12.5
+AUTO_RESULT = 32768
+UNKNOWN_RESULT = 4096
+RESULT_FLOOR = 256
+RESULT_BYTES_PER_TOKEN = 4
 
 
 @dataclass(frozen=True)
@@ -124,6 +141,21 @@ def output_cap(setting: Any, window: Window, details: Any, takes: bool) -> Optio
     return min(known + [AUTO_MOST]) if known else FLAT_OUTPUT
 
 
+def _share(value: Any) -> Optional[float]:
+    return value if type(value) in (int, float) and 0 < value <= 100 else None
+
+
+def result_tokens(share: Any, ceiling: Any, window: Optional[int]) -> int:
+    """The most tokens a model reads of one tool's result (see the module): `share` is `agent.result_share`, a percent
+    of the context, `ceiling` `agent.max_result_tokens`, each None for automatic; `window` the context the model is
+    loaded with (`Window.limit`), None where not known."""
+    share = _share(share) or AUTO_SHARE
+    ceiling = _size(ceiling) or AUTO_RESULT
+    known = _size(window)
+    most = min(math.floor(known * share / 100), ceiling) if known else min(UNKNOWN_RESULT, ceiling)
+    return max(most, RESULT_FLOOR)
+
+
 def pages(message: Any) -> int:
     """The pages of a message's PDFs (`documents`, each with its `pages`; one that says none counts as one)."""
     documents = message.get('documents') if isinstance(message, dict) else None
@@ -194,5 +226,6 @@ def measure(messages: Iterable[dict], tools: Optional[list], limit: Optional[int
     return Fullness(used, limit, max(0, output or 0), plain, most)
 
 
-__all__ = ['AUTO_MOST', 'FLAT_OUTPUT', 'FRAME_TOKENS', 'Fullness', 'IMAGE_TOKENS', 'NEAR', 'Window', 'before',
-           'estimate', 'measure', 'output_cap', 'pages', 'ratio', 'was_near', 'window']
+__all__ = ['AUTO_MOST', 'AUTO_RESULT', 'AUTO_SHARE', 'FLAT_OUTPUT', 'FRAME_TOKENS', 'Fullness', 'IMAGE_TOKENS', 'NEAR',
+           'RESULT_BYTES_PER_TOKEN', 'RESULT_FLOOR', 'UNKNOWN_RESULT', 'Window', 'before', 'estimate', 'measure',
+           'output_cap', 'pages', 'ratio', 'result_tokens', 'was_near', 'window']

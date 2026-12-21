@@ -92,7 +92,10 @@ DEFS: dict = {
     # Records.
     'Session': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'isPinned': {'type': 'boolean'},
                         'origin': {'enum': [*ORIGINS, QUICK]}, 'settings': {'type': 'object'},
-                        'createdAt': TIME, 'updatedAt': TIME}),
+                        'createdAt': TIME, 'updatedAt': TIME,
+                        'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}}),
+    # A session's approval of its plan (step 12, WP-285): when, and in which run; its text is `sessions/plan`'s.
+    'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}}),
     'SessionRow': _object({'contextId': ID, 'kind': {'enum': list(LISTED)}, 'title': {'type': 'string'},
                            'isPinned': {'type': 'boolean'}, 'updatedAt': TIME},
                           {'matchId': ID, 'snippet': {'type': 'string'}}),
@@ -112,6 +115,10 @@ DEFS: dict = {
                                'images': {'type': 'array', 'items': ID},
                                'documents': {'type': 'array', 'items': _object({'id': ID, 'pages': COUNT})}}),
     'Attachment': _object({'artifactId': ID, 'mediaType': ID}, {'pages': {'type': 'integer', 'minimum': 1}}),
+    # An agent's plan as it stands (`agent.plan`, WP-282): its steps in order, and its explanation where it has one.
+    'Plan': _object({'steps': {'type': 'array', 'items': _object({
+        'step': TEXT, 'status': {'enum': ['pending', 'in_progress', 'completed']}})}}, {'explanation': TEXT}),
+    'AgentPlan': _object({'id': ID, 'name': TEXT, 'state': ID, 'plan': _ref('Plan'), 'done': COUNT, 'count': COUNT}),
     'Draft': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'text': {'type': 'string'},
                       'settings': {'type': 'object'}, 'targets': {'type': 'array'},
                       'attachments': {'type': 'array', 'items': _ref('Attachment')},
@@ -141,7 +148,8 @@ DEFS: dict = {
                                                              'settingsChange': {
                                                                  'type': 'object', 'minProperties': 1,
                                                                  'propertyNames': {'enum': list(SESSION_PARTS)}},
-                                                             'origin': {'enum': ORIGINS}}),
+                                                             'origin': {'enum': ORIGINS},
+                                                             'planAgain': {'const': True}}),
                                'minProperties': 2},
     'sessions/update#result': _ref('Session'),
     'sessions/deleteAll#params': _object({}, {'kinds': KINDS, 'until': TIME}),
@@ -150,6 +158,12 @@ DEFS: dict = {
     'sessions/export#result': _object({'artifactId': ID, 'mediaType': ID, 'size': {'type': 'integer', 'minimum': 0}}),
     'sessions/context#params': _object({'contextId': ID}),
     'sessions/context#result': _object({'messages': {'type': 'array', 'items': _ref('ContextMessage')}}),
+    'sessions/plan#params': _object({'contextId': ID}),
+    'sessions/plan#result': _object({'plan': {'oneOf': [{'type': 'null'}, _ref('Plan')]},
+                                     'taskId': {'oneOf': [{'type': 'null'}, ID]}, 'current': FLAG, 'done': COUNT,
+                                     'count': COUNT, 'agents': {'type': 'array', 'items': _ref('AgentPlan')},
+                                     'text': {'type': ['string', 'null']},
+                                     'approval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}}),
     'drafts/list#params': _object({}, {'modes': MODES, 'query': {'type': 'string'}, 'cursor': ID, 'limit': LIMIT}),
     'drafts/list#result': _list('drafts', 'DraftRow'),
     'drafts/get#params': _object({'id': ID}),
@@ -849,7 +863,7 @@ CALLS = {
     'sessions/get': 'get_session', 'sessions/overview': 'sessions_overview', 'sessions/list': 'list_sessions',
     'sessions/search': 'search_sessions', 'sessions/update': 'update_session',
     'sessions/deleteAll': 'delete_all_sessions', 'sessions/export': 'export_session',
-    'sessions/context': 'session_context', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
+    'sessions/context': 'session_context', 'sessions/plan': 'session_plan', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
     'drafts/save': 'save_draft', 'drafts/delete': 'delete_draft', 'artifacts/read': 'read_artifact',
     'artifacts/write': 'write_artifact',
     'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host', 'hosts/add': 'add_host',
@@ -975,7 +989,23 @@ def session(row: Optional[dict]) -> Optional[dict]:
     settings = row['settings'] if isinstance(row['settings'], dict) else json.loads(row['settings'] or '{}')
     return {'contextId': row['id'], 'kind': row['kind'], 'title': row['title'], 'isPinned': bool(row['is_pinned']),
             'origin': row['origin'], 'settings': settings, 'createdAt': rec.timestamp(row['created_at']),
-            'updatedAt': rec.timestamp(row['updated_at'])}
+            'updatedAt': rec.timestamp(row['updated_at']), 'planApproval': plan_approval(row.get('plan_approval'))}
+
+
+def plan_approval(value: Any) -> Optional[dict]:
+    """A session's approval of its plan as a record gives it (`{at, taskId}`, WP-285), from its row's column; None for
+    none. Its text is not given here: `sessions/plan` gives it."""
+    found = value
+    if isinstance(found, str):  # the column's JSON, read here: the window loads this module, and no store
+        try:
+            found = json.loads(found)
+        except ValueError:
+            return None
+    if not isinstance(found, dict) or not isinstance(found.get('at'), (int, float)) \
+            or isinstance(found.get('at'), bool) or not isinstance(found.get('text'), str):
+        return None
+    task_id = found.get('taskId')
+    return {'at': rec.timestamp(found['at']), 'taskId': task_id if isinstance(task_id, str) and task_id else None}
 
 
 def session_row(row: dict) -> dict:

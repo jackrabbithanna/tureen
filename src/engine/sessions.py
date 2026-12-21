@@ -138,6 +138,29 @@ class SessionCalls(own.Part):
         messages, _found = context_of(self.run_store.context_details(params['contextId']))
         return self._out({'messages': [own.context_message(message) for message in messages]})
 
+    def session_plan(self, params: Any) -> dict:
+        """`sessions/plan`: the session's plan as it stands (`agent.plan.session_plan`: its first agent's newest, in
+        whichever of its current runs it was written, read without folding a log), the run it was written in and
+        whether that is the session's newest, how many steps are completed of how many, and the plans of the newest
+        run's sub-agents, that run alone folded (`agent.plan.answer`); and where the session's plan was approved
+        (WP-285), the approved plan's text (`text`) and when and in which run (`approval`). Read-only, as
+        `sessions/context` is."""
+        from ..agent import plan as plans
+        from ..run_words import agents, plan_of
+        from .reader import RunReader
+        params = own.params('sessions/plan', self._in(params))
+        found = self.run_store.newest_activity(params['contextId'], plans.TYPE)
+        session = self.run_store.get_session(params['contextId'])
+        approval = (session or {}).get('plan_approval')
+        children = []
+        if found['newest'] is not None:
+            reader = RunReader(found['newest'])
+            reader.feed_rows(self.run_store.read_events(found['newest']))
+            children = [(agent.id, agent.name, agent.state, plan_of(agent.items, agent.id))
+                        for agent in agents(reader.root)]
+        return self._out(dict(plans.answer(plans.session_plan(found, approval), children),
+                              approval=own.plan_approval(approval)))
+
     def export_session(self, params: Any) -> dict:
         """`sessions/export`: a listed session written out as a file is, in Markdown or JSON, stored as an artifact
         no run takes, its images in the text. The engine knows it by its table of exports (`_exports`): the text
@@ -195,7 +218,9 @@ class SessionCalls(own.Part):
     def update_session(self, params: Any, caller=None) -> dict:
         """`sessions/update`: rename a session, pin or unpin a listed one, replace its settings, as the settings store
         allows them, or change some of their parts (`settingsChange`: each part named given its new value, null
-        removing it, read and written in one transaction, so a write of another part made meanwhile is kept), or move a command's session to the history (`origin` `window`, from `cli` alone: any other
+        removing it, read and written in one transaction, so a write of another part made meanwhile is kept), take
+        its approval of its plan away so that its next run plans first again (`planAgain`, WP-285: it clears the mark
+        and never sets it, which the run that asked alone does), or move a command's session to the history (`origin` `window`, from `cli` alone: any other
         change of origin is refused, and nothing is changed). A quick ask's session (`quick`) moves to the history too,
         Continue, by a window alone (`quick_refusal`), and is then an ordinary chat, titled as it was made. Returns the
         session. Its settings are changed only by who may (`settings_refusal`, `caller` the server's); otherwise
@@ -222,7 +247,7 @@ class SessionCalls(own.Part):
             session = runs.get_session(context_id)
             if session is None:
                 return None
-            if 'settings' in params or 'settingsChange' in params:
+            if 'settings' in params or 'settingsChange' in params or 'planAgain' in params:
                 refusal = settings_refusal(caller, session)
                 if refusal is not None:
                     return refusal
@@ -243,6 +268,8 @@ class SessionCalls(own.Part):
             if 'settingsChange' in params:
                 if runs.change_session_settings(context_id, lambda settings: changed_parts(settings, change)) is None:
                     return None
+            if 'planAgain' in params:
+                runs.clear_plan_approval(context_id)
             return runs.get_session(context_id)
         change = params.get('settingsChange') or {}
         try:

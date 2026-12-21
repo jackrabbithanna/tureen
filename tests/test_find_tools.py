@@ -66,12 +66,18 @@ class RankingTests(unittest.TestCase):
         self.assertIn('Found 5: srv__tool0', result.summary)
         result = finding.FindTools(tools).run({'query': 'thing', 'limit': 2}, ToolContext(), None)
         self.assertEqual(len(result.structured['tools']), 2)
-        # A definition too large to keep whole in the log is not given; the rest are.
-        big = {'type': 'object', 'properties': {'x': {'type': 'string', 'description': 'x' * finding.FOUND_BYTES}}}
+        # A definition too large to give whole is given by its name and description, without its schema, and is
+        # found all the same (WP-278); the rest are whole.
+        big = {'type': 'object', 'properties': {'x': {'type': 'string', 'description': 'x' * finding.found_bytes(None)}}}
         result = finding.FindTools([Stand('huge', 'A thing.', schema=big), *tools[:2]]).run(
             {'query': 'thing'}, ToolContext(), None)
-        self.assertEqual([one['name'] for one in result.structured['tools']], ['srv__tool0', 'srv__tool1'])
-        self.assertLessEqual(len(json.dumps(result.structured).encode()), finding.FOUND_BYTES)
+        self.assertEqual(sorted(one['name'] for one in result.structured['tools']),
+                         ['srv__huge', 'srv__tool0', 'srv__tool1'])
+        self.assertEqual(sorted(result.facts[finding.FOUND]), ['srv__huge', 'srv__tool0', 'srv__tool1'])
+        huge = next(one for one in result.structured['tools'] if one['name'] == 'srv__huge')
+        self.assertEqual(huge, {'name': 'srv__huge', 'description': 'A thing.'})
+        self.assertIn('its parameters are in your tools now', result.summary)
+        self.assertLessEqual(len(json.dumps(result.structured).encode()), finding.found_bytes(None))
         result = finding.FindTools(tools).run({'query': 'weather'}, ToolContext(), None)
         self.assertEqual(result.structured, {'tools': []})
 

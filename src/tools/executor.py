@@ -10,7 +10,13 @@ A kind codes against two entries, each giving a `Round`:
     # None when nothing of the executor's waited; else the round of the earlier reply, finished or asking again
 
 A kind that knows the model whose calls these are passes it to both as `caller=` (`types.Caller`), for a tool that
-must know who looks (`view_image`). A kind makes at most one `run_calls` that asks in a stretch: the stretch ends with that round's `ask`. `resume`
+must know who looks (`view_image`), and for what it may read of a result: the round's figure is worked out once from
+the caller's context and the run's `agent.result_share` and `agent.max_result_tokens` (`agent.context.result_tokens`,
+WP-278) and handed to every call (`ToolContext.result_bytes`); a run with no caller (a `tool` run, an outside client
+of Tureen's MCP server) reads neither setting, and has the fixed figure (`types.RESULT_BYTES`). Whether the caller's
+context is known goes with the figure (`ToolContext.context_known`), for the file tools' caps (`types.reading_bytes`,
+WP-279). Each interrupt the round asks with keeps its figure and that (`RESULT_KEY`, `CONTEXT_KEY`), and `resume`
+measures the calls it takes up by them, whatever caller it is given: a later stretch needs no host to know the model's context. A kind makes at most one `run_calls` that asks in a stretch: the stretch ends with that round's `ask`. `resume`
 takes up every round the last stretch's interrupts name, as one `Round`; called again in the same stretch it runs
 nothing twice, as the calls it settled have their results in the log by then. Calls a kind leaves to the user (the
 chat's playground, `Pending`) are never written through `write_calls` or `run_calls`: the executor would take them
@@ -29,10 +35,11 @@ How a reply's calls are settled, each step read from the run's log and from noth
    `round`. Models give ids such as `call_0` again in every turn; a context is built from the model's call kept there.
 2. `settle` checks each call's name and arguments, gets its risk, gathers the facts and runs the policy check on each
    in order before any tool starts. A verdict of `Ask` makes the call wait for an approval interrupt, with the
-   options the policy named and the facts of the call (`tool`, `alwaysAsk`, `site`, `hostId`, `model`) kept beside
-   its `risk`; a verdict of `Limit` makes the call that reached it and every call after it wait, under one
-   `tureen:limit` interrupt that names them (`calls`) and the limit (`limit`). Every interrupt of the executor's
-   carries its mark (`asker: executor`), by which it knows its own again. A call asked about holds its place in the
+   options the policy named and the facts of the call (`tool`, `alwaysAsk`, `site`, `hostId`, `model`, and
+   `namedModel` with a note where the call named its model otherwise, WP-276) kept beside its `risk`; a verdict of
+   `Limit` makes the call that reached it and every call after it wait, under one `tureen:limit` interrupt that
+   names them (`calls`) and the limit (`limit`). Every interrupt of the executor's carries its mark
+   (`asker: executor`), by which it knows its own again. A call asked about holds its place in the
    count of calls (see `_settle`). With nobody to ask, the policy refuses where it would ask, and a limit is settled
    at once: each call waiting on it gets a refusal saying so, and `round.limit` is set. So it is when
    `limits.max_tool_calls` is 0, which allows no tool call: nothing is asked.
@@ -83,7 +90,7 @@ result as compact JSON; or the words of a refusal or an error). Its `metadata`, 
 call ended (`ending`, one of `events.ENDINGS`; `code` for a refusal or a fault) and carries what the tool gave
 beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `alwaysAsk` (on a refused call that
 is asked about every time), `artifact` (the handle of what the tool stored, `text#1`) with `artifactUrl` (its
-`tureen:artifact/<id>`), `artifactUrls` (the URL of every artifact the tool stored, in order), `structured`, small `content` parts with no bytes, `host`, `model`, `cost`, `usage` (the tokens a model the tool asked used), `facts` (what a tool keeps for the record alone, on any ending: `shell`'s exit code), `elapsedSeconds`, `limit`. What the
+`tureen:artifact/<id>`), `artifactUrls` (the URL of every artifact the tool stored, in order), `structured`, small `content` parts with no bytes, `host`, `model`, `namedModel` (the name the call gave its model where the model asked is another, `Risk.named`), `cost`, `usage` (the tokens a model the tool asked used), `facts` (what a tool keeps for the record alone, on any ending: `shell`'s exit code), `elapsedSeconds`, `limit`. What the
 tools of a stretch spent is not the stretch's until the kind says so: `spent_by` adds it up for the kind's close.
 
 Artifacts and handles. A tool stores what it made with `ToolContext.store_artifact`, which writes the bytes and the
@@ -204,6 +211,14 @@ does; a run cancelled, deleted or ended otherwise lets go of its questions (`rel
 answered `cancel`, its call stopped). After a restart nothing is held: the call ends `error`, saying so (`LOST`); a
 question this process let go of against a leak (`questions.SAFETY_SECONDS`) ends it saying that instead (`LET_GO`).
 
+A call's own question (step 12, WP-290). A tool may give back `types.Asking` from `run` in place of a result (the
+agent's `ask_user`): its call asks the person, and waits on one `tureen:question` of the executor's (`question: call`)
+that names it by `toolCallId`, with the tool's words, the answer's schema and its facts (`_call_question`), put as the
+approvals are once the round's tools have run. Nothing is held: the next stretch takes it up from the log (`resume`),
+and the call is checked again and run again with the answer (`ToolContext.reply`: the interrupt and its resume entry),
+so an engine started again meanwhile loses nothing. With nobody to ask (`can_ask`) no question is put: the call is run
+again at once, its reply naming none.
+
 The agents of one run (step 10, WP-259, `agent.owner`). A sub-agent's calls are decided as the run's first agent's
 are, by the same policy, and asked about whenever the run has somebody to ask; with nobody, refused as the first
 agent's are. Its question carries its id (`subagentRunId`, as its context writes every interrupt) and, among the facts,
@@ -269,17 +284,19 @@ from typing import Any, Callable, Iterable, Optional
 
 from gi.repository import Gio
 
+from ..agent import context as contexts
 from ..agent import owner as owners
 from ..agent import presets
 from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from ..cli.output import MARK, clean
 from ..engine import events as ev
 from ..model_summary import amount as _amount
-from ..settings_registry import MCP_TOOLS
+from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, NETWORK, READ, RISKS, SENT, WRITE, Caller, Preview, Risk, RoleUnbound, Tool,
-                    ToolContext, ToolError, ToolResult, as_risk, only_waited, planned)
+from .types import (ARTIFACT_KINDS, NAMED, NETWORK, READ, READ_RESULT, RISKS, SENT, WRITE, Asking, Caller, Preview,
+                    Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted, how_to_read,
+                    only_waited, result_bytes, uncounted)
 from .types import notes as note_list
 
 log = logging.getLogger(__name__)
@@ -401,10 +418,12 @@ PARALLEL = 'limits.parallel_tool_calls'
 # The git tool's name (`tools.git.Git.name`) in the source `os`: a call of it that does more than read keeps its
 # place among a reply's OS calls (`_in_order`).
 GIT = 'git'
-# Content parts, and the structured result, are kept in a result's metadata when each comes to no more than this,
-# as JSON. The text the model reads carries the structured result after the summary while the two together come to
-# no more than this (as UTF-8; some four thousand tokens); past it, the summary and where the whole is (`_too_large`).
-CONTENT_BYTES = 16 * 1024
+# Content parts, the structured result and a result's facts are kept in a result's metadata when each comes to no more
+# than this, as JSON: the log's own bound, whatever the model (WP-278). The text the model reads carries the structured
+# result after the summary while it comes to no more than `types.result_bytes` (as UTF-8), the calling model's own
+# figure; past it, the summary and where the whole is, stored by the executor where the tool stored nothing
+# (`_too_large`, `_keep_whole`).
+LOG_BYTES = 16 * 1024
 # How long the calls still running are waited for once they are told to stop (the run stopped, or a write was
 # refused); a tool that takes no notice by then is given up on and its thread left to end by itself.
 STOP_WAIT_SECONDS = 3.0
@@ -436,7 +455,7 @@ OUTPUT_BYTES = 1024
 TEXT_MEDIA = 'text/plain'
 JSON_MEDIA = 'application/json'
 # What a call waits for.
-_APPROVAL, _LIMIT, _ROLE, _ELICIT = 'approval', 'limit', 'role', 'elicitation'
+_APPROVAL, _LIMIT, _ROLE, _ELICIT, _ASKS = 'approval', 'limit', 'role', 'elicitation', 'asks'
 # A server's question (WP-159): how one declined at once is recorded (its subagent's code), and the code of a call whose
 # question was lost to a restart.
 UNFIT, NOBODY, OFF, MISFIT, NO_MODEL = 'unfit', 'nobody', 'off', 'misfit', 'model'
@@ -445,11 +464,19 @@ LOST, LET_GO = 'lost', 'let_go'
 # (read from its log), or for the session too (written into its settings' `roles`).
 ROLE_QUESTION = 'role'
 REMEMBER_RUN, REMEMBER_SESSION = 'run', 'session'
+# The question a call asks the person itself (`tureen:question`, its `question`; `types.Asking`, WP-290).
+CALL_QUESTION = 'call'
 ROLE_SCHEMA = {'type': 'object', 'required': ['hostId', 'model', 'remember'], 'additionalProperties': False,
                'properties': {'hostId': {'type': 'string', 'minLength': 1}, 'model': {'type': 'string', 'minLength': 1},
                               'remember': {'enum': [REMEMBER_RUN, REMEMBER_SESSION]}}}
 # The mark the executor's own interrupts carry under Tureen's key (`asker`), by which it knows them again.
 ASKER = 'executor'
+# On each interrupt the executor asks with, under Tureen's key: the bytes its round's results are measured by, which
+# the stretch that takes the calls up reads back (`resume`), so that it needs no host for the model's context (WP-278);
+# and, written only where true, that the figure follows a context the model is known to be loaded with (`CONTEXT_KEY`,
+# `ToolContext.context_known`, WP-279): an interrupt without it is taken as a context not known.
+RESULT_KEY = 'resultBytes'
+CONTEXT_KEY = 'contextKnown'
 # What a sub-agent's question names it by under Tureen's key: `{id, name}` (WP-259).
 AGENT = 'agent'
 # How long an agent waits on another's permit of the host's search being taken up (`permit`), in seconds.
@@ -549,7 +576,7 @@ class _Call:
     logged: bool = False  # its result is in the log already
     asked: Optional[_Asked] = None  # the answer it was given, when it waited on an approval
     answer: Optional[str] = None  # the option that let it run
-    waits: Optional[str] = None  # _APPROVAL, _LIMIT, _ROLE or _ELICIT: it waits for an answer
+    waits: Optional[str] = None  # _APPROVAL, _LIMIT, _ROLE, _ELICIT or _ASKS: it waits for an answer
     role: Optional[tuple] = None  # (name, kind) of the role with no model it waits on (_ROLE)
     unanswered: bool = False  # a question about it was left unanswered
     verdict: Any = None  # the policy's Ask, which its approval is worded from once the round's tools have run
@@ -561,8 +588,11 @@ class _Call:
     outcome: Any = None  # what the tool's thread gave: (result or exception, seconds)
     stored: list = field(default_factory=list)  # the URL of each artifact its tool stored, in order
     question: Any = None  # the server's question it waits on (`questions.Question`), or follows once answered
+    asking: Optional[Asking] = None  # the question its tool asks the person (_ASKS)
+    reply: Optional[dict] = None  # the answer to that question, which the tool is run again with (`ToolContext.reply`)
     began: Optional[float] = None  # when its tool first ran, for how long it took
     source: Optional[str] = None  # the source its tool was registered under (`ToolSet.source`)
+    own: Optional[ToolContext] = None  # the context its tool ran with: what the note on its result goes by
 
 
 @dataclass
@@ -585,6 +615,9 @@ class _Log:
     made: int = 0
     spent: Optional[float] = None
     stretches: dict = field(default_factory=dict)  # a stretch's id: [its first event's time, its last's]
+    plan_begun: bool = False  # the run began by planning (`agent.plan_first.begun`, WP-285)
+    plan_approved: bool = False  # the run's plan was approved in it (`agent.plan_first`, WP-285)
+    planning: bool = False  # the run plans first and its plan is not approved (`_planning`), set as a round settles
 
 
 def _text(arguments: Any) -> str:
@@ -611,20 +644,84 @@ def _ours(event: dict) -> dict:
     return (event.get('metadata') or {}).get(ev.TUREEN) or {}
 
 
+def _measured(item: dict, figure: int, known: bool = False) -> dict:
+    """An interrupt with the bytes its round's results were measured by kept under Tureen's key (`RESULT_KEY`), and
+    whether the context they follow is known (`CONTEXT_KEY`), written only where it is."""
+    metadata = dict(item.get('metadata') or {})
+    metadata[ev.TUREEN] = {**(metadata.get(ev.TUREEN) or {}), RESULT_KEY: figure,
+                           **({CONTEXT_KEY: True} if known else {})}
+    return {**item, 'metadata': metadata}
+
+
+def _known(caller: Optional[Caller]) -> bool:
+    """Whether the calling model's context is known: a whole number of tokens above 0 (`Caller.context`)."""
+    return caller is not None and type(caller.context) is int and caller.context > 0
+
+
 def _compact(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
 
 
-def _too_large(summary: str, size: int, artifact: Optional[str]) -> str:
-    """What a model reads of a result whose structured part makes it too long (`CONTENT_BYTES`): the summary, and
-    where the whole is: under the result's handle, read by `{{handle}}` or a part by a path into it."""
-    note = f'The structured result ({size} bytes as JSON) is too large to give here.'
-    if artifact:
-        note += (f' It is stored whole as {artifact}: write {{{{{artifact}}}}} in a later call to put it into text, '
-                 f'or a path such as {{{{{artifact}.name}}}} or {{{{{artifact}.items[0]}}}} for one part of it.')
-    else:
-        note += ' It is not stored, so it cannot be read here.'
+def _example(value: Any) -> Optional[str]:
+    """A path into a structured value to give as an example: its first member's name, or `[0]` for a list; None for
+    neither, or a name a path cannot hold."""
+    if isinstance(value, list) and value:
+        return '[0]'
+    if isinstance(value, dict) and value:
+        first = next(iter(value))
+        return first if handles.PATH.fullmatch('.' + first) else None
+    return None
+
+
+def _too_large(summary: str, size: int, artifact: Optional[str], ctx: Optional[ToolContext], value: Any,
+               text: str) -> str:
+    """What a model reads of a result whose structured part, `text` as compact JSON of `value`, is too long to give
+    after the summary (`types.result_bytes`): the summary, and where the whole is: under the result's handle, read as
+    the run can (`types.how_to_read`), with a path into it taken from the value. Where it could not be kept
+    (`_keep_whole`), the beginning of its JSON that fits."""
+    if not artifact:
+        room = max(result_bytes(ctx) - len(summary.encode('utf-8')) - 200, 0)
+        note = (f'The structured result ({size} bytes as JSON) could not be kept, and is too long to give whole: its '
+                f'beginning follows.\n{_start_of(text, room)}')
+        return f'{summary}\n{note}' if summary else note
+    note = f'The structured result ({size} bytes as JSON) is too large to give here. It is stored whole as {artifact}'
+    example = _example(value)
+    if ctx is not None and ctx.reads_results:
+        note += f'. {how_to_read(artifact, ctx)}' + (f' {how_to_read(artifact, ctx, path=example)}' if example else '')
+    else:  # `{{handle}}` alone, whole or by a path
+        note += (f': write {{{{{artifact}}}}} in a later call to put it into text'
+                 + (f', or a path such as {{{{{dotted(artifact, example)}}}}} for one part of it' if example else '')
+                 + '.')
     return f'{summary}\n{note}' if summary else note
+
+
+def _start_of(text: str, most: int) -> str:
+    """The start of `text`, at most `most` bytes of it as UTF-8, whole characters."""
+    return text.encode('utf-8', 'replace')[:most].decode('utf-8', 'ignore')
+
+
+def _keep_whole(outcome: Any, ctx: ToolContext, cancel: Any = None) -> None:
+    """Store, as the next `text#n` of the session, the structured part of a tool's result that is too long for a model
+    to read (`types.result_bytes`) where the tool stored nothing, and make it the result's artifact, on the tool's
+    thread as it ends, so that its URL is among those the call stored. Where it cannot be kept, the result keeps none
+    and its note says so (`_too_large`). Nothing is stored for a result that will be refused as ill-typed
+    (`_ill_typed`), nor for a call stopped or given up on (`cancel`, which `_give_up` cancels too): its result is
+    not read, and a handle it took would leave a gap in the session's numbers."""
+    if not isinstance(outcome, ToolResult) or outcome.error is not None or outcome.artifact is not None \
+            or outcome.structured is None or ctx.store_artifact is None:
+        return
+    if (cancel is not None and cancel.is_cancelled()) or _ill_typed(outcome) is not None:
+        return
+    try:
+        size = len(_compact(outcome.structured).encode('utf-8'))
+    except (TypeError, ValueError, RecursionError):
+        return  # not JSON: `_from_tool` says so
+    if size <= result_bytes(ctx):
+        return
+    try:
+        outcome.artifact = ctx.store_artifact('text', structured=outcome.structured)
+    except Exception:
+        log.warning('The structured result of the call %s could not be kept', ctx.call_id, exc_info=True)
 
 
 def _has_bytes(value: Any) -> bool:
@@ -645,7 +742,7 @@ def _small_parts(parts: Any) -> Optional[list]:
         text = _compact(kept)
     except (TypeError, ValueError, RecursionError):
         return None
-    return kept if kept and len(text.encode('utf-8')) <= CONTENT_BYTES else None
+    return kept if kept and len(text.encode('utf-8')) <= LOG_BYTES else None
 
 
 def _number(value: Any) -> bool:
@@ -679,7 +776,7 @@ def _ill_typed(result: ToolResult) -> Optional[str]:
         return 'content' if result.structured is None else 'structured'
     if result.facts is not None:
         try:
-            if not isinstance(result.facts, dict) or len(_compact(result.facts).encode('utf-8')) > CONTENT_BYTES:
+            if not isinstance(result.facts, dict) or len(_compact(result.facts).encode('utf-8')) > LOG_BYTES:
                 return 'facts'
         except (TypeError, ValueError, RecursionError):
             return 'facts'
@@ -749,6 +846,14 @@ def _question_of(item: dict) -> bool:
     ours = _ours(item)
     return (item.get('reason') == ev.QUESTION and ours.get('asker') == ASKER and ours.get('question') == ROLE_QUESTION
             and bool(item.get('toolCallId')) and isinstance(ours.get('role'), str))
+
+
+def _call_question_of(item: dict) -> bool:
+    """Whether an interrupt is the question a call's tool asked the person itself (`types.Asking`, `_call_question`):
+    it carries the executor's mark and names its call."""
+    ours = _ours(item)
+    return (item.get('reason') == ev.QUESTION and ours.get('asker') == ASKER and ours.get('question') == CALL_QUESTION
+            and bool(item.get('toolCallId')))
 
 
 def _elicitation_of(item: dict) -> bool:
@@ -1497,10 +1602,18 @@ class Executor:
         approvals: dict = {}
         questions_: dict = {}
         elicited: dict = {}
+        replies: dict = {}  # a call id: the answer to the question its tool asked (`ToolContext.reply`)
         limit_items: list = []
+        kept: Optional[int] = None  # the bytes the round's results were measured by when it asked (`RESULT_KEY`)
+        known = False  # and whether they follow a context known (`CONTEXT_KEY`)
         for item in context.asked():
+            figure = _ours(item).get(RESULT_KEY)
+            if kept is None and type(figure) is int and figure > 0 and owners.mine(item, owner):
+                kept, known = figure, _ours(item).get(CONTEXT_KEY) is True
             if _elicitation_of(item):
                 elicited[item['toolCallId']] = (item, entries.get(item['id']))
+            elif _call_question_of(item):
+                replies[item['toolCallId']] = {'asked': item, 'entry': entries.get(item['id'])}
             elif _approval_of(item):
                 offered = _offered(item)
                 option, message = _chosen(entries.get(item['id']), offered)
@@ -1512,7 +1625,7 @@ class Executor:
                         questions_[call_id] = taken
             elif _limit_of(item):
                 limit_items.append(item)
-        if not approvals and not questions_ and not limit_items and not elicited:
+        if not approvals and not questions_ and not limit_items and not elicited and not replies:
             return None
         found = self._read(context)
         session = self._session(context) if questions_ else None
@@ -1530,7 +1643,8 @@ class Executor:
                 finishing = finishing or {'key': limit.get('key'), 'value': limit.get('value')}
                 finished.update({call_id: limit.get('key') for call_id in calls_on})
         waiting = [call_id for call_id, written in found.starts.items() if owners.mine(written, owner)
-                   and (call_id in approvals or call_id in on_limit or call_id in questions_ or call_id in elicited)]
+                   and (call_id in approvals or call_id in on_limit or call_id in questions_ or call_id in elicited
+                        or call_id in replies)]
         marks = {found.starts[call_id].round_id for call_id in waiting} - {None}
         members = [call_id for call_id, written in found.starts.items() if owners.mine(written, owner)
                    and (call_id in waiting or (marks and written.round_id in marks))]
@@ -1541,6 +1655,8 @@ class Executor:
                 call.settled, call.logged = self._read_back(call.written, found.results[call_id]), True
             elif call_id in elicited:
                 self._answered(context, call, *elicited[call_id])
+            elif call_id in replies:
+                call.reply = replies[call_id]  # checked again, and run again with the answer
             else:
                 call.asked = approvals.get(call_id)
                 if call_id in questions_:
@@ -1548,7 +1664,7 @@ class Executor:
                 if call.settled is None and call_id in finished:
                     call.settled = self._over(call, finished[call_id])
             calls.append(call)
-        return self._settle(context, tools, calls, found, finishing, caller, answerer)
+        return self._settle(context, tools, calls, found, finishing, caller, answerer, kept, known)
 
     def close_waiting(self, context, owner: Optional[str]) -> int:
         """At a run's end that the agent `owner` (a sub-agent, `agent.owner`) was not started again to reach: each of
@@ -1580,10 +1696,13 @@ class Executor:
         return made
 
     def _settle(self, context, tools: ToolSet, calls: list, found: _Log, finishing: Optional[dict] = None,
-                caller: Optional[Caller] = None, answerer: Optional[Callable] = None) -> Round:
+                caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
+                kept: Optional[int] = None, known: bool = False) -> Round:
         """Decide each call not yet settled, in order, before any tool starts; then run the allowed ones, write each
         result in order, and ask. `finishing` is a limit already answered "finish": a call that reaches a limit now
-        is refused with it.
+        is refused with it. The round's results are measured by `kept`, the figure the round asked with, where
+        `resume` read one, with whether it followed a context known (`known`); else by the caller's (`_result_bytes`),
+        known where the caller's context is; each interrupt asked keeps the figure (`RESULT_KEY`, `CONTEXT_KEY`).
 
         How the calls are counted toward `limits.max_tool_calls`, from the log alone: the calls whose result says
         what allowed them, and every call asked about whose approval is open (one the stretch before asked, which
@@ -1597,14 +1716,25 @@ class Executor:
         call this one lets run, or asks about, is held from then until its result is written."""
         made, spent = found.made, found.spent
         session = self._session(context)
+        found.planning = self._planning(context, found)
         tool_context = ToolContext(profile=context.profile, session_id=context.context_id, run_id=context.task_id,
                                    settings=dict(context.settings), services=self.services,
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name, found),
                                    folders=self._folders(context), works_in_folders=works_in_folders(context),
-                                   commands=self._commands(context, tools))
+                                   commands=None if found.planning else self._commands(context, tools),
+                                   planning=found.planning,
+                                   result_bytes=kept if kept is not None else self._result_bytes(context, caller),
+                                   context_known=known if kept is not None else _known(caller))
+        # Whether the run reads a stored result with `read_result`, for every note that names one (`how_to_read`).
+        tool_context = replace(tool_context, reads_results=READ_RESULT in tools and not tools.is_off(READ_RESULT)
+                               and not outside_off(tool_context, READ_RESULT))
         found_handle = lookup(context)
+        # The checks of one round share what their tools made ready before the lock (`Tool.before_check`): a host
+        # asked once for the reply's calls that name a model of it.
+        tool_context = replace(tool_context, shared={})
+        self._before_checks(context, calls, tools, tool_context, found_handle)
         somebody = can_ask(context)
         # A call already asked about was answered by whoever could (a window, after its command went): the answer
         # stands as it would have, and only a new question needs somebody here now.
@@ -1722,13 +1852,64 @@ class Executor:
                 on_role.setdefault(call.role, []).append(call)
         interrupts = [self._approval(context, call, call.verdict, caller, tool_context) if call.waits == _APPROVAL
                       else self._elicitation(context, call) if call.waits == _ELICIT
+                      else self._call_question(context, call) if call.waits == _ASKS
                       else self._role_question(context, call, on_role[call.role]) for call in waiting
-                      if call.waits in (_APPROVAL, _ELICIT) or (call.waits == _ROLE and on_role[call.role][0] is call)]
+                      if call.waits in (_APPROVAL, _ELICIT, _ASKS)
+                      or (call.waits == _ROLE and on_role[call.role][0] is call)]
         if reached is not None and limit is None:
             interrupts.append(self._limit(context, reached, [call for call in waiting if call.waits == _LIMIT]))
+        if tool_context.result_bytes is not None:
+            interrupts = [_measured(item, tool_context.result_bytes, tool_context.context_known)
+                          for item in interrupts]
         return Round([call.settled for call in calls if call.settled is not None],
                      [call.written for call in waiting], context.ask(interrupts) if interrupts else None, limit,
                      any(call.unanswered or (call.asked is not None and call.asked.option is None) for call in calls))
+
+    def _before_checks(self, context, calls: list, tools: ToolSet, tool_context: ToolContext,
+                       lookup: handles.Lookup) -> None:
+        """What each call of the round to be checked needs from the network made ready by its tool
+        (`Tool.before_check`), one call at a time and in order, before the lock the run's agents share is taken, so
+        that no agent waits on another's host: with the arguments as the tool will get them (`_arguments`), the
+        round's context (whose `shared` the calls of one reply share) with the call's id, and a cancel the run's stop
+        sets off. What a tool raises is logged and set aside; a call whose arguments cannot be had is left to `_check`.
+        The run's stop ends the round here (`context.check`)."""
+        cancel = None
+        for call in calls:
+            if call.settled is not None or call.question is not None:
+                continue
+            found = self._arguments(call, tools, lookup)
+            if found is None or type(found[0]).before_check is Tool.before_check:
+                continue
+            if cancel is None:
+                cancel = Gio.Cancellable()
+                context.on_cancel(cancel)  # a stop of the run ends a wait at once
+            tool, resolved = found
+            try:
+                tool.before_check(resolved, replace(tool_context, call_id=call.written.call_id), cancel)
+            except Exception:
+                log.warning('What the call %s needs before its check could not be made ready', call.written.call_id,
+                            exc_info=True)
+        if cancel is not None:
+            context.check()
+
+    @staticmethod
+    def _arguments(call: _Call, tools: ToolSet, lookup: handles.Lookup) -> Optional[tuple]:
+        """(tool, arguments as it will get them) of a call, worked out as `_check` does and changing nothing; None
+        where either cannot be had (`_check` says why)."""
+        written = call.written
+        arguments = _parsed(written.arguments)
+        name = tools.repaired(written.name)
+        try:
+            if name in tools and isinstance(arguments, dict) and not written.filled:
+                arguments = handles.resolve_text(arguments, lookup)
+            checked = tools.check_call({'function': {'name': name, 'arguments': arguments}})
+            if checked.tool is None or checked.arguments is None or checked.error is not None:
+                return None
+            if checked.tool.by_host and not written.permit:
+                return None
+            return checked.tool, handles.resolve_refs(checked.arguments, lookup)
+        except Exception:
+            return None
 
     def _check(self, call: _Call, tools: ToolSet, tool_context: ToolContext, lookup: handles.Lookup,
                ask_role: bool = False):
@@ -1746,7 +1927,8 @@ class Executor:
         tool (which Tureen's MCP server never offers), is checked as any and marked so (`off`), and the policy refuses it
         (`policy.SWITCHED_OFF`); a name the set does not hold is an unknown tool, but for an outside tool's
         `server.tool`, read as the set's tool of that server and own name (`ToolSet.repaired`). A call its writer filled (`Written.filled`) has no handle in its text
-        replaced: what was put in is not read again."""
+        replaced: what was put in is not read again. The tool is given the call's id (`ToolContext.call_id`), by which
+        a tool that asks a model remembers what its check of a model's name asked of a host (WP-276)."""
         written = call.written
         arguments = _parsed(written.arguments)
         name = tools.repaired(written.name)  # an outside tool's `server.tool`, as a model may write it
@@ -1782,7 +1964,7 @@ class Executor:
         call.off = (tools.is_off(name) or outside_off(tool_context, name)
                     or tool_context.profile == 'mcp' and (checked.tool.server_id is not None or call.source == OS))
         try:
-            call.risk = as_risk(checked.tool.risk(resolved, tool_context))
+            call.risk = as_risk(checked.tool.risk(resolved, replace(tool_context, call_id=written.call_id)))
         except RoleUnbound as exc:
             if ask_role:
                 call.waits, call.role = _ROLE, (exc.role, exc.kind)
@@ -1907,7 +2089,7 @@ class Executor:
                            raised_budget=found.raised_budget, can_ask=can_ask, switched_off=call.off, trust=trust,
                            typed=typed(context, call.written, found.starts.values()),
                            yes=frozenset(context.request.get('yes') or ()), source=call.source,
-                           command_rules=pieces, command_denies=denies)
+                           command_rules=pieces, command_denies=denies, planning=found.planning)
 
     def _allowed(self, context, session: Optional[dict], host_id: str, model: str) -> bool:
         """Whether the run may use `model` on `host_id`: allowed by the profile's list, the session's and the
@@ -2007,6 +2189,14 @@ class Executor:
             message = _('Allow {0} to reach {1}?').format(title, verdict.site)
         elif verdict.host_id is not None:
             message = _('Allow {0} to use {1} on {2}?').format(title, verdict.model, self._host_name(verdict.host_id))
+            if risk is not None and risk.named is not None:  # the model the name the call gave found (WP-276)
+                model, host = verdict.model or '', self._host_name(verdict.host_id)
+                if risk.named.casefold() == model.casefold():
+                    said = _('The call named the model “{0}”, which {2} lists as {1}.')
+                else:
+                    said = _('The call named the model “{0}”. {1} is the only model of {2} this run may use with that '
+                             'in its name.')
+                notes.append({'kind': NAMED, 'text': said.format(clean(risk.named), clean(model), clean(host))})
         else:
             message = _('Allow {0} to run?').format(title)
         offered = verdict.options
@@ -2017,6 +2207,8 @@ class Executor:
                    for option in offered]
         facts = {'asker': ASKER, 'tool': call.tool.name, 'alwaysAsk': verdict.always_ask, 'site': verdict.site,
                  'hostId': verdict.host_id, 'model': verdict.model, 'source': call.source}
+        if risk is not None and risk.named is not None:
+            facts['namedModel'] = clean(risk.named)
         if risk is not None:  # an OS tool's: where it works, what it runs, and the prefix "always" would remember
             facts.update(_work(risk))
             if risk.command is not None:
@@ -2071,6 +2263,17 @@ class Executor:
         return context.interrupt(ev.ELICITATION, message, call.written.call_id,
                                  questions.response_schema(question.schema), None,
                                  call.risk.risk_class if call.risk is not None else None, metadata=facts)
+
+    def _call_question(self, context, call: _Call) -> dict:
+        """The `tureen:question` a call's tool asks the person itself (`types.Asking`, WP-290): its words, the answer's
+        schema and the tool's facts, marked as the executor's (`question: call`) with the tool's name, naming the call
+        by `toolCallId`, by which the next stretch takes it up from the log alone (`resume`)."""
+        asking = call.asking
+        assert asking is not None
+        facts = {**asking.facts, 'asker': ASKER, 'question': CALL_QUESTION, 'tool': call.written.name}
+        message = _named_by(context, asking.message, facts)
+        return context.interrupt(ev.QUESTION, message, call.written.call_id, asking.schema, None, None,
+                                 metadata=facts)
 
     def _asked(self, context, call: _Call, question: 'questions.Question', answerer: Optional[Callable]) -> bool:
         """A server's question that came as the call ran (see the module): answered now, and recorded, and then
@@ -2372,6 +2575,7 @@ class Executor:
         try:
             while True:
                 asking: list = []
+                own: list = []
                 with done:
                     for call in [call for call in running if call.outcome is not None]:
                         running.remove(call)
@@ -2379,8 +2583,22 @@ class Executor:
                             call.thread.join()
                         if isinstance(call.outcome[0], questions.Question):
                             asking.append(call)  # settled below, off the lock: a model may be asked
+                        elif isinstance(call.outcome[0], Asking) and call.reply is None:
+                            own.append(call)
                         else:
                             call.settled = self._from_tool(context, call)
+                for call in own:
+                    # The call's tool asks the person (WP-290): the call waits on its question; with nobody to ask,
+                    # it is run again at once with a reply that says so.
+                    call.asking, call.outcome = call.outcome[0], None
+                    if can_ask(context):
+                        call.waits = _ASKS
+                        owners.will_ask(context)
+                    else:
+                        call.reply = {'asked': None, 'entry': None}
+                        with done:
+                            self._start(context, call, tool_context, done, holding, token)
+                            running.append(call)
                 for call in asking:
                     question = call.question = call.outcome[0]
                     call.outcome = None
@@ -2474,10 +2692,11 @@ class Executor:
                       progress=_progress(context, call.written.call_id, call.source == OS),
                       call_id=call.written.call_id, whole_lines=call.written.block is not None,
                       answered=dict(call.asked.facts) if call.asked is not None and call.asked.option is not None
-                      and call.asked.option in policy.ALLOWING else None,
+                      and call.asked.option in policy.ALLOWING else None, reply=call.reply,
                       seen=self._seen(context, tool_context.folders, call.written.call_id) if holding is not None
                       else None,
                       commands=None if call.written.check else tool_context.commands)  # a check is never kept
+        call.own = own
         following = call.question
 
         def work():
@@ -2487,6 +2706,7 @@ class Executor:
                     outcome: Any = following.follow(call.cancel)
                 else:
                     outcome = call.tool.run(call.arguments, own, call.cancel)
+                _keep_whole(outcome, own, call.cancel)
             except BaseException as exc:
                 log.warning('The tool %s raised', call.written.name, exc_info=True)
                 outcome = exc
@@ -2563,6 +2783,8 @@ class Executor:
         for key, value in (('artifact', outcome.artifact), ('host', outcome.host), ('model', outcome.model)):
             if value:
                 figures[key] = value
+        if outcome.model and call.risk is not None and call.risk.named is not None:
+            figures['namedModel'] = clean(call.risk.named)  # the name the call gave its model, the model asked another
         if outcome.cost is not None:
             figures['cost'] = ev.cost(outcome.cost)
         if outcome.usage is not None:
@@ -2585,11 +2807,14 @@ class Executor:
         if outcome.structured is not None:
             structured = _compact(outcome.structured)
             size = len(structured.encode('utf-8'))
-            if size <= CONTENT_BYTES:
+            if size <= LOG_BYTES:
                 figures['structured'] = outcome.structured
-            # The structured value is given after the summary unless it alone passes the bound.
-            words = (f'{words}\n{structured}' if words else structured) if size <= CONTENT_BYTES else \
-                _too_large(words, size, outcome.artifact)
+            # The structured value is given after the summary unless it alone passes what a model reads; past it, the
+            # summary and where the whole is, unless the tool's summary says so itself (`ToolResult.told`).
+            if size <= result_bytes(call.own):
+                words = f'{words}\n{structured}' if words else structured
+            elif not (outcome.told and outcome.artifact):
+                words = _too_large(words, size, outcome.artifact, call.own, outcome.structured, structured)
         elif not words:
             words = ''.join(part.get('text', '') for part in parts or () if part.get('type') == 'text')
         ending = ev.ENDED_CANCELLED if call.cancel.is_cancelled() else ev.ENDED_OK
@@ -2617,8 +2842,8 @@ class Executor:
         """The run's log, read in one pass (`_Log`). A call counts toward `limits.max_tool_calls` when its result
         says what allowed it (`allowedBy`), and a search a model's host made (`hosted`) always; calls the engine made
         itself (`origin: engine`), a permit (`permit`), a wait that came back with nothing it waited for (its facts
-        marked `waiting`, `tools.types.only_waited`, WP-257), the agent's plan (its facts marked `plan`,
-        `tools.types.planned`, WP-265), a call that never ran as it waited its turn (`NOT_RUN`,
+        marked `waiting`, `tools.types.only_waited`, WP-257), the agent's plan and its questions (their facts marked
+        `plan` or `asked`, `tools.types.uncounted`, WP-265, WP-290), a call that never ran as it waited its turn (`NOT_RUN`,
         WP-260), refused ones, unfit ones and ones not yet settled do not. An answer is an executor's approval interrupt with the resume entry the next
         stretch was given for it, resolved with an option it offered; a raise, its limit interrupt answered so.
 
@@ -2682,9 +2907,10 @@ class Executor:
                     found.roles.pop(ours['unfitRole'], None)  # the answer was refused: it is no choice
                 started = found.starts.get(event['toolCallId'])
                 # A permit is never counted (`permit`), nor a wait that came back with nothing it waited for
-                # (`only_waited`, WP-257), nor the agent's plan (`planned`, WP-265), nor a call that never ran as it
-                # waited its turn (`NOT_RUN`, WP-260); a search a model's host made always is (`host_calls`).
-                if started is not None and not started.permit and not only_waited(ours) and not planned(ours) and \
+                # (`only_waited`, WP-257), nor the agent's plan or its question (`uncounted`, WP-265, WP-290), nor a
+                # call that never ran as it waited its turn (`NOT_RUN`, WP-260); a search a model's host made always
+                # is (`host_calls`).
+                if started is not None and not started.permit and not only_waited(ours) and not uncounted(ours) and \
                         ours.get('code') != NOT_RUN and \
                         (ours.get('allowedBy') or ours.get('confirmed') or ours.get('hosted') is True):
                     found.made += 1
@@ -2697,6 +2923,13 @@ class Executor:
                 cost = (_ours(event) if kind == ev.TEXT_MESSAGE_END else event.get('value') or {}).get('cost')
                 if isinstance(cost, dict) and _number(cost.get('amount')):
                     costs.append(cost['amount'])
+            elif kind == ev.CUSTOM and event.get('name') in (ev.PLAN_ANSWERED, ev.PLANNING_BEGUN):
+                # Asked for here and not at the top: Quick Ask loads this module at its start, and nothing of a plan.
+                from ..agent import plan_first
+                if plan_first.approved_in((event,)):
+                    found.plan_approved = True
+                elif plan_first.begun(event):
+                    found.plan_begun = True
             elif kind == ev.RUN_FINISHED:
                 outcome = event.get('outcome') or {}
                 asked = outcome.get('interrupts') if outcome.get('type') == 'interrupt' else None
@@ -2746,9 +2979,25 @@ class Executor:
                        content if isinstance(content, str) else json.dumps(content, ensure_ascii=False), dict(ours),
                        message_id=event.get('messageId', ''), model_id=written.model_id)
 
+    @staticmethod
+    def _result_bytes(context, caller: Optional[Caller]) -> Optional[int]:
+        """The most the calling model reads of one result of this round, in bytes: from its context and the run's two
+        settings (`agent.context.result_tokens`); None for a run with no caller, which has the fixed figure."""
+        if caller is None:
+            return None
+        settings = context.settings or {}
+        tokens = contexts.result_tokens(settings.get(RESULT_SHARE), settings.get(MAX_RESULT), caller.context)
+        return contexts.RESULT_BYTES_PER_TOKEN * tokens
+
     def _session(self, context) -> Optional[dict]:
         row = self.runs.get_session(context.context_id)
         return row['settings'] if row else None
+
+    @staticmethod
+    def _planning(context, found: _Log) -> bool:
+        """Whether the run plans first and its plan is not approved yet (`agent.plan_first.planning`), from its log
+        (`found`) alone, for every agent of it alike: a fact of each of its calls."""
+        return found.plan_begun and not found.plan_approved
 
     def _commands(self, context, tools: ToolSet) -> Optional[running.Commands]:
         """The run's commands kept running as the agent of `context` reaches them (`ToolContext.commands`, WP-266):

@@ -22,8 +22,9 @@ from .mcp_servers import (McpServerDatabase, migrate_accepted_definitions, migra
                           migrate_server_roots, migrate_server_sandbox, migrate_tool_names)
 from .recipe_store import RecipeDatabase, migrate_recipes
 from .rule_store import RuleDatabase, migrate_rules
-from .run_store import CONDUCTOR_MARKS, RunDatabase, migrate_artifact_pages, migrate_quick_origin, migrate_runs
-from .settings_store import SettingsDatabase, migrate_refusal_fallback, migrate_roles, migrate_settings
+from .run_store import (CONDUCTOR_MARKS, RunDatabase, migrate_artifact_pages, migrate_plan_approval, migrate_quick_origin,
+                        migrate_runs)
+from .settings_store import SettingsDatabase, migrate_planner, migrate_refusal_fallback, migrate_roles, migrate_settings
 from .vectors import load_extension, migrate_vectors, preflight_legacy_vectors
 from .web_store import MIGRATION as WEB_MIGRATION
 
@@ -116,6 +117,10 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     CONDUCTOR_MARKS,
     # Version 38: the saved agents.
     migrate_agents,
+    # Version 39: a session's approval of its plan, which the engine alone writes.
+    migrate_plan_approval,
+    # Version 40: the planner, a built-in role, unbound (WP-289).
+    migrate_planner,
 ]
 # The migrations that make again a table other tables' foreign keys name: run with foreign keys off, so that dropping
 # the old table deletes nothing that names it. Each checks the keys that name it before it commits.

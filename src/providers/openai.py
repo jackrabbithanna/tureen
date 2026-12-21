@@ -28,6 +28,7 @@ JSON_OBJECT: dict = {'type': 'json_object'}
 
 # For a service whose list names each model's `supported_parameters`: what it must list for each
 # capability to stand, and for each sampling option to be sent: every name of a tuple, or any name of a set.
+# model-updates: compatible-parameters
 FLAG_PARAMETERS = dict(sampling_extras=('top_k', 'min_p'), logprobs=('logprobs',),
                        structured_output={'structured_outputs', 'response_format'}, tools=('tools',),
                        thinking_levels={'reasoning', 'reasoning_effort'},

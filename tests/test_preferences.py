@@ -521,10 +521,11 @@ class PreferencesWindowTests(unittest.TestCase):
                                           # that wait, a row hidden while none does.
                                           'Export Settings', 'Import Settings', '0 imports wait for confirmation',
                                           *[name for name, _kind in BUILTIN_ROLES], *asking,
-                                          'Approval wait (seconds)', 'Maximum tool calls',
+                                          'Approval wait (seconds)', 'Plan first', 'Maximum tool calls',
                                           'Maximum turns', 'Tool calls at once', 'Agents at once', 'Cost budget',
                                           'Run time limit', 'Rounds of tool calls in a chat',
-                                          'Maximum reply length (tokens)',
+                                          'Maximum reply length (tokens)', 'Tool result share of the context (%)',
+                                          'Maximum tool result (tokens)',
                                           *[tool['title'] for tool in self.context.directory.tools],
                                           *[host['name'] for host in self.context.directory.hosts],
                                           *asking, 'Maximum tool calls', 'Cost budget', 'MCP over HTTP',
@@ -746,7 +747,8 @@ class ToolsPageTests(PageCase):
                           settings_registry.SEARCH_MESSAGE_TEXT, settings_registry.RECORD_COMMANDS,
                           settings_registry.KEEP_DAYS]
                          + [key for key in shown if key.startswith('approval.')]
-                         + [key for key in shown if key.startswith('limits.')] + [settings_registry.MAX_OUTPUT]
+                         + [key for key in shown if key.startswith('limits.')]
+                         + [settings_registry.MAX_OUTPUT, settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT]
                          + [settings_registry.MCP_HTTP, settings_registry.MCP_HTTP_PORT]
                          + [settings_registry.MCP_START_SECONDS, settings_registry.MCP_CALL_SECONDS,
                             settings_registry.MCP_IDLE_SECONDS]
@@ -756,12 +758,14 @@ class ToolsPageTests(PageCase):
         self.assertNotIn('default_model', self.dialog.setting_rows)
         self.assertNotIn('approval.remember', self.settings.registry)  # removed: an answer says how long it holds
         self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS, *FOLDERS_GROUPS])
-        # The agent's output cap is the registry's, on the limits' group after the policy's.
-        shown.append(settings_registry.MAX_OUTPUT)
+        # The agent's output cap is the registry's, on the limits' group after the policy's, and what a model reads of
+        # a tool's result after it (WP-278).
+        shown.extend([settings_registry.MAX_OUTPUT, settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT])
         limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
         self.assertEqual(limits, ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
                                   'limits.agents_at_once', 'limits.cost_budget', 'limits.max_minutes',
-                                  'limits.chat_tool_rounds', settings_registry.MAX_OUTPUT])
+                                  'limits.chat_tool_rounds', settings_registry.MAX_OUTPUT,
+                                  settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT])
         for key in shown:
             with self.subTest(key=key):
                 descriptor = self.settings.registry.get(key)
@@ -795,6 +799,16 @@ class ToolsPageTests(PageCase):
         self.enterContext(provider_patch('list_models', return_value=['test', 'other']))
         roles = self.roles()
         self.assertEqual(list(roles.pickers), [name for name, _kind in BUILTIN_ROLES])
+        # The planner's row says what the change of model at a plan's approval costs (WP-289), as the Models page's.
+        said = {}
+        row = roles.list.get_first_child()
+        while row is not None:
+            said[row.get_title()] = row.get_subtitle()
+            row = row.get_next_sibling()
+        self.assertEqual(said['planner'], 'Chat\nUsed while a run plans first. At the approval the orchestrator’s model '
+                                          'takes over, and the prompt cache and the planner’s reasoning are not carried '
+                                          'over.')
+        self.assertEqual(said['writer'], 'Chat')
         picker = roles.pickers['writer']
         self.assertEqual(strings(picker.hosts)[0], 'None')
         self.assertIsNone(picker.selection())
@@ -911,6 +925,72 @@ class ToolsPageTests(PageCase):
         self.settle()
         pump_until(automatic)
         self.assertIsNone(self.settings.resolve(key, 'tab').value)
+
+    def test_what_a_model_reads_of_a_result_is_automatic_while_empty_and_written_within_its_bounds(self):
+        # WP-278: the share of the context, a percent that need not be whole, from 1 to 100; the most tokens, a whole
+        # number from 256. Each empty is automatic and says so; a value out of its bounds is refused on the row.
+        for key, kept, refused in ((settings_registry.RESULT_SHARE, ('12.5', 12.5), ('0.5', '101')),
+                                   (settings_registry.MAX_RESULT, ('4096', 4096), ('255', '1.5'))):
+            with self.subTest(key=key):
+                setting, descriptor = self.row(key), self.settings.registry.get(key)
+                row = setting.row
+                self.assertEqual((descriptor.group.id, descriptor.per_profile, descriptor.session),
+                                 ('limits', True, True))
+                self.assertIsInstance(row, Adw.EntryRow)
+                pump_until(lambda: row.get_text() == '' and setting.empty.get_visible()
+                           and setting.empty.get_label() == 'Automatic')
+                for text in refused:
+                    row.grab_focus()
+                    row.set_text(text)
+                    row.get_delegate().emit('activate')
+                    self.settle()
+                    self.assertIsNotNone(setting.error, text)
+                    self.assertEqual(self.stored(key), {})
+                row.grab_focus()
+                row.set_text(kept[0])
+                row.get_delegate().emit('activate')
+                self.settle()
+                self.assertEqual(self.stored(key), {'': kept[1]})
+                pump_until(lambda: setting.reset.get_visible() and setting.error is None)
+                setting.reset.emit('clicked')
+                pump_until(lambda: self.stored(key) == {})
+                self.settle()
+                pump_until(lambda: row.get_text() == '' and setting.empty.get_visible())
+
+    def test_a_share_is_written_with_a_comma_or_a_dot_and_a_whole_one_shown_whole(self):
+        # WP-278: the registry's first number that need not be whole. A comma before its decimals is read as many
+        # languages write it, a dot always; a whole value is kept whole and shown without its `.0`, one stored as a
+        # float (as a settings file may hold it) too.
+        key = settings_registry.RESULT_SHARE
+        setting = self.row(key)
+        row = setting.row
+        pump_until(lambda: row.get_text() == '' and setting.empty.get_visible())
+        # More than one comma, a comma and a dot, or words: not a number, refused on the row.
+        for text in ('1,2,3', '12,5.5', 'twelve'):
+            with self.subTest(text=text):
+                row.grab_focus()
+                row.set_text(text)
+                row.get_delegate().emit('activate')
+                self.settle()
+                pump_until(lambda: setting.error is not None)
+                self.assertEqual(self.stored(key), {})
+        for text, kept, shown in (('12,5', 12.5, '12.5'), ('6.25', 6.25, '6.25'), ('12', 12, '12'),
+                                  (' 50,0 ', 50, '50')):
+            with self.subTest(text=text):
+                row.grab_focus()
+                row.set_text(text)
+                row.get_delegate().emit('activate')
+                self.settle()
+                pump_until(lambda: self.stored(key) == {'': kept} and setting.error is None)
+                self.assertIs(type(self.stored(key)['']), type(kept))
+                pump_until(lambda: row.get_text() == shown)
+        # A whole share written as a float elsewhere (a settings file, the command line) is shown whole.
+        self.storage.submit(self.settings.set, key, 25.0, set_by='command').result(5)
+        self.settle()
+        self.dialog.force_close()
+        self.open()
+        setting = self.row(key)
+        pump_until(lambda: setting.row.get_text() == '25' and setting.error is None)
 
     def test_the_limits_and_the_wait_are_written_within_their_bounds(self):
         bounds = {'limits.max_tool_calls': (0, 10 ** 9), 'limits.parallel_tool_calls': (1, 4),

@@ -9,8 +9,9 @@ prints what the page shows, with the test's home folder where the page has `/hom
 
 The rest is read against the source: every command line the page shows parses as `tureen` or is the Flatpak's
 override as the source writes it; the tools' table names the OS tools; the settings' table gives each setting's own
-label and default; the words the page quotes from the app are its msgids; and every relative link of the pages step 7
-changed reaches a file and a heading."""
+label and default; the words the page quotes from the app are its msgids; what each tool gives a model by its context
+is what the tools' own helpers give (step 12, WP-281), and none of the fixed figures the page gave before is left; and
+every relative link of the pages step 7 changed reaches a file and a heading."""
 import io
 import os
 import re
@@ -22,8 +23,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src import flatpak
+from src.agent import context as contexts
 from src.cli import main as cli, statuses
 from src.settings_registry import DEFAULT_NETWORK_PORTS, default_registry
+from src.tools import os as os_tools
+from src.tools import runner, web
+from src.tools.types import ToolContext, reading_bytes, scaled
 from test_cli_commands import ROOT, VERSION, Case, setUpModule, tearDownModule  # noqa: F401
 
 DOCS = ROOT / 'documentation'
@@ -33,6 +38,12 @@ CHANGED = ('os-agent.md', 'README.md', 'agents.md', 'mcp-server.md', 'mcp-client
            'data-and-upgrades.md')
 # A fenced block: its language, a word after it, and its text.
 BLOCK = re.compile(r'^```(\w+)(?: (\w+))?\n(.*?)^```$', re.M | re.S)
+# What the page said of the file tools' figures before they followed the model (step 12, WP-279).
+FIXED = ('gives at most 500 lines or 32 KiB a call', '`ls` and `find` give 1,000 entries', '`grep` 200 matching lines',
+         'the last 200 lines or 16 KiB', 'which `read` pages')
+# The contexts the page's table of what a tool gives a model names, by its first cell.
+CONTEXTS = {'8,192 tokens': 8192, '32,768 tokens': 32768, '131,072 tokens': 131072, '262,144 tokens and more': 262144,
+            'Not known': None}
 # The home folder the page's example shows.
 SHOWN_HOME = '/home/you'
 LINK = re.compile(r'\[[^\]]*\]\(([^)\s]+)\)')
@@ -181,6 +192,45 @@ class SourceTests(unittest.TestCase):
                     if isinstance(default, list) else str(default)
                 self.assertEqual(row[1], expected)
         self.assertEqual(registry.get('agent.network_ports').default, list(DEFAULT_NETWORK_PORTS))
+
+    def test_what_a_tool_gives_a_model_is_what_the_tools_give_for_each_context(self):
+        """Each cell, worked out by the helpers the tools use for a call whose model has that context, the two settings
+        empty, as `test_result_limit.FileFiguresTests` does."""
+        page = text()
+        for words in FIXED:
+            with self.subTest(gone=words):
+                self.assertNotIn(words, page)
+
+        def kib(size: int) -> str:
+            self.assertEqual(size % 1024, 0, size)
+            return f'{size // 1024} KiB'
+        rows = table('What a tool gives a model')
+        self.assertEqual([row[0] for row in rows], list(CONTEXTS))
+        for row in rows:
+            window = CONTEXTS[row[0]]
+            figure = contexts.RESULT_BYTES_PER_TOKEN * contexts.result_tokens(None, None, window)
+            ctx = ToolContext(result_bytes=figure, context_known=window is not None)
+            read = reading_bytes(ctx, os_tools.READ_BYTES, twice=True)
+            listed = reading_bytes(ctx, os_tools.SHOWN_BYTES)
+            lines, tail = runner.tail_bounds(ctx)
+            characters, fetched = web._bounds(None, ctx)
+            with self.subTest(context=row[0]):
+                self.assertEqual(row[1:], [
+                    f'{kib(read)} or {scaled(os_tools.READ_LINES, read, os_tools.READ_BYTES):,} lines',
+                    f'{kib(listed)} or {scaled(os_tools.LIST_ENTRIES, listed, os_tools.SHOWN_BYTES):,} entries',
+                    f'{kib(listed)} or {scaled(os_tools.GREP_LINES, listed, os_tools.SHOWN_BYTES):,} lines',
+                    f'{kib(tail)} or {lines:,} lines',
+                    kib(fetched) if window else f'{characters:,} characters'])
+                self.assertEqual(characters, web.MOST_CHARS if window else web.DEFAULT_CHARS)
+        self.assertIn(f'never gives more than {web.MOST_CHARS:,} characters', page)
+        # A file of 2,000 lines and 80 KB, read whole a page at a time.
+        calls = []
+        for window in (8192, 32768, 131072):
+            figure = contexts.RESULT_BYTES_PER_TOKEN * contexts.result_tokens(None, None, window)
+            most = reading_bytes(ToolContext(result_bytes=figure, context_known=True), os_tools.READ_BYTES, twice=True)
+            pages = max(-(-2000 // scaled(os_tools.READ_LINES, most, os_tools.READ_BYTES)), -(-80_000 // most))
+            calls.append(f'{pages} on one of {window:,}' if calls else f'{pages} calls of `read` on a model of {window:,}')
+        self.assertIn(f'takes {calls[0]} tokens, {calls[1]} and {calls[2]}.', page)
 
     def test_every_setting_key_the_pages_quote_exists(self):
         registry = default_registry()

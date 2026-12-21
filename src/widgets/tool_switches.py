@@ -19,11 +19,11 @@ list of its own (`ToolGroup`), nothing opens; the file tools the tab names (`fil
 and Commands, whose one switch (`files_switch`) is on while any of them is, turns every one of them off, and on; and
 `filter(words)` shows only the rows whose title holds the words.
 
-`AgentSwitches` is the agent tab's switches of the loop's own tools, on its Sub-agents page: the agent's plan
-(WP-265), one switch (`plan`, `presets.PLAN`); the tools of sub-agents (WP-262), one switch for the five
-(`presets.AGENT_TOOLS`), their titles in its subtitle; and under a heading, while that switch is on, a switch for
-each saved prompt recipe the session's sub-agents may run (`agentRecipes`), one that cannot run under the session
-listed and not to be turned on, with why (`recipe.unfit_words`).
+`AgentSwitches` is the agent tab's switches of the tools of sub-agents, on its Sub-agents page (WP-262): one switch
+for the five (`presets.AGENT_TOOLS`), their titles in its subtitle; and under a heading, while that switch is on, a
+switch for each saved prompt recipe the session's sub-agents may run (`agentRecipes`), one that cannot run under the
+session listed and not to be turned on, with why (`recipe.unfit_words`). The agent's plan's switch is on the Plan page
+(`plan_page`, WP-283).
 """
 from gettext import gettext as _
 from typing import Any, Callable, Dict, List, Optional
@@ -325,8 +325,8 @@ def agent_titles() -> dict:
 
 
 class AgentSwitches:
-    """The agent's plan and the tools of sub-agents, drawn in `box` (the agent tab's Sub-agents page); `changed()`
-    called when the person switches the plan, the tools of sub-agents or a recipe, not when they are set. `recipes`
+    """The tools of sub-agents, drawn in `box` (the agent tab's Sub-agents page); `changed()` called when the person
+    switches the tools of sub-agents or a recipe, not when they are set. `recipes`
     the saved prompt recipes listed, each `(id, name, description, why)`, `why` None for one that can run, else why
     not; `chosen` the ids of those switched on, kept as given while the recipes are not read (None)."""
 
@@ -334,10 +334,6 @@ class AgentSwitches:
         self.changed = changed
         self.restoring = False
         self.list = boxed(_('Sub-agents'))
-        self.plan = Adw.SwitchRow(title=_('Plan'), use_markup=False, title_lines=2,
-                                  subtitle=_('The agent keeps a list of steps and marks them as it works.'))
-        self.plan.connect('notify::active', self._switched)
-        self.list.append(self.plan)
         # The five go together: one switch, their titles under its words.
         titles = agent_titles()
         self.titles = [titles[name] for name in AGENT_TOOLS]
@@ -360,16 +356,6 @@ class AgentSwitches:
 
     def on(self) -> bool:
         return self.switch.get_active()
-
-    def plan_on(self) -> bool:
-        return self.plan.get_active()
-
-    def set_plan(self, on: bool) -> None:
-        restoring, self.restoring = self.restoring, True
-        try:
-            self.plan.set_active(on)
-        finally:
-            self.restoring = restoring
 
     def set_on(self, on: bool) -> None:
         restoring, self.restoring = self.restoring, True

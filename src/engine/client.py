@@ -94,7 +94,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'delete_session', 'queue_limit', 'stopped',
             # Tureen's own calls on sessions, drafts and artifacts.
             'sessions_overview', 'list_sessions', 'search_sessions', 'update_session', 'delete_all_sessions',
-            'export_session', 'session_context', 'listen_sessions', 'list_drafts', 'get_draft', 'save_draft',
+            'export_session', 'session_context', 'session_plan', 'listen_sessions', 'list_drafts', 'get_draft', 'save_draft',
             'delete_draft', 'read_artifact', 'write_artifact',
             # On hosts, models, jobs and settings, and their notices.
             'list_hosts', 'get_host', 'host_address', 'test_host', 'add_host', 'update_host', 'delete_host', 'list_models',
@@ -310,6 +310,9 @@ class EngineClient:
 
     def session_context(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/context', params, timeout)
+
+    def session_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/plan', params, timeout)
 
     def list_drafts(self, params: Any = None, timeout: Optional[float] = None) -> dict:
         return self._call('drafts/list', params or {}, timeout)

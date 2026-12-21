@@ -3,10 +3,12 @@ data/io.github.jackrabbithanna.Tureen.desktop.in
 data/io.github.jackrabbithanna.Tureen.metainfo.xml.in
 src/activity_window.py
 src/activity_window.ui
+src/agent/ask_user.py
 src/agent/blocks.py
 src/agent/instructions.py
 src/agent/loop.py
 src/agent/plan.py
+src/agent/plan_first.py
 src/agent/player.py
 src/agent/recipe.py
 src/agent/saved.py
@@ -175,6 +177,9 @@ src/widgets/setting_rows.py
 src/widgets/source_views.py
 src/widgets/timeline.py
 src/widgets/tool_switches.py
+src/widgets/plan_page.py
+src/widgets/plan_question.py
+src/widgets/ask_question.py
 src/widgets/tool_view.py
 src/widgets/url_import.py
 src/window.py

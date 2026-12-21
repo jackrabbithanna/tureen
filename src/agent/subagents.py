@@ -149,6 +149,20 @@ answer checked against its schema and its check run as for a recipe's run alone,
 that fails past its tries a failure for the parent. `wait_agent` gives an answer its schema checked as JSON, and it and
 `list_agents` name the recipe (`recipe`).
 
+**A sub-agent's plan** (step 12, WP-284, points 18, 19, 38 to 40). `spawn_agent` takes `plan`, a list of steps' texts
+held to the bounds of `update_plan` (`agent.plan.from_texts`; an empty list is none), refused in words with a recipe and
+in a run whose plan is off or denied (`Agents.planned`), before anything is asked and with no child started. It is
+written as the child's first plan, every step pending, under the child's id, and kept as the child's
+`events.PLAN_GIVEN` (`Agents._first_plan`), whose words follow its task in every request it sends; from then on the
+child keeps it with its own `update_plan`. `wait_agent` and `list_agents` give each child's `plan`: `{done, steps,
+inProgress}` (`_progress`), its step in progress cut with the answers where a wait's result must be cut to fit. The
+telling of a child's ending gives its plan as it then stands where steps are not completed, after its words (`_left`,
+`PLAN_LEFT`), held to what the parent reads of a result (`Agents._figure`): where the whole does not fit, its steps not
+completed alone, the first that fit (`PLAN_CUT`). An ending a `wait_agent` gives is not told: its entry carries the
+whole plan instead where steps are not completed (`plan.list`, the steps as written), cut with the answers where the
+result must be cut to fit, to its steps not completed, the first that fit, with how many were left out (`leftOut`).
+`list_agents` gives the count alone.
+
 **Known limits.** The cost budget is checked against the log before each request and as calls are checked, so the
 requests in flight in other agents may pass it, each by what one request costs; it is not held. A `wait_agent` call in
 flight is held as one call toward Maximum tool calls until its result says it waited for nothing. A sub-agent
@@ -172,10 +186,10 @@ from ..engine.run import Ask, Cancel, Fail, Finish, Paused, Stopped
 from ..settings_policy import AGENTS_AT_ONCE
 from ..structured import parse_json
 from ..tools import handles, policy, running
-from ..tools.executor import CONTENT_BYTES
 from ..tools.os import Read
-from ..tools.tureen import MODEL, SHOWN, _AsksAModel
-from ..tools.types import PAID, READ, ROLE, WAITING, Risk, Tool, ToolContext, ToolError, ToolResult
+from ..tools.tureen import MODEL, SHOWN, _AsksAModel, cannot_send
+from ..tools.types import (PAID, READ, READ_RESULT, ROLE, WAITING, Risk, Tool, ToolContext, ToolError, ToolResult,
+                          how_to_read, result_bytes)
 from . import owner as owners
 from . import plan as plans
 from . import presets
@@ -223,6 +237,9 @@ PARENT = ('Sub-agents: spawn_agent starts another agent on a task of its own and
           'run does not end while one works. Delegate sparingly: start a sub-agent only for a part of the work that '
           'stands by itself and that its task describes whole, since it sees nothing of this conversation. Do the rest '
           'yourself. A sub-agent cannot start others.')
+# Added to the parent's words where the run's first agent has `update_plan` among its tools (WP-284): a spawn may then
+# give `plan`. Proposed by the builder of WP-284; words a model reads, in English.
+PARENT_PLAN = 'Give spawn_agent plan, a list of steps, where a sub-agent\'s work has several.'
 # Added to the words above for a run that works in folders, one with a working folder (proposed by the lead for
 # WP-260; the user reads them at the stop): to a parent, and to a child.
 PARENT_FOLDERS = 'Divide the work so that no two agents write the same files.'
@@ -234,6 +251,16 @@ ENDED_WORDS = ('Sub-agent {name} has ended. Its answer is kept as {handle}: use 
                '{{{{{handle}}}}} on.')
 FAILED_WORDS = 'Sub-agent {name} failed: {error}.'
 STOPPED_WORDS = 'Sub-agent {name} was stopped.'
+# After those words, where the child's plan has steps not completed as it ends (WP-284, point 19), its plan as compact
+# JSON on the next line: whole (`PLAN_LEFT`), or where the whole does not fit what the parent reads of a result, its
+# steps not completed alone, the first that fit, in order (`PLAN_CUT`). Proposed by the builder of WP-284; words a
+# model reads, in English.
+PLAN_LEFT = 'Its plan, with steps not completed ({left} of {count}):'
+PLAN_CUT = ('Its plan, with steps not completed ({left} of {count}), is too long to give whole: its first {shown} '
+            'steps not completed, in order; {out} of its steps are left out.')
+# Why a spawn's `plan` is refused (WP-284): no child is started. Words a model reads, in English.
+PLAN_RECIPE = 'A recipe\'s run keeps no plan: leave plan out.'
+PLAN_OFF = 'The plan is switched off for this run: leave plan out.'
 # What a parent offered recipes is told of them, after its words, each recipe on its lines below (proposed by the lead
 # for WP-261; the user reads them at the stop).
 RECIPES = ('Recipes: in place of a task, spawn_agent can start a sub-agent that runs a saved recipe. Give recipe, its '
@@ -267,7 +294,11 @@ SPAWN_INPUT = {
                  'description': 'A name for it, free in this run; agent-N by default.'},
         'role': ROLE, 'model': MODEL,
         'tools': {'type': 'array', 'items': {'type': 'string', 'minLength': 1},
-                  'description': 'Some of your tools by name, the only ones it may use; all of yours by default.'}},
+                  'description': 'Some of your tools by name, the only ones it may use; all of yours by default.'},
+        # Held to the bounds of `update_plan` by its own check (`plan.from_texts`), whose words say which.
+        'plan': {'type': 'array', 'items': {'type': 'string'},
+                 'description': 'With task: its first plan, the texts of its steps in order, each pending. The '
+                                'sub-agent keeps it with update_plan as its own. An empty list is no plan.'}},
     'additionalProperties': False,
 }
 WAIT_INPUT = {
@@ -335,6 +366,21 @@ def placeholder(name: str) -> str:
     return f'{name} is a tool of an agent\'s run alone; it cannot be called here.'
 
 
+def _failed_words(message: Optional[str], metadata: Optional[dict], record: Optional[dict]) -> Optional[str]:
+    """A child's failure as its parent's model reads it (`_Child.error`): where its first request could not be sent as
+    it stood (`chat_run.CannotSend`, its reason kept as `cannotSend`), in the tools' own English (`cannot_send`) with
+    the model of its `record` (its `target`), and the role or the name its spawn named it by (`role`, `namedModel`);
+    else the loop's words. A host not known is not named."""
+    reason = ((metadata or {}).get(ev.TUREEN) or {}).get('cannotSend')
+    target = (record or {}).get('target') or {}
+    if isinstance(reason, str) and isinstance(target.get('model'), str):
+        host = target.get('hostName') or target.get('hostId')
+        role, named = (record or {}).get('role'), (record or {}).get('namedModel')
+        return cannot_send(reason, target['model'], host if isinstance(host, str) and host else None,
+                           role=role if isinstance(role, str) else None, named=named if isinstance(named, str) else None)
+    return message
+
+
 class SpawnAgent(_AsksAModel):
     """`spawn_agent`: the placeholder with no `Agents`, the live tool with one. Its model is the caller's, the
     parent's, unless the call names a role or a model, checked as `generate_text`'s."""
@@ -348,6 +394,7 @@ class SpawnAgent(_AsksAModel):
     input_schema = SPAWN_INPUT
     role = 'orchestrator'
     model_kind = 'chat'
+    near_names = True
 
     def __init__(self, app=None, settings=None, agents: Optional['Agents'] = None):
         super().__init__(app, settings)
@@ -357,19 +404,22 @@ class SpawnAgent(_AsksAModel):
     def risk(self, args, ctx: ToolContext):
         if self.agents is None:
             raise ToolError(placeholder(self.name))
+        if 'plan' in args:
+            self.agents.planned(args)  # one that does not fit is refused before anything is asked
         if 'recipe' in args:
             return self.agents.recipe(args, ctx).risk(self.settings)
         if 'task' not in args:
             raise ToolError('Give spawn_agent a task, or a recipe by its name.')
         if 'variables' in args:
             raise ToolError('variables go with a recipe, not with a task.')
+        named = None
         if 'model' in args or 'role' in args:
-            host_id, model = self.target(args, ctx)
+            host_id, model, named = self.target(args, ctx)
         elif ctx.caller is not None:
             host_id, model = ctx.caller.host_id, ctx.caller.model
         else:
             raise ToolError('There is no model to start a sub-agent with. Name a role or a model.')
-        return Risk(PAID if self.settings.is_paid(host_id) else READ, host_id=host_id, model=model)
+        return Risk(PAID if self.settings.is_paid(host_id) else READ, host_id=host_id, model=model, named=named)
 
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         if self.agents is None:
@@ -378,7 +428,13 @@ class SpawnAgent(_AsksAModel):
             host, model = self.checked(ctx)
         except ToolError as exc:
             return ToolResult(error=str(exc))
-        return self.agents.spawn(args, ctx, host, model)
+        started = self.agents.spawn(args, ctx, host, model)
+        named = ctx.risk.named if ctx.risk is not None else None
+        if started.error is None and started.structured is not None and named is not None:
+            # The call named its model otherwise: the one near name its host lists is the child's (WP-276).
+            started.summary = f'Sub-agent {started.structured["name"]} started on {model} on {host["name"]} ' \
+                              f'(you named {named}).'
+        return started
 
 
 class _Prepared:
@@ -425,7 +481,7 @@ class WaitAgent(Tool):
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         if self.agents is None:
             return ToolResult(error=placeholder(self.name))
-        return self.agents.wait(args, cancel)
+        return self.agents.wait(args, cancel, ctx)
 
 
 class SendInput(Tool):
@@ -498,7 +554,7 @@ class ListAgents(Tool):
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         if self.agents is None:
             return ToolResult(error=placeholder(self.name))
-        return self.agents.listed()
+        return self.agents.listed(ctx)
 
 
 def agent_tools() -> list:
@@ -532,7 +588,7 @@ class _Child:
         self.result: Optional[dict] = None  # its SUBAGENT_FINISHED's result: the handle of its answer
         self.answer: Optional[str] = None  # its answer's text, once read
         self.figures: dict = {}  # what its SUBAGENT_FINISHED's figures say under Tureen's key (a limit, stuck...)
-        self.error: Optional[str] = None  # a failure's words, as the loop gave them
+        self.error: Optional[str] = None  # a failure's words, as the loop gave them or in English (`_failed_words`)
         self.thread: Optional[threading.Thread] = None
         self.context: Optional['Child'] = None
         self.inbox: list = []  # what `send_input` sent it and it has not taken yet
@@ -765,8 +821,9 @@ class Agents:
                 SendInput(self.kind.settings, self), CloseAgent(self), ListAgents(self)]
 
     def offered(self, names) -> None:
-        """The parent's tools switched on in this stretch: what a child's `tools` may name."""
-        self.parent_tools = [name for name in names if name not in NAMES]
+        """The parent's tools switched on in this stretch: what a child's `tools` may name, but these five and the
+        agent's question to the person (`presets.ASK`, WP-290), which a sub-agent never has."""
+        self.parent_tools = [name for name in names if name not in NAMES and name != presets.ASK]
 
     # What the log holds.
 
@@ -799,7 +856,8 @@ class Agents:
                 if kind == ev.SUBAGENT_ERROR:
                     code = event.get('code')
                     child.state = CLOSED if code == CLOSED_CODE else STOPPED if code == CANCELLED else FAILED
-                    child.error = event.get('message') if child.state == FAILED else None
+                    child.error = _failed_words(event.get('message'), event.get('metadata'), child.record) \
+                        if child.state == FAILED else None
                     child.told = child.state == CLOSED
                 elif (event.get('outcome') or {}).get('type') == 'suspended':
                     child.state = WORKING
@@ -1111,13 +1169,21 @@ class Agents:
         the model the policy checked (`host`, `model`): its id and name, or why not in words."""
         self.start_again()  # its count is of children that run
         kept: dict = {}
+        try:
+            plan = self.planned(args)
+        except ToolError as exc:
+            return ToolResult(error=str(exc))
         if 'recipe' in args:
             try:
                 prepared = self.recipe(args, ctx)
                 task = recipes.fill(prepared.document['prompt'], prepared.shown)
             except (ToolError, recipes.RecipeError) as exc:
                 return ToolResult(error=str(exc))
-            names = prepared.tools
+            names = list(prepared.tools)
+            if READ_RESULT in self.parent_tools and READ_RESULT not in names:
+                # A recipe's child keeps its own list, but reads a stored result where its parent can, a file given
+                # to it as a handle among them (WP-277): added to the child's tools, not to the recipe's.
+                names.append(READ_RESULT)
             row = prepared.row
             kept = {'recipe': {'id': row['id'], 'name': row['name'], 'updatedAt': rec.timestamp(row['updated_at'])},
                     'document': prepared.document, 'values': prepared.shown}
@@ -1131,6 +1197,8 @@ class Agents:
                                         f'are: {", ".join(self.parent_tools) or "none"}.')
             if plans.NAME in self.parent_tools and plans.NAME not in names:
                 names.append(plans.NAME)  # a child keeps a plan of its own whenever the run has it on (WP-265)
+            if READ_RESULT in self.parent_tools and READ_RESULT not in names:
+                names.append(READ_RESULT)  # and reads a stored result where its parent can (WP-277)
         with self.lock:
             working = self._working()
             if working >= self.most():
@@ -1148,18 +1216,50 @@ class Agents:
             child_id = str(uuid.uuid4())
             target = rec.target(host['id'], model, host.get('name'), host.get('hostname'))
             ours = {'name': name, 'number': number, 'target': target, 'tools': names, **kept}
+            # What the call named its model by, where it was not the model itself, for a failure's words
+            # (`_failed_words`): the role it named, or the name it gave a model its host lists otherwise (WP-276).
+            if isinstance(args.get('role'), str) and args.get('model') is None and 'recipe' not in args:
+                ours['role'] = args['role']
+            if ctx.risk is not None and ctx.risk.named is not None:
+                ours['namedModel'] = ctx.risk.named
             child = _Child(child_id, name, number, ours, ctx.call_id, WORKING, ev.tureen_metadata(**{KEY: ours}))
             self.children[child_id] = child
         try:
             self.context.subagent(name, child_id, metadata=child.metadata, parent_tool_call_id=ctx.call_id)
             with owners.Owned(self.context, child_id).text(role='user') as message:
                 message.write(task)
+            if plan is not None:
+                self._first_plan(child_id, plan, ctx.call_id)
         except BaseException:
             with self.lock:
                 child.state = FAILED
             raise
         self._begin(child, self._record(ours), task)
         return ToolResult(structured={'agent': child_id, 'name': name}, host=host['id'], model=model)
+
+    def planned(self, args: dict) -> Optional[dict]:
+        """The plan a `spawn_agent` call gives its child (`plan`, WP-284) as the activity's content, but its `callId`
+        (`plan.from_texts`); None for none or an empty list. ToolError, in words a model reads, for one given with a
+        recipe (`PLAN_RECIPE`), one in a run whose plan is off or refused by a deny rule (`PLAN_OFF`: the child would
+        have no `update_plan`), and one that does not fit the bounds of `update_plan`."""
+        texts = args.get('plan')
+        if not texts:
+            return None
+        if 'recipe' in args:
+            raise ToolError(PLAN_RECIPE)
+        if plans.NAME not in self.parent_tools or self.kind.plan_denied(self.context):
+            raise ToolError(PLAN_OFF)
+        return plans.from_texts(texts)
+
+    def _first_plan(self, child_id: str, content: dict, call_id: Optional[str]) -> None:
+        """The plan a spawn gave, written as the child's first, under its id, as `update_plan` writes one (its
+        `callId` the spawn's), before the child's first request; and kept as the child's `events.PLAN_GIVEN`
+        (`plan.started`), whose words every request of the child sends after its task (`chat_run.context_of`)."""
+        mine = owners.Owned(self.context, child_id)
+        mine.emit(ev.activity_snapshot(plans.activity_id(child_id), plans.TYPE, {**content, 'callId': call_id}))
+        written = plans.written(content)
+        assert written is not None
+        mine.emit(ev.custom(ev.PLAN_GIVEN, plans.started(written)))
 
     def _begin(self, child: _Child, record: dict, task: str = '', resumed: bool = False) -> None:
         """Start the child's loop, just announced (again), on its thread."""
@@ -1349,7 +1449,7 @@ class Agents:
         else:
             failure = outcome if isinstance(outcome, Fail) else Fail(_('Error occurred.'))
             context.emit(ev.subagent_error(child.id, failure.message, failure.code, metadata=failure.metadata))
-            child.error, state = failure.message, FAILED
+            child.error, state = _failed_words(failure.message, failure.metadata, child.record), FAILED
         with self.lock:
             child.state, child.told = state, told
 
@@ -1452,15 +1552,32 @@ class Agents:
                 state = child.state  # one that has not ended yet is still working: its end is written `closed`
         return ToolResult(structured={'agent': child.id, 'name': child.name, 'state': state})
 
-    def listed(self) -> ToolResult:
-        """`list_agents`: each child's id, name, state and turns."""
+    def listed(self, ctx: Optional[ToolContext] = None) -> ToolResult:
+        """`list_agents`: each child's id, name, state and turns; where they are too many for a model to read
+        (`types.result_bytes`), the first that fit, with how many there are and how many are listed (WP-277)."""
         from .loop import turns  # late: the loop imports this module
         self.start_again()
         with self.lock:
             states = [(child, child.state) for child in self.children.values()]
-        return ToolResult(structured={'agents': [{'agent': child.id, 'name': child.name, **_recipe_of(child),
-                                                  'state': state, 'turns': turns(self.context, owner=child.id)}
-                                                 for child, state in states]})
+        planned = _plans(self.context, [child.id for child, _state in states])
+        agents = [{'agent': child.id, 'name': child.name, **_recipe_of(child), 'state': state,
+                   'turns': turns(self.context, owner=child.id), **_progress(planned.get(child.id))}
+                  for child, state in states]
+        most = result_bytes(ctx)
+        if _size({'agents': agents}) <= most:
+            return ToolResult(structured={'agents': agents})
+        summary = (f'{len(agents)} sub-agents in this run, too many to list at once: the first of them are listed. '
+                   'wait_agent with one\'s name, {"agents": ["agent-7"]}, reads it.')
+        room = most - len(summary.encode('utf-8')) - 1
+        low, high = 0, len(agents)
+        while low < high:  # the most that fit, found by halves
+            middle = (low + high + 1) // 2
+            if _size({'agents': agents[:middle], 'count': len(agents), 'listed': middle}) <= room:
+                low = middle
+            else:
+                high = middle - 1
+        return ToolResult(structured={'agents': agents[:low], 'count': len(agents), 'listed': low},
+                          summary=summary.replace('the first of them', f'the first {low}'))
 
     # Telling the parent, and waiting with it.
 
@@ -1472,21 +1589,35 @@ class Agents:
             for child in due:
                 child.told = True
         made = []
+        planned = _plans(self.context, [child.id for child in due]) if due else {}
         for child in due:
-            words = self._words(child)
+            words = self._words(child, planned.get(child.id))
             with self.context.text(role='user', metadata=ev.tureen_metadata(**{TOLD: child.id})) as message:
                 message.write(words)
             made.append(words)
         return made
 
-    def _words(self, child: _Child) -> str:
+    def _words(self, child: _Child, plan: Optional[dict] = None) -> str:
+        """What the parent is told of the child's ending: its words, then its plan (`plan`, as written) where steps
+        are not completed (`_left`)."""
         if child.state == ENDED:
             words = ENDED_WORDS.format(name=child.name, handle=(child.result or {}).get('handle'))
             said = note(child.figures)
-            return f'{words} {said}' if said else words
-        if child.state == FAILED:
-            return FAILED_WORDS.format(name=child.name, error=(child.error or 'no reason given').rstrip('.'))
-        return STOPPED_WORDS.format(name=child.name)
+            words = f'{words} {said}' if said else words
+        elif child.state == FAILED:
+            words = FAILED_WORDS.format(name=child.name, error=(child.error or 'no reason given').rstrip('.'))
+        else:
+            words = STOPPED_WORDS.format(name=child.name)
+        return _left(words, plan, self._figure()) if plan is not None else words
+
+    def _figure(self) -> int:
+        """The most the parent's model reads of one result, in bytes (`types.result_bytes`), as its last request
+        was measured (`loop.kept_caller`): what a telling with a plan is held to."""
+        from .loop import kept_caller  # late: the loop imports this module
+        target = self.kind._target(self.context)
+        figure = self.kind.app.executor._result_bytes(self.context, kept_caller(self.context, target)) \
+            if isinstance(target, dict) else None
+        return figure if isinstance(figure, int) and figure > 0 else result_bytes(None)
 
     def wait_for_any(self) -> bool:
         """The parent answered with no call (decision 30): while a child works, wait until one ends, a message comes
@@ -1522,7 +1653,7 @@ class Agents:
         point (WP-263)."""
         return due is not None and self.kind.app.executor.clock() >= due
 
-    def wait(self, args: dict, cancel: Any) -> ToolResult:
+    def wait(self, args: dict, cancel: Any, ctx: Optional[ToolContext] = None) -> ToolResult:
         """`wait_agent`: until one of the children named that was working as the wait began has ended, the seconds
         have passed, or the stretch must end (a stop, a pause asked, an agent's question); each one's state as it is
         then. With none of them working as it begins, at once. A wait that comes back with none of those it waited for ended is marked
@@ -1555,13 +1686,18 @@ class Agents:
                 if state in ENDINGS:
                     child.told = True
             nothing = bool(awaited) and all(child.state == WORKING for child in awaited)
-        return ToolResult(structured={'agents': self._shown([self._state(child, state) for child, state in states])},
+        planned = _plans(self.context, [child.id for child, _state in states])
+        return ToolResult(structured={'agents': self._shown([self._state(child, state, planned.get(child.id))
+                                                             for child, state in states], ctx)},
                           facts={WAITING: True} if nothing else None)
 
-    def _state(self, child: _Child, state: str) -> dict:
+    def _state(self, child: _Child, state: str, plan: Optional[dict] = None) -> dict:
         from .loop import turns  # late: the loop imports this module
         found: dict = {'agent': child.id, 'name': child.name, **_recipe_of(child), 'state': state,
-                       'turns': turns(self.context, owner=child.id)}
+                       'turns': turns(self.context, owner=child.id), **_progress(plan)}
+        if plan is not None and state in ENDINGS and 'plan' in found and found['plan']['done'] < found['plan']['steps']:
+            # Ended with steps not completed: its whole plan, the steps as written, once (WP-284, point 19).
+            found['plan']['list'] = list(plan['plan'])
         if state == ENDED and child.result is not None:
             found['answer'] = self._given(child)
             found['handle'] = child.result.get('handle')
@@ -1595,26 +1731,42 @@ class Agents:
         return child.answer
 
     @staticmethod
-    def _shown(states: list) -> list:
-        """Each answer cut at `SHOWN` characters, marked with its handle; then cut further, evenly, until the whole
-        fits `CONTENT_BYTES`."""
+    def _shown(states: list, ctx: Optional[ToolContext] = None) -> list:
+        """Each answer cut at `SHOWN` characters, marked with its handle and how the run reads the rest
+        (`types.how_to_read`); then cut further, evenly, until the whole fits what the calling model reads of a result
+        (`types.result_bytes`), a plan's step in progress (`inProgress`) with them once it is longer than they are, and
+        once the whole does not fit as it is, a plan given whole (`list`) cut to its steps not completed, the first
+        whose compact JSON comes to `most` characters, with how many of its steps are left out (`leftOut`)."""
         whole = {id(found): found.get('answer') for found in states}
 
         def cut(most: int) -> list:
             made = []
+            first = most == SHOWN
             for found in states:
                 text = whole[id(found)]
                 if text is not None and not isinstance(text, str):  # a recipe's JSON, cut as its text where too long
                     written = json.dumps(text, ensure_ascii=False)
                     text = written if len(written) > most else None
                 if isinstance(text, str) and len(text) > most:
-                    found = dict(found, answer=text[:most] + f'\n… (cut here; the whole answer is {found["handle"]})')
+                    # Where the answer is its text, the rest is read on from where it was cut; a recipe's JSON from
+                    # its start.
+                    offset = most if isinstance(whole[id(found)], str) else None
+                    found = dict(found, answer=text[:most] + f'\n… (cut here; the whole answer is {found["handle"]}) '
+                                                             f'{how_to_read(found["handle"], ctx, offset=offset)}')
+                plan = found.get('plan')
+                if isinstance(plan, dict) and len(plan.get('inProgress') or '') > most:
+                    # A step in progress longer than what each answer is given: cut the same, marked (WP-284).
+                    found = dict(found, plan=dict(plan, inProgress=plan['inProgress'][:most] + '…'))
+                plan = found.get('plan')
+                if isinstance(plan, dict) and isinstance(plan.get('list'), list) and not first:
+                    kept = _steps_within(plan['list'], most)
+                    found = dict(found, plan=dict(plan, list=kept, leftOut=len(plan['list']) - len(kept)))
                 made.append(found)
             return made
-        most = SHOWN
+        most, bound = SHOWN, result_bytes(ctx)
         made = cut(most)
         while most > 0 and len(json.dumps({'agents': made}, ensure_ascii=False, separators=(',', ':'))
-                               .encode('utf-8')) > CONTENT_BYTES:
+                               .encode('utf-8')) > bound:
             most = most * 3 // 4
             made = cut(most)
         return made
@@ -1786,10 +1938,74 @@ def _recipe_of(child: _Child) -> dict:
     return {'recipe': found['name']} if isinstance(found, dict) and isinstance(found.get('name'), str) else {}
 
 
-def words(child: bool, folders: bool) -> str:
-    """The words of this part in an agent's system prompt: a child's (`CHILD`) or a parent's (`PARENT`), each with
-    those for a run that works in folders (`folders`) after it."""
-    said, more = (CHILD, CHILD_FOLDERS) if child else (PARENT, PARENT_FOLDERS)
+def _plans(context: Any, ids: list) -> dict:
+    """The newest plan of each child of `ids`, as written (`plan.written`; one cleared where that is the newest), by
+    its id, read from the run's log once; a child with none is not in it."""
+    wanted = set(ids)
+    found: dict = {}
+    for _sequence, event in context.history():
+        owner = owners.whose(event)
+        if owner in wanted and plans.is_plan(event, owner):
+            found[owner] = plans.written(event.get('content')) or found.get(owner)
+    return {owner: plan for owner, plan in found.items() if plan is not None}
+
+
+def _progress(plan: Optional[dict]) -> dict:
+    """`{plan: {done, steps, inProgress}}` for a child's plan as written (`plan.progress`), as `wait_agent` and
+    `list_agents` give it; nothing for none or one cleared."""
+    found = plans.progress(plan)
+    return {'plan': found} if found is not None else {}
+
+
+def _steps_within(steps: list, most: int) -> list:
+    """A plan's steps not completed, in order, the first whose compact JSON comes to `most` characters at most."""
+    kept: list = []
+    size = 2  # the brackets
+    for step in steps:
+        if isinstance(step, dict) and step.get('status') == plans.COMPLETED:
+            continue
+        size += len(json.dumps(step, ensure_ascii=False, separators=(',', ':'))) + 1
+        if size > most:
+            break
+        kept.append(step)
+    return kept
+
+
+def _left(words: str, plan: dict, most: int) -> str:
+    """`words`, the telling of a child's ending, with its plan where steps are not completed (`PLAN_LEFT` and the
+    plan as written, as compact JSON); where that comes to more than `most` bytes, the steps not completed alone, the
+    first that fit, in order (`PLAN_CUT`). `words` alone where every step is completed, or for a cleared plan."""
+    done, count = plans.counted(plan)
+    if plans.cleared(plan) or done >= count:
+        return words
+    made = f'{words} {PLAN_LEFT.format(left=count - done, count=count)}\n{plans.compact(plan)}'
+    if len(made.encode('utf-8')) <= most:
+        return made
+    open_ = [step for step in plan['plan'] if not (isinstance(step, dict) and step.get('status') == plans.COMPLETED)]
+
+    def given(shown: int) -> str:
+        said = PLAN_CUT.format(left=count - done, count=count, shown=shown, out=count - shown)
+        return f'{words} {said}\n{plans.compact({"plan": open_[:shown]})}'
+    low, high = 0, len(open_)
+    while low < high:  # the most that fit, found by halves
+        middle = (low + high + 1) // 2
+        if len(given(middle).encode('utf-8')) <= most:
+            low = middle
+        else:
+            high = middle - 1
+    return given(low)
+
+
+def _size(structured: dict) -> int:
+    """A structured result's bytes as compact JSON, as the executor writes it after the summary."""
+    return len(json.dumps(structured, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
+
+
+def words(child: bool, folders: bool, plan: bool = False) -> str:
+    """The words of this part in an agent's system prompt: a child's (`CHILD`) or a parent's (`PARENT`, with
+    `PARENT_PLAN` after it where the parent has `update_plan` among its tools, `plan`), each with those for a run that
+    works in folders (`folders`) after it."""
+    said, more = (CHILD, CHILD_FOLDERS) if child else (f'{PARENT} {PARENT_PLAN}' if plan else PARENT, PARENT_FOLDERS)
     return f'{said} {more}' if folders else said
 
 
@@ -1799,6 +2015,6 @@ def delegates(record: dict) -> bool:
 
 
 __all__ = ['Agents', 'Asking', 'CHILD', 'CHILD_FOLDERS', 'CLOSE', 'Child', 'CloseAgent', 'ENDED_WORDS', 'FAILED_WORDS',
-           'KEY', 'LIST', 'ListAgents', 'NAMES', 'PARENT', 'PARENT_FOLDERS', 'Parent', 'RECIPES', 'RUN_LIMITS', 'SEND', 'SPAWN',
-           'STOPPED_WORDS', 'SendInput', 'SpawnAgent', 'Suspend', 'TOLD', 'WAIT', 'WaitAgent', 'agent_tools', 'delegates',
-           'placeholder', 'words']
+           'KEY', 'LIST', 'ListAgents', 'NAMES', 'PARENT', 'PARENT_FOLDERS', 'PARENT_PLAN', 'PLAN_CUT', 'PLAN_LEFT',
+           'PLAN_OFF', 'PLAN_RECIPE', 'Parent', 'RECIPES', 'RUN_LIMITS', 'SEND', 'SPAWN', 'STOPPED_WORDS', 'SendInput',
+           'SpawnAgent', 'Suspend', 'TOLD', 'WAIT', 'WaitAgent', 'agent_tools', 'delegates', 'placeholder', 'words']

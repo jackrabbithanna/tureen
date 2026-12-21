@@ -384,6 +384,9 @@ class _Run:
     def context_details(self):
         return self.run_store.context_details(self.context_id)
 
+    def newest_activity(self, activity_type, runs=None):
+        return self.run_store.newest_activity(self.context_id, activity_type, runs)
+
     def expires_at(self) -> str:
         wait = self.request.get('settings', {}).get('approval.wait_seconds', {}).get('value') or WAIT_SECONDS
         return rec.timestamp(time.time() + wait)

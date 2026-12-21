@@ -12,8 +12,16 @@ the message that told the run's first agent that one ended, the run's words and 
 
 **An agent's plan** (WP-265, `agent.plan`): `plan_of` finds the plan of one agent among a run's items, the activity of
 the type `plan` that stands in place of each before it, and the plan is said the same everywhere: a step's mark
-(`plan_mark`: `[x]` done, `[>]` in progress, `[ ]` pending) and its text, a line each (`plan_lines`), how many are done
-(`plan_done_words`), and a status in words (`plan_status_words`), for a reader of the screen."""
+(`plan_mark`: `[x]` done, `[>]` in progress, `[ ]` pending) and its text, a line each (`plan_lines`; in Markdown, a list
+item each, `plan_markdown`), how many are done
+(`plan_done_words`), and a status in words (`plan_status_words`), for a reader of the screen. A run that ended with
+its first agent's plan not finished (`plan_at_end`, WP-286) says so in the same words everywhere
+(`plan_ended_words`).
+
+**A run's models** (WP-289): where a run plans first with a model bound to the role planner, its log says the model of
+each stretch that is not the run's record's (`stretch_model`); every view says each reply under its own model
+(`model_at`, `first_model`), the note where the orchestrator's takes over (`took_over_words`), and the card's line
+where the two differ (`planned_by_words`)."""
 from gettext import gettext as _, ngettext
 import time
 from datetime import datetime
@@ -37,6 +45,10 @@ _CANCELLED, _CLOSED = 'cancelled', 'closed'
 PLAN = 'plan'
 PENDING, IN_PROGRESS, COMPLETED = 'pending', 'in_progress', 'completed'
 _MARKS = {COMPLETED: '[x]', IN_PROGRESS: '[>]', PENDING: '[ ]'}
+# Why a stretch's model is written (`events.STRETCH_MODEL`, WP-289): the planner's, as the run plans first; the
+# orchestrator's, taking over at the plan's approval; and any later change (a role bound to another model while the
+# run goes on), which has no note.
+BY_PLANNER, AT_APPROVAL, CHANGED = 'planning', 'approved', 'changed'
 
 
 def when(value) -> str:
@@ -316,16 +328,17 @@ def agents_words(found: list) -> str:
         len(found), working)
 
 
-def plan_of(items, owner: Optional[str] = None) -> Optional[dict]:
+def plan_of(items, owner: Optional[str] = None, cleared: bool = False) -> Optional[dict]:
     """The plan of the agent `owner` (None, the run's first) among `items` and all under them (a reader's items, or
     the plain tree's), as it stands: the content of its activity of the type `PLAN`, `{steps, explanation?, callId}`;
-    None for none."""
+    None for none. With `cleared`, a plan a call with no steps cleared is its content too, its steps empty, so that
+    one cleared is told from none written."""
     found = None
     for item in items:
         for node in (item, *_all(item)):
             kind, fields, _children = _parts(node)
             if kind == 'activity' and fields.get('activityType') == PLAN and (fields.get('owner') or None) == owner \
-                    and plan_steps(fields.get('content')):
+                    and (cleared and isinstance(fields.get('content'), dict) or plan_steps(fields.get('content'))):
                 found = fields['content']
     return found
 
@@ -351,6 +364,12 @@ def plan_lines(content: Any) -> list:
     return [plan_line(text, status) for text, status in plan_steps(content)]
 
 
+def plan_markdown(lines: str) -> str:
+    """A plan as an export writes it in Markdown, and Copy Plan copies it (WP-287): a list, each line of `lines` (a
+    plan's `plan_lines` joined by line breaks, as an export's message holds them) an item."""
+    return '\n'.join('- ' + line for line in lines.splitlines())
+
+
 def plan_done_words(content: Any) -> str:
     """How many of a plan's steps are done, of how many."""
     steps = plan_steps(content)
@@ -361,3 +380,135 @@ def plan_done_words(content: Any) -> str:
 def plan_status_words(status: str) -> str:
     """A step's status in words, as a reader of the screen says its mark."""
     return {COMPLETED: _('Done'), IN_PROGRESS: _('In progress')}.get(status, _('Pending'))
+
+
+def plan_at_end(run) -> Optional[dict]:
+    """The plan of a run's first agent as it stands at the run's end (WP-286), from the run (its reader's root item,
+    or the plain tree): the newest it wrote in the run, else the session's plan the run was given as it began
+    (`tureen:planGiven`, WP-282), as an activity's content `{steps, explanation?}`; None for none, one cleared, or a
+    run that has not ended (or was refused before it started)."""
+    from .engine import events as ev
+    fields = _parts(run)[1]
+    if _run_live(fields) or fields.get('state') == 'rejected':
+        return None
+    items = _parts(run)[2]
+    found = plan_of(items, cleared=True)
+    if found is None:
+        for node in _all(run):
+            kind, given, _children = _parts(node)
+            value = given.get('value')
+            if kind == 'custom' and given.get('name') == ev.PLAN_GIVEN and not given.get('owner') \
+                    and isinstance(value, dict) and isinstance(value.get('plan'), dict):
+                found = {'steps': value['plan'].get('plan')}
+                break
+    return found if plan_steps(found) else None
+
+
+def plan_ended_words(run) -> str:
+    """What a person reads at the end of a run whose first agent's plan (`plan_at_end`) has a step not completed
+    (WP-286, point 23), the same in the timeline, on the Plan page, from `tureen run` and `tureen history show`; ''
+    for a run that has not ended, has no plan, or finished it."""
+    steps = plan_steps(plan_at_end(run))
+    done = sum(1 for _text, status in steps if status == COMPLETED)
+    if done == len(steps):
+        return ''
+    # Translators: at the end of an agent's run whose plan has steps left: how many steps are done, of how many.
+    return ngettext('Ended with {done} of {count} step done.', 'Ended with {done} of {count} steps done.',
+                    len(steps)).format(done=done, count=len(steps))
+
+
+def stretch_model(fields: dict) -> Optional[dict]:
+    """The model a stretch of a run's first agent was asked of from there on (`tureen:stretchModel`, WP-289), from an
+    item's fields as the reader gives them or an event's: `{hostId, hostName?, model, why}`; None for any other item,
+    or a sub-agent's."""
+    from .engine import events as ev
+    value = fields.get('value')
+    if fields.get('name') != ev.STRETCH_MODEL or fields.get('owner') or fields.get('subagentRunId') \
+            or not isinstance(value, dict):
+        return None
+    return value if isinstance(value.get('hostId'), str) and isinstance(value.get('model'), str) else None
+
+
+def model_at(run, item_id: str) -> Optional[dict]:
+    """The model a reply of a run's first agent (its item id `item_id`) was made by where the log says a stretch's
+    model before it (`stretch_model`), from the run (its reader's root item, or the plain tree); None for a reply
+    before any, or in a run with none: the run's record's."""
+    current = None
+    for node in _all(run):
+        kind, fields, _children = _parts(node)
+        if (node['id'] if isinstance(node, dict) else node.id) == item_id:
+            return current
+        if kind == 'custom' and stretch_model(fields) is not None:
+            current = stretch_model(fields)
+    return None
+
+
+def first_model(run) -> Optional[dict]:
+    """The model a run's first agent was first asked of where it was not the run's record's (`stretch_model`, written
+    before its first request): the planner's, as the run planned first; None where the run has none before any of
+    its replies."""
+    for node in _all(run):
+        kind, fields, _children = _parts(node)
+        if kind == 'custom' and stretch_model(fields) is not None:
+            return stretch_model(fields)
+        if kind == 'message' and fields.get('role') == 'assistant' and not fields.get('owner'):
+            return None
+    return None
+
+
+def took_over_words(fields: dict) -> Optional[str]:
+    """What a person reads where the orchestrator's model takes over at a plan's approval (WP-289), in the timeline,
+    from `tureen run` and `tureen history show`, from the item's or the event's fields; None for any other."""
+    value = stretch_model(fields)
+    if value is None or value.get('why') != AT_APPROVAL:
+        return None
+    # Translators: a note in an agent's run where the plan was approved and the model bound to the role orchestrator
+    # goes on from the model bound to the role planner; {0} is the model's name.
+    return _('The plan was approved. {0} goes on from here.').format(value['model'])
+
+
+def planned_by_words(models: Any) -> str:
+    """What the card that asks to approve a plan says where the planner's model and the orchestrator's differ
+    (WP-289), from the question's `models` (`{planner, orchestrator}`, each `{hostId, model}`); '' where it has none."""
+    if not isinstance(models, dict):
+        return ''
+    planner, orchestrator = models.get('planner'), models.get('orchestrator')
+    if not (isinstance(planner, dict) and isinstance(orchestrator, dict) and isinstance(planner.get('model'), str)
+            and isinstance(orchestrator.get('model'), str)):
+        return ''
+    # Translators: on the card that asks to approve a plan; {0} is the model bound to the role planner, {1} the
+    # model that does the work once the plan is approved.
+    return _('Planned by {0}. {1} does the work.').format(planner['model'], orchestrator['model'])
+
+
+# The agent's questions to the person (`agent.ask_user.KEY`, WP-290), named here so that a view loads nothing of the
+# loop's.
+ASK_KEY = 'askUser'
+
+
+def asked_questions(metadata: Any) -> Optional[list]:
+    """The agent's questions a question's metadata under Tureen's key keeps (`ask_user`, WP-290), each `{question,
+    options: [{label, description}], recommended?}`; None for another question."""
+    found = metadata.get(ASK_KEY) if isinstance(metadata, dict) else None
+    listed = found.get('questions') if isinstance(found, dict) else None
+    return [each for each in listed if isinstance(each, dict)] if isinstance(listed, list) else None
+
+
+def answer_lines(questions: list, payload: Any) -> list:
+    """Each of the agent's questions with its answer (`{answers: [{label} or {words}]}`), a line each, as the card and
+    `tureen history show` say them: the option picked, or the person's own words said to be theirs; [] where the
+    payload holds no answers."""
+    given = payload.get('answers') if isinstance(payload, dict) else None
+    if not isinstance(given, list):
+        return []
+    made = []
+    for asked, answer in zip(questions, given):
+        answer = answer if isinstance(answer, dict) else {}
+        text = str(asked.get('question') or '')
+        if isinstance(answer.get('words'), str):
+            # Translators: an answer to a question the agent asked, written by the person in words of their own.
+            made.append(_('{question} — in your words: {answer}').format(question=text, answer=answer['words']))
+        elif isinstance(answer.get('label'), str):
+            # Translators: an answer to a question the agent asked: the option the person picked.
+            made.append(_('{question} — {answer}').format(question=text, answer=answer['label']))
+    return made

@@ -164,6 +164,7 @@ KEYS = {
     'approval.execute': ('always', {}, True, True),
     'approval.network': ('always', {}, True, True),
     'approval.wait_seconds': (300, {}, False, False),
+    'approval.plan_first': (False, {}, True, True),
     'notify.approval': (True, {}, False, False),
     'notify.run_finished': (True, {}, False, False),
     'notify.reply_finished': (False, {}, False, False),
@@ -172,6 +173,8 @@ KEYS = {
     'activity.record_commands': (True, {}, False, False),
     'activity.keep_days': (30, {}, False, False),
     'agent.max_output_tokens': (None, {}, True, True),
+    'agent.result_share': (None, {}, True, True),
+    'agent.max_result_tokens': (None, {}, True, True),
     'mcp_server.tools': ([], {}, False, False),
     'mcp_server.http': (False, {}, False, False),
     'mcp_server.http_port': (7750, {}, False, False),
@@ -196,10 +199,11 @@ IMPORTS = {
     'limits.chat_tool_rounds': 'confirm',
     'approval.paid': 'confirm', 'approval.read': 'confirm', 'approval.write': 'confirm',
     'approval.execute': 'confirm', 'approval.network': 'confirm', 'approval.wait_seconds': 'confirm',
+    'approval.plan_first': 'confirm',
     'notify.approval': 'apply', 'notify.run_finished': 'apply', 'notify.reply_finished': 'apply',
     'search.enabled': 'confirm', 'search.message_text': 'confirm',
     'activity.record_commands': 'confirm', 'activity.keep_days': 'confirm',
-    'agent.max_output_tokens': 'confirm',
+    'agent.max_output_tokens': 'confirm', 'agent.result_share': 'confirm', 'agent.max_result_tokens': 'confirm',
     'mcp_server.tools': 'confirm', 'mcp_server.http': 'confirm', 'mcp_server.http_port': 'confirm',
     'mcp_client.start_seconds': 'confirm', 'mcp_client.call_seconds': 'confirm',
     'mcp_client.idle_seconds': 'confirm', 'mcp_client.max_tools': 'confirm',
@@ -269,7 +273,7 @@ class MigrationTests(Fixture):
         self.assertEqual(self.version(self.path), 17)
 
     def test_a_new_database_has_the_tables_and_indexes_as_the_page_writes_them(self):
-        self.assertEqual(self.version(self.path), 38)
+        self.assertEqual(self.version(self.path), 40)
         with self.db._get_conn() as conn:
             stored = schema(conn)
             for statement in statements(PAGE_SQL) + statements(ARTIFACT_INDEXES):
@@ -294,8 +298,8 @@ class MigrationTests(Fixture):
             self.assertEqual(conn.execute('SELECT count(*) FROM settings').fetchone()[0], 0)
         self.assertEqual(made, ([('agent', None, None, 'default'), ('cli', None, None, 'default'), ('tab', None, None, 'default')],
                                 [('illustrator', 'image', None, None, 1), ('judge', 'decision', None, None, 1),
-                                 ('orchestrator', 'chat', None, None, 1), ('researcher', 'embedding', None, None, 1),
-                                 ('writer', 'chat', None, None, 1)]))
+                                 ('orchestrator', 'chat', None, None, 1), ('planner', 'chat', None, None, 1),
+                                 ('researcher', 'embedding', None, None, 1), ('writer', 'chat', None, None, 1)]))
         again = self.open()
         with again._get_conn() as conn:
             self.assertEqual(defaults(conn), made)
@@ -303,15 +307,15 @@ class MigrationTests(Fixture):
     def test_an_upgrade_from_version_17_names_every_host_and_writes_the_defaults(self):
         self.version_17(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
         db = self.open()
-        self.assertIn('.pre-v38-', db.backup_path)
+        self.assertIn('.pre-v40-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 17)
-        self.assertEqual(self.version(self.path), 38)
+        self.assertEqual(self.version(self.path), 40)
         names = [db.settings.short_name(f'h{index}') for index in range(6)]
         self.assertEqual(names, ['local-ollama', 'local-ollama-2', 'lm-studio-10-0-0-136', 'host', 'host-2', 'local-ollama-3'])
         for name in names:
             self.assertTrue(SHORT_NAME.fullmatch(name))
         self.assertEqual(len(db.settings.allowed_models('tab')), 1)
-        self.assertEqual(len(db.settings.roles()), 5)
+        self.assertEqual(len(db.settings.roles()), 6)
         db.close()
         again = self.open()
         self.assertIsNone(again.backup_path)
@@ -336,8 +340,8 @@ class MigrationTests(Fixture):
     def test_version_21_adds_the_orchestrator_once_whatever_path_the_database_took(self):
         self.version_20()
         upgraded = self.open()
-        self.assertIn('.pre-v38-', upgraded.backup_path)
-        self.assertEqual(self.version(self.path), 38)
+        self.assertIn('.pre-v40-', upgraded.backup_path)
+        self.assertEqual(self.version(self.path), 40)
         roles = self.roles_of(upgraded)
         self.assertEqual([role for role in roles if role[0] == 'orchestrator'], [('orchestrator', 'chat', None, None, 1)])
         fresh = DatabaseManager(str(Path(self.temp.name) / 'fresh.db'))
@@ -354,6 +358,32 @@ class MigrationTests(Fixture):
                 self.assertEqual([role for role in self.roles_of(db) if role[0] == 'orchestrator'],
                                  [('orchestrator', 'chat', *bound, 1)])
                 db.close()
+
+    def test_version_40_adds_the_planner_unbound_and_a_person_s_planner_becomes_it(self):
+        for rows, bound in (((), (None, None)), ((('planner', 'chat', 'h', 'm'),), ('h', 'm')),
+                            ((('planner', 'image', 'h', 'm'),), (None, None))):
+            with self.subTest(rows=rows):
+                self.db.close()
+                for path in Path(self.temp.name).glob('tureen.db*'):
+                    path.unlink()
+                old = database_at(self.path, 39)
+                old.hosts.add_host('h', 'Local', 'http://localhost:11434', False, 'ollama')
+                with old._get_conn() as conn:
+                    conn.executemany('INSERT INTO roles(name, kind, host_id, model, updated_at) VALUES (?, ?, ?, ?, 1)',
+                                     rows)
+                    conn.commit()
+                old.close()
+                self.assertEqual(self.version(self.path), 39)
+                db = self.open()
+                self.assertIn('.pre-v40-', db.backup_path)
+                self.assertEqual(self.version(self.path), 40)
+                self.assertEqual([role for role in self.roles_of(db) if role[0] == 'planner'],
+                                 [('planner', 'chat', *bound, 1)])
+                self.assertEqual(len([role for role in self.roles_of(db) if role[4]]), 6)
+                db.close()
+                again = self.open()
+                self.assertIsNone(again.backup_path)
+                again.close()
 
     def test_a_second_start_changes_nothing(self):
         self.version_17(['First'])
@@ -473,7 +503,8 @@ class DescriptorTests(unittest.TestCase):
         policy = {d.key for d in registry if d.is_policy}
         self.assertEqual(policy, {'limits.max_tool_calls', 'limits.max_turns', 'limits.cost_budget',
                                   'limits.max_minutes', 'limits.chat_tool_rounds', 'approval.paid',
-                                  'approval.read', 'approval.write', 'approval.execute', 'approval.network'})
+                                  'approval.read', 'approval.write', 'approval.execute', 'approval.network',
+                                  'approval.plan_first'})
         self.assertEqual(registry.get('approval.write').choices, ('never', 'once_per_run', 'always'))
         self.assertEqual(registry.get('limits.parallel_tool_calls').maximum, 4)
 
@@ -501,6 +532,11 @@ class DescriptorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Descriptor('a', 'switch', False, tighter='smaller', imports='confirm')
         with self.assertRaises(ValueError):
+            Descriptor('a', 'choice', 'b', choices=('a', 'b'), tighter='on', imports='confirm')
+        with self.assertRaises(ValueError):
+            Descriptor('a', 'number', 1, tighter='on', imports='confirm')
+        self.assertEqual(Descriptor('a', 'switch', False, tighter='on', imports='confirm').tighter, 'on')
+        with self.assertRaises(ValueError):
             Descriptor('a', 'number', 1, {'mcp': 2}, imports='confirm')
         with self.assertRaises(ValueError):
             Descriptor('a', 'number', 1, {'web': 2}, per_profile=True, imports='confirm')
@@ -517,11 +553,14 @@ class DescriptorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'neither apply nor confirm'):
             Descriptor('a', 'switch', False, imports='ask')
         self.assertEqual(Descriptor('a', 'switch', False, imports='apply').imports, 'apply')
-        # A word for an empty value only on a setting that may be empty (WP-240); only the reply's length has one.
+        # A word for an empty value only on a setting that may be empty (WP-240); the reply's length has one, and what a
+        # model reads of a tool's result, its share and its most (WP-278).
         with self.assertRaisesRegex(ValueError, 'a word for an empty value'):
             Descriptor('a', 'number', 1, empty=lambda: 'Automatic', imports='confirm')
-        self.assertEqual([d.key for d in default_registry() if d.empty is not None], ['agent.max_output_tokens'])
-        self.assertEqual(default_registry().get('agent.max_output_tokens').empty(), 'Automatic')
+        automatic = ['agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens']
+        self.assertEqual([d.key for d in default_registry() if d.empty is not None], automatic)
+        for key in automatic:
+            self.assertEqual(default_registry().get(key).empty(), 'Automatic')
 
     def test_every_setting_says_what_an_import_does_with_it(self):
         # Kept by hand, key by key (WP-228): a setting added, or moved from one to the other, is seen here. `apply`
@@ -539,10 +578,10 @@ class DescriptorTests(unittest.TestCase):
                           'limits.agents_at_once', 'limits.cost_budget', 'limits.max_minutes',
                           'limits.chat_tool_rounds',
                           'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
-                          'approval.wait_seconds', 'notify.approval', 'notify.run_finished',
+                          'approval.wait_seconds', 'approval.plan_first', 'notify.approval', 'notify.run_finished',
                           'notify.reply_finished', 'search.enabled', 'search.message_text',
                           'activity.record_commands', 'activity.keep_days',
-                          'agent.max_output_tokens', 'agent.contain', 'agent.hide_home', 'agent.network_ports',
+                          'agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens', 'agent.contain', 'agent.hide_home', 'agent.network_ports',
                           'agent.guarded_files',
                           'agent.command_seconds', 'agent.command_seconds_max'])
         self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL), imports='confirm').shown)
@@ -589,6 +628,12 @@ class DescriptorTests(unittest.TestCase):
         self.assertTrue(ask.looser('never', 'once_per_run'))
         self.assertFalse(ask.looser('always', 'once_per_run'))
         self.assertFalse(registry.get('limits.parallel_tool_calls').looser(4, 1))
+        # A switch that may be switched on and not off (WP-285): off is looser than on.
+        plan_first = registry.get('approval.plan_first')
+        self.assertTrue(plan_first.looser(False, True))
+        self.assertFalse(plan_first.looser(True, False))
+        self.assertFalse(plan_first.looser(True, True))
+        self.assertFalse(plan_first.looser(False, False))
 
     def test_labels_and_help_are_translated_when_asked(self):
         asked = []
@@ -777,6 +822,26 @@ class RuleTests(Fixture):
         self.settings.clear('limits.cost_budget')
         self.assertEqual(resolve('limits.cost_budget', 'tab', recipe=overrides(limits__cost_budget=100)), Resolved(100, 'recipe'))
 
+    def test_plan_first_may_be_switched_on_above_the_session_and_not_off(self):
+        # WP-285: a recipe's layer and a request may switch it on, and not off; a person's session sets it either way.
+        resolve = self.settings.resolve
+        on, off = overrides(approval__plan_first=True), overrides(approval__plan_first=False)
+        for layer in ('recipe', 'request'):
+            with self.subTest(layer=layer):
+                self.assertEqual(resolve('approval.plan_first', 'agent', **{layer: on}), Resolved(True, layer))
+                self.assertEqual(resolve('approval.plan_first', 'agent', **{layer: off}), Resolved(False, layer))
+                with self.assertRaises(LooserValue) as caught:
+                    resolve('approval.plan_first', 'agent', on, **{layer: off})
+                self.assertEqual((caught.exception.key, caught.exception.layer), ('approval.plan_first', layer))
+        self.assertEqual(resolve('approval.plan_first', 'agent', on), Resolved(True, 'session'))
+        self.settings.set('approval.plan_first', True, profile='agent')
+        self.assertEqual(resolve('approval.plan_first', 'agent', off), Resolved(False, 'session'))
+        with self.assertRaises(LooserValue):
+            resolve('approval.plan_first', 'agent', recipe=off)
+        with self.assertRaises(LooserValue):
+            self.settings.check_recipe(off, 'agent')
+        self.assertEqual(self.settings.check_recipe(on, 'agent'), on)
+
     def test_the_session_may_loosen_and_what_is_above_it_is_held_to_the_session(self):
         session = overrides(limits__max_tool_calls=100, approval__execute='never')
         self.assertEqual(self.settings.resolve('approval.execute', 'tab', session), Resolved('never', 'session'))
@@ -876,7 +941,8 @@ class SessionSettingsTests(Fixture):
         self.assertEqual(runs.get_session('good')['settings'], self.EXAMPLE)
         self.assertTrue(runs.set_session_settings('good', overrides(limits__max_turns=3)))
         self.assertEqual(runs.get_session('good'), dict(id='good', kind='chat', title='Kept', is_pinned=0, origin='window',
-                                                        settings={'overrides': {'limits.max_turns': 3}}, created_at=1.0, updated_at=1.0))
+                                                        settings={'overrides': {'limits.max_turns': 3}}, created_at=1.0, updated_at=1.0,
+                                                    plan_approval=None))
         self.assertFalse(runs.set_session_settings('missing', {}))
 
 
@@ -1011,7 +1077,7 @@ class RoleTests(Fixture):
     def test_the_users_own_roles_and_the_built_in_ones(self):
         self.assertEqual([(r['name'], r['kind'], r['is_builtin']) for r in self.settings.roles()],
                          [('illustrator', 'image', 1), ('judge', 'decision', 1), ('orchestrator', 'chat', 1),
-                          ('researcher', 'embedding', 1), ('writer', 'chat', 1)])
+                          ('planner', 'chat', 1), ('researcher', 'embedding', 1), ('writer', 'chat', 1)])
         for change in (lambda: self.settings.remove_role('writer'), lambda: self.settings.rename_role('judge', 'critic')):
             with self.assertRaises(SettingRefused):
                 change()

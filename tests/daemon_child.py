@@ -45,7 +45,7 @@ for the file `open` in the data folder (`GATE_SECONDS` at most) before it says `
 `halfway`, it waits for `go-on` first and says ` meanwhile`, `gated_chat`); while the data
 folder holds `chat.json`, its chat gives the replies scripted there instead, and it calls tools. A host is told
 apart by its address (`listed_models`): one holding `down` fails every request, one holding `hostile` lists a model
-whose name holds an escape sequence and a line break, and `EMBED_HOST` lists the embedding model of the collection
+whose name holds an escape sequence and a line break, one holding `many` lists `MANY` models, and `EMBED_HOST` lists the embedding model of the collection
 `test/collection` makes, whose embedding is patched (`embedded`: it fails, or waits at a gate, while the data folder
 holds `embed-fails`, `embed-gate` or `embed-stuck`, a stuck one making `embed-cancelled` once asked to stop), and a
 document's import waits, once written, while it holds `import-gate` (`held_import`); `test/allowed` sets a profile's allowed models.
@@ -143,6 +143,8 @@ EMBED_CANCELLED = 'embed-cancelled'
 IMPORT_GATE, IMPORT_HELD, IMPORT_OPEN = 'import-gate', 'import-held', 'import-open'
 # The model a host whose address holds `hostile` lists.
 HOSTILE_MODEL = 'evil\x1b[2J\nforged\tmodel'
+# How many models a host whose address holds `many` lists: more than `list_models` gives at once.
+MANY = 300
 
 
 def gated_chat(*args, cancellable=None, **named):
@@ -186,8 +188,8 @@ def _address(args, named) -> str:
 def listed_models(*args, **named):
     """A host's models, by its address: `test` on any; the embedding model on `EMBED_HOST` (none while the data
     folder holds `embed-gone`); a name that holds an
-    escape sequence and a line break on a host whose address holds `hostile`; none on one whose address holds
-    `down`, which fails."""
+    escape sequence and a line break on a host whose address holds `hostile`; `MANY`, `many-000` on, on one whose
+    address holds `many`; none on one whose address holds `down`, which fails."""
     from src.providers import ProviderError
     address = _address(args, named)
     if 'down' in address:
@@ -197,6 +199,8 @@ def listed_models(*args, **named):
         return [] if os.path.exists(os.path.join(data, EMBED_GONE)) else [dict(EMBED_TAG)]
     if 'hostile' in address:
         return [{'name': HOSTILE_MODEL}]
+    if 'many' in address:
+        return [{'name': f'many-{number:03d}'} for number in range(MANY)]
     return [{'name': 'test'}]
 
 

@@ -23,7 +23,7 @@ from unittest.mock import patch
 
 from engine_kind import until
 from host_kit import MemoryKeys
-from src.agent import presets
+from src.agent import plan_first, presets
 from src.agent.loop import AgentKind
 from src.agent_folders import SECRET as FOLDER_SECRET
 from src.chat_run import ChatKind
@@ -99,7 +99,7 @@ class ShellCase(OsCase):
         return patch.object(contain, 'prepared', side_effect=form)
 
     def tools(self):
-        return self.runtime.context.tools.tool_set(['shell', 'read'])
+        return self.runtime.context.tools.tool_set(['shell', 'read', 'read_result'])
 
     def network(self, on=True):
         self.db.folders.update(self.folder_id, {'network': on})
@@ -322,15 +322,17 @@ class ContainedTests(ShellCase):
         self.assertEqual((locked.ending, locked.metadata.get('code')), ('error', 'unread'))
         self.assertIn('keyring is locked', locked.content)
 
-    def test_a_long_output_is_cut_and_kept_whole_for_read_and_a_failure_is_an_error_with_its_code(self):
+    def test_a_long_output_is_cut_and_kept_whole_for_read_result_and_a_failure_is_an_error_with_its_code(self):
+        offset = len(''.join(f'{number}\n' for number in range(1, 2999)))  # in characters, where 2999 begins
         with self.faked():
             self.run_script([[self.calling([shell('seq 1 3000')]),
-                              self.calling([call('read', {'path': {'ref': 'text#1'}, 'offset': 2999})])]],
+                              self.calling([call('read_result', {'result': {'ref': 'text#1'}, 'offset': offset})])]],
                             self.record())
             failed, = self.ran(shell('echo oops; exit 3'))
         (long,), (paged,) = self.settled[:2]
         self.assertEqual((long.ending, long.metadata['artifact']), ('ok', 'text#1'))
-        self.assertIn('The whole is kept as text#1', long.content)
+        self.assertIn('The whole is kept as text#1. read_result {"result": {"ref": "text#1"}} reads it a page at a time',
+                      long.content)
         self.assertEqual(long.content.splitlines()[-1], '3000')
         self.assertNotIn('\n1\n', long.content)
         self.assertEqual(paged.content.split('\n\n')[1].splitlines(), ['2999', '3000'])
@@ -421,6 +423,74 @@ class AskByRuleTests(ShellCase):
                     typed = self.typed(command)
                     self.assertEqual((typed.ending, typed.metadata.get('code')), ('refused', 'blocked'))
         self.assertEqual((self.started, self.forms), ([], []))
+
+
+class PlanningTests(ShellCase):
+    """While the run plans first and its plan is not approved (WP-285): a contained command runs with the run's folders
+    held read-only and says so; one that cannot be contained is asked about every time, a rule's allow notwithstanding;
+    stdin is refused in words; and an approval of the session's plan in this run ends it."""
+
+    def record(self, folder=True):
+        return dict(super().record(folder), tools=['shell', 'read', 'update_plan'],
+                    overrides={'approval.plan_first': True})
+
+    def calling(self, calls, parent=None):
+        """As the agent's loop begins a run that plans first: its log says so before its first calls."""
+        action = super().calling(calls, parent)
+
+        def planned(context):
+            if not any(plan_first.begun(event) for _s, event in context.history()):
+                with context.holding():
+                    context.emit(plan_first.began(context.request))
+            return action(context)
+        return planned
+
+    def test_a_contained_command_holds_the_folders_read_only_and_says_so(self):
+        self.mode(CONTAINED)
+        with self.faked():
+            found, = self.ran(shell('echo inside'))
+        self.assertEqual((found.ending, found.metadata.get('allowedBy')), ('ok', 'contained'), found.content)
+        self.assertTrue(found.content.endswith(os_shell.READ_ONLY_WHILE_PLANNING), found.content)
+        made, = self.forms
+        self.assertEqual([grant.trust for grant in made.folders.granted], ['read_only'] * len(made.folders.granted))
+        self.assertTrue(made.folders.granted)
+
+    def test_stdin_is_refused_in_words_and_nothing_starts(self):
+        self.mode(CONTAINED)
+        with self.no_form():
+            found, = self.ran(shell('cat', stdin=True))
+        self.assertEqual(found.ending, 'error', found.content)
+        self.assertIn(os_shell.NOT_KEPT_WHILE_PLANNING, found.content)
+        self.assertEqual(self.started, [])
+
+    def test_not_contained_a_command_a_rule_allows_is_asked_every_time(self):
+        self.mode(BY_RULE)
+        self.script()
+        self.db.rules.add('command', 'allow', prefix=['./say.sh'])
+        with self.no_form():
+            task_id, (item,) = self.asking(shell('./say.sh hi'))
+            self.assertEqual([option['optionId'] for option in ours(item)['options']], EVERY)
+            self.refused_all(task_id, 1)
+        self.assertEqual(self.started, [])
+        # On the unasked list, it runs.
+        with self.no_form():
+            listed, = self.ran(shell('ls'))
+        self.assertEqual((listed.ending, listed.metadata.get('allowedBy')), ('ok', 'unasked'), listed.content)
+
+    def test_once_the_plan_is_approved_in_another_run_the_session_s_commands_are_as_ever(self):
+        self.mode(BY_RULE)
+        self.script()
+        self.db.rules.add('command', 'allow', prefix=['./say.sh'])
+        context_id = 'planned'
+        self.db.runs.create_session(context_id, 'agent', 'Planned',
+                                    settings={'overrides': {'approval.plan_first': True}})
+        self.db.runs.approve_plan(context_id, {'at': 1.0, 'taskId': 'earlier', 'text': 'The plan.'})
+        record = dict(super().record(), tools=['shell', 'read', 'update_plan'])
+        with self.no_form():
+            # A run of an approved session does not begin by planning: its log says nothing of it.
+            task_id = self.run_script([[super().calling([shell('./say.sh hi')])]], record, context_id=context_id)
+        found, = [found for _id, _content, found in self.results(task_id)]
+        self.assertEqual((found['ending'], found.get('allowedBy')), ('ok', 'rule'), found)
 
 
 class TypedTests(ShellCase):

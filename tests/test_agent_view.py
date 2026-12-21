@@ -766,7 +766,7 @@ class AgentViewTests(AgentCase):
         self.assertTrue(tab.pages.is_ancestor(editor) and tab.switcher.is_ancestor(editor))
         for name, each in (('folders', tab.folders), ('tools', tab.tools_list), ('agents', tab.agents_list),
                            ('models', tab.guards.models_page), ('asking', tab.guards.asking_page),
-                           ('instructions', tab.instructions)):
+                           ('instructions', tab.instructions), ('plan', tab.plan_page)):
             self.assertTrue(each.is_ancestor(tab.page_scrollers[name]))
 
         def run_in_view():
@@ -2551,9 +2551,10 @@ class SubagentPanelTests(AgentCase):
         self.assertTrue(set(presets.AGENT_TOOLS) <= set(agent._offered()))
         # Off is a choice, named in full with the others; on again is the default again, nothing named.
         agent.agent_switches.switch.set_active(False)
-        self.assertEqual(agent.tool_names(), [*agent.switches.on(), presets.PLAN])  # the plan kept on (WP-265)
+        # The plan kept on (WP-265), and the question (WP-290).
+        self.assertEqual(agent.tool_names(), [*agent.switches.on(), presets.PLAN, presets.ASK])
         self.assertFalse(set(presets.AGENT_TOOLS) & set(agent.tool_names()))
-        self.assertEqual(agent.read_draft()['settings']['tools'], [*agent.switches.on(), presets.PLAN])
+        self.assertEqual(agent.read_draft()['settings']['tools'], [*agent.switches.on(), presets.PLAN, presets.ASK])
         agent.agent_switches.switch.set_active(True)
         self.assertIsNone(agent._tools)
         self.assertIsNone(agent.read_draft()['settings']['tools'])
@@ -2564,17 +2565,20 @@ class SubagentPanelTests(AgentCase):
     def test_the_plan_is_on_for_both_presets_switched_off_is_written_and_on_again_is_the_default(self):
         window, _first = self.window()
         agent = self.ready(self.opened(window.new_agent_tab()))
-        self.assertTrue(agent.agent_switches.plan_on())
-        self.assertEqual(agent.agent_switches.plan.get_title(), _('Plan'))
-        self.assertEqual(agent.agent_switches.plan.get_subtitle(),
-                         _('The agent keeps a list of steps and marks them as it works.'))
+        self.assertTrue(agent.plan_page.on())
+        self.assertEqual(agent.plan_page.switch.get_title(), _('Plan tool'))
+        self.assertEqual(agent.plan_page.switch.get_subtitle(),
+                         _('The agent can keep a list of steps and marks them as it works.'))
+        # On the Plan page, at its head (WP-283); the Sub-agents page has it no more.
+        self.assertTrue(agent.plan_page.switch.is_ancestor(agent.page_scrollers['plan']))
+        self.assertFalse(agent.plan_page.switch.is_ancestor(agent.page_scrollers['agents']))
         tab = self.ready(self.old_conductor(window))
-        self.assertTrue(tab.agent_switches.plan_on())
+        self.assertTrue(tab.plan_page.on())
         self.assertEqual(tab.tool_names(), tab._offered())  # Conductor's default, sent as its names (WP-270)
         self.assertIn(presets.PLAN, tab._offered())
         self.assertNotIn(presets.PLAN, tab.switches.switches)  # no switch of the list's own
         # Off is a choice, written: the others named without it, and a run is not offered it.
-        tab.agent_switches.plan.set_active(False)
+        tab.plan_page.switch.set_active(False)
         self.assertEqual(tab.tool_names(), tab.switches.on())
         self.assertEqual(tab.read_draft()['settings']['tools'], tab.switches.on())
         session = tab.strategy.chat_id
@@ -2589,11 +2593,11 @@ class SubagentPanelTests(AgentCase):
         self.close_agent(tab)
         tab = self.ready(self.reopen(window, session))
         pump_until(lambda: not tab._tools_reading and tab._tools is not None, timeout=WAIT)
-        self.assertFalse(tab.agent_switches.plan_on())
+        self.assertFalse(tab.plan_page.on())
         # On again is Conductor's default again, which its tools named keep: no preset is written (WP-270), so the
         # session is read as the one kind's from then on, and the one default is not Conductor's.
         self.assertEqual(tab._kind, presets.AGENT)
-        tab.agent_switches.plan.set_active(True)
+        tab.plan_page.switch.set_active(True)
         self.assertEqual(tab.tool_names(), [*tab.switches.on(), presets.PLAN])
         pump_until(lambda: self.request(tab).get('tools') == [*tab.switches.on(), presets.PLAN], timeout=WAIT)
         self.assertNotIn('preset', self.request(tab))

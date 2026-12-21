@@ -45,6 +45,7 @@ from .engine import reader as rd
 from .engine import records as rec
 from .engine.run import RunKind
 from .knowledge import augmented_messages, validate_rag
+from .providers.base import THOUGHT_BY
 from .providers import (ProviderError, RequestCancelled, carried_for, failure_code, supports, too_long,
                         validate_url)
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
@@ -55,6 +56,7 @@ from .model_summary import prices
 from .settings_policy import CHAT_TOOL_ROUNDS, DESCRIPTORS
 from .structured import schema_validator, validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools, valid_call
+from .agent import context as contexts
 from .agent import owner as owners
 from .agent.blocks import result_note
 from .agent.recipe import fix_note
@@ -88,6 +90,9 @@ VIEW_IMAGE = 'view_image'
 # could not make (True), an image it asked to view (`VIEW_IMAGE`). The search's passages never go to one; it is
 # joined to a user message beside it and the mark taken off before sending (`_joined`).
 NOTE = 'tureen:note'
+# The origin `context_of` gives the note of the session's plan a run of an agent was given (`agent.plan.given`,
+# WP-282), followed by the run's id: no message row holds it, and `agent.summary` reads its sequence from its event.
+GIVEN = 'tureen:planGiven:'
 # The `code` of a call's result at the round limit: the turn ended, and the call was not run.
 ROUNDS_CODE = 'rounds'
 # The `code` of a playground call's result when the turn ended before it was left to the user (`ChatKind._ended`).
@@ -413,26 +418,41 @@ def request_from_arguments(arguments, target=None, resolve=None, context_id=None
 
 # The checks.
 
+# Why a request cannot be sent as it stands (`CannotSend.reason`).
+NO_HOST, NO_MODEL, UNLOADING, GONE, NO_VISION, NO_DOCUMENTS = (
+    'no_host', 'no_model', 'unloading', 'gone', 'no_vision', 'no_documents')
+
+
+class CannotSend(ValueError):
+    """A request that cannot be sent as it stands, for `reason` (`NO_HOST`, `NO_MODEL`, `UNLOADING`, `GONE`,
+    `NO_VISION`, `NO_DOCUMENTS`): its words are a tab's, translated, for a person; a tool that asks a model says the
+    reason in its own English (`tools.tureen.cannot_send`)."""
+
+    def __init__(self, reason: str, words: str):
+        super().__init__(words)
+        self.reason = reason
+
+
 def check_target(app, target, wire, images=False, cancellable=None, documents=False):
     """(host, connection, sees images, the model's details or None) for the record's target, or ValueError
-    (ProviderError for an address that is not one, or a host that cannot say) saying what has to change first, as
-    the tab says it. `images` says whether this turn attaches any, `documents` whether it attaches a PDF. Asks the
-    host for its models, and for the model's details when the catalog holds none, so it is called off the main
-    loop."""
+    (`CannotSend` for what has to change first, as the tab says it; ProviderError for an address that is not one, or
+    a host that cannot say). `images` says whether this turn attaches any, `documents` whether it attaches a PDF.
+    Asks the host for its models, and for the model's details when the catalog holds none, so it is called off the
+    main loop."""
     cancellable = cancellable or Gio.Cancellable()
     host = app.storage.get_host(target['hostId']) if target.get('hostId') else None
     if not host:
-        raise ValueError(_('No host configured.'))
+        raise CannotSend(NO_HOST, _('No host configured.'))
     validate_url(host['hostname'])
     model = target.get('model')
     if not model:
-        raise ValueError(_('Select an available model before sending.'))
+        raise CannotSend(NO_MODEL, _('Select an available model before sending.'))
     if model_key(host, model) in app.services.models.reserved:
-        raise ValueError(_('Wait for this model to finish unloading before sending.'))
+        raise CannotSend(UNLOADING, _('Wait for this model to finish unloading before sending.'))
     connection = app.connection(host)
     models = dict(app.services.catalog.models(connection, cancellable))
     if model not in models:
-        raise ValueError(_('Selected model is no longer available.'))
+        raise CannotSend(GONE, _('Selected model is no longer available.'))
     details = models[model]
     if details is None:
         try:
@@ -443,11 +463,18 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
             details = None
     sees = supports(details, 'vision')
     if images and sees is False:
-        raise ValueError(_('Remove draft images or select a vision model to send.'))
+        raise CannotSend(NO_VISION, _('Remove draft images or select a vision model to send.'))
     if documents and not reads_documents(connection, details):
-        raise ValueError(remove_documents())
+        raise CannotSend(NO_DOCUMENTS, remove_documents())
     connection.check(wire, host, model, details)
     return host, connection, sees, details
+
+
+def loaded_context(connection, details, options) -> Optional[int]:
+    """The context, in tokens, the model of `details` is loaded with on `connection`'s host for a request sent
+    `options` (`agent.context.window`'s `limit`); None where not known: what its calls' results are measured by
+    (`types.Caller.context`, WP-278)."""
+    return contexts.window(details, options, bool(connection.model_capabilities(details).context_size)).limit
 
 
 def reads_documents(connection, details):
@@ -553,6 +580,10 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     host wants back of a search goes as the reply carried it. A reply whose end is marked `INTERRUPTED`, a sub-agent's
     that an interrupt cut (WP-258), is not sent, nor anything of its: it is kept in the log alone.
 
+    A reply's thinking text made where the run's log says the model of its stretch (`events.STRETCH_MODEL`, a run that
+    planned with the planner's model, WP-289) goes with that model's host id and model (`providers.base.THOUGHT_BY`),
+    and only to that model (`providers.carried_for`): a later model of the run or of the session is not sent it.
+
     What a reply carried for its provider (`REASONING_ENCRYPTED_VALUE`) goes with it, as `carried`: each part, in
     order, with the host, type and model that made it, whether it was made before the session's latest summary
     (`summarised`), and, for a part of a call, the call's place among the message's `tool_calls` (`call`); a part of
@@ -565,6 +596,15 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     its reply, after its results and what was added beside them, as the user's words marked `NOTE`, in every request
     that sends the reply's place, a reply with nothing said among them; it goes with its reply.
 
+    The session's plan a run was given as it began (`events.PLAN_GIVEN`, `agent.plan.given`, WP-282) follows that run's
+    first message from the user, its words as the event keeps them, as the user's words marked `NOTE`, joined to the
+    message before it: the same bytes in every request that sends the run, its own and a later run's, the earlier
+    runs' messages before it as they were. Its origin is `GIVEN` and the run's id.
+
+    The person's answer to a plan's question (`events.PLAN_ANSWERED`, `agent.plan_first`, WP-285) follows the reply
+    that ended planning, as what the model was told after it (`notes`) is, after any such words: approved, or sent
+    back without words. Sent back with words, those are the person's message, and no note is written.
+
     The context is one agent's (`agent.owner`): `owner`'s, None for the run's first. Only its events are read, and
     only its message rows are sent, each row's owner that of the event that made it (`_makers`): a sub-agent's
     context is its own messages, calls and results alone. Before WP-256 the events of any owner but None were passed
@@ -572,17 +612,29 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     calls and their results not (their starts were passed over). No run of a chat or an agent writes such a row (a
     comparison's columns do, in sessions of their own that no request reads this way)."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
-    parts, ends, summary = {}, {}, None
+    parts, ends, summary, planned, approvals = {}, {}, None, {}, {}
+    asked, thought = {}, {}  # each run's model as its log last said it (WP-289), and each reply's where it said one
     for index, event in enumerate(details['events']):
         kind = event['type']
         if not owners.mine(event, owner):
             continue
         stretch = (event['run_id'], event['stretch_id'])
-        if kind == ev.REASONING_ENCRYPTED_VALUE:
+        if kind == ev.CUSTOM and event.get('name') == ev.STRETCH_MODEL:
+            ours = event.get('ours') if isinstance(event.get('ours'), dict) else {}
+            if isinstance(ours.get('hostId'), str) and isinstance(ours.get('model'), str):
+                asked[event['run_id']] = (ours['hostId'], ours['model'])
+        elif kind == ev.REASONING_ENCRYPTED_VALUE:
             if isinstance(event.get('value'), str):
                 parts.setdefault(event['message_id'], []).append((index, event))
         elif kind == ev.TEXT_MESSAGE_END:
             ends[event['message_id']] = event['ours'] or {}
+        elif kind == ev.CUSTOM and event.get('name') == ev.PLAN_GIVEN:
+            if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str):
+                planned.setdefault(event['run_id'], event['ours']['content'])
+        elif kind == ev.CUSTOM and event.get('name') == ev.PLAN_ANSWERED:
+            ours = event.get('ours') if isinstance(event.get('ours'), dict) else {}
+            if isinstance(ours.get('messageId'), str) and isinstance(ours.get('content'), str) and ours['content']:
+                approvals.setdefault(ours['messageId'], []).append(ours['content'])
         elif kind == ev.CUSTOM:
             if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('text'), str):
                 summary = index  # the latest summary of an agent's earlier work (`agent.summary.latest`)
@@ -595,6 +647,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
         elif kind == ev.REASONING_MESSAGE_START:
             unspoken[stretch] = unspoken.get(stretch, '') + (event['content'] or '')
         elif kind == ev.TEXT_MESSAGE_START and event['role'] != 'user':
+            if event['run_id'] in asked:
+                thought[event['message_id']] = asked[event['run_id']]
             if unspoken.get(stretch):
                 thinking[event['message_id']] = unspoken.pop(stretch)
             last[stretch] = event['message_id']
@@ -618,6 +672,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     origin = {}
     retrieval = None
     told = notes(ends, {call_id: event.get('parent') for call_id, event in calls.items()}) if notes else {}
+    for message_id, words in approvals.items():  # what the person's answer to the plan said, after that answer
+        told = {**told, message_id: [*told.get(message_id, ()), *words]}
     maker = _makers(details)
     for row in ordered:
         if row['run_id'] in dropped or (before is not None and first[row['run_id']] > before):
@@ -660,6 +716,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             message = {'role': 'assistant', 'content': row['content']}
             if thinking.get(uid):
                 message['thinking'] = thinking[uid]
+                if uid in thought:
+                    message[THOUGHT_BY] = thought[uid]
             if sent:
                 message['tool_calls'] = sent
             if not row['content'] and not sent:
@@ -733,6 +791,12 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             origin[id(extra)] = uid
             made[f'{uid}#{number}'] = extra
             order.append(f'{uid}#{number}')
+        if role == 'user' and row['run_id'] in planned:
+            # The session's plan the run was given, after its first message from the user, once.
+            note = {'role': 'user', 'content': planned.pop(row['run_id']), NOTE: True}
+            made[GIVEN + row['run_id']] = note
+            origin[id(note)] = GIVEN + row['run_id']
+            order.append(GIVEN + row['run_id'])
     # A call sent with no result is answered, so that a host is never sent a call left open.
     for call_id, model_id in sent_ids.items():
         if call_id not in answered and holder.get(call_id) in made:
@@ -1793,7 +1857,8 @@ class ChatKind(RunKind):
         if not context.first and choice is None and question is None:
             # What the executor left waiting is taken up first, before the host is asked anything: a turn that ends
             # here (an approval nobody answered, a limit nobody raised) needs no host. Whether the model sees images
-            # is not known yet: a tool refuses only a model known not to.
+            # is not known yet: a tool refuses only a model known not to. Its results are measured as the round's
+            # were when it asked, which the executor kept on its question (`executor.RESULT_KEY`, WP-278).
             waited = app.executor.resume(context, tools, caller=Caller(record['target']['hostId'], model, None))
             if waited is not None:
                 outcome = self._after(context, waited, spent, spent_by)
@@ -1820,7 +1885,7 @@ class ChatKind(RunKind):
                 return started
             tools = finding.offering(finding.searching(plain, search, chat=True), context.history())
             sending = dataclasses.replace(wire, tools=[*(wire.tools or []), *tools.wire_tools()] or None)
-        caller = Caller(record['target']['hostId'], model, sees)
+        caller = Caller(record['target']['hostId'], model, sees, loaded_context(connection, details, wire.options))
         said, retrieval = context_of(context.context_details(), context.task_id)
         if first_ask and knowledge.get('enabled') and choice != WITHOUT:
             retrieval = self._search(context, knowledge, settings.view.query_override, parts, cancel)

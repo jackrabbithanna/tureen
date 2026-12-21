@@ -7,7 +7,7 @@
 # Each name is inserted quoted as one word (printf %q).
 
 # The options that take a value, in every command that has them; but --file of `recipe run` takes none.
-_tureen_valued='--agent --allow-folder --args --budget --continue --count --criteria --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes'
+_tureen_valued='--agent --allow-folder --args --budget --continue --count --criteria --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --profile --query --question --role --schema --state --system --tool --tools --var --yes'
 # The commands that hold commands of their own.
 _tureen_groups='agents collections history hosts recipe rules settings tools'
 
@@ -17,7 +17,7 @@ _tureen_actions()
         '') echo 'agents chat collections decide history hosts image mcp models quick-ask recipe rules run search settings tools' ;;
         'agents') echo 'list show import export delete' ;;
         'collections') echo 'list create add build delete' ;;
-        'history') echo 'list show export' ;;
+        'history') echo 'list show plan export' ;;
         'hosts') echo 'list test' ;;
         'recipe') echo 'list show run import export' ;;
         'rules') echo 'list' ;;
@@ -48,13 +48,14 @@ _tureen_options()
         'history') echo '-h --help' ;;
         'history list') echo '-h --help --activity --kind --limit --json' ;;
         'history show') echo '-h --help --json' ;;
+        'history plan') echo '-h --help --json' ;;
         'history export') echo '-h --help --format -o --output' ;;
         'hosts') echo '-h --help' ;;
         'hosts list') echo '-h --help --json' ;;
         'hosts test') echo '-h --help --json' ;;
         'image') echo "-h --help -o --output --count --host --model --role $run" ;;
         'mcp') echo '' ;;
-        'models') echo "-h --help --kind $run" ;;
+        'models') echo "-h --help --kind --host --query --limit $run" ;;
         'quick-ask') echo '' ;;
         'recipe') echo '-h --help' ;;
         'recipe list') echo '-h --help --json' ;;
@@ -64,7 +65,7 @@ _tureen_options()
         'recipe export') echo '-h --help -o --output' ;;
         'rules') echo '-h --help' ;;
         'rules list') echo '-h --help --json' ;;
-        'run') echo "-h --help --agent --tools --system --max-turns --max-minutes --folder --allow-folder --host --model --role $run" ;;
+        'run') echo "-h --help --agent --tools --system --max-turns --max-minutes --plan-first --folder --allow-folder --host --model --role $run" ;;
         'search') echo "-h --help --count --budget $run" ;;
         'settings') echo '-h --help' ;;
         'settings list') echo '-h --help --profile --json' ;;
@@ -154,7 +155,7 @@ _tureen_value()
             esac ;;
         --role)
             case $1 in
-                'chat'|'run') _tureen_words 'writer orchestrator'; _tureen_names chat-roles ;;
+                'chat'|'run') _tureen_words 'writer orchestrator planner'; _tureen_names chat-roles ;;
                 'decide') _tureen_words 'judge'; _tureen_names decision-roles ;;
                 'image') _tureen_words 'illustrator'; _tureen_names image-roles ;;
             esac ;;
@@ -168,7 +169,7 @@ _tureen_argument()
         'search:0'|'collections add:0'|'collections build:0'|'collections delete:0') _tureen_names collections ;;
         'collections add:'*) _tureen_files '' ;;
         'tools call:0') _tureen_names tools ;;
-        'history show:0'|'history export:0') _tureen_names sessions ;;
+        'history show:0'|'history plan:0'|'history export:0') _tureen_names sessions ;;
         'settings get:0') _tureen_names settings ;;
         'hosts test:0') _tureen_names hosts ;;
         'recipe run:0') if [[ -n $as_file ]]; then _tureen_files ''; else _tureen_names recipes; fi ;;

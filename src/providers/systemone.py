@@ -13,6 +13,7 @@ FORMATS = ((b'\x89PNG', 'png'), (b'\xff\xd8\xff', 'jpeg'))
 # Their names, as a provider that sends assets declares them.
 ASSET_FORMATS = tuple(name for _magic, name in FORMATS)
 # The header a gateway demands before it passes on an image or a box question.
+# model-updates: gateway-images-header
 IMAGES_HEADER = 'TypeSafe-Danger-Zone-Images'
 # An error passed on from another server: its JSON body as text, after the status it came with.
 UPSTREAM = re.compile(r'\s*(?:HTTP \d+:\s*)?(\{.*\})\s*', re.S)

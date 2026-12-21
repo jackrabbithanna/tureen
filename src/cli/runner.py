@@ -27,7 +27,8 @@ bare, the AG-UI event alone with no envelope and no `sequence`, in the stored or
 they end with the last stretch's `RUN_FINISHED` or `RUN_ERROR` (a run refused before it started has none). Every line
 is written whole, in one write, and flushed. On standard error, after the program's name: with `--json` or `--trace`,
 the run's id first (`tureen: run ID`, never translated); with `--trace`, the reasoning as it arrives, each line
-indented, and each tool call and its result; then why the run did not complete, the run's notes, and, when standard
+indented, and each tool call and its result; then why the run did not complete, the run's notes, the words of a
+run that ended with its plan's steps left (`run_words.plan_ended_words`, WP-286; not with `--json`), and, when standard
 error is a terminal or with `--trace`, the tokens and the cost. What came from outside is cleaned as `output` says: the
 answer for a terminal only, standard error always.
 
@@ -394,7 +395,11 @@ def ran_words(name, arguments, facts) -> Optional[str]:
 
 def note_text(event: dict) -> Optional[str]:
     """The words of a note a run gives a person (`NOTES`: uncommitted changes where it started, the other edit
-    format, the project's instructions file read), or None for any other event."""
+    format, the project's instructions file read; and where the orchestrator's model takes over at a plan's approval,
+    `run_words.took_over_words`, WP-289), or None for any other event."""
+    if event.get('type') == ev.CUSTOM and event.get('name') == ev.STRETCH_MODEL:
+        from ..run_words import took_over_words
+        return took_over_words(event)
     if event.get('type') != ev.CUSTOM or event.get('name') not in NOTES:
         return None
     value = event.get('value')
@@ -508,11 +513,14 @@ the step under way, and the call under way in
 
     def _plan(self, owner: Optional[str], content) -> list:
         """The lines an agent's plan (`owner`'s) is said in as it changes (WP-265): the whole, under `Plan:`, the first
-        time or where its steps' texts changed; else the steps whose status changed alone."""
+        time or where its steps' texts changed; else the steps whose status changed alone. A plan cleared (WP-282)
+        says nothing, its call's line said already, and the next is said whole."""
         from ..run_words import plan_line, plan_steps
         steps = plan_steps(content)
         before = self.plans.get(owner)
         self.plans[owner] = steps
+        if not steps:
+            return []
         if before is None or [text for text, _status in before] != [text for text, _status in steps]:
             return [_('Plan:'), *(cell_text(plan_line(text, status)) for text, status in steps)]
         return [cell_text(plan_line(text, status)) for (text, status), (_text, was) in zip(steps, before)
@@ -1532,6 +1540,9 @@ class Runner:
             printer.say(words)
         for note in printer.notes:
             printer.say(note)
+        planned = self._plan_words(follower) if not self.options.json else ''
+        if planned:
+            printer.say(planned)  # the run's plan with steps left at its end (WP-286), after how it ended
         if self.output.person or self.options.trace:
             self._figures()
         if printer.broken:
@@ -1575,6 +1586,20 @@ class Runner:
             return dict(follower.reader.root.fields)
         finally:
             lock.release()
+
+    @staticmethod
+    def _plan_words(follower) -> str:
+        """The words of a run that ended with its first agent's plan's steps left (`run_words.plan_ended_words`), read
+        from what the reader folded under the follower's lock, waited for `LOCK_SECONDS` at most; '' for none."""
+        from ..run_words import plan_ended_words
+        lock = getattr(follower, '_lock', None)
+        if lock is not None and not lock.acquire(timeout=LOCK_SECONDS):
+            return ''
+        try:
+            return plan_ended_words(follower.reader.root)
+        finally:
+            if lock is not None:
+                lock.release()
 
     @staticmethod
     def _state_of(closing: Optional[dict]) -> Optional[str]:

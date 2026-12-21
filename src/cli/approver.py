@@ -25,7 +25,12 @@ prompt's last line is always the program's own, at the start of a line. The keys
 ASCII letters, never translated (a script's answers and a keyboard without the letter would not survive a translated
 key), and only those of options the interrupt offers are shown: **y** `allow_once`, **a** `allow_run` (the rest of
 this run), **n** `reject_once`; the limit's **c** `limit_raise` and **f** `limit_finish`; whether a run reads its
-project's instructions file (WP-264), **y** read it and **n** not. Enter alone, or the end of
+project's instructions file (WP-264), **y** read it and **n** not; the plan's question of a run that plans first
+(WP-285), **y** approve it, **e** send it back with words, a line of them read next, and **n** stop the run, where
+Enter alone is asked again and the end of input leaves it unanswered (never Stop, nor Approve). The agent's questions
+(`ask_user`, WP-290) are asked one after another, each with its options numbered and the recommended marked: the answer
+is an option's number, or any other line as words of the person's own; Enter alone takes the recommended option (the
+first where none is), and the end of input leaves the questions unanswered, as nobody answering does. Enter alone, or the end of
 input (Ctrl+D) on an empty line, is no (the question's `reject_once` or `limit_finish`); a question offering no option
 the terminal knows is answered by walking away (`cancelled`), which the daemon takes as no. Anything else, a line not
 ended by Enter among it (keys and then Ctrl+D), is asked again, `TRIES` times at most, and is then no. A short line
@@ -106,8 +111,13 @@ LIMIT_RAISE, LIMIT_FINISH = 'limit_raise', 'limit_finish'
 # Whether a run reads its project's instructions file (`agent.instructions.READ`, `SKIP`, WP-264), named here so that
 # a command loads none of the agent: answered as any other question, never a rule.
 READ_INSTRUCTIONS, SKIP_INSTRUCTIONS = 'read_instructions', 'skip_instructions'
+# The plan's question of a run that plans first (`agent.plan_first`, WP-285), its member and its options.
+PLAN_KEY = 'planApproval'
+PLAN_APPROVE, PLAN_REVISE, PLAN_STOP = 'plan_approve', 'plan_revise', 'plan_stop'
+# The most characters of an answer in words of the person's own (`agent.ask_user.WORDS_CHARS`).
+WORDS_CHARS = 2000
 KEYS = {ALLOW_ONCE: 'y', ALLOW_RUN: 'a', REJECT_ONCE: 'n', LIMIT_RAISE: 'c', LIMIT_FINISH: 'f', READ_INSTRUCTIONS: 'y',
-        SKIP_INSTRUCTIONS: 'n'}
+        SKIP_INSTRUCTIONS: 'n', PLAN_APPROVE: 'y', PLAN_REVISE: 'e', PLAN_STOP: 'n'}
 # The options that say no: the answer to Enter alone, to the end of input and to what is never understood.
 SAYS_NO = (REJECT_ONCE, LIMIT_FINISH, SKIP_INSTRUCTIONS)
 # A server's question's keys (`tureen:elicitation`), by action, in the order shown.
@@ -207,7 +217,22 @@ def run(service, record: dict, parts: list, options, answer=None, context_id: Op
             asking.close()
     if asking is None:
         explain(service.output, made.refusal)
+        explain_plan(service.output, made)
     return after(made, status) if after is not None else status
+
+
+def explain_plan(output, made) -> None:
+    """Say, for a run that ended with its plan not approved because nobody could be asked (its closing's
+    `planNotApproved`, WP-285), what lets it be approved."""
+    closing = getattr(getattr(made, 'printer', None), 'closing', None) or {}
+    if ((closing.get('metadata') or {}).get(ev.TUREEN) or {}).get('planNotApproved') == 'nobody':
+        output.say(plan_needs_words())
+
+
+def plan_needs_words() -> str:
+    """What lets a plan be approved where a command has no terminal."""
+    return _('--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen '
+             'open to approve it in the window.')
 
 
 class Window:
@@ -384,6 +409,12 @@ def _option_words(option: str, facts: dict) -> str:
         return _('yes, read it')
     if option == SKIP_INSTRUCTIONS:
         return _('no, do not read it')
+    if option == PLAN_APPROVE:
+        return _('approve the plan')
+    if option == PLAN_REVISE:
+        return _('send it back with words')
+    if option == PLAN_STOP:
+        return _('stop the run')
     limit: dict = facts['limit'] if isinstance(facts.get('limit'), dict) else {}
     by = limit.get('raise')
     if limit.get('key') == 'limits.cost_budget' and isinstance(by, (int, float)):
@@ -665,11 +696,22 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
     with the keys offered, fitted to `width` cells (`fitted`); what came from outside cleaned, on one line, and cut.
     An OS tool's question shows its change, its command or its git operation (`os_lines`) and its notes in place of
     the arguments, its long part cut to fit `height` rows with the rest of the question and the prompt (None: the
-    engine's bound alone), a diff coloured when `colour`."""
+    engine's bound alone), a diff coloured when `colour`. Any other approval's notes (the name a call gave its model,
+    WP-276) are lines of their own after its facts (`note_lines`)."""
     facts = _facts(interrupt)
+    if isinstance(facts.get(PLAN_KEY), dict):
+        return plan_question_lines(interrupt, number, total, width)
+    listed = asked_questions(interrupt)
+    if listed is not None:
+        message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
+        lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
+        return [*fitted(f'{PROGRAM}: ', lead, width),
+                *(line for place, asked in enumerate(listed, 1)
+                  for line in asked_lines(asked, place, len(listed), width))]
     if interrupt.get('reason') != ev.LIMIT and _is_os(facts):
         return _os_question(interrupt, call, number, total, width, height, colour)
-    message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
+    words, notes = notes_of(interrupt) if interrupt.get('reason') == ev.APPROVAL else (interrupt.get('message'), [])
+    message = one_line(words or '', MESSAGE_WIDTH)
     lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
     items = [(f'{PROGRAM}: ', lead)]
     if interrupt.get('reason') != ev.LIMIT:
@@ -689,6 +731,7 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
             items.append((INDENT, _('Host: {0}').format(one_line(facts['hostId']))))
         if facts.get('alwaysAsk'):
             items.append((INDENT, _('Asked about every time: it can be allowed for this call only.')))
+        items += [(INDENT if note.get('kind') in PLAIN_NOTES else WARN, visible_line(note['text'])) for note in notes]
         if call is not None:
             shown, cut = arguments_shown(call.get('arguments'))
             items.append((INDENT, _('Arguments: {0}').format(shown)))
@@ -697,6 +740,68 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
     for key, _option, words in choices(interrupt):
         items.append((INDENT, f'{key} = {words}'))
     return [line for lead_text, text in items for line in fitted(lead_text, text, width)]
+
+
+def plan_question_lines(interrupt, number: int = 1, total: int = 1, width: int = WIDTH) -> list:
+    """The lines of the plan's question (WP-285): the question, where the model bound to the role planner planned and
+    another does the work both named as the window's card names them (WP-289), the plan as `tureen run` prints one, a
+    line a step, the answer that ended planning under its heading, each of its lines kept and cleaned, then the
+    keys."""
+    from ..run_words import plan_lines, planned_by_words
+    found = _facts(interrupt)[PLAN_KEY]
+    message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
+    lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
+    items = [(f'{PROGRAM}: ', lead)]
+    models = planned_by_words(found.get('models'))
+    if models:
+        items.append((INDENT, visible_line(models)))
+    items.append((INDENT, _('Plan:')))
+    items += [(INDENT, visible_line(line)) for line in plan_lines(found.get('plan'))]
+    answer = found.get('answer') if isinstance(found.get('answer'), str) else ''
+    if answer.strip():
+        items.append((INDENT, _('The answer:')))
+        items += [(INDENT, visible_line(line)) for line in answer.strip().splitlines() if line.strip()]
+    for key, _option, words in choices(interrupt):
+        items.append((INDENT, f'{key} = {words}'))
+    return [line for lead_text, text in items for line in fitted(lead_text, text, width)]
+
+
+def asked_questions(interrupt) -> Optional[list]:
+    """The agent's questions an interrupt asks (`ask_user`, WP-290), each `{question, options, recommended?}`; None
+    for another question."""
+    from ..run_words import asked_questions as found
+    return found(_facts(interrupt))
+
+
+def recommended(asked: dict) -> int:
+    """The index of the option an agent's question recommends, else 0: what Enter alone takes."""
+    index, options = asked.get('recommended'), asked.get('options') or []
+    return index if type(index) is int and 0 <= index < len(options) else 0
+
+
+def asked_lines(asked: dict, number: int = 1, count: int = 1, width: int = WIDTH) -> list:
+    """The lines of one of the agent's questions (WP-290): its words, then each option on a line of its own after its
+    number, the recommended marked, its description on the line under it; fitted to `width` cells, each cleaned on one
+    line."""
+    text = one_line(asked.get('question') or '', MESSAGE_WIDTH)
+    items = [(INDENT, _('Question {0} of {1}: {2}').format(number, count, text) if count > 1 else text)]
+    marked = asked.get('recommended') if type(asked.get('recommended')) is int else None
+    for place, option in enumerate(asked.get('options') or [], 1):
+        option = option if isinstance(option, dict) else {}
+        label = one_line(option.get('label') or '')
+        if place - 1 == marked:
+            label = _('{0} (recommended)').format(label)
+        items.append((INDENT, f'{place} = {label}'))
+        if option.get('description'):
+            items.append((MORE, one_line(option['description'])))
+    return [line for lead, text in items for line in fitted(lead, text, width)]
+
+
+def asked_prompt(asked: dict) -> str:
+    """The prompt of one of the agent's questions: the numbers, that any other line is words of the person's own, and
+    the option Enter alone takes."""
+    count = len(asked.get('options') or [])
+    return _('Your answer [1-{0}, or your own words; Enter = {1}]: ').format(count, recommended(asked) + 1)
 
 
 def check_fact_words() -> str:
@@ -780,9 +885,12 @@ def default_words(value) -> str:
     return str(value)
 
 
-def prompt_line(offered: list) -> str:
-    """The prompt's last line, the program's own: the keys, and what Enter alone answers."""
+def prompt_line(offered: list, planned: bool = False) -> str:
+    """The prompt's last line, the program's own: the keys, and what Enter alone answers; for the plan's question
+    (`planned`), the keys alone, as Enter alone answers nothing."""
     keys = '/'.join(key for key, _option, _words in offered)
+    if planned:
+        return _('Your answer [{0}]: ').format(keys)
     default = next((key for key, option, _words in offered if option in SAYS_NO), None)
     return _('Your answer [{0}, Enter = {1}]: ').format(keys, default or _('no'))
 
@@ -969,8 +1077,15 @@ class Terminal:
         terminal went."""
         if interrupt.get('reason') == ev.ELICITATION:
             return self._ask_form(asked, interrupt, number, total)
+        if asked_questions(interrupt) is not None:
+            return self._ask_questions(asked, interrupt, number, total)
         offered = choices(interrupt)
         say_no = next((option for _key, option, _words in offered if option in SAYS_NO), None)
+        # The plan's question (WP-285): Enter alone is asked again and the end of input leaves it unanswered, never
+        # Stop nor Approve, so that a stray Enter neither throws the run's work away nor lets it change anything.
+        planned = isinstance(_facts(interrupt).get(PLAN_KEY), dict)
+        if planned:
+            say_no = None
         if self._in_front(asked) is not FRONT:
             return None
         lines = question_lines(interrupt, asked.calls.get(interrupt.get('toolCallId')), number, total, self.width(),
@@ -985,7 +1100,7 @@ class Terminal:
             line = self._in_front(asked)
             if line is FRONT:
                 self._flush_input()
-                self._write(prompt_line(offered))
+                self._write(prompt_line(offered, planned))
                 line = self._read_line(asked)
             if line is _OVER or line is _GONE:
                 self._over(asked, line)
@@ -997,7 +1112,7 @@ class Terminal:
             if line is not _PART:
                 assert isinstance(line, str)
                 given = line.strip().lower()
-                if not given:
+                if not given and not planned:
                     chosen = say_no
                     break
                 found = next((option for key, option, _words in offered if key == given), None)
@@ -1008,10 +1123,20 @@ class Terminal:
         else:
             self._say(_('No answer was understood, so the answer is no.'))
             chosen = say_no
+        if planned and chosen is None:
+            self._say(_('The plan was not answered.'))
+            return ev.resume_entry(interrupt['id'], ev.CANCELLED)
         words = next((words for _key, option, words in offered if option == chosen), _('no'))
         self._say(_('Answered: {0}.').format(words))
         if chosen is None:
             return ev.resume_entry(interrupt['id'], ev.CANCELLED)
+        if chosen == PLAN_REVISE:
+            # The words to send back, a line read after the key; none is sent back without words.
+            line = self._line(asked, _('What to change: '))
+            if line is _OVER or line is _GONE:
+                return None
+            said = line.strip() if isinstance(line, str) else ''
+            return ev.resume_entry(interrupt['id'], payload={'optionId': chosen, **({'message': said} if said else {})})
         return ev.resume_entry(interrupt['id'], payload={'optionId': chosen})
 
     def _line(self, asked, prompt: str):
@@ -1027,6 +1152,45 @@ class Terminal:
         elif line is None:
             self._write('\n')  # the end of input leaves the cursor on the prompt's line
         return line
+
+    def _ask_questions(self, asked, interrupt, number: int, total: int) -> Optional[dict]:
+        """The agent's questions (WP-290, see the module), one after another: its resume entry, `{answers}` with an
+        option's label or the person's words for each; `cancelled` at the end of input, or where a line was never
+        understood; None once the answer is no longer wanted or the terminal went."""
+        listed = asked_questions(interrupt) or []
+        if self._in_front(asked) is not FRONT:
+            return None
+        message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
+        lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
+        self._write('\n'.join(fitted(f'{PROGRAM}: ', lead, self.width())) + '\n')
+        answers = []
+        for place, one in enumerate(listed, 1):
+            labels = [option.get('label') for option in one.get('options') or [] if isinstance(option, dict)]
+            self._write('\n'.join(asked_lines(one, place, len(listed), self.width())) + '\n')
+            answer: Optional[dict] = None
+            for _try in range(TRIES):
+                line = self._line(asked, asked_prompt(one))
+                if line is _OVER or line is _GONE:
+                    return None
+                if line is None:
+                    self._say(_('The questions were not answered.'))
+                    return ev.resume_entry(interrupt['id'], ev.CANCELLED)
+                if not isinstance(line, str):
+                    continue  # ended without Enter: asked again
+                given = line.strip()
+                if not given:
+                    answer = {'label': labels[recommended(one)]}
+                elif given.isdigit() and 1 <= int(given) <= len(labels):
+                    answer = {'label': labels[int(given) - 1]}
+                else:
+                    answer = {'words': given[:WORDS_CHARS]}
+                break
+            if answer is None:
+                self._say(_('The questions were not answered.'))
+                return ev.resume_entry(interrupt['id'], ev.CANCELLED)
+            self._say(_('Answered: {0}.').format(one_line(answer.get('label') or answer.get('words') or '')))
+            answers.append(answer)
+        return ev.resume_entry(interrupt['id'], payload={'answers': answers})
 
     def _ask_form(self, asked, interrupt, number: int, total: int) -> Optional[dict]:
         """A server's question (see the module): its resume entry, or None once the answer is no longer wanted."""

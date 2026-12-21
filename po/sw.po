@@ -2249,6 +2249,20 @@ msgstr "Ruhusu {0} itumie {1} kwenye {2}?"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "The call named the model “{0}”, which {2} lists as {1}."
+msgstr "Simu ilitaja modeli “{0}”, ambayo {2} inaiorodhesha kama {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid ""
+"The call named the model “{0}”. {1} is the only model of {2} this run may "
+"use with that in its name."
+msgstr ""
+"Simu ilitaja modeli “{0}”. {1} ndiyo modeli pekee ya {2} ambayo uendeshaji "
+"huu unaweza kutumia yenye hilo katika jina lake."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to reach {1}?"
 msgstr "Ruhusu {0} ifikie {1}?"
 
@@ -2558,6 +2572,30 @@ msgid "The model bound to the role orchestrator is not allowed here. Bind an all
 msgstr "Modeli iliyofungwa kwenye jukumu orchestrator hairuhusiwi hapa. Funga inayoruhusiwa, au taja seva pangishi na modeli."
 
 #: src/agent/loop.py
+msgid "The model bound to the role planner is not allowed here. Bind an allowed one, or clear the role."
+msgstr "Modeli iliyofungwa kwenye jukumu planner hairuhusiwi hapa. Funga inayoruhusiwa, au futa jukumu."
+
+#. Translators: a note in an agent's run where the plan was approved and the model bound to the role orchestrator goes on from the model bound to the role planner; {0} is the model's name.
+#: src/run_words.py
+#, python-brace-format
+msgid "The plan was approved. {0} goes on from here."
+msgstr "Mpango umeidhinishwa. {0} inaendelea kuanzia hapa."
+
+#. Translators: on the card that asks to approve a plan; {0} is the model bound to the role planner, {1} the model that does the work once the plan is approved.
+#: src/run_words.py
+#, python-brace-format
+msgid "Planned by {0}. {1} does the work."
+msgstr "Umepangwa na {0}. {1} inafanya kazi."
+
+#: src/widgets/session_guards.py
+msgid "Used while a run plans first. At the approval the orchestrator’s model takes over, and the prompt cache and the planner’s reasoning are not carried over."
+msgstr "Hutumika wakati utekelezaji unapanga kwanza. Wakati wa kuidhinisha modeli ya orchestrator inachukua nafasi, na akiba ya maelekezo pamoja na fikra za planner hazihamishwi."
+
+#: src/widgets/timeline.py
+msgid "Model Changed"
+msgstr "Modeli imebadilika"
+
+#: src/agent/loop.py
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "Modeli haikutoa jibu wala kuita zana yoyote, hata ilipoambiwa."
 
@@ -2626,6 +2664,10 @@ msgstr "Orodhesha modeli"
 #: src/tools/tureen.py
 msgid "View Image"
 msgstr "Tazama picha"
+
+#: src/tools/tureen.py
+msgid "Read Stored Result"
+msgstr "Soma matokeo yaliyohifadhiwa"
 
 #: src/tools/tureen.py
 msgid "Generate Text"
@@ -5988,6 +6030,11 @@ msgstr "Tokeni za tokeo: {0}"
 msgid "Cost: ${0}"
 msgstr "Gharama: ${0}"
 
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} (named “{1}”)"
+msgstr "{0} (iliyotajwa “{1}”)"
+
 #: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "Imeghairiwa"
@@ -7247,12 +7294,34 @@ msgid "List the models a command may use, by host"
 msgstr "Orodhesha modeli ambazo amri inaweza kutumia, kwa seva mwenyeji"
 
 #: src/cli/models.py
-msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
-msgstr "Orodhesha modeli za aina moja ambazo amri za Tureen zinaweza kutumia, zikiwa zimepangwa kwa seva mwenyeji. Ni modeli zinazoruhusiwa kwa amri tu zinazoorodheshwa. Modeli za embedding, ambazo mkusanyiko hutumia, huorodheshwa kutoka kila seva mwenyeji inayoweza kufanya embedding, bila uendeshaji: hapo --json huchapisha kitu kimoja cha JSON."
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Where there are too many to list, each host’s count and the models bound to roles are printed: --host and --query narrow the list, --limit lists its first models. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Orodhesha modeli za aina moja ambazo amri za Tureen zinaweza kutumia, zikiwa zimepangwa kwa seva mwenyeji. Ni modeli zinazoruhusiwa kwa amri tu zinazoorodheshwa. Zikiwa nyingi mno kuorodheshwa, idadi ya kila seva mwenyeji na modeli zilizofungwa kwa majukumu huchapishwa: --host na --query hupunguza orodha, --limit huorodhesha modeli zake za kwanza. Modeli za embedding, ambazo mkusanyiko hutumia, huorodheshwa kutoka kila seva mwenyeji inayoweza kufanya embedding, bila uendeshaji: hapo --json huchapisha kitu kimoja cha JSON."
 
 #: src/cli/models.py
 msgid "The kind of model: chat (without it), decision, image or embedding"
 msgstr "Aina ya modeli: chat (bila chaguo hili), decision, image au embedding"
+
+#: src/cli/models.py
+msgid "Only the models of this host: its name, short name or id"
+msgstr "Modeli za seva mwenyeji hii tu: jina lake, jina lake fupi au kitambulisho chake"
+
+#: src/cli/models.py
+msgid "WORDS"
+msgstr "MANENO"
+
+#: src/cli/models.py
+msgid "Only the models whose name holds each of these words, case aside"
+msgstr "Modeli tu ambazo jina lake lina kila moja ya maneno haya, bila kujali herufi kubwa au ndogo"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "The most models to list, from 1 to {0}"
+msgstr "Idadi kubwa zaidi ya modeli za kuorodhesha, kuanzia 1 hadi {0}"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} of {1} models are listed. To list a part, give --host or --query; --limit lists the first of them."
+msgstr "Modeli {0} kati ya {1} zimeorodheshwa. Ili kuorodhesha sehemu, toa --host au --query; --limit huorodhesha za kwanza."
 
 #: src/cli/models.py
 #, python-brace-format
@@ -7823,6 +7892,23 @@ msgstr "Idadi kubwa zaidi ya vipindi vya kuorodhesha, kuanzia 1 hadi {0}; {1} bi
 #: src/cli/history.py
 msgid "Show a session"
 msgstr "Onyesha kipindi"
+
+#: src/cli/history.py
+msgid "Show a session’s plan"
+msgstr "Onyesha mpango wa kipindi"
+
+#: src/cli/history.py
+msgid "Show the plan of an agent’s session as it stands, and the plan of each sub-agent of its newest run."
+msgstr "Onyesha mpango wa kipindi cha wakala jinsi ulivyo, na mpango wa kila wakala msaidizi wa uendeshaji wake wa karibuni zaidi."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "A session of the kind {0} has no plan: only an agent’s session keeps one."
+msgstr "Kipindi cha aina {0} hakina mpango: kipindi cha wakala pekee ndicho huweka mpango."
+
+#: src/cli/history.py
+msgid "This session has no plan."
+msgstr "Kipindi hiki hakina mpango."
 
 #: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
@@ -9245,6 +9331,22 @@ msgstr "Urefu wa juu wa jibu (tokeni)"
 #: src/settings_registry.py
 msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
 msgstr "Idadi ya tokeni ambazo kila jibu la mratibu wa wakala linaweza kubeba. Tupu ni kiotomatiki: hukokotolewa kwa kila modeli kutokana na muktadha wake na kiwango cha juu inachoandika. 0 huachia seva pangishi. Nambari iliyo juu ya kiwango cha juu cha modeli hupunguzwa hadi hicho."
+
+#: src/settings_registry.py
+msgid "Tool result share of the context (%)"
+msgstr "Sehemu ya muktadha kwa tokeo la zana (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context one tool result may fill, as a percent. Empty is automatic: 12.5, an eighth. A result that is larger is stored, and the model is given what fits and how to read the rest."
+msgstr "Kiasi cha muktadha wa modeli ambacho tokeo moja la zana linaweza kujaza, kwa asilimia. Tupu ni kiotomatiki: 12.5, moja ya nane. Tokeo kubwa zaidi huhifadhiwa, na modeli hupewa kinachotosha na jinsi ya kusoma kilichobaki."
+
+#: src/settings_registry.py
+msgid "Maximum tool result (tokens)"
+msgstr "Tokeo la juu la zana (tokeni)"
+
+#: src/settings_registry.py
+msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
+msgstr "Idadi ya juu ya tokeni za tokeo moja la zana ambazo modeli hupewa, bila kujali muktadha wake. Tupu ni kiotomatiki: 32,768. Pale ambapo muktadha wa modeli haujulikani, tokeo hukatwa kwenye tokeni 4,096, au kwenye thamani hii pale ilipo chini."
 
 #: src/settings_registry.py
 msgid "Automatic"
@@ -13072,13 +13174,196 @@ msgstr "Wakala anaweza kuanzisha mawakala wengine na kuwapa kazi."
 msgid "Keep a Plan"
 msgstr "Weka mpango"
 
-#: src/widgets/timeline.py src/widgets/tool_switches.py
+#: src/agent/ask_user.py
+msgid "Ask a Question"
+msgstr "Uliza swali"
+
+#: src/agent/ask_user.py
+#, python-brace-format
+msgid "The agent asks a question."
+msgid_plural "The agent asks {0} questions."
+msgstr[0] "Wakala anauliza swali."
+msgstr[1] "Wakala anauliza maswali {0}."
+
+#: src/widgets/ask_question.py
+msgid "Recommended"
+msgstr "Inapendekezwa"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "{0}, recommended"
+msgstr "{0}, inapendekezwa"
+
+#: src/widgets/ask_question.py
+msgid "Or write your own answer"
+msgstr "Au andika jibu lako mwenyewe"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "Your own answer to: {0}"
+msgstr "Jibu lako mwenyewe kwa: {0}"
+
+#: src/widgets/ask_question.py
+msgid "Your words are sent in place of an option."
+msgstr "Maneno yako yanatumwa badala ya chaguo."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (recommended)"
+msgstr "{0} (inapendekezwa)"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [1-{0}, or your own words; Enter = {1}]: "
+msgstr "Jibu lako [1-{0}, au maneno yako mwenyewe; Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "The questions were not answered."
+msgstr "Maswali hayakujibiwa."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — in your words: {answer}"
+msgstr "{question} — kwa maneno yako: {answer}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — {answer}"
+msgstr "{question} — {answer}"
+
+#: src/widgets/agent_view.py
+msgid "The agent may ask you a question with options to pick from, when a choice is yours to make."
+msgstr "Wakala anaweza kukuuliza swali lenye machaguo, uamuzi unapokuwa wako."
+
+#: src/widgets/answering.py
+msgid "Answered here. Sent once every question here is answered."
+msgstr "Imejibiwa hapa. Itatumwa kila swali hapa likishajibiwa."
+
+#: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "Mpango"
 
-#: src/widgets/tool_switches.py
-msgid "The agent keeps a list of steps and marks them as it works."
-msgstr "Wakala anaweka orodha ya hatua na kuziwekea alama anapofanya kazi."
+#: src/widgets/plan_page.py
+msgid "Plan tool"
+msgstr "Zana ya mpango"
+
+#: src/widgets/plan_page.py
+msgid "The agent can keep a list of steps and marks them as it works."
+msgstr "Wakala anaweza kuweka orodha ya hatua na kuziwekea alama anapofanya kazi."
+
+#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Plan {done}/{count}"
+msgstr "Mpango {done}/{count}"
+
+#: src/widgets/plan_page.py
+msgid "No plan yet. The agent writes one for work of several steps."
+msgstr "Bado hakuna mpango. Wakala huandika mmoja kwa kazi ya hatua kadhaa."
+
+#: src/widgets/plan_page.py
+msgid "The plan is switched off for this session."
+msgstr "Mpango umezimwa kwa kipindi hiki."
+
+#: src/widgets/plan_page.py
+msgid "From an earlier run."
+msgstr "Kutoka kwa uendeshaji wa awali."
+
+#: src/widgets/plan_page.py
+msgid "Copy Plan"
+msgstr "Nakili Mpango"
+
+#: src/settings_policy.py
+msgid "Plan first"
+msgstr "Panga kwanza"
+
+#: src/settings_policy.py
+msgid "The agent plans before it changes anything, and you approve the plan."
+msgstr "Wakala hupanga kabla ya kubadilisha chochote, nawe unaidhinisha mpango."
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve"
+msgstr "Idhinisha"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Send Back With Words"
+msgstr "Rudisha kwa maneno"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve the plan?"
+msgstr "Uidhinishe mpango?"
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved: nobody could be asked."
+msgstr "Mpango haukuidhinishwa: hakuna aliyeweza kuulizwa."
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved in time."
+msgstr "Mpango haukuidhinishwa kwa wakati."
+
+#: src/agent/plan_first.py
+msgid "The plan was not answered, so it was not approved."
+msgstr "Mpango haukujibiwa, kwa hiyo haukuidhinishwa."
+
+#: src/widgets/plan_question.py
+msgid "What to change"
+msgstr "Cha kubadilisha"
+
+#: src/widgets/plan_page.py
+msgid "This session’s plan was approved."
+msgstr "Mpango wa kipindi hiki uliidhinishwa."
+
+#: src/widgets/plan_page.py
+msgid "Plan Again"
+msgstr "Panga upya"
+
+#. Translators: over the approved plan's text on the agent tab's Plan page; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved on {date}"
+msgstr "Uliidhinishwa {date}"
+
+#: src/cli/run.py
+msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
+msgstr "Panga kabla ya kubadilisha chochote, na usubiri mpango uidhinishwe; katika kipindi ambacho mpango wake uliidhinishwa, panga upya"
+
+#: src/cli/approver.py
+msgid "approve the plan"
+msgstr "idhinisha mpango"
+
+#: src/cli/approver.py
+msgid "send it back with words"
+msgstr "urudishe kwa maneno"
+
+#: src/cli/approver.py
+msgid "stop the run"
+msgstr "simamisha uendeshaji"
+
+#: src/cli/approver.py
+msgid "The answer:"
+msgstr "Jibu:"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [{0}]: "
+msgstr "Jibu lako [{0}]: "
+
+#: src/cli/approver.py
+msgid "The plan was not answered."
+msgstr "Mpango haukujibiwa."
+
+#: src/cli/approver.py
+msgid "What to change: "
+msgstr "Cha kubadilisha: "
+
+#: src/cli/approver.py
+msgid "--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window."
+msgstr "--plan-first inahitaji mtu wa kuidhinisha mpango: iendeshe kwenye terminali, au toa --ask-window Tureen ikiwa wazi ili kuuidhinisha kwenye dirisha."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Words: {0}"
+msgstr "Maneno: {0}"
 
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py
@@ -13093,6 +13378,14 @@ msgstr "Inaendelea"
 #: src/run_words.py
 msgid "Pending"
 msgstr "Inasubiri"
+
+#. Translators: at the end of an agent's run whose plan has steps left: how many steps are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "Ended with {done} of {count} step done."
+msgid_plural "Ended with {done} of {count} steps done."
+msgstr[0] "Iliisha hatua {done} kati ya {count} ikiwa imekamilika."
+msgstr[1] "Iliisha hatua {done} kati ya {count} zikiwa zimekamilika."
 
 #: src/cli/history.py src/cli/runner.py
 msgid "Plan:"

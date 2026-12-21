@@ -60,6 +60,10 @@ flatpak-builder --user --force-clean /tmp/tureen-flatpak-build io.github.jackrab
 
 Translations have their own checks; see the [translation guide](../po/README.md).
 
+### Keeping up with new models
+
+Most of what Tureen knows of a model comes from the host's list at run time, but some tables and figures are kept by hand in the source, and go stale as providers ship models and change their APIs. [What to update as new models come out](model-updates.md) lists each one, where its truth is and how to check it without cost, with a prompt to give Claude Code from time to time to check them all.
+
 ## Architecture
 
 `Services` owns four inference workers, two control/read workers, two discovery workers, and two transfer workers.

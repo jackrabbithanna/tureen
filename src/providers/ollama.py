@@ -46,6 +46,7 @@ def common_params(data, options, thinking, logprobs, top_logprobs, format=None, 
         data['options'] = copy.deepcopy(options)
 
 
+# model-updates: ollama-context
 def context_length(info):
     """The most context a model takes, which `/api/show` files under the name of its architecture."""
     if not isinstance(info, dict):

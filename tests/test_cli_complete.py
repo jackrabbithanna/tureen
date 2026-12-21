@@ -418,8 +418,8 @@ class BashTests(unittest.TestCase):
                                  'complete tools ', 'complete sessions ', 'complete settings ',
                                  'complete hosts La', 'complete hosts La B', 'complete chat-roles ',
                                  'complete chat-roles p'])
-        # The built-in roles of the kind and those the user added.
-        self.assertEqual(replies[9:], [['writer', 'orchestrator', 'poet'], ['poet']])
+        # The built-in roles of the kind and those the user added; the planner is built in from WP-289.
+        self.assertEqual(replies[9:], [['writer', 'orchestrator', 'planner', 'poet'], ['planner', 'poet']])
         # Each reply, read back by bash as a word, is the name itself.
         for quoted, name in zip(replies[0], ['Lab Box', 'lab', "it's $HOME"]):
             made = subprocess.run(['bash', '--norc', '--noprofile', '-c', f'printf %s {quoted}'], capture_output=True,

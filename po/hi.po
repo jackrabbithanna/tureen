@@ -2218,6 +2218,21 @@ msgstr "{0} को {2} पर {1} का उपयोग करने की अ
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "The call named the model “{0}”, which {2} lists as {1}."
+msgstr ""
+"कॉल ने मॉडल “{0}” का नाम दिया, जिसे {2} {1} के रूप में सूचीबद्ध करता है।"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid ""
+"The call named the model “{0}”. {1} is the only model of {2} this run may "
+"use with that in its name."
+msgstr ""
+"कॉल ने मॉडल “{0}” का नाम दिया। {2} का केवल {1} ही ऐसा मॉडल है जिसे यह रन "
+"उपयोग कर सकता है और जिसके नाम में यह है।"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to reach {1}?"
 msgstr "{0} को {1} तक पहुँचने की अनुमति दें?"
 
@@ -2527,6 +2542,30 @@ msgid "The model bound to the role orchestrator is not allowed here. Bind an all
 msgstr "orchestrator भूमिका से जुड़ा मॉडल यहाँ अनुमत नहीं है। कोई अनुमत मॉडल जोड़ें, या एक होस्ट और एक मॉडल बताएँ।"
 
 #: src/agent/loop.py
+msgid "The model bound to the role planner is not allowed here. Bind an allowed one, or clear the role."
+msgstr "planner भूमिका से जुड़ा मॉडल यहाँ अनुमत नहीं है। कोई अनुमत मॉडल जोड़ें, या भूमिका खाली करें।"
+
+#. Translators: a note in an agent's run where the plan was approved and the model bound to the role orchestrator goes on from the model bound to the role planner; {0} is the model's name.
+#: src/run_words.py
+#, python-brace-format
+msgid "The plan was approved. {0} goes on from here."
+msgstr "योजना स्वीकृत हुई। यहाँ से {0} आगे काम करता है।"
+
+#. Translators: on the card that asks to approve a plan; {0} is the model bound to the role planner, {1} the model that does the work once the plan is approved.
+#: src/run_words.py
+#, python-brace-format
+msgid "Planned by {0}. {1} does the work."
+msgstr "{0} ने योजना बनाई। {1} काम करता है।"
+
+#: src/widgets/session_guards.py
+msgid "Used while a run plans first. At the approval the orchestrator’s model takes over, and the prompt cache and the planner’s reasoning are not carried over."
+msgstr "जब कोई रन पहले योजना बनाता है तब उपयोग होता है। स्वीकृति पर orchestrator का मॉडल काम सँभालता है, और प्रॉम्प्ट कैश तथा planner का तर्क आगे नहीं ले जाए जाते।"
+
+#: src/widgets/timeline.py
+msgid "Model Changed"
+msgstr "मॉडल बदला"
+
+#: src/agent/loop.py
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "मॉडल ने कोई उत्तर नहीं दिया और कोई टूल नहीं बुलाया, कहे जाने पर भी नहीं।"
 
@@ -2595,6 +2634,10 @@ msgstr "मॉडल की सूची"
 #: src/tools/tureen.py
 msgid "View Image"
 msgstr "चित्र देखें"
+
+#: src/tools/tureen.py
+msgid "Read Stored Result"
+msgstr "सहेजा गया परिणाम पढ़ें"
 
 #: src/tools/tureen.py
 msgid "Generate Text"
@@ -5935,6 +5978,11 @@ msgstr "आउटपुट टोकन: {0}"
 msgid "Cost: ${0}"
 msgstr "लागत: ${0}"
 
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} (named “{1}”)"
+msgstr "{0} (नाम दिया गया “{1}”)"
+
 #: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "रद्द"
@@ -7190,12 +7238,34 @@ msgid "List the models a command may use, by host"
 msgstr "वे मॉडल दिखाएँ जिन्हें कोई कमांड इस्तेमाल कर सकता है, होस्ट के अनुसार"
 
 #: src/cli/models.py
-msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
-msgstr "एक प्रकार के वे मॉडल दिखाएँ जिन्हें Tureen के कमांड इस्तेमाल कर सकते हैं, होस्ट के अनुसार समूहित। केवल कमांड के लिए अनुमत मॉडल दिखाए जाते हैं। एम्बेडिंग मॉडल, जिन्हें संग्रह इस्तेमाल करता है, एम्बेड कर सकने वाले हर होस्ट से दिखाए जाते हैं, बिना रन के: तब --json एक ही JSON ऑब्जेक्ट छापता है।"
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Where there are too many to list, each host’s count and the models bound to roles are printed: --host and --query narrow the list, --limit lists its first models. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "एक प्रकार के वे मॉडल दिखाएँ जिन्हें Tureen के कमांड इस्तेमाल कर सकते हैं, होस्ट के अनुसार समूहित। केवल कमांड के लिए अनुमत मॉडल दिखाए जाते हैं। जब वे दिखाने के लिए बहुत अधिक हों, तो हर होस्ट की गिनती और भूमिकाओं से जुड़े मॉडल छापे जाते हैं: --host और --query सूची को छोटा करते हैं, --limit उसके पहले मॉडल दिखाता है। एम्बेडिंग मॉडल, जिन्हें संग्रह इस्तेमाल करता है, एम्बेड कर सकने वाले हर होस्ट से दिखाए जाते हैं, बिना रन के: तब --json एक ही JSON ऑब्जेक्ट छापता है।"
 
 #: src/cli/models.py
 msgid "The kind of model: chat (without it), decision, image or embedding"
 msgstr "मॉडल का प्रकार: chat (इसके बिना), decision, image या embedding"
+
+#: src/cli/models.py
+msgid "Only the models of this host: its name, short name or id"
+msgstr "केवल इस होस्ट के मॉडल: उसका नाम, छोटा नाम या आईडी"
+
+#: src/cli/models.py
+msgid "WORDS"
+msgstr "शब्द"
+
+#: src/cli/models.py
+msgid "Only the models whose name holds each of these words, case aside"
+msgstr "केवल वे मॉडल जिनके नाम में ये सभी शब्द हों, बड़े-छोटे अक्षरों का भेद किए बिना"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "The most models to list, from 1 to {0}"
+msgstr "दिखाए जाने वाले अधिकतम मॉडल, 1 से {0} तक"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} of {1} models are listed. To list a part, give --host or --query; --limit lists the first of them."
+msgstr "{1} में से {0} मॉडल दिखाए गए हैं। एक हिस्सा दिखाने के लिए --host या --query दें; --limit उनमें से पहले दिखाता है।"
 
 #: src/cli/models.py
 #, python-brace-format
@@ -7765,6 +7835,23 @@ msgstr "सूचीबद्ध करने के लिए अधिकत�
 #: src/cli/history.py
 msgid "Show a session"
 msgstr "एक सत्र दिखाएँ"
+
+#: src/cli/history.py
+msgid "Show a session’s plan"
+msgstr "किसी सत्र की योजना दिखाएँ"
+
+#: src/cli/history.py
+msgid "Show the plan of an agent’s session as it stands, and the plan of each sub-agent of its newest run."
+msgstr "किसी एजेंट के सत्र की योजना जैसी अभी है वैसी दिखाएँ, और उसके सबसे नए रन के हर उप-एजेंट की योजना।"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "A session of the kind {0} has no plan: only an agent’s session keeps one."
+msgstr "{0} प्रकार के सत्र की कोई योजना नहीं होती: केवल एजेंट का सत्र योजना रखता है।"
+
+#: src/cli/history.py
+msgid "This session has no plan."
+msgstr "इस सत्र की कोई योजना नहीं है।"
 
 #: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
@@ -9187,6 +9274,22 @@ msgstr "अधिकतम उत्तर लंबाई (टोकन)"
 #: src/settings_registry.py
 msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
 msgstr "किसी एजेंट के ऑर्केस्ट्रेटर का हर उत्तर कितने टोकन रख सकता है। खाली होने पर यह स्वचालित है: हर मॉडल के लिए उसके संदर्भ और उसके अधिकतम लेखन से तय होता है। 0 होने पर होस्ट तय करता है। मॉडल की अपनी अधिकतम सीमा से बड़ी संख्या उस सीमा तक घटा दी जाती है।"
+
+#: src/settings_registry.py
+msgid "Tool result share of the context (%)"
+msgstr "संदर्भ में टूल परिणाम का हिस्सा (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context one tool result may fill, as a percent. Empty is automatic: 12.5, an eighth. A result that is larger is stored, and the model is given what fits and how to read the rest."
+msgstr "एक टूल परिणाम मॉडल के संदर्भ का कितना भाग भर सकता है, प्रतिशत में। खाली स्वचालित है: 12.5, आठवाँ भाग। इससे बड़ा परिणाम सहेजा जाता है, और मॉडल को उतना दिया जाता है जितना समाए और बाकी पढ़ने का तरीका।"
+
+#: src/settings_registry.py
+msgid "Maximum tool result (tokens)"
+msgstr "अधिकतम टूल परिणाम (टोकन)"
+
+#: src/settings_registry.py
+msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
+msgstr "एक टूल परिणाम के अधिकतम टोकन जो मॉडल को दिए जाते हैं, उसका संदर्भ जो भी हो। खाली स्वचालित है: 32,768। जहाँ मॉडल का संदर्भ ज्ञात नहीं है, वहाँ परिणाम 4,096 टोकन पर काटा जाता है, या इस मान पर जहाँ यह कम हो।"
 
 #: src/settings_registry.py
 msgid "Automatic"
@@ -13014,13 +13117,196 @@ msgstr "एजेंट दूसरे एजेंट शुरू करक�
 msgid "Keep a Plan"
 msgstr "योजना रखें"
 
-#: src/widgets/timeline.py src/widgets/tool_switches.py
+#: src/agent/ask_user.py
+msgid "Ask a Question"
+msgstr "प्रश्न पूछें"
+
+#: src/agent/ask_user.py
+#, python-brace-format
+msgid "The agent asks a question."
+msgid_plural "The agent asks {0} questions."
+msgstr[0] "एजेंट एक प्रश्न पूछता है।"
+msgstr[1] "एजेंट {0} प्रश्न पूछता है।"
+
+#: src/widgets/ask_question.py
+msgid "Recommended"
+msgstr "अनुशंसित"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "{0}, recommended"
+msgstr "{0}, अनुशंसित"
+
+#: src/widgets/ask_question.py
+msgid "Or write your own answer"
+msgstr "या अपना उत्तर लिखें"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "Your own answer to: {0}"
+msgstr "इसका आपका अपना उत्तर: {0}"
+
+#: src/widgets/ask_question.py
+msgid "Your words are sent in place of an option."
+msgstr "आपके शब्द किसी विकल्प के स्थान पर भेजे जाते हैं।"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (recommended)"
+msgstr "{0} (अनुशंसित)"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [1-{0}, or your own words; Enter = {1}]: "
+msgstr "आपका उत्तर [1-{0}, या अपने शब्द; Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "The questions were not answered."
+msgstr "प्रश्नों के उत्तर नहीं दिए गए।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — in your words: {answer}"
+msgstr "{question} — आपके शब्दों में: {answer}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — {answer}"
+msgstr "{question} — {answer}"
+
+#: src/widgets/agent_view.py
+msgid "The agent may ask you a question with options to pick from, when a choice is yours to make."
+msgstr "जब चुनाव आपका हो, एजेंट आपसे चुनने के विकल्पों वाला प्रश्न पूछ सकता है।"
+
+#: src/widgets/answering.py
+msgid "Answered here. Sent once every question here is answered."
+msgstr "यहाँ उत्तर दिया गया। यहाँ हर प्रश्न का उत्तर मिलते ही भेजा जाएगा।"
+
+#: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "योजना"
 
-#: src/widgets/tool_switches.py
-msgid "The agent keeps a list of steps and marks them as it works."
-msgstr "एजेंट चरणों की एक सूची रखता है और काम करते हुए उन पर निशान लगाता है।"
+#: src/widgets/plan_page.py
+msgid "Plan tool"
+msgstr "योजना टूल"
+
+#: src/widgets/plan_page.py
+msgid "The agent can keep a list of steps and marks them as it works."
+msgstr "एजेंट चरणों की एक सूची रख सकता है और काम करते हुए उन पर निशान लगाता है।"
+
+#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Plan {done}/{count}"
+msgstr "योजना {done}/{count}"
+
+#: src/widgets/plan_page.py
+msgid "No plan yet. The agent writes one for work of several steps."
+msgstr "अभी कोई योजना नहीं। कई चरणों वाले काम के लिए एजेंट एक योजना लिखता है।"
+
+#: src/widgets/plan_page.py
+msgid "The plan is switched off for this session."
+msgstr "इस सत्र के लिए योजना बंद है।"
+
+#: src/widgets/plan_page.py
+msgid "From an earlier run."
+msgstr "पिछले रन से।"
+
+#: src/widgets/plan_page.py
+msgid "Copy Plan"
+msgstr "योजना कॉपी करें"
+
+#: src/settings_policy.py
+msgid "Plan first"
+msgstr "पहले योजना"
+
+#: src/settings_policy.py
+msgid "The agent plans before it changes anything, and you approve the plan."
+msgstr "एजेंट कुछ भी बदलने से पहले योजना बनाता है, और आप योजना स्वीकृत करते हैं।"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve"
+msgstr "स्वीकृत करें"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Send Back With Words"
+msgstr "शब्दों के साथ वापस भेजें"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve the plan?"
+msgstr "योजना स्वीकृत करें?"
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved: nobody could be asked."
+msgstr "योजना स्वीकृत नहीं हुई: पूछने के लिए कोई नहीं था।"
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved in time."
+msgstr "योजना समय पर स्वीकृत नहीं हुई।"
+
+#: src/agent/plan_first.py
+msgid "The plan was not answered, so it was not approved."
+msgstr "योजना का उत्तर नहीं दिया गया, इसलिए वह स्वीकृत नहीं हुई।"
+
+#: src/widgets/plan_question.py
+msgid "What to change"
+msgstr "क्या बदलना है"
+
+#: src/widgets/plan_page.py
+msgid "This session’s plan was approved."
+msgstr "इस सत्र की योजना स्वीकृत हो चुकी है।"
+
+#: src/widgets/plan_page.py
+msgid "Plan Again"
+msgstr "फिर से योजना बनाएँ"
+
+#. Translators: over the approved plan's text on the agent tab's Plan page; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved on {date}"
+msgstr "{date} को स्वीकृत"
+
+#: src/cli/run.py
+msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
+msgstr "कुछ भी बदलने से पहले योजना बनाएँ, और योजना के स्वीकृत होने की प्रतीक्षा करें; जिस सत्र की योजना स्वीकृत हो चुकी है, उसमें फिर से योजना बनाएँ"
+
+#: src/cli/approver.py
+msgid "approve the plan"
+msgstr "योजना स्वीकृत करें"
+
+#: src/cli/approver.py
+msgid "send it back with words"
+msgstr "इसे शब्दों के साथ वापस भेजें"
+
+#: src/cli/approver.py
+msgid "stop the run"
+msgstr "रन रोकें"
+
+#: src/cli/approver.py
+msgid "The answer:"
+msgstr "उत्तर:"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [{0}]: "
+msgstr "आपका उत्तर [{0}]: "
+
+#: src/cli/approver.py
+msgid "The plan was not answered."
+msgstr "योजना का उत्तर नहीं दिया गया।"
+
+#: src/cli/approver.py
+msgid "What to change: "
+msgstr "क्या बदलना है: "
+
+#: src/cli/approver.py
+msgid "--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window."
+msgstr "--plan-first को योजना स्वीकृत करने वाले किसी व्यक्ति की ज़रूरत है: इसे टर्मिनल पर चलाएँ, या विंडो में स्वीकृत करने के लिए Tureen खुला रखकर --ask-window दें।"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Words: {0}"
+msgstr "शब्द: {0}"
 
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py
@@ -13035,6 +13321,14 @@ msgstr "जारी है"
 #: src/run_words.py
 msgid "Pending"
 msgstr "बाकी है"
+
+#. Translators: at the end of an agent's run whose plan has steps left: how many steps are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "Ended with {done} of {count} step done."
+msgid_plural "Ended with {done} of {count} steps done."
+msgstr[0] "{count} में से {done} चरण पूरा होने पर समाप्त हुआ।"
+msgstr[1] "{count} में से {done} चरण पूरे होने पर समाप्त हुआ।"
 
 #: src/cli/history.py src/cli/runner.py
 msgid "Plan:"

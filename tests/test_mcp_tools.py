@@ -32,8 +32,8 @@ from src.engine import servers as server_calls
 from src.engine.errors import ClientNotPermittedError, EngineError
 from src.mcp import client
 from src.tools import ToolRegistry, ToolResult
+from src.tools.types import RESULT_BYTES, how_to_read
 from src.tools import mcp as outside
-from src.tools.executor import CONTENT_BYTES
 from src.tools.registry import InvalidTool
 from src.tools.types import NETWORK, WRITE, ToolContext
 from test_mcp_client_forms import tool
@@ -221,18 +221,24 @@ class ResultTests(unittest.TestCase):
         self.assertEqual(made.content[5]['resource'], {'uri': 'file:///c.txt'})  # its text is the artifact
 
     def test_a_text_over_the_bound_is_cut_with_the_handle_to_the_whole(self):
-        text = 'é' * CONTENT_BYTES
+        text = 'é' * RESULT_BYTES
         made = self.result({'content': [{'type': 'text', 'text': text}]})
         self.assertEqual(self.stored, [('text', text, None, None)])
-        self.assertLessEqual(len(made.summary.encode()), CONTENT_BYTES)
-        self.assertTrue(made.summary.endswith(f'(cut at {(CONTENT_BYTES - 200) // 2} of {CONTENT_BYTES} characters; '
-                                              'the whole text is text#1)'))
+        self.assertLessEqual(len(made.summary.encode()), RESULT_BYTES)
+        # How to read on is said from where it was cut, as the call's run reads it: here with {{text#1}} alone.
+        # The text has what the note leaves at its longest (its offset the whole length): two bytes a character.
+        note = f'\n… (cut at {RESULT_BYTES} of {RESULT_BYTES} characters; the whole text is text#1) ' \
+            + how_to_read('text#1', None, offset=RESULT_BYTES)
+        cut = (RESULT_BYTES - len(note.encode('utf-8'))) // 2
+        self.assertTrue(made.summary.endswith(f'(cut at {cut} of {RESULT_BYTES} characters; the whole text is '
+                                              'text#1) Write {{text#1}} in a later call to put it into text.'),
+                        made.summary[-300:])
 
     def test_many_parts_are_counted_past_the_first_and_the_whole_stays_within_the_bound(self):
         links = [{'type': 'resource_link', 'uri': 'file:///' + 'u' * 5000 + str(number)} for number in range(50)]
-        made = self.result({'content': [{'type': 'text', 'text': 'x' * CONTENT_BYTES}, *links]})
+        made = self.result({'content': [{'type': 'text', 'text': 'x' * RESULT_BYTES}, *links]})
         lines = made.summary.splitlines()
-        self.assertLessEqual(len(made.summary.encode()), CONTENT_BYTES)
+        self.assertLessEqual(len(made.summary.encode()), RESULT_BYTES)
         self.assertEqual(lines[-1], '… and 30 more parts, not described here.')
         self.assertEqual(len([line for line in lines if line.startswith('The server linked')]), outside.LINES)
         self.assertTrue(all(len(line) < 400 for line in lines[2:]))

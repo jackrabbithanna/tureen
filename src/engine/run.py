@@ -329,6 +329,13 @@ class RunContext:
         stretch's thinking, each tool call's start, each result's mark."""
         return self._run.context_details()
 
+    def newest_activity(self, activity_type: str, runs: Optional[list] = None) -> dict:
+        """The newest activity of `activity_type` of the first agents of the session's runs that hold its current
+        messages (of the runs `runs` alone where given), and the session's newest run, read without folding any log
+        (`RunStore.newest_activity`): what a run is given of the session's plan (`agent.plan.session_plan`), and the
+        plan a summary that takes in earlier runs keeps."""
+        return self._run.newest_activity(activity_type, runs)
+
     def read_artifact(self, artifact_id: str) -> tuple:
         """An artifact's (bytes, media type), for one the run made or was given in its message, or one another
         run of its session made or was given; any other, or one whose file is gone, raises KeyError."""
@@ -382,6 +389,27 @@ class RunContext:
         changed. What it raised is raised here."""
         engine = self._run.engine
         changed = engine.write(lambda: engine.run_store.change_session_settings(self.context_id, change))
+        if changed:
+            engine._sessions_changed([self.context_id])
+        return bool(changed)
+
+    def run_request(self) -> dict:
+        """The run's own record, whichever agent of it asks (a sub-agent's context gives its own as `request`)."""
+        return self.request
+
+    def plan_approval(self) -> Optional[dict]:
+        """The run's session's approval of its plan (`RunStore.approve_plan`'s mark: `{at, taskId, text}`), or None
+        (step 12, WP-285)."""
+        session = self._run.engine.run_store.get_session(self.context_id)
+        return (session or {}).get('plan_approval')
+
+    def approve_plan(self, text: str) -> bool:
+        """Mark the run's session's plan approved, `text` the answer that ended planning, on the storage writer, told
+        to every connection as the session's change: the one write of the mark, the loop's as the person approves
+        (WP-285). Whether the session is there."""
+        engine = self._run.engine
+        approval = {'at': time.time(), 'taskId': self.task_id, 'text': text}
+        changed = engine.write(lambda: engine.run_store.approve_plan(self.context_id, approval))
         if changed:
             engine._sessions_changed([self.context_id])
         return bool(changed)

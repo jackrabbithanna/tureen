@@ -139,7 +139,7 @@ class ToolUITests(unittest.TestCase):
         db = DatabaseManager(path)
         self.addCleanup(db.close)
         with db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 38)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 40)
         with sqlite3.connect(db.backup_path) as backup:
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 4)
             self.assertEqual(backup.execute('SELECT content, response_metadata FROM messages').fetchall(),
@@ -206,6 +206,17 @@ class ToolResultTests(unittest.TestCase):
         failed = self.render(answered('view_image', 'No such image.', ending=ev.ENDED_ERROR))
         self.assertEqual(widgets(failed, Gtk.Picture), [])
         self.assertEqual(labels(failed), ['No such image.'])
+
+    def test_a_model_named_otherwise_is_shown_with_the_name_the_call_gave(self):
+        # WP-276: the result keeps the name given beside the model asked.
+        widget = self.render(answered('generate_text', 'gpt-6-luna on Local replied (you named Luna), stored as '
+                                      'text#1:\nOnce.', artifact='text#1', artifactUrl=artifact_url(str(uuid.uuid4())),
+                                      host='h1', model='gpt-6-luna', namedModel='Luna'))
+        expected = 'Local · ' + _('{0} (named “{1}”)').format('gpt-6-luna', 'Luna')
+        test_ui.pump_until(lambda: expected in labels(widget))
+        self.assertIn(expected, labels(widget))
+        plain = self.render(answered('generate_text', 'Once.', host='h1', model='one'))
+        self.assertIn('Local · one', labels(plain))
 
     def test_an_image_is_shown_at_most_its_side_and_a_small_one_at_its_own_size(self):
         large = Gdk.MemoryTexture.new(1200, 600, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(bytes(1200 * 600 * 4)),

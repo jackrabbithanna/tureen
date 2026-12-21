@@ -27,8 +27,8 @@ the words a person reads) and its time limit (`seconds`, `runner.limit`, as the 
 every time, the word that made it so, and for a file that holds secrets the model and host what it prints goes to.
 
 **The result** is the runner's (`Ran.words`): how it ended, where it ran, for how long, and the end of its output,
-the whole kept as `text#n` (the result's artifact), which `read` pages. A command that did not end with exit code 0,
-or that was ended at its time limit or by a stop, is an error result with its output attached (the plan's tools
+the whole kept as `text#n` (the result's artifact), and the result says how the run reads it. A command that did not
+end with exit code 0, or that was ended at its time limit or by a stop, is an error result with its output attached (the plan's tools
 section); `ToolResult.facts` keeps `where`, `contained`, `network`, `exitCode`, `signal`, `timedOut`, `cancelled`,
 `stoppable`, the processes `left` and how many files were `covered`. Not contained, the result says a command may not be fully stoppable. Its time is
 `runner.limit` of the run's settings and the call's `timeout`; its environment the runner's (`runner.environment`)
@@ -130,11 +130,19 @@ NOT_STOPPABLE = ('It was not contained: a command outside the sandbox may not be
 COVERED_NAMED = 5
 # A result's code where the network rules could not be put on and nothing ran (WP-192).
 NO_RULES = 'no_network_rules'
+# While the run plans first (step 12, WP-285): what a contained command's result ends with, and the refusal of a call
+# that would keep a command's input open past it. Words a model reads, in English.
+READ_ONLY_WHILE_PLANNING = 'The run\'s folders were read-only to this command: the plan is not approved yet.'
+NOT_KEPT_WHILE_PLANNING = ('No command is kept running while the plan is not approved, so stdin cannot keep its input '
+                           'open: the command was not run. Run it without stdin.')
 
 
 def _working(ctx: ToolContext) -> tuple:
-    """(the run's folders, its working folder), or ToolError in words for a run with none."""
+    """(the run's folders, its working folder), or ToolError in words for a run with none. While the run plans first
+    (`ToolContext.planning`, WP-285), every folder it may reach is held read-only, as a folder granted read-only is."""
     folders = ctx.folders if ctx.folders is not None else paths.Folders()
+    if ctx.planning:
+        folders = replace(folders, granted=tuple(replace(grant, trust=paths.TRUST[0]) for grant in folders.granted))
     if folders.working is None:
         raise ToolError('A command runs in the run\'s working folder, and this run has none, so no command can run. '
                         'The run must be given a working folder.')
@@ -215,8 +223,8 @@ class Shell(Tool):
     name = 'shell'
     description = ('Run a command line in the working folder, through sh, with no terminal and no input unless stdin '
                    'keeps it open, and get its exit code and the end of its output (standard output and error '
-                   'together, the last 200 lines or 16 KiB); a longer output is kept whole as text#n, which read '
-                   'pages. Where it runs is said in the result: in a sandbox, where only the run\'s folders can be '
+                   'together, as much of its end as fits); a longer output is kept whole as text#n, and the '
+                   'result says how to read it. Where it runs is said in the result: in a sandbox, where only the run\'s folders can be '
                    'changed, .git is read-only and the network is off unless the folder turns it on; or, where there '
                    'is no sandbox, on this computer. At its time limit a command is stopped, unless the run has the '
                    'command tool: then it is left running and the result gives a handle for the command tool to wait '
@@ -257,6 +265,8 @@ class Shell(Tool):
         command = args['command']
         if not isinstance(command, str) or not command.strip():
             raise ToolError('The command is empty.')
+        if args.get('stdin') is True and ctx.planning:
+            raise ToolError(NOT_KEPT_WHILE_PLANNING)
         if args.get('stdin') is True and ctx.commands is None:
             raise ToolError('stdin keeps a command\'s input open for the command tool, which this run does not have, so '
                             'the command was not run. Run it without stdin.')
@@ -459,7 +469,7 @@ class Shell(Tool):
         except Exception:
             log.exception('The folders of a command could not be made ready to check')
         def report(ran: runner.Ran, held: list, notes: list) -> ToolResult:
-            return _result(ran, contained, risk.network, held, notes, found, working)
+            return _result(ran, contained, risk.network, held, notes, found, working, ctx)
         try:
             variables, hidden = runner.environment(row, self.secrets())
             ran = runner.run(risk.command, working, cwd=working, form=form,
@@ -492,7 +502,7 @@ class Shell(Tool):
         where = portal.NETWORK_WHERE if risk.network else portal.NO_NETWORK_WHERE
 
         def report(ran: runner.Ran, held: list, notes: list) -> ToolResult:
-            return _result(ran, True, risk.network, held, notes)
+            return _result(ran, True, risk.network, held, notes, ctx=ctx)
         try:
             variables, hidden = portal.environment(row, self.secrets(), paths.home_folder())
             ran = portal.run(risk.command or '', working, where=where, cwd=working,
@@ -519,7 +529,7 @@ class Shell(Tool):
         except Exception:
             log.exception('The folders of a command could not be made ready to check')
         def report(ran: runner.Ran, held: list, notes: list) -> ToolResult:
-            return _result(ran, True, risk.network, held, notes, found, working)
+            return _result(ran, True, risk.network, held, notes, found, working, ctx)
         try:
             variables, hidden = host.environment(row, self.secrets(), call.home)
             ran = host.run(host.Contained(call, found, risk.command or '', facts), working, where=where,
@@ -677,7 +687,7 @@ class Command(Tool):
         if kept.ended:
             return _unreported(kept) if runner._cancelled(cancel) else _reported(ctx, kept)
         if action == READ_OUTPUT:
-            return _so_far(kept)
+            return _so_far(kept, ctx)
         asked = args.get('seconds')
         seconds = float(asked) if runner._fits(asked) else runner.limit(ctx.settings)
         until = time.monotonic() + min(seconds, runner.most(ctx.settings))
@@ -693,7 +703,7 @@ class Command(Tool):
             return _unreported(kept)
         if kept.ended:
             return _reported(ctx, kept)
-        return _so_far(kept, waited=True)
+        return _so_far(kept, ctx, waited=True)
 
 
 def _held(ctx: ToolContext, handle: Any) -> running.Kept:
@@ -720,9 +730,10 @@ def _unreported(kept: running.Kept) -> ToolResult:
     return ToolResult(error=f'The call was stopped; {kept.handle} is still held.', code='cancelled', facts=_facts(kept))
 
 
-def _so_far(kept: running.Kept, waited: bool = False) -> ToolResult:
-    """What a command still running wrote since it was last looked at; a wait that only waited marked so."""
-    text, left_out, size = kept.running.since(kept.seen)
+def _so_far(kept: running.Kept, ctx: Optional[ToolContext] = None, waited: bool = False) -> ToolResult:
+    """What a command still running wrote since it was last looked at, as much of its end as the model of the call
+    `ctx` reads (`runner.tail_bounds`); a wait that only waited marked so."""
+    text, left_out, size = kept.running.since(kept.seen, runner.tail_bounds(ctx))
     new = size - kept.seen
     kept.seen = size
     seconds = time.monotonic() - kept.running.started_at
@@ -886,12 +897,15 @@ def _unguarded(ran: runner.Ran, network: bool) -> ToolResult:
 
 
 def _result(ran: runner.Ran, contained: bool, network: bool, found: Optional[list] = None,
-            notes: Iterable[str] = (), covered: contain.Scan = contain.Scan(), working: str = '/') -> ToolResult:
+            notes: Iterable[str] = (), covered: contain.Scan = contain.Scan(), working: str = '/',
+            ctx: Optional[ToolContext] = None) -> ToolResult:
     """The call's result from how the command went (see the module), what the check after it found, and what was
-    covered for it."""
-    words = ran.words()
+    covered for it; where the whole output is kept, said as the call's run (`ctx`) reads it."""
+    words = ran.words(ctx)
     if not contained:
         words += '\n' + NOT_STOPPABLE
+    elif ctx is not None and ctx.planning:
+        words += '\n' + READ_ONLY_WHILE_PLANNING
     if covered.covered:
         words += '\n' + covered_words(covered, working)
     if found:
@@ -922,5 +936,5 @@ def shell_tools(containment: Optional[Callable[[], Any]] = None, folders: Any = 
     return [Shell(containment, folders, settings, secrets, hosts, submit), Command()]
 
 
-__all__ = ['ACTIONS', 'COVERED_NAMED', 'Command', 'INPUT_SHOWN', 'NOT_STOPPABLE', 'NO_RULES', 'OUTSIDE', 'PROTECTED',
-           'SECRET', 'SOURCE', 'STOP_SECONDS', 'Shell', 'UNSURE', 'covered_words', 'shell_tools']
+__all__ = ['ACTIONS', 'COVERED_NAMED', 'Command', 'INPUT_SHOWN', 'NOT_KEPT_WHILE_PLANNING', 'NOT_STOPPABLE', 'NO_RULES',
+           'OUTSIDE', 'PROTECTED', 'READ_ONLY_WHILE_PLANNING', 'SECRET', 'SOURCE', 'STOP_SECONDS', 'Shell', 'UNSURE', 'covered_words', 'shell_tools']

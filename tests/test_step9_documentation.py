@@ -384,13 +384,17 @@ class NumberTests(unittest.TestCase):
         self.assertIn(f'`tureen.db.pre-v{version}-<timestamp>.bak`', text)
         rows = table(section('data-and-upgrades.md', 'Schema history'))
         self.assertEqual(int(rows[-1][0]), version)
-        self.assertIn('Adds saved agents', rows[-1][1])
-        self.assertIn('Marks each agent session and unsent agent draft that named neither its tools nor its kind',
-                      rows[-2][1])
+        self.assertIn('Adds the planner role, bound to no model', rows[-1][1])
+        self.assertIn("Adds each session's approval of its plan", rows[-2][1])
         self.assertEqual(int(rows[-2][0]), version - 1)
-        self.assertIn("each granted folder's choice of whether an agent's run in it reads its AGENTS.md file", rows[-3][1])
-        self.assertIn('Ask for every folder kept before', rows[-3][1])
+        self.assertIn('Adds saved agents', rows[-3][1])
         self.assertEqual(int(rows[-3][0]), version - 2)
+        self.assertIn('Marks each agent session and unsent agent draft that named neither its tools nor its kind',
+                      rows[-4][1])
+        self.assertEqual(int(rows[-4][0]), version - 3)
+        self.assertIn("each granted folder's choice of whether an agent's run in it reads its AGENTS.md file", rows[-5][1])
+        self.assertIn('Ask for every folder kept before', rows[-5][1])
+        self.assertEqual(int(rows[-5][0]), version - 4)
 
 
 class SettingsFileExampleTests(unittest.TestCase):
@@ -519,6 +523,7 @@ class LinkTests(unittest.TestCase):
     def test_every_relative_link_of_every_page_reaches_a_file_and_a_heading(self):
         pages = sorted(DOCS.glob('*.md'))
         self.assertIn(DOCS / 'settings-file.md', pages)
+        self.assertIn(DOCS / 'model-updates.md', pages)
         for path in pages:
             for target in LINK.findall(BLOCK.sub('', path.read_text(encoding='utf-8'))):
                 if re.match(r'[a-z]+:', target):

@@ -13,6 +13,7 @@ import jsonschema
 from gi.repository import Gio
 
 from .artifact_ids import ArtifactError, artifact_url, parse_artifact_url
+from .chat_run import GONE, CannotSend
 from .engine import events as ev
 from .engine import reader as rd
 from .engine import records as rec
@@ -157,8 +158,8 @@ def _usage(provider, model, extra):
 def model_entry(app, connection, model, cancel=None):
     """The model's entry in the host's list of image models, as the catalogue `app.services.catalog` has it.
 
-    Raises ValueError, saying why, when the list cannot be had or the model is not in it: what the model takes
-    is not known then, and nothing is sent."""
+    Raises ValueError, saying why, when the list cannot be had, or `CannotSend` (`GONE`) when the model is not in
+    it: what the model takes is not known then, and nothing is sent."""
     try:
         listed = app.services.catalog.request_image_models(connection, cancel).result()
     except Exception as exc:
@@ -167,7 +168,7 @@ def model_entry(app, connection, model, cancel=None):
         raise ValueError(str(exc) or _('Error occurred.')) from exc
     entry = next((entry for entry in listed if isinstance(entry, dict) and entry.get('name') == model), None)
     if entry is None:
-        raise ValueError(_('Selected model is no longer available.'))
+        raise CannotSend(GONE, _('Selected model is no longer available.'))
     return entry
 
 

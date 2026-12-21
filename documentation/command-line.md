@@ -22,7 +22,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen models` | Lists the models commands may use, by host |
 | `tureen hosts list`, `hosts test [NAME]` | Lists the hosts; asks whether they answer |
 | `tureen tools list`, `tools call NAME` | Lists Tureen's tools, and the outside MCP servers' tools you accepted; calls one |
-| `tureen history list`, `show ID`, `export ID` | Lists, shows and exports sessions |
+| `tureen history list`, `show ID`, `plan ID`, `export ID` | Lists, shows and exports sessions, and prints an agent's plan |
 | `tureen collections list`, `create`, `add`, `build`, `delete` | Manages the knowledge library's collections |
 | `tureen settings list`, `settings get KEY`, `settings export`, `settings import FILE` | Reads the settings; writes and reads [the settings file](settings-file.md) |
 | `tureen rules list` | Lists the answers to approvals Tureen remembers |
@@ -40,13 +40,14 @@ Hosts, settings and rules are changed in the window only, but for the notificati
 - `--role` uses the model bound to a role, such as `writer`, `judge` or `illustrator`, in place of the other two.
 - With none of them, `chat` uses the setting `default_model` on the default host. When there is none, it says how to name a model and sends nothing. `decide` uses the role `judge`, `image` the role `illustrator`, and `run` the role `orchestrator`.
 
-`tureen models` lists the models a command may use: only those allowed for commands, grouped by host, with whether the host is paid, the roles bound to each and what each takes. `--kind` chooses `chat` (without it), `decision`, `image` or `embedding`.
+`tureen models` lists the models a command may use: only those allowed for commands, grouped by host, with whether the host is paid, the roles bound to each and what each takes. `--kind` chooses `chat` (without it), `decision`, `image` or `embedding`. `--host` lists one host's models, `--query` those whose name holds each of its words, and `--limit` the first of them, at most 500. Where there are too many to list at once and no `--limit` is given, it prints each host's count and the models bound to roles, and standard error says how many of how many are listed.
 
 ```sh
 tureen models --kind image
+tureen models --host OpenAI --query luna
 ```
 
-`--kind embedding` lists the embedding models a collection can use (see [collections](#collections)). It starts no run: it asks each host whose type can embed for its list, as `hosts test` asks a host, and prints every model each gives, with its host and whether the host is paid. A host that did not answer is named on standard error. With `--json` it prints one JSON object, `{"hosts": [{"id", "name", "paid", "models": [...]}], "unavailable": [...]}`. `--trace`, `--no-stream`, `--yes`, `--ask-window`, `--save` and `--no-log` mean nothing here and are refused as bad arguments.
+`--kind embedding` lists the embedding models a collection can use (see [collections](#collections)). It starts no run: it asks each host whose type can embed for its list, as `hosts test` asks a host, and prints every model each gives, with its host and whether the host is paid. A host that did not answer is named on standard error. With `--json` it prints one JSON object, `{"hosts": [{"id", "name", "paid", "models": [...]}], "unavailable": [...]}`. `--trace`, `--no-stream`, `--yes`, `--ask-window`, `--save` and `--no-log`, and `--host`, `--query` and `--limit`, mean nothing here and are refused as bad arguments.
 
 ### chat
 
@@ -109,13 +110,15 @@ tureen run --tools list_models,generate_text "Which of my models can see images?
 
 - **The prompt** is taken as `chat` takes it: the argument, standard input, or both.
 - **The model** is named with `--host` and `--model`, or `--role` (see [Choosing a model](#choosing-a-model)). Without them it is the model bound to the role `orchestrator`; with none bound, the command says so and ends with status 2.
-- `--tools NAMES` names the tools the model may call, parted by commas, as `tureen tools list` gives them; `all` names every tool listed and `none` none at all. Without it the run has what a new tab in the window has: all of Tureen's tools but the host's web search, the [plan](agents.md#the-plan) and the tools of [sub-agents](agents.md#sub-agents), with `--folder` the tools for files and commands too, and no outside server's tool. A name no tool has is bad arguments, said before anything is sent. A call to a tool not named is refused as switched off; the model reads the refusal.
+- `--tools NAMES` names the tools the model may call, parted by commas, as `tureen tools list` gives them; `all` names every tool listed and `none` none at all. Without it the run has what a new tab in the window has: all of Tureen's tools but the host's web search, the [plan](planning.md#the-plan), the [question with options](planning.md#questions-with-options) and the tools of [sub-agents](agents.md#sub-agents), with `--folder` the tools for files and commands too, and no outside server's tool. A name no tool has is bad arguments, said before anything is sent. A call to a tool not named is refused as switched off; the model reads the refusal.
 - `--system TEXT` is what to tell the model besides the rules Tureen always gives it, in place of the setting `agent.system_prompt`.
 - `--folder PATH` is the run's working folder: it works there with the tools that list, search, read, write and edit files, run commands and use git (see [Files, commands and git](os-agent.md)). The path is taken against the current directory and resolved, and that is the folder shown and used. A folder a granted folder holds, itself or one above it, is used under that grant. A folder no grant holds is asked about on the terminal, for this run only: answered yes, the run may use it while it lasts, and it is not added to the granted folders; your home folder, or one that holds it, is asked about a second time. With no terminal, or answered no, the run is not started and the status is 3; a folder is granted for good in Tureen's window, under **Folders** in Preferences, and no command grants one. `--yes` grants no folder. Without `--folder`, the run has none of these tools, whatever the current directory, and a `--tools` that names one is bad arguments: **A run with tools for files and commands works in a folder, and none was chosen. Choose one of the granted folders as its working folder.**
 - `--allow-folder PATH` is a further folder the run may use, taken as `--folder` is. It may be given more than once, and only with `--folder`.
 - `--agent NAME` starts the run from a [saved agent](agents.md#saved-agents)'s settings, the other options laid over them, as **A saved agent's run** below says.
 - `--max-turns N` lowers the most turns the model may take before it is asked whether to go on. It can only lower the setting `limits.max_turns` (12 unless changed); a higher value is bad arguments.
 - `--max-minutes N` stops the run after N minutes of work, every agent's together, unless it is allowed more (see [Run time limit](agents.md#run-time-limit)). N is a whole number, 1 or more. It can only lower the setting `limits.max_minutes`, which sets no limit unless changed; a higher value is bad arguments.
+- A [question with options](planning.md#questions-with-options) the agent asks is put on the terminal one question at a time, its options numbered and the one recommended marked: a number picks an option, any other line is your own answer, and Enter alone takes the one recommended; the end of input leaves it unanswered. With no terminal (and no `--ask-window`) nobody is asked, and the model takes the option it recommended and says so.
+- `--plan-first` switches [Plan first](planning.md#plan-first) on for the run, and in a session whose plan was approved, it plans again. While it plans, the model bound to the role `planner` is asked where one is bound; from the approval on, the run's own model goes on. The terminal asks **Approve the plan?** with the plan and the answer: `y` approves it, `e` sends it back with a line of words read next, `n` stops the run; Enter alone is asked again, and the end of input leaves it unanswered. With no terminal (and no `--ask-window`), the run ends with the plan as its answer, the status is 3, and the command says: **--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window.**
 - It takes the run options, but not `--no-log`: a run is always kept, so that what it did can be looked at. It is kept in the activity, or with `--save` in the history, where the window's **Agents** section lists it. `tureen history show ID` and `export ID` show it as any session.
 
 **A saved agent's run.** `--agent NAME` starts the run from a saved agent's settings (see [Saved agents](agents.md#saved-agents)), the agent found by its name whatever its case. A name no agent has is bad arguments: **There is no agent named …. tureen agents list gives the agents.** The command's own options are laid over the agent's:
@@ -140,7 +143,7 @@ tureen: Turn 2: calling Fetch
 
 In a pipe each is a line of its own (`tureen: Turn 1`, `tureen: Turn 1: Look: done`, `tureen: Summarising earlier work`). In a run with a working folder, a file's change is said with its path and its counts, a command with its exit code, or with **Still running when the call returned.** where it was [kept running](os-agent.md#commands-that-keep-running), and a git operation by its name, on the call's line; with `--trace`, a command's output as it comes too. With `--json` the run's events are printed instead, and nothing more is said on standard error but the run's id.
 
-**Sub-agents, the plan and the instructions file.** Each line of a [sub-agent](agents.md#sub-agents)'s work starts with its name, its trace lines too, and its ending is said in a word, such as **Ended** or **Failed**. The [plan](agents.md#the-plan) is printed whole under **Plan:**, a step a line with its mark, `[x]` done, `[>]` in progress and `[ ]` pending, when its steps change, and otherwise only the steps whose mark changed; a sub-agent's under its name. A run that read the project's [`AGENTS.md`](os-agent.md#the-projects-instructions-file) says so, with its size and never its text. In a pipe:
+**Sub-agents, the plan and the instructions file.** Each line of a [sub-agent](agents.md#sub-agents)'s work starts with its name, its trace lines too, and its ending is said in a word, such as **Ended** or **Failed**. The [plan](planning.md#the-plan) is printed whole under **Plan:**, a step a line with its mark, `[x]` done, `[>]` in progress and `[ ]` pending, when its steps change, and otherwise only the steps whose mark changed; a sub-agent's under its name. A run that read the project's [`AGENTS.md`](os-agent.md#the-projects-instructions-file) says so, with its size and never its text. In a pipe:
 
 ```text
 tureen: Read the project’s instructions, AGENTS.md (1.4 KiB).
@@ -316,7 +319,7 @@ tureen tools call list_models --args '{"kind": "image"}'
 
 The tools of [outside MCP servers](mcp-client.md) you accepted and left on are listed and called by their `server__tool` names, such as `tureen tools call example__echo`.
 
-The tools an agent's run keeps to itself, `update_plan` and the five of [sub-agents](agents.md#sub-agents), are not listed, and a call of one ends in words: they work only inside an agent's run. The tools for files and commands, `ls`, `find`, `grep`, `read`, `write`, `edit`, `shell` and `git`, are not listed by `tools list`, and are called by those names (see [A call you type](os-agent.md#a-call-you-type)):
+The tools an agent's run keeps to itself, `update_plan`, `ask_user` and the five of [sub-agents](agents.md#sub-agents), are not listed, and a call of one ends in words: they work only inside an agent's run. The tools for files and commands, `ls`, `find`, `grep`, `read`, `write`, `edit`, `shell` and `git`, are not listed by `tools list`, and are called by those names (see [A call you type](os-agent.md#a-call-you-type)):
 
 ```sh
 tureen tools call shell --folder ~/projects/site --args '{"command": "make check"}'
@@ -331,11 +334,13 @@ tureen tools call shell --folder ~/projects/site --args '{"command": "make check
 tureen history list
 tureen history list --activity --kind chat --limit 5
 tureen history show 3f0c9a2e-…
+tureen history plan 3f0c9a2e-…
 tureen history export 3f0c9a2e-… --format markdown -o notes/
 ```
 
 - `history list` prints the window's sessions, newest first: the id that `show`, `export` and `chat --continue` take, when each was started, its kind and its title. `--activity` lists what commands did instead (see [The activity](#the-activity)). `--kind` takes `chat`, `comparison`, `conversation`, `decision`, `image`, `agent` or `tool`; `--limit` 1 to 100, 20 without it. When there are older sessions, it says so on standard error.
 - `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result. The file step of a run with a working folder shows its path and counts, and a command's step its command and exit code. A recipe's run names its recipe, and each of its steps over its call. Each [sub-agent](agents.md#sub-agents) has one heading under the call that started it, **Sub-agent …: …** with its name, its recipe's, its state and its turns, then its plan as it last stood and its work; what was sent to it is under **Sent to …:**, and its ending is a note, **… ended and the agent was told.** The plan of the run's own agent is printed under **Plan:** as it last stood, and a project's instructions file read is a note too. A chat's turn that **Run Again** or **Edit** replaced (see [Run Again and Edit](chats.md#run-again-and-edit)) is printed as any other turn, with no mark, and `--json` gives every run with what it replaced but does not say which turns are current; `history export` writes the chat as the window exports it, its Markdown with the current turns only.
+- `history plan` prints an agent's session's plan as it stands, as the [Plan page](planning.md#the-plan-page) shows it: **Plan:** with how many steps are done, **From an earlier run.** where the newest run did not write it, its explanation, and a line a step marked `[x]` done, `[>]` in progress or `[ ]` pending. Where the plan was approved before the run changed anything, its text follows under **Approved on …**. Then each sub-agent of the newest run that has a plan, under **Sub-agent …: …** with its name and state. A session with no plan says so and ends with status 0; a session that is not an agent's ends with status 2. `--json` prints the plan as the daemon gives it.
 - `history export` writes a session as Markdown (without `--format`) or JSON, as the window exports it: to standard output, or with `-o` to a new file. A tool run's session cannot be exported; `history show --json` gives it whole.
 
 ### settings and rules
@@ -473,7 +478,7 @@ Two settings, under **Command Line** on the **General** page of Preferences, cha
 
 ## A command started by Tureen's agent
 
-A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list` and `show`, `settings list`, `get` and `export`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, and `agents list`, `show` and `export` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `agents import` and `delete`, `settings import` and the other `collections` commands) ends with status 3 and says:
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list`, `show` and `plan`, `settings list`, `get` and `export`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, and `agents list`, `show` and `export` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `agents import` and `delete`, `settings import` and the other `collections` commands) ends with status 3 and says:
 
 ```text
 tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.

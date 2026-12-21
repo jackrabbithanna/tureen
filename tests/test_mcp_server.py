@@ -47,7 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PNG = base64.b64decode(json.loads((ROOT / 'tests' / 'fixtures' / 'images_openrouter.json').read_text())
                        ['answer']['data'][0]['b64_json'])
 # The product's tools whose risk is `read` for every call, and so marked read-only for a client.
-READ_ONLY = ['search_collection', 'list_models', 'view_image']
+READ_ONLY = ['search_collection', 'list_models', 'view_image', 'read_result']
 # A call of each of the kit's tools under the `mcp` profile, and whether it is answered as a failure: the classes
 # that would ask are refused, there being nobody to ask.
 KIT_CALLS = {
@@ -256,11 +256,12 @@ class ListTests(McpCase):
         self.assertEqual(other.calls, [])
 
     def test_an_agent_loop_s_own_tools_are_never_listed_nor_called(self):
-        # `spawn_agent`, `wait_agent` (WP-257), `send_input`, `close_agent`, `list_agents` (WP-258) and `update_plan`
-        # (WP-265) are registered as placeholders, under a source of their own.
+        # `spawn_agent`, `wait_agent` (WP-257), `send_input`, `close_agent`, `list_agents` (WP-258), `update_plan`
+        # (WP-265) and `ask_user` (WP-290) are registered as placeholders, under a source of their own.
         client = self.client()
         listed = [tool['name'] for tool in client.result('tools/list')['tools']]
-        for name in ('spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_agents', 'update_plan'):
+        for name in ('spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_agents', 'update_plan',
+                     'ask_user'):
             with self.subTest(tool=name):
                 self.assertIsNotNone(self.runtime.context.tools.get(name))
                 self.assertNotIn(name, listed)
@@ -362,7 +363,7 @@ class CallTests(McpCase):
                     'The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients '
                     'page.'), result)
         listed = client.tool('list_models', {})['result']
-        self.assertEqual(listed['structuredContent'], {'kind': 'chat', 'models': [], '_tureen': {
+        self.assertEqual(listed['structuredContent'], {'kind': 'chat', 'count': 0, 'listed': 0, 'hosts': [], '_tureen': {
             'note': 'No models are allowed for this run. The user allows the models outside clients may use in '
                     'Tureen’s Preferences, on the MCP Clients page.'}})
         self.assertIn('on the MCP Clients page', words({'result': listed}))
@@ -1230,6 +1231,20 @@ class SessionTests(McpCase):
         self.assertTrue(refused['isError'])
         self.assertIn('There is no artifact text#1 in this session.', words({'result': refused}))
         self.assertEqual(len(self.handles['kit_take'].read), 1)
+
+    def test_a_stored_result_is_read_a_page_at_a_time_with_read_result(self):
+        # WP-277: read_result (listed as read only: `READ_ONLY`) reads its own session's results a page at a time.
+        one = self.client()
+        text = ''.join(f'line {number}\n' for number in range(4000))
+        self.assertIn('stored text#1', words(one.tool('kit_store', {'kind': 'text', 'text': text})))
+        first = one.tool('read_result', {'result': {'ref': 'text#1'}})['result']
+        self.assertFalse(first['isError'], first)
+        said = words({'result': first})
+        self.assertTrue(said.startswith('text#1 — characters 0 to '), said[:80])
+        offset = int(said.rsplit('offset ', 1)[1].split()[0])
+        self.assertTrue(text.startswith(said.split('\n\n', 1)[1].rsplit('\n\n[', 1)[0]))
+        last = words(one.tool('read_result', {'result': {'ref': 'text#1'}, 'offset': offset, 'limit': 20}))
+        self.assertIn(text[offset:offset + 20], last)
 
 
     def moved_to_the_history(self, session_id):
