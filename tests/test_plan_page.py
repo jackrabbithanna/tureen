@@ -2,21 +2,23 @@
 stands with the plan of each sub-agent of the newest run, read from a run under way's events and from `sessions/plan`
 once a run is learned of, once it ends and once a session is opened; "From an earlier run." over a plan the newest run
 did not write; the lines where there is none and where the switch is off; and the title's count. A plan the
-orchestrator gives a sub-agent (WP-284), in its group and on the page before the sub-agent's first reply. A real window over a
+orchestrator gives a sub-agent (WP-284), in its group and on the page before the sub-agent's first reply. A run that
+ended with its plan's steps left (WP-286), said under the count and under its last reply, or after Stopped. A real window over a
 real engine, the host's chat scripted and held turn by turn. Needs a display."""
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 import threading
 import unittest
 
 from gi.repository import Gdk, Gtk
 
 from src.agent import plan as plans
+from src.engine import records as rec
 from src.settings_policy import PLAN_FIRST
 from src.widgets import timeline as tl
 from src.widgets.plan_question import plan_question
 from test_agent_subagents import spawn, wait
 from test_agent_view import WAIT, AgentCase
-from test_chat_view import answer, calls
+from test_chat_view import answer, calls, silent
 from test_ui import pump_until
 
 NONE = 'No plan yet. The agent writes one for work of several steps.'
@@ -291,6 +293,80 @@ class PlanPageTests(AgentCase):
         turns.let('alpha')
         self.settled(tab)
         pump_until(lambda: self.agents_shown(page) == [('alpha', _('Ended'), steps)], timeout=WAIT)
+
+    def test_a_run_that_ends_with_steps_left_says_so_under_its_reply_and_the_count_and_a_stopped_one_after_stopped(self):
+        # WP-286: two of five steps done; the next run writes none, and says it again; a run stopped says it after.
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        words = ngettext('Ended with {done} of {count} step done.', 'Ended with {done} of {count} steps done.',
+                         5).format(done=2, count=5)
+        five = (('Read', 'completed'), ('Count', 'completed'), ('Sort', 'in_progress'), ('Write', 'pending'),
+                ('Check', 'pending'))
+
+        def shown(tab, page):
+            """The words under the count on the page and under the newest run's last reply, its first agent's."""
+            replies = [row for row in self.rows(tab, tl.ASSISTANT) if not row.fields.get('owner')
+                       and row.task_id == tab._newest().task_id]
+            if not replies:
+                return False
+            tab.timeline.show_row(replies[-1].id)
+            widget = tab.timeline.row_widget(replies[-1].id)
+            return (page.drawing.note.get_visible() and page.drawing.note.get_text() == words
+                    and page.plan_box.get_visible() and widget is not None and widget.note is not None
+                    and widget.note.get_visible() and widget.note.get_text() == words)
+
+        self.begin(tab, 'Sort the boxes.', calls(plan_call(*five)), answer('Stopping here.'))
+        self.settled(tab)
+        self.show_page(tab, 'plan')
+        pump_until(lambda: shown(tab, page), timeout=WAIT)
+        # Under the count, as the drawing places a note.
+        drawing = page.drawing
+        self.assertIs(drawing.note.get_prev_sibling(), drawing.top)
+        self.assertEqual(texts(drawing)[:3], [_('Plan'), _('{0} of {1} done').format(2, 5), words])
+        self.assertEqual(self.rows(tab, tl.ENDING), [])
+        # A second run that writes no plan: gone while it works, said again once it ends.
+        gate = threading.Event()
+        self.addCleanup(gate.set)
+
+        def held(**kwargs):
+            if not gate.wait(WAIT * 4):
+                raise RuntimeError('the second run was never let go')
+            return answer('Not yet.')(**kwargs)
+        first_run = self.newest(tab)
+        self.begin(tab, 'Go on.', held)
+        pump_until(lambda: self.newest(tab) != first_run, timeout=WAIT)
+        self.status(tab, 'running')
+        pump_until(lambda: not page.drawing.note.get_visible() and page.earlier.get_visible(), timeout=WAIT)
+        gate.set()
+        self.settled(tab)
+        pump_until(lambda: shown(tab, page) and not tab._plan_key[2], timeout=WAIT)
+        # A session opened again in a fresh tab: on the page and under the reply.
+        session = tab.strategy.chat_id
+        self.close_agent(tab)
+        again = self.reopen(window, session)
+        page = again.plan_page
+        self.show_page(again, 'plan')
+        pump_until(lambda: shown(again, page), timeout=WAIT)
+        # Stopped: its closing row says Stopped, then the words; nothing under a reply.
+        entered = threading.Event()
+        self.begin(again, 'Once more.', silent(entered))
+        self.assertTrue(entered.wait(WAIT))
+        self.status(again, 'running')
+        self.click(again.stop_button)
+        self.reach(again, rec.CANCELED)
+        self.settled(again)
+
+        def stopped():
+            endings = [row for row in self.rows(again, tl.ENDING) if row.task_id == again._newest().task_id]
+            if not endings:
+                return False
+            again.timeline.show_row(endings[-1].id)
+            widget = again.timeline.row_widget(endings[-1].id)
+            return widget is not None and widget.title.get_text() == _('Stopped') \
+                and widget.detail.get_visible() and widget.detail.get_text() == words
+        pump_until(lambda: stopped() and page.drawing.note.get_text() == words and page.drawing.note.get_visible(),
+                   timeout=WAIT)
 
     def test_a_new_tab_has_no_plan_and_with_the_switch_off_says_so(self):
         window, _first = self.window()

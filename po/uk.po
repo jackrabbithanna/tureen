@@ -13302,6 +13302,15 @@ msgstr "Виконується"
 msgid "Pending"
 msgstr "Очікує"
 
+#. Translators: at the end of an agent's run whose plan has steps left: how many steps are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "Ended with {done} of {count} step done."
+msgid_plural "Ended with {done} of {count} steps done."
+msgstr[0] "Завершено: виконано {done} з {count} кроку."
+msgstr[1] "Завершено: виконано {done} з {count} кроків."
+msgstr[2] "Завершено: виконано {done} з {count} кроків."
+
 #: src/cli/history.py src/cli/runner.py
 msgid "Plan:"
 msgstr "План:"

@@ -13014,6 +13014,13 @@ msgstr "进行中"
 msgid "Pending"
 msgstr "待处理"
 
+#. Translators: at the end of an agent's run whose plan has steps left: how many steps are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "Ended with {done} of {count} step done."
+msgid_plural "Ended with {done} of {count} steps done."
+msgstr[0] "结束时完成了 {count} 步中的 {done} 步。"
+
 #: src/cli/history.py src/cli/runner.py
 msgid "Plan:"
 msgstr "计划："

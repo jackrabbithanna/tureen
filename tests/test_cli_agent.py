@@ -24,7 +24,7 @@ import test_tool_run
 from engine_kind import until
 from src.agent import loop, presets
 from src.agent import summary as summaries
-from src.cli import approver, options, run, runner, statuses
+from src.cli import approver, history, options, run, runner, statuses
 from src.cli.output import Output
 from src.cli.service import Service, marked_words
 from src.engine import events as ev
@@ -535,6 +535,107 @@ class KeepTests(Case):
         status, out, _err = self.tureen('history', 'export', recorded, '--format', 'json')
         self.assertEqual(status, statuses.OK)
         self.assertIn('Recorded.', json.dumps(json.loads(out)))
+
+
+def plan_call(*pairs):
+    """A call of `update_plan` writing `pairs`, each (text, status)."""
+    return {'function': {'name': 'update_plan', 'arguments': {
+        'plan': [{'step': text, 'status': status} for text, status in pairs]}}}
+
+
+FIVE = (('Read', 'completed'), ('Count', 'completed'), ('Sort', 'in_progress'), ('Write', 'pending'),
+        ('Check', 'pending'))
+LEFT = 'Ended with 2 of 5 steps done.'
+
+
+class PlanEndTests(Case):
+    """A run that ends with its plan's steps left says so last, after how it ended (WP-286), from `tureen run` and
+    `tureen history show` in the same words."""
+
+    def setUp(self):
+        super().setUp()
+        own = patch.dict(presets.PRESETS, {presets.AGENT: replace(presets.PRESETS[presets.AGENT], own=(presets.PLAN,))})
+        own.start()
+        self.addCleanup(own.stop)
+
+    def test_two_of_five_is_said_last_by_tureen_run_and_history_show_and_not_with_json(self):
+        self.replies([piece('Planning.', calls=[plan_call(*FIVE)]), done()], [piece('Stopping here.'), done()])
+        status, out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'Stopping here.\n'))
+        self.assertEqual(err.splitlines()[-1], 'tureen: ' + LEFT)
+        self.assertEqual(err.count(LEFT), 1)
+        status, said, _err = self.tureen('history', 'show', self.task_of()['contextId'])
+        self.assertEqual((status, said.splitlines()[-1]), (statuses.OK, '  ' + LEFT))
+        # With --json, the last object is the stored closing, which holds no such words; nothing is added.
+        self.replies([piece('Planning.', calls=[plan_call(*FIVE)]), done()], [piece('Stopping here.'), done()])
+        status, out, err = self.ask(*MODEL, '--json', 'Do it.')
+        self.assertEqual(status, statuses.OK)
+        self.assertEqual(json.loads(out.splitlines()[-1])['type'], ev.RUN_FINISHED)
+        self.assertNotIn('Ended with', out + err)
+        self.assertEqual(err, f'tureen: run {self.task_of()["id"]}\n')
+
+    def test_no_plan_or_one_finished_ends_in_the_words_of_before(self):
+        self.replies([piece('Hello.'), done()])
+        status, out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, out, err), (statuses.OK, 'Hello.\n', 'tureen: Turn 1\n'))
+        finished = tuple((text, 'completed') for text, _status in FIVE)
+        self.replies([piece('Planning.', calls=[plan_call(*finished)]), done()], [piece('All done.'), done()])
+        status, out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'All done.\n'))
+        self.assertNotIn('Ended with', err)
+        self.assertEqual(err.splitlines()[-1], 'tureen: Turn 2')
+
+    def test_a_limit_and_a_failure_say_their_ending_first_and_the_words_after(self):
+        self.replies([piece('Planning.', calls=[plan_call(*FIVE)]), done()])
+        status, out, err = self.ask(*MODEL, '--max-turns', '1', 'Do it.')
+        self.assertEqual((status, out), (statuses.LIMIT, 'Planning.\n'))
+        self.assertEqual(err.splitlines()[-2:], ['tureen: Limit reached', 'tureen: ' + LEFT])
+        status, said, _err = self.tureen('history', 'show', self.task_of()['contextId'])
+        self.assertEqual(said.splitlines()[-1], '  ' + LEFT)
+        heading, = [line for line in said.splitlines() if line.startswith('Run 1 · ')]
+        self.assertTrue(heading.endswith(' · stopped at a limit'), heading)
+        self.replies([piece('Planning.', calls=[plan_call(*FIVE)]), done()])
+        self.script.append(declined())
+        status, out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, out), (statuses.FAILED, ''))
+        self.assertEqual(err.splitlines()[-2:], [f'tureen: {DECLINED}', 'tureen: ' + LEFT])
+        status, said, _err = self.tureen('history', 'show', self.task_of()['contextId'])
+        self.assertEqual(said.splitlines()[-2:], [f'  Why: {DECLINED}', '  ' + LEFT])
+
+    def test_a_plan_not_approved_says_why_and_then_the_steps_left(self):
+        # WP-285: nobody to ask; its plan, written while planning, has every step left.
+        self.replies([piece('Planning.', calls=[plan_call(('Count', 'pending'), ('Tell', 'pending'))]), done()],
+                     [piece('The plan: count, then tell.'), done()])
+        status, out, err = self.ask(*MODEL, '--plan-first', 'Do it.')
+        self.assertEqual((status, out), (statuses.REFUSED, 'The plan: count, then tell.\n'))
+        lines = err.splitlines()
+        self.assertLess(lines.index('tureen: The plan was not approved: nobody could be asked.'),
+                        lines.index('tureen: Ended with 0 of 2 steps done.'), err)
+        # `history show` says why, then how far, as `tureen run` does.
+        status, said, _err = self.tureen('history', 'show', self.task_of()['contextId'])
+        self.assertEqual((status, said.splitlines()[-2:]),
+                         (statuses.OK, ['  The plan was not approved: nobody could be asked.',
+                                        '  Ended with 0 of 2 steps done.']))
+
+    def test_history_show_says_why_a_plan_was_not_approved_by_its_closing_s_figure_and_nothing_without_one(self):
+        def run_of(**figures):
+            plan = {'kind': 'activity', 'id': 'a', 'children': [], 'fields': {
+                'activityType': 'plan', 'owner': None,
+                'content': {'steps': [{'step': 'Count', 'status': 'pending'}], 'callId': 'c'}}}
+            stretch = {'kind': 'stretch', 'id': 's', 'fields': {'state': 'finished'}, 'children': [plan]}
+            return {'kind': 'run', 'id': 'r', 'children': [stretch],
+                    'fields': {'state': 'finished', 'figures': figures or None}}
+        shown = history.Shown({'kind': 'agent'}, lambda artifact: artifact)
+        for value, words in (('nobody', 'The plan was not approved: nobody could be asked.'),
+                             ('late', 'The plan was not approved in time.'),
+                             ('unanswered', 'The plan was not answered, so it was not approved.')):
+            with self.subTest(value=value):
+                self.assertEqual(shown.run(1, {}, run_of(planNotApproved=value))[-2:],
+                                 ['  ' + words, '  Ended with 0 of 1 step done.'])
+        # With no such figure, the lines are those of a run whose closing has none.
+        self.assertEqual(shown.run(1, {}, run_of(limit={'key': 'x'}))[1:], shown.run(1, {}, run_of())[1:])
+        self.assertEqual(shown.run(1, {}, run_of())[-1], '  Ended with 0 of 1 step done.')
+        self.assertFalse([line for line in shown.run(1, {}, run_of()) if 'approved' in line])
 
 
 class MarkedTests(Case):

@@ -829,5 +829,108 @@ class KeptTests(test_agent_summary.SummaryCase):
         self.assertWellFormed(third['id'])
 
 
+# A plan of five steps, two of them completed; and the same finished.
+FIVE = (('Read', 'completed'), ('Count', 'completed'), ('Sort', 'in_progress'), ('Write', 'pending'),
+        ('Check', 'pending'))
+FIVE_DONE = tuple((text, 'completed') for text, _status in FIVE)
+LEFT = 'Ended with 2 of 5 steps done.'
+
+
+def plain(state, *children, **fields):
+    """A run as `RunReader.tree()` gives it, its state `state`, its stretch holding `children`."""
+    stretch = {'kind': 'stretch', 'id': 's', 'fields': {'state': state}, 'children': list(children)}
+    return {'kind': 'run', 'id': 'r', 'fields': {'state': state, **fields}, 'children': [stretch]}
+
+
+def plan_item(pairs, owner=None):
+    return {'kind': 'activity', 'id': f'a{owner}', 'children': [],
+            'fields': {'activityType': plans.TYPE, 'owner': owner, 'content': {'steps': steps(*pairs), 'callId': 'c'}}}
+
+
+def given_item(pairs, owner=None):
+    return {'kind': 'custom', 'id': f'g{owner}', 'children': [],
+            'fields': {'name': ev.PLAN_GIVEN, 'owner': owner, 'value': {'plan': kept_plan(pairs)}}}
+
+
+class EndedWordsTests(unittest.TestCase):
+    """The words of a run that ends with its plan's steps left (WP-286), from a run as the reader folds it."""
+
+    def test_the_first_agent_s_plan_at_the_end_its_own_else_the_one_it_was_given(self):
+        from src import run_words
+        self.assertEqual(run_words.plan_ended_words(plain('finished', plan_item(FIVE))), LEFT)
+        self.assertEqual(run_words.plan_ended_words(plain('finished', given_item(FIVE))), LEFT)
+        # Its own, written after the one it was given, stands; finished or cleared, nothing is said.
+        self.assertEqual(run_words.plan_ended_words(plain('finished', given_item(FIVE), plan_item(FIVE_DONE))), '')
+        self.assertEqual(run_words.plan_ended_words(plain('finished', given_item(FIVE), plan_item(()))), '')
+        self.assertEqual(run_words.plan_ended_words(plain('finished')), '')
+        # One step: its singular.
+        self.assertEqual(run_words.plan_ended_words(plain('finished', plan_item((('Go', 'pending'),)))),
+                         'Ended with 0 of 1 step done.')
+        # A sub-agent's plan, given or written, is not the run's.
+        self.assertEqual(run_words.plan_ended_words(plain('finished', plan_item(FIVE, 't-a'), given_item(FIVE, 't-a'))),
+                         '')
+
+    def test_said_once_a_run_has_ended_however_it_ended(self):
+        from src import run_words
+        for state in ('finished', 'cancelled', 'failed'):
+            with self.subTest(state=state):
+                self.assertEqual(run_words.plan_ended_words(plain(state, plan_item(FIVE))), LEFT)
+        for state in ('working', 'waiting', 'pending', 'new'):
+            with self.subTest(state=state):
+                self.assertEqual(run_words.plan_ended_words(plain(state, plan_item(FIVE))), '')
+        # Waiting for an answer and then cancelled: its task says it ended.
+        self.assertEqual(run_words.plan_ended_words(plain('waiting', plan_item(FIVE),
+                                                          taskState='TASK_STATE_CANCELED')), LEFT)
+
+    def test_history_show_says_it_last_after_why_the_run_did_not_complete(self):
+        shown = history.Shown({'kind': 'agent'}, lambda artifact: artifact)
+        lines = shown.run(1, {}, plain('failed', plan_item(FIVE), error='The host failed.'))
+        self.assertEqual(lines[-2:], ['  Why: The host failed.', '  ' + LEFT])
+        lines = shown.run(1, {}, plain('cancelled', plan_item(FIVE)))
+        self.assertTrue(lines[0].endswith(' · cancelled'), lines)
+        self.assertEqual(lines[-1], '  ' + LEFT)
+        self.assertFalse([line for line in shown.run(1, {}, plain('finished', plan_item(FIVE_DONE)))
+                          if 'Ended with' in line])
+
+
+class EndedTests(SessionCase):
+    """A run that ends with its plan's steps left says so (WP-286); the next run is given the steps left (WP-282)."""
+
+    def shown(self, task_id):
+        return history.Shown({'kind': 'agent'}, lambda artifact: artifact).lines(
+            [(self.db.runs.get_run(task_id), self.tree(task_id))])
+
+    def test_two_of_five_said_again_by_a_later_run_that_wrote_none_and_not_once_finished(self):
+        from src import run_words
+        first = self.run_agent([piece('Planning.', calls=[planning(*FIVE)]), done()],
+                               [piece('Stopping here.'), done()])
+        session = first['contextId']
+        self.assertEqual(first['status']['state'], rec.COMPLETED)
+        self.assertEqual(run_words.plan_ended_words(self.tree(first['id'])), LEFT)
+        self.assertEqual(self.shown(first['id'])[-1], '  ' + LEFT)
+        # The next run writes no plan: the plan is the session's, and its note named the three left.
+        second, sent = self.later(session, [piece('Not yet.'), done()])
+        given_, = given_of(self, second['id'])
+        self.assertTrue(given_['content'].endswith('\nSteps not completed: 3 of 5.'))
+        self.assertEqual(sent[0]['messages'][-1]['content'], 'Again.\n\n' + given_words(FIVE))
+        self.assertEqual(run_words.plan_ended_words(self.tree(second['id'])), LEFT)
+        self.assertEqual(self.shown(second['id'])[-1], '  ' + LEFT)
+        # One that finishes the plan says nothing more; nor does the run after it, which is given none.
+        third, _sent = self.later(session, [piece(calls=[planning(*FIVE_DONE)]), done()], [piece('All done.'), done()])
+        fourth, _sent = self.later(session, [piece('Hello.'), done()])
+        for task in (third, fourth):
+            self.assertEqual(run_words.plan_ended_words(self.tree(task['id'])), '')
+            self.assertFalse([line for line in self.shown(task['id']) if 'Ended with' in line])
+
+    def test_a_run_with_no_plan_or_one_cleared_says_nothing(self):
+        from src import run_words
+        none = self.run_agent([piece('Hello.'), done()])
+        cleared = self.run_agent([piece(calls=[planning(*FIVE)]), done()],
+                                 [piece(calls=[call(plans.NAME, plan=[])]), done()], [piece('Over.'), done()])
+        for task in (none, cleared):
+            self.assertEqual(run_words.plan_ended_words(self.tree(task['id'])), '')
+            self.assertFalse([line for line in self.shown(task['id']) if 'Ended with' in line])
+
+
 if __name__ == '__main__':
     unittest.main()

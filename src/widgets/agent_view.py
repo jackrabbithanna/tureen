@@ -459,13 +459,29 @@ def _the_runs(item) -> bool:
     return item.kind == rd.INTERRUPT or not item.fields.get('owner')
 
 
+def ended_row(reader) -> bool:
+    """Whether the run's last stretch has a closing row of its own (stopped, failed, cut off: `EndingRow`), which then
+    says how the run's plan stood at its end (`run_words.plan_ended_words`, WP-286)."""
+    stretches = reader.root.children
+    return bool(stretches) and tl._ending_fields(stretches[-1], reader.root) is not None
+
+
+def _plan_note(reader) -> list:
+    """The words of a run that ended with its plan's steps left (`run_words.plan_ended_words`, WP-286), as a note
+    after its closing's (`run_note`), where no closing row of its own says them (`ended_row`)."""
+    words = run_words.plan_ended_words(reader.root) if not ended_row(reader) else ''
+    return [words] if words else []
+
+
 def run_note(reader):
-    """How a run ended, where its closing says (`note`: a limit, a stuck loop, a question not answered): (the id of
-    the row it is shown under, its words), or None. It stands under the run's last reply, card or question shown, its
-    first agent's (`_the_runs`); not when it only says again the title of the limit's question right above it."""
+    """How a run ended, where its closing says (`note`: a limit, a stuck loop, a question not answered), and then how
+    its plan stood where steps are left (`_plan_note`, WP-286): (the id of the row it is shown under, its words), or
+    None. It stands under the run's last reply, card or question shown, its first agent's (`_the_runs`); not when it
+    only says again the title of the limit's question right above it."""
     said = [stretch.fields.get('figures') or {} for stretch in reader.root.children]
     said = [figures for figures in said if isinstance(figures.get('note'), str) and figures['note']]
-    if not said:
+    planned = _plan_note(reader)
+    if not said and not planned:
         return None
     last = None
     for item in _walk(reader.root):
@@ -479,14 +495,15 @@ def run_note(reader):
         return None
     if last.kind == rd.INTERRUPT and last.fields.get('reason') == ev.LIMIT:
         said = [figures for figures in said if not figures.get('limit')]  # its question's title says it
-    notes = [figures['note'] for figures in said]
+    notes = [figures['note'] for figures in said] + planned
     return (last.id, '\n'.join(notes)) if notes else None
 
 
 def unplaced_note(reader):
-    """How a run ended, where its closing says and nothing was drawn to stand under; else None."""
+    """How a run ended, where its closing says, and how its plan stood (`_plan_note`), where nothing was drawn to
+    stand under; else None."""
     said = [(stretch.fields.get('figures') or {}).get('note') for stretch in reader.root.children]
-    said = [note for note in said if isinstance(note, str) and note]
+    said = [note for note in said if isinstance(note, str) and note] + _plan_note(reader)
     drawn = any(_the_runs(item) and (
         (item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant' and not _quiet(item.fields))
         or item.kind in (rd.TOOL_CALL, rd.INTERRUPT)) for item in _walk(reader.root))
@@ -786,6 +803,11 @@ class AgentRows:
             agent = agents.get(row.fields.get('owner'))
             return {'words': _('{0}: {1}').format(agent.name if agent else row.fields.get('owner'),
                                                   row.fields.get('text') or '')}
+        if row.kind == tl.ENDING:
+            # The run's closing row, its last stretch's, says how its plan stood after how it ended (WP-286).
+            stretches = reader.root.children
+            last = stretches[-1].id if stretches else None
+            return {'plan': run_words.plan_ended_words(reader.root)} if row.id == f'end:{last}' else None
         if row.kind != tl.ASSISTANT:
             return None
         target = (reader.root.fields.get('request') or {}).get('target') or {}
@@ -2640,6 +2662,8 @@ class AgentTab(Gtk.Box):
                                  for agent in run_words.agents(reader.root)])
         else:
             self.plan_page.show(None)
+        # The newest run ended with its plan's steps left (WP-286): its words, under the count.
+        self.plan_page.show_ended(run_words.plan_ended_words(reader.root) if reader is not None else '')
         read = found if isinstance(found, dict) and self._plan_key is not None and key is not None \
             and key[0] == self._plan_key[0] else {}
         self.plan_page.show_approval(read.get('approval'), read.get('text'), self.guards.plan_first.row.get_active())

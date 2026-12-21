@@ -13208,6 +13208,14 @@ msgstr "जारी है"
 msgid "Pending"
 msgstr "बाकी है"
 
+#. Translators: at the end of an agent's run whose plan has steps left: how many steps are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "Ended with {done} of {count} step done."
+msgid_plural "Ended with {done} of {count} steps done."
+msgstr[0] "{count} में से {done} चरण पूरा होने पर समाप्त हुआ।"
+msgstr[1] "{count} में से {done} चरण पूरे होने पर समाप्त हुआ।"
+
 #: src/cli/history.py src/cli/runner.py
 msgid "Plan:"
 msgstr "योजना:"

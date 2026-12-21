@@ -27,7 +27,8 @@ bare, the AG-UI event alone with no envelope and no `sequence`, in the stored or
 they end with the last stretch's `RUN_FINISHED` or `RUN_ERROR` (a run refused before it started has none). Every line
 is written whole, in one write, and flushed. On standard error, after the program's name: with `--json` or `--trace`,
 the run's id first (`tureen: run ID`, never translated); with `--trace`, the reasoning as it arrives, each line
-indented, and each tool call and its result; then why the run did not complete, the run's notes, and, when standard
+indented, and each tool call and its result; then why the run did not complete, the run's notes, the words of a
+run that ended with its plan's steps left (`run_words.plan_ended_words`, WP-286; not with `--json`), and, when standard
 error is a terminal or with `--trace`, the tokens and the cost. What came from outside is cleaned as `output` says: the
 answer for a terminal only, standard error always.
 
@@ -1535,6 +1536,9 @@ class Runner:
             printer.say(words)
         for note in printer.notes:
             printer.say(note)
+        planned = self._plan_words(follower) if not self.options.json else ''
+        if planned:
+            printer.say(planned)  # the run's plan with steps left at its end (WP-286), after how it ended
         if self.output.person or self.options.trace:
             self._figures()
         if printer.broken:
@@ -1578,6 +1582,20 @@ class Runner:
             return dict(follower.reader.root.fields)
         finally:
             lock.release()
+
+    @staticmethod
+    def _plan_words(follower) -> str:
+        """The words of a run that ended with its first agent's plan's steps left (`run_words.plan_ended_words`), read
+        from what the reader folded under the follower's lock, waited for `LOCK_SECONDS` at most; '' for none."""
+        from ..run_words import plan_ended_words
+        lock = getattr(follower, '_lock', None)
+        if lock is not None and not lock.acquire(timeout=LOCK_SECONDS):
+            return ''
+        try:
+            return plan_ended_words(follower.reader.root)
+        finally:
+            if lock is not None:
+                lock.release()
 
     @staticmethod
     def _state_of(closing: Optional[dict]) -> Optional[str]:

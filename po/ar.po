@@ -13353,6 +13353,18 @@ msgstr "قيد التنفيذ"
 msgid "Pending"
 msgstr "قيد الانتظار"
 
+#. Translators: at the end of an agent's run whose plan has steps left: how many steps are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "Ended with {done} of {count} step done."
+msgid_plural "Ended with {done} of {count} steps done."
+msgstr[0] "انتهى وقد أُنجز {done} من {count} خطوة."
+msgstr[1] "انتهى وقد أُنجز {done} من {count} خطوة."
+msgstr[2] "انتهى وقد أُنجز {done} من {count} خطوتين."
+msgstr[3] "انتهى وقد أُنجز {done} من {count} خطوات."
+msgstr[4] "انتهى وقد أُنجز {done} من {count} خطوة."
+msgstr[5] "انتهى وقد أُنجز {done} من {count} خطوة."
+
 #: src/cli/history.py src/cli/runner.py
 msgid "Plan:"
 msgstr "الخطة:"

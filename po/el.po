@@ -13302,6 +13302,14 @@ msgstr "Σε εξέλιξη"
 msgid "Pending"
 msgstr "Σε αναμονή"
 
+#. Translators: at the end of an agent's run whose plan has steps left: how many steps are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "Ended with {done} of {count} step done."
+msgid_plural "Ended with {done} of {count} steps done."
+msgstr[0] "Τελείωσε με {done} από {count} βήμα ολοκληρωμένο."
+msgstr[1] "Τελείωσε με {done} από {count} βήματα ολοκληρωμένα."
+
 #: src/cli/history.py src/cli/runner.py
 msgid "Plan:"
 msgstr "Σχέδιο:"

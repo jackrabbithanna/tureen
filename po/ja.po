@@ -13028,6 +13028,13 @@ msgstr "進行中"
 msgid "Pending"
 msgstr "未着手"
 
+#. Translators: at the end of an agent's run whose plan has steps left: how many steps are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "Ended with {done} of {count} step done."
+msgid_plural "Ended with {done} of {count} steps done."
+msgstr[0] "{count} ステップ中 {done} ステップ完了で終了しました。"
+
 #: src/cli/history.py src/cli/runner.py
 msgid "Plan:"
 msgstr "計画:"

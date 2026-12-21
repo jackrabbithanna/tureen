@@ -1275,7 +1275,7 @@ class PlanRow(RowWidget):
 class EndingRow(RowWidget):
     """How a stretch ended when it did not simply finish: stopped, failed with its error and code, or cut off
     with the state the engine gave; a run refused before it began, with the refusal; or a run the reader could
-    not read."""
+    not read. Under it, the words of the run's plan with steps left where the owner's `labels` give them (`plan`)."""
     KIND = ENDING
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -1301,6 +1301,8 @@ class EndingRow(RowWidget):
             details.append(fields.get('error') or '')
             if fields.get('code'):
                 details.append(_('Code: {0}').format(fields['code']))
+        # The run's plan with steps left at its end, where the owner's labels say it (WP-286): after the ending.
+        details.append(self.said().get('plan') or '')
         self.title.set_text(title)
         if fields.get('reason') in ('failed', 'rejected') or self.row.kind == FAULT:
             self.title.add_css_class('error')

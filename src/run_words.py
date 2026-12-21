@@ -13,7 +13,9 @@ the message that told the run's first agent that one ended, the run's words and 
 **An agent's plan** (WP-265, `agent.plan`): `plan_of` finds the plan of one agent among a run's items, the activity of
 the type `plan` that stands in place of each before it, and the plan is said the same everywhere: a step's mark
 (`plan_mark`: `[x]` done, `[>]` in progress, `[ ]` pending) and its text, a line each (`plan_lines`), how many are done
-(`plan_done_words`), and a status in words (`plan_status_words`), for a reader of the screen."""
+(`plan_done_words`), and a status in words (`plan_status_words`), for a reader of the screen. A run that ended with
+its first agent's plan not finished (`plan_at_end`, WP-286) says so in the same words everywhere
+(`plan_ended_words`)."""
 from gettext import gettext as _, ngettext
 import time
 from datetime import datetime
@@ -362,3 +364,38 @@ def plan_done_words(content: Any) -> str:
 def plan_status_words(status: str) -> str:
     """A step's status in words, as a reader of the screen says its mark."""
     return {COMPLETED: _('Done'), IN_PROGRESS: _('In progress')}.get(status, _('Pending'))
+
+
+def plan_at_end(run) -> Optional[dict]:
+    """The plan of a run's first agent as it stands at the run's end (WP-286), from the run (its reader's root item,
+    or the plain tree): the newest it wrote in the run, else the session's plan the run was given as it began
+    (`tureen:planGiven`, WP-282), as an activity's content `{steps, explanation?}`; None for none, one cleared, or a
+    run that has not ended (or was refused before it started)."""
+    from .engine import events as ev
+    fields = _parts(run)[1]
+    if _run_live(fields) or fields.get('state') == 'rejected':
+        return None
+    items = _parts(run)[2]
+    found = plan_of(items, cleared=True)
+    if found is None:
+        for node in _all(run):
+            kind, given, _children = _parts(node)
+            value = given.get('value')
+            if kind == 'custom' and given.get('name') == ev.PLAN_GIVEN and not given.get('owner') \
+                    and isinstance(value, dict) and isinstance(value.get('plan'), dict):
+                found = {'steps': value['plan'].get('plan')}
+                break
+    return found if plan_steps(found) else None
+
+
+def plan_ended_words(run) -> str:
+    """What a person reads at the end of a run whose first agent's plan (`plan_at_end`) has a step not completed
+    (WP-286, point 23), the same in the timeline, on the Plan page, from `tureen run` and `tureen history show`; ''
+    for a run that has not ended, has no plan, or finished it."""
+    steps = plan_steps(plan_at_end(run))
+    done = sum(1 for _text, status in steps if status == COMPLETED)
+    if done == len(steps):
+        return ''
+    # Translators: at the end of an agent's run whose plan has steps left: how many steps are done, of how many.
+    return ngettext('Ended with {done} of {count} step done.', 'Ended with {done} of {count} steps done.',
+                    len(steps)).format(done=done, count=len(steps))

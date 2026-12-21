@@ -4,7 +4,8 @@ it stands, then the plan of each sub-agent of the session's newest run. Nothing 
 **The switch,** `Plan` (`presets.PLAN`), is what was on the Sub-agents page: `on()` and `set_on()`, `changed()` called
 when the person switches it, not when it is set. **The plan** is drawn as the timeline's row draws it
 (`timeline.PlanDrawing`): how many steps are done, the explanation, and a line a step with its mark, said in words to
-a reader of the screen; over it "From an earlier run." where the session's newest run did not write it. **Each
+a reader of the screen; over it "From an earlier run." where the session's newest run did not write it; under its count,
+a dim line where the newest run ended with steps left, in the words every place says it (`show_ended`, WP-286). **Each
 sub-agent's plan** follows under its name and its state (`run_words.agent_state_words`), in the order the sub-agents
 were started; one with no plan, or one cleared, is not listed. Where there is no plan, a line says so; where the
 switch is off, a line says that instead, and a plan that stands is still shown under it.
@@ -154,6 +155,11 @@ class PlanPage(Gtk.Box):
             drawing.set_visible(False)
         self.agent_ids = [found[0] for found in listed]
         self.agents_box.set_visible(bool(listed))
+
+    def show_ended(self, words: str) -> None:
+        """Under the count of the session's plan, the words of the newest run that ended with its plan's steps left
+        (`run_words.plan_ended_words`, WP-286); '' for none: a run under way, or the plan finished or cleared."""
+        self.drawing.set_note(words)
 
     def title(self) -> str:
         """The page's title: with how many steps of the session's plan are done, of how many, while some are left."""

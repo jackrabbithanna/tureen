@@ -13,10 +13,11 @@ arguments as the terminal's approver cuts them); a file's change (its path and c
 (`runner.ran_words`, as a run says them as it goes); the notes a run gives a person (uncommitted changes where it
 started, the other edit format), each a line; a decision's state, its questions and the answers; an image's
 prompt and the files it made, by id, type and size (`artifacts/read` of no bytes); a tool run's tool, arguments,
-ending and result in full; an agent's plan as it last stood, once, under its agent's heading (WP-265); and why a run
-did not complete. A session says where it is kept: in the history, or in
-the activity, made by a command or by an MCP client. A file is never read whole. With `--json`, one JSON object:
-`{"session": sessions/get's record, "runs": every run as sessions/read gives it, oldest first}`.
+ending and result in full; an agent's plan as it last stood, once, under its agent's heading (WP-265); why a run
+did not complete; why a plan was not approved (WP-285); and, last, the words of a run that ended with its plan's
+steps left (WP-286). A session says where it is kept: in the history, or in the activity, made by a command or by an
+MCP client. A file is never read whole. With `--json`, one JSON object: `{"session": sessions/get's record, "runs":
+every run as sessions/read gives it, oldest first}`.
 
 **Text from a session is a stranger's.** The lines that are the program's start at the start of a line (a session's
 and a run's heading) or after `INDENT` (a label); what a session holds is on a label's line made one line and
@@ -272,6 +273,15 @@ class Shown:
                 made += self.items(stretch['children'], record, INDENT)
         if error and fields.get('state') != 'finished':
             made.append(INDENT + _('Why: {0}').format(summary(error)))
+        # A plan not approved (WP-285): why, in the words of its closing's figure, before how far the plan came.
+        missing = (fields.get('figures') or {}).get('planNotApproved')
+        if isinstance(missing, str) and missing:
+            from ..agent.plan_first import unapproved_words
+            made.append(INDENT + unapproved_words(missing))
+        # The run's first agent's plan with steps left at the run's end (WP-286), after how it ended.
+        planned = run_words.plan_ended_words(tree)
+        if planned:
+            made.append(INDENT + planned)
         return made
 
     # What a run holds.

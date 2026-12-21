@@ -14705,6 +14705,14 @@ msgstr ""
 msgid "Pending"
 msgstr ""
 
+#. Translators: at the end of an agent's run whose plan has steps left: how many steps are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "Ended with {done} of {count} step done."
+msgid_plural "Ended with {done} of {count} steps done."
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/cli/history.py src/cli/runner.py
 msgid "Plan:"
 msgstr ""

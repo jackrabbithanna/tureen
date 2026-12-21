@@ -13030,6 +13030,13 @@ msgstr "진행 중"
 msgid "Pending"
 msgstr "대기 중"
 
+#. Translators: at the end of an agent's run whose plan has steps left: how many steps are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "Ended with {done} of {count} step done."
+msgid_plural "Ended with {done} of {count} steps done."
+msgstr[0] "{count}단계 중 {done}단계를 마치고 끝났습니다."
+
 #: src/cli/history.py src/cli/runner.py
 msgid "Plan:"
 msgstr "계획:"
