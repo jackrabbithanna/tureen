@@ -27,7 +27,7 @@ An agent's run can use Tureen's own tools:
 
 It can also use the tools of outside MCP servers you added in Preferences, chosen for each session: see [Outside MCP servers](mcp-client.md). Their calls are asked about by each server's trust level. A run with a working folder also has the tools that list, search, read, write and edit files, run commands and use git, in the folders you grant it: see [Files, commands and git](os-agent.md). What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
 
-An agent's run also has tools of its own, which work on the run itself rather than on anything outside it: **Keep a Plan** (`update_plan`), with which the orchestrator keeps a list of its steps (see [The plan](#the-plan)), **Ask a Question** (`ask_user`), with which the orchestrator asks you to choose (see [Questions with options](#questions-with-options)), and five tools that start other agents of the run and work with them (see [Sub-agents](#sub-agents)). They are switches of their own, the plan's on the tab's **Plan** page, the question's on its **Asking** page and the five on its **Sub-agents** page, and are never offered in a chat, to a recipe's run, or to a program that uses [Tureen's MCP server](mcp-server.md).
+An agent's run also has tools of its own, which work on the run itself rather than on anything outside it: **Keep a Plan** (`update_plan`), with which the orchestrator keeps a list of its steps (see [The plan](planning.md#the-plan)), **Ask a Question** (`ask_user`), with which the orchestrator asks you to choose (see [Questions with options](planning.md#questions-with-options)), and five tools that start other agents of the run and work with them (see [Sub-agents](#sub-agents)). They are switches of their own, the plan's on the tab's **Plan** page, the question's on its **Asking** page and the five on its **Sub-agents** page, and are never offered in a chat, to a recipe's run, or to a program that uses [Tureen's MCP server](mcp-server.md).
 
 ### Web search by the host
 
@@ -57,7 +57,7 @@ The tab is split in two by a handle you can drag: the run above, and below it wh
 | **Models** | **Roles** and **Allowed Models**, for this session (see [Session settings](#session-settings)) |
 | **Asking** | **Ask a Question**, when to ask for each class of call, **Maximum reply length (tokens)**, **Tool result share of the context (%)** and **Maximum tool result (tokens)**, for this session (see [Session settings](#session-settings)) |
 | **Instructions** | The orchestrator's instructions for this tab (see [The instructions](#the-instructions)) |
-| **Plan** | **Plan**, the plan's switch; the session's plan as it stands, and each sub-agent's (see [The plan](#the-plan)). While steps are left, its title says how many are done, such as **Plan 2/5** |
+| **Plan** | **Plan**, the plan's switch, and **Plan first**; the session's plan as it stands, and each sub-agent's (see [The Plan page](planning.md#the-plan-page)). While steps are left, its title says how many are done, such as **Plan 2/5** |
 
 **In a new tab** every tool is on but **Web search by the host** and the outside servers' tools, **Plan** and **Sub-agents** are on, and no folder is chosen. **A file tool needs a working folder:** while one of **Files and Commands** is on and no folder is chosen, **Run** is off, and the line under the task says **A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page.**, or, with no folder granted yet, **No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page.** A run with no file tool on needs no folder, and has none. A run with a working folder is described in [Files, commands and git](os-agent.md#a-run-in-a-folder).
 
@@ -117,7 +117,7 @@ A question waits for the setting **Approval wait (seconds)** (`approval.wait_sec
 
 ### Which model a role uses
 
-Tools that ask another model take a *role*: `writer` (chat models), `judge` (decision models), `illustrator` (image models), `researcher` (embedding models), `orchestrator` (the model that runs an agent) and `planner` (the model that runs an agent while it plans first, see [Plan first](#plan-first)). Roles are bound to a host and model in Preferences, on the **Tools** page under **Roles**, and a session can bind its own (see [Session settings](#session-settings)).
+Tools that ask another model take a *role*: `writer` (chat models), `judge` (decision models), `illustrator` (image models), `researcher` (embedding models), `orchestrator` (the model that runs an agent) and `planner` (the model that runs an agent while it plans first, see [A model for planning](planning.md#a-model-for-planning)). Roles are bound to a host and model in Preferences, on the **Tools** page under **Roles**, and a session can bind its own (see [Session settings](#session-settings)).
 
 When a call needs a role that has no model, the run asks on a **Model needed** card: choose a host and model from the models the run may use, then whether the choice holds **For this run** or **For this session**, and click **Use**, or **Stop Run**. The orchestrator's own model is never asked for this way: the tab names it.
 
@@ -239,7 +239,7 @@ A *sub-agent* is another agent of the same run, which the orchestrator starts it
 | **Close a Sub-agent** | `close_agent` | Stops a sub-agent and ends it for good: nothing more is sent to it |
 | **List Sub-agents** | `list_agents` | Lists the run's sub-agents with each one's state and turns |
 
-- **What it begins with.** A sub-agent sees nothing of the run but its task. Its model is the orchestrator's, unless the call names a role or a model the run may use; its tools are the orchestrator's that are switched on, or fewer that the call names. It works in the same folders, under the same approval settings, rules, folder trust levels and sandbox.
+- **What it begins with.** A sub-agent sees nothing of the run but its task. Its model is the orchestrator's, unless the call names a role or a model the run may use; its tools are the orchestrator's that are switched on, or fewer that the call names. It works in the same folders, under the same approval settings, rules, folder trust levels and sandbox. The orchestrator may give it a first plan with its task (see [Sub-agents' plans](planning.md#sub-agents-plans)).
 - **On a paid host,** starting a sub-agent, or sending one more to do, is asked about as a call to a paid host is, by **Paid hosts**, also where its model is the orchestrator's own.
 - **Its answer** is its last reply that said something. It is kept under a handle, such as `text#3`, and given to the orchestrator, cut to fit where it is long; the handle passes it on whole to another call.
 - **What it cannot do.** A sub-agent cannot start sub-agents of its own: it is never offered these tools. You cannot write to it: what you send the run goes to the orchestrator.
@@ -280,29 +280,7 @@ The agents of a run with a working folder share its folders: their changes of fi
 
 ## The plan
 
-The orchestrator may keep a plan: a short list of the steps of its task, each pending, in progress or done. It writes the whole list with **Keep a Plan** (`update_plan`) each time it changes, with an explanation if it likes: at most 50 steps of 500 characters each, and an explanation of 1,000. A plan that does not fit is refused, in words the model reads.
-
-- **Shown** in the timeline as one row, **Plan**, after your message, with how many steps are done (**2 of 5 done**), the explanation, and a line for each step with its mark (**Done**, **In progress** or **Pending** to a screen reader), drawn again in place as the plan changes. A [sub-agent](#sub-agents) keeps a plan of its own, shown inside its group after its task. `tureen run` prints the plan as it changes, and `tureen history show` and an export give each agent's plan as it last stood (see [Command line](command-line.md#run)).
-- **On the Plan page,** the last of the tab's pages: the session's plan drawn as the row draws it, then each sub-agent's plan of the newest run under its name and its state. Where there is none it says **No plan yet. The agent writes one for work of several steps.**, and where the switch is off **The plan is switched off for this session.**, a plan that stands still shown under it. Nothing on the page is edited but the switch: ask the orchestrator to change the plan.
-- **The session's.** A later run of the session is told, once as it begins, the plan an earlier run left with steps not completed; until it writes its own, the page shows that plan under **From an earlier run.** A plan with every step done is not told to the next run.
-- **Cleared** by a call with no steps: its row goes from the timeline, and the page says there is none, until a plan is written again.
-- **Never asked about, and not counted.** No setting makes it ask, it does not count toward **Maximum tool calls**, and it runs while a limit is asked about. A **Never Allow** rule and the switch still refuse it. The same plan written again and again is a loop for [Stuck runs](#stuck-runs) like any call.
-- **The switch** is **Plan** (**The agent keeps a list of steps and marks them as it works.**), at the head of the tab's **Plan** page: on in a new session. A sub-agent has it whenever the run has it. A recipe's run never has it.
-- **Kept through a summary.** When earlier work is [summarised](#summarising), the agent's newest plan is kept word for word after the summary.
-
-### Plan first
-
-**Plan first** (`approval.plan_first`, **The agent plans before it changes anything, and you approve the plan.**), under the switch on the **Plan** page, off unless switched on in Preferences, for the session, or by `tureen run --plan-first`. A recipe, a request or an imported agent may switch it on, never off. Whether a run plans is decided as it begins, and holds for the whole run. While it plans, a write, a paid call and git's `fetch` and `push` are refused, a command runs only where it can change nothing (asked about every time where it cannot be contained), and reading and the web are as the settings say. When the orchestrator answers with a plan that has steps not done, the run asks **Approve the plan?** with the plan and the answer: **Approve**, **Send Back With Words** or **Stop**. Approved, the run goes on with the settings as they are, and the session's later runs plan no more: the page says **This session's plan was approved.**, with **Plan Again**, and shows the plan's text under **Approved on** and the date. With nobody to ask, no answer in time, or the question left without an answer, the run ends with the plan as its answer and says which. **Plan Again** pressed while a run is under way takes effect from the next run.
-
-## Questions with options
-
-When a choice is yours to make and reading cannot answer it, the orchestrator may ask you with **Ask a Question** (`ask_user`): one to four questions, each with two to four options of a few words and a line on what follows from each, one of them perhaps marked as the one it recommends. The run waits for the answer.
-
-- **In the window** the question is a card, **Question**: each question with its options to pick one from, **Recommended** beside the one recommended, and a field for an answer in your own words, which is sent in place of an option. **Send** sends the answers once every question has one; **Stop Run** stops the run. Once answered, the row says each answer.
-- **On a terminal** `tureen run` numbers the options and marks the one recommended: type a number, or any other line as your own answer; Enter alone takes the one recommended. With no terminal nobody is asked, unless `--ask-window` leaves the question to the window.
-- **With nobody to ask,** or no answer within `approval.wait_seconds`, or the question closed unanswered, the model is told to take the option it recommended (the first where it recommended none) and to say so in its answer.
-- **Never asked about, and not counted** toward **Maximum tool calls**. It runs while the run [plans first](#plan-first).
-- **The switch** is **Ask a Question**, at the head of the tab's **Asking** page: on in a new session. A session or a saved agent that kept a list of tools from before it existed does not gain it. A sub-agent and a recipe's run never have it.
+The orchestrator may keep a plan, a short list of the steps of its task, with **Keep a Plan** (`update_plan`): it is shown in the timeline and on the tab's **Plan** page, and a later run of the session carries it on. With **Plan first** (`approval.plan_first`) on, a run reads and plans before it changes anything, and goes on once you approve the plan; the role `planner` may name a model of its own for that part. The orchestrator may also ask you a question with options to pick from, with **Ask a Question** (`ask_user`). All of it, sub-agents' plans and the command line among it, is on its own page: [Planning](planning.md).
 
 ## Session settings
 
@@ -310,7 +288,7 @@ The **Models** and **Asking** pages set what this session's runs may do. Before 
 
 - **Roles**, on **Models**: a host and model for each role, for this session only. **Default** keeps the binding from Preferences, which the row names.
 - **Allowed Models**, on **Models**: **Only These Models** (**This session may use only the models chosen here.**) limits the session to the hosts and models you add with **Add Model** (**Every model** of a host, or one model). The list can only narrow the models Tureen allows; by default every model of every host is allowed.
-- **Asking**: **Ask a Question** (see [Questions with options](#questions-with-options)), and when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**; and **Maximum reply length (tokens)**, **Tool result share of the context (%)** and **Maximum tool result (tokens)** (see [Limits](#limits)). A session may set these looser or stricter than Preferences. In a run with a working folder, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
+- **Asking**: **Ask a Question** (see [Questions with options](planning.md#questions-with-options)), and when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**; and **Maximum reply length (tokens)**, **Tool result share of the context (%)** and **Maximum tool result (tokens)** (see [Limits](#limits)). A session may set these looser or stricter than Preferences. In a run with a working folder, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
 
 Refusals, **Never Allow** rules, the allowed models and the limits always hold.
 
@@ -427,7 +405,6 @@ Right-clicking Tureen's icon offers **New Chat**, **New Decision**, **New Image*
 - Sub-agents of a sub-agent.
 - Writing to a sub-agent yourself: what you send a run goes to the orchestrator.
 - A sub-agent kept as a session of its own, and one given a copy of the orchestrator's work so far.
-- A plan you approve before the work begins.
 - Editing a call's arguments on its approval card.
 - An Approve button on a notification.
 - Editing the built-in agent's defaults, **Agent**'s, in the window: its instructions are the setting `agent.system_prompt`, which is not shown in Preferences.

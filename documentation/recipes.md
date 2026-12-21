@@ -65,7 +65,7 @@ Then click **Run**. The run is drawn as an agent's run: a steps recipe's steps a
 
 A prompt recipe needs a model for the role `orchestrator`, from the recipe, from this form, or from Preferences: until it has one, the form says so and **Run** waits. A recipe changed by another window or a command since its form was shown is shown again as it is now, and not run.
 
-A recipe's run has thinking off. Its tools are the session's, or where the session chose none, those a new tab has, narrowed to the recipe's own list when it has one; only a recipe that works in a folder has the file and command tools among them. Its roles and allowed models apply to every call it makes. A recipe's run never has the [plan](agents.md#the-plan) or the tools of [sub-agents](agents.md#sub-agents): a recipe cannot name them.
+A recipe's run has thinking off. Its tools are the session's, or where the session chose none, those a new tab has, narrowed to the recipe's own list when it has one; only a recipe that works in a folder has the file and command tools among them. Its roles and allowed models apply to every call it makes. A recipe's run never has the [plan](planning.md#the-plan) or the tools of [sub-agents](agents.md#sub-agents): a recipe cannot name them.
 
 ## A recipe that works in a folder
 

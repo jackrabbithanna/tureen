@@ -66,7 +66,7 @@ Upgrades run automatically on startup, with progress and a recoverable error scr
 | 36 | Adds each granted folder's choice of whether an agent's run in it reads its AGENTS.md file, Ask for every folder kept before |
 | 37 | Marks each agent session and unsent agent draft that named neither its tools nor its kind, so that it keeps the tools it had, Tureen's own and the plan, now that there is one kind of agent |
 | 38 | Adds saved agents, each kept under a name no other agent has |
-| 39 | Adds each session's approval of its plan, for Plan first (see [Plan first](agents.md#plan-first)); no session kept before is approved |
-| 40 | Adds the planner role, bound to no model (see [Plan first](agents.md#plan-first)) |
+| 39 | Adds each session's approval of its plan, for Plan first (see [Plan first](planning.md#plan-first)); no session kept before is approved |
+| 40 | Adds the planner role, bound to no model (see [A model for planning](planning.md#a-model-for-planning)) |
 
 Versions 15 and 16 don't change existing chats or documents. In a benchmark with 50,000 vectors, the one-time version 7 migration and backup took about 68 seconds.
