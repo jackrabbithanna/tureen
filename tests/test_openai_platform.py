@@ -9,6 +9,7 @@ from gi.repository import Gdk
 from src.credentials import CredentialError
 from src.host_manager import HostEditDialog
 from src.providers import PROVIDERS, ProviderError, carried_for, generates, supports
+from src.providers import openai_platform as platform
 from src.providers.base import forget_refused, refused_before
 from src.providers.openai import fingerprint
 from src.providers.openai_platform import URL, OpenAIProvider, base_name, input_items, kind, thinking_levels
@@ -118,7 +119,8 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
         self.assertEqual(show(SOL), {
             'capabilities': ['completion', 'vision', 'tools', 'thinking'],
             'supported_parameters': ['max_tokens', 'response_format', 'tools', 'reasoning'],
-            'thinking_levels': ['low', 'medium', 'high', 'max']})
+            'thinking_levels': ['low', 'medium', 'high', 'max'],
+            'context_length': 1050000, 'max_completion_tokens': 128000})
         # A model with a shutdown date says so.
         self.assertEqual(show('o3-2025-04-16')['shutdown_date'], '2026-12-11')
         self.assertEqual(show(GPT5)['context_length'], 400000)
@@ -341,7 +343,75 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
         OpenAIProvider.check_url(self.url)
 
 
-REFUSED = {'error': {'code': 'invalid_encrypted_content', 'type': 'invalid_request_error', 'param': None, 'message': (
+# The chat models OpenAI listed on 2026-12-20 (WP-291).
+LISTED_2026_12_20 = (
+    'chat-latest', 'gpt-4.1', 'gpt-4.1-2025-04-14', 'gpt-4.1-mini', 'gpt-4.1-mini-2025-04-14', 'gpt-4o',
+    'gpt-4o-2024-08-06', 'gpt-4o-2024-11-20', 'gpt-4o-mini', 'gpt-4o-mini-2024-07-18', 'gpt-5.1', 'gpt-5.1-2025-11-13',
+    'gpt-5.2', 'gpt-5.2-2025-12-11', 'gpt-5.2-pro', 'gpt-5.2-pro-2025-12-11', 'gpt-5.3-codex', 'gpt-5.4',
+    'gpt-5.4-2026-03-05', 'gpt-5.4-mini', 'gpt-5.4-mini-2026-03-17', 'gpt-5.4-nano', 'gpt-5.4-nano-2026-03-17',
+    'gpt-5.4-pro', 'gpt-5.4-pro-2026-03-05', 'gpt-5.5', 'gpt-5.5-2026-04-23', 'gpt-5.5-pro', 'gpt-5.5-pro-2026-04-23',
+    'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-astra', 'gpt-6-astra-healthcare', 'gpt-6-luna',
+    'gpt-6-luna-healthcare', 'gpt-6-sol', 'gpt-6.1-sol', 'gpt-6.1-sol-healthcare', 'gpt-6.1-terra',
+    'gpt-6.1-terra-healthcare', 'gpt-6.2-astra', 'gpt-6.2-astra-healthcare', 'gpt-6.2-sol', 'gpt-6.2-sol-healthcare',
+    'gpt-6.3-astra', 'gpt-6.3-astra-healthcare')
+# The table's rows before WP-291, which it keeps as they were.
+EARLIER_LIMITS = {'gpt-4.1': (1047576, 32768), 'gpt-4.1-mini': (1047576, 32768), 'gpt-4.1-nano': (1047576, 32768),
+                  'gpt-4o': (128000, 16384), 'gpt-4o-mini': (128000, 16384), 'o3': (200000, 100000),
+                  'gpt-5': (400000, 128000), 'gpt-5-mini': (400000, 128000), 'gpt-5-nano': (400000, 128000),
+                  'gpt-5-pro': (400000, 128000), 'gpt-5.1': (400000, 128000), 'gpt-5.2': (400000, 128000),
+                  'gpt-5.2-pro': (400000, 128000), 'gpt-5.3-codex': (400000, 128000)}
+
+
+class LimitTests(unittest.TestCase):
+    """What the type knows of a chat model's context and most reply, with no request (WP-291)."""
+
+    def figures(self, name):
+        details = platform.describe({'id': name})
+        self.assertEqual(platform.limits(name), {key: details[key] for key in ('context_length', 'max_completion_tokens')
+                                                 if key in details})
+        return details.get('context_length'), details.get('max_completion_tokens')
+
+    def test_every_chat_model_listed_on_2026_12_20_and_in_the_recorded_list_has_a_known_context(self):
+        self.assertEqual(len(LISTED_2026_12_20), 47)
+        recorded = [model['id'] for model in json.loads((FIXTURES / 'openai_models.json').read_text())['data']]
+        for name in (*LISTED_2026_12_20, *[name for name in recorded if kind(name) == 'chat']):
+            with self.subTest(model=name):
+                self.assertEqual(kind(name), 'chat')
+                context, most = self.figures(name)
+                self.assertTrue(type(context) is int and context > 0 and type(most) is int and most > 0)
+
+    def test_the_figures_of_each_family_a_snapshot_and_a_healthcare_variant(self):
+        for name, expected in (('gpt-5.4', (1050000, 128000)), ('gpt-5.5-pro', (1050000, 128000)),
+                               ('gpt-5.4-mini', (400000, 128000)), ('gpt-5.4-nano', (400000, 128000)),
+                               ('gpt-5.6-cyber', (400000, 128000)), ('gpt-5.6-terra-pro', (1050000, 128000)),
+                               ('gpt-6-astra', (1050000, 128000)), ('gpt-6-sol-pro', (1050000, 128000)),
+                               ('gpt-6.1-terra', (1050000, 128000)), ('gpt-6.2-sol', (1050000, 128000)),
+                               ('gpt-6.2-astra-pro', (1050000, 128000)), ('gpt-6.3-astra', (1050000, 128000)),
+                               ('gpt-5.4-nano-2026-03-17', (400000, 128000)),
+                               ('gpt-6.1-sol-healthcare', (1050000, 128000)),
+                               ('ft:gpt-5.4-mini:acme::abc123', (400000, 128000))):
+            with self.subTest(model=name):
+                self.assertEqual(self.figures(name), expected)
+                self.assertIn(base_name(name), platform.LIMITS)
+
+    def test_a_chat_model_no_table_names_takes_the_default_and_others_are_as_before(self):
+        self.assertEqual(platform.DEFAULT_LIMITS, (400000, 128000))
+        for name in ('gpt-7-nova', LATEST, 'gpt-7-nova-2027-01-01'):
+            with self.subTest(model=name):
+                self.assertNotIn(base_name(name), platform.LIMITS)
+                self.assertEqual(self.figures(name), platform.DEFAULT_LIMITS)
+        self.assertEqual(platform.describe_embedding({'id': EMBEDDER}),
+                         {'capabilities': ['embedding'], 'context_length': 8191})
+        self.assertNotIn('context_length', platform.describe_image({'id': IMAGE}))
+        for name in (EMBEDDER, IMAGE, 'whisper-1'):
+            with self.subTest(model=name):
+                self.assertEqual(platform.limits(name), {})
+
+    def test_the_earlier_rows_are_unchanged(self):
+        self.assertEqual({name: platform.LIMITS[name] for name in EARLIER_LIMITS}, EARLIER_LIMITS)
+
+
+REFUSED ={'error': {'code': 'invalid_encrypted_content', 'type': 'invalid_request_error', 'param': None, 'message': (
     'The encrypted content for item rs_test_1 could not be verified. Reason: Encrypted content could not be '
     'decrypted or parsed.')}}
 CALL = {'id': 'call_test_c1', 'function': {'name': 'get_weather', 'arguments': {'city': 'Oslo'}}}

@@ -72,6 +72,12 @@ Tureen learns what a model can do from files on the computer the service runs on
 
 A provider's server sizes the model's context to the memory that is free, so a model can take far more memory than its size on disk: on a 16 GB computer, Qwen 3.5 4B took 12 GB. Installing a provider installs its default model; choose a smaller one with the provider's own command, for example `sudo qwen3-5 use-model qwen3.5-0.8b`, then `qwen3-5 prune-cache`.
 
+### OpenAI
+
+**OpenAI** is OpenAI's own API, at the fixed address `https://api.openai.com`. It needs a key, from the address in the table above.
+
+- **The models' context.** OpenAI's model list names each model and nothing else, so the context of each model and the most a reply may hold are Tureen's own figures, from what is published for each model: from GPT-5.4 on, 1,050,000 tokens for most models and 400,000 for GPT-5.4 mini, GPT-5.4 nano and GPT-5.6 cyber, with 128,000 tokens of reply for each. A dated snapshot or a healthcare variant has the figures of its model. A chat model newer than Tureen's figures takes 400,000 tokens of context and 128,000 of reply, the least of the current models, so its context is always known; a model smaller than that would be refused by the host as too long, and an agent's run then [summarises](agents.md#summarising) and tries again.
+
 ### Anthropic
 
 **Anthropic** is Anthropic's own API, at the fixed address `https://api.anthropic.com`. It needs a key, from the address in the table above. Its models chat, compare, talk to each other and run agents; it has no embedding, image or decision models, so **Knowledge**, **Images** and **Decisions** do not use it.

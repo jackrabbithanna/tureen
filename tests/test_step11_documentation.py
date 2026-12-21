@@ -23,6 +23,7 @@ from src.agent import context as contexts
 from src.agent import recipe, saved
 from src.cli import main as cli
 from src.cli import run as cli_run
+from src.providers import openai_platform
 from src.settings_descriptors import LIMITS
 from src.settings_policy import CHAT_TOOL_ROUNDS
 from src.settings_registry import MAX_RESULT, RESULT_SHARE, default_registry
@@ -321,6 +322,21 @@ class ResultTests(unittest.TestCase):
                       f'under {contexts.RESULT_FLOOR}', said)
         self.assertEqual(contexts.RESULT_BYTES_PER_TOKEN, 4)
         self.assertIn('A token is counted as four bytes.', said)
+
+    def test_an_openai_host_s_models_take_the_type_s_figures_and_a_newer_one_the_default(self):
+        """WP-291: the pages give the OpenAI type's figures and its default as its table holds them."""
+        context, most = openai_platform.DEFAULT_LIMITS
+        self.assertIn(f'a model newer than them a default of {context:,} tokens (see [Hosts and providers]'
+                      f'(hosts-and-providers.md#openai))', section('agents.md', 'Limits'))
+        said = section('hosts-and-providers.md', 'OpenAI')
+        self.assertIn(f'takes {context:,} tokens of context and {most:,} of reply', said)
+        for model, words in (('gpt-6.2-sol', '1,050,000 tokens for most models'), ('gpt-5.4-mini', '400,000 for'),
+                             ('gpt-5.4', '128,000 tokens of reply for each')):
+            with self.subTest(model=model):
+                self.assertIn(words, said)
+        self.assertEqual(openai_platform.LIMITS['gpt-6.2-sol'], (1050000, 128000))
+        self.assertEqual(openai_platform.LIMITS['gpt-5.4-mini'], (400000, 128000))
+        self.assertIn('openai', anchors(DOCS / 'hosts-and-providers.md'))
 
 
 class LinkTests(unittest.TestCase):

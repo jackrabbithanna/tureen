@@ -27,6 +27,7 @@ from src.agent import context as contexts
 from src.agent import loop, subagents
 from src.engine import events as ev
 from src.engine import records as rec
+from src.providers import openai_platform
 from src.settings_registry import MAX_RESULT, RESULT_SHARE
 from src.tools import Caller, ToolContext, ToolResult, finding
 from src.tools import executor as executor_module
@@ -589,6 +590,55 @@ class AgentTests(test_agent_cost.CostCase):
                 self.assertFalse(size.over, measured[length])  # it fits: no summary is needed
                 self.assertLessEqual(size.used + size.output, length)
         self.assertEqual(sorted(measured), [8192, 32768])
+
+
+class OpenAIHostTests(test_agent_cost.CostCase):
+    """An agent's run on a host of the OpenAI type, its model's details the type's own and its chat scripted: a model
+    newer than the type's table of before has a known context (WP-291)."""
+    HOST = 'f0a1'
+
+    def setUp(self):
+        super().setUp()
+        self.db.hosts.add_host(self.HOST, 'OpenAI', openai_platform.URL, False, provider='openai_official')
+        self.extra.update({name: openai_platform.describe({'id': name}) for name in ('gpt-6.2-sol', 'gpt-7-nova')})
+        # The type's own chat sends a request: here the script answers in its place.
+        chat = patch.object(openai_platform.OpenAIProvider, 'chat',
+                            lambda provider, **given: self.answer(host=provider, **given))
+        chat.start()
+        self.addCleanup(chat.stop)
+
+    def test_a_newer_model_s_result_its_window_and_its_reply_cap_follow_its_context(self):
+        value = filled(200000)
+        handed: list = []
+
+        def run(args, ctx, cancel):
+            handed.append((ctx.result_bytes, ctx.context_known))
+            return ToolResult(summary='s', structured=value)
+        for model, context, most in (('gpt-6.2-sol', 1050000, 128000), ('gpt-7-nova', 400000, 128000)):
+            handed.clear()
+            with self.subTest(model=model), patch.object(self.kit['kit_read'], 'run', side_effect=run):
+                details = openai_platform.describe({'id': model})
+                self.assertEqual((details['context_length'], details['max_completion_tokens']), (context, most))
+                task = self.run_agent([piece(calls=[call('kit_read', key='a')]), done()], [piece('Done.'), done()],
+                                      target=rec.target(self.HOST, model))
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                self.assertTrue(all(host == openai_platform.URL for host in self.hosts[-2:]), self.hosts)
+                # The ceiling: 32,768 tokens, 128 KiB, the model's context known.
+                self.assertEqual(handed, [(4 * contexts.AUTO_RESULT, True)])
+                self.assertEqual(4 * contexts.AUTO_RESULT, 131072)
+                given, = self.contents(task['id'])
+                self.assertIn(NOTED, given)
+                self.assertLessEqual(len(given.encode('utf-8')), 131072)
+                # The window has the model's context, and the cap is what `output_cap` gives for it.
+                cap = contexts.output_cap(None, contexts.window(details), details, True)
+                self.assertEqual(cap, 32768)
+                self.assertEqual([request['options']['num_predict'] for request in self.calls[-2:]], [cap, cap])
+                for end in self.ends(task['id']):
+                    self.assertEqual((end[loop.CONTEXT]['limit'], end[loop.CONTEXT]['most'],
+                                      end[loop.CONTEXT]['output']), (context, context, cap))
+
+    def contents(self, task_id):
+        return [event['content'] for event in self.stored_of(task_id, ev.TOOL_CALL_RESULT)]
 
 
 class SubagentTests(test_agent_subagents.SubagentCase):

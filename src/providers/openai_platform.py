@@ -44,11 +44,22 @@ MODELS = {
     'gpt-4.1': ((), ALWAYS), 'gpt-4.1-mini': ((), ALWAYS), 'gpt-4.1-nano': ((), ALWAYS),
     'gpt-4o': ((), ALWAYS), 'gpt-4o-mini': ((), ALWAYS),
 }
-# Context and output limits where OpenAI documents them, by a model's base name; others are left out.
+# Context and output limits where OpenAI documents them, by a model's base name; from `gpt-5.4` on, the published
+# figures as OpenRouter's public list of models gave them for OpenAI's models on 2026-12-20.
 LIMITS = {'gpt-4.1': (1047576, 32768), 'gpt-4.1-mini': (1047576, 32768), 'gpt-4.1-nano': (1047576, 32768),
           'gpt-4o': (128000, 16384), 'gpt-4o-mini': (128000, 16384), 'o3': (200000, 100000),
           **{name: (400000, 128000) for name in ('gpt-5', 'gpt-5-mini', 'gpt-5-nano', 'gpt-5-pro', 'gpt-5.1',
-                                                  'gpt-5.2', 'gpt-5.2-pro', 'gpt-5.3-codex')}}
+                                                  'gpt-5.2', 'gpt-5.2-pro', 'gpt-5.3-codex')},
+          **{name: (1050000, 128000) for name in ('gpt-5.4', 'gpt-5.4-pro', 'gpt-5.5', 'gpt-5.5-pro')},
+          **{name: (400000, 128000) for name in ('gpt-5.4-mini', 'gpt-5.4-nano', 'gpt-5.6-cyber')},
+          **{name + pro: (1050000, 128000) for pro in ('', '-pro') for name in (
+              'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol',
+              'gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol')},
+          'gpt-6.3-astra': (1050000, 128000)}
+# What a chat model the table does not name takes, so that one newer than the table is never of a context not known:
+# the least context of the current models above. A model smaller than this is sent a request its host refuses as too
+# long; an agent's run summarises and tries again on that refusal, and a chat shows the host's words.
+DEFAULT_LIMITS = (400000, 128000)
 EMBEDDING_CONTEXT = 8191
 
 # Models that do something other than chat, embed, or make images: speech, transcription, realtime, moderation,
@@ -141,7 +152,8 @@ def effort(thinking, efforts):
 
 
 def limits(name):
-    known = LIMITS.get(base_name(name))
+    """A model's context and most a reply may hold: the table's, else the default for a chat model."""
+    known = LIMITS.get(base_name(name)) or (DEFAULT_LIMITS if kind(name) == 'chat' else None)
     return {'context_length': known[0], 'max_completion_tokens': known[1]} if known else {}
 
 
