@@ -731,13 +731,19 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
 
 
 def plan_question_lines(interrupt, number: int = 1, total: int = 1, width: int = WIDTH) -> list:
-    """The lines of the plan's question (WP-285): the question, the plan as `tureen run` prints one, a line a step, the
-    answer that ended planning under its heading, each of its lines kept and cleaned, then the keys."""
-    from ..run_words import plan_lines
+    """The lines of the plan's question (WP-285): the question, where the model bound to the role planner planned and
+    another does the work both named as the window's card names them (WP-289), the plan as `tureen run` prints one, a
+    line a step, the answer that ended planning under its heading, each of its lines kept and cleaned, then the
+    keys."""
+    from ..run_words import plan_lines, planned_by_words
     found = _facts(interrupt)[PLAN_KEY]
     message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
     lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
-    items = [(f'{PROGRAM}: ', lead), (INDENT, _('Plan:'))]
+    items = [(f'{PROGRAM}: ', lead)]
+    models = planned_by_words(found.get('models'))
+    if models:
+        items.append((INDENT, visible_line(models)))
+    items.append((INDENT, _('Plan:')))
     items += [(INDENT, visible_line(line)) for line in plan_lines(found.get('plan'))]
     answer = found.get('answer') if isinstance(found.get('answer'), str) else ''
     if answer.strip():

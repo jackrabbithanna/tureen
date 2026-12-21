@@ -799,6 +799,16 @@ class ToolsPageTests(PageCase):
         self.enterContext(provider_patch('list_models', return_value=['test', 'other']))
         roles = self.roles()
         self.assertEqual(list(roles.pickers), [name for name, _kind in BUILTIN_ROLES])
+        # The planner's row says what the change of model at a plan's approval costs (WP-289), as the Models page's.
+        said = {}
+        row = roles.list.get_first_child()
+        while row is not None:
+            said[row.get_title()] = row.get_subtitle()
+            row = row.get_next_sibling()
+        self.assertEqual(said['planner'], 'Chat\nUsed while a run plans first. At the approval the orchestrator’s model '
+                                          'takes over, and the prompt cache and the planner’s reasoning are not carried '
+                                          'over.')
+        self.assertEqual(said['writer'], 'Chat')
         picker = roles.pickers['writer']
         self.assertEqual(strings(picker.hosts)[0], 'None')
         self.assertIsNone(picker.selection())

@@ -2475,6 +2475,30 @@ msgid "The model bound to the role orchestrator is not allowed here. Bind an all
 msgstr "orchestrator 역할에 연결된 모델은 여기에서 허용되지 않습니다. 허용된 모델을 연결하거나 호스트와 모델을 지정하세요."
 
 #: src/agent/loop.py
+msgid "The model bound to the role planner is not allowed here. Bind an allowed one, or clear the role."
+msgstr "planner 역할에 연결된 모델은 여기에서 허용되지 않습니다. 허용된 모델을 연결하거나 역할을 비우세요."
+
+#. Translators: a note in an agent's run where the plan was approved and the model bound to the role orchestrator goes on from the model bound to the role planner; {0} is the model's name.
+#: src/run_words.py
+#, python-brace-format
+msgid "The plan was approved. {0} goes on from here."
+msgstr "계획이 승인되었습니다. 여기서부터 {0}이(가) 이어갑니다."
+
+#. Translators: on the card that asks to approve a plan; {0} is the model bound to the role planner, {1} the model that does the work once the plan is approved.
+#: src/run_words.py
+#, python-brace-format
+msgid "Planned by {0}. {1} does the work."
+msgstr "{0}이(가) 계획했습니다. {1}이(가) 작업을 합니다."
+
+#: src/widgets/session_guards.py
+msgid "Used while a run plans first. At the approval the orchestrator’s model takes over, and the prompt cache and the planner’s reasoning are not carried over."
+msgstr "실행이 먼저 계획하는 동안 사용됩니다. 승인되면 orchestrator의 모델이 이어받으며, 프롬프트 캐시와 planner의 추론은 이어지지 않습니다."
+
+#: src/widgets/timeline.py
+msgid "Model Changed"
+msgstr "모델이 바뀜"
+
+#: src/agent/loop.py
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "모델이 요청을 받고도 답변하지 않았고 도구도 호출하지 않았습니다."
 

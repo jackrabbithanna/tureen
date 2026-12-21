@@ -117,7 +117,7 @@ A question waits for the setting **Approval wait (seconds)** (`approval.wait_sec
 
 ### Which model a role uses
 
-Tools that ask another model take a *role*: `writer` (chat models), `judge` (decision models), `illustrator` (image models), `researcher` (embedding models) and `orchestrator` (the model that runs an agent). Roles are bound to a host and model in Preferences, on the **Tools** page under **Roles**, and a session can bind its own (see [Session settings](#session-settings)).
+Tools that ask another model take a *role*: `writer` (chat models), `judge` (decision models), `illustrator` (image models), `researcher` (embedding models), `orchestrator` (the model that runs an agent) and `planner` (the model that runs an agent while it plans first, see [Plan first](#plan-first)). Roles are bound to a host and model in Preferences, on the **Tools** page under **Roles**, and a session can bind its own (see [Session settings](#session-settings)).
 
 When a call needs a role that has no model, the run asks on a **Model needed** card: choose a host and model from the models the run may use, then whether the choice holds **For this run** or **For this session**, and click **Use**, or **Stop Run**. The orchestrator's own model is never asked for this way: the tab names it.
 

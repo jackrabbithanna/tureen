@@ -818,6 +818,8 @@ class AgentRows:
             target = agent.target
             host = target.get('hostName') or self.host_name(target.get('hostId'))
             return {'model': target.get('model'), 'host': host, 'format': None, 'show_stats': True}
+        # The model the log says the reply's stretch was asked of where it says one (WP-289), else the record's.
+        target = run_words.model_at(reader.root, row.id) or target
         host = target.get('hostName') or self.host_name(target.get('hostId'))
         return {'model': target.get('model'), 'host': host, 'format': None, 'show_stats': True,
                 'error': reader.root.fields.get('error'), 'note': self.note_of(row)}

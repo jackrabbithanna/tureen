@@ -271,6 +271,9 @@ class Shown:
         error = fields.get('error') or (fields.get('statusMessage') if fields.get('state') == 'rejected' else None)
         record = fields.get('request') or row.get('request') or {}
         target = record.get('target') if isinstance(record.get('target'), dict) else None
+        # A run that planned first with the planner's model says that model, and its note where the orchestrator's
+        # took over (WP-289).
+        target = run_words.first_model(tree) or target
         if record.get('kind') == RECIPE:
             made.append(INDENT + _('{0}: {1}').format(_('Recipe'), cell_text((record.get('recipe') or {}).get('name')
                                                                             or (record.get('document') or {}).get('name'))))

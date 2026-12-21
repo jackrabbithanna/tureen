@@ -45,6 +45,7 @@ from .engine import reader as rd
 from .engine import records as rec
 from .engine.run import RunKind
 from .knowledge import augmented_messages, validate_rag
+from .providers.base import THOUGHT_BY
 from .providers import (ProviderError, RequestCancelled, carried_for, failure_code, supports, too_long,
                         validate_url)
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
@@ -579,6 +580,10 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     host wants back of a search goes as the reply carried it. A reply whose end is marked `INTERRUPTED`, a sub-agent's
     that an interrupt cut (WP-258), is not sent, nor anything of its: it is kept in the log alone.
 
+    A reply's thinking text made where the run's log says the model of its stretch (`events.STRETCH_MODEL`, a run that
+    planned with the planner's model, WP-289) goes with that model's host id and model (`providers.base.THOUGHT_BY`),
+    and only to that model (`providers.carried_for`): a later model of the run or of the session is not sent it.
+
     What a reply carried for its provider (`REASONING_ENCRYPTED_VALUE`) goes with it, as `carried`: each part, in
     order, with the host, type and model that made it, whether it was made before the session's latest summary
     (`summarised`), and, for a part of a call, the call's place among the message's `tool_calls` (`call`); a part of
@@ -608,12 +613,17 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     comparison's columns do, in sessions of their own that no request reads this way)."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
     parts, ends, summary, planned, approvals = {}, {}, None, {}, {}
+    asked, thought = {}, {}  # each run's model as its log last said it (WP-289), and each reply's where it said one
     for index, event in enumerate(details['events']):
         kind = event['type']
         if not owners.mine(event, owner):
             continue
         stretch = (event['run_id'], event['stretch_id'])
-        if kind == ev.REASONING_ENCRYPTED_VALUE:
+        if kind == ev.CUSTOM and event.get('name') == ev.STRETCH_MODEL:
+            ours = event.get('ours') if isinstance(event.get('ours'), dict) else {}
+            if isinstance(ours.get('hostId'), str) and isinstance(ours.get('model'), str):
+                asked[event['run_id']] = (ours['hostId'], ours['model'])
+        elif kind == ev.REASONING_ENCRYPTED_VALUE:
             if isinstance(event.get('value'), str):
                 parts.setdefault(event['message_id'], []).append((index, event))
         elif kind == ev.TEXT_MESSAGE_END:
@@ -637,6 +647,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
         elif kind == ev.REASONING_MESSAGE_START:
             unspoken[stretch] = unspoken.get(stretch, '') + (event['content'] or '')
         elif kind == ev.TEXT_MESSAGE_START and event['role'] != 'user':
+            if event['run_id'] in asked:
+                thought[event['message_id']] = asked[event['run_id']]
             if unspoken.get(stretch):
                 thinking[event['message_id']] = unspoken.pop(stretch)
             last[stretch] = event['message_id']
@@ -704,6 +716,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             message = {'role': 'assistant', 'content': row['content']}
             if thinking.get(uid):
                 message['thinking'] = thinking[uid]
+                if uid in thought:
+                    message[THOUGHT_BY] = thought[uid]
             if sent:
                 message['tool_calls'] = sent
             if not row['content'] and not sent:

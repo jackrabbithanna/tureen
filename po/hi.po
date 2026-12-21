@@ -2542,6 +2542,30 @@ msgid "The model bound to the role orchestrator is not allowed here. Bind an all
 msgstr "orchestrator भूमिका से जुड़ा मॉडल यहाँ अनुमत नहीं है। कोई अनुमत मॉडल जोड़ें, या एक होस्ट और एक मॉडल बताएँ।"
 
 #: src/agent/loop.py
+msgid "The model bound to the role planner is not allowed here. Bind an allowed one, or clear the role."
+msgstr "planner भूमिका से जुड़ा मॉडल यहाँ अनुमत नहीं है। कोई अनुमत मॉडल जोड़ें, या भूमिका खाली करें।"
+
+#. Translators: a note in an agent's run where the plan was approved and the model bound to the role orchestrator goes on from the model bound to the role planner; {0} is the model's name.
+#: src/run_words.py
+#, python-brace-format
+msgid "The plan was approved. {0} goes on from here."
+msgstr "योजना स्वीकृत हुई। यहाँ से {0} आगे काम करता है।"
+
+#. Translators: on the card that asks to approve a plan; {0} is the model bound to the role planner, {1} the model that does the work once the plan is approved.
+#: src/run_words.py
+#, python-brace-format
+msgid "Planned by {0}. {1} does the work."
+msgstr "{0} ने योजना बनाई। {1} काम करता है।"
+
+#: src/widgets/session_guards.py
+msgid "Used while a run plans first. At the approval the orchestrator’s model takes over, and the prompt cache and the planner’s reasoning are not carried over."
+msgstr "जब कोई रन पहले योजना बनाता है तब उपयोग होता है। स्वीकृति पर orchestrator का मॉडल काम सँभालता है, और प्रॉम्प्ट कैश तथा planner का तर्क आगे नहीं ले जाए जाते।"
+
+#: src/widgets/timeline.py
+msgid "Model Changed"
+msgstr "मॉडल बदला"
+
+#: src/agent/loop.py
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "मॉडल ने कोई उत्तर नहीं दिया और कोई टूल नहीं बुलाया, कहे जाने पर भी नहीं।"
 

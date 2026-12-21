@@ -2470,6 +2470,30 @@ msgid "The model bound to the role orchestrator is not allowed here. Bind an all
 msgstr "绑定到角色 orchestrator 的模型在此处不被允许。请绑定一个允许的模型，或指定主机和模型。"
 
 #: src/agent/loop.py
+msgid "The model bound to the role planner is not allowed here. Bind an allowed one, or clear the role."
+msgstr "绑定到角色 planner 的模型在此处不被允许。请绑定一个允许的模型，或清除该角色。"
+
+#. Translators: a note in an agent's run where the plan was approved and the model bound to the role orchestrator goes on from the model bound to the role planner; {0} is the model's name.
+#: src/run_words.py
+#, python-brace-format
+msgid "The plan was approved. {0} goes on from here."
+msgstr "计划已获批准。从这里起由 {0} 继续。"
+
+#. Translators: on the card that asks to approve a plan; {0} is the model bound to the role planner, {1} the model that does the work once the plan is approved.
+#: src/run_words.py
+#, python-brace-format
+msgid "Planned by {0}. {1} does the work."
+msgstr "由 {0} 制定计划。由 {1} 完成工作。"
+
+#: src/widgets/session_guards.py
+msgid "Used while a run plans first. At the approval the orchestrator’s model takes over, and the prompt cache and the planner’s reasoning are not carried over."
+msgstr "在运行先制定计划时使用。批准时由 orchestrator 的模型接手，提示缓存和 planner 的推理不会被保留。"
+
+#: src/widgets/timeline.py
+msgid "Model Changed"
+msgstr "模型已更改"
+
+#: src/agent/loop.py
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "即使被要求，模型也没有给出回答，也没有调用任何工具。"
 

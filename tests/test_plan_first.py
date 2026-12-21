@@ -8,6 +8,7 @@ message, without, a note says so; stopped, the run is cancelled; not answered, o
 with the answer and says why; Plan Again plans again, as `--plan-first` does in a session already approved. The
 model is scripted; nothing is sent."""
 import json
+from dataclasses import replace
 import re
 import unittest
 from types import SimpleNamespace
@@ -28,7 +29,15 @@ from src.tools.types import READ_RESULT
 from src.tools.policy import PLANNING, PLANNING_WORDS
 from test_agent_plan import FIRST, SECOND, THIRD, SessionCase, given_of, planning, times
 from test_agent_subagents import ON, SubagentCase, spawn, wait
+from test_agent_summary import OUT, TOOLS, SummaryCase, long, reading, summary
+from test_agent_cost import CAPABLE, MOST
 from test_chat_run import answering, call, done, piece
+from src import run_words
+from src.cli.runner import note_text
+from src.engine.artifacts import read_whole
+from src.engine.reader import RunReader
+from src.providers import LOCAL_SERVER, OllamaProvider
+from src.providers.base import THOUGHT_BY
 
 ANSWER = 'The plan: read the notes, then write the answer. Nothing else changes.'
 
@@ -417,6 +426,270 @@ class SubagentTests(SubagentCase):
         self.assertNotIn(plan_first.CHILD, self.asked['Task B.'][0]['messages'][0]['content'])
         self.assertEqual(self.kit['kit_write'].calls, [{'key': 'b', 'lines': ['y']}])
         self.assertWellFormed(task['id'])
+
+
+# The model bound to the role planner in these tests, and the run's own (WP-289): two models, priced alike, on two
+# hosts. A reply of done(1000, 500) costs 0.002.
+PLANNER = ('b52e', 'plans')
+WORKER = rec.target('a41d', 'works')
+PRICED = {'capabilities': ['completion', 'tools', 'thinking'], 'pricing': {'prompt': '0.000001',
+                                                                           'completion': '0.000002'}}
+
+
+def carrying(content='', thinking='', value='P', calls=None):
+    """A piece of a reply that carries a part for its provider, `value`."""
+    chunk = piece(content, thinking, calls=calls)
+    chunk['message']['carried'] = [{'value': value, 'type': 'thinking'}]
+    return chunk
+
+
+def models_of(case, task_id):
+    """The values of the run's `events.STRETCH_MODEL`, (why, host id, model) each."""
+    return [(event['value']['why'], event['value']['hostId'], event['value']['model'])
+            for event in case.stored_of(task_id, ev.CUSTOM) if event['name'] == ev.STRETCH_MODEL]
+
+
+class PlannerTests(PlanFirstCase):
+    """A model for planning (WP-289): while a run plans first, its first agent's requests go to the model bound to the
+    role planner; from the approval on, to the run's own, with one history. The scripted host takes back what a
+    reply carried (Ollama made to), so that what each model is sent of the other's reasoning shows."""
+
+    def setUp(self):
+        super().setUp()
+        carry = patch.object(OllamaProvider, 'capabilities', replace(LOCAL_SERVER, carries_reasoning=True))
+        carry.start()
+        self.addCleanup(carry.stop)
+
+    def open(self):
+        runtime = super().open()
+        listed = runtime.context.services.catalog.models.side_effect
+        runtime.context.services.catalog.models.side_effect = lambda connection, cancel=None, refresh=False: [
+            *listed(connection, cancel, refresh), ('plans', dict(PRICED)), ('works', dict(PRICED))]
+        return runtime
+
+    def planned_by(self, *more, **fields):
+        """A run that plans FIRST, thinking and carrying as it does, and answers with ANSWER: its task, waiting."""
+        return self.run_agent([carrying('Planning.', 'Thought A.', 'PA', calls=[planning(*FIRST)]), done(1000, 500)],
+                              [carrying(ANSWER, 'Thought B.', 'PB'), done(1000, 500)], *more, target=WORKER,
+                              **fields)
+
+    def test_the_planner_s_model_plans_and_the_run_s_own_goes_on_from_the_approval_with_one_history(self):
+        self.db.settings.bind_role('planner', *PLANNER)
+        task = self.planned_by()
+        task_id = task['id']
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual([request['model'] for request in self.calls], ['plans', 'plans'])
+        # The planner's own reasoning goes back to it, as it would to any model that made it.
+        said = [message for message in self.calls[1]['messages'] if message['role'] == 'assistant']
+        self.assertEqual((said[0]['thinking'], said[0]['carried']), ('Thought A.', [{'value': 'PA', 'type': 'thinking'}]))
+        self.assertFalse(any(THOUGHT_BY in message for request in self.calls for message in request['messages']))
+        self.assertEqual(models_of(self, task_id), [(run_words.BY_PLANNER, *PLANNER)])
+        facts = self.asked(task_id)['metadata'][ev.TUREEN][plan_first.KEY]
+        self.assertEqual(facts['models'], {'planner': {'hostId': 'b52e', 'model': 'plans'},
+                                           'orchestrator': {'hostId': 'a41d', 'model': 'works'}})
+        self.assertEqual(run_words.planned_by_words(facts['models']), 'Planned by plans. works does the work.')
+        last = self.calls[-1]
+        self.script += [answering(piece(calls=[call('kit_write', key='k', lines=['x'])]), done(1000, 500)),
+                        answering(piece('Written.'), done(1000, 500))]
+        ended = self.respond(task_id, plan_first.APPROVE)
+        self.assertEqual(ended['status']['state'], rec.COMPLETED)
+        after = self.calls[2:]
+        self.assertEqual([request['model'] for request in after], ['works', 'works'])
+        # One history: the orchestrator's first request holds the planner's turns as they were sent, then its answer
+        # and the note; none of the planner's reasoning, carried or thought, goes to another model.
+        self.assertEqual(after[0]['messages'][1:len(last['messages'])], [
+            {key: value for key, value in message.items() if key not in ('thinking', 'carried')}
+            for message in last['messages'][1:]])
+        said = [message['content'] for message in after[0]['messages']]
+        self.assertEqual(said[said.index(ANSWER) + 1], plan_first.APPROVED_NOTE)
+        for request in after:
+            for message in request['messages']:
+                self.assertNotIn('carried', message)
+                self.assertNotIn('thinking', message)
+                self.assertNotIn(THOUGHT_BY, message)
+        self.assertEqual(models_of(self, task_id), [(run_words.BY_PLANNER, *PLANNER),
+                                                    (run_words.AT_APPROVAL, 'a41d', 'works')])
+        # The cost names both: each stretch's usage its model's, every reply's cost counted.
+        used = sorted({(entry['model'], entry['inputTokens']) for _s, event in self.stored(task_id)
+                       if event['type'] == ev.RUN_FINISHED for entry in event.get('usage') or ()})
+        self.assertEqual([model for model, _tokens in used], ['plans', 'works'])
+        reader = RunReader(task_id)
+        reader.feed_rows(self.db.runs.read_events(task_id))
+        known, unknown = run_words.spending(reader)
+        self.assertAlmostEqual(known, 4 * 0.002)
+        self.assertFalse(unknown)
+        # Each reply under its own model, read from the log: the window's, the command line's and the export's.
+        replies = [item for item in run_words.walk(reader.root)
+                   if item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant']
+        self.assertEqual([(run_words.model_at(reader.root, item.id) or {}).get('model') for item in replies],
+                         ['plans', 'plans', 'works', 'works'])
+        self.assertEqual(run_words.first_model(reader.root)['model'], 'plans')
+        took = next(event for event in self.stored_of(task_id, ev.CUSTOM) if event['name'] == ev.STRETCH_MODEL
+                    and event['value']['why'] == run_words.AT_APPROVAL)
+        words = 'The plan was approved. works goes on from here.'
+        self.assertEqual(note_text(took), words)
+        self.assertIsNone(note_text(next(event for event in self.stored_of(task_id, ev.CUSTOM)
+                                         if event['name'] == ev.STRETCH_MODEL)))
+        shown = history.Shown({'kind': 'agent'}, lambda artifact: artifact).lines(
+            [(self.db.runs.get_run(task_id), self.tree(task_id))])
+        self.assertIn('  Model: plans on OpenRouter', shown)
+        self.assertIn(f'  Note: {words}', shown)
+        made = self.engine.export_session({'contextId': task['contextId'], 'format': 'json'})
+        messages = json.loads(read_whole(self.engine, made['artifactId'])[0])['conversation']['messages']
+        self.assertEqual([message.get('model') for message in messages if message['role'] == 'assistant'],
+                         ['plans', 'plans', 'works', 'works'])
+        self.assertWellFormed(task_id)
+
+    def test_a_later_run_of_the_session_is_not_sent_the_planner_s_thinking(self):
+        self.db.settings.bind_role('planner', *PLANNER)
+        task = self.planned_by()
+        self.script.append(answering(piece('Done.'), done()))
+        self.respond(task['id'], plan_first.APPROVE)
+        _later, sent = self.later(task['contextId'], [piece('Again.'), done()], target=WORKER)
+        self.assertEqual(sent[0]['model'], 'works')
+        self.assertFalse(any('thinking' in message or 'carried' in message for message in sent[0]['messages']))
+        # Back on the planner's own model, its thinking is its again.
+        _back, sent = self.later(task['contextId'], [piece('Back.'), done()], target=rec.target(*PLANNER))
+        thought = [message.get('thinking') for message in sent[0]['messages'] if message['role'] == 'assistant']
+        self.assertEqual(thought[:2], ['Thought A.', 'Thought B.'])
+
+    def test_unbound_the_run_s_own_model_plans_and_nothing_is_written(self):
+        task = self.planned_by()
+        self.assertEqual([request['model'] for request in self.calls], ['works', 'works'])
+        self.assertNotIn('models', self.asked(task['id'])['metadata'][ev.TUREEN][plan_first.KEY])
+        self.script.append(answering(piece('Done.'), done()))
+        self.respond(task['id'], plan_first.APPROVE)
+        self.assertEqual([request['model'] for request in self.calls], ['works'] * 3)
+        self.assertEqual(models_of(self, task['id']), [])
+        # Its thinking goes as it always went: the same model asks.
+        self.assertEqual([message.get('thinking') for message in self.calls[-1]['messages']
+                          if message['role'] == 'assistant'], ['Thought A.', 'Thought B.'])
+        self.assertWellFormed(task['id'])
+
+    def test_bound_to_the_run_s_own_model_it_plans_with_it_and_no_note_is_written(self):
+        self.db.settings.bind_role('planner', 'a41d', 'works')
+        task = self.planned_by()
+        self.assertNotIn('models', self.asked(task['id'])['metadata'][ev.TUREEN][plan_first.KEY])
+        self.script.append(answering(piece('Done.'), done()))
+        self.respond(task['id'], plan_first.APPROVE)
+        self.assertEqual([request['model'] for request in self.calls], ['works'] * 3)
+        self.assertEqual(models_of(self, task['id']), [(run_words.BY_PLANNER, 'a41d', 'works')])
+        self.assertFalse([event for event in self.stored_of(task['id'], ev.CUSTOM) if note_text(event)])
+
+    def test_a_run_that_does_not_plan_first_never_resolves_the_planner(self):
+        self.db.settings.bind_role('planner', *PLANNER)
+        self.db.settings.set(PLAN_FIRST, False)
+        with patch.object(loop.AgentKind, '_planner') as planner:
+            task = self.planned_by()
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(planner.call_count, 0)
+        self.assertEqual([request['model'] for request in self.calls], ['works', 'works'])
+        self.assertEqual(models_of(self, task['id']), [])
+
+    def test_a_planner_s_model_the_run_may_not_use_fails_in_words_and_asks_nothing(self):
+        self.db.settings.bind_role('planner', *PLANNER)
+        self.db.settings.remove_allowed_model('agent')
+        self.db.settings.add_allowed_model('agent', 'a41d')
+        task = self.planned_by()
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.closing(task['id'])['message'],
+                         'The model bound to the role planner is not allowed here. Bind an allowed one, or clear the '
+                         'role.')
+
+    def test_a_session_s_own_binding_is_the_nearest(self):
+        self.db.settings.bind_role('planner', 'a41d', 'works')
+        task = self.planned_by()
+        self.respond(task['id'], plan_first.STOP)
+        self.engine.set_role({'name': 'planner', 'hostId': PLANNER[0], 'model': PLANNER[1],
+                              'contextId': task['contextId']})
+        again, sent = self.later(task['contextId'], [piece('Plan.', calls=[planning(*FIRST)]), done()],
+                                 [piece(ANSWER), done()], target=WORKER)
+        self.assertEqual(again['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual([request['model'] for request in sent], ['plans', 'plans'])
+
+
+class PlannerChildTests(SubagentCase):
+    """A sub-agent started while the run plans with the planner's model (WP-289): one whose spawn names no model has its
+    parent's of that stretch, the planner's, as any child has its parent's; once the plan is approved, the run's
+    own."""
+
+    def setUp(self):
+        super().setUp()
+        agent = presets.PRESETS[presets.AGENT]
+        kept = patch.dict(presets.PRESETS, {presets.AGENT: presets.Preset(
+            agent.name, agent.sources, agent.prompt, (presets.PLAN,))})
+        kept.start()
+        self.addCleanup(kept.stop)
+        self.db.settings.set(PLAN_FIRST, True)
+
+    def test_a_child_started_while_planning_has_the_planner_s_model_and_one_after_the_run_s_own(self):
+        self.db.settings.bind_role('planner', 'b52e', 'two')
+        self.child('Task A.', answering(piece('A planned.'), done()))
+        self.child('Task B.', answering(piece('B done.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a'), planning(*FIRST)]), done()],
+                       [piece(calls=[wait('a', seconds=30)]), done()], [piece(ANSWER), done()],
+                       tools=[*ON, plans.NAME])
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual([request['model'] for request in self.asked['Task A.']], ['two'])
+        self.assertEqual({request['model'] for request in self.calls}, {'two'})
+        self.script += [answering(piece(calls=[spawn('Task B.', name='b')]), done()),
+                        answering(piece(calls=[wait('b', seconds=30)]), done()), answering(piece('Done.'), done())]
+        item, = self.closing(task['id'])['outcome']['interrupts']
+        entry = ev.resume_entry(item['id'], payload={'optionId': plan_first.APPROVE})
+        self.engine.send(test_engine.answer(task['id'], [entry], int(self.task(task['id'])['generation'])))
+        ended = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(ended['status']['state'], rec.COMPLETED)
+        self.assertEqual([request['model'] for request in self.asked['Task B.']], ['one'])
+        self.assertWellFormed(task['id'])
+
+
+class SmallerOrchestratorTests(SummaryCase):
+    """What the run's own model reads first after the approval (WP-289): the history measured against its own context;
+    one the planner's context held and its own does not is summarised before it is sent, by the run's own model, as a
+    history too large for a later run's model is."""
+
+    def setUp(self):
+        super().setUp()
+        agent = presets.PRESETS[presets.AGENT]
+        kept = patch.dict(presets.PRESETS, {presets.AGENT: presets.Preset(
+            agent.name, agent.sources, agent.prompt, (presets.PLAN,))})
+        kept.start()
+        self.addCleanup(kept.stop)
+        self.db.settings.set(PLAN_FIRST, True)
+        self.extra['big'] = {'capabilities': CAPABLE, 'context_length': MOST}
+
+    def planning_run(self, *after):
+        """A run on `small` that plans in three requests, the last answering long; then `after`, once approved: its
+        task, and the requests from the approval on."""
+        task = self.agent('small', [piece('Planning.', calls=[planning(*FIRST), call('kit_read', key='k1')]), done()],
+                          reading(2), [piece(long(3)), done()], tools=[*TOOLS, plans.NAME])
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        start = len(self.calls)
+        self.script += [answering(*chunks) for chunks in after]
+        ended = self.respond(task['id'], plan_first.APPROVE)
+        return ended, self.calls[start:]
+
+    def test_a_history_the_planner_s_context_holds_and_the_run_s_own_does_not_is_summarised_by_the_run_s_own(self):
+        # The probe: the run's own model plans, its context not known; each request's size as the run measured it.
+        self.unknown()
+        probe, _sent = self.planning_run([piece('Done.'), done()])
+        sizes = [ours[loop.CONTEXT]['tokens'] for ours in self.ends(probe['id'])]
+        self.assertEqual(len(sizes), 4)
+        # The run's own model holds the three planning requests and not the first after the approval; the planner's
+        # holds them all.
+        self.kept(self.between(sizes, 3))
+        self.db.settings.bind_role('planner', 'a41d', 'big')
+        start = len(self.calls)
+        ended, after = self.planning_run(summary(), [piece('Done.'), done()])
+        self.assertEqual(ended['status']['state'], rec.COMPLETED)
+        self.assertEqual([request['model'] for request in self.calls[start:start + 3]], ['big'] * 3)
+        self.assertEqual([request['model'] for request in after], ['small', 'small'])
+        self.assertEqual(after[0]['messages'][0]['content'], summaries.OUTLINE)  # the summary's request first
+        made, = [event['value'] for event in self.stored_of(ended['id'], ev.CUSTOM) if event['name'] == ev.SUMMARY]
+        self.assertEqual(made['reason'], summaries.FULL)
+        self.assertLessEqual(self.ends(ended['id'])[-1][loop.CONTEXT]['tokens'] + OUT, self.between(sizes, 3))
+        self.assertWellFormed(ended['id'])
 
 
 class HeldTextTests(unittest.TestCase):

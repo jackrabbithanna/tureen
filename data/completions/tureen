@@ -155,7 +155,7 @@ _tureen_value()
             esac ;;
         --role)
             case $1 in
-                'chat'|'run') _tureen_words 'writer orchestrator'; _tureen_names chat-roles ;;
+                'chat'|'run') _tureen_words 'writer orchestrator planner'; _tureen_names chat-roles ;;
                 'decide') _tureen_words 'judge'; _tureen_names decision-roles ;;
                 'image') _tureen_words 'illustrator'; _tureen_names image-roles ;;
             esac ;;

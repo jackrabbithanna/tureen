@@ -53,7 +53,7 @@ class RoleCallTests(RoleCase):
     def test_every_role_is_listed_with_its_kind_and_binding_and_the_one_that_applies(self):
         self.db.settings.bind_role('writer', 'a41d', 'one')
         roles = {role['name']: role for role in self.call('list_roles')['roles']}
-        self.assertEqual(list(roles), ['writer', 'judge', 'illustrator', 'researcher', 'orchestrator'])
+        self.assertEqual(list(roles), ['writer', 'judge', 'illustrator', 'researcher', 'orchestrator', 'planner'])
         self.assertEqual(roles['writer'], {'name': 'writer', 'kind': 'chat', 'builtin': True,
                                            'binding': {'hostId': 'a41d', 'model': 'one'},
                                            'applies': {'hostId': 'a41d', 'model': 'one', 'layer': 'global'}})

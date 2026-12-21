@@ -1107,6 +1107,23 @@ class TerminalTests(unittest.TestCase):
         self.assertEqual(box['entries'], [ev.resume_entry('i-plan', payload={'optionId': plan_first.REVISE,
                                                                              'message': 'Count the bags too.'})])
 
+    def test_the_plan_s_question_names_the_planner_s_model_and_the_run_s_own_as_the_card_does(self):
+        # WP-289: where the model bound to the role planner planned and another does the work; a name's controls
+        # cleaned.
+        from src.agent import plan_first
+        from src.cli.output import visible_line
+        made = self.plan_interrupt()
+        made['metadata'][ev.TUREEN][plan_first.KEY]['models'] = {
+            'planner': {'hostId': 'h1', 'model': 'big\x1b[2J'}, 'orchestrator': {'hostId': 'h2', 'model': 'small'}}
+        lines = approver.question_lines(made, None, width=80)
+        self.assertEqual(lines[:3], ['tureen: Approve the plan?',
+                                     INDENT + visible_line('Planned by big\x1b[2J. small does the work.'),
+                                     INDENT + 'Plan:'])
+        self.assertNotIn('\x1b', '\n'.join(lines))
+        # None named, as where one model plans and works: no such line.
+        del made['metadata'][ev.TUREEN][plan_first.KEY]['models']
+        self.assertEqual(approver.question_lines(made, None, width=80)[1], INDENT + 'Plan:')
+
     def test_the_plan_s_question_asks_again_at_enter_and_is_left_unanswered_never_stopped(self):
         screen = Screen(self)
         entries = self.answered(screen, Asking([self.plan_interrupt()]), b'\n', b'\n', b'\n')

@@ -73,6 +73,13 @@ PLAN_ANSWERED = TUREEN + ':planAnswered'
 # approval (PLAN_ANSWERED approved). Its `value` says whether the run's request itself switched Plan first on
 # (`again`, `tureen run --plan-first`). No view shows it.
 PLANNING_BEGUN = TUREEN + ':planningBegun'
+# The model of an agent's run's stretch where it is not the one the run had (`agent.loop`, step 12, WP-289): written by
+# the run's first agent before the stretch's first request, at the start of a stretch whose model is the one bound to
+# the role planner, as the run plans first, and where the orchestrator's model takes over again at the plan's approval.
+# Its `value` names the host (`hostId`, and `hostName` as it was then called), the `model`, and `why`: `planning` or
+# `approved`. Each reply of the run's first agent after it is that model's, a reader's word for which model a reply was;
+# the timeline, `tureen run` and `tureen history show` say a note at an `approved` one.
+STRETCH_MODEL = TUREEN + ':stretchModel'
 RESOLVED, CANCELLED = 'resolved', 'cancelled'
 ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS = 'allow_once', 'allow_always', 'reject_once', 'reject_always'
 OPTION_KINDS = (ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)

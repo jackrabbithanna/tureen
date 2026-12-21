@@ -155,7 +155,7 @@ complete -c tureen -n '__tureen_at "chat"' -l tool -x -a '(__tureen_names tools)
 complete -c tureen -n '__tureen_at "chat"' -l continue -x -a '(__tureen_names sessions)' -d 'A new turn in this session'
 complete -c tureen -n '__tureen_at "chat"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "chat"' -l model -x -d 'The model'
-complete -c tureen -n '__tureen_at "chat"' -l role -x -a 'writer orchestrator (__tureen_names chat-roles)' -d 'A role whose model to use'
+complete -c tureen -n '__tureen_at "chat"' -l role -x -a 'writer orchestrator planner (__tureen_names chat-roles)' -d 'A role whose model to use'
 
 # tureen collections
 complete -c tureen -n '__tureen_at "collections"' -a list -d 'List the collections'
@@ -257,7 +257,7 @@ complete -c tureen -n '__tureen_at "run"' -l folder -x -a '(__fish_complete_dire
 complete -c tureen -n '__tureen_at "run"' -l allow-folder -x -a '(__fish_complete_directories)' -d 'A further folder the run may use'
 complete -c tureen -n '__tureen_at "run"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "run"' -l model -x -d 'The model'
-complete -c tureen -n '__tureen_at "run"' -l role -x -a 'writer orchestrator (__tureen_names chat-roles)' -d 'A role whose model to use'
+complete -c tureen -n '__tureen_at "run"' -l role -x -a 'writer orchestrator planner (__tureen_names chat-roles)' -d 'A role whose model to use'
 
 # tureen search
 complete -c tureen -n '__tureen_at "search"' -l count -x -d 'The most passages, from 1 to 20'

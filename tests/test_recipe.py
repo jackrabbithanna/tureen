@@ -918,7 +918,7 @@ class MigrationTests(Fixture):
             return conn.execute('PRAGMA user_version').fetchone()[0]
 
     def test_a_new_database_has_the_table_as_written(self):
-        self.assertEqual(self.version(self.path), 39)
+        self.assertEqual(self.version(self.path), 40)
         with self.db._get_conn() as conn:
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes'").fetchone()[0]
             index = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes_folded_name'").fetchone()[0]
@@ -947,9 +947,9 @@ class MigrationTests(Fixture):
         old.close()
         self.assertEqual(self.version(self.path), 21)
         upgraded = self.open()
-        self.assertIn('.pre-v39-', upgraded.backup_path)
+        self.assertIn('.pre-v40-', upgraded.backup_path)
         self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (39, 21, 21))
+                         (40, 21, 21))
         with upgraded._get_conn() as conn:
             after = {table: [tuple(row) for row in conn.execute(f'SELECT {names} FROM {table} ORDER BY 1')]
                      for table, names in columns.items()}
@@ -959,6 +959,10 @@ class MigrationTests(Fixture):
         self.assertEqual(json.loads(session[index]), {'overrides': {'approval.read': 'always'},
                                                       'request': {'kind': 'agent', 'preset': 'conductor'}})
         after['sessions'] = [(*session[:index], before['sessions'][0][index], *session[index + 1:])]
+        # The planner, a built-in role, is added unbound at version 40 (WP-289).
+        planner, = [row for row in after['roles'] if row[0] == 'planner']
+        self.assertEqual(planner[:5], ('planner', 'chat', None, None, 1))
+        after['roles'] = [row for row in after['roles'] if row[0] != 'planner']
         self.assertEqual(after, before)
         self.assertEqual(upgraded.recipes.recipes(), [])
         made, _created = upgraded.recipes.put(STEPS)

@@ -4,20 +4,24 @@ once a run is learned of, once it ends and once a session is opened; "From an ea
 did not write; the lines where there is none and where the switch is off; and the title's count. A plan the
 orchestrator gives a sub-agent (WP-284), in its group and on the page before the sub-agent's first reply. A run that
 ended with its plan's steps left (WP-286), said under the count and under its last reply, or after Stopped. Copy Plan
-(WP-287), which copies what an export writes of the plan, and is not shown with none. A real window over a
+(WP-287), which copies what an export writes of the plan, and is not shown with none. The model bound to the role
+planner (WP-289): named on the plan's card beside the run's own, the note where the run's own took over, each reply's
+model, and the role's row on the Models page. A real window over a
 real engine, the host's chat scripted and held turn by turn. Needs a display."""
 from gettext import gettext as _, ngettext
 import threading
 import unittest
 
-from gi.repository import Gdk, Gtk
+from gi.repository import Adw, Gdk, Gtk
 
 from src.agent import plan as plans
+from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.artifacts import read_whole
 from src.settings_policy import PLAN_FIRST
 from src.widgets import timeline as tl
 from src.widgets.plan_question import plan_question
+from provider_fixture import provider_patch
 from test_agent_subagents import spawn, wait
 from test_agent_view import WAIT, AgentCase
 from test_chat_view import answer, calls, silent
@@ -42,6 +46,22 @@ def texts(widget):
             walk(child)
             child = child.get_next_sibling()
     walk(widget)
+    return found
+
+
+# What the planner's row says under its kind (WP-289).
+PLANNER_WORDS = ('Used while a run plans first. At the approval the orchestrator’s model takes over, and the prompt cache '
+                 'and the planner’s reasoning are not carried over.')
+
+
+def role_rows(listed):
+    """Each role's row in a list of roles: {its name: what it says under it}."""
+    found = {}
+    child = listed.get_first_child()
+    while child is not None:
+        if isinstance(child, Adw.ActionRow):
+            found[child.get_title()] = child.get_subtitle()
+        child = child.get_next_sibling()
     return found
 
 
@@ -461,6 +481,61 @@ class PlanPageTests(AgentCase):
         self.click(page.again)
         pump_until(lambda: not page.approved_box.get_visible() and not page.approved_text.get_visible(), timeout=WAIT)
         self.assertIsNone(self.runtime.engine.session_plan({'contextId': session})['approval'])
+
+    def test_planned_by_the_planner_s_model_the_card_names_both_and_the_timeline_says_where_the_run_s_own_took_over(self):
+        # WP-289: the role planner bound to another model than the tab's own, one listed after it, which the tab does
+        # not choose.
+        self.stack.enter_context(provider_patch('list_models', return_value=['test', 'zulu']))
+        self.storage.db.settings.set(PLAN_FIRST, True)
+        window, _first = self.window()
+        self.runtime.engine.set_role({'name': 'planner', 'hostId': self.storage.get_all_hosts()[0]['id'],
+                                      'model': 'zulu'})
+        tab = self.tab(window)
+        script = [calls(plan_call(('Count', 'in_progress'), ('Tell', 'pending'))), answer('The plan: count, then tell.'),
+                  answer('Counted and told.')]
+        asked: list = []
+
+        def chat(**kwargs):
+            asked.append(kwargs.get('model'))
+            turn = sum(1 for message in kwargs.get('messages') or () if message.get('role') == 'assistant')
+            return script[min(turn, len(script) - 1)](**kwargs)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Count the boxes.')
+        pump_until(lambda: any(plan_question(row.fields) for row in self.rows(tab, tl.INTERRUPT)), timeout=WAIT)
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if plan_question(row.fields))
+        card = self.widget(tab, row).planned
+        pump_until(lambda: card is not None and card.get_visible() and card.models.get_visible()
+                   and all(button.get_sensitive() for button in card.buttons), timeout=WAIT)
+        self.assertEqual(card.models.get_text(), _('Planned by {0}. {1} does the work.').format('zulu', 'test'))
+        self.click(card.buttons[0])
+        took = _('The plan was approved. {0} goes on from here.').format('test')
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(asked, ['zulu', 'zulu', 'test'])
+        pump_until(lambda: any(row.fields.get('name') == ev.STRETCH_MODEL for row in self.rows(tab, tl.NOTE)),
+                   timeout=WAIT)
+        # One note, where the run's own model took over, after the answer that ended planning; none where the planner's
+        # began.
+        notes = [row for row in self.rows(tab, tl.NOTE) if row.fields.get('name') == ev.STRETCH_MODEL]
+        self.assertEqual(len(notes), 1)
+        kinds = [row.kind for row in self.rows(tab)]
+        self.assertEqual(kinds[kinds.index(tl.INTERRUPT) + 1], tl.NOTE)
+        drawn = self.widget(tab, notes[0])
+        pump_until(lambda: drawn.content.get_text() == took, timeout=WAIT)
+        self.assertEqual(drawn.title.get_text(), _('Model Changed'))
+        # Each reply under its own model.
+        replies = [row for row in self.rows(tab, tl.ASSISTANT) if row.fields.get('text')]
+        pump_until(lambda: len([row for row in self.rows(tab, tl.ASSISTANT) if row.fields.get('text')]) == 2,
+                   timeout=WAIT)
+        replies = [row for row in self.rows(tab, tl.ASSISTANT) if row.fields.get('text')]
+        self.assertEqual([tab.rows.labels(row)['model'] for row in replies], ['zulu', 'test'])
+        # The role's row on the Models page says what the change costs; no other row does.
+        pump_until(lambda: 'planner' in tab.guards.pickers, timeout=WAIT)
+        self.assertEqual(role_rows(tab.guards.roles_list)['planner'],
+                         _('Chat') + '\n' + _(PLANNER_WORDS))
+        self.assertEqual({name: said for name, said in role_rows(tab.guards.roles_list).items() if name != 'planner'},
+                         {name: _('Chat') for name in ('writer', 'orchestrator')}
+                         | {'judge': _('Decision'), 'illustrator': _('Image'), 'researcher': _('Embedding')})
 
 
 if __name__ == '__main__':

@@ -126,19 +126,31 @@ OPTION_LABELS = {'temperature': 'Temperature', 'top_p': 'Top P', 'seed': 'Seed',
                  'num_predict': 'Maximum output tokens'}
 
 
+# The host id and model that thought a reply's thinking text (`chat_run.context_of`), where a run's log says the model of
+# its stretch (`events.STRETCH_MODEL`): `carried_for` sends the text to that model alone.
+THOUGHT_BY = 'thoughtBy'
+
+
 def carried_for(messages, capabilities, host_id, kind, model):
     """`messages` as a provider of the type `kind` is sent them for `model` on the host `host_id`: what a reply
     carried (`carried`, from `chat_run.context_of`) is kept only where the type takes it back (`carries_reasoning`)
     and only the parts that host, type and model made, never one made before an agent's latest summary unless the type
     says it may (`carries_past_summary`); each kept part is given as the provider made it (`value`, `type`, `call`).
-    A connection with no host id is given nothing, and a part with none matches no host. The one place a message's
-    `carried` is taken out: no provider is sent a key it does not know."""
+    A connection with no host id is given nothing, and a part with none matches no host. A reply's thinking text whose
+    model is known (`THOUGHT_BY`, a run whose model changed, WP-289) is held to it the same way: sent only to that host
+    and model. The one place a message's `carried` and `THOUGHT_BY` are taken out: no provider is sent a key it does
+    not know."""
     sent = []
     for message in messages:
-        if not isinstance(message, dict) or 'carried' not in message:
+        if not isinstance(message, dict) or ('carried' not in message and THOUGHT_BY not in message):
             sent.append(message)
             continue
-        made = {key: value for key, value in message.items() if key != 'carried'}
+        made = {key: value for key, value in message.items() if key not in ('carried', THOUGHT_BY)}
+        if THOUGHT_BY in message and tuple(message[THOUGHT_BY] or ()) != (host_id, model):
+            made.pop('thinking', None)
+        if 'carried' not in message:
+            sent.append(made)
+            continue
         if capabilities.carries_reasoning and isinstance(host_id, str) and host_id:
             kept = [{key: part[key] for key in ('value', 'type', 'call') if key in part}
                     for part in message['carried'] or ()

@@ -2567,6 +2567,30 @@ msgid "The model bound to the role orchestrator is not allowed here. Bind an all
 msgstr "النموذج المرتبط بالدور orchestrator غير مسموح به هنا. اربط نموذجًا مسموحًا به، أو سمِّ مضيفًا ونموذجًا."
 
 #: src/agent/loop.py
+msgid "The model bound to the role planner is not allowed here. Bind an allowed one, or clear the role."
+msgstr "النموذج المرتبط بالدور planner غير مسموح به هنا. اربط نموذجًا مسموحًا به، أو امسح الدور."
+
+#. Translators: a note in an agent's run where the plan was approved and the model bound to the role orchestrator goes on from the model bound to the role planner; {0} is the model's name.
+#: src/run_words.py
+#, python-brace-format
+msgid "The plan was approved. {0} goes on from here."
+msgstr "تمت الموافقة على الخطة. يتابع {0} من هنا."
+
+#. Translators: on the card that asks to approve a plan; {0} is the model bound to the role planner, {1} the model that does the work once the plan is approved.
+#: src/run_words.py
+#, python-brace-format
+msgid "Planned by {0}. {1} does the work."
+msgstr "خطّط لها {0}. ينفّذ {1} العمل."
+
+#: src/widgets/session_guards.py
+msgid "Used while a run plans first. At the approval the orchestrator’s model takes over, and the prompt cache and the planner’s reasoning are not carried over."
+msgstr "يُستخدم أثناء تخطيط التشغيل أولًا. عند الموافقة يتولى نموذج orchestrator العمل، ولا تُنقل ذاكرة التخزين المؤقت للطلب ولا تفكير المخطِّط."
+
+#: src/widgets/timeline.py
+msgid "Model Changed"
+msgstr "تغيّر النموذج"
+
+#: src/agent/loop.py
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "لم يقدّم النموذج أي إجابة ولم يستدعِ أي أداة، حتى عندما طُلب منه ذلك."
 

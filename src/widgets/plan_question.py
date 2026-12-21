@@ -1,6 +1,7 @@
 """The plan's question in a window (step 12, WP-285): a `tureen:question` an agent's run put as its answer ended
 planning with Plan first on (`agent.plan_first`). It is drawn on a card of its own (`PlanQuestionCard`), in the Agents
-tab and the Activity window (`approval_card.ApprovalRow`): the heading "Approve the plan?"; the plan as it stands,
+tab and the Activity window (`approval_card.ApprovalRow`): the heading "Approve the plan?"; where the model bound to the
+role planner planned and another does the work, both named (`run_words.planned_by_words`, WP-289); the plan as it stands,
 drawn by the timeline's `PlanDrawing`; the answer's text under it, drawn as a reply is drawn and scrolled within the
 card's bounds where it is long; a field for words; and the buttons **Approve**, **Send Back With Words** (which sends
 the field's words) and **Stop**. Answered, the card says what was answered, with the words where there were any
@@ -12,6 +13,7 @@ from typing import Any, Callable, List, Optional
 
 from gi.repository import Gtk
 
+from .. import run_words
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..markdown_view import MarkdownView
@@ -29,7 +31,8 @@ def plan_question(fields: dict) -> bool:
 
 
 def asked(fields: dict) -> dict:
-    """What the question keeps: `plan` (`{steps, explanation?}`), `answer` and `messageId`."""
+    """What the question keeps: `plan` (`{steps, explanation?}`), `answer`, `messageId` and `models` where the two
+    models differ."""
     found = (fields.get('metadata') or {}).get(KEY)
     return found if isinstance(found, dict) else {}
 
@@ -55,6 +58,7 @@ class PlanQuestionCard(Gtk.Box):
         top.append(self.heading)
         top.append(self.state)
         self.update_property([Gtk.AccessibleProperty.LABEL], [_('Approve the plan?')])
+        self.models = tl._label(css_classes=['dim-label'])
         self.plan = tl.PlanDrawing(_('Plan'))
         self.view = MarkdownView()
         self.text = Gtk.ScrolledWindow(child=self.view, max_content_height=TEXT_HEIGHT, propagate_natural_height=True,
@@ -76,7 +80,7 @@ class PlanQuestionCard(Gtk.Box):
             self._ids.append(option_id)
         self.chosen = tl._label(css_classes=['dim-label'])
         self.answered = tl._label(css_classes=['dim-label'])
-        for widget in (top, self.plan, self.text, self.words, self.expires, self.actions, self.chosen, self.answered):
+        for widget in (top, self.models, self.plan, self.text, self.words, self.expires, self.actions, self.chosen, self.answered):
             self.append(widget)
         self._shown: Optional[str] = None
 
@@ -93,6 +97,8 @@ class PlanQuestionCard(Gtk.Box):
     def draw(self, fields: dict, said: Optional[dict] = None) -> None:
         said = said or {}
         found = asked(fields)
+        self.models.set_text(run_words.planned_by_words(found.get('models')))
+        self.models.set_visible(bool(self.models.get_text()))
         plan = found.get('plan') if isinstance(found.get('plan'), dict) else {}
         self.plan.draw(plan)
         given = found.get('answer')

@@ -155,7 +155,7 @@ from ..providers import REFUSAL, ProviderError, RequestCancelled, carried_for, t
 from ..records import WireOptions
 from ..settings_policy import MAX_MINUTES
 from ..settings_registry import DEFAULT_AGENT_PROMPT, MAX_OUTPUT, MAX_RESULT, RESULT_SHARE
-from ..settings_store import ORCHESTRATOR
+from ..settings_store import ORCHESTRATOR, PLANNER
 from ..tools import contain, finding, paths, starting
 from ..tools import git as git_tool
 from ..tools import target as targets
@@ -350,6 +350,11 @@ def _formed(tools, form: str):
     """The run's set as the model is offered it in its edit format: in blocks, `edit` held back (callable, not
     offered, `ToolSet.holding`), its blocks being its edits."""
     return tools.holding([EDIT_TOOL]) if form == blocks.BLOCK else tools
+
+
+def _same_model(one: dict, other: dict) -> bool:
+    """Whether two targets (or a `events.STRETCH_MODEL`'s value and a target) name the same model on the same host."""
+    return (one.get('hostId'), one.get('model')) == (other.get('hostId'), other.get('model'))
 
 
 def _model(host: Optional[str], model: Optional[str]) -> str:
@@ -614,9 +619,15 @@ def kept_window(context, owner=None) -> Optional[int]:
 
 def kept_caller(context, target) -> Caller:
     """The caller of calls made after the stretch's replies, where the stretch's context is not at hand (a recipe's
-    check, `agent.player`): the model of `target`, whether it sees images not known, and the context its last request
+    check, `agent.player`): the model of `target`, or for the run's first agent the model the log last says a stretch
+    was asked of (`events.STRETCH_MODEL`, WP-289), whether it sees images not known, and the context its last request
     was measured against (`kept_window`), read from the log with no host asked."""
-    return Caller(target['hostId'], target['model'], None, kept_window(context, owner=owners.of(context)))
+    from ..run_words import stretch_model
+    owner = owners.of(context)
+    if owner is None:
+        for _s, event in context.history():
+            target = stretch_model(event) or target
+    return Caller(target['hostId'], target['model'], None, kept_window(context, owner=owner))
 
 
 def _is_summary(event: dict, owner=None) -> bool:
@@ -710,20 +721,28 @@ def abandoned(context) -> bool:
 def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
     """What export writes of an agent's session: its title; the tools switched on and the editable part of the system
     prompt its last run used; and each run whose host was asked as its messages: the task and every
-    message sent while it worked, each reply with its calls, each call's result, each summary of earlier work
-    where it was made (role `summary`), the messages it summarised still there, and each agent's plan as it last stood
+    message sent while it worked, each reply with its calls and its model (where a stretch's model is written,
+    WP-289, that one), each call's result, each summary of earlier work where it was made (role `summary`), the messages it summarised still there, and each agent's plan as it last stood
     (role `plan`, `_with_plans`). `runs` are the session's runs as
     `read_session` gives them."""
     encoded = encoder(read_artifact)
     messages: list = []
     record: dict = {}
+    from ..run_words import stretch_model
     for tree in exported_runs(runs):
         record = tree['fields'].get('request') or {}
         target = record.get('target')
+        # Each reply's model: the record's, else from where the log says a stretch's model (WP-289), in its place.
         model = {'model': target['model']} if isinstance(target, dict) and target.get('model') else {}
+
+        def custom(fields, model=model):
+            taken = stretch_model(fields)
+            if taken is not None:
+                model['model'] = taken['model']
+            return _summary_message(fields)
         messages += _with_plans(tree, transcript(tree, encoded, lambda text, thinking, metadata, model=model: dict(
             role='assistant', **model, content=text, thinking_content=thinking, response_metadata=metadata),
-            _summary_message))
+            custom))
     system = record.get('system')
     if system is None:
         resolved = (record.get('settings') or {}).get(presets.stored(record.get('preset')).prompt)
@@ -1003,25 +1022,41 @@ class AgentKind(RunKind):
         return outcome
 
     def _stretch(self, context):
-        """The model is counted in use from here until the stretch ends, however it ends."""
+        """The model is counted in use from here until the stretch ends, however it ends; so is the model that takes
+        over in the stretch where its model changes (`_run`, WP-289)."""
         found = self._target(context)
         if isinstance(found, Fail):
             return found
-        claim = None
+        claims: list = []
         try:
-            host = self.app.storage.get_host(found['hostId'])
-            if host is not None:
-                try:
-                    claim = self.app.services.models.claim(self.app.connection(host), found['model'])
-                except ValueError:
-                    claim = None  # an address that is no address: the checks say so
-            return self._run(context, found)
+            self._claim(found, claims)
+            return self._run(context, found, claims)
         finally:
-            if claim is not None:
+            for claim in claims:
                 claim.release()
 
+    def _claim(self, target, claims: list) -> None:
+        """Count the model of `target` in use until the stretch ends, its claim kept in `claims`."""
+        host = self.app.storage.get_host(target['hostId'])
+        if host is not None:
+            try:
+                claims.append(self.app.services.models.claim(self.app.connection(host), target['model']))
+            except ValueError:
+                pass  # an address that is no address: the checks say so
+
     def _target(self, context):
-        """The orchestrator: the record's target, or the role's binding as the run may use it; or the failure."""
+        """The stretch's model: while the run plans first (`planning`), for its first agent, the model bound to the
+        role planner as the run may use it (`_planner`, WP-289), where one is bound; else the orchestrator: the
+        record's target, or the role's binding as the run may use it; or the failure."""
+        if owners.of(context) is None and self.planning(context):
+            found = self._planner(context)
+            if found is not None:
+                return found
+        return self._orchestrator(context)
+
+    def _orchestrator(self, context):
+        """The orchestrator's model: the record's target, or the role's binding as the run may use it; or the
+        failure."""
         record = context.request
         if 'target' in record:
             return record['target']
@@ -1036,6 +1071,23 @@ class AgentKind(RunKind):
             else:
                 said = _('No model is bound to the role orchestrator. Bind one, or name a host and a model.')
             return context.fail(said, metadata=ev.tureen_metadata(asked=False) if context.first else None)
+        host = storage.get_host(host_id) or {}
+        return rec.target(host_id, model, host.get('name'), host.get('hostname'))
+
+    def _planner(self, context):
+        """The model bound to the role planner as the run may use it, resolved as a role is for the run (the nearest
+        layer, a model chosen for it in the run first); None where none is bound; the failure where the one bound is
+        not allowed (WP-289)."""
+        storage, executor = self.app.storage, self.app.executor
+        try:
+            host_id, model = targets.target({}, 'chat', PLANNER, storage.get_all_hosts, self.settings,
+                                            lambda name: executor.role(context, name))
+        except targets.NoTarget:
+            if executor.binding(context, PLANNER) is None:
+                return None
+            return context.fail(_('The model bound to the role planner is not allowed here. Bind an allowed one, or '
+                                  'clear the role.'),
+                                metadata=ev.tureen_metadata(asked=False) if context.first else None)
         host = storage.get_host(host_id) or {}
         return rec.target(host_id, model, host.get('name'), host.get('hostname'))
 
@@ -1133,8 +1185,9 @@ class AgentKind(RunKind):
         return [(names.get(host_id, host_id) if host_id else None, model)
                 for host_id, model in self.app.executor.allowed(context)]
 
-    def _run(self, context, target):
+    def _run(self, context, target, claims: Optional[list] = None):
         app = self.app
+        claims = [] if claims is None else claims
         # Whose events this loop reads and writes (`agent.owner`): None for the run's first agent.
         owner = owners.of(context)
         tools = self.tool_set(context.request)
@@ -1175,7 +1228,15 @@ class AgentKind(RunKind):
             outcome = self._plan_answered(context, planned, spent)
             if outcome is not None:
                 return outcome
-            wire = self._wire(context, tools, form)
+            # Approved, the orchestrator's model goes on from here where the planner's planned (WP-289).
+            taken = self._target(context)
+            if isinstance(taken, Fail):
+                return taken
+            if _same_model(taken, target):
+                wire = self._wire(context, tools, form)
+            else:
+                target = taken
+                form, tools, wire = self._taking(context, target, plain, search, claims)
         elif not fresh:
             outcome = self._waiting(context, tools, target, spent, wire, turn)
             # The parent's own calls taken up: the children that were working go on, unless that ended the run.
@@ -1187,19 +1248,10 @@ class AgentKind(RunKind):
         context.on_cancel(cancel)
         images, documents = attached_kinds(context.message) if fresh else (False, False)
         not_asked = ev.tureen_metadata(asked=False) if fresh else None
-        try:
-            host, connection, sees, details = check_target(app, target, wire, images, cancel, documents)
-            wire = self._sending(context, connection, wire, details)
-            connection.check(wire, host, target['model'], details)
-        except RequestCancelled:
-            context.check()
-            return context.fail(_('Stopped'), 'cancelled', metadata=not_asked)
-        except (ValueError, ProviderError) as exc:
-            if owner is not None and isinstance(exc, CannotSend):
-                # A sub-agent's: its reason is kept, for its parent's model to read in English (`subagents`, WP-276).
-                return context.fail(str(exc), metadata=ev.tureen_metadata(asked=False if fresh else None,
-                                                                          cannotSend=exc.reason))
-            return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
+        checked = self._checked_target(context, target, wire, images, documents, cancel, fresh)
+        if not isinstance(checked, tuple):
+            return checked
+        host, connection, sees, details, wire = checked
         give = False
         if fresh:
             if owner is None and presets.works_in_folders(context.request):
@@ -1218,7 +1270,22 @@ class AgentKind(RunKind):
             wire = replace(wire, tools=tools.wire_tools() or None)
             give = owner is None and self.plan_offered(context, tools)
             if owner is None and self._begin_planning(context, give):
-                wire = replace(wire, system=self._wire(context, tools, form).system)
+                # The run plans first: from here, the planner's model where one is bound (WP-289), checked as the
+                # orchestrator's was.
+                taken = self._target(context)
+                if isinstance(taken, Fail):
+                    return taken
+                if _same_model(taken, target):
+                    wire = replace(wire, system=self._wire(context, tools, form).system)
+                else:
+                    target = taken
+                    form, tools, wire = self._taking(context, target, plain, search, claims)
+                    checked = self._checked_target(context, target, wire, images, documents, cancel, fresh)
+                    if not isinstance(checked, tuple):
+                        return checked
+                    host, connection, sees, details, wire = checked
+        if owner is None:
+            self._stretch_model(context, target)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
                            details)
         if fresh and give:
@@ -1304,6 +1371,56 @@ class AgentKind(RunKind):
                 return ended
             if outcome is not None:
                 return outcome
+
+    def _checked_target(self, context, target, wire, images, documents, cancel, fresh):
+        """The checks of the stretch's model `target` before it is asked (`chat_run.check_target`, the request's
+        wire for it and the host's own check): (host, connection, sees images, details, the wire to send), or the
+        failure."""
+        not_asked = ev.tureen_metadata(asked=False) if fresh else None
+        try:
+            host, connection, sees, details = check_target(self.app, target, wire, images, cancel, documents)
+            wire = self._sending(context, connection, wire, details)
+            connection.check(wire, host, target['model'], details)
+        except RequestCancelled:
+            context.check()
+            return context.fail(_('Stopped'), 'cancelled', metadata=not_asked)
+        except (ValueError, ProviderError) as exc:
+            if owners.of(context) is not None and isinstance(exc, CannotSend):
+                # A sub-agent's: its reason is kept, for its parent's model to read in English (`subagents`, WP-276).
+                return context.fail(str(exc), metadata=ev.tureen_metadata(asked=False if fresh else None,
+                                                                          cannotSend=exc.reason))
+            return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
+        return host, connection, sees, details, wire
+
+    def _taking(self, context, target, plain, search, claims: list) -> tuple:
+        """The stretch's model changed to `target` before its first request (WP-289): the model claimed, and the edit
+        format, the tools and the wire made for it, as for the model the stretch began with: (form, tools, wire)."""
+        self._claim(target, claims)
+        form = self.edit_form(context.request, target)
+        tools = _formed(finding.offering(finding.searching(plain, search), context.history(), None), form)
+        return form, tools, self._wire(context, tools, form)
+
+    def _stretch_model(self, context, target) -> None:
+        """For the run's first agent, before the stretch's first request: its model written to the log
+        (`events.STRETCH_MODEL`, WP-289) where it is the planner's as the run plans first, and from then on where it
+        is not the model the log said last, so that each reply is read under its own model. Nothing is written in a
+        run that never planned with a model bound to the planner: its record says its model."""
+        from ..run_words import AT_APPROVAL, BY_PLANNER, CHANGED, stretch_model
+        planning = self.planning(context)
+        said = None
+        for _s, event in context.history():
+            said = stretch_model(event) or said
+        if said is None and not (planning and isinstance(self._planner(context), dict)):
+            return
+        if said is not None and _same_model(said, target):
+            return
+        # At the approval where the model said last was the planner's; a change after that is no approval.
+        why = BY_PLANNER if planning else AT_APPROVAL if (said or {}).get('why') == BY_PLANNER else CHANGED
+        value = {'hostId': target['hostId'], 'model': target['model'], 'why': why}
+        if isinstance(target.get('hostName'), str):
+            value['hostName'] = target['hostName']
+        with context.holding():
+            context.emit(ev.custom(ev.STRETCH_MODEL, value))
 
     def plan_offered(self, context, tools) -> bool:
         """Whether the run's first agent is offered the live `update_plan` in its requests, and may call it: among
@@ -1800,6 +1917,16 @@ class AgentKind(RunKind):
         with context.keeping():
             return close(context, text, spent, **figures)
 
+    def _models(self, context, planner) -> Optional[dict]:
+        """The two models the plan's question names where they differ (WP-289): `planner`, the model that planned,
+        and the orchestrator's, which does the work once the plan is approved; None where they are the same or the
+        orchestrator has none the run may use."""
+        orchestrator = self._orchestrator(context)
+        if not isinstance(orchestrator, dict) or _same_model(orchestrator, planner):
+            return None
+        return {'planner': {'hostId': planner['hostId'], 'model': planner['model']},
+                'orchestrator': {'hostId': orchestrator['hostId'], 'model': orchestrator['model']}}
+
     def _answered(self, context, answer, stretch):
         """The run's end on a reply that called nothing (`answer`, an `_Answer`): it completes with its text as its
         answer. A kind built on the loop may check the answer first, end the stretch to ask, or give the model another
@@ -1815,7 +1942,8 @@ class AgentKind(RunKind):
                     return self._completing(context, answer.text, stretch.spent,
                                             note=plan_first.unapproved_words(plan_first.NOBODY),
                                             **{plan_first.NOT_APPROVED: plan_first.NOBODY})
-                return plan_first.question(context, plan, answer.text, answer.message_id)
+                return plan_first.question(context, plan, answer.text, answer.message_id,
+                                           self._models(context, stretch.target))
         with context.keeping():
             return close(context, answer.text, stretch.spent)
 

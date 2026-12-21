@@ -2586,6 +2586,30 @@ msgid "The model bound to the role orchestrator is not allowed here. Bind an all
 msgstr "Το μοντέλο που είναι δεμένο στον ρόλο orchestrator δεν επιτρέπεται εδώ. Δέστε ένα επιτρεπόμενο, ή ορίστε έναν διακομιστή και ένα μοντέλο."
 
 #: src/agent/loop.py
+msgid "The model bound to the role planner is not allowed here. Bind an allowed one, or clear the role."
+msgstr "Το μοντέλο που είναι δεμένο στον ρόλο planner δεν επιτρέπεται εδώ. Δέστε ένα επιτρεπόμενο, ή καθαρίστε τον ρόλο."
+
+#. Translators: a note in an agent's run where the plan was approved and the model bound to the role orchestrator goes on from the model bound to the role planner; {0} is the model's name.
+#: src/run_words.py
+#, python-brace-format
+msgid "The plan was approved. {0} goes on from here."
+msgstr "Το σχέδιο εγκρίθηκε. Το {0} συνεχίζει από εδώ."
+
+#. Translators: on the card that asks to approve a plan; {0} is the model bound to the role planner, {1} the model that does the work once the plan is approved.
+#: src/run_words.py
+#, python-brace-format
+msgid "Planned by {0}. {1} does the work."
+msgstr "Σχεδιάστηκε από το {0}. Το {1} κάνει τη δουλειά."
+
+#: src/widgets/session_guards.py
+msgid "Used while a run plans first. At the approval the orchestrator’s model takes over, and the prompt cache and the planner’s reasoning are not carried over."
+msgstr "Χρησιμοποιείται όσο μια εκτέλεση σχεδιάζει πρώτα. Με την έγκριση αναλαμβάνει το μοντέλο του orchestrator, και ούτε η κρυφή μνήμη του prompt ούτε ο συλλογισμός του planner μεταφέρονται."
+
+#: src/widgets/timeline.py
+msgid "Model Changed"
+msgstr "Το μοντέλο άλλαξε"
+
+#: src/agent/loop.py
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "Το μοντέλο δεν έδωσε απάντηση ούτε κάλεσε εργαλείο, ακόμη και όταν του ζητήθηκε."
 

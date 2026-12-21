@@ -16,7 +16,12 @@ the type `plan` that stands in place of each before it, and the plan is said the
 item each, `plan_markdown`), how many are done
 (`plan_done_words`), and a status in words (`plan_status_words`), for a reader of the screen. A run that ended with
 its first agent's plan not finished (`plan_at_end`, WP-286) says so in the same words everywhere
-(`plan_ended_words`)."""
+(`plan_ended_words`).
+
+**A run's models** (WP-289): where a run plans first with a model bound to the role planner, its log says the model of
+each stretch that is not the run's record's (`stretch_model`); every view says each reply under its own model
+(`model_at`, `first_model`), the note where the orchestrator's takes over (`took_over_words`), and the card's line
+where the two differ (`planned_by_words`)."""
 from gettext import gettext as _, ngettext
 import time
 from datetime import datetime
@@ -40,6 +45,10 @@ _CANCELLED, _CLOSED = 'cancelled', 'closed'
 PLAN = 'plan'
 PENDING, IN_PROGRESS, COMPLETED = 'pending', 'in_progress', 'completed'
 _MARKS = {COMPLETED: '[x]', IN_PROGRESS: '[>]', PENDING: '[ ]'}
+# Why a stretch's model is written (`events.STRETCH_MODEL`, WP-289): the planner's, as the run plans first; the
+# orchestrator's, taking over at the plan's approval; and any later change (a role bound to another model while the
+# run goes on), which has no note.
+BY_PLANNER, AT_APPROVAL, CHANGED = 'planning', 'approved', 'changed'
 
 
 def when(value) -> str:
@@ -406,3 +415,67 @@ def plan_ended_words(run) -> str:
     # Translators: at the end of an agent's run whose plan has steps left: how many steps are done, of how many.
     return ngettext('Ended with {done} of {count} step done.', 'Ended with {done} of {count} steps done.',
                     len(steps)).format(done=done, count=len(steps))
+
+
+def stretch_model(fields: dict) -> Optional[dict]:
+    """The model a stretch of a run's first agent was asked of from there on (`tureen:stretchModel`, WP-289), from an
+    item's fields as the reader gives them or an event's: `{hostId, hostName?, model, why}`; None for any other item,
+    or a sub-agent's."""
+    from .engine import events as ev
+    value = fields.get('value')
+    if fields.get('name') != ev.STRETCH_MODEL or fields.get('owner') or fields.get('subagentRunId') \
+            or not isinstance(value, dict):
+        return None
+    return value if isinstance(value.get('hostId'), str) and isinstance(value.get('model'), str) else None
+
+
+def model_at(run, item_id: str) -> Optional[dict]:
+    """The model a reply of a run's first agent (its item id `item_id`) was made by where the log says a stretch's
+    model before it (`stretch_model`), from the run (its reader's root item, or the plain tree); None for a reply
+    before any, or in a run with none: the run's record's."""
+    current = None
+    for node in _all(run):
+        kind, fields, _children = _parts(node)
+        if (node['id'] if isinstance(node, dict) else node.id) == item_id:
+            return current
+        if kind == 'custom' and stretch_model(fields) is not None:
+            current = stretch_model(fields)
+    return None
+
+
+def first_model(run) -> Optional[dict]:
+    """The model a run's first agent was first asked of where it was not the run's record's (`stretch_model`, written
+    before its first request): the planner's, as the run planned first; None where the run has none before any of
+    its replies."""
+    for node in _all(run):
+        kind, fields, _children = _parts(node)
+        if kind == 'custom' and stretch_model(fields) is not None:
+            return stretch_model(fields)
+        if kind == 'message' and fields.get('role') == 'assistant' and not fields.get('owner'):
+            return None
+    return None
+
+
+def took_over_words(fields: dict) -> Optional[str]:
+    """What a person reads where the orchestrator's model takes over at a plan's approval (WP-289), in the timeline,
+    from `tureen run` and `tureen history show`, from the item's or the event's fields; None for any other."""
+    value = stretch_model(fields)
+    if value is None or value.get('why') != AT_APPROVAL:
+        return None
+    # Translators: a note in an agent's run where the plan was approved and the model bound to the role orchestrator
+    # goes on from the model bound to the role planner; {0} is the model's name.
+    return _('The plan was approved. {0} goes on from here.').format(value['model'])
+
+
+def planned_by_words(models: Any) -> str:
+    """What the card that asks to approve a plan says where the planner's model and the orchestrator's differ
+    (WP-289), from the question's `models` (`{planner, orchestrator}`, each `{hostId, model}`); '' where it has none."""
+    if not isinstance(models, dict):
+        return ''
+    planner, orchestrator = models.get('planner'), models.get('orchestrator')
+    if not (isinstance(planner, dict) and isinstance(orchestrator, dict) and isinstance(planner.get('model'), str)
+            and isinstance(orchestrator.get('model'), str)):
+        return ''
+    # Translators: on the card that asks to approve a plan; {0} is the model bound to the role planner, {1} the
+    # model that does the work once the plan is approved.
+    return _('Planned by {0}. {1} does the work.').format(planner['model'], orchestrator['model'])

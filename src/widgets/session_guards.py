@@ -38,6 +38,9 @@ from .tool_switches import boxed
 
 # The classes of risk a session's panel says when to ask about.
 ASKING = tuple(f'approval.{name}' for name in ('paid', 'read', 'write', 'execute', 'network'))
+# The built-in role whose row says what the change of model at a plan's approval costs (`settings_store.PLANNER`, named
+# here so that the window loads no store).
+PLANNER = 'planner'
 # The settings the panel writes to the session's layer: the asking rows, the most a reply may be long, what a model
 # reads of a tool's result, and Plan first, whose row is on the Plan page.
 OVERRIDES = (*ASKING, MAX_OUTPUT, RESULT_SHARE, MAX_RESULT, PLAN_FIRST)
@@ -47,6 +50,17 @@ def kind_words(kind: str) -> str:
     """A role's kind, in words."""
     return {'chat': _('Chat'), 'decision': _('Decision'), 'image': _('Image'),
             'embedding': _('Embedding')}.get(kind, plain(kind))
+
+
+def role_words(role: dict) -> str:
+    """What a role's row says under its name, in Preferences' roles and on the agent tab's Models page alike: its
+    kind, and for the built-in planner (`settings_store.PLANNER`, WP-289) what the change of model at a plan's
+    approval costs."""
+    said = kind_words(role['kind'])
+    if role.get('builtin') and role['name'] == PLANNER:
+        said += '\n' + _('Used while a run plans first. At the approval the orchestrator’s model takes over, and the '
+                         'prompt cache and the planner’s reasoning are not carried over.')
+    return said
 
 
 def _pairs(listed: Optional[list]) -> Optional[list]:
@@ -307,7 +321,7 @@ class GuardPanel(GObject.Object):
                 picker = RolePicker(self.directory, role['kind'], role['name'], self._default_words(role))
                 picker.connect('changed', lambda made, name=role['name']: self._bound(name, made.selection()))
                 self.pickers[role['name']] = picker
-                row = Adw.ActionRow(title=plain(role['name']), subtitle=kind_words(role['kind']), use_markup=False)
+                row = Adw.ActionRow(title=plain(role['name']), subtitle=role_words(role), use_markup=False)
                 row.add_suffix(picker)
                 self.roles_list.append(row)
         for role in self.roles or ():
@@ -446,4 +460,4 @@ class GuardPanel(GObject.Object):
                           lambda _result, error: self.asking[key].refused(error) if error else None)
 
 
-__all__ = ['ASKING', 'GuardPanel', 'OVERRIDES', 'entries_of', 'kind_words']
+__all__ = ['ASKING', 'GuardPanel', 'OVERRIDES', 'PLANNER', 'entries_of', 'kind_words', 'role_words']

@@ -1049,7 +1049,8 @@ class NoteRow(RowWidget):
     progress shows its output as it comes (`progress_output`), each snapshot in place of the one before, in a
     fixed-width font, set as plain text; the view follows the end unless the person scrolled it up. The warning of
     uncommitted changes (C10) says its words, and so does the note that the run read its project's instructions file
-    (WP-264), never the file's text."""
+    (WP-264), never the file's text, and the note that the orchestrator's model takes over at a plan's approval
+    (WP-289)."""
     KIND = NOTE
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -1169,6 +1170,12 @@ class NoteRow(RowWidget):
             self.expander.set_visible(True)
             return
         self.expander.set_visible(False)
+        took_over = run_words.took_over_words(fields)
+        if took_over is not None:
+            # The orchestrator's model taking over from the planner's at the plan's approval (WP-289).
+            self.title.set_text(_('Model Changed'))
+            self.content.set_text(visible(took_over))
+            return
         if fields.get('name') == ev.EDIT_FORMAT and isinstance(value, dict) and isinstance(value.get('text'), str):
             # The suggestion of the other edit format (step 7, WP-181): its words, already in the user's language.
             self.title.set_text(_('Edit Format'))
@@ -1800,6 +1807,10 @@ class Timeline(Gtk.Overlay):
             # The session's plan a run was given (WP-282), the answer to its plan's question and the mark that the run
             # began by planning (WP-285): the model's words and the run's own facts, no row of their own (the
             # question's row says the answer).
+            row_kind = None
+        elif kind == rd.CUSTOM and fields.get('name') == ev.STRETCH_MODEL and run_words.took_over_words(fields) is None:
+            # The planner's model written as a run plans first (WP-289): each reply says its model; a note only where
+            # the orchestrator's takes over.
             row_kind = None
         if row_kind is not None:
             node.row = Row(item_id, row_kind, task_id, fields, depth)

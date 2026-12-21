@@ -18,7 +18,8 @@ as a fact of each call (`tools.policy.Call.planning`).
 system prompt while it plans, and gone once the plan is approved: the one change of the system prompt within a run.
 
 **The question** (`question`) is a `tureen:question` with Tureen's member `planApproval` (`KEY`): the plan as it stands,
-the answer that ended planning (`answer`) and that answer's message id; options `APPROVE`, `REVISE` (its answer may
+the answer that ended planning (`answer`) and that answer's message id, and where a model bound to the role planner
+planned and another does the work, both (`models`, WP-289); options `APPROVE`, `REVISE` (its answer may
 carry `message`, the person's words) and `STOP`. The loop asks it when its first agent answers while planning and its
 plan has a step not completed (`asks_on`). Its answer (`answered`) is taken up by the next stretch. Approved, the
 session is marked, and the model is told in a note (`APPROVED_NOTE`) kept as a `CUSTOM` event `events.PLAN_ANSWERED`
@@ -129,9 +130,10 @@ def asks_on(plan: Optional[dict]) -> bool:
     return plan is not None and done < count
 
 
-def question(context: Any, plan: dict, answer: str, message_id: Optional[str]):
+def question(context: Any, plan: dict, answer: str, message_id: Optional[str], models: Optional[dict] = None):
     """The stretch's end that asks the person to approve `plan`, the answer `answer` (its message `message_id`) its
-    text."""
+    text; `models`, where the model that planned is not the one that does the work once it is approved (WP-289),
+    names both (`{planner, orchestrator}`, each `{hostId, model}`), which the card and the terminal say."""
     options = [ev.permission_option(APPROVE, _('Approve'), ev.ALLOW_ONCE),
                ev.permission_option(REVISE, _('Send Back With Words'), ev.REJECT_ONCE),
                ev.permission_option(STOP, _('Stop'), ev.REJECT_ONCE)]
@@ -139,6 +141,8 @@ def question(context: Any, plan: dict, answer: str, message_id: Optional[str]):
     if isinstance(plan.get('explanation'), str):
         shown['explanation'] = plan['explanation']
     facts = {'plan': shown, 'answer': answer, 'messageId': message_id}
+    if models is not None:
+        facts['models'] = models
     return context.ask([context.interrupt(ev.QUESTION, _('Approve the plan?'), response_schema=RESPONSE_SCHEMA,
                                           options=options, metadata={KEY: facts})])
 
@@ -148,7 +152,7 @@ def _ours(item: dict) -> dict:
 
 
 def asked(item: dict) -> Optional[dict]:
-    """The plan's question's facts on an interrupt (`{plan, answer, messageId}`), or None for another."""
+    """The plan's question's facts on an interrupt (`{plan, answer, messageId, models?}`), or None for another."""
     found = _ours(item).get(KEY)
     return found if isinstance(found, dict) else None
 
