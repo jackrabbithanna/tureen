@@ -129,9 +129,10 @@ class AgentPagesTests(AgentCase):
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
         pump_until(lambda: tab.guards.roles is not None and tab.guards.pickers, timeout=WAIT)
-        self.assertEqual(list(tab.page_scrollers), ['folders', 'tools', 'agents', 'models', 'asking', 'instructions'])
+        self.assertEqual(list(tab.page_scrollers),
+                         ['folders', 'tools', 'agents', 'models', 'asking', 'instructions', 'plan'])
         self.assertEqual([tab.pages.get_page(scroller).get_title() for scroller in tab.page_scrollers.values()][2:],
-                         [_('Sub-agents'), _('Models'), _('Asking'), _('Instructions')])
+                         [_('Sub-agents'), _('Models'), _('Asking'), _('Instructions'), _('Plan')])
         self.assertIs(tab.switcher.get_stack(), tab.pages)
         for name, scroller in tab.page_scrollers.items():
             with self.subTest(page=name):
@@ -384,7 +385,7 @@ class AgentPagesTests(AgentCase):
         self.assertFalse(tab.switches.files_on())
         self.assertFalse(tab.switches.files_switch.get_active())
         self.assertFalse(tab.agent_switches.on())
-        self.assertTrue(tab.agent_switches.plan_on())
+        self.assertTrue(tab.plan_page.on())
         self.assertEqual(tab.folders.note.get_text(), '')
         first = self.newest(tab)
         self.begin(tab, 'Again.', answer('Again.'))
@@ -427,7 +428,7 @@ class AgentPagesTests(AgentCase):
         conductor = opened['conductor']
         self.assertEqual((conductor._kind, conductor._folder), (presets.CONDUCTOR, None))
         self.assertFalse(conductor.switches.files_on() or conductor.agent_switches.on())
-        self.assertTrue(conductor.agent_switches.plan_on())
+        self.assertTrue(conductor.plan_page.on())
         self.assertEqual(conductor.tool_names(), self.default())
         kept = conductor.read_draft()['settings']
         self.assertEqual((kept['tools'], 'preset' in kept), (self.default(), False))

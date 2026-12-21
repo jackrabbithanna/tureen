@@ -13221,13 +13221,31 @@ msgstr "يمكن للوكيل أن يبدأ وكلاء آخرين ويكلّفه
 msgid "Keep a Plan"
 msgstr "الاحتفاظ بخطة"
 
-#: src/widgets/timeline.py src/widgets/tool_switches.py
+#: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "الخطة"
 
-#: src/widgets/tool_switches.py
+#: src/widgets/plan_page.py
 msgid "The agent keeps a list of steps and marks them as it works."
 msgstr "يحتفظ الوكيل بقائمة من الخطوات ويعلّم عليها وهو يعمل."
+
+#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Plan {done}/{count}"
+msgstr "الخطة {done}/{count}"
+
+#: src/widgets/plan_page.py
+msgid "No plan yet. The agent writes one for work of several steps."
+msgstr "لا توجد خطة بعد. يكتب الوكيل خطة للأعمال المكوّنة من عدة خطوات."
+
+#: src/widgets/plan_page.py
+msgid "The plan is switched off for this session."
+msgstr "الخطة متوقفة في هذه الجلسة."
+
+#: src/widgets/plan_page.py
+msgid "From an earlier run."
+msgstr "من تشغيل سابق."
 
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py

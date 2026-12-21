@@ -4,7 +4,7 @@ recipe that works in a folder in `recipes.md`; `tureen agents` and `tureen run -
 the other pages said of the New Agent as a kind. And what step 12 added to `agents.md` (WP-281): `list_models`'s
 parameters and Read Stored Result in its tools, the two settings of what a model reads of a tool's result in its
 limits, with each limit's label and default, and its table of that figure by context, held to the source's names,
-schema and function.
+schema and function; and the Plan page's words (WP-283).
 
 What the pages quote in bold for what step 11 built is a msgid of the template, or an instance of one
 (`test_step9_documentation.Words`). No page names New Conductor or its key, and "Conductor" is said only of a session
@@ -60,7 +60,9 @@ QUOTED = {
         'name: Agent is the built-in agent’s name. Choose another.', 'target: names a host that does not exist.',
         'Read Stored Result', 'Tool result share of the context (%)', 'Maximum tool result (tokens)',
         'The call named the model “…”, which … lists as ….',
-        'The call named the model “…”. … is the only model of … this run may use with that in its name.'),
+        'The call named the model “…”. … is the only model of … this run may use with that in its name.',
+        'Plan 2/5', 'No plan yet. The agent writes one for work of several steps.',
+        'The plan is switched off for this session.', 'From an earlier run.'),
     'os-agent.md': (
         'Files and Commands', 'Folders',
         'No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run.',

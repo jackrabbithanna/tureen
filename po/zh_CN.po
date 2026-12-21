@@ -12882,13 +12882,31 @@ msgstr "代理可以启动其他代理并给它们分配工作。"
 msgid "Keep a Plan"
 msgstr "维护计划"
 
-#: src/widgets/timeline.py src/widgets/tool_switches.py
+#: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "计划"
 
-#: src/widgets/tool_switches.py
+#: src/widgets/plan_page.py
 msgid "The agent keeps a list of steps and marks them as it works."
 msgstr "代理维护一个步骤列表，并在工作时逐项标记。"
+
+#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Plan {done}/{count}"
+msgstr "计划 {done}/{count}"
+
+#: src/widgets/plan_page.py
+msgid "No plan yet. The agent writes one for work of several steps."
+msgstr "还没有计划。对于包含多个步骤的工作，代理会写一个计划。"
+
+#: src/widgets/plan_page.py
+msgid "The plan is switched off for this session."
+msgstr "此会话的计划已关闭。"
+
+#: src/widgets/plan_page.py
+msgid "From an earlier run."
+msgstr "来自之前的运行。"
 
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py

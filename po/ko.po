@@ -12898,13 +12898,31 @@ msgstr "에이전트가 다른 에이전트를 시작하고 일을 맡길 수 �
 msgid "Keep a Plan"
 msgstr "계획 관리"
 
-#: src/widgets/timeline.py src/widgets/tool_switches.py
+#: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "계획"
 
-#: src/widgets/tool_switches.py
+#: src/widgets/plan_page.py
 msgid "The agent keeps a list of steps and marks them as it works."
 msgstr "에이전트가 단계 목록을 관리하고 작업하면서 표시합니다."
+
+#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Plan {done}/{count}"
+msgstr "계획 {done}/{count}"
+
+#: src/widgets/plan_page.py
+msgid "No plan yet. The agent writes one for work of several steps."
+msgstr "아직 계획이 없습니다. 에이전트는 여러 단계의 작업에 계획을 씁니다."
+
+#: src/widgets/plan_page.py
+msgid "The plan is switched off for this session."
+msgstr "이 세션에서는 계획이 꺼져 있습니다."
+
+#: src/widgets/plan_page.py
+msgid "From an earlier run."
+msgstr "이전 실행에서 가져옴."
 
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py

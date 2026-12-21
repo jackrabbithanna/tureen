@@ -13170,13 +13170,31 @@ msgstr "Агент може запускати інших агентів і да
 msgid "Keep a Plan"
 msgstr "Вести план"
 
-#: src/widgets/timeline.py src/widgets/tool_switches.py
+#: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "План"
 
-#: src/widgets/tool_switches.py
+#: src/widgets/plan_page.py
 msgid "The agent keeps a list of steps and marks them as it works."
 msgstr "Агент веде список кроків і позначає їх під час роботи."
+
+#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Plan {done}/{count}"
+msgstr "План {done}/{count}"
+
+#: src/widgets/plan_page.py
+msgid "No plan yet. The agent writes one for work of several steps."
+msgstr "Плану ще немає. Агент пише його для роботи з кількох кроків."
+
+#: src/widgets/plan_page.py
+msgid "The plan is switched off for this session."
+msgstr "План вимкнено для цього сеансу."
+
+#: src/widgets/plan_page.py
+msgid "From an earlier run."
+msgstr "З попереднього запуску."
 
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py

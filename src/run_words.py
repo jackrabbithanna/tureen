@@ -316,16 +316,17 @@ def agents_words(found: list) -> str:
         len(found), working)
 
 
-def plan_of(items, owner: Optional[str] = None) -> Optional[dict]:
+def plan_of(items, owner: Optional[str] = None, cleared: bool = False) -> Optional[dict]:
     """The plan of the agent `owner` (None, the run's first) among `items` and all under them (a reader's items, or
     the plain tree's), as it stands: the content of its activity of the type `PLAN`, `{steps, explanation?, callId}`;
-    None for none."""
+    None for none. With `cleared`, a plan a call with no steps cleared is its content too, its steps empty, so that
+    one cleared is told from none written."""
     found = None
     for item in items:
         for node in (item, *_all(item)):
             kind, fields, _children = _parts(node)
             if kind == 'activity' and fields.get('activityType') == PLAN and (fields.get('owner') or None) == owner \
-                    and plan_steps(fields.get('content')):
+                    and (cleared and isinstance(fields.get('content'), dict) or plan_steps(fields.get('content'))):
                 found = fields['content']
     return found
 

@@ -27,7 +27,7 @@ An agent's run can use Tureen's own tools:
 
 It can also use the tools of outside MCP servers you added in Preferences, chosen for each session: see [Outside MCP servers](mcp-client.md). Their calls are asked about by each server's trust level. A run with a working folder also has the tools that list, search, read, write and edit files, run commands and use git, in the folders you grant it: see [Files, commands and git](os-agent.md). What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
 
-An agent's run also has tools of its own, which work on the run itself rather than on anything outside it: **Keep a Plan** (`update_plan`), with which the orchestrator keeps a list of its steps (see [The plan](#the-plan)), and five tools that start other agents of the run and work with them (see [Sub-agents](#sub-agents)). They are switches of their own on the tab's **Sub-agents** page, and are never offered in a chat, to a recipe's run, or to a program that uses [Tureen's MCP server](mcp-server.md).
+An agent's run also has tools of its own, which work on the run itself rather than on anything outside it: **Keep a Plan** (`update_plan`), with which the orchestrator keeps a list of its steps (see [The plan](#the-plan)), and five tools that start other agents of the run and work with them (see [Sub-agents](#sub-agents)). They are switches of their own, the plan's on the tab's **Plan** page and the five on its **Sub-agents** page, and are never offered in a chat, to a recipe's run, or to a program that uses [Tureen's MCP server](mcp-server.md).
 
 ### Web search by the host
 
@@ -53,10 +53,11 @@ The tab is split in two by a handle you can drag: the run above, and below it wh
 | --- | --- |
 | **Folders** | **Working Folder**, **No folder chosen** to begin with, with **Choose Folder…**; **Further Folders**, a line for each one chosen, with **Add Folder…**; and, where the working folder is the Flatpak's workspace, **Workspace Files**. See [Granting a folder](os-agent.md#granting-a-folder) |
 | **Tools** | **Search tools**, then a switch for each of Tureen's tools; **Files and Commands**, the tools that work on files, under one switch that turns them all on or off; and each outside server's tools under its name (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)). Once the tools are read, its title says how many are on, such as **Tools: 16/17** |
-| **Sub-agents** | **Plan** (see [The plan](#the-plan)); **Sub-agents** (see [Sub-agents](#sub-agents)); and while that is on, **Recipes sub-agents may run** |
+| **Sub-agents** | **Sub-agents** (see [Sub-agents](#sub-agents)); and while that is on, **Recipes sub-agents may run** |
 | **Models** | **Roles** and **Allowed Models**, for this session (see [Session settings](#session-settings)) |
 | **Asking** | When to ask for each class of call, **Maximum reply length (tokens)**, **Tool result share of the context (%)** and **Maximum tool result (tokens)**, for this session (see [Session settings](#session-settings)) |
 | **Instructions** | The orchestrator's instructions for this tab (see [The instructions](#the-instructions)) |
+| **Plan** | **Plan**, the plan's switch; the session's plan as it stands, and each sub-agent's (see [The plan](#the-plan)). While steps are left, its title says how many are done, such as **Plan 2/5** |
 
 **In a new tab** every tool is on but **Web search by the host** and the outside servers' tools, **Plan** and **Sub-agents** are on, and no folder is chosen. **A file tool needs a working folder:** while one of **Files and Commands** is on and no folder is chosen, **Run** is off, and the line under the task says **A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page.**, or, with no folder granted yet, **No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page.** A run with no file tool on needs no folder, and has none. A run with a working folder is described in [Files, commands and git](os-agent.md#a-run-in-a-folder).
 
@@ -245,7 +246,7 @@ A *sub-agent* is another agent of the same run, which the orchestrator starts it
 
 ### Switching them on
 
-The five tools are one switch, **Sub-agents** (**The agent may start other agents and give them work.**), on the tab's **Sub-agents** page, below **Plan**. It is on in a new session. `tureen run` without `--tools` has them, as a new session does. While the switch is on, the recipes the session's sub-agents may run are listed under it, under **Recipes sub-agents may run** (see [A recipe as a sub-agent](recipes.md#a-recipe-as-a-sub-agent)).
+The five tools are one switch, **Sub-agents** (**The agent may start other agents and give them work.**), on the tab's **Sub-agents** page. It is on in a new session. `tureen run` without `--tools` has them, as a new session does. While the switch is on, the recipes the session's sub-agents may run are listed under it, under **Recipes sub-agents may run** (see [A recipe as a sub-agent](recipes.md#a-recipe-as-a-sub-agent)).
 
 **A session from an earlier version** keeps the tools it had. A session of the kind that was called Conductor, or an unsent draft of one, that named no tools of its own still has what it had then: Tureen's own tools and the plan, with no file tool and no sub-agents, until you switch them on. Tureen marked such sessions and drafts as it upgraded its database to version 37 (see [Schema history](data-and-upgrades.md#schema-history)). A session that named its tools keeps them, as any does.
 
@@ -282,8 +283,11 @@ The agents of a run with a working folder share its folders: their changes of fi
 The orchestrator may keep a plan: a short list of the steps of its task, each pending, in progress or done. It writes the whole list with **Keep a Plan** (`update_plan`) each time it changes, with an explanation if it likes: at most 50 steps of 500 characters each, and an explanation of 1,000. A plan that does not fit is refused, in words the model reads.
 
 - **Shown** in the timeline as one row, **Plan**, after your message, with how many steps are done (**2 of 5 done**), the explanation, and a line for each step with its mark (**Done**, **In progress** or **Pending** to a screen reader), drawn again in place as the plan changes. A [sub-agent](#sub-agents) keeps a plan of its own, shown inside its group after its task. `tureen run` prints the plan as it changes, and `tureen history show` and an export give each agent's plan as it last stood (see [Command line](command-line.md#run)).
+- **On the Plan page,** the last of the tab's pages: the session's plan drawn as the row draws it, then each sub-agent's plan of the newest run under its name and its state. Where there is none it says **No plan yet. The agent writes one for work of several steps.**, and where the switch is off **The plan is switched off for this session.**, a plan that stands still shown under it. Nothing on the page is edited but the switch: ask the orchestrator to change the plan.
+- **The session's.** A later run of the session is told, once as it begins, the plan an earlier run left with steps not completed; until it writes its own, the page shows that plan under **From an earlier run.** A plan with every step done is not told to the next run.
+- **Cleared** by a call with no steps: its row goes from the timeline, and the page says there is none, until a plan is written again.
 - **Never asked about, and not counted.** No setting makes it ask, it does not count toward **Maximum tool calls**, and it runs while a limit is asked about. A **Never Allow** rule and the switch still refuse it. The same plan written again and again is a loop for [Stuck runs](#stuck-runs) like any call.
-- **The switch** is **Plan** (**The agent keeps a list of steps and marks them as it works.**), on the tab's **Sub-agents** page, above **Sub-agents**: on in a new session. A sub-agent has it whenever the run has it. A recipe's run never has it.
+- **The switch** is **Plan** (**The agent keeps a list of steps and marks them as it works.**), at the head of the tab's **Plan** page: on in a new session. A sub-agent has it whenever the run has it. A recipe's run never has it.
 - **Kept through a summary.** When earlier work is [summarised](#summarising), the agent's newest plan is kept word for word after the summary.
 
 ## Session settings

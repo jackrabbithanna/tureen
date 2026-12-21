@@ -349,13 +349,16 @@ class PlanTests(unittest.TestCase):
         pump_until(lambda: texts(self.plan_widget(self.HEAD))[:2] == ['Plan', '2 of 3 done'], WAIT)
         self.assertEqual(self.plans(), [(self.HEAD, tl.PLAN), (child, tl.PLAN)])
 
-    def test_a_plan_cleared_is_the_heading_alone_and_the_plan_a_run_was_given_has_no_row(self):
-        """WP-282: a call with no steps leaves the row its heading alone, and the next plan shows whole; the session's
-        plan the run was given, the model's words, is no row of its own."""
+    def test_a_plan_cleared_has_no_row_and_the_plan_a_run_was_given_has_none_either(self):
+        """WP-282, WP-283: a call with no steps takes the plan's row away, a sub-agent's too, and the next plan is a
+        row again, drawn whole, where it was; the session's plan the run was given, the model's words, is no row of
+        its own."""
         run = working()
         timeline = self.draw(run)
         reader = timeline.session.runs[T]
         sequence = len(run['events'])
+        a = subagent_log.agent_id(T, 'a')
+        child = f'plan:{T}/{tl.rd.ACTIVITY}:plan-{a}'
 
         def fed(event):
             nonlocal sequence
@@ -364,17 +367,37 @@ class PlanTests(unittest.TestCase):
 
         fed(ev.custom(ev.PLAN_GIVEN, {'plan': {'plan': []}, 'taskId': 'earlier', 'done': 0, 'count': 1,
                                       'content': 'Your plan as you last wrote it'}))
-        fed(plan(FIRST))
-        pump_until(lambda: self.plans() == [(self.HEAD, tl.PLAN)], WAIT)
+        fed(plan(FIRST, explanation='Three agents.'))
+        fed(plan(CHILD, a))
+        pump_until(lambda: self.plans() == [(self.HEAD, tl.PLAN), (child, tl.PLAN)], WAIT)
         self.assertFalse([row_id for row_id, kind in timeline.rows() if kind == tl.NOTE and 'custom' in row_id])
         fed(plan(()))
-        # Its heading alone, with no count and no step.
-        pump_until(lambda: texts(self.plan_widget(self.HEAD)) == ['Plan'], WAIT)
-        self.assertEqual(self.plan_widget(self.HEAD).shown(), [])
+        # No row, no bare heading.
+        pump_until(lambda: self.plans() == [(child, tl.PLAN)], WAIT)
+        self.assertNotIn(self.HEAD, [row.id for row in timeline.store])
+        fed(plan((), a))
+        pump_until(lambda: self.plans() == [], WAIT)
         fed(plan(LATER))
+        pump_until(lambda: self.plans() == [(self.HEAD, tl.PLAN)], WAIT)
+        rows = timeline.rows()
+        self.assertEqual(rows[rows.index((self.HEAD, tl.PLAN)) - 1], (f'{T}/{tl.rd.MESSAGE}:{T}-u', tl.USER))
         pump_until(lambda: texts(self.plan_widget(self.HEAD))[:2] == ['Plan', '2 of 3 done'], WAIT)
-        self.assertEqual(self.plans(), [(self.HEAD, tl.PLAN)])
+        self.assertEqual(self.plan_widget(self.HEAD).shown(), [('✓', 'Done', 'Start the agents'),
+                                                               ('✓', 'Done', 'Wait for them'),
+                                                               ('▶', 'In progress', 'Answer')])
+        fed(plan(CHILD, a))
+        pump_until(lambda: self.plans() == [(self.HEAD, tl.PLAN), (child, tl.PLAN)], WAIT)
+        rows = timeline.rows()
+        self.assertEqual(rows[rows.index((child, tl.PLAN)) - 1], (f'{T}/{tl.rd.MESSAGE}:{T}-task-a', tl.RUN_WORDS))
         self.assertFalse([row_id for row_id, kind in timeline.rows() if kind == tl.NOTE and 'custom' in row_id])
+
+    def test_a_stored_run_whose_plan_was_cleared_opens_with_no_row(self):
+        a = subagent_log.agent_id(T, 'a')
+        run = with_plans(subagent_log.run(T, S, carried=True), (f'{T}-p1', plan(FIRST)), (f'{T}-p3', plan(())),
+                         (f'{T}-task-a', plan(CHILD, a)))
+        self.draw(run)
+        pump_until(lambda: self.plans() == [(f'plan:{T}/{tl.rd.ACTIVITY}:plan-{a}', tl.PLAN)], WAIT)
+        self.assertNotIn(self.HEAD, [row.id for row in self.timeline.store])
 
 
 @unittest.skipUnless(DISPLAY, 'GTK tests require a display')

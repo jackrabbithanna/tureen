@@ -13076,13 +13076,31 @@ msgstr "एजेंट दूसरे एजेंट शुरू करक�
 msgid "Keep a Plan"
 msgstr "योजना रखें"
 
-#: src/widgets/timeline.py src/widgets/tool_switches.py
+#: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "योजना"
 
-#: src/widgets/tool_switches.py
+#: src/widgets/plan_page.py
 msgid "The agent keeps a list of steps and marks them as it works."
 msgstr "एजेंट चरणों की एक सूची रखता है और काम करते हुए उन पर निशान लगाता है।"
+
+#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Plan {done}/{count}"
+msgstr "योजना {done}/{count}"
+
+#: src/widgets/plan_page.py
+msgid "No plan yet. The agent writes one for work of several steps."
+msgstr "अभी कोई योजना नहीं। कई चरणों वाले काम के लिए एजेंट एक योजना लिखता है।"
+
+#: src/widgets/plan_page.py
+msgid "The plan is switched off for this session."
+msgstr "इस सत्र के लिए योजना बंद है।"
+
+#: src/widgets/plan_page.py
+msgid "From an earlier run."
+msgstr "पिछले रन से।"
 
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py

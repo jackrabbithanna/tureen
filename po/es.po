@@ -13147,13 +13147,31 @@ msgstr "El agente puede iniciar otros agentes y darles trabajo."
 msgid "Keep a Plan"
 msgstr "Llevar un plan"
 
-#: src/widgets/timeline.py src/widgets/tool_switches.py
+#: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "Plan"
 
-#: src/widgets/tool_switches.py
+#: src/widgets/plan_page.py
 msgid "The agent keeps a list of steps and marks them as it works."
 msgstr "El agente lleva una lista de pasos y los marca a medida que trabaja."
+
+#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Plan {done}/{count}"
+msgstr "Plan {done}/{count}"
+
+#: src/widgets/plan_page.py
+msgid "No plan yet. The agent writes one for work of several steps."
+msgstr "Aún no hay plan. El agente escribe uno para un trabajo de varios pasos."
+
+#: src/widgets/plan_page.py
+msgid "The plan is switched off for this session."
+msgstr "El plan está desactivado para esta sesión."
+
+#: src/widgets/plan_page.py
+msgid "From an earlier run."
+msgstr "De una ejecución anterior."
 
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py

@@ -8,7 +8,8 @@ a step or a subagent is a header row with its items as the rows after it, one le
 the run's own words and not the person's (one telling an agent that its sub-agent ended, a sub-agent's task and what
 its parent sent it, WP-262) is a small note of its own kind (`RUN_WORDS`), never the person's bubble; an agent's plan
 (an activity of the type `plan`, WP-265) is one row of its own kind (`PLAN`) at the head of its agent's work, after its
-first message (`_place_plans`), drawn again in place as the plan changes; a stretch that was
+first message (`_place_plans`), drawn again in place as the plan changes, and a plan cleared has none until one is
+written after it; a stretch that was
 stopped, failed or cut off ends with a row saying so, and a run the reader could not read with one more.
 A long reply is one row, but a step or a subagent is never one giant row of everything in it.
 
@@ -48,7 +49,8 @@ For the owner (WP-33, WP-35):
   once every page is in; `run-changed(task_id)` once for each run a batch of changes did more to than add text
   (a run, stretch, step or interrupt added or changed, a message, reasoning or tool call added, a message opened
   or ended, a tool call's state changed), for an owner's controls; and for a run whose following was cut off
-  (its connection lost), which `followed(task_id)` no longer says is followed live.
+  (its connection lost), which `followed(task_id)` no longer says is followed live; `plan-changed(task_id)` once
+  for each run an agent's plan of was written or changed in a batch, for an owner that shows the plan elsewhere.
   The timeline never calls the engine except to read and follow.
 - The rows of an approval's card, large and small, are `approval_card.py`'s, given as `row_widgets`.
 - `following`, `complete`, `rows()` (those shown), `row_widget(row_id)`, `go_to_end()`, `show_row(row_id)` (a
@@ -1180,30 +1182,38 @@ class NoteRow(RowWidget):
 _PLAN_MARKS = {run_words.COMPLETED: '✓', run_words.IN_PROGRESS: '▶', run_words.PENDING: '○'}
 
 
-class PlanRow(RowWidget):
-    """An agent's plan as it stands (WP-265, `agent.plan`), at the head of its agent's work (`_place_plans`): a
-    heading, `Plan`, with how many steps are done; the explanation under it where there is one; then each step on a
-    line, its mark for its status (said to a reader of the screen in words, `run_words.plan_status_words`) and its
-    text, cleaned as text from a run. Drawn again in place as the plan changes; a plan cleared (no steps, WP-282) is
-    its heading alone."""
-    KIND = PLAN
+class PlanDrawing(Gtk.Box):
+    """An agent's plan as it stands, the one drawing of the timeline's row (`PlanRow`) and the agent tab's Plan page
+    (`plan_page`): a heading (`Plan`, or a sub-agent's name) with how many steps are done; a note under it where one
+    is set (a sub-agent's state); the explanation where there is one; then each step on a line, its mark for its
+    status (said to a reader of the screen in words, `run_words.plan_status_words`) and its text, cleaned as text
+    from a run. `draw` draws it again in place; a plan with no steps is its heading alone."""
 
-    def __init__(self, timeline: 'Timeline') -> None:
-        super().__init__(timeline)
-        top = Gtk.Box(spacing=12, accessible_role=Gtk.AccessibleRole.GROUP)
-        top.update_property([Gtk.AccessibleProperty.LABEL], [_('Plan')])
-        self.heading = _caption(_('Plan'), 'caption-heading')
+    def __init__(self, heading: str) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.top = Gtk.Box(spacing=12, accessible_role=Gtk.AccessibleRole.GROUP)
+        self.heading = _caption('', 'caption-heading')
         self.heading.set_hexpand(True)
         self.count = _caption('', 'dim-label')
-        top.append(self.heading)
-        top.append(self.count)
+        self.top.append(self.heading)
+        self.top.append(self.count)
+        self.note = _caption('', 'dim-label')
+        self.note.set_visible(False)
         self.explanation = _label(css_classes=['dim-label'])
         self.steps = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         self.lines: list = []  # (the line, its mark, its text), made as needed and kept
         self.heard: list = []  # what a reader of the screen is told of each step's mark, as drawn
-        self.append(top)
-        self.append(self.explanation)
-        self.append(self.steps)
+        for child in (self.top, self.note, self.explanation, self.steps):
+            self.append(child)
+        self.set_heading(heading)
+
+    def set_heading(self, heading: str) -> None:
+        self.heading.set_text(heading)
+        self.top.update_property([Gtk.AccessibleProperty.LABEL], [heading])
+
+    def set_note(self, words: str) -> None:
+        self.note.set_text(words)
+        self.note.set_visible(bool(words))
 
     def _line(self, index: int) -> tuple:
         while len(self.lines) <= index:
@@ -1217,10 +1227,9 @@ class PlanRow(RowWidget):
             self.lines.append((line, mark, text))
         return self.lines[index]
 
-    def draw(self, fields):
-        content = fields.get('content')
+    def draw(self, content) -> None:
+        """Draw the plan whose activity's content is `content` (`{steps, explanation?}`)."""
         steps = run_words.plan_steps(content)
-        # A plan cleared (WP-282): its heading alone, with no count and no step under it.
         self.count.set_text(run_words.plan_done_words(content) if steps else '')
         explanation = content.get('explanation') if isinstance(content, dict) else None
         self.explanation.set_text(plain(explanation) if isinstance(explanation, str) and steps else '')
@@ -1243,6 +1252,24 @@ class PlanRow(RowWidget):
         """The steps drawn, each (its mark, what a reader of the screen hears of the mark, its text): for a test."""
         return [(mark.get_text(), heard, words.get_text())
                 for (line, mark, words), heard in zip(self.lines, self.heard) if line.get_visible()]
+
+
+class PlanRow(RowWidget):
+    """An agent's plan as it stands (WP-265, `agent.plan`), at the head of its agent's work (`_place_plans`), drawn
+    by `PlanDrawing` under the heading `Plan`, again in place as the plan changes. A plan cleared (no steps, WP-282)
+    has no row: the timeline takes it away, and puts it back, drawn whole, when a plan is written after it."""
+    KIND = PLAN
+
+    def __init__(self, timeline: 'Timeline') -> None:
+        super().__init__(timeline)
+        self.drawing = PlanDrawing(_('Plan'))
+        self.append(self.drawing)
+
+    def draw(self, fields):
+        self.drawing.draw(fields.get('content'))
+
+    def shown(self) -> list:
+        return self.drawing.shown()
 
 
 class EndingRow(RowWidget):
@@ -1396,6 +1423,7 @@ class Timeline(Gtk.Overlay):
         'stop-subagent': (GObject.SignalFlags.RUN_LAST, None, (str, str)),
         'loaded': (GObject.SignalFlags.RUN_LAST, None, ()),
         'run-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
+        'plan-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
     }
 
     def __init__(self, renderers: Optional[Dict[str, Callable[[dict], Gtk.Widget]]] = None,
@@ -1468,10 +1496,11 @@ class Timeline(Gtk.Overlay):
         self.complete = False
         self._top = _Node(None, None, None, {})
         self._nodes: Dict[str, _Node] = {}
-        # An agent's plan (WP-265): the activities grafted and not yet placed, and each placed one's row with the node
-        # it stands after, by the activity's id.
+        # An agent's plan (WP-265): the activities grafted and not yet placed, each placed one's row with the node it
+        # stands after, by the activity's id, and the runs whose plans changed in the changes applied (`plan-changed`).
         self._plans_due: List[_Node] = []
         self._plans: Dict[str, tuple] = {}
+        self._plans_touched: Dict[str, None] = {}
         self._loader: Optional[_Loader] = None
         self._followers: Dict[str, Follower] = {}
         self._cut: Dict[str, None] = {}  # runs whose following the connection's loss cut off, to follow again
@@ -1720,8 +1749,11 @@ class Timeline(Gtk.Overlay):
                 self._removed(change)
         self._flush(batch)
         self._place_plans()
+        planned, self._plans_touched = self._plans_touched, {}
         for task_id in touched:
             self.emit('run-changed', task_id)
+        for task_id in planned:
+            self.emit('plan-changed', task_id)
 
     def _flush(self, batch):
         if batch and batch[3]:
@@ -1761,6 +1793,7 @@ class Timeline(Gtk.Overlay):
         if is_plan(fields) and kind == rd.ACTIVITY:
             row_kind = None  # drawn at the head of its agent's work, once the rows are in (`_place_plans`)
             self._plans_due.append(node)
+            self._plans_touched[task_id or ''] = None
         elif kind == rd.CUSTOM and fields.get('name') == ev.PLAN_GIVEN:
             row_kind = None  # the session's plan a run was given (WP-282): the model's words, no row of its own
         if row_kind is not None:
@@ -1807,9 +1840,15 @@ class Timeline(Gtk.Overlay):
             node.row.update(change.fields)  # the row holds the node's own fields
         else:
             node.fields.update(change.fields)
-        placed = self._plans.get(change.id)
-        if placed is not None:
-            placed[0].update(change.fields)  # the plan as it stands now, in place of the one before
+        if node.kind == rd.ACTIVITY and is_plan(node.fields):
+            self._plans_touched[node.task_id or ''] = None
+            placed = self._plans.get(change.id)
+            if not run_words.plan_steps(node.fields.get('content')):
+                self._unplace(change.id)  # cleared (WP-282): no row, until a plan is written after it
+            elif placed is not None:
+                placed[0].update(change.fields)  # the plan as it stands now, in place of the one before
+            elif node not in self._plans_due:
+                self._plans_due.append(node)
         if node.kind == rd.STRETCH:
             ending = _ending_fields(node, self._run_of(node))
             self._close_with(node, ending, ENDING, 'end')
@@ -1861,22 +1900,29 @@ class Timeline(Gtk.Overlay):
             self._nodes.pop(gone.id, None)
             if gone in self._plans_due:
                 self._plans_due.remove(gone)
-            placed = self._plans.pop(gone.id, None) if gone.id is not None else None
-            if placed is not None and placed[1].after is placed[0]:
-                # A plan's row stands after another item's: it goes with its activity.
-                found, position = self.store.find(placed[0])
-                if found:
-                    self.store.remove(position)
-                placed[1].after = None
+            if gone.id is not None:
+                self._unplace(gone.id)  # a plan's row stands after another item's: it goes with its activity
             stack.extend(gone.children)
 
+    def _unplace(self, plan_id: str) -> None:
+        """Take away the row of the plan whose activity's id is `plan_id`, where it has one."""
+        placed = self._plans.pop(plan_id, None)
+        if placed is None or placed[1].after is not placed[0]:
+            return
+        found, position = self.store.find(placed[0])
+        if found:
+            self.store.remove(position)
+        placed[1].after = None
+
     def _place_plans(self) -> None:
-        """Each agent's plan grafted since (WP-265), one row for it, at the head of its agent's work: after the first
-        message of its agent in its run (the person's for the run's first agent, a sub-agent's task in its group);
-        where there is none, in its own place."""
+        """Each agent's plan grafted since (WP-265), or written again after it was cleared, one row for it, at the
+        head of its agent's work: after the first message of its agent in its run (the person's for the run's first
+        agent, a sub-agent's task in its group); where there is none, in its own place. A plan with no steps has
+        none."""
         due, self._plans_due = self._plans_due, []
         for node in due:
-            if node.id is None or node.id in self._plans or self._nodes.get(node.id) is not node:
+            if node.id is None or node.id in self._plans or self._nodes.get(node.id) is not node \
+                    or not run_words.plan_steps(node.fields.get('content')):
                 continue
             anchor = _plan_anchor(self._run_of(node), node.fields.get('owner'))
             holder = anchor if anchor is not None and anchor.after is None and anchor.row is not None else node

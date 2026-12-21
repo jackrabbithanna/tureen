@@ -32,8 +32,9 @@ The run's area and the editor are split by a handle the person drags (`RunSplit`
 height to begin with. The editor holds the agent's row (the agent chosen, its host and model, thinking, and a menu of
 the draft's and the run's actions), the task with Run at its right and the line on why Run is off under it, then a
 switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders, Tools, Sub-agents, Models,
-Asking and Instructions, the orchestrator's own for this tab in place of the setting's (`_system`, the session's
-`request.system`). In recipe mode the form and the folder picker scroll together above Run, and the run's area has at
+Asking, Instructions, the orchestrator's own for this tab in place of the setting's (`_system`, the session's
+`request.system`), and Plan (`plan_page`, WP-283), the plan's switch over the session's plan as it stands and its
+sub-agents'. In recipe mode the form and the folder picker scroll together above Run, and the run's area has at
 least half of the tab's height to begin with. Run stays in view in both, with the line on why it is off.
 
 Saved agents (step 11, WP-272): the agent's drop-down offers "Agent", the built-in, then each saved agent
@@ -49,6 +50,13 @@ A button at the start of the agent's row (in recipe mode, of Run's) folds the ed
 what the tab will run and holds Run or Stop, and opens it again to the height it had (WP-269, `fold`); a drag of the
 handle to its lowest folds it too, and Run folds it once the engine has the run. Each tab keeps its own fold and
 height while it is open; nothing is stored.
+
+The Plan page (step 12, WP-283) shows the session's plan and the newest run's sub-agents' (`_show_plan`). While a run
+is under way it reads them from the run's events as the timeline folds them (`plan-changed`, `run-changed`), with no
+call for each; what the run has not written, a plan of an earlier run, from the engine's `sessions/plan`
+(`_read_plan`), called once when the tab learns of the run. With no run under way, the page is that call's answer,
+called once when a session is opened in the tab and once when a run ends; an answer to an older call is not drawn.
+Its title carries the count while steps are left. A recipe's tab has no Plan page.
 """
 from decimal import Decimal
 from gettext import gettext as _, ngettext
@@ -80,6 +88,7 @@ from . import timeline as tl
 from .answering import Answering, newest, paused
 from .agent_folders import FolderPicker, failed_words
 from .agent_list import SaveAgentDialog, refused_words
+from .plan_page import PlanPage
 from .approval_card import ApprovalRow, check_mark_words, tool_state
 from .chat_input import ChatInput
 from .chat_view import ChatReplyRow, ChatUserRow, find_sent
@@ -96,6 +105,8 @@ from .tool_view import figures, text_result, tool_renderers
 # context (`agent.loop.CONTEXT`, `NEAR_FULL`): the loop's names, kept here so the view stays light.
 AGAIN, REASONED, EMPTY, CUT, CUT_REASONED, WARNED = 'again', 'reasoned', 'empty', 'cut', 'cutReasoning', 'warned'
 CONTEXT, NEAR_FULL = 'context', 'nearFull'
+# A run's states (`_status`) while it is under way: the Plan page then reads its plan from its events.
+UNDER_WAY = ('running', 'waiting', 'paused')
 # The setting a run's spending is checked against (`settings_policy`).
 COST_BUDGET = 'limits.cost_budget'
 # A turn's step, the step a summary of earlier work is made in, and a recipe's step (`agent.loop.TURN`,
@@ -894,6 +905,7 @@ class AgentTab(Gtk.Box):
                               lambda name, arguments, ours: self._opener(name, arguments, ours))
         self.timeline = self.rows.make_timeline(vexpand=True)
         self.timeline.connect('run-changed', lambda *args: self._run_changed())
+        self.timeline.connect('plan-changed', lambda *args: self._show_plan())
         self.timeline.connect('loaded', lambda *args: self._loaded())
         # What the run asks, answered from its cards (`answering`).
         self.answers = self.rows.answers = Answering(
@@ -1052,9 +1064,15 @@ class AgentTab(Gtk.Box):
         tools = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         for child in (self.tool_search, self.tools_list, self.tool_groups):
             tools.append(child)
-        # The agent's plan, the tools of sub-agents and the recipes they may run (WP-262, WP-265).
+        # The tools of sub-agents and the recipes they may run (WP-262); the agent's plan, its switch and the session's
+        # plan as it stands (WP-265, WP-283). What the page's plan was read for (`_plan_key`), the reads of
+        # `sessions/plan` asked, and the newest answer with what it was asked for.
         self.agents_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.agent_switches = AgentSwitches(self.agents_list, self._agents_switched)
+        self.plan_page = PlanPage(self._agents_switched)
+        self._plan_key = None
+        self._plan_asked = 0
+        self._plan_read = (None, None)
         # The session's guardrails: the roles' models, the models it may use, and when to ask.
         self.guards = GuardPanel(engine, context.directory, self._call, profile=AGENT_PROFILE)
         self.guards.connect('changed', lambda *args: (self.draft.changed(), self._show_agent()))
@@ -1090,8 +1108,10 @@ class AgentTab(Gtk.Box):
         self.add_page('agents', _('Sub-agents'), self.agents_list)
         self.add_page('models', _('Models'), self.guards.models_page)
         self.add_page('asking', _('Asking'), self.guards.asking_page)
+        self.plan_tab = None
         if recipe is None:
             self.add_page('instructions', _('Instructions'), self.instructions, framed=True)
+            self.plan_tab = self.add_page('plan', _('Plan'), self.plan_page)
         self.switcher = Adw.InlineViewSwitcher(stack=self.pages, homogeneous=True)
         # Shown, a read of the recipes that failed is tried again (`_read_recipes`); the Instructions page has its
         # line under it.
@@ -1439,7 +1459,8 @@ class AgentTab(Gtk.Box):
         listed = self.context.directory.tools
         if listed is not None:
             # The tools only the default lists (the file tools), after Tureen's list; the loop's own in it,
-            # the plan and the tools of sub-agents, are `agent_switches`', not switches of their own.
+            # the plan and the tools of sub-agents, are the Plan page's and `agent_switches`', not switches of their
+            # own.
             known = {tool.get('name') for tool in listed}
             listed = [*listed, *(tool for tool in self._default_tools or ()
                                  if tool.get('name') not in known and tool.get('name') not in presets.OWN_TOOLS)]
@@ -1452,7 +1473,7 @@ class AgentTab(Gtk.Box):
             self.switches.set_tool_list(listed, limit, files)
         self.switches.set_names(self._tools if self._tools is not None else self._default or [])
         self.agent_switches.set_on(self.agents_on())
-        self.agent_switches.set_plan(self.plan_on())
+        self.plan_page.set_on(self.plan_on())
         self.agent_switches.set_chosen(self._agent_recipes or [])
         self._label_tools()
         self._recipes_for()
@@ -1531,7 +1552,7 @@ class AgentTab(Gtk.Box):
         """The plan, the tools of sub-agents or a recipe switched. The plan and the group are a choice of tools,
         stored as any is: named with the others; where that is the default again, nothing is named. The plan
         switched keeps the tools of sub-agents as they were, some of the five a session stored among them."""
-        on, plan = self.agent_switches.on(), self.agent_switches.plan_on()
+        on, plan = self.agent_switches.on(), self.plan_page.on()
         if on != self.agents_on() or plan != self.plan_on():
             agents = list(presets.AGENT_TOOLS) if on else [] if self.agents_on() else [
                 name for name in self._own_part() if name in presets.AGENT_TOOLS]
@@ -2538,7 +2559,66 @@ class AgentTab(Gtk.Box):
                 self.emit('chat-updated', self.strategy.chat_id or '', self.title)
         self.answers.moved(reader, changed)
         self.timeline.relabel()
+        self._plan_moved()
         self._changed()
+
+    # The Plan page (WP-283).
+
+    def _plan_moved(self):
+        """The session's plan read again (`_read_plan`) where the session, its newest run or whether that run is under
+        way has changed since it was last read: a session opened, a run learned of, a run ended; then drawn. A
+        session with no run read yet has none to read."""
+        reader = self._newest()
+        session = self.strategy.chat_id
+        key = (session, reader.task_id, self._status(reader) in UNDER_WAY) \
+            if session is not None and reader is not None else None
+        if key != self._plan_key:
+            self._plan_key = key
+            if key is not None:
+                self._read_plan(key)
+        self._show_plan()
+
+    def _read_plan(self, key):
+        """`sessions/plan` for the session of `key`, on a worker; its answer kept with `key` and drawn, unless another
+        read was asked since or the tab holds another session. A failure leaves the page as it was."""
+        if self.recipe is not None:
+            return
+        self._plan_asked += 1
+        asked, engine = self._plan_asked, self.engine
+
+        def read(result, error):
+            if asked != self._plan_asked or self._disposed or key[0] != self.strategy.chat_id:
+                return
+            if error is not None or not isinstance(result, dict):
+                log.warning('The plan of session %s could not be read: %s', key[0], error)
+                return
+            self._plan_read = (key, result)
+            self._show_plan()
+        self._call(lambda: engine.session_plan({'contextId': key[0]}), read)
+
+    def _show_plan(self):
+        """The Plan page and its title. While the newest run is under way: the plan its first agent wrote, cleared or
+        not, else the session's plan of an earlier run as `sessions/plan` gave it; and its sub-agents' as the run's
+        events give them. With none under way: the newest answer of `sessions/plan` asked since; until it comes, as
+        it was drawn from the run. A draft with no session has none."""
+        if self._disposed or self.plan_tab is None:
+            return
+        key, found = self._plan_read
+        reader = self._newest() if self._plan_key is not None else None
+        if self._plan_key is not None and key == self._plan_key and not self._plan_key[2]:
+            self.plan_page.show(found.get('plan'), not found.get('current'),
+                                [(agent.get('id'), agent.get('name'), agent.get('state'), agent.get('plan'))
+                                 for agent in found.get('agents') or () if isinstance(agent, dict)])
+        elif reader is not None:
+            own = run_words.plan_of(reader.root.children, cleared=True)
+            earlier = own is None and key is not None and key[0] == self._plan_key[0] \
+                and found.get('taskId') not in (None, reader.task_id)
+            self.plan_page.show(found.get('plan') if earlier else own, earlier,
+                                [(agent.id, agent.name, agent.state, run_words.plan_of(agent.items, agent.id))
+                                 for agent in run_words.agents(reader.root)])
+        else:
+            self.plan_page.show(None)
+        self.plan_tab.set_title(self.plan_page.title())
 
     def _loaded(self):
         self.loading = False

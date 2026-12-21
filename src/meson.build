@@ -191,6 +191,7 @@ tureen_widget_sources = [
   'widgets/options_panel.py',
   'widgets/json_view.py',
   'widgets/tool_switches.py',
+  'widgets/plan_page.py',
   'widgets/tool_view.py',
   'widgets/knowledge_view.py',
   'widgets/knowledge_common.py',

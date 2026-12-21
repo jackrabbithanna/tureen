@@ -1,0 +1,266 @@
+"""The agent tab's Plan page (step 12, WP-283): the last page, the plan's switch at its head, the session's plan as it
+stands with the plan of each sub-agent of the newest run, read from a run under way's events and from `sessions/plan`
+once a run is learned of, once it ends and once a session is opened; "From an earlier run." over a plan the newest run
+did not write; the lines where there is none and where the switch is off; and the title's count. A real window over a
+real engine, the host's chat scripted and held turn by turn. Needs a display."""
+from gettext import gettext as _
+import threading
+import unittest
+
+from gi.repository import Gdk, Gtk
+
+from src.agent import plan as plans
+from test_agent_subagents import spawn, wait
+from test_agent_view import WAIT, AgentCase
+from test_chat_view import answer, calls
+from test_ui import pump_until
+
+NONE = 'No plan yet. The agent writes one for work of several steps.'
+OFF = 'The plan is switched off for this session.'
+EARLIER = 'From an earlier run.'
+
+
+def texts(widget):
+    """The text of every label under `widget` that is shown, in order."""
+    found = []
+
+    def walk(node):
+        if not node.get_visible():
+            return
+        if isinstance(node, Gtk.Label) and node.get_text():
+            found.append(node.get_text())
+        child = node.get_first_child()
+        while child is not None:
+            walk(child)
+            child = child.get_next_sibling()
+    walk(widget)
+    return found
+
+
+def plan_call(*pairs):
+    """A call of `update_plan` writing `pairs`, each (text, status); none clears the plan."""
+    return {'function': {'name': plans.NAME, 'arguments': {
+        'plan': [{'step': text, 'status': status} for text, status in pairs]}}}
+
+
+class Turns:
+    """Each agent's turns held until the test lets them go: `wait(agent, turn)` on the host's thread, `let(agent)` from
+    the test. A turn not let go in time fails the host's call."""
+
+    def __init__(self):
+        self.condition = threading.Condition()
+        self.allowed: dict = {}
+
+    def wait(self, agent, turn):
+        with self.condition:
+            if not self.condition.wait_for(lambda: self.allowed.get(agent, 0) > turn, timeout=WAIT * 4):
+                raise RuntimeError(f'turn {turn} of {agent} was never let go')
+
+    def let(self, agent):
+        with self.condition:
+            self.allowed[agent] = self.allowed.get(agent, 0) + 1
+            self.condition.notify_all()
+
+
+# The orchestrator's turns: a plan written, a step in progress, a step completed, rewritten with other steps,
+# cleared, written again; two sub-agents started; then waits and the answer, not held.
+PARENT = [calls(plan_call(('One', 'pending'), ('Two', 'pending'), ('Three', 'pending'))),
+          calls(plan_call(('One', 'in_progress'), ('Two', 'pending'), ('Three', 'pending'))),
+          calls(plan_call(('One', 'completed'), ('Two', 'in_progress'), ('Three', 'pending'))),
+          calls(plan_call(('Gather', 'in_progress'), ('Report', 'pending'))),
+          calls(plan_call()),
+          calls(plan_call(('Gather', 'completed'), ('Report', 'pending'))),
+          calls(spawn('Task A: look in the box.', name='alpha'), spawn('Task B: look under the bed.', name='beta')),
+          calls(wait(seconds=60)), calls(wait(seconds=60)), answer('All done.')]
+HELD = 7  # the orchestrator's turns held, the first seven
+# Each sub-agent's: a plan written, rewritten, and its answer.
+CHILD = [calls(plan_call(('Look', 'in_progress'), ('Tell', 'pending'))),
+         calls(plan_call(('Look', 'completed'), ('Tell', 'in_progress'))),
+         answer('Found it.')]
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class PlanPageTests(AgentCase):
+
+    def held(self, turns):
+        """The host's chat: each agent's next turn, told apart by its first message, held until let go."""
+        def chat(**kwargs):
+            messages = kwargs.get('messages') or []
+            users = [str(message.get('content') or '') for message in messages if message.get('role') == 'user']
+            turn = sum(1 for message in messages if message.get('role') == 'assistant')
+            first = users[0] if users else ''
+            agent = 'alpha' if 'Task A' in first else 'beta' if 'Task B' in first else 'parent'
+            if agent != 'parent':
+                turns.wait(agent, turn)
+                return CHILD[min(turn, len(CHILD) - 1)](**kwargs)
+            if turn < HELD:
+                turns.wait(agent, turn)
+            return PARENT[min(turn, len(PARENT) - 1)](**kwargs)
+        return chat
+
+    def tab(self, window):
+        tab = self.opened(window.new_agent_tab())
+        tab.switches.files_switch.set_active(False)  # no folder needed
+        pump_until(lambda: tab.folder_chosen() and not tab.switches.files_on() and not tab.tools_unread(),
+                   timeout=WAIT)
+        return tab
+
+    def page(self, tab):
+        return tab.plan_page
+
+    def counted(self, tab):
+        """Every `sessions/plan` the tab calls, counted: the list it is told in."""
+        asked: list = []
+        real = tab.engine.session_plan
+
+        def session_plan(params, *args, **kwargs):
+            asked.append(params)
+            return real(params, *args, **kwargs)
+        tab.engine.session_plan = session_plan
+        self.addCleanup(lambda: tab.engine.__dict__.pop('session_plan', None))
+        return asked
+
+    def agents_shown(self, page):
+        """Each sub-agent's drawing shown: (its name, its state's words, its steps as drawn)."""
+        return [(drawing.heading.get_text(), drawing.note.get_text(), drawing.shown())
+                for drawing in page.agent_drawings if drawing.get_visible()]
+
+    def test_the_page_follows_the_plan_and_two_sub_agents_and_reads_the_session_once_a_run_begins_and_ends(self):
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        # The last page; a new tab opens on the page it opens on today, with no plan.
+        names = list(tab.page_scrollers)
+        self.assertEqual(names[-2:], ['instructions', 'plan'])
+        self.assertEqual(tab.pages.get_visible_child_name(), 'folders')
+        self.assertIs(tab.plan_tab.get_child(), tab.page_scrollers['plan'])
+        self.assertEqual(texts(page.line), [_(NONE)])
+        self.assertEqual(tab.plan_tab.get_title(), _('Plan'))
+        asked = self.counted(tab)
+        turns = Turns()
+        self.addCleanup(lambda: [turns.let(agent) for agent in ('parent', 'alpha', 'beta') for _turn in range(12)])
+        self.chat.side_effect = self.held(turns)
+        self.begin(tab, 'Plan the work.')
+        self.status(tab, 'running')
+        self.show_page(tab, 'plan')
+        # The run learned of: the session read once; the run has written nothing, and the session has no plan.
+        pump_until(lambda: len(asked) == 1 and tab._plan_read[0] == tab._plan_key, timeout=WAIT)
+        self.assertEqual(texts(page.line), [_(NONE)])
+        self.assertFalse(page.plan_box.get_visible())
+
+        def drawn(steps, title):
+            pump_until(lambda: page.plan_box.get_visible() and page.drawing.shown() == steps
+                       and tab.plan_tab.get_title() == title, timeout=WAIT)
+            self.assertFalse(page.line.get_visible())
+            self.assertFalse(page.earlier.get_visible())
+
+        # Written: each step pending, said in words to a reader of the screen as the timeline's row says them.
+        turns.let('parent')
+        pending = ('○', _('Pending'))
+        drawn([(*pending, 'One'), (*pending, 'Two'), (*pending, 'Three')], _('Plan {done}/{count}').format(done=0,
+                                                                                                         count=3))
+        self.assertEqual(texts(page.drawing)[:2], [_('Plan'), _('{0} of {1} done').format(0, 3)])
+        for (_line, mark, _words), heard in zip(page.drawing.lines, page.drawing.heard):
+            self.assertTrue(Gtk.test_accessible_has_property(mark, Gtk.AccessibleProperty.LABEL))
+            self.assertEqual(heard, _('Pending'))
+        # A step in progress, then completed.
+        turns.let('parent')
+        drawn([('▶', _('In progress'), 'One'), (*pending, 'Two'), (*pending, 'Three')],
+              _('Plan {done}/{count}').format(done=0, count=3))
+        turns.let('parent')
+        drawn([('✓', _('Done'), 'One'), ('▶', _('In progress'), 'Two'), (*pending, 'Three')],
+              _('Plan {done}/{count}').format(done=1, count=3))
+        # Rewritten with other steps.
+        turns.let('parent')
+        drawn([('▶', _('In progress'), 'Gather'), (*pending, 'Report')], _('Plan {done}/{count}').format(done=0,
+                                                                                                       count=2))
+        # Cleared: no plan, and the title is the page's name.
+        turns.let('parent')
+        pump_until(lambda: not page.plan_box.get_visible() and texts(page.line) == [_(NONE)]
+                   and tab.plan_tab.get_title() == _('Plan'), timeout=WAIT)
+        # Written again.
+        turns.let('parent')
+        later = [('✓', _('Done'), 'Gather'), (*pending, 'Report')]
+        drawn(later, _('Plan {done}/{count}').format(done=1, count=2))
+        # Two sub-agents, each under its name and its state, in the order they were started.
+        turns.let('parent')
+        for agent in ('alpha', 'beta'):
+            turns.let(agent)
+        first = [('▶', _('In progress'), 'Look'), (*pending, 'Tell')]
+        pump_until(lambda: self.agents_shown(page) == [('alpha', _('Working'), first), ('beta', _('Working'), first)]
+                   and page.agents_box.get_visible(), timeout=WAIT)
+        second = [('✓', _('Done'), 'Look'), ('▶', _('In progress'), 'Tell')]
+        turns.let('alpha')
+        pump_until(lambda: self.agents_shown(page) == [('alpha', _('Working'), second), ('beta', _('Working'), first)],
+                   timeout=WAIT)
+        turns.let('beta')
+        pump_until(lambda: self.agents_shown(page) == [('alpha', _('Working'), second), ('beta', _('Working'), second)],
+                   timeout=WAIT)
+        # However many times the plans changed, the session was read once while the run worked.
+        self.assertEqual(len(asked), 1)
+        self.assertEqual(page.drawing.shown(), later)
+        # The run ends: read once more, and drawn from the engine's answer.
+        for agent in ('alpha', 'beta'):
+            turns.let(agent)
+        self.settled(tab)
+        pump_until(lambda: len(asked) == 2 and tab._plan_read[0] == tab._plan_key
+                   and self.agents_shown(page) == [('alpha', _('Ended'), second), ('beta', _('Ended'), second)]
+                   and page.drawing.shown() == later, timeout=WAIT)
+        self.assertEqual(asked, [{'contextId': tab.strategy.chat_id}] * 2)
+        self.assertFalse(page.earlier.get_visible())
+        self.assertEqual(tab.plan_tab.get_title(), _('Plan {done}/{count}').format(done=1, count=2))
+        # The window opened again on the session: its plan and the newest run's sub-agents'.
+        session = tab.strategy.chat_id
+        self.close_agent(tab)
+        again = self.reopen(window, session)
+        self.assertEqual(again.pages.get_visible_child_name(), 'folders')
+        page = again.plan_page
+        pump_until(lambda: page.drawing.shown() == later and page.plan_box.get_visible()
+                   and self.agents_shown(page) == [('alpha', _('Ended'), second), ('beta', _('Ended'), second)]
+                   and again.plan_tab.get_title() == _('Plan {done}/{count}').format(done=1, count=2), timeout=WAIT)
+        self.assertFalse(page.earlier.get_visible())
+        # The switch off: said so, and the plan that stands still shown under it; on again, the line goes.
+        self.show_page(again, 'plan')
+        page.switch.set_active(False)
+        pump_until(lambda: texts(page.line) == [_(OFF)] and page.plan_box.get_visible(), timeout=WAIT)
+        page.switch.set_active(True)
+        pump_until(lambda: not page.line.get_visible(), timeout=WAIT)
+        # A second run that writes no plan: the first's, from an earlier run, while it works and after it ends.
+        second_run = Turns()
+        self.addCleanup(lambda: [second_run.let('second') for _turn in range(4)])
+
+        def chat(**kwargs):
+            second_run.wait('second', 0)
+            return answer('Nothing to plan.')(**kwargs)
+        self.chat.side_effect = chat
+        first_run = self.newest(again)
+        self.begin(again, 'Say hello.')
+        pump_until(lambda: self.newest(again) != first_run, timeout=WAIT)
+        self.status(again, 'running')
+        pump_until(lambda: page.earlier.get_visible() and page.drawing.shown() == later
+                   and texts(page.plan_box)[0] == _(EARLIER) and not page.agents_box.get_visible(), timeout=WAIT)
+        second_run.let('second')
+        self.settled(again)
+        pump_until(lambda: again._plan_read[0] == again._plan_key and not again._plan_key[2]
+                   and page.earlier.get_visible() and page.drawing.shown() == later
+                   and again.plan_tab.get_title() == _('Plan {done}/{count}').format(done=1, count=2), timeout=WAIT)
+        self.assertFalse(page.agents_box.get_visible())
+
+    def test_a_new_tab_has_no_plan_and_with_the_switch_off_says_so(self):
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        self.assertTrue(page.on())
+        self.assertEqual(texts(page), [_('Plan'), _('The agent keeps a list of steps and marks them as it works.'),
+                                       _(NONE)])
+        page.switch.set_active(False)
+        pump_until(lambda: texts(page.line) == [_(OFF)] and tab._tools is not None, timeout=WAIT)
+        self.assertNotIn(plans.NAME, tab.tool_names())
+        self.assertEqual(tab.plan_tab.get_title(), _('Plan'))
+        # A draft with no session reads nothing.
+        self.assertIsNone(tab._plan_key)
+        self.assertEqual(tab._plan_asked, 0)
+
+
+if __name__ == '__main__':
+    unittest.main()
