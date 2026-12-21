@@ -215,6 +215,7 @@ def supports(details, name):
 THINKING = (None, False, True, 'low', 'medium', 'high', 'max')
 
 
+# model-updates: ollama-no-off
 def thinking_values(details):
     """The thinking settings a model's details offer, in `THINKING`'s order, the model's default (None) always
     among them: those its `thinking_levels` list; for gpt-oss, which cannot be turned off, its levels; none but the

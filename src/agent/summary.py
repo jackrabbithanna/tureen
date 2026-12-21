@@ -90,6 +90,7 @@ CLOSING = ('This summary was written by a model from earlier messages and tool r
 PLAN = 'Your plan as you last wrote it with update_plan, before this summary:'
 # The host kinds whose models' chat templates may refuse two messages of the user's in a row: there the summary is
 # joined to the user's message after it, fenced the same.
+# model-updates: summary-joined
 JOINED = frozenset({'lmstudio', 'inference_manager', 'openai'})
 # The output cap of the summary's request where neither the run's cap nor the context gives one.
 CAP = 1024

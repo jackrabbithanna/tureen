@@ -25,9 +25,11 @@ CATALOGUE = '/var/snap/inference/common/onboarded-snaps.json'
 SNAPS = '/snap'
 # A provider is llama.cpp behind the proxy. It ignores `reasoning_effort`; thinking is switched in the
 # chat template.
+# model-updates: inference-manager-thinking
 THINKING = {False: False, True: True}
 # The tokens one input to embed may hold: an embedding provider's server leaves llama.cpp's physical batch
 # at its default, and refuses an input longer than one batch, whatever the model itself takes.
+# model-updates: inference-manager-embedding-input
 EMBEDDING_INPUT = 512
 UNITS = {'K': 1024, 'M': 1024 ** 2, 'G': 1024 ** 3, 'T': 1024 ** 4}
 

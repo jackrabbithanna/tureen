@@ -14,6 +14,7 @@ from .openai import (OpenAICompatibleProvider, find, fingerprint, image_url, nar
                      wire_messages)
 from .transport import STATUS, ProviderError, RequestCancelled, error_text
 
+# model-updates: openai-api
 URL = 'https://api.openai.com'
 
 # What a reasoning model may be asked, measured on 2026-11-24 by sending each effort and setting to each model.
@@ -24,6 +25,7 @@ ALWAYS, DEFAULT, OFF, NEVER = 'always', 'default', 'off', 'never'
 TO_HIGH = ('low', 'medium', 'high')
 NONE_TO_XHIGH = ('none',) + TO_HIGH + ('xhigh',)
 TO_MAX = TO_HIGH + ('xhigh', 'max')
+# model-updates: openai-thinking
 MODELS = {
     'o3': (TO_HIGH, NEVER),
     'gpt-5': (('minimal',) + TO_HIGH, NEVER), 'gpt-5-mini': (('minimal',) + TO_HIGH, NEVER),
@@ -46,6 +48,7 @@ MODELS = {
 }
 # Context and output limits where OpenAI documents them, by a model's base name; from `gpt-5.4` on, the published
 # figures as OpenRouter's public list of models gave them for OpenAI's models on 2026-12-20.
+# model-updates: openai-limits
 LIMITS = {'gpt-4.1': (1047576, 32768), 'gpt-4.1-mini': (1047576, 32768), 'gpt-4.1-nano': (1047576, 32768),
           'gpt-4o': (128000, 16384), 'gpt-4o-mini': (128000, 16384), 'o3': (200000, 100000),
           **{name: (400000, 128000) for name in ('gpt-5', 'gpt-5-mini', 'gpt-5-nano', 'gpt-5-pro', 'gpt-5.1',
@@ -60,10 +63,12 @@ LIMITS = {'gpt-4.1': (1047576, 32768), 'gpt-4.1-mini': (1047576, 32768), 'gpt-4.
 # the least context of the current models above. A model smaller than this is sent a request its host refuses as too
 # long; an agent's run summarises and tries again on that refusal, and a chat shows the host's words.
 DEFAULT_LIMITS = (400000, 128000)
+# model-updates: openai-embedding-context
 EMBEDDING_CONTEXT = 8191
 
 # Models that do something other than chat, embed, or make images: speech, transcription, realtime, moderation,
 # and search, which needs a tool of its own.
+# model-updates: openai-kinds
 LEFT_OUT = re.compile(r'(^|-)(tts|whisper|transcribe|audio|realtime|live|moderation|search)(-|$)|^(tts|dall-e)')
 SNAPSHOT = re.compile(r'-\d{4}-\d{2}-\d{2}$')
 
@@ -71,6 +76,7 @@ SNAPSHOT = re.compile(r'-\d{4}-\d{2}-\d{2}$')
 LEVELS = ((False, 'none'), ('low', 'low'), ('medium', 'medium'), ('high', 'high'))
 
 # The image settings every gpt-image model takes, measured on 2026-11-24; aspect ratios are sent as a size.
+# model-updates: openai-images
 SIZES = {'1:1': '1024x1024', '3:2': '1536x1024', '2:3': '1024x1536'}
 IMAGE_SETTINGS: dict = {
     'aspect_ratio': {'type': 'enum', 'values': list(SIZES)},
@@ -85,6 +91,7 @@ OPAQUE = ('gpt-image-2',)
 
 # The models the Decisions API takes, by base name: the one its reference lists, and the only one of the listed
 # models it accepted on 2026-11-24. The model list does not say which decide.
+# model-updates: openai-deciders
 DECIDERS = ('gpt-6-luna',)
 # The application's question types as the Decisions API names them. It has no box questions.
 QUESTION_TYPES = {'noul': 'predicate', 'choice': 'choice', 'score': 'score'}
@@ -157,6 +164,7 @@ def limits(name):
     return {'context_length': known[0], 'max_completion_tokens': known[1]} if known else {}
 
 
+# model-updates: openai-capabilities
 def describe(model):
     """Details of a chat model, in the shape the other hosted types give."""
     efforts, sampling = model_settings(model['id'])

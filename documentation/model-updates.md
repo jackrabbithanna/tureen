@@ -1,0 +1,430 @@
+# What to update as new models come out
+
+What Tureen knows of a model mostly comes from the host's own list of models at run time: its name, and on most hosts its context, its most for a reply, what it takes and its prices. That needs no upkeep. This page lists what the source holds by hand instead, which goes stale when a provider ships a model or changes its API, and how to check each against its source of truth.
+
+Each row's id, such as `openai-limits`, is also a comment `# model-updates: <id>` above the constant or function it names in `src/`. `tests/test_model_updates_documentation.py` holds the two together: a row without its comment, a comment without its row, a name the page gives that the source does not define, or a table of models under `src/providers/` that no row names fails it. A new hand-kept table gets a row here and its comment there.
+
+## The prompt
+
+Paste this into Claude Code in this repository, from time to time:
+
+```text
+Read documentation/model-updates.md in this repository, then check every row of it against the row's source of truth, as its "Check" line says.
+
+These rules hold for the whole task:
+- Never start Tureen or a daemon against real data, never open the real tureen.db, and never read the keyring.
+- Read a key file only inside the one command that sends the request, and never print a key.
+- Send free requests alone (a provider's list of models, a published page) unless I allow a cost. Before a paid request, say what it is expected to cost and wait for my word.
+- Never signal a process group: no kill -1, killall or pkill. End only a process you started, by its PID.
+- No sudo, no installs, and no model loaded on this machine.
+- Send nothing that names me or this project to an outside service.
+- No commit or push unless I ask.
+
+1. For each row, compare what the source holds with its source of truth. List what is out of date, row by row, before you change anything.
+2. Then change, one host type at a time: the table or constant, its tests, and its recorded fixture where the row names one; the user's pages the row names; and the row itself (what it holds, the newest model it knows, the date). Run the tests the row names, then ruff and mypy.
+3. Do not change without asking: anything that needs a paid measurement, and any figure the row calls a decision.
+4. End with a table: each row checked, what you found, what you changed, what you left and why, and, for each row that needs a paid measurement, what it would cost.
+```
+
+## How to check without cost
+
+- **A list of models is free.** OpenRouter's (`https://openrouter.ai/api/v1/models`) and the Vercel AI Gateway's (`https://ai-gateway.vercel.sh/v1/models`) are public and need no key; OpenRouter's also gives each OpenAI model's published context and most for a reply. OpenAI's (`https://api.openai.com/v1/models`), Anthropic's (`https://api.anthropic.com/v1/models`, with the `anthropic-version` header) and Google's (`https://generativelanguage.googleapis.com/v1beta/models`) need a key, and cost nothing. Each address is the host type's `URL` in the source with the path it lists models at.
+- **A published page is free:** a provider's model reference, its API changelog or its documentation of a tool.
+- **A key** is read from a key file inside the one command that sends the request, as `curl -H "Authorization: Bearer $(cat KEY_FILE)" …`, and never printed, logged or written to a file. The keyring is never read.
+- **What needs a paid request** says so in its row: a model's thinking levels and how it takes sampling were measured by sending each level and each setting to each model, and an image model's sizes by asking it for each. The source and the plans do not say what a measurement cost. It is done only on the person's word, after saying what it is expected to cost.
+- **The tests** run one file at a time, as `TUREEN_TEST_PATTERN=test_openai_platform.py meson test -C build --print-errorlogs` (see [Development](development.md#validation)); no test makes a request.
+
+## OpenAI
+
+**`openai-limits`: each model's context and most for a reply.** `src/providers/openai_platform.py`: `LIMITS`, `DEFAULT_LIMITS`, `limits`
+- **Holds:** the figures by a model's base name, from `gpt-4.1` to `gpt-6.3-astra`; from `gpt-5.4` on as OpenRouter's public list gave them for OpenAI's models on 2026-12-20. OpenAI's own list gives no context.
+- **When stale:** a new chat model's context is taken as 400,000 tokens and its reply as 128,000; one smaller than that is refused by the host as too long.
+- **Truth:** OpenAI's published figures, as OpenRouter's list gives them (`context_length`, `top_provider.max_completion_tokens` of each `openai/` entry); OpenAI's model reference.
+- **Check:** OpenAI's list for the names, OpenRouter's for the figures. Free.
+- **A decision:** `DEFAULT_LIMITS`, the least context of the current models, for a chat model the table does not name.
+- **Held by:** `tests/test_openai_platform.py`, `tests/test_step11_documentation.py`; the user's pages [Hosts and providers](hosts-and-providers.md#openai) and [Agent runs](agents.md#limits).
+
+**`openai-thinking`: the thinking efforts and sampling each model takes.** `src/providers/openai_platform.py`: `MODELS`, `model_settings`
+- **Holds:** each model's efforts and whether it takes temperature, Top P and logprobs, "measured on 2026-11-24 by sending each effort and setting to each model"; newest `gpt-6.2-sol` and `gpt-6.2-astra`. It lacks `gpt-6.3-astra`, `gpt-5.6-cyber` and the `-pro` names from `gpt-5.6` on.
+- **When stale:** a new model offers Low to High alone, with no Off or Max and no temperature, or a `-pro` model High alone; a level it does not take is refused by the host.
+- **Truth:** not stated in the source beyond the measurement; OpenAI's model reference gives the efforts, and only a request shows how sampling is taken.
+- **Check:** the names are free (OpenAI's list); the efforts and sampling cost one request a model and a setting. Paid.
+- **A decision:** what `model_settings` gives a model the table does not name.
+- **Held by:** `tests/test_openai_platform.py`, `tests/fixtures/openai_models.json`.
+
+**`openai-images`: what an image model takes.** `src/providers/openai_platform.py`: `SIZES`, `IMAGE_SETTINGS`, `OPAQUE`
+- **Holds:** the sizes, qualities, formats, backgrounds, count and references every `gpt-image` model takes, measured on 2026-11-24; the models that refuse a transparent background (`gpt-image-2`). The recorded list already holds `gpt-image-2.5` and `gpt-image-2.6` models.
+- **When stale:** a new image model is offered a size, quality or background it refuses, or not one it takes.
+- **Truth:** OpenAI's images API reference.
+- **Check:** the reference is free; a model's answer to each setting costs an image a setting. Paid.
+- **Held by:** `tests/test_image_providers.py`, `tests/fixtures/images_openai.json`.
+
+**`openai-deciders`: which models decide.** `src/providers/openai_platform.py`: `DECIDERS`, `QUESTION_TYPES`
+- **Holds:** `gpt-6-luna`, "the one its reference lists, and the only one of the listed models it accepted on 2026-11-24"; the most questions a decision takes is 400, in the host type's capabilities.
+- **When stale:** a new decision model does not appear in **Decisions**.
+- **Truth:** OpenAI's Decisions API reference; the model list does not say which decide.
+- **Check:** the reference is free; a model's acceptance costs a decision a model. Paid.
+- **Held by:** `tests/test_decision_providers.py`, `tests/fixtures/decisions_openai.json`.
+
+**`openai-kinds`: what a listed name is.** `src/providers/openai_platform.py`: `LEFT_OUT`, `SNAPSHOT`, `base_name`, `kind`
+- **Holds:** the words of names left out (speech, transcription, realtime, moderation, search, `dall-e`), a snapshot's date, and the prefixes of embedding (`text-embedding-`) and image (`gpt-image-`, `chatgpt-image`) models; any other `gpt-`, `o` or `chat` name is a chat model.
+- **When stale:** a new kind of model, such as video or speech under a new word, is listed as a chat model and fails; a new embedding or image prefix is not listed.
+- **Truth:** OpenAI's list of models, read against its model reference.
+- **Check:** OpenAI's list. Free.
+- **Held by:** `tests/test_openai_platform.py`, `tests/fixtures/openai_models.json`.
+
+**`openai-capabilities`: what every chat model is said to take.** `src/providers/openai_platform.py`: `describe`
+- **Holds:** images and tools for every chat model, with structured output.
+- **When stale:** a new model without images or tools is offered them, and the host refuses the request.
+- **Truth:** OpenAI's model reference.
+- **Check:** the reference. Free.
+- **Held by:** `tests/test_openai_platform.py`.
+
+**`openai-embedding-context`: an embedding model's input.** `src/providers/openai_platform.py`: `EMBEDDING_CONTEXT`
+- **Holds:** 8,191 tokens for every `text-embedding-` model; no source is given.
+- **When stale:** a new embedding model with another limit has text cut too soon, or refused.
+- **Truth:** not stated in the source; OpenAI's embeddings reference would settle it.
+- **Check:** the reference. Free.
+- **Held by:** `tests/test_openai_platform.py`.
+
+**`openai-api`: the API Tureen speaks.** `src/providers/openai_platform.py`: `URL`, `REASONING`, `ENCRYPTED`, `NOT_VERIFIED`, `OPTION_NAMES`
+- **Holds:** the address and the Responses API's names: the reasoning carried between turns (measured on 2026-12-13), the code of a refused carried item, and the sampling options it takes (no seed or stop sequences).
+- **When stale:** every request fails, or the reasoning is no longer carried.
+- **Truth:** OpenAI's API reference and changelog.
+- **Check:** the changelog. Free.
+- **Held by:** `tests/test_openai_platform.py`, the `tests/fixtures/openai_responses_*.txt` streams.
+
+## Anthropic
+
+**`anthropic-api-version`: the API version and betas sent.** `src/providers/anthropic.py`: `VERSION`, `BINDING_BETA`, `FALLBACK_BETA`, `OPTION_NAMES`
+- **Holds:** `anthropic-version` 2026-10-21 on every request; the betas `thinking-binding-controls-2026-08-01` and `server-side-fallback-2026-07-01`; no temperature, Top P or Top K "at this version".
+- **When stale:** a retired version or beta fails every request, or the model list loses which models another may answer for.
+- **Truth:** Anthropic's API documentation on versions and betas, and its release notes.
+- **Check:** the release notes, and a list request sent with the version and the fallback beta, which a retired one refuses. Free.
+- **Held by:** `tests/test_anthropic.py`, `tests/fixtures/anthropic_models.json`.
+
+**`anthropic-search-tool`: the host's web search.** `src/providers/anthropic.py`: `SEARCH_TOOL`, `SEARCHED`, `THOUGHTS`
+- **Holds:** `web_search_20250305`, the older tool version, "about half the tokens of the newer one" (measured); the blocks a reply carries back.
+- **When stale:** the host's web search fails once that version is retired.
+- **Truth:** [Anthropic's page on the web search tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool).
+- **Check:** the page. Free; a search to try a new version is paid.
+- **Held by:** `tests/test_anthropic.py`, `tests/fixtures/anthropic_search.json`.
+
+**`anthropic-schema`: the schema words the API refuses.** `src/providers/anthropic.py`: `UNFIT`
+- **Holds:** `minimum`, `maximum` and `maxItems` (measured), taken out of a schema before it is sent.
+- **When stale:** a schema loses words the host now takes, or a new refusal fails a request.
+- **Truth:** Anthropic's documentation of structured output.
+- **Check:** the documentation. Free; a request to confirm is paid.
+- **Held by:** `tests/test_anthropic.py`; the user's page [Structured output](structured-output.md#on-anthropic-and-google-gemini-hosts).
+
+**`anthropic-thinking`: the efforts and the reply cap.** `src/providers/anthropic.py`: `EFFORTS`, `BUDGET_LEAST`, `OUTPUT`, `thinking_field`
+- **Holds:** the efforts offered (no xhigh), the least thinking budget (1,024), the cap of a model whose details give none (8,192), and the thinking types `adaptive`, `enabled`, `disabled` and `between_tools`.
+- **When stale:** a new effort or thinking type is not offered, or is sent wrong and refused.
+- **Truth:** Anthropic's documentation of extended thinking; each model's tree in the list gives its efforts.
+- **Check:** Anthropic's list and the documentation. Free.
+- **Held by:** `tests/test_anthropic.py`, `tests/fixtures/anthropic_models.json`.
+
+**`anthropic-documents`: a PDF's measure and limits.** `src/providers/anthropic.py`: `PAGE_TOKENS`, `MOST_PAGES`, `NARROW_PAGES`, `WIDE_CONTEXT`, `MOST_REQUEST`
+- **Holds:** 1,600 tokens a page ("1,580 measured for a page of text on Haiku 5.5"), 600 pages, 100 under a context of 1,000,000, 128 MB a request, "by the documentation".
+- **When stale:** a PDF is refused before it is sent that the host would take, or the reverse.
+- **Truth:** Anthropic's documentation of PDF support.
+- **Check:** the documentation. Free; measuring a page is paid.
+- **Held by:** `tests/test_documents.py`; the user's page [Chats and responses](chats.md#attaching-a-pdf).
+
+## Google Gemini
+
+**`gemini-levels`: the thinking levels each model takes.** `src/providers/gemini.py`: `LEVELS`, `SENT`
+- **Holds:** levels by the start of a name, "sent to each model on 2026-12-13"; newest `gemini-4-neon`, `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-3.8-flash`. The recorded list already holds `gemini-4-argon` and the `-latest` names, which it lacks.
+- **When stale:** a new model offers **On** alone, with no Off, levels or Max.
+- **Truth:** Google's Gemini API documentation of thinking; only a request shows what a model takes.
+- **Check:** Google's list for the names. Free; the levels cost a request a model and a level. Paid.
+- **Held by:** `tests/test_gemini.py`, `tests/fixtures/gemini_models.json`.
+
+**`gemini-image-models`: what each image model takes.** `src/providers/gemini.py`: `IMAGE_MODELS`, `UNKNOWN_IMAGE`, `RATIOS`, `IMAGE_FORMATS`, `IMAGE_REFERENCES`, `IMAGE_WAIT`
+- **Holds:** sizes and backgrounds by the start of a name, each measured on 2026-12-13 or "from the documentation, not asked"; 14 ratios, PNG and JPEG, 14 references "by the documentation".
+- **When stale:** a new image model is offered 1K alone.
+- **Truth:** [Google's page on image generation](https://ai.google.dev/gemini-api/docs/image-generation).
+- **Check:** the page and Google's list. Free; asking a model each size is paid.
+- **Held by:** `tests/test_gemini.py`, `tests/test_image_providers.py`, `tests/fixtures/gemini_images.json`; the user's page [Image generation](images.md#on-a-google-gemini-host).
+
+**`gemini-kinds`: which listed models are not chat models.** `src/providers/gemini.py`: `IMAGE_WORDS`, `NOT_CHAT`
+- **Holds:** the words of a name that make it an image model (`image`, `banana`) or no chat model (speech, music, transcription, robotics, agents, research, embeddings, decisions…), measured in WP-242.
+- **When stale:** a new kind of model under a new word is listed as a chat model and fails; an image model without either word is not listed as one.
+- **Truth:** Google's list of models.
+- **Check:** Google's list. Free.
+- **Held by:** `tests/test_gemini.py`, `tests/fixtures/gemini_models.json`.
+
+**`gemini-embeddings`: what an embedding model takes.** `src/providers/gemini.py`: `EMBEDS_IMAGES`, `EMBEDDING_SIZE`, `BATCH`
+- **Holds:** images for `gemini-embedding-2` and not for `gemini-embedding-001` ("the list does not say"); 100 inputs a batch (measured).
+- **When stale:** a new embedding model is not known to take images.
+- **Truth:** Google's documentation of embeddings.
+- **Check:** the documentation. Free.
+- **A decision:** `EMBEDDING_SIZE`, 768, where a collection asks for none.
+- **Held by:** `tests/test_gemini.py`, `tests/fixtures/gemini_embeddings.json`; the user's page [Knowledge and RAG](knowledge.md#on-a-google-gemini-host).
+
+**`gemini-api`: the API Tureen speaks.** `src/providers/gemini.py`: `URL`, `_address`, `SKIP`
+- **Holds:** the address, the `/v1beta` path, the Interactions API for chat and images, and the signature that stands in for a thought's (measured).
+- **When stale:** every request fails.
+- **Truth:** Google's Gemini API documentation and changelog.
+- **Check:** the changelog. Free.
+- **Held by:** `tests/test_gemini.py`, `tests/fixtures/gemini_streams.json`.
+
+**`gemini-search`: the host's web search.** `src/providers/gemini.py`: `SEARCH_TOOL`, `SEARCH_CALL`, `SEARCH_RESULT`
+- **Holds:** `google_search`, which "every chat model takes", measured on 2026-12-17.
+- **When stale:** the host's web search fails.
+- **Truth:** [Google's page on grounding with Google Search](https://ai.google.dev/gemini-api/docs/google-search).
+- **Check:** the page. Free.
+- **Held by:** `tests/test_gemini.py`, `tests/fixtures/gemini_search.json`.
+
+**`gemini-capabilities`: what every chat model is said to take.** `src/providers/gemini.py`: `describe`
+- **Holds:** tools, structured output, thinking, the web search and PDFs for every chat model, and images for a `gemini-` name alone.
+- **When stale:** a new model is offered what it refuses.
+- **Truth:** Google's model reference.
+- **Check:** the reference. Free.
+- **Held by:** `tests/test_gemini.py`.
+
+**`gemini-documents`: a PDF's measure and limits.** `src/providers/gemini.py`: `PAGE_TOKENS`, `DOCUMENT_PAGES`, `DOCUMENT_BYTES`
+- **Holds:** 520 tokens a page (measured), 1,000 pages and 50 MB "by the documentation".
+- **When stale:** a PDF is refused before it is sent that the host would take, or the reverse.
+- **Truth:** Google's documentation of document understanding.
+- **Check:** the documentation. Free; measuring a page is paid.
+- **Held by:** `tests/test_documents.py`; the user's page [Chats and responses](chats.md#attaching-a-pdf).
+
+**`gemini-decisions`: what a decision takes.** `src/providers/gemini.py`: `DECISION_TYPES`, `DECISION_QUESTIONS`
+- **Holds:** yes/no, choice and score (measured); 1,000 questions "by the documentation: not measured".
+- **When stale:** a decision is refused, or a type is not offered.
+- **Truth:** Google's documentation of the Decisions API.
+- **Check:** the documentation. Free.
+- **Held by:** `tests/test_gemini.py`, `tests/fixtures/gemini_decisions.json`; the user's page [Decisions](decisions.md#on-a-google-gemini-host).
+
+## OpenRouter
+
+**`openrouter-cache`: which models are sent a cache's markers.** `src/providers/openrouter.py`: `CACHE_MARKED`
+- **Holds:** `anthropic/` alone; a Gemini model cost more with them (measured).
+- **When stale:** another vendor's models that need markers are not cached, and cost more.
+- **Truth:** OpenRouter's documentation of prompt caching.
+- **Check:** the documentation. Free.
+- **Held by:** `tests/test_openrouter.py`; the user's page [Hosts and providers](hosts-and-providers.md#prompt-caching).
+
+**`openrouter-efforts`: the efforts sent.** `src/providers/openrouter.py`: `EFFORTS`, `thinking_levels`
+- **Holds:** none, low, medium, high and max, with `xhigh` taken as Max.
+- **When stale:** a new effort a model lists is not offered.
+- **Truth:** each model's `reasoning` in OpenRouter's list.
+- **Check:** OpenRouter's list. Free.
+- **Held by:** `tests/test_openrouter.py`, `tests/fixtures/openrouter_models.json`.
+
+## Vercel AI Gateway
+
+**`vercel-images`: what an image request takes.** `src/providers/vercel.py`: `ASPECT_RATIOS`, `IMAGE_COUNT`, `REFERENCES`
+- **Holds:** five ratios that "every image model the gateway lists takes", seen honoured on 2026-11-24; four images a request; 16 references on the images route and 14 on the chat route.
+- **When stale:** a new image model's other ratios are not offered.
+- **Truth:** the gateway's documentation of images; each model's entry in its list.
+- **Check:** the gateway's list and documentation. Free.
+- **Held by:** `tests/test_image_providers.py`, `tests/fixtures/images_vercel.json`.
+
+**`vercel-cache`: which models are sent a cache's markers.** `src/providers/vercel.py`: `CACHE_MARKED`
+- **Holds:** `anthropic/` alone (measured).
+- **When stale:** another vendor's models that need markers are not cached.
+- **Truth:** the gateway's documentation of prompt caching.
+- **Check:** the documentation. Free.
+- **Held by:** `tests/test_vercel.py`.
+
+**`vercel-levels`: the efforts offered.** `src/providers/vercel.py`: `LEVELS`
+- **Holds:** low, medium, high and max.
+- **When stale:** a new effort a model lists is not offered.
+- **Truth:** each model's `reasoning_options` in the gateway's list.
+- **Check:** the gateway's list. Free.
+- **Held by:** `tests/test_vercel.py`, `tests/fixtures/vercel_models.json`.
+
+**`vercel-prices`: the prices read.** `src/providers/vercel.py`: `PRICES`
+- **Holds:** input, output, cache read and cache write; "the units of the others are not known".
+- **When stale:** a new kind of price is not counted in a run's cost.
+- **Truth:** each model's `pricing` in the gateway's list.
+- **Check:** the gateway's list. Free.
+- **Held by:** `tests/test_vercel.py`, `tests/test_agent_cost.py`.
+
+**`gateway-images-header`: the header a gateway asks for images.** `src/providers/systemone.py`: `IMAGES_HEADER`
+- **Holds:** `TypeSafe-Danger-Zone-Images`, sent before a decision with an image or a box question.
+- **When stale:** a decision with an image is refused through the gateway.
+- **Truth:** the gateway's documentation of decisions.
+- **Check:** the documentation. Free.
+- **Held by:** `tests/test_decision_providers.py`, `tests/fixtures/systemone_vercel.json`.
+
+## OpenAI-compatible servers
+
+**`compatible-parameters`: what a server's list must name.** `src/providers/openai.py`: `FLAG_PARAMETERS`, `OPTION_PARAMETERS`, `THINKING_LEVELS`
+- **Holds:** the `supported_parameters` names that stand for each capability and option, and Low to High offered on a server that lists none.
+- **When stale:** a capability a list names in a new word is not offered.
+- **Truth:** OpenRouter's and the gateway's lists, which use these names.
+- **Check:** those lists. Free.
+- **Held by:** `tests/test_model_capabilities.py`, `tests/test_openrouter.py`, `tests/test_vercel.py`.
+
+## LM Studio
+
+**`lmstudio-levels`: a model's options as thinking settings.** `src/providers/lmstudio.py`: `LEVELS`, `EFFORTS`
+- **Holds:** the `allowed_options` names off, on, low, medium and high, and Max sent as `xhigh`.
+- **When stale:** a new option name, such as `xhigh` or `max`, is not offered.
+- **Truth:** LM Studio's documentation of its REST API.
+- **Check:** the documentation. Free.
+- **Held by:** `tests/test_lmstudio.py`, `tests/fixtures/lmstudio_models.json`.
+
+## Ubuntu Inference Manager
+
+**`inference-manager-embedding-input`: an embedding model's input.** `src/providers/inference_manager.py`: `EMBEDDING_INPUT`
+- **Holds:** 512 tokens, "llama.cpp's physical batch at its default", for a model named as `text-embedding`.
+- **When stale:** a provider that takes more has text cut too soon, or one that takes less refuses it.
+- **Truth:** the provider's own settings, in its snap.
+- **Check:** the catalogue and the snap's manifests. Free.
+- **Held by:** `tests/test_inference_manager.py`, `tests/fixtures/inference_manager_catalogue.json`.
+
+**`inference-manager-thinking`: thinking on or off.** `src/providers/inference_manager.py`: `THINKING`
+- **Holds:** on and off alone: a provider "ignores `reasoning_effort`".
+- **When stale:** a provider that takes efforts is offered none.
+- **Truth:** the provider's documentation.
+- **Check:** the documentation. Free.
+- **Held by:** `tests/test_inference_manager.py`.
+
+## Ollama
+
+**`ollama-no-off`: a family that cannot be turned off.** `src/providers/base.py`: `thinking_values`
+- **Holds:** the family `gptoss`, offered its levels and no Off.
+- **When stale:** another family that cannot stop thinking is offered Off, and the request is refused.
+- **Truth:** Ollama's documentation of thinking.
+- **Check:** the documentation. Free.
+- **Held by:** `tests/test_ui.py`.
+
+**`ollama-context`: where a model's context is read.** `src/providers/ollama.py`: `context_length`
+- **Holds:** the `<architecture>.context_length` key of a model's details.
+- **When stale:** a model's context is not known.
+- **Truth:** Ollama's API documentation of `/api/show`.
+- **Check:** the documentation. Free.
+- **Held by:** `tests/test_ui.py`, `tests/test_model_summary.py`.
+
+## What every host shares
+
+**`too-long-wordings`: how a host says a request is too long.** `src/providers/transport.py`: `_TOO_LONG_COMMON`, `_TOO_LONG_CODES`, `_TOO_LONG`, `_TOO_LONG_ALWAYS`
+- **Holds:** each host's words, codes and statuses for a request too long for the context.
+- **When stale:** a host that rewords its error has an agent's run fail where it would summarise and try again.
+- **Truth:** each host's error reference.
+- **Check:** the references. Free.
+- **Held by:** `tests/test_agent_summary.py`, `tests/test_anthropic.py`, `tests/test_gemini.py`.
+
+**`output-cap`: the automatic reply cap.** `src/agent/context.py`: `FLAT_OUTPUT`, `AUTO_MOST`
+- **Holds:** 8,192 where neither the model's most nor its context is known, and 32,768 at most.
+- **When stale:** a model that writes longer replies is cut at 32,768.
+- **A decision:** both figures.
+- **Check:** none: changed only on the person's word.
+- **Held by:** `tests/test_agent_cost.py`, `tests/test_agent_summary.py`; the user's page [Agent runs](agents.md#limits).
+
+**`result-limit`: what a model reads of one tool's result.** `src/agent/context.py`: `AUTO_SHARE`, `AUTO_RESULT`, `UNKNOWN_RESULT`, `RESULT_FLOOR`, `RESULT_BYTES_PER_TOKEN`
+- **Holds:** an eighth of the context and 32,768 tokens while the settings are empty, 4,096 where the context is not known, 256 at least, four bytes a token. The settings' help in `src/settings_registry.py` repeats 32,768 and 4,096, in all 14 catalogues.
+- **When stale:** a model of a much larger context reads less of a result than it could.
+- **A decision:** every figure.
+- **Check:** none: changed only on the person's word.
+- **Held by:** `tests/test_result_limit.py`, `tests/test_step11_documentation.py`, `tests/test_os_agent_documentation.py`; the user's pages [Agent runs](agents.md#limits), [Files, commands and git](os-agent.md#what-a-tool-gives-a-model) and [Tool calling playground](tool-calling.md#results-of-tureens-tools-in-a-chat).
+
+**`tool-result-bytes`: a result with no calling model.** `src/tools/types.py`: `RESULT_BYTES`
+- **Holds:** 16 KiB, "some four thousand tokens", for a tool run and an outside client of Tureen's server.
+- **When stale:** never by a model; it follows `UNKNOWN_RESULT`.
+- **A decision:** the figure.
+- **Check:** none.
+- **Held by:** `tests/test_result_limit.py`, `tests/test_tureen_tools.py`.
+
+**`token-estimate`: the estimate of a request's tokens.** `src/context.py`: `estimate_tokens`
+- **Holds:** four bytes of UTF-8 a token.
+- **When stale:** a model whose tokens are much shorter fills its context sooner than the meter says.
+- **A decision:** the measure.
+- **Check:** none.
+- **Held by:** `tests/test_new_agent.py`, `tests/test_find_tools.py`.
+
+**`image-tokens`: what an image counts as.** `src/agent/context.py`: `IMAGE_TOKENS`, `FRAME_TOKENS`
+- **Holds:** 1,024 tokens an image ("hosts do not say before, and models differ widely") and 8 a message's frame.
+- **When stale:** a request of many images is measured short of what the host counts.
+- **A decision:** both figures.
+- **Check:** none.
+- **Held by:** `tests/test_agent_cost.py`.
+
+**`summary-joined`: the hosts whose templates refuse two user turns.** `src/agent/summary.py`: `JOINED`, `CAP`
+- **Holds:** LM Studio, Inference Manager and the OpenAI-compatible type; 1,024 tokens for a summary where nothing else gives a cap.
+- **When stale:** a summary on a new kind of host is refused for its template.
+- **Check:** none: changed when a host type is added.
+- **Held by:** `tests/test_agent_summary.py`.
+
+**`host-search-most`: searches a request may make.** `src/tools/host_search.py`: `MOST`
+- **Holds:** five.
+- **When stale:** never by a model; a host's own most may change.
+- **A decision:** the figure.
+- **Check:** none.
+- **Held by:** `tests/test_host_search.py`; the user's pages [Agent runs](agents.md#web-search-by-the-host) and [Chats and responses](chats.md#web-search-by-the-host).
+
+## Knowledge and decisions
+
+**`preset-by-name`: the retrieval preset a model's name calls for.** `src/cli/collections.py`: `preset_for`; `src/widgets/knowledge_common.py`: `_model_changed`
+- **Holds:** `embeddinggemma` and `gemini-embedding-2`, `nomic-embed-text`, `qwen3-embedding`; the window's choice and the command's must agree.
+- **When stale:** a new model or version of these families is given **Plain**, and retrieves worse.
+- **Truth:** each model's card, for the words it is trained with.
+- **Check:** the model cards. Free.
+- **Held by:** `tests/test_cli_collections.py`, `tests/test_knowledge.py`; the user's page [Knowledge and RAG](knowledge.md#presets-and-prefixes).
+
+**`retrieval-presets`: the words of each preset.** `src/knowledge.py`: `PRESETS`
+- **Holds:** the document and query prefixes of EmbeddingGemma, Nomic and Qwen3.
+- **When stale:** a family that changes its prefixes retrieves worse.
+- **Truth:** each model's card.
+- **Check:** the model cards. Free.
+- **Held by:** `tests/test_knowledge.py`, `tests/test_vectors.py`.
+
+**`vector-dimensions`: the largest vector.** `src/vectors.py`: `MAX_DIMENSIONS`
+- **Holds:** 8,192.
+- **When stale:** a model of larger vectors cannot be used.
+- **A decision:** the figure.
+- **Check:** none.
+- **Held by:** `tests/test_vectors.py`; the user's page [Knowledge and RAG](knowledge.md#dimensions-and-chunks).
+
+**`box-sides`: an image's sides for a box question.** `src/decision.py`: `BOX_SIDES`
+- **Holds:** 256 to 1,568 pixels, "of an image that the models known to answer box questions take".
+- **When stale:** a new model's other sides are warned of, or its own are not.
+- **Truth:** not stated in the source; the decision models' references would settle it.
+- **Check:** the references. Free.
+- **Held by:** `tests/test_decision.py`, `tests/test_decision_view.py`; the user's page [Decisions](decisions.md#images).
+
+## The user's pages
+
+These state a figure, a price or a model's name, and change with the rows they follow.
+
+| Page and section | What it states | Follows |
+| --- | --- | --- |
+| [Hosts and providers](hosts-and-providers.md#openai), OpenAI | OpenAI's contexts and the default | `openai-limits` |
+| [Hosts and providers](hosts-and-providers.md#what-each-company-keeps-and-sees) | prices of a search, and what each company keeps, each "read on 17 December 2026" | the pages it links |
+| [Hosts and providers](hosts-and-providers.md#prompt-caching) | markers sent to Anthropic's models alone | `openrouter-cache`, `vercel-cache` |
+| [Agent runs](agents.md#limits) | the reply cap and the result table, 4,096 where a context is not known | `output-cap`, `result-limit`, `openai-limits` |
+| [Files, commands and git](os-agent.md#what-a-tool-gives-a-model) | what each file tool gives by context | `result-limit` |
+| [Tool calling playground](tool-calling.md#results-of-tureens-tools-in-a-chat) | 4,096 where a context is not known | `result-limit` |
+| [Chats and responses](chats.md#attaching-a-pdf) | tokens a page and each host's PDF limits | `anthropic-documents`, `gemini-documents` |
+| [Image generation](images.md#on-a-google-gemini-host) | Gemini's image models, ratios, references and sizes | `gemini-image-models` |
+| [Knowledge and RAG](knowledge.md#on-a-google-gemini-host) | Gemini's embedding models and their presets | `gemini-embeddings`, `preset-by-name` |
+| [Decisions](decisions.md#on-a-google-gemini-host) | `gemini-decision-1` and its 1,000 questions | `gemini-decisions` |
+| [Structured output](structured-output.md#on-anthropic-and-google-gemini-hosts) | the schema words Anthropic refuses | `anthropic-schema` |
+
+## The recorded lists
+
+Each was recorded from the host and is read by the tests in place of it. Refresh one with the rows that read it, from the same free list, and keep out every key, account and request id: the tests check that none is there.
+
+| Fixture | Last changed in git | Rows |
+| --- | --- | --- |
+| `tests/fixtures/openai_models.json` | 2026-11-24 | `openai-limits`, `openai-thinking`, `openai-kinds` |
+| `tests/fixtures/anthropic_models.json` | 2026-12-13 | `anthropic-api-version`, `anthropic-thinking` |
+| `tests/fixtures/gemini_models.json` | 2026-12-13 | `gemini-levels`, `gemini-kinds` |
+| `tests/fixtures/gemini_images.json` | 2026-12-13 | `gemini-image-models` |
+| `tests/fixtures/gemini_embeddings.json` | 2026-12-13 | `gemini-embeddings` |
+| `tests/fixtures/openrouter_models.json` | 2026-11-24 | `openrouter-efforts`, `compatible-parameters` |
+| `tests/fixtures/vercel_models.json` | 2026-11-24 | `vercel-levels`, `vercel-prices` |
+| `tests/fixtures/lmstudio_models.json` | 2026-11-24 | `lmstudio-levels` |
+
+## When a provider ships a model
+
+- **A chat model on OpenAI:** `openai-limits`, then `openai-thinking` (paid), `openai-capabilities`, `openai-kinds`; the recorded list; the user's pages that `openai-limits` names.
+- **A chat model on Google Gemini:** `gemini-levels` (paid), `gemini-kinds`, `gemini-capabilities`; the recorded list.
+- **A chat model on Anthropic:** nothing by hand for its figures, which the list gives; `anthropic-thinking` if it brings a new effort or thinking type, and `anthropic-documents` if its PDF limits differ.
+- **An image model:** `openai-images` or `gemini-image-models` (paid to measure), `vercel-images`, then the user's page on images.
+- **An embedding model:** `openai-embedding-context`, `gemini-embeddings`, `preset-by-name` and `retrieval-presets`, `vector-dimensions`.
+- **A changed API version or tool version:** `openai-api`, `anthropic-api-version`, `anthropic-search-tool`, `gemini-api`, `gemini-search`, then `too-long-wordings`.

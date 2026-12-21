@@ -18,6 +18,7 @@ from .lanes import host_key
 from .vectors import validate_dimensions, validate_search_metric
 
 
+# model-updates: retrieval-presets
 PRESETS = {
     'plain': ('', ''),
     'embeddinggemma': ('title: none | text: ', 'task: search result | query: '),

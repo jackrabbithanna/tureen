@@ -29,4 +29,5 @@ User documentation for Tureen, one page per area of the app.
 - [Data and upgrades](data-and-upgrades.md): where data is stored and how database upgrades work
 - [The settings file](settings-file.md): carrying your settings, rules, allowed models, roles, hosts, servers and folders to another computer: export, import, and what an import applies at once and what waits for you
 - [Development](development.md): native builds, tests, architecture, and benchmarks
+- [What to update as new models come out](model-updates.md): the tables and figures the source keeps by hand for particular models and APIs, how to check each without cost, and a prompt to check them all
 - [Translations](../po/README.md): language coverage and translation maintenance

@@ -25,11 +25,13 @@ from .openai import fingerprint, image_url, table, text, whole_calls, wire_messa
 from .transport import (ANSWER, STATUS, ProviderError, RequestCancelled, error_code, error_text, too_long,
                         validate_url)
 
+# model-updates: gemini-api
 URL = 'https://generativelanguage.googleapis.com'
 PAGE = 1000  # Models asked for in one page of the list.
 PAGES = 50  # Pages read at most, so a list that never ends cannot hold a request.
 
 # Words in a listed model's name that say it makes images, though its methods are a chat model's (measured, WP-242).
+# model-updates: gemini-kinds
 IMAGE_WORDS = ('image', 'banana')
 # Words in a listed model's name that say it is no chat model, though its methods are a chat model's: image models
 # (listed apart, `is_imager`), speech, music, transcription, robotics, agents, research, answers, worlds, embeddings
@@ -43,6 +45,7 @@ NOT_CHAT = IMAGE_WORDS + ('tts', 'lyria', 'transcribe', 'omni', 'robotics', 'com
 NEON = ('low', 'medium', 'high', 'xhigh')
 CARBON = ('low', 'medium', 'high')
 FLASH = ('minimal', 'low', 'medium', 'high')
+# model-updates: gemini-levels
 LEVELS = {'gemini-4-neon': NEON, 'gemini-4-hydrogen': NEON,
           'gemini-4-carbon': CARBON, 'gemini-3.8-flash': CARBON, 'gemini-3.7-flash': CARBON,
           'gemini-3.1-pro': CARBON,
@@ -67,6 +70,7 @@ THOUGHT = 'thought'
 # The host's search as the request's tools name it (every chat model takes it, measured on 2026-12-17), its steps in a
 # reply, and its count in the usage. Nothing of a search goes back (measured: every way is taken, and what it read is
 # not counted): its steps are read for the log and the sources, and dropped.
+# model-updates: gemini-search
 SEARCH_TOOL = 'google_search'
 SEARCH_CALL, SEARCH_RESULT = 'google_search_call', 'google_search_result'
 # Where a search suggestion of Google's leads: an anchor of its block to any other address is not one. Google's terms
@@ -84,6 +88,7 @@ RETURNED_NOTHING = 'The tool {name} returned no text.'
 
 # Whether an embedding model takes an image, by the start of its name as the levels are found: the list does not say.
 # Any other model is not known.
+# model-updates: gemini-embeddings
 EMBEDS_IMAGES = {'gemini-embedding-2': True, 'gemini-embedding-001': False}
 # The size of a vector where a collection asks for none (proposed): the models' own, 3,072, is 12 KiB a piece.
 EMBEDDING_SIZE = 768
@@ -95,6 +100,7 @@ EMPTY_TEXT = 'The text content is empty.'
 # The sizes (`resolution`, sent as `image_size`) and backgrounds each image model takes, by the start of its name as
 # the levels are found: the list gives none. A model with no sizes makes one size of its own; one not in the table is
 # offered `UNKNOWN_IMAGE`, the least every model takes.
+# model-updates: gemini-image-models
 IMAGE_MODELS = {
     'gemini-3.1-flash-lite-image': (('1K',), ()),  # Measured on 2026-12-13 (WP-242): 512, 2K and 4K refused.
     'gemini-3.1-flash-image': (('512', '1K', '2K', '4K'), ()),  # Measured on 2026-12-13, with its -preview.
@@ -122,6 +128,7 @@ IMAGE_WAIT = 600
 # A PDF sent with a message (`documents`), as a `document` part before the message's text, to every chat model the
 # type lists (measured on all 18 served, the Gemma models too, WP-253's brief). What one page is counted as in the
 # context's measure: 520 measured on every Gemini model (1,102 on the Gemma models, which are left at this figure).
+# model-updates: gemini-documents
 PAGE_TOKENS = 520
 # The most pages one PDF may hold, and the most bytes, by the documentation (the bytes by its page's summary, not
 # confirmed word for word, and taken as decimal megabytes).
@@ -129,6 +136,7 @@ DOCUMENT_PAGES = 1000
 DOCUMENT_BYTES = 50 * 1000 * 1000
 
 # The question types the Decisions API takes, by System One's names, which are its own (measured, WP-242): no box.
+# model-updates: gemini-decisions
 DECISION_TYPES = ('noul', 'choice', 'score')
 # The most questions one decision takes, by the documentation: not measured.
 DECISION_QUESTIONS = 1000
@@ -356,6 +364,7 @@ def unit(vector):
     return vector if abs(length - 1) <= UNIT else [number / length for number in vector]
 
 
+# model-updates: gemini-capabilities
 def describe(model):
     """Details of a listed model, in the shape the other hosted types give: what it takes, one by one (`supports`),
     images said only for a Gemini model and silent for any other; the thinking levels, as every chat model thinks;

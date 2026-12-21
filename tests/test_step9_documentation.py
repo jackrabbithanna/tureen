@@ -519,6 +519,7 @@ class LinkTests(unittest.TestCase):
     def test_every_relative_link_of_every_page_reaches_a_file_and_a_heading(self):
         pages = sorted(DOCS.glob('*.md'))
         self.assertIn(DOCS / 'settings-file.md', pages)
+        self.assertIn(DOCS / 'model-updates.md', pages)
         for path in pages:
             for target in LINK.findall(BLOCK.sub('', path.read_text(encoding='utf-8'))):
                 if re.match(r'[a-z]+:', target):

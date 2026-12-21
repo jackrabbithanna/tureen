@@ -38,17 +38,20 @@ from typing import Any, Iterable, Optional
 from ..context import estimate_tokens
 
 # What one image is counted as: hosts do not say before, and models differ widely.
+# model-updates: image-tokens
 IMAGE_TOKENS = 1024
 # What each message's frame (its role and the template's markers) is counted as.
 FRAME_TOKENS = 8
 # The share of the context from which a request is warned of.
 NEAR = 0.8
 # The automatic output cap where neither the model's most for a reply nor its context is known, and the most it is.
+# model-updates: output-cap
 FLAT_OUTPUT = 8192
 AUTO_MOST = 32768
 # What a model reads of one result (`result_tokens`): the share of its context and the ceiling where their settings are
 # empty, what it reads where its context is not known (16 KiB), the least it ever reads (1 KiB), and the bytes a token
 # is counted as.
+# model-updates: result-limit
 AUTO_SHARE = 12.5
 AUTO_RESULT = 32768
 UNKNOWN_RESULT = 4096

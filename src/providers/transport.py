@@ -112,6 +112,7 @@ def error_detail(decoded):
 # ("tokens per minute") or a body too large for a proxy is no such refusal. The OpenAI-compatible wordings are every
 # kind's, since a relay (OpenRouter, Vercel) passes on the words of the server behind it, and a plain
 # OpenAI-compatible host or Inference Manager may be vLLM or llama.cpp.
+# model-updates: too-long-wordings
 _TOO_LONG_COMMON = (
     r'maximum context length is \d+',                  # OpenAI's chat completions, vLLM, OpenRouter
     r'context_length_exceeded',                         # OpenAI's code, where a relay keeps it in the words

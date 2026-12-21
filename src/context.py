@@ -4,6 +4,7 @@ import json
 import math
 
 
+# model-updates: token-estimate
 def estimate_tokens(text):
     """UTF-8 bytes ÷ 4: close for English prose, low for dense text and many other languages."""
     return math.ceil(len(text.encode('utf-8')) / 4)

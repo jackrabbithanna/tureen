@@ -123,6 +123,7 @@ def as_risk(value: Union[str, Risk]) -> Risk:
 ARTIFACT_KINDS = ('text', 'decision', 'image', 'passages')
 # The most a model reads of one result, in bytes as UTF-8, where the call has no figure of its own (`result_bytes`):
 # a run with no calling model (a `tool` run, an outside client of Tureen's MCP server), some four thousand tokens.
+# model-updates: tool-result-bytes
 RESULT_BYTES = 16 * 1024
 # The tool of Tureen's own that reads a stored result by its handle (`tools.tureen.ReadResult`, WP-277).
 READ_RESULT = 'read_result'

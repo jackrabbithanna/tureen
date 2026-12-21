@@ -12,6 +12,7 @@ TYPES = ('noul', 'choice', 'score', 'box')
 LIMITS = {'choice': 255, 'score': 10}
 EDGES = ('top', 'bottom', 'left', 'right')
 # The shortest and longest side, in pixels, of an image that the models known to answer box questions take.
+# model-updates: box-sides
 BOX_SIDES = (256, 1568)
 
 

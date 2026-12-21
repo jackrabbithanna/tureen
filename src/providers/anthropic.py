@@ -24,6 +24,7 @@ from .transport import (ANSWER, STATUS, Declined, ProviderError, RequestCancelle
                         validate_url)
 
 URL = 'https://api.anthropic.com'
+# model-updates: anthropic-api-version
 VERSION = '2026-10-21'  # The API's version, sent as `anthropic-version` on every request.
 # The beta that lets a request ask the host to drop a thinking block bound to a history that changed before it.
 BINDING_BETA = 'thinking-binding-controls-2026-08-01'
@@ -38,6 +39,7 @@ PAGES = 50  # Pages read at most, so a list that never ends cannot hold a reques
 LISTED = (FALLBACK_BETA,)
 
 # Tureen's thinking levels, each offered where the model's tree has its effort; Tureen has no xhigh.
+# model-updates: anthropic-thinking
 EFFORTS = ('low', 'medium', 'high', 'max')
 SUMMARISED = {'type': 'adaptive', 'display': 'summarized'}
 BUDGET_LEAST = 1024  # The least `budget_tokens` a model with `enabled` thinking takes.
@@ -47,6 +49,7 @@ OUTPUT = 8192  # `max_tokens` for a model whose details give none.
 # K at this version, and has no seed.
 OPTION_NAMES = {'stop': 'stop_sequences', 'num_predict': 'max_tokens'}
 # Keywords of a JSON schema the API refuses in a response format (measured); each is taken out of the copy sent.
+# model-updates: anthropic-schema
 UNFIT = ('minimum', 'maximum', 'maxItems')
 # Where a schema holds schemas of its own: one, a list of them, or a map of names to them.
 ONE_SCHEMA = ('items', 'additionalProperties', 'not', 'contains', 'if', 'then', 'else', 'propertyNames')
@@ -68,6 +71,7 @@ SEARCHED = ('server_tool_use', 'web_search_tool_result')
 CARRIED = THOUGHTS + SEARCHED
 # The host's search as the request's tools name it: the older of the two, which needs no container and no code run
 # (measured: about half the tokens of the newer one). Its page fetching is not offered.
+# model-updates: anthropic-search-tool
 SEARCH_TOOL = 'web_search_20250305'
 SEARCH_NAME = 'web_search'
 # What a call with no result in the history is answered with, for the model: the API refuses a call left open.
@@ -82,6 +86,7 @@ CACHED = {'type': 'ephemeral'}
 
 # A PDF sent with a message (`documents`), as a `document` block before the message's text and its images. What one
 # page is counted as in the context's measure: 1,580 measured for a page of text on Haiku 5.5 (WP-242), kept at 1,600.
+# model-updates: anthropic-documents
 PAGE_TOKENS = 1600
 # The most pages the PDFs of one request may hold, summed over all of them, by the documentation: 600, and 100 where
 # the model's context is under `WIDE_CONTEXT` tokens or not known. A PDF with a password is refused where it is
