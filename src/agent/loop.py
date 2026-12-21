@@ -126,7 +126,9 @@ A summary that takes in an agent's newest plan keeps it, and its note gives it a
 The plan is the session's (step 12, WP-282): a run whose first agent has it on is given, once, before its first
 request, the session's plan an earlier run wrote and left with steps not completed (`_give_plan`, `agent.plan.given`),
 kept in the log and sent from there after the person's message in every request; a summary that takes that note in
-keeps the newest plan of the part it takes in, whichever run wrote it (`_kept_plan`).
+keeps the newest plan of the part it takes in, whichever run wrote it (`_kept_plan`). A sub-agent may be started with
+a plan of its parent's (WP-284, `agent.subagents`), refused where the run has the plan off or a deny rule refuses
+`update_plan` (`plan_denied`).
 """
 from dataclasses import dataclass, replace
 from gettext import gettext as _, ngettext
@@ -1033,7 +1035,9 @@ class AgentKind(RunKind):
         prompt = presets.stored(record.get('preset')).prompt
         editable = record['system'] if 'system' in record else context.settings.get(prompt, DEFAULT_AGENT_PROMPT)
         child = owners.of(context) is not None
-        part = subagents.words(child, presets.works_in_folders(record)) \
+        # Each decided from the record's tools switched on (`ToolSet.names`, held back or not), which no stretch of a
+        # run changes: the same bytes in every request of it.
+        part = subagents.words(child, presets.works_in_folders(record), plans.NAME in tools.names()) \
             if child or subagents.SPAWN in tools.names() else None
         agents = getattr(context, 'agents', None)
         if part is not None and not child and isinstance(agents, subagents.Agents):
@@ -1282,14 +1286,17 @@ class AgentKind(RunKind):
         """Whether the run's first agent is offered the live `update_plan` in its requests, and may call it: among
         the tools its requests offer (`ToolSet.offered`, as the wire is made of it), and no deny rule of the run's
         profile refuses it (`tools.policy`: a deny rule refuses it whatever the rest says)."""
-        if plans.NAME not in tools.offered():
-            return False
+        return plans.NAME in tools.offered() and not self.plan_denied(context)
+
+    def plan_denied(self, context) -> bool:
+        """Whether a deny rule of the run's profile refuses `update_plan` (`tools.policy`: a deny rule refuses it
+        whatever the rest says), for every agent of the run."""
         rules = getattr(self.app.executor, 'rules', None)
         try:
             found = rules.matching(context.profile, tool=plans.NAME) if rules is not None else []
         except ValueError:
             found = []
-        return not any(rule.get('effect') == 'deny' for rule in found)
+        return any(rule.get('effect') == 'deny' for rule in found)
 
     @staticmethod
     def _give_plan(context) -> None:

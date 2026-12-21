@@ -272,8 +272,10 @@ class MeasuredTests(unittest.TestCase):
 
     def test_list_agents_lists_as_many_as_the_figure_holds(self):
         import threading
-        hub = SimpleNamespace(start_again=lambda: None, lock=threading.Lock(),
-                              children=test_result_fits.children(1000), context=None)
+        # Each with a plan whose step in progress is as long as a step may be (WP-284).
+        held = test_result_fits.children(1000)
+        hub = SimpleNamespace(start_again=lambda: None, lock=threading.Lock(), children=held,
+                              context=test_result_fits.planned_log(held))
         listed = {}
         with patch('src.agent.loop.turns', lambda context, owner=None: 4):
             for figure in self.FIGURES:
@@ -281,6 +283,7 @@ class MeasuredTests(unittest.TestCase):
                 self.assertLessEqual(len(made.summary.encode('utf-8')) + 1
                                      + len(compact(made.structured).encode('utf-8')), figure)
                 listed[figure] = len(made.structured['agents'])
+                self.assertTrue(all(one['plan'] == test_result_fits.PROGRESS for one in made.structured['agents']))
         self.assertLess(listed[4096], listed[65536])
 
     def test_an_outside_server_s_text_and_structured_part_follow_the_figure(self):

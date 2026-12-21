@@ -27,6 +27,9 @@ from engine_kind import WAIT
 from host_kit import MemoryKeys
 from src.agent import owner as owners
 from src.agent import instructions, presets, subagents
+from src.agent import plan as plans
+from src.agent import summary as summaries
+from src.settings_registry import MAX_OUTPUT
 from src.agent import loop
 from src.agent.loop import replies, send_params, state
 from src import tool_run
@@ -42,10 +45,11 @@ from src.tools import tureen as subagents_tureen
 from src.providers.transport import ProviderError
 from src.tools import executor as executors
 from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE, Executor
-from src.tools.types import (PAID, READ, RESULT_BYTES, WAITING, WRITE as WRITE_CLASS, Risk, ToolResult,
+from src.tools.types import (PAID, READ, RESULT_BYTES, WAITING, WRITE as WRITE_CLASS, Risk, ToolError, ToolResult,
                              only_waited)
 from test_agent_loop import TARGET, AgentCase, serialised
 from test_agent_stuck import gated
+from test_agent_summary import OUT, TOO_LONG
 from test_new_agent import BY_RULE
 from test_chat_run import LISTED as CHAT_LISTED, answering, bare, broken, call, done, piece, waiting
 from provider_fixture import provider_patch
@@ -3244,6 +3248,428 @@ class PlaceholderTests(unittest.TestCase):
         size = len(json.dumps({'agents': many}, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
         self.assertLessEqual(size, RESULT_BYTES)
         self.assertEqual(len({len(found['answer']) for found in many}), 1)
+
+
+def planning(*pairs):
+    """A call of `update_plan` with the steps `pairs`, each (text, status); none clears the plan."""
+    return {'function': {'name': plans.NAME, 'arguments': {
+        'plan': [{'step': text, 'status': status} for text, status in pairs]}}}
+
+
+def pending(*texts):
+    """A plan as written whose steps are `texts`, each pending."""
+    return {'plan': [{'step': text, 'status': plans.PENDING} for text in texts]}
+
+
+def given_task(task, *texts):
+    """A child's first message as its requests send it: its task, then the words of the plan it was given (WP-284)."""
+    return f'{task}\n\n{plans.STARTED}\n{plans.compact(pending(*texts))}'
+
+
+ON_PLAN = [*ON, plans.NAME]
+
+
+class ChildPlanTests(SubagentCase):
+    """A sub-agent's plan (step 12, WP-284): `spawn_agent`'s `plan`, written as the child's first, read with its task,
+    kept and changed by the child; what `wait_agent` and `list_agents` give of it; the telling of an ending with steps
+    not completed; and a plan refused with no child started."""
+
+    def plans_of(self, task_id, owner):
+        """The contents of the plans the agent `owner` wrote, in order."""
+        return [event['content'] for _s, event in self.stored(task_id) if plans.is_plan(event, owner)]
+
+    def test_a_child_reads_its_plan_with_its_task_keeps_it_and_is_read_back_by_its_parent(self):
+        first = given_task('Task A.', 'Look', 'Count', 'Tell')
+        entered, go = threading.Event(), threading.Event()
+        rewritten = (('Look', 'completed'), ('Count', 'completed'), ('Tell', 'pending'), ('Check', 'pending'))
+        self.child(first, answering(piece(calls=[planning(('Look', 'completed'), ('Count', 'in_progress'),
+                                                          ('Tell', 'pending'))]), done()),
+                   gated(entered, go, piece(calls=[planning(*rewritten)]), done()),
+                   answering(piece('A counted 3.'), done()))
+        waited, carry = threading.Event(), threading.Event()
+        listed_, list_go = threading.Event(), threading.Event()
+        task = self.start([piece(calls=[spawn('Task A.', name='a', plan=['Look', 'Count', 'Tell'])]), done()],
+                          tools=ON_PLAN)
+        self.script += [gated(listed_, list_go, piece(calls=[listing()]), done()),
+                        answering(piece(calls=[wait('a', seconds=1)]), done()),
+                        gated(waited, carry, piece('Waiting for a.'), done()),
+                        answering(piece('Done.'), done())]
+        task_id = task['id']
+        a = self.child_id(task_id, 'a')
+        # The plan is in the log at once, under the child's id, every step pending, before its first request: written
+        # as the spawn's, with no explanation; and the words it reads with its task, kept as its own.
+        test_engine.until(lambda: self.plans_of(task_id, a))
+        self.assertTrue(listed_.wait(WAIT))
+        self.assertTrue(entered.wait(WAIT))  # the child's second request: its first plan was marked
+        events = [event for _s, event in self.stored(task_id)]
+        spawned, = [event for event in events if event['type'] == ev.TOOL_CALL_START
+                    and event['toolCallName'] == subagents.SPAWN]
+        plan_at = next(index for index, event in enumerate(events) if plans.is_plan(event, a))
+        self.assertEqual(events[plan_at]['content'], {'steps': pending('Look', 'Count', 'Tell')['plan'],
+                                                      'callId': spawned['toolCallId']})
+        self.assertEqual(events[plan_at]['messageId'], plans.activity_id(a))
+        given = events[plan_at + 1]
+        self.assertTrue(plans.is_given(given, a))
+        self.assertEqual(given['value'], {'plan': pending('Look', 'Count', 'Tell'), 'done': 0, 'count': 3,
+                                          'content': first.split('\n\n', 1)[1]})
+        self.assertFalse(plans.is_given(given))  # never the run's first agent's
+        self.assertLess(plan_at, next(index for index, event in enumerate(events) if event['type'] == ev.STEP_STARTED
+                                      and event.get('subagentRunId') == a))
+        self.assertEqual((events[plan_at - 1]['type'], events[plan_at - 1].get('subagentRunId')),
+                         (ev.TEXT_MESSAGE_END, a))  # right after its task
+        list_go.set()
+        self.assertTrue(waited.wait(WAIT))
+        go.set()
+        carry.set()
+        task = self.reach(task_id, *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        # Its spawn's result is as with no plan.
+        self.assertEqual(self.results_of(task_id, subagents.SPAWN), [{'agent': a, 'name': 'a'}])
+        # It read the plan with its task, joined to it, the same bytes in each request; it marked and rewrote it.
+        requests = self.asked[first]
+        self.assertEqual(len(requests), 3)
+        self.assertEqual(requests[0]['messages'][1:], [{'role': 'user', 'content': first}])
+        self.assertIn(plans.NAME, self.offered(requests[0]))
+        for before, after in zip(requests, requests[1:]):
+            tools, system, messages = serialised(before)
+            later_tools, later_system, later = serialised(after)
+            self.assertEqual((later_tools, later_system), (tools, system))
+            self.assertEqual(later[:len(messages)], messages)
+        self.assertEqual([[step['status'] for step in content['steps']] for content in self.plans_of(task_id, a)],
+                         [['pending'] * 3, ['completed', 'in_progress', 'pending'],
+                          ['completed', 'completed', 'pending', 'pending']])
+        # `list_agents` and the wait that timed out give the count and the step in progress.
+        listed, = self.results_of(task_id, subagents.LIST)
+        self.assertEqual(listed['agents'], [{'agent': a, 'name': 'a', 'state': 'working', 'turns': 2,
+                                             'plan': {'done': 1, 'steps': 3, 'inProgress': 'Count'}}])
+        timed, = self.results_of(task_id, subagents.WAIT)
+        self.assertEqual(timed['agents'], [{'agent': a, 'name': 'a', 'state': 'working', 'turns': 2,
+                                            'plan': {'done': 1, 'steps': 3, 'inProgress': 'Count'}}])
+        self.assertTrue(only_waited(self.waits(task_id)[0]))
+        # It ended with two steps not completed: the telling gives its whole plan as it stood, once.
+        words = self.ended_words(task_id, a, 'a')
+        whole = {'plan': [{'step': text, 'status': status} for text, status in rewritten]}
+        self.assertEqual(self.told(task_id), [(a, f'{words} Its plan, with steps not completed (2 of 4):\n'
+                                                  f'{plans.compact(whole)}')])
+        self.assertEqual(self.calls[-1]['messages'][-1]['content'], self.told(task_id)[0][1])
+        # The session's plan gives it among the newest run's sub-agents', with no change to the call.
+        found = self.engine.session_plan({'contextId': task['contextId']})
+        self.assertEqual(found['agents'], [{'id': a, 'name': 'a', 'state': 'ended',
+                                            'plan': {'steps': whole['plan']}, 'done': 2, 'count': 4}])
+        self.assertIsNone(found['plan'])
+        self.assertWellFormed(task_id)
+
+    def test_list_agents_gives_no_plan_for_a_child_with_none_and_no_step_in_progress_where_none_is(self):
+        entered_a, entered_b = threading.Event(), threading.Event()
+        asking, go = threading.Event(), threading.Event()
+        self.child(given_task('Task A.', 'Look', 'Tell'), waiting(entered_a))
+        self.child('Task B.', waiting(entered_b))
+        task = self.start([piece(calls=[spawn('Task A.', name='a', plan=['Look', 'Tell']),
+                                        spawn('Task B.', name='b')]), done()], tools=ON_PLAN)
+        self.script += [gated(asking, go, piece(calls=[listing()]), done()),
+                        answering(piece(calls=[close('a'), close('b')]), done()), answering(piece('Done.'), done())]
+        self.assertTrue(entered_a.wait(WAIT) and entered_b.wait(WAIT))
+        go.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        a, b = self.child_id(task['id'], 'a'), self.child_id(task['id'], 'b')
+        listed, = self.results_of(task['id'], subagents.LIST)
+        self.assertEqual(sorted(listed['agents'], key=lambda one: one['name']),
+                         [{'agent': a, 'name': 'a', 'state': 'working', 'turns': 1, 'plan': {'done': 0, 'steps': 2}},
+                          {'agent': b, 'name': 'b', 'state': 'working', 'turns': 1}])
+        # A child with no plan reads its task alone, as before.
+        request, = self.asked['Task B.']
+        self.assertEqual(request['messages'][1:], [{'role': 'user', 'content': 'Task B.'}])
+        self.assertWellFormed(task['id'])
+
+    def test_an_ending_tells_the_plan_only_where_steps_are_not_completed(self):
+        # One that completed every step, one with no plan, one that cleared it: none is told of a plan.
+        self.child(given_task('Task A.', 'Look'), answering(piece(calls=[planning(('Look', 'completed'))]), done()),
+                   answering(piece('A.'), done()))
+        self.child('Task B.', answering(piece('B.'), done()))
+        self.child(given_task('Task C.', 'Look'), answering(piece(calls=[planning()]), done()),
+                   answering(piece('C.'), done()))
+        task = self.start([piece(calls=[spawn('Task A.', name='a', plan=['Look']), spawn('Task B.', name='b'),
+                                        spawn('Task C.', name='c', plan=['Look'])]), done()],
+                          [piece('Waiting.'), done()], [piece('Still waiting.'), done()], [piece('Over.'), done()],
+                          [piece('Over again.'), done()], tools=ON_PLAN)
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        told = dict(self.told(task['id']))
+        self.assertEqual(len(told), 3)
+        for name in ('a', 'b', 'c'):
+            child_id = self.child_id(task['id'], name)
+            self.assertEqual(told[child_id], self.ended_words(task['id'], child_id, name))
+        self.assertEqual(self.plans_of(task['id'], self.child_id(task['id'], 'c'))[-1]['steps'], [])
+        self.assertWellFormed(task['id'])
+
+    def test_a_failed_and_a_stopped_child_with_steps_left_are_told_with_their_plan_and_one_completed_without(self):
+        entered_b, entered_c = threading.Event(), threading.Event()
+        self.child(given_task('Task B.', 'Look', 'Tell'), waiting(entered_b))
+        self.child(given_task('Task C.', 'Look'), answering(piece(calls=[planning(('Look', 'completed'))]), done()),
+                   waiting(entered_c))
+        task = self.start([piece(calls=[spawn('Task A.', name='a', plan=['Look', 'Tell'],
+                                              model={'host': 'a41d', 'name': 'gone'}),
+                                        spawn('Task B.', name='b', plan=['Look', 'Tell']),
+                                        spawn('Task C.', name='c', plan=['Look'])]), done()],
+                          [piece('Waiting.'), done()], [piece('Still waiting.'), done()], [piece('Over.'), done()],
+                          [piece('Over again.'), done()], tools=ON_PLAN)
+        self.assertTrue(entered_b.wait(WAIT) and entered_c.wait(WAIT))
+        a, b, c = (self.child_id(task['id'], name) for name in ('a', 'b', 'c'))
+        test_engine.until(lambda: self.told(task['id']))
+        for child_id in (b, c):
+            self.assertEqual(self.engine.stop_subagent({'taskId': task['id'], 'subagentRunId': child_id}), {})
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        left = f'Its plan, with steps not completed (2 of 2):\n{plans.compact(pending("Look", "Tell"))}'
+        self.assertEqual(dict(self.told(task['id'])), {
+            a: f'Sub-agent a failed: gone on Local is no longer listed by its host, so it cannot be asked. {left}',
+            b: f'Sub-agent b was stopped. {left}',
+            c: 'Sub-agent c was stopped.'})
+        self.assertWellFormed(task['id'])
+
+    def test_a_child_started_again_reads_its_plan_where_it_did_with_the_same_bytes(self):
+        first = given_task('Task A.', 'Look', 'Tell')
+        self.child(first, answering(piece('A looked.'), done()), answering(piece('A told.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a', plan=['Look', 'Tell'])]), done()],
+                       [piece(calls=[wait('a', seconds=30)]), done()],
+                       [piece(calls=[send('a', 'Now tell.')]), done()],
+                       [piece(calls=[wait('a', seconds=30)]), done()], [piece('Done.'), done()], tools=ON_PLAN)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        before, after = self.asked[first]
+        tools, system, messages = serialised(before)
+        later_tools, later_system, later = serialised(after)
+        self.assertEqual((later_tools, later_system), (tools, system))
+        self.assertEqual(later[:len(messages)], messages)
+        self.assertEqual(json.dumps(after['messages']).count(json.dumps(plans.STARTED)[1:-1]), 1)
+        a = self.child_id(task['id'], 'a')
+        self.assertEqual(len([1 for _s, event in self.stored(task['id']) if plans.is_given(event, a)]), 1)
+        self.assertWellFormed(task['id'])
+
+    def test_a_plan_that_does_not_fit_with_a_recipe_or_with_the_plan_off_starts_no_child(self):
+        too_many = [f'Step {number}' for number in range(plans.MOST_STEPS + 1)]
+        cases = [
+            (ON_PLAN, spawn('Task A.', plan=too_many),
+             f'The plan has {plans.MOST_STEPS + 1} steps; it may have at most {plans.MOST_STEPS}.'),
+            (ON_PLAN, spawn('Task A.', plan=['Look', 'x' * (plans.STEP_CHARS + 1)]),
+             f'Step 2 is {plans.STEP_CHARS + 1} characters long; a step may have at most {plans.STEP_CHARS}.'),
+            (ON_PLAN, spawn('Task A.', plan=['Look', ' ']), 'Step 2 has no text.'),
+            (ON_PLAN, spawn_recipe('Summarise', {'topic': 'x'}, plan=['Look']), subagents.PLAN_RECIPE),
+            (ON, spawn('Task A.', plan=['Look']), subagents.PLAN_OFF)]
+        self.child('Task A.')
+        self.child('Task B.')
+        for tools, made, error in cases:
+            with self.subTest(error=error):
+                self.calls.clear()
+                task = self.go([piece(calls=[made]), done()],
+                               [piece(calls=[spawn('Task B.')]), done()], [piece(calls=[wait(seconds=30)]), done()],
+                               [piece('Done.'), done()], tools=tools)
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                refused, spawned = self.results_of(task['id'], subagents.SPAWN)
+                self.assertEqual(refused, error)
+                # No child of the refused call: the next is the run's first, its name agent-1.
+                self.assertEqual([event['name'] for event in self.started(task['id'])], ['agent-1'])
+                self.assertEqual(spawned['name'], 'agent-1')
+                self.assertFalse([event for _s, event in self.stored(task['id'])
+                                  if event['type'] == ev.ACTIVITY_SNAPSHOT or plans.is_given(event, spawned['agent'])])
+                self.assertWellFormed(task['id'])
+        # An empty list is no plan.
+        task = self.go([piece(calls=[spawn('Task A.', plan=[])]), done()], [piece(calls=[wait(seconds=30)]), done()],
+                       [piece('Done.'), done()], tools=ON)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.asked['Task A.'][-1]['messages'][1:], [{'role': 'user', 'content': 'Task A.'}])
+
+    def test_a_plan_too_long_for_the_parent_s_figure_is_told_by_its_steps_not_completed_first(self):
+        steps = [{'step': f'{number:03d}' + 'x' * (plans.STEP_CHARS - 3),
+                  'status': plans.COMPLETED if number % 2 else plans.PENDING} for number in range(plans.MOST_STEPS)]
+        plan = {'plan': steps, 'explanation': 'Why.'}
+        words = 'Sub-agent a was stopped.'
+        whole = subagents._left(words, plan, 10**6)
+        self.assertEqual(whole, f'{words} Its plan, with steps not completed (25 of 50):\n{plans.compact(plan)}')
+        most = 4096
+        cut = subagents._left(words, plan, most)
+        self.assertLessEqual(len(cut.encode('utf-8')), most)
+        head, given = cut.split('\n')
+        shown = json.loads(given)['plan']
+        self.assertEqual(shown, [step for step in steps if step['status'] == plans.PENDING][:len(shown)])
+        self.assertGreater(len(shown), 0)
+        self.assertEqual(head, f'{words} Its plan, with steps not completed (25 of 50), is too long to give whole: its '
+                               f'first {len(shown)} steps not completed, in order; {50 - len(shown)} of its steps are '
+                               'left out.')
+        # Every step completed, or a plan cleared: the words alone.
+        self.assertEqual(subagents._left(words, {'plan': [{'step': 'a', 'status': plans.COMPLETED}]}, most), words)
+        self.assertEqual(subagents._left(words, {'plan': []}, most), words)
+
+    def test_a_deny_rule_on_update_plan_refuses_a_plan_as_the_plan_off_does(self):
+        def hub(denied, tools=(plans.NAME,)):
+            return SimpleNamespace(parent_tools=list(tools), context=None,
+                                   kind=SimpleNamespace(plan_denied=lambda context: denied))
+        self.assertEqual(subagents.Agents.planned(hub(False), {'task': 'x', 'plan': ['Look']}),
+                         {'steps': pending('Look')['plan']})
+        self.assertIsNone(subagents.Agents.planned(hub(True), {'task': 'x'}))
+        for refused in (hub(True), hub(False, ())):
+            with self.assertRaises(ToolError) as raised:
+                subagents.Agents.planned(refused, {'task': 'x', 'plan': ['Look']})
+            self.assertEqual(str(raised.exception), subagents.PLAN_OFF)
+        self.assertEqual(subagents.SPAWN_INPUT['properties']['plan']['items'], {'type': 'string'})
+
+    def test_wait_agent_gives_the_whole_plan_of_an_ending_with_steps_left_and_list_agents_the_count_alone(self):
+        left = (('Look', 'completed'), ('Tell', 'pending'))
+        self.child(given_task('Task A.', 'Look', 'Tell'), answering(piece(calls=[planning(*left)]), done()),
+                   answering(piece('A looked.'), done()))
+        self.child(given_task('Task B.', 'Look'), answering(piece(calls=[planning(('Look', 'completed'))]), done()),
+                   answering(piece('B.'), done()))
+        self.child('Task C.', answering(piece('C.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a', plan=['Look', 'Tell']),
+                                     spawn('Task B.', name='b', plan=['Look']), spawn('Task C.', name='c')]), done()],
+                       [piece(calls=[wait('a', seconds=30)]), done()], [piece(calls=[wait('b', seconds=30)]), done()],
+                       [piece(calls=[wait('c', seconds=30)]), done()], [piece(calls=[listing()]), done()],
+                       [piece('Done.'), done()], tools=ON_PLAN)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        a, b, c = (self.child_id(task['id'], name) for name in ('a', 'b', 'c'))
+        given = {one['agent']: one for found in self.results_of(task['id'], subagents.WAIT) for one in found['agents']}
+        self.assertEqual(given[a]['plan'], {'done': 1, 'steps': 2, 'list': [
+            {'step': text, 'status': status} for text, status in left]})
+        self.assertEqual(given[b]['plan'], {'done': 1, 'steps': 1})
+        self.assertNotIn('plan', given[c])
+        listed, = self.results_of(task['id'], subagents.LIST)
+        self.assertEqual({one['agent']: one.get('plan') for one in listed['agents']},
+                         {a: {'done': 1, 'steps': 2}, b: {'done': 1, 'steps': 1}, c: None})
+        self.assertWellFormed(task['id'])
+
+    def test_wait_agent_gives_the_whole_plan_of_a_failed_and_a_stopped_child_and_none_of_a_cleared_one(self):
+        entered = threading.Event()
+        self.child(given_task('Task B.', 'Look', 'Tell'), waiting(entered))
+        self.child(given_task('Task C.', 'Look'), answering(piece(calls=[planning()]), done()),
+                   answering(piece('C.'), done()))
+        task = self.start([piece(calls=[spawn('Task A.', name='a', plan=['Look', 'Tell'],
+                                              model={'host': 'a41d', 'name': 'gone'}),
+                                        spawn('Task B.', name='b', plan=['Look', 'Tell']),
+                                        spawn('Task C.', name='c', plan=['Look'])]), done()],
+                          [piece(calls=[wait('a', seconds=30)]), done()], [piece(calls=[wait('c', seconds=30)]), done()],
+                          [piece(calls=[wait('b', seconds=30)]), done()], [piece(calls=[listing()]), done()],
+                          [piece('Done.'), done()], tools=ON_PLAN)
+        self.assertTrue(entered.wait(WAIT))
+        b = self.child_id(task['id'], 'b')
+        test_engine.until(lambda: len(self.results_of(task['id'], subagents.WAIT)) >= 2)
+        self.assertEqual(self.engine.stop_subagent({'taskId': task['id'], 'subagentRunId': b}), {})
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        a, c = self.child_id(task['id'], 'a'), self.child_id(task['id'], 'c')
+        given = {one['agent']: one for found in self.results_of(task['id'], subagents.WAIT) for one in found['agents']}
+        whole = {'done': 0, 'steps': 2, 'list': pending('Look', 'Tell')['plan']}
+        self.assertEqual((given[a]['state'], given[a]['plan']), ('failed', whole))
+        self.assertEqual((given[b]['state'], given[b]['plan']), ('stopped', whole))
+        self.assertNotIn('plan', given[c])
+        listed, = self.results_of(task['id'], subagents.LIST)
+        self.assertEqual({one['agent']: one.get('plan') for one in listed['agents']},
+                         {a: {'done': 0, 'steps': 2}, b: {'done': 0, 'steps': 2}, c: None})
+        self.assertWellFormed(task['id'])
+
+    def test_the_parent_s_words_name_plan_only_where_it_has_update_plan(self):
+        before = ('Sub-agents: spawn_agent starts another agent on a task of its own and answers at once, and the '
+                  'sub-agent works while you go on. wait_agent waits for one to end and gives you its answer. '
+                  'send_input sends a sub-agent more to do, close_agent ends one, and list_agents lists them. You are '
+                  'told when one ends, and the run does not end while one works. Delegate sparingly: start a sub-agent '
+                  'only for a part of the work that stands by itself and that its task describes whole, since it sees '
+                  'nothing of this conversation. Do the rest yourself. A sub-agent cannot start others.')
+        self.assertEqual(subagents.PARENT, before)  # the words of before this package
+        self.assertEqual(subagents.words(False, False), before)
+        for tools, said in ((ON, before), (ON_PLAN, f'{before} {subagents.PARENT_PLAN}')):
+            with self.subTest(plan=plans.NAME in tools):
+                self.calls.clear()
+                self.asked.clear()
+                task_text = f'Task {len(tools)}.'
+                self.child(task_text, answering(piece('Found.'), done()))
+                task = self.go([piece(calls=[spawn(task_text)]), done()], [piece(calls=[wait(seconds=30)]), done()],
+                               [piece('Done.'), done()], tools=tools)
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                systems = {request['messages'][0]['content'] for request in self.calls}
+                self.assertEqual(len(systems), 1)  # the same bytes in every request of the run
+                system, = systems
+                self.assertIn(said, system)
+                if plans.NAME not in tools:
+                    self.assertNotIn(subagents.PARENT_PLAN, system)
+                    self.assertEqual(system.count(before), 1)
+                request, = self.asked[task_text]
+                self.assertNotIn(subagents.PARENT_PLAN, request['messages'][0]['content'])
+                self.assertNotIn(before, request['messages'][0]['content'])
+
+
+class ChildSummaryTests(SubagentCase):
+    """A child started with a plan whose history is summarised (WP-284): the host refuses its request as too long.
+    The summary's request and the child's are told apart by their words, not their task, which a summary takes in."""
+
+    def setUp(self):
+        self.child_due: list = []
+        self.child_asked: list = []
+        self.summary_due: list = []
+        super().setUp()
+        self.db.settings.set(MAX_OUTPUT, OUT)  # a summary's cap small enough for two readings to be worth it
+
+    def answer(self, host=None, **kwargs):
+        messages = kwargs.get('messages') or []
+        system = str(messages[0].get('content')) if messages and messages[0].get('role') == 'system' else ''
+        with self.lock:
+            if (first_user(messages) or '').startswith(summaries.ASK):
+                due = self.summary_due
+            elif subagents.CHILD in system:
+                due = self.child_due
+                self.child_asked.append(json.loads(json.dumps(
+                    {key: value for key, value in kwargs.items() if key != 'cancellable'})))
+            else:
+                due = None
+            reply = (due.pop(0) if due else answering(piece('Nothing more.'), done())) if due is not None else None
+        if reply is not None:
+            return reply(kwargs)
+        return super(SubagentCase, self).answer(host, **kwargs)
+
+    def summarised(self, *first):
+        """A child started with the plan Look, Tell, which gives `first` and two reading turns, is refused as too long,
+        is summarised and goes on: (the run, the child's id, the child's requests, the summary's value)."""
+        self.child_due += [*first, answering(piece('Reading 1. ' + 'lorem ' * 300, calls=[call('kit_read', key='k1')]),
+                                             done()),
+                           answering(piece('Reading 2. ' + 'lorem ' * 300, calls=[call('kit_read', key='k2')]),
+                                     done()),
+                           broken(message=TOO_LONG),
+                           answering(piece('Next.', calls=[call('kit_read', key='k3')]), done()),
+                           answering(piece('A done.'), done())]
+        self.summary_due.append(answering(piece('Goal: read keys.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a', plan=['Look', 'Tell'])]), done()],
+                       [piece(calls=[wait('a', seconds=60)]), done()], [piece('Done.'), done()], tools=ON_PLAN)
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.closing(task['id']))
+        a = self.child_id(task['id'], 'a')
+        made = [event['value'] for _s, event in self.stored(task['id'])
+                if event['type'] == ev.CUSTOM and event['name'] == ev.SUMMARY and event.get('subagentRunId') == a]
+        self.assertEqual(len(made), 1)
+        return task, a, self.child_asked, made[0]
+
+    def assert_after(self, requests, plan):
+        """From the summary on: its note keeps `plan`, the plan-given words are not sent again, and each request
+        begins with the one before it."""
+        given = json.dumps(plans.STARTED)[1:-1]
+        self.assertIn(given, json.dumps(requests[0]['messages']))
+        after = [request for request in requests if summaries.PLAN in json.dumps(request['messages'])]
+        self.assertEqual(len(after), 2)  # the refused turn tried again, then the last
+        note = summaries.note('Goal: read keys.', plan=plan)
+        for request in after:
+            self.assertNotIn(given, json.dumps(request['messages']))
+            self.assertEqual(request['messages'][1]['content'][:len(note['content'])], note['content'])
+        self.assertEqual(after[1]['messages'][:len(after[0]['messages'])], after[0]['messages'])
+
+    def test_a_summary_keeps_the_given_plan_where_the_child_wrote_none(self):
+        task, _a, requests, value = self.summarised()
+        self.assertEqual(value['plan'], pending('Look', 'Tell'))
+        self.assert_after(requests, pending('Look', 'Tell'))
+        self.assertWellFormed(task['id'])
+
+    def test_a_summary_keeps_the_child_s_own_newest_plan(self):
+        own = (('Look', 'completed'), ('Tell', 'in_progress'))
+        task, _a, requests, value = self.summarised(answering(piece(calls=[planning(*own)]), done()))
+        kept = {'plan': [{'step': text, 'status': status} for text, status in own]}
+        self.assertEqual(value['plan'], kept)
+        self.assert_after(requests, kept)
+        self.assertWellFormed(task['id'])
 
 
 EXCLUDED: dict = {}

@@ -524,10 +524,11 @@ TABLE = {
     'git': ('FileRows', 'an output of 1 MB, git scripted: the runner\'s words as the git tool gives them'),
     'update_plan': ('AgentRows', 'its one sentence (`plan.UPDATED`): a plan is not given back'),
     'spawn_agent': ('AgentRows', 'its id and name, the most it gives'),
-    'wait_agent': ('AgentRows', '200 sub-agents ended with answers of 20,000 characters'),
+    'wait_agent': ('AgentRows', '200 sub-agents ended with answers of 20,000 characters, each with a plan whose step in '
+                                'progress is 500 characters (WP-284)'),
     'send_input': ('AgentRows', 'its state, the most it gives'),
     'close_agent': ('AgentRows', 'its state, the most it gives'),
-    'list_agents': ('AgentRows', '200 sub-agents'),
+    'list_agents': ('AgentRows', '200 sub-agents, each with a plan whose step in progress is 500 characters'),
     'find_tools': ('AgentRows', 'matches among 200 outside tools with long descriptions'),
 }
 
@@ -945,6 +946,27 @@ def children(count, answer=None):
             for number in range(count)}
 
 
+# A plan on every sub-agent (WP-284): one step of three done, and the one in progress of the most characters a step
+# may have, in characters of four bytes.
+LONG_STEP = '😀' * plans.STEP_CHARS
+PROGRESS = {'done': 1, 'steps': 3, 'inProgress': LONG_STEP}
+# A plan of the most steps of the most characters, half completed: as `wait_agent` gives one that ended with steps not
+# completed, whole (`list`).
+WHOLE = {'done': plans.MOST_STEPS // 2, 'steps': plans.MOST_STEPS, 'inProgress': LONG_STEP,
+         'list': [{'step': f'{number:02d}' + LONG_STEP[2:], 'status': plans.COMPLETED if number % 2 else plans.PENDING}
+                  for number in range(plans.MOST_STEPS)]}
+
+
+def planned_log(held):
+    """A run's log in which each of `held` wrote that plan."""
+    steps = [{'step': 'Look', 'status': plans.COMPLETED}, {'step': LONG_STEP, 'status': plans.IN_PROGRESS},
+             {'step': 'Tell', 'status': plans.PENDING}]
+    return SimpleNamespace(history=lambda: [
+        (number, ev.activity_snapshot(plans.activity_id(child.id), plans.TYPE, {'steps': steps},
+                                      subagent_run_id=child.id))
+        for number, child in enumerate(held.values(), 1)])
+
+
 class AgentRows(Rows):
     def test_update_plan(self):
         stand = Stand('update_plan', lambda args, ctx: ToolResult(summary=plans.UPDATED))
@@ -958,16 +980,36 @@ class AgentRows(Rows):
     def test_wait_agent(self):
         # The most at once (`limits.agents_at_once`, 8), each ended with an answer of 20,000 characters: each answer
         # cut, with its handle and how to read on; and 200 that ended in one run, too many for that: the executor
-        # stores the whole and says how to read it.
-        for count, part in ((8, '"name":"agent-7"'), (200, 'It is stored whole as text#1')):
+        # stores the whole and says how to read it. Each with a plan whose step in progress is as long as a step may
+        # be (WP-284); and the 8 again at a small model's figure, each ended with a whole plan of 50 steps of 500
+        # characters, where that step and the plan are cut with the answers.
+        small = figure(CONTEXTS[0], None)
+        for count, part, by, most in ((8, '"name":"agent-7"', CALLER, None),
+                                      (200, 'It is stored whole as text#1', CALLER, None),
+                                      (8, '"name":"agent-7"', caller(CONTEXTS[0]), small)):
             held = children(count, 'z' * 20_000)
-            states = [dict(agent=child.id, name=child.name, state=subagents.ENDED, turns=3, answer=child.answer,
-                           handle=child.result['handle']) for child in held.values()]
+            plan = PROGRESS if most is None else WHOLE
+            states = [dict(agent=child.id, name=child.name, state=subagents.ENDED, turns=3, plan=dict(plan),
+                           answer=child.answer, handle=child.result['handle']) for child in held.values()]
             stand = Stand('wait_agent', lambda args, ctx, states=states: ToolResult(structured={
                 'agents': subagents.Agents._shown([dict(state) for state in states], ctx)}))
-            given, _without = self.both('wait_agent', [], [call('wait_agent')], part, stands=[stand])
+            given, _without = self.both('wait_agent', [], [call('wait_agent')], part, stands=[stand], by=by,
+                                        most=most)
             if count == 8:
                 self.assertIn('(cut here; the whole answer is text#8) read_result', given.content)
+                shown = json.loads(given.content)['agents']
+                self.assertEqual(len(shown), 8)
+                for one in shown:
+                    self.assertEqual((one['plan']['done'], one['plan']['steps']), (plan['done'], plan['steps']))
+                    self.assertTrue(LONG_STEP.startswith(one['plan']['inProgress'].rstrip('…')))
+                if most is not None:  # a step in progress too long for the small figure is cut, marked
+                    self.assertTrue(all(one['plan']['inProgress'].endswith('…') for one in shown))
+                    self.assertLessEqual(len(given.content.encode('utf-8')), small)
+                    # The whole plan cut to its steps not completed, the first that fit, and how many are left out.
+                    left = [step for step in WHOLE['list'] if step['status'] == plans.PENDING]
+                    for one in shown:
+                        self.assertEqual(one['plan']['list'], left[:len(one['plan']['list'])])
+                        self.assertEqual(one['plan']['leftOut'], plans.MOST_STEPS - len(one['plan']['list']))
 
     def test_send_input(self):
         stand = Stand('send_input', lambda args, ctx: ToolResult(structured={'agent': 'id1', 'name': 'agent-1',
@@ -981,17 +1023,26 @@ class AgentRows(Rows):
 
     def test_list_agents(self):
         import threading
-        hub = SimpleNamespace(start_again=lambda: None, lock=threading.Lock(), children=children(400), context=None)
-        stands = [Stand('list_agents', lambda args, ctx: subagents.Agents.listed(hub, ctx)),
-                  Stand('wait_agent', lambda args, ctx: ToolResult(summary='waited'))]
-        with patch('src.agent.loop.turns', lambda context, owner=None: 4):
-            given, _without = self.both('list_agents', [], [call('list_agents')], '"name":"agent-0"', stands=stands,
-                                        names=('wait_agent',), reader=False)
-        listed = json.loads(given.content.split('\n', 1)[1])
-        self.assertEqual((listed['count'], listed['listed']), (400, len(listed['agents'])))
-        self.assertLess(listed['listed'], 400)
-        self.assertTrue(given.content.startswith(f'400 sub-agents in this run, too many to list at once: the first '
-                                                 f'{listed["listed"]} are listed. wait_agent with one\'s name'))
+        # Each with a plan whose step in progress is as long as a step may be (WP-284), at the figure of before and at
+        # a small model's: the first that fit, each entry whole.
+        for by, most in ((CALLER, None), (caller(CONTEXTS[0]), figure(CONTEXTS[0], None))):
+            held = children(400)
+            hub = SimpleNamespace(start_again=lambda: None, lock=threading.Lock(), children=held,
+                                  context=planned_log(held))
+            stands = [Stand('list_agents', lambda args, ctx, hub=hub: subagents.Agents.listed(hub, ctx)),
+                      Stand('wait_agent', lambda args, ctx: ToolResult(summary='waited'))]
+            with patch('src.agent.loop.turns', lambda context, owner=None: 4):
+                given, _without = self.both('list_agents', [], [call('list_agents')], '"name":"agent-0"',
+                                            stands=stands, names=('wait_agent',), reader=False, by=by, most=most)
+            listed = json.loads(given.content.split('\n', 1)[1])
+            self.assertEqual((listed['count'], listed['listed']), (400, len(listed['agents'])))
+            self.assertLess(listed['listed'], 400)
+            self.assertGreater(listed['listed'], 0)
+            self.assertTrue(all(one['plan'] == PROGRESS for one in listed['agents']))
+            self.assertTrue(given.content.startswith(f'400 sub-agents in this run, too many to list at once: the first '
+                                                     f'{listed["listed"]} are listed. wait_agent with one\'s name'))
+            if most is not None:
+                self.assertLessEqual(len(given.content.encode('utf-8')), most)
 
     def test_find_tools(self):
         pool = [Stand(f'server__tool{number}', None) for number in range(200)]

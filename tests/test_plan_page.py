@@ -1,7 +1,8 @@
 """The agent tab's Plan page (step 12, WP-283): the last page, the plan's switch at its head, the session's plan as it
 stands with the plan of each sub-agent of the newest run, read from a run under way's events and from `sessions/plan`
 once a run is learned of, once it ends and once a session is opened; "From an earlier run." over a plan the newest run
-did not write; the lines where there is none and where the switch is off; and the title's count. A real window over a
+did not write; the lines where there is none and where the switch is off; and the title's count. A plan the
+orchestrator gives a sub-agent (WP-284), in its group and on the page before the sub-agent's first reply. A real window over a
 real engine, the host's chat scripted and held turn by turn. Needs a display."""
 from gettext import gettext as _
 import threading
@@ -10,6 +11,7 @@ import unittest
 from gi.repository import Gdk, Gtk
 
 from src.agent import plan as plans
+from src.widgets import timeline as tl
 from test_agent_subagents import spawn, wait
 from test_agent_view import WAIT, AgentCase
 from test_chat_view import answer, calls
@@ -245,6 +247,48 @@ class PlanPageTests(AgentCase):
                    and page.earlier.get_visible() and page.drawing.shown() == later
                    and again.plan_tab.get_title() == _('Plan {done}/{count}').format(done=1, count=2), timeout=WAIT)
         self.assertFalse(page.agents_box.get_visible())
+
+    def test_a_plan_given_to_a_sub_agent_is_shown_in_its_group_and_on_the_page_before_its_first_reply(self):
+        # WP-284: the orchestrator starts a sub-agent with a plan of three steps; the sub-agent's first turn is held.
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        turns = Turns()
+        self.addCleanup(lambda: [turns.let('alpha') for _turn in range(4)])
+        given = [calls(spawn('Task A: count the boxes.', name='alpha', plan=['Look', 'Count', 'Tell'])),
+                 calls(wait(seconds=60)), answer('All done.')]
+
+        def chat(**kwargs):
+            messages = kwargs.get('messages') or []
+            users = [str(message.get('content') or '') for message in messages if message.get('role') == 'user']
+            turn = sum(1 for message in messages if message.get('role') == 'assistant')
+            if users and 'Task A' in users[0]:
+                turns.wait('alpha', turn)
+                return answer('Counted.')(**kwargs)
+            return given[min(turn, len(given) - 1)](**kwargs)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Count the boxes.')
+        self.status(tab, 'running')
+        self.show_page(tab, 'plan')
+        pending = ('○', _('Pending'))
+        steps = [(*pending, 'Look'), (*pending, 'Count'), (*pending, 'Tell')]
+        # On the page, under its name and its state.
+        pump_until(lambda: self.agents_shown(page) == [('alpha', _('Working'), steps)] and page.agents_box.get_visible(),
+                   timeout=WAIT)
+
+        def grouped():
+            """The plan rows of a sub-agent in the timeline: (the row is shown, its steps' texts and statuses)."""
+            shown = {row_id for row_id, _kind in tab.timeline.rows()}
+            return [(row.id in shown, [(step['step'], step['status']) for step in row.fields['content']['steps']])
+                    for row in tab.timeline.store if row.kind == tl.PLAN and row.fields.get('owner')]
+        # In its group of the timeline, at its head.
+        pump_until(lambda: grouped() == [(True, [('Look', 'pending'), ('Count', 'pending'), ('Tell', 'pending')])],
+                   timeout=WAIT)
+        # Both before the sub-agent's first reply: none is in its group yet.
+        self.assertFalse([row for row in tab.timeline.store if row.kind == tl.ASSISTANT and row.fields.get('owner')])
+        turns.let('alpha')
+        self.settled(tab)
+        pump_until(lambda: self.agents_shown(page) == [('alpha', _('Ended'), steps)], timeout=WAIT)
 
     def test_a_new_tab_has_no_plan_and_with_the_switch_off_says_so(self):
         window, _first = self.window()

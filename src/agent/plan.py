@@ -39,7 +39,13 @@ The engine gives it with the plans of the newest run's sub-agents (`sessions/pla
 completed (`given`): one `CUSTOM` event `events.PLAN_GIVEN` keeps the note's words (`note_words`), written before the
 run's first request, and every request of the run reads it from there, a message of the user's role after the
 person's message, joined to it (`chat_run.context_of`). A run that writes its own plan goes on as before; a summary
-that takes the note in keeps the plan it gave."""
+that takes the note in keeps the plan it gave.
+
+**A sub-agent's plan given** (step 12, WP-284, points 38 to 40): `spawn_agent`'s `plan`, a list of steps' texts
+(`from_texts`, held to the bounds above), is written as the child's first plan, every step pending, under its id, and
+kept as the child's own `events.PLAN_GIVEN` (`started`), whose words (`STARTED` and the plan as compact JSON) follow
+its task, joined to it, in every request it sends; from then on the plan is the child's. `wait_agent` and `list_agents`
+give how far each child's plan has come (`progress`)."""
 from dataclasses import dataclass
 import json
 import re
@@ -74,6 +80,10 @@ GIVEN = 'Your plan as you last wrote it with update_plan, in an earlier run of t
 LEFT = 'Steps not completed: {0} of {1}.'
 # Before an approved plan's text, where the session holds one (WP-285): proposed here, for the lead to read.
 APPROVED = 'The plan as the person approved it:'
+# What a sub-agent reads with the plan the agent that started it gave it (WP-284, point 39), the plan as compact JSON
+# on the line after. Words a model reads, in English.
+STARTED = ('Your plan, written by the agent that started you. It is yours: keep it with update_plan, and change it if '
+           'the work needs it.')
 INPUT = {
     'type': 'object',
     'properties': {
@@ -237,11 +247,16 @@ def session_plan(found: Optional[dict]) -> SessionPlan:
     return SessionPlan(plan, activity.get('taskId'), activity.get('taskId') == (found or {}).get('newest'))
 
 
+def compact(plan: dict) -> str:
+    """A plan as written (`written`) as compact JSON, as every note a model reads gives it."""
+    return json.dumps(plan, ensure_ascii=False, separators=(',', ':'))
+
+
 def note_words(plan: dict, text: Optional[str] = None) -> str:
     """The note's words for a plan as written: `GIVEN`, the plan as compact JSON as a summary's note gives it, and
     how many steps are not completed; an approved plan's `text` after them, under `APPROVED`, where there is one."""
     done, count = counted(plan)
-    lines = [GIVEN, json.dumps(plan, ensure_ascii=False, separators=(',', ':')), LEFT.format(count - done, count)]
+    lines = [GIVEN, compact(plan), LEFT.format(count - done, count)]
     if text:
         lines += ['', APPROVED, text]
     return '\n'.join(lines)
@@ -259,6 +274,40 @@ def given(found: SessionPlan, task_id: str) -> Optional[dict]:
         return None
     return {'plan': found.plan, 'taskId': found.task_id, 'done': done, 'count': count,
             'content': note_words(found.plan, found.text)}
+
+
+def from_texts(texts: Any) -> Optional[dict]:
+    """The activity's content, but its `callId`, of the plan `spawn_agent` gives a sub-agent (WP-284, point 38):
+    `texts`, a list of steps' texts, each step pending, held to the bounds of `checked`; None for none or an empty
+    list. ToolError, in words a model reads, for one that does not fit."""
+    if not texts:
+        return None
+    if not isinstance(texts, list):
+        raise ToolError('plan is a list of steps\' texts.')
+    return checked({'plan': [{'step': text, 'status': PENDING} for text in texts]})
+
+
+def started(plan: dict) -> dict:
+    """The value of the `events.PLAN_GIVEN` of a sub-agent started with a plan (`from_texts`, as written): the plan,
+    how many steps are completed of how many, and the words every request of the sub-agent sends after its task
+    (`content`): `STARTED` and the plan as compact JSON."""
+    done, count = counted(plan)
+    return {'plan': plan, 'done': done, 'count': count, 'content': f'{STARTED}\n{compact(plan)}'}
+
+
+def progress(plan: Optional[dict]) -> Optional[dict]:
+    """What `wait_agent` and `list_agents` give of a sub-agent's plan as written (WP-284, point 40): `{done, steps,
+    inProgress}`, how many steps are completed of how many and the text of the first in progress, left out where none
+    is; None for no plan or one cleared."""
+    if plan is None or cleared(plan):
+        return None
+    done, count = counted(plan)
+    made: dict = {'done': done, 'steps': count}
+    step = next((step['step'] for step in plan['plan'] if isinstance(step, dict) and step.get('status') == IN_PROGRESS
+                 and isinstance(step.get('step'), str)), None)
+    if step is not None:
+        made['inProgress'] = step
+    return made
 
 
 def _shown(plan: dict) -> dict:
@@ -301,6 +350,7 @@ def given_in(history) -> Optional[tuple]:
 
 
 __all__ = ['APPROVED', 'CLEARED', 'COMPLETED', 'DESCRIPTION', 'EXPLANATION_CHARS', 'GIVEN', 'INPUT', 'IN_PROGRESS', 'LEFT',
-           'MOST_STEPS', 'NAME', 'PENDING', 'STATUSES', 'STEP_CHARS', 'SessionPlan', 'TYPE', 'UPDATED', 'UpdatePlan',
-           'activity_id', 'answer', 'checked', 'cleared', 'counted', 'given', 'given_in', 'is_given', 'is_plan', 'newest',
-           'note_words', 'placeholder', 'plan_tools', 'session_plan', 'written']
+           'MOST_STEPS', 'NAME', 'PENDING', 'STARTED', 'STATUSES', 'STEP_CHARS', 'SessionPlan', 'TYPE', 'UPDATED',
+           'UpdatePlan', 'activity_id', 'answer', 'checked', 'cleared', 'compact', 'counted', 'from_texts', 'given',
+           'given_in', 'is_given', 'is_plan', 'newest', 'note_words', 'placeholder', 'plan_tools', 'progress',
+           'session_plan', 'started', 'written']
