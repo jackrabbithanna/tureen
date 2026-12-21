@@ -57,9 +57,9 @@ The tab is split in two by a handle you can drag: the run above, and below it wh
 | **Models** | **Roles** and **Allowed Models**, for this session (see [Session settings](#session-settings)) |
 | **Asking** | **Ask a Question**, when to ask for each class of call, **Maximum reply length (tokens)**, **Tool result share of the context (%)** and **Maximum tool result (tokens)**, for this session (see [Session settings](#session-settings)) |
 | **Instructions** | The orchestrator's instructions for this tab (see [The instructions](#the-instructions)) |
-| **Plan** | **Plan**, the plan's switch, and **Plan first**; the session's plan as it stands, and each sub-agent's (see [The Plan page](planning.md#the-plan-page)). While steps are left, its title says how many are done, such as **Plan 2/5** |
+| **Plan** | **Plan tool**, the plan's switch, and **Plan first**; the session's plan as it stands, and each sub-agent's (see [The Plan page](planning.md#the-plan-page)). While steps are left, its title says how many are done, such as **Plan 2/5** |
 
-**In a new tab** every tool is on but **Web search by the host** and the outside servers' tools, **Plan** and **Sub-agents** are on, and no folder is chosen. **A file tool needs a working folder:** while one of **Files and Commands** is on and no folder is chosen, **Run** is off, and the line under the task says **A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page.**, or, with no folder granted yet, **No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page.** A run with no file tool on needs no folder, and has none. A run with a working folder is described in [Files, commands and git](os-agent.md#a-run-in-a-folder).
+**In a new tab** every tool is on but **Web search by the host** and the outside servers' tools, **Plan tool** and **Sub-agents** are on, and no folder is chosen. **A file tool needs a working folder:** while one of **Files and Commands** is on and no folder is chosen, **Run** is off, and the line under the task says **A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page.**, or, with no folder granted yet, **No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page.** A run with no file tool on needs no folder, and has none. A run with a working folder is described in [Files, commands and git](os-agent.md#a-run-in-a-folder).
 
 The run's turns appear above the lower half as they happen. Each turn is a heading, **Turn 1**, **Turn 2** and so on, with the orchestrator's text and a card for each tool call: its title, the role, host and model it used, its arguments (collapsed), and its result drawn as the tool's own result, such as a decision's answers, an image, a list of passages or text. A turn that showed nothing says under its heading what happened instead: the reply held only reasoning and the model was asked again, the reply was empty and the model was nudged, the reply was cut off as the model reasoned and the model was told, or the request failed.
 
@@ -299,7 +299,7 @@ A *saved agent* is a name, a few words of description, and what a tab is set to,
 - the orchestrator's **Model**, or none, where the tab used the model bound to the role `orchestrator`;
 - **Thinking**, where it was switched;
 - the **Instructions**, where the tab has its own;
-- the tools on the **Tools** page, and **Plan** and **Sub-agents**, where they differ from a new tab's;
+- the tools on the **Tools** page, and **Plan tool** and **Sub-agents**, where they differ from a new tab's;
 - the recipes sub-agents may run, by their names;
 - the session's **Roles** and **Allowed Models**, and its own settings, those of the **Asking** page among them.
 

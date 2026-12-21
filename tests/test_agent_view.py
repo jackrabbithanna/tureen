@@ -2566,9 +2566,9 @@ class SubagentPanelTests(AgentCase):
         window, _first = self.window()
         agent = self.ready(self.opened(window.new_agent_tab()))
         self.assertTrue(agent.plan_page.on())
-        self.assertEqual(agent.plan_page.switch.get_title(), _('Plan'))
+        self.assertEqual(agent.plan_page.switch.get_title(), _('Plan tool'))
         self.assertEqual(agent.plan_page.switch.get_subtitle(),
-                         _('The agent keeps a list of steps and marks them as it works.'))
+                         _('The agent can keep a list of steps and marks them as it works.'))
         # On the Plan page, at its head (WP-283); the Sub-agents page has it no more.
         self.assertTrue(agent.plan_page.switch.is_ancestor(agent.page_scrollers['plan']))
         self.assertFalse(agent.plan_page.switch.is_ancestor(agent.page_scrollers['agents']))

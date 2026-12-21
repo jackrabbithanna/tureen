@@ -41,8 +41,8 @@ class PlanPage(Gtk.Box):
         self.plan_again = plan_again
         self.restoring = False
         self.list = boxed(_('Plan'))
-        self.switch = Adw.SwitchRow(title=_('Plan'), use_markup=False, title_lines=2,
-                                    subtitle=_('The agent keeps a list of steps and marks them as it works.'))
+        self.switch = Adw.SwitchRow(title=_('Plan tool'), use_markup=False, title_lines=2,
+                                    subtitle=_('The agent can keep a list of steps and marks them as it works.'))
         self.switch.connect('notify::active', self._switched)
         self.list.append(self.switch)
         # Where there is no plan, or the switch is off.

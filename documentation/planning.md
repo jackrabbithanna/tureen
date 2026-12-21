@@ -12,7 +12,7 @@ The agent is told to keep one for work of several steps, to mark the steps as it
 
 - **In the timeline** the plan is one row, **Plan**, after your message: how many steps are done, such as **2 of 5 done**, the explanation, and a line for each step with its mark, said to a screen reader as **Done**, **In progress** or **Pending**. The row is drawn again in place as the plan changes. A cleared plan has no row.
 - **Never asked about, and not counted.** No setting makes it ask, it does not count toward **Maximum tool calls**, and it runs while a limit is asked about. A **Never Allow** rule and the switch still refuse it. The same plan written again and again is a loop for [Stuck runs](agents.md#stuck-runs), like any call.
-- **The switch** is **Plan** (**The agent keeps a list of steps and marks them as it works.**), at the head of the tab's **Plan** page. It is on in a new session, and a [saved agent](agents.md#saved-agents) holds it with its tools. A sub-agent has the plan whenever the run has it. A recipe's run never has it, and a recipe cannot name it.
+- **The switch** is **Plan tool** (**The agent can keep a list of steps and marks them as it works.**), at the head of the tab's **Plan** page. It is on in a new session, and a [saved agent](agents.md#saved-agents) holds it with its tools. A sub-agent has the plan whenever the run has it. A recipe's run never has it, and a recipe cannot name it.
 - **Kept through a summary.** When earlier work is [summarised](agents.md#summarising), the agent's newest plan is kept word for word after the summary.
 
 The plan is the session's, not one run's: see [A plan across a session's runs](#a-plan-across-a-sessions-runs).
@@ -21,7 +21,7 @@ The plan is the session's, not one run's: see [A plan across a session's runs](#
 
 The **Plan** page is the last of the tab's pages, after **Instructions**. A recipe's tab has none. From the top it holds:
 
-1. **The switches:** **Plan**, and under it **Plan first** (see [Plan first](#plan-first)).
+1. **The switches:** **Plan tool**, and under it **Plan first** (see [Plan first](#plan-first)).
 2. **The approval,** where Plan first is on and this session's plan was approved: **This session’s plan was approved.**, with **Plan Again** (see [Plan Again](#plan-again)).
 3. **A line where there is nothing to show:** **No plan yet. The agent writes one for work of several steps.**, or, with the switch off, **The plan is switched off for this session.** A plan that stands is still shown under that line.
 4. **The session's plan,** drawn as the timeline's row draws it. Over it, **From an earlier run.** where the session's newest run did not write it, and where the plan was approved, its text under **Approved on …** with the date and time (see [The plan's text](#the-plans-text)). Under the count, a dim line where the newest run ended with steps left, such as **Ended with 2 of 5 steps done.**, gone again while a run is under way. Under the plan, **Copy Plan**.
@@ -36,7 +36,7 @@ While steps are left, the page's title says how many are done, such as **Plan 2/
 A session's plan is its orchestrator's newest plan, in whichever run of the session it was written. Clicking **Run** again in the same tab carries it on:
 
 - **A later run is told the plan once, as it begins,** where the plan has steps not completed: the plan as it last stood, word for word, and how many steps are left, in a note sent with your message. Where a plan was approved, its text follows (see [The plan's text](#the-plans-text)). The note stays the same for the whole run, so a host that caches reads it from the cache.
-- **Not told** is a plan whose every step is completed, one that was cleared, or any plan where the run does not have **Keep a Plan**, such as with **Plan** switched off. A plan with every step completed is still shown on the page until another is written.
+- **Not told** is a plan whose every step is completed, one that was cleared, or any plan where the run does not have **Keep a Plan**, such as with **Plan tool** switched off. A plan with every step completed is still shown on the page until another is written.
 - **Until the later run writes its own,** the page shows the earlier plan under **From an earlier run.** Each later run is told the plan as it then stands, also where an earlier run was told the same.
 - **A summary keeps the newest plan** of the part it summarises, whichever run wrote it.
 
@@ -48,14 +48,14 @@ A sub-agent's plan is its run's: a sub-agent does not outlive the run that start
 
 It is off unless you switch it on:
 
-- **for this session,** under **Plan** on the tab's **Plan** page;
+- **for this session,** under **Plan tool** on the tab's **Plan** page;
 - **as a default,** in Preferences, on the **Tools** page under **When to Ask**, or with the key `approval.plan_first` in [the settings file](settings-file.md);
 - **in a [saved agent](agents.md#saved-agents),** which holds it among its settings;
 - **for one run,** with [`tureen run --plan-first`](command-line.md#run).
 
 An imported agent, or the request a command sends, may switch it on and never off, as their settings may only tighten. A recipe's run keeps no plan, so it never plans first.
 
-**It needs the plan.** A run plans first only where its orchestrator has **Keep a Plan**: with **Plan** switched off, or a **Never Allow** rule on **Keep a Plan**, Plan first does nothing.
+**It needs the plan.** A run plans first only where its orchestrator has **Keep a Plan**: with **Plan tool** switched off, or a **Never Allow** rule on **Keep a Plan**, Plan first does nothing.
 
 **Decided as a run begins.** Whether a run plans is decided once, before its first request, and holds for the whole run. **Plan Again** pressed while a run is under way changes the next run, not that one.
 

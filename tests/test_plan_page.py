@@ -395,7 +395,7 @@ class PlanPageTests(AgentCase):
         tab = self.tab(window)
         page = self.page(tab)
         self.assertTrue(page.on())
-        self.assertEqual(texts(page), [_('Plan'), _('The agent keeps a list of steps and marks them as it works.'),
+        self.assertEqual(texts(page), [_('Plan tool'), _('The agent can keep a list of steps and marks them as it works.'),
                                        _('Plan first'),
                                        _('The agent plans before it changes anything, and you approve the plan.'),
                                        _(NONE)])

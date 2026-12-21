@@ -13289,8 +13289,12 @@ msgid "Plan"
 msgstr "Plan"
 
 #: src/widgets/plan_page.py
-msgid "The agent keeps a list of steps and marks them as it works."
-msgstr "L’agent tient une liste d’étapes et les coche au fil de son travail."
+msgid "Plan tool"
+msgstr "Outil de plan"
+
+#: src/widgets/plan_page.py
+msgid "The agent can keep a list of steps and marks them as it works."
+msgstr "L’agent peut tenir une liste d’étapes et les cocher au fil de son travail."
 
 #. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
 #: src/widgets/plan_page.py

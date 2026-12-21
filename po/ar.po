@@ -13336,8 +13336,12 @@ msgid "Plan"
 msgstr "الخطة"
 
 #: src/widgets/plan_page.py
-msgid "The agent keeps a list of steps and marks them as it works."
-msgstr "يحتفظ الوكيل بقائمة من الخطوات ويعلّم عليها وهو يعمل."
+msgid "Plan tool"
+msgstr "أداة الخطة"
+
+#: src/widgets/plan_page.py
+msgid "The agent can keep a list of steps and marks them as it works."
+msgstr "يمكن للوكيل أن يحتفظ بقائمة من الخطوات ويعلّم عليها وهو يعمل."
 
 #. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
 #: src/widgets/plan_page.py

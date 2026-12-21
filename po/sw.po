@@ -13244,8 +13244,12 @@ msgid "Plan"
 msgstr "Mpango"
 
 #: src/widgets/plan_page.py
-msgid "The agent keeps a list of steps and marks them as it works."
-msgstr "Wakala anaweka orodha ya hatua na kuziwekea alama anapofanya kazi."
+msgid "Plan tool"
+msgstr "Zana ya mpango"
+
+#: src/widgets/plan_page.py
+msgid "The agent can keep a list of steps and marks them as it works."
+msgstr "Wakala anaweza kuweka orodha ya hatua na kuziwekea alama anapofanya kazi."
 
 #. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
 #: src/widgets/plan_page.py
