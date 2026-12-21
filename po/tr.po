@@ -13120,6 +13120,98 @@ msgstr "Plan bu oturum için kapalı."
 msgid "From an earlier run."
 msgstr "Önceki bir çalıştırmadan."
 
+#: src/settings_policy.py
+msgid "Plan first"
+msgstr "Önce planla"
+
+#: src/settings_policy.py
+msgid "The agent plans before it changes anything, and you approve the plan."
+msgstr "Ajan bir şeyi değiştirmeden önce plan yapar ve planı siz onaylarsınız."
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve"
+msgstr "Onayla"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Send Back With Words"
+msgstr "Sözlerle geri gönder"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve the plan?"
+msgstr "Plan onaylansın mı?"
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved: nobody could be asked."
+msgstr "Plan onaylanmadı: sorulabilecek kimse yoktu."
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved in time."
+msgstr "Plan zamanında onaylanmadı."
+
+#: src/agent/plan_first.py
+msgid "The plan was not answered, so it was not approved."
+msgstr "Plan yanıtlanmadı, bu yüzden onaylanmadı."
+
+#: src/widgets/plan_question.py
+msgid "What to change"
+msgstr "Neyin değişeceği"
+
+#: src/widgets/plan_page.py
+msgid "This session’s plan was approved."
+msgstr "Bu oturumun planı onaylandı."
+
+#: src/widgets/plan_page.py
+msgid "Plan Again"
+msgstr "Yeniden planla"
+
+#. Translators: over the approved plan's text on the agent tab's Plan page; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved on {date}"
+msgstr "{date} tarihinde onaylandı"
+
+#: src/cli/run.py
+msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
+msgstr "Bir şeyi değiştirmeden önce plan yap ve planın onaylanmasını bekle; planı onaylanmış bir oturumda yeniden planla"
+
+#: src/cli/approver.py
+msgid "approve the plan"
+msgstr "planı onayla"
+
+#: src/cli/approver.py
+msgid "send it back with words"
+msgstr "sözlerle geri gönder"
+
+#: src/cli/approver.py
+msgid "stop the run"
+msgstr "çalıştırmayı durdur"
+
+#: src/cli/approver.py
+msgid "The answer:"
+msgstr "Yanıt:"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [{0}]: "
+msgstr "Yanıtınız [{0}]: "
+
+#: src/cli/approver.py
+msgid "The plan was not answered."
+msgstr "Plan yanıtlanmadı."
+
+#: src/cli/approver.py
+msgid "What to change: "
+msgstr "Neyin değişeceği: "
+
+#: src/cli/approver.py
+msgid "--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window."
+msgstr "--plan-first planı onaylayacak birine ihtiyaç duyar: bir uçbirimde çalıştırın ya da pencerede onaylamak için Tureen açıkken --ask-window verin."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Words: {0}"
+msgstr "Sözler: {0}"
+
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py
 #, python-brace-format

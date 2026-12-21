@@ -16,7 +16,8 @@ in the same words.
   the executor's questions as the large card, an outside server's question as its own card
   (`server_question.ServerQuestionCard`), any other (a pause) as the timeline's own row asks it.
 - `CompactToolRow`, the small form, a timeline's row for `row_widgets[TOOL]` (the chat's): the call in one line, its
-  approval's question and buttons on it.
+  approval's question and buttons on it. The plan's question of a run that plans first is drawn on a card of its own
+  (`plan_question.PlanQuestionCard`, WP-285).
 - What both forms read: `executors(fields)`, `options_of(options)`, `option_button`, `fact_lines`, `expires_words`,
   `chosen` (a choice kept until the run's other questions have theirs) and the timeline's `answered_words`.
 
@@ -36,6 +37,7 @@ from ..engine import reader as rd
 from ..rule_words import covers_folder, covers_folder_words, risk_words
 from . import timeline as tl
 from .json_view import diff_view, lines_view
+from .plan_question import PlanQuestionCard, plan_question
 from .server_question import ServerQuestionCard, server_question
 from .timeline import plain
 
@@ -682,6 +684,7 @@ class ApprovalRow(tl.InterruptRow):
                                   self._picker)
         self.append(self.large)
         self.server: Optional[ServerQuestionCard] = None  # made for a server's question
+        self.planned: Optional[PlanQuestionCard] = None  # made for the plan's question (WP-285)
 
     def _picker(self, kind: str, role: str, interrupt_id: str):
         """The owner's picker for a role's question (`timeline.pickers`, a callable of the kind, the role and the
@@ -690,6 +693,21 @@ class ApprovalRow(tl.InterruptRow):
 
     def draw(self, fields):
         said = self.said()
+        plan = plan_question(fields)
+        if plan and self.planned is None:
+            self.planned = PlanQuestionCard(self._send)
+            self.append(self.planned)
+        if self.planned is not None:
+            self.planned.set_visible(plan)
+        if plan:
+            assert self.planned is not None
+            self.card.set_visible(False)
+            self.large.set_visible(False)
+            if self.server is not None:
+                self.server.set_visible(False)
+            self.planned.draw(fields, said)
+            self.footnote(said.get('note'))
+            return
         asked = server_question(fields)
         if asked and self.server is None:
             self.server = ServerQuestionCard(self._send, self._stop)

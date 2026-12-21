@@ -92,7 +92,10 @@ DEFS: dict = {
     # Records.
     'Session': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'isPinned': {'type': 'boolean'},
                         'origin': {'enum': [*ORIGINS, QUICK]}, 'settings': {'type': 'object'},
-                        'createdAt': TIME, 'updatedAt': TIME}),
+                        'createdAt': TIME, 'updatedAt': TIME,
+                        'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}}),
+    # A session's approval of its plan (step 12, WP-285): when, and in which run; its text is `sessions/plan`'s.
+    'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}}),
     'SessionRow': _object({'contextId': ID, 'kind': {'enum': list(LISTED)}, 'title': {'type': 'string'},
                            'isPinned': {'type': 'boolean'}, 'updatedAt': TIME},
                           {'matchId': ID, 'snippet': {'type': 'string'}}),
@@ -145,7 +148,8 @@ DEFS: dict = {
                                                              'settingsChange': {
                                                                  'type': 'object', 'minProperties': 1,
                                                                  'propertyNames': {'enum': list(SESSION_PARTS)}},
-                                                             'origin': {'enum': ORIGINS}}),
+                                                             'origin': {'enum': ORIGINS},
+                                                             'planAgain': {'const': True}}),
                                'minProperties': 2},
     'sessions/update#result': _ref('Session'),
     'sessions/deleteAll#params': _object({}, {'kinds': KINDS, 'until': TIME}),
@@ -158,7 +162,8 @@ DEFS: dict = {
     'sessions/plan#result': _object({'plan': {'oneOf': [{'type': 'null'}, _ref('Plan')]},
                                      'taskId': {'oneOf': [{'type': 'null'}, ID]}, 'current': FLAG, 'done': COUNT,
                                      'count': COUNT, 'agents': {'type': 'array', 'items': _ref('AgentPlan')},
-                                     'text': {'type': ['string', 'null']}}),
+                                     'text': {'type': ['string', 'null']},
+                                     'approval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}}),
     'drafts/list#params': _object({}, {'modes': MODES, 'query': {'type': 'string'}, 'cursor': ID, 'limit': LIMIT}),
     'drafts/list#result': _list('drafts', 'DraftRow'),
     'drafts/get#params': _object({'id': ID}),
@@ -984,7 +989,18 @@ def session(row: Optional[dict]) -> Optional[dict]:
     settings = row['settings'] if isinstance(row['settings'], dict) else json.loads(row['settings'] or '{}')
     return {'contextId': row['id'], 'kind': row['kind'], 'title': row['title'], 'isPinned': bool(row['is_pinned']),
             'origin': row['origin'], 'settings': settings, 'createdAt': rec.timestamp(row['created_at']),
-            'updatedAt': rec.timestamp(row['updated_at'])}
+            'updatedAt': rec.timestamp(row['updated_at']), 'planApproval': plan_approval(row.get('plan_approval'))}
+
+
+def plan_approval(value: Any) -> Optional[dict]:
+    """A session's approval of its plan as a record gives it (`{at, taskId}`, WP-285), from its row's column; None for
+    none. Its text is not given here: `sessions/plan` gives it."""
+    from ..run_store import plan_approval as kept
+    found = kept(value)
+    if found is None:
+        return None
+    task_id = found.get('taskId')
+    return {'at': rec.timestamp(found['at']), 'taskId': task_id if isinstance(task_id, str) and task_id else None}
 
 
 def session_row(row: dict) -> dict:

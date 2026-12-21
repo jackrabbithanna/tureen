@@ -1325,10 +1325,10 @@ class Git(Tool):
                 except ToolError as exc:
                     raise ToolError(f'The push is not asked about: what it would push could not be worked out. {exc}') \
                         from None
-                return Risk(NETWORK, ask_every=True)
+                return Risk(NETWORK, ask_every=True, changes=True)
             if operation == 'pull':  # it writes the working tree there, and reaches the network
                 return Risk(WRITE, where=state.where, reaches=True)
-            return Risk(NETWORK, where=state.where)
+            return Risk(NETWORK, where=state.where, changes=True)  # it rewrites FETCH_HEAD and the remote's refs
         named = self._paths(fields, state, ctx)
         secret = next((path for path in named if path.secret), None) if operation in ('diff', 'show', 'add') else None
         if operation in READING:  # a read of its working folder in the executor's order (`Risk.names`)

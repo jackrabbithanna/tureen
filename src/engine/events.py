@@ -63,6 +63,16 @@ INSTRUCTIONS = TUREEN + ':instructions'
 # run it was written in (`taskId`), how many steps are completed of how many (`done`, `count`) and the words every
 # request of the run sends after the person's message (`content`). No view shows it.
 PLAN_GIVEN = TUREEN + ':planGiven'
+# The name of the `CUSTOM` event by which an agent's run keeps the person's answer to its plan's question (`agent.plan_first`,
+# step 12, WP-285): its `value` names the answer that ended planning (`messageId`), what was answered (`choice`:
+# `approved` or `sentBack`) and the words every later request sends after that answer (`content`; none where the
+# person's own words were sent as their message). No view shows it.
+PLAN_ANSWERED = TUREEN + ':planAnswered'
+# A run that plans first (`agent.plan_first`, step 12, WP-285): written once by the agent's loop before the run's first
+# request where the run begins by planning, and nowhere else; from then on the run plans until its log holds the
+# approval (PLAN_ANSWERED approved). Its `value` says whether the run's request itself switched Plan first on
+# (`again`, `tureen run --plan-first`). No view shows it.
+PLANNING_BEGUN = TUREEN + ':planningBegun'
 RESOLVED, CANCELLED = 'resolved', 'cancelled'
 ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS = 'allow_once', 'allow_always', 'reject_once', 'reject_always'
 OPTION_KINDS = (ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)

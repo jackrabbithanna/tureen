@@ -16,8 +16,9 @@ LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe'
 # `names` is a list of names, each a text, none twice (`mcp_server.tools`); `numbers` a list of whole numbers, each
 # within `minimum` and `maximum`, none twice, at most `most` of them (`agent.network_ports`).
 KINDS = ('switch', 'number', 'text', 'choice', 'model', 'names', 'numbers')
-# Which way a policy setting is tighter: a smaller number, or a choice later in its order.
-DIRECTIONS = ('smaller', 'later')
+# Which way a policy setting is tighter: a smaller number, a choice later in its order, or a switch on (a layer may
+# switch it on and not off, step 12, WP-285).
+DIRECTIONS = ('smaller', 'later', 'on')
 # What an import of the settings file (step 9, WP-228, `settings_changes`) does with a value of the setting: sets it at
 # once (`apply`), or lists it with what it would change, to be applied only when a window confirms it (`confirm`).
 IMPORTS = ('apply', 'confirm')
@@ -171,7 +172,8 @@ class Descriptor:
             raise ValueError(f'{self.key}: an import does {self.imports!r}, neither apply nor confirm')
         if self.tighter is not None and self.tighter not in DIRECTIONS:
             raise ValueError(f'{self.key}: unknown direction {self.tighter!r}')
-        if self.tighter == 'smaller' and self.kind != 'number' or self.tighter == 'later' and self.kind != 'choice':
+        if (self.tighter == 'smaller' and self.kind != 'number' or self.tighter == 'later' and self.kind != 'choice'
+                or self.tighter == 'on' and self.kind != 'switch'):
             raise ValueError(f'{self.key}: {self.tighter} does not apply to a {self.kind}')
         if self.profile_defaults and not self.per_profile:
             raise ValueError(f'{self.key}: a default per profile needs a value per profile')
@@ -198,6 +200,8 @@ class Descriptor:
             return value > than
         if self.tighter == 'later':
             return self.choices.index(value) < self.choices.index(than)
+        if self.tighter == 'on':
+            return not value and bool(than)
         return False
 
 

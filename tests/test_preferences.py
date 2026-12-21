@@ -521,7 +521,7 @@ class PreferencesWindowTests(unittest.TestCase):
                                           # that wait, a row hidden while none does.
                                           'Export Settings', 'Import Settings', '0 imports wait for confirmation',
                                           *[name for name, _kind in BUILTIN_ROLES], *asking,
-                                          'Approval wait (seconds)', 'Maximum tool calls',
+                                          'Approval wait (seconds)', 'Plan first', 'Maximum tool calls',
                                           'Maximum turns', 'Tool calls at once', 'Agents at once', 'Cost budget',
                                           'Run time limit', 'Rounds of tool calls in a chat',
                                           'Maximum reply length (tokens)', 'Tool result share of the context (%)',

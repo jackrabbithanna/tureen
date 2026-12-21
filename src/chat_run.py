@@ -596,6 +596,10 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     message before it: the same bytes in every request that sends the run, its own and a later run's, the earlier
     runs' messages before it as they were. Its origin is `GIVEN` and the run's id.
 
+    The person's answer to a plan's question (`events.PLAN_ANSWERED`, `agent.plan_first`, WP-285) follows the reply
+    that ended planning, as what the model was told after it (`notes`) is, after any such words: approved, or sent
+    back without words. Sent back with words, those are the person's message, and no note is written.
+
     The context is one agent's (`agent.owner`): `owner`'s, None for the run's first. Only its events are read, and
     only its message rows are sent, each row's owner that of the event that made it (`_makers`): a sub-agent's
     context is its own messages, calls and results alone. Before WP-256 the events of any owner but None were passed
@@ -603,7 +607,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     calls and their results not (their starts were passed over). No run of a chat or an agent writes such a row (a
     comparison's columns do, in sessions of their own that no request reads this way)."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
-    parts, ends, summary, planned = {}, {}, None, {}
+    parts, ends, summary, planned, approvals = {}, {}, None, {}, {}
     for index, event in enumerate(details['events']):
         kind = event['type']
         if not owners.mine(event, owner):
@@ -617,6 +621,10 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
         elif kind == ev.CUSTOM and event.get('name') == ev.PLAN_GIVEN:
             if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str):
                 planned.setdefault(event['run_id'], event['ours']['content'])
+        elif kind == ev.CUSTOM and event.get('name') == ev.PLAN_ANSWERED:
+            ours = event.get('ours') if isinstance(event.get('ours'), dict) else {}
+            if isinstance(ours.get('messageId'), str) and isinstance(ours.get('content'), str) and ours['content']:
+                approvals.setdefault(ours['messageId'], []).append(ours['content'])
         elif kind == ev.CUSTOM:
             if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('text'), str):
                 summary = index  # the latest summary of an agent's earlier work (`agent.summary.latest`)
@@ -652,6 +660,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     origin = {}
     retrieval = None
     told = notes(ends, {call_id: event.get('parent') for call_id, event in calls.items()}) if notes else {}
+    for message_id, words in approvals.items():  # what the person's answer to the plan said, after that answer
+        told = {**told, message_id: [*told.get(message_id, ()), *words]}
     maker = _makers(details)
     for row in ordered:
         if row['run_id'] in dropped or (before is not None and first[row['run_id']] > before):

@@ -437,7 +437,7 @@ class ClearTests(PlanCase):
         # The session has no plan.
         self.assertEqual(self.engine.session_plan({'contextId': task['contextId']}),
                          {'plan': None, 'taskId': None, 'current': False, 'done': 0, 'count': 0, 'agents': [],
-                          'text': None})
+                          'text': None, 'approval': None})
         self.assertWellFormed(task_id)
 
     def test_written_and_newest_tell_a_plan_cleared_from_none(self):
@@ -579,12 +579,12 @@ class SessionPlanTests(SessionCase):
     def test_the_session_s_plan_where_it_was_written_none_for_a_new_session_and_none_once_cleared(self):
         self.assertEqual(self.engine.session_plan({'contextId': 'no-such-session'}),
                          {'plan': None, 'taskId': None, 'current': False, 'done': 0, 'count': 0, 'agents': [],
-                          'text': None})
+                          'text': None, 'approval': None})
         first = self.run_agent([piece(calls=[planning(*SECOND, explanation='Halfway.')]), done()],
                                [piece('Later.'), done()])
         session = first['contextId']
         mine = {'plan': {'steps': steps(*SECOND), 'explanation': 'Halfway.'}, 'taskId': first['id'], 'current': True,
-                'done': 1, 'count': 2, 'agents': [], 'text': None}
+                'done': 1, 'count': 2, 'agents': [], 'text': None, 'approval': None}
         self.assertEqual(self.engine.session_plan({'contextId': session}), mine)
         # A later run that writes none: the plan of the first, from an earlier run.
         second, _sent = self.later(session, [piece('Fine.'), done()])
@@ -594,7 +594,7 @@ class SessionPlanTests(SessionCase):
         self.assertEqual(third['status']['state'], rec.COMPLETED)
         self.assertEqual(self.engine.session_plan({'contextId': session}),
                          {'plan': None, 'taskId': None, 'current': False, 'done': 0, 'count': 0, 'agents': [],
-                          'text': None})
+                          'text': None, 'approval': None})
 
 
 class SessionPlanTestsOverSocket(engine_modes.OverSocket, SessionPlanTests):

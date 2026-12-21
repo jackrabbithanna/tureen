@@ -283,6 +283,21 @@ class TurnTests(Case):
         self.assertEqual(self.request()['overrides'], {'limits.max_turns': 5, 'limits.max_minutes': 30})
         self.assertEqual(self.request()['settings']['limits.max_minutes'], {'value': 30, 'layer': 'request'})
 
+    def test_plan_first_switches_it_on_and_with_no_terminal_ends_with_the_plan_and_says_what_lets_it_be_approved(self):
+        # WP-285: the request's own layer; nobody to ask, the run ends with its answer, the status for a refusal.
+        plan = {'function': {'name': 'update_plan', 'arguments': {'plan': [{'step': 'Count', 'status': 'pending'}]}}}
+        self.replies([piece('Planning.', calls=[plan]), done()], [piece('The plan: count.'), done()])
+        own = patch.dict(presets.PRESETS, {presets.AGENT: replace(presets.PRESETS[presets.AGENT], own=(presets.PLAN,))})
+        own.start()
+        self.addCleanup(own.stop)
+        status, out, err = self.ask(*MODEL, '--plan-first', 'Do it.')
+        self.assertEqual(self.request()['overrides'], {'approval.plan_first': True})
+        self.assertEqual(self.request()['settings']['approval.plan_first'], {'value': True, 'layer': 'request'})
+        self.assertEqual((status, out), (statuses.REFUSED, 'The plan: count.\n'))
+        self.assertIn('tureen: The plan was not approved: nobody could be asked.', err)
+        self.assertIn('tureen: ' + approver.plan_needs_words(), err)
+        self.assertEqual(self.ours(self.closing(self.task_of()['id']))['planNotApproved'], 'nobody')
+
     def test_max_minutes_higher_than_the_setting_or_not_a_whole_number_is_bad_arguments(self):
         self.db.settings.set('limits.max_minutes', 10, profile='cli')
         status, out, err = self.ask(*MODEL, '--max-minutes', '11', 'Do it.')

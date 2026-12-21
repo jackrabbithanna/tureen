@@ -12908,6 +12908,98 @@ msgstr "此会话的计划已关闭。"
 msgid "From an earlier run."
 msgstr "来自之前的运行。"
 
+#: src/settings_policy.py
+msgid "Plan first"
+msgstr "先做计划"
+
+#: src/settings_policy.py
+msgid "The agent plans before it changes anything, and you approve the plan."
+msgstr "代理在更改任何内容之前先制定计划，由你批准该计划。"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve"
+msgstr "批准"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Send Back With Words"
+msgstr "附言退回"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve the plan?"
+msgstr "批准该计划？"
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved: nobody could be asked."
+msgstr "计划未获批准：没有人可以询问。"
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved in time."
+msgstr "计划未能及时获批准。"
+
+#: src/agent/plan_first.py
+msgid "The plan was not answered, so it was not approved."
+msgstr "计划未获答复，因此未获批准。"
+
+#: src/widgets/plan_question.py
+msgid "What to change"
+msgstr "要更改的内容"
+
+#: src/widgets/plan_page.py
+msgid "This session’s plan was approved."
+msgstr "此会话的计划已获批准。"
+
+#: src/widgets/plan_page.py
+msgid "Plan Again"
+msgstr "重新计划"
+
+#. Translators: over the approved plan's text on the agent tab's Plan page; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved on {date}"
+msgstr "批准于 {date}"
+
+#: src/cli/run.py
+msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
+msgstr "在更改任何内容之前先制定计划，并等待计划获批准；在计划已获批准的会话中，重新计划"
+
+#: src/cli/approver.py
+msgid "approve the plan"
+msgstr "批准该计划"
+
+#: src/cli/approver.py
+msgid "send it back with words"
+msgstr "附言退回"
+
+#: src/cli/approver.py
+msgid "stop the run"
+msgstr "停止运行"
+
+#: src/cli/approver.py
+msgid "The answer:"
+msgstr "答复："
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [{0}]: "
+msgstr "你的回答 [{0}]: "
+
+#: src/cli/approver.py
+msgid "The plan was not answered."
+msgstr "计划未获答复。"
+
+#: src/cli/approver.py
+msgid "What to change: "
+msgstr "要更改的内容: "
+
+#: src/cli/approver.py
+msgid "--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window."
+msgstr "--plan-first 需要有人批准计划：请在终端中运行，或在 Tureen 打开时给出 --ask-window，在窗口中批准。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Words: {0}"
+msgstr "附言：{0}"
+
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py
 #, python-brace-format

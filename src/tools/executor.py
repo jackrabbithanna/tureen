@@ -278,6 +278,7 @@ from gi.repository import Gio
 
 from ..agent import context as contexts
 from ..agent import owner as owners
+from ..agent import plan_first
 from ..agent import presets
 from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from ..cli.output import MARK, clean
@@ -603,6 +604,9 @@ class _Log:
     made: int = 0
     spent: Optional[float] = None
     stretches: dict = field(default_factory=dict)  # a stretch's id: [its first event's time, its last's]
+    plan_begun: bool = False  # the run began by planning (`agent.plan_first.begun`, WP-285)
+    plan_approved: bool = False  # the run's plan was approved in it (`agent.plan_first`, WP-285)
+    planning: bool = False  # the run plans first and its plan is not approved (`_planning`), set as a round settles
 
 
 def _text(arguments: Any) -> str:
@@ -1687,13 +1691,15 @@ class Executor:
         call this one lets run, or asks about, is held from then until its result is written."""
         made, spent = found.made, found.spent
         session = self._session(context)
+        found.planning = self._planning(context, found)
         tool_context = ToolContext(profile=context.profile, session_id=context.context_id, run_id=context.task_id,
                                    settings=dict(context.settings), services=self.services,
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name, found),
                                    folders=self._folders(context), works_in_folders=works_in_folders(context),
-                                   commands=self._commands(context, tools),
+                                   commands=None if found.planning else self._commands(context, tools),
+                                   planning=found.planning,
                                    result_bytes=kept if kept is not None else self._result_bytes(context, caller),
                                    context_known=known if kept is not None else _known(caller))
         # Whether the run reads a stored result with `read_result`, for every note that names one (`how_to_read`).
@@ -2056,7 +2062,7 @@ class Executor:
                            raised_budget=found.raised_budget, can_ask=can_ask, switched_off=call.off, trust=trust,
                            typed=typed(context, call.written, found.starts.values()),
                            yes=frozenset(context.request.get('yes') or ()), source=call.source,
-                           command_rules=pieces, command_denies=denies)
+                           command_rules=pieces, command_denies=denies, planning=found.planning)
 
     def _allowed(self, context, session: Optional[dict], host_id: str, model: str) -> bool:
         """Whether the run may use `model` on `host_id`: allowed by the profile's list, the session's and the
@@ -2863,6 +2869,10 @@ class Executor:
                 cost = (_ours(event) if kind == ev.TEXT_MESSAGE_END else event.get('value') or {}).get('cost')
                 if isinstance(cost, dict) and _number(cost.get('amount')):
                     costs.append(cost['amount'])
+            elif kind == ev.CUSTOM and plan_first.approved_in((event,)):
+                found.plan_approved = True
+            elif kind == ev.CUSTOM and plan_first.begun(event):
+                found.plan_begun = True
             elif kind == ev.RUN_FINISHED:
                 outcome = event.get('outcome') or {}
                 asked = outcome.get('interrupts') if outcome.get('type') == 'interrupt' else None
@@ -2925,6 +2935,12 @@ class Executor:
     def _session(self, context) -> Optional[dict]:
         row = self.runs.get_session(context.context_id)
         return row['settings'] if row else None
+
+    @staticmethod
+    def _planning(context, found: _Log) -> bool:
+        """Whether the run plans first and its plan is not approved yet (`agent.plan_first.planning`), from its log
+        (`found`) alone, for every agent of it alike: a fact of each of its calls."""
+        return found.plan_begun and not found.plan_approved
 
     def _commands(self, context, tools: ToolSet) -> Optional[running.Commands]:
         """The run's commands kept running as the agent of `context` reaches them (`ToolContext.commands`, WP-266):

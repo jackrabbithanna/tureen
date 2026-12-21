@@ -54,6 +54,11 @@ class Risk:
     the addresses it checked: the executor and the policy never read it, it is in no log, interrupt or rule, and it
     takes no part in comparing two risks.
 
+    `changes` marks a call that changes something though its class is neither `write` nor `paid`: the git tool's
+    `fetch` and `push`, which change the repository's references or a remote's (step 12, WP-285). The policy refuses it
+    while the run plans first (`policy.PLANNING`) and reads it nowhere else; it is in no log, interrupt or rule, and it
+    takes no part in comparing two risks.
+
     `named` is the name a call gave its model where the model it will ask is another, the one near name its host lists
     (`tools.tureen`, WP-276): `model` is the model asked, which the policy, the rules and the question go by. The
     question says the name given, and the result keeps it (`namedModel`); it is in no rule, and it takes no part in
@@ -74,6 +79,7 @@ class Risk:
     unasked: bool = field(default=False, compare=False)
     carried: Any = field(default=None, compare=False, repr=False)
     named: Optional[str] = field(default=None, compare=False)
+    changes: bool = field(default=False, compare=False)
 
     def __post_init__(self):
         if self.risk_class not in RISKS:
@@ -96,6 +102,8 @@ class Risk:
             raise ValueError('contained and network are true or false')
         if not isinstance(self.ask_every, bool):
             raise ValueError('ask_every is true or false')
+        if not isinstance(self.changes, bool) or self.changes and (self.risk_class in (WRITE, PAID) or self.unasked):
+            raise ValueError('changes is for a call of a class that is neither write nor paid, and never unasked')
         if not isinstance(self.unasked, bool) or self.unasked and (self.risk_class != READ or self.always_ask
                                                                      or self.ask_every):
             raise ValueError('unasked is for a read alone, and never with always_ask or ask_every')
@@ -318,6 +326,7 @@ class ToolContext:
     reads_results: bool = False  # the run has `read_result` on
     result_bytes: Optional[int] = None  # the most the calling model reads of one result, in bytes
     context_known: bool = False  # `result_bytes` follows a context the calling model is known to be loaded with
+    planning: bool = False  # the run plans first and its plan is not approved (WP-285): commands hold its folders read-only
 
 
 def result_bytes(ctx: Optional[ToolContext]) -> int:

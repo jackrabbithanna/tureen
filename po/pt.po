@@ -13162,6 +13162,98 @@ msgstr "O plano está desativado nesta sessão."
 msgid "From an earlier run."
 msgstr "De uma execução anterior."
 
+#: src/settings_policy.py
+msgid "Plan first"
+msgstr "Planear primeiro"
+
+#: src/settings_policy.py
+msgid "The agent plans before it changes anything, and you approve the plan."
+msgstr "O agente planeia antes de mudar qualquer coisa, e você aprova o plano."
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve"
+msgstr "Aprovar"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Send Back With Words"
+msgstr "Devolver com palavras"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve the plan?"
+msgstr "Aprovar o plano?"
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved: nobody could be asked."
+msgstr "O plano não foi aprovado: não havia ninguém a quem perguntar."
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved in time."
+msgstr "O plano não foi aprovado a tempo."
+
+#: src/agent/plan_first.py
+msgid "The plan was not answered, so it was not approved."
+msgstr "O plano não foi respondido, por isso não foi aprovado."
+
+#: src/widgets/plan_question.py
+msgid "What to change"
+msgstr "O que mudar"
+
+#: src/widgets/plan_page.py
+msgid "This session’s plan was approved."
+msgstr "O plano desta sessão foi aprovado."
+
+#: src/widgets/plan_page.py
+msgid "Plan Again"
+msgstr "Planear de novo"
+
+#. Translators: over the approved plan's text on the agent tab's Plan page; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved on {date}"
+msgstr "Aprovado em {date}"
+
+#: src/cli/run.py
+msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
+msgstr "Planear antes de mudar qualquer coisa e esperar que o plano seja aprovado; numa sessão cujo plano foi aprovado, planear de novo"
+
+#: src/cli/approver.py
+msgid "approve the plan"
+msgstr "aprovar o plano"
+
+#: src/cli/approver.py
+msgid "send it back with words"
+msgstr "devolvê-lo com palavras"
+
+#: src/cli/approver.py
+msgid "stop the run"
+msgstr "parar a execução"
+
+#: src/cli/approver.py
+msgid "The answer:"
+msgstr "A resposta:"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [{0}]: "
+msgstr "A sua resposta [{0}]: "
+
+#: src/cli/approver.py
+msgid "The plan was not answered."
+msgstr "O plano não foi respondido."
+
+#: src/cli/approver.py
+msgid "What to change: "
+msgstr "O que mudar: "
+
+#: src/cli/approver.py
+msgid "--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window."
+msgstr "--plan-first precisa de alguém que aprove o plano: execute-o num terminal, ou indique --ask-window com o Tureen aberto para o aprovar na janela."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Words: {0}"
+msgstr "Palavras: {0}"
+
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py
 #, python-brace-format

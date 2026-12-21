@@ -170,6 +170,13 @@ def migrate_artifact_pages(conn, progress=None):
     conn.execute('ALTER TABLE artifacts ADD COLUMN pages INTEGER')
 
 
+def migrate_plan_approval(conn, progress=None):
+    """Version 39 (step 12, WP-285): a session's approval of its plan, `{at, taskId, text}` as JSON, which the engine
+    alone writes as the person approves a plan (`RunStore.approve_plan`) and the person clears to plan again
+    (`clear_plan_approval`); null for every session kept before, none approved."""
+    conn.execute('ALTER TABLE sessions ADD COLUMN plan_approval TEXT')
+
+
 # Version 37 (step 11, WP-270): an agent session or draft that named no preset and no tools had Conductor's default,
 # where now it would have the one default (`agent.presets`). Each is marked with Conductor's preset, which keeps its
 # meaning: a session's `request` (made, with its kind, where there was none), a draft of an agent's tab its settings.
@@ -262,6 +269,20 @@ class RunChange:
     state: Optional[str] = None
     status_message: Any = None
     usage: Any = None
+
+
+def plan_approval(value) -> Optional[dict]:
+    """A session's approval of its plan as its row keeps it (`{at, taskId, text}`), or None: none, or one not in that
+    shape."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return None
+    if not isinstance(value, dict) or not isinstance(value.get('at'), (int, float)) or not isinstance(
+            value.get('text'), str):
+        return None
+    return value
 
 
 def _dump(value):
@@ -389,6 +410,24 @@ class RunDatabase(Repository):
             conn.commit()
         return True
 
+    def approve_plan(self, session_id, approval):
+        """Mark a session's plan approved (WP-285): `approval` is `{at, taskId, text}`, the answer that ended planning
+        its text. Only the run that asked writes it; no settings part can. Returns whether the session exists."""
+        with self._get_conn() as conn:
+            changed = conn.execute('UPDATE sessions SET plan_approval=? WHERE id=?',
+                                   (_dump(approval), session_id)).rowcount
+            conn.commit()
+        return bool(changed)
+
+    def clear_plan_approval(self, session_id):
+        """Take a session's approval of its plan away, so that its next run plans first again (`sessions/update`'s
+        `planAgain`). Returns whether there was one."""
+        with self._get_conn() as conn:
+            changed = conn.execute('UPDATE sessions SET plan_approval=NULL WHERE id=? AND plan_approval IS NOT NULL',
+                                   (session_id,)).rowcount
+            conn.commit()
+        return bool(changed)
+
     def move_to_history(self, session_id, origin='cli'):
         """A command's session (origin `cli`), or with `origin` `quick` a quick ask's, becomes one of the history's
         (`window`); any other is left. Returns whether it moved."""
@@ -439,7 +478,8 @@ class RunDatabase(Repository):
             row = conn.execute('SELECT * FROM sessions WHERE id=?', (session_id,)).fetchone()
         if row is None:
             return None
-        return dict(row, settings=json.loads(row['settings']))
+        found = dict(row)
+        return dict(found, settings=json.loads(row['settings']), plan_approval=plan_approval(found.get('plan_approval')))
 
     def delete_session(self, session_id):
         """Remove a session; its runs, events, changes, drafts and derived rows go by cascade.
@@ -796,8 +836,8 @@ class RunDatabase(Repository):
         `call_id`, `name`, `parent`, `code` (a closing error's), `value` (a carried part's `encryptedValue`), and
         `ours`: Tureen's metadata of a call's start, a result, a carried part or a closing event, and of a message's
         end what `END_KEYS` name, those it has; and each summary of an agent's earlier work (`CUSTOM` named
-        `events.SUMMARY`) and each plan a run was given (`events.PLAN_GIVEN`), its `value` as `ours` and its `name`
-        as `name`. `given`: {message id: sequence} of the user's messages each
+        `events.SUMMARY`), each plan a run was given (`events.PLAN_GIVEN`) and each answer to a plan's question
+        (`events.PLAN_ANSWERED`), its `value` as `ours` and its `name` as `name`. `given`: {message id: sequence} of the user's messages each
         stretch was given as it started (its `RUN_STARTED`), the first stretch to give one; nothing else is read of
         `RUN_STARTED`, nor the task's changes."""
         ours = f'$.metadata."{events.TUREEN}"'
@@ -834,9 +874,9 @@ class RunDatabase(Repository):
                       AND (e.type IN ('TEXT_MESSAGE_START', 'TEXT_MESSAGE_END', 'REASONING_MESSAGE_START',
                                       'REASONING_ENCRYPTED_VALUE', 'TOOL_CALL_START', 'TOOL_CALL_RESULT',
                                       'RUN_FINISHED', 'RUN_ERROR')
-                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name') IN (?, ?)))
+                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name') IN (?, ?, ?)))
                     ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id, events.SUMMARY,
-                                                       events.PLAN_GIVEN)).fetchall()
+                                                       events.PLAN_GIVEN, events.PLAN_ANSWERED)).fetchall()
                 given = {}
                 for row in conn.execute(f"""SELECT e.sequence, json_extract(e.event, '$.input.messages') AS given
                         FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal

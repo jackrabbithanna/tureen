@@ -9,14 +9,20 @@ sub-agent's plan** follows under its name and its state (`run_words.agent_state_
 were started; one with no plan, or one cleared, is not listed. Where there is no plan, a line says so; where the
 switch is off, a line says that instead, and a plan that stands is still shown under it.
 
-What it shows is given (`show`): the tab reads the plan from a run under way's events and from the engine's
-`sessions/plan` (`agent_view`). `title()` is the page's title, with the count while steps are left."""
+**Plan first** (`approval.plan_first`, WP-285) is under the switch, the guard panel's row (`place_plan_first`). Where
+Plan first is on and the session's plan was approved, a line says so, with **Plan Again** (`plan_again()`, which the
+tab answers with `sessions/update`'s `planAgain`); and where a plan was approved, its text is drawn over the steps as a
+reply is drawn, under a line that says when (`show_approval`).
+
+What it shows is given (`show`, `show_approval`): the tab reads the plan from a run under way's events and from the
+engine's `sessions/plan` (`agent_view`). `title()` is the page's title, with the count while steps are left."""
 from gettext import gettext as _
 from typing import Any, Callable, List, Optional
 
 from gi.repository import Adw, Gtk, Pango
 
 from .. import run_words
+from ..markdown_view import MarkdownView
 from .timeline import PlanDrawing
 from .tool_switches import boxed
 
@@ -24,9 +30,10 @@ from .tool_switches import boxed
 class PlanPage(Gtk.Box):
     """See the module. `changed()` is called when the person switches the plan."""
 
-    def __init__(self, changed: Callable[[], Any]) -> None:
+    def __init__(self, changed: Callable[[], Any], plan_again: Optional[Callable[[], Any]] = None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.changed = changed
+        self.plan_again = plan_again
         self.restoring = False
         self.list = boxed(_('Plan'))
         self.switch = Adw.SwitchRow(title=_('Plan'), use_markup=False, title_lines=2,
@@ -41,17 +48,60 @@ class PlanPage(Gtk.Box):
         self.earlier = Gtk.Label(label=_('From an earlier run.'), xalign=0, wrap=True,
                                  css_classes=['dim-label', 'caption'], visible=False)
         self.drawing = PlanDrawing(_('Plan'))
+        # The approved plan's text (WP-285), under when it was approved.
+        self.approved_on = Gtk.Label(xalign=0, wrap=True, css_classes=['dim-label', 'caption'], visible=False)
+        self.approved_text = MarkdownView()
+        self.approved_text.set_visible(False)
         self.plan_box.append(self.earlier)
+        self.plan_box.append(self.approved_on)
+        self.plan_box.append(self.approved_text)
         self.plan_box.append(self.drawing)
+        # Where Plan first is on and the session's plan was approved: the line, and Plan Again.
+        self.approved_box = Gtk.Box(spacing=12, visible=False)
+        self.approved_line = Gtk.Label(label=_('This session’s plan was approved.'), xalign=0, wrap=True,
+                                       hexpand=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
+        self.again = Gtk.Button(label=_('Plan Again'), valign=Gtk.Align.CENTER)
+        self.again.connect('clicked', self._again)
+        self.approved_box.append(self.approved_line)
+        self.approved_box.append(self.again)
         # Each sub-agent's, a drawing each, made as needed and kept.
         self.agents_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, visible=False)
         self.agent_drawings: List[PlanDrawing] = []
         self.agent_ids: List[str] = []  # the sub-agents shown, in order
-        for child in (self.list, self.line, self.plan_box, self.agents_box):
+        for child in (self.list, self.approved_box, self.line, self.plan_box, self.agents_box):
             self.append(child)
         self.plan: Optional[dict] = None
         self.from_earlier = False
+        self.approval: Optional[dict] = None
+        self._text: Optional[str] = None
         self._show_line()
+
+    def place_plan_first(self, row: Gtk.Widget) -> None:
+        """Plan first's row (`approval.plan_first`, WP-285), the session's setting the guard panel writes, under the
+        switch."""
+        self.list.append(row)
+
+    def _again(self, _button) -> None:
+        self.again.set_sensitive(False)  # one press; the session's change draws the page again
+        if self.plan_again is not None:
+            self.plan_again()
+
+    def show_approval(self, approval: Optional[dict], text: Optional[str], plan_first: bool) -> None:
+        """Show the session's approval of its plan (`approval`, `{at, taskId}` as `sessions/plan` gives it; None for
+        none) and the approved plan's text (`text`): the line and Plan Again where Plan first is on (`plan_first`)
+        and it was approved; the text over the steps, under when it was approved."""
+        self.approval = approval if isinstance(approval, dict) else None
+        self.approved_box.set_visible(self.approval is not None and plan_first)
+        self.again.set_sensitive(True)
+        shown = text if isinstance(text, str) and text.strip() and self.approval is not None else None
+        if shown != self._text:
+            self._text = shown
+            self.approved_text.update(shown or '')
+        self.approved_text.set_visible(shown is not None)
+        when = run_words.when(self.approval.get('at')) if self.approval is not None else ''
+        # Translators: over the approved plan's text on the agent tab's Plan page; {date} is a date and time.
+        self.approved_on.set_text(_('Approved on {date}').format(date=when) if shown is not None and when else '')
+        self.approved_on.set_visible(bool(self.approved_on.get_text()))
 
     def on(self) -> bool:
         return self.switch.get_active()

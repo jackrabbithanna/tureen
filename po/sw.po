@@ -13159,6 +13159,98 @@ msgstr "Mpango umezimwa kwa kipindi hiki."
 msgid "From an earlier run."
 msgstr "Kutoka kwa uendeshaji wa awali."
 
+#: src/settings_policy.py
+msgid "Plan first"
+msgstr "Panga kwanza"
+
+#: src/settings_policy.py
+msgid "The agent plans before it changes anything, and you approve the plan."
+msgstr "Wakala hupanga kabla ya kubadilisha chochote, nawe unaidhinisha mpango."
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve"
+msgstr "Idhinisha"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Send Back With Words"
+msgstr "Rudisha kwa maneno"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve the plan?"
+msgstr "Uidhinishe mpango?"
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved: nobody could be asked."
+msgstr "Mpango haukuidhinishwa: hakuna aliyeweza kuulizwa."
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved in time."
+msgstr "Mpango haukuidhinishwa kwa wakati."
+
+#: src/agent/plan_first.py
+msgid "The plan was not answered, so it was not approved."
+msgstr "Mpango haukujibiwa, kwa hiyo haukuidhinishwa."
+
+#: src/widgets/plan_question.py
+msgid "What to change"
+msgstr "Cha kubadilisha"
+
+#: src/widgets/plan_page.py
+msgid "This session’s plan was approved."
+msgstr "Mpango wa kipindi hiki uliidhinishwa."
+
+#: src/widgets/plan_page.py
+msgid "Plan Again"
+msgstr "Panga upya"
+
+#. Translators: over the approved plan's text on the agent tab's Plan page; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved on {date}"
+msgstr "Uliidhinishwa {date}"
+
+#: src/cli/run.py
+msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
+msgstr "Panga kabla ya kubadilisha chochote, na usubiri mpango uidhinishwe; katika kipindi ambacho mpango wake uliidhinishwa, panga upya"
+
+#: src/cli/approver.py
+msgid "approve the plan"
+msgstr "idhinisha mpango"
+
+#: src/cli/approver.py
+msgid "send it back with words"
+msgstr "urudishe kwa maneno"
+
+#: src/cli/approver.py
+msgid "stop the run"
+msgstr "simamisha uendeshaji"
+
+#: src/cli/approver.py
+msgid "The answer:"
+msgstr "Jibu:"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [{0}]: "
+msgstr "Jibu lako [{0}]: "
+
+#: src/cli/approver.py
+msgid "The plan was not answered."
+msgstr "Mpango haukujibiwa."
+
+#: src/cli/approver.py
+msgid "What to change: "
+msgstr "Cha kubadilisha: "
+
+#: src/cli/approver.py
+msgid "--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window."
+msgstr "--plan-first inahitaji mtu wa kuidhinisha mpango: iendeshe kwenye terminali, au toa --ask-window Tureen ikiwa wazi ili kuuidhinisha kwenye dirisha."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Words: {0}"
+msgstr "Maneno: {0}"
+
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py
 #, python-brace-format

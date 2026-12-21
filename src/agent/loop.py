@@ -132,6 +132,7 @@ a plan of its parent's (WP-284, `agent.subagents`), refused where the run has th
 """
 from dataclasses import dataclass, replace
 from gettext import gettext as _, ngettext
+import hashlib
 import logging
 import math
 import os
@@ -153,19 +154,20 @@ from ..engine.run import Ask, Fail, Paused, RunKind
 from ..providers import REFUSAL, ProviderError, RequestCancelled, carried_for, thinking_values, too_long
 from ..records import WireOptions
 from ..settings_policy import MAX_MINUTES
-from ..settings_registry import DEFAULT_AGENT_PROMPT, MAX_OUTPUT
+from ..settings_registry import DEFAULT_AGENT_PROMPT, MAX_OUTPUT, MAX_RESULT, RESULT_SHARE
 from ..settings_store import ORCHESTRATOR
 from ..tools import contain, finding, paths, starting
 from ..tools import git as git_tool
 from ..tools import target as targets
-from ..tools.executor import released, spent_by
+from ..tools.executor import can_ask, released, spent_by
 from ..tools.policy import EDIT_TOOL
-from ..tools.types import Caller
+from ..tools.types import READ_RESULT, Caller, ToolContext, how_to_read
 from . import blocks
 from . import context as contexts
 from . import instructions
 from . import owner as owners
 from . import plan as plans
+from . import plan_first
 from . import presets
 from . import questions
 from . import recipe as recipes
@@ -175,6 +177,10 @@ from . import summary as summaries
 from .request import KIND, request_message, request_record, send_params
 
 log = logging.getLogger(__name__)
+# Beside the words that name the stored approved plan's text, in the `events.PLAN_GIVEN` or `events.SUMMARY` event that
+# gives them (WP-285): `{digest, words}`, the text's SHA-256 and those words, so that a later note of the run names
+# the same handle for the same text and stores it no more.
+HELD = 'planTextHeld'
 
 # The name of a turn's step, and its number in it.
 TURN = 'turn'
@@ -355,11 +361,12 @@ def _model(host: Optional[str], model: Optional[str]) -> str:
 
 
 def system_prompt(editable: str, roles: list, allowed: list, folder: Optional[str] = None,
-                  part: Optional[str] = None, project: Optional[str] = None) -> str:
+                  part: Optional[str] = None, project: Optional[str] = None, planning: Optional[str] = None) -> str:
     """The orchestrator's system prompt: the rules of tools and handles, the words of sub-agents where there are any
     (`part`: `agent.subagents.CHILD` for a sub-agent, `PARENT` for an agent offered `spawn_agent`), the roles with the
     model each is bound to, the models a call may name, the folder's rules where the run has the OS tools (`folder`,
     `folder_rules`), the project's instructions file where the run read one (`project`, `agent.instructions.block`),
+    the instructions of a run that plans first while its plan is not approved (`planning`, `agent.plan_first`, WP-285),
     then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None, model or None), None
     for any. Words a model reads: English."""
     lines = [RULES, *(['', part] if part else []), '',
@@ -372,6 +379,8 @@ def system_prompt(editable: str, roles: list, allowed: list, folder: Optional[st
         lines += ['', folder]
     if project:
         lines += ['', project]
+    if planning:
+        lines += ['', planning]
     if editable.strip():
         lines += ['', editable.strip()]
     return '\n'.join(lines)
@@ -1043,9 +1052,12 @@ class AgentKind(RunKind):
         if part is not None and not child and isinstance(agents, subagents.Agents):
             named = agents.recipes_words()  # the recipes a sub-agent may run, after the parent's words (WP-261)
             part = f'{part}\n\n{named}' if named else part
+        # While the run plans first and its plan is not approved (WP-285): its instructions, gone once it is, the
+        # one change of the system prompt within a run.
+        planning = (plan_first.CHILD if child else plan_first.INSTRUCTIONS) if self.planning(context) else None
         system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
                                self._allowed(context), self._folder_rules(context, form), part,
-                               self._project(context))
+                               self._project(context), planning)
         return WireOptions(system=system, tools=tools.wire_tools() or None)
 
     def _run_folders(self, record) -> paths.Folders:
@@ -1157,7 +1169,14 @@ class AgentKind(RunKind):
         turn = turns(context, owner=owner)
         spent = Spent()
         hub = agents if owner is None else None
-        if not fresh:
+        # A stretch that answers the plan's question (WP-285) takes the answer up before the host is asked.
+        planned = plan_first.answered(context) if owner is None and not fresh else None
+        if planned is not None:
+            outcome = self._plan_answered(context, planned, spent)
+            if outcome is not None:
+                return outcome
+            wire = self._wire(context, tools, form)
+        elif not fresh:
             outcome = self._waiting(context, tools, target, spent, wire, turn)
             # The parent's own calls taken up: the children that were working go on, unless that ended the run.
             if hub is not None and (outcome is None or isinstance(outcome, Ask)):
@@ -1181,6 +1200,7 @@ class AgentKind(RunKind):
                 return context.fail(str(exc), metadata=ev.tureen_metadata(asked=False if fresh else None,
                                                                           cannotSend=exc.reason))
             return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
+        give = False
         if fresh:
             if owner is None and presets.works_in_folders(context.request):
                 # The project's instructions file, decided once before the run's first request (WP-264): asked, or
@@ -1196,10 +1216,13 @@ class AgentKind(RunKind):
                 return started
             tools = _formed(finding.offering(finding.searching(plain, search), context.history(), owner), form)
             wire = replace(wire, tools=tools.wire_tools() or None)
-            if owner is None and self._plan_offered(context, tools):
-                self._give_plan(context)
+            give = owner is None and self.plan_offered(context, tools)
+            if owner is None and self._begin_planning(context, give):
+                wire = replace(wire, system=self._wire(context, tools, form).system)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
                            details)
+        if fresh and give:
+            self._give_plan(context, stretch)
         # Whether this agent has not asked its host yet: the run's first stretch, or a sub-agent with no turn of its own
         # (its `context.first` is False, as it has none of the run's first-stretch duties), so that what the host has
         # loaded is asked after its first request, not before it (WP-257).
@@ -1282,11 +1305,29 @@ class AgentKind(RunKind):
             if outcome is not None:
                 return outcome
 
-    def _plan_offered(self, context, tools) -> bool:
+    def plan_offered(self, context, tools) -> bool:
         """Whether the run's first agent is offered the live `update_plan` in its requests, and may call it: among
         the tools its requests offer (`ToolSet.offered`, as the wire is made of it), and no deny rule of the run's
-        profile refuses it (`tools.policy`: a deny rule refuses it whatever the rest says)."""
+        profile refuses it (`tools.policy`: a deny rule refuses it whatever the rest says). What both the plan's note
+        (`_give_plan`) and whether the run begins by planning (`_begin_planning`, WP-285) go by."""
         return plans.NAME in tools.offered() and not self.plan_denied(context)
+
+    def _begin_planning(self, context, offered: bool) -> bool:
+        """Once, before the run's first request, for its first agent: whether the run begins by planning
+        (`agent.plan_first.starts`, from its record, its settings, the session's mark as it is now and `offered`,
+        `plan_offered`), kept as a `CUSTOM` event `events.PLANNING_BEGUN` where it does, which every later stretch and
+        the executor read; nothing is written where it does not. True where the event was written now."""
+        if any(plan_first.begun(event) for _s, event in context.history()):
+            return False
+        run = getattr(context, 'run_request', None)
+        request = run() if callable(run) else context.request
+        settings = {key: item['value'] for key, item in (request.get('settings') or {}).items()
+                    if isinstance(item, dict)}
+        if not plan_first.starts(settings, request, context.kind, context.plan_approval(), offered):
+            return False
+        with context.holding():
+            context.emit(plan_first.began(request))
+        return True
 
     def plan_denied(self, context) -> bool:
         """Whether a deny rule of the run's profile refuses `update_plan` (`tools.policy`: a deny rule refuses it
@@ -1299,16 +1340,87 @@ class AgentKind(RunKind):
         return any(rule.get('effect') == 'deny' for rule in found)
 
     @staticmethod
-    def _give_plan(context) -> None:
+    def _give_plan(context, stretch) -> None:
         """Once, before the run's first request, for its first agent with the plan on: the session's plan an earlier run
         wrote and left with a step not completed, kept as a `CUSTOM` event `events.PLAN_GIVEN` (`agent.plan.given`),
-        from which every request of the run sends its note. Nothing where the run was given one already."""
+        from which every request of the run sends its note. Nothing where the run was given one already.
+
+        Where the session's plan was approved (WP-285), the note gives the approved plan's text after the plan, whole
+        where it is within what the model may read of one result (`types.result_bytes`, as the stretch's model's
+        results are measured); else the text is stored as a text of the run, and the note names its handle and how
+        to read it (`types.how_to_read`)."""
         if plans.given_in(context.history()) is not None:
             return
-        value = plans.given(plans.session_plan(context.newest_activity(plans.TYPE)), context.task_id)
+        found = plans.session_plan(context.newest_activity(plans.TYPE), context.plan_approval())
+        text, held = found.text, None
+        if text and plans.given(found, context.task_id) is not None:
+            text, held = AgentKind._held_text(context, stretch, text)
+        value = plans.given(found, context.task_id, text)
         if value is not None:
+            if held is not None:
+                value[HELD] = held
             with context.holding():
                 context.emit(ev.custom(ev.PLAN_GIVEN, value))
+
+    @staticmethod
+    def _held_text(context, stretch, text: str) -> tuple:
+        """The approved plan's text as a note gives it (WP-285): (`text` whole, None) where it is within what the
+        stretch's model may read of one result (`types.result_bytes`, as its results are measured); else (the words
+        that name its handle and how to read it (`types.how_to_read`), what to keep beside them in the event that gives
+        them, `HELD`): the handle an earlier note of the run named for the same text where there is one, else the text
+        stored now, once, as a text of the run."""
+        settings = context.settings or {}
+        most = contexts.RESULT_BYTES_PER_TOKEN * contexts.result_tokens(
+            settings.get(RESULT_SHARE), settings.get(MAX_RESULT), stretch.caller.context)
+        data = text.encode('utf-8')
+        if len(data) <= most:
+            return text, None
+        digest = hashlib.sha256(data).hexdigest()
+        for _s, event in reversed(context.history()):
+            if event.get('type') == ev.CUSTOM and event.get('name') in (ev.PLAN_GIVEN, ev.SUMMARY):
+                held = (event.get('value') or {}).get(HELD)
+                if isinstance(held, dict) and held.get('digest') == digest and isinstance(held.get('words'), str):
+                    return held['words'], held
+        row = context.store_artifact(data, 'text/plain', 'text')
+        reads = READ_RESULT in stretch.tools.names() and not stretch.tools.is_off(READ_RESULT)
+        words = (f'It is too long to give here, and is kept as {row["name"]}. '
+                 + how_to_read(row['name'], ToolContext(reads_results=reads)))
+        return words, {'digest': digest, 'words': words}
+
+    @staticmethod
+    def planning(context) -> bool:
+        """Whether the run plans first and its plan is not approved yet (`agent.plan_first.planning`), for every agent
+        of it alike, from the run's log alone (a sub-agent's reads see the whole run's events)."""
+        return plan_first.planning(event for _s, event in context.history())
+
+    def _plan_answered(self, context, found: dict, spent):
+        """The person's answer to the plan's question (`agent.plan_first.answered`), taken up: approved, the session
+        is marked with the answer's text and the model told; sent back, the words are the person's message, or the
+        model is told there were none; stopped, the run is cancelled; no answer, the run ends with the answer and says
+        why. None for the model to be asked again, else the outcome."""
+        choice, message_id = found['choice'], found.get('messageId')
+        if choice == plan_first.APPROVE:
+            context.approve_plan(found.get('answer') or '')
+            with context.holding():
+                context.emit(ev.custom(ev.PLAN_ANSWERED, {'messageId': message_id, 'choice': plan_first.APPROVED,
+                                                          'content': plan_first.APPROVED_NOTE}))
+            return None
+        if choice == plan_first.REVISE:
+            words = found['words']
+            with context.holding():
+                context.emit(ev.custom(ev.PLAN_ANSWERED, {'messageId': message_id, 'choice': plan_first.SENT_BACK,
+                                                          'content': '' if words else plan_first.SENT_BACK_NOTE}))
+                if words:
+                    sent = context.new_id()
+                    context.emit(ev.text_message_start(sent, 'user'))
+                    context.emit(ev.text_message_content(sent, words))
+                    context.emit(ev.text_message_end(sent))
+            return None
+        if choice == plan_first.STOP:
+            return context.cancelled(spent.usage(), spent.metadata())
+        return self._completing(context, found.get('answer') or '', spent,
+                                note=plan_first.unapproved_words(found['missing']),
+                                **{plan_first.NOT_APPROVED: found['missing']})
 
     def _uncommitted(self, context) -> None:
         """Once, as a run with the OS tools starts (its first stretch), a warning that the repository at the top of its
@@ -1385,7 +1497,7 @@ class AgentKind(RunKind):
                           owner=owner)[0]
         if found is not None:
             said.insert(0, summaries.note(found.text, found.truncated, stretch.connection.kind in summaries.JOINED,
-                                          found.plan))
+                                          found.plan, found.plan_text))
         if stretch.window.limit is None and stretch.lists_running and not stretch.first and not stretch.asked_loaded:
             # The context learned after the run's first request: the cap is worked out again for it, and the wire
             # and the measure follow, before the request is estimated.
@@ -1488,13 +1600,17 @@ class AgentKind(RunKind):
             text = text.strip()
             truncated = spent.get('doneReason') == 'length'
             plan = self._kept_plan(context, details, made, found)
+            kept_text, held = self._kept_text(context, stretch, found) if plan is not None else (None, None)
             older = summaries.older_size(made, found, scale, pages)
-            shown = math.ceil(contexts.estimate([summaries.note(text, truncated, plan=plan)]) * scale)
+            shown = math.ceil(contexts.estimate([summaries.note(text, truncated, plan=plan, plan_text=kept_text)])
+                              * scale)
             figures = {'summarised': older, 'summary': shown, 'before': request.size.used,
                        'after': max(0, request.size.used - older + shown)}
+            value = summaries.value(text, truncated, reason, made, figures, fitted, spent, plan, kept_text)
+            if held is not None:
+                value[HELD] = held
             with context.holding():
-                context.emit(ev.custom(ev.SUMMARY, summaries.value(text, truncated, reason, made, figures, fitted,
-                                                                   spent, plan)))
+                context.emit(ev.custom(ev.SUMMARY, value))
         return None
 
     @staticmethod
@@ -1520,6 +1636,19 @@ class AgentKind(RunKind):
         if plan is None and found is not None:
             plan = found.plan
         return None if plans.cleared(plan) else plan
+
+    @staticmethod
+    def _kept_text(context, stretch, found) -> tuple:
+        """The approved plan's text a summary keeps with its plan (WP-285), the run's first agent's alone, as the
+        plan's note holds it (`_held_text`: whole where it fits one result, else the handle's words): (the session's
+        mark's as it is now, what to keep beside it), else (what the earlier summary kept, None); (None, None) for
+        none."""
+        if owners.of(context) is not None:
+            return None, None
+        approval = context.plan_approval()
+        if isinstance(approval, dict) and isinstance(approval.get('text'), str) and approval['text']:
+            return AgentKind._held_text(context, stretch, approval['text'])
+        return (found.plan_text if found is not None else None), None
 
     def _ask_summary(self, context, stretch, cancel, messages, size):
         """The summary's request: the orchestrator's model on its host, `messages` (`agent.summary.request`), no
@@ -1674,7 +1803,19 @@ class AgentKind(RunKind):
     def _answered(self, context, answer, stretch):
         """The run's end on a reply that called nothing (`answer`, an `_Answer`): it completes with its text as its
         answer. A kind built on the loop may check the answer first, end the stretch to ask, or give the model another
-        turn (None)."""
+        turn (None).
+
+        The run's first agent answering while the run plans first, its plan with a step not completed (WP-285): the
+        stretch ends on the plan's question (`agent.plan_first.question`); with nobody to ask, the run ends with the
+        answer and says so."""
+        if owners.of(context) is None and self.planning(context):
+            plan = plan_first.plan_of(context.history())
+            if plan is not None and plan_first.asks_on(plan):
+                if not can_ask(context):
+                    return self._completing(context, answer.text, stretch.spent,
+                                            note=plan_first.unapproved_words(plan_first.NOBODY),
+                                            **{plan_first.NOT_APPROVED: plan_first.NOBODY})
+                return plan_first.question(context, plan, answer.text, answer.message_id)
         with context.keeping():
             return close(context, answer.text, stretch.spent)
 

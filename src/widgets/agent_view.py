@@ -1069,7 +1069,7 @@ class AgentTab(Gtk.Box):
         # `sessions/plan` asked, and the newest answer with what it was asked for.
         self.agents_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.agent_switches = AgentSwitches(self.agents_list, self._agents_switched)
-        self.plan_page = PlanPage(self._agents_switched)
+        self.plan_page = PlanPage(self._agents_switched, self._plan_again)
         self._plan_key = None
         self._plan_asked = 0
         self._plan_read = (None, None)
@@ -1077,6 +1077,8 @@ class AgentTab(Gtk.Box):
         self.guards = GuardPanel(engine, context.directory, self._call, profile=AGENT_PROFILE)
         self.guards.connect('changed', lambda *args: (self.draft.changed(), self._show_agent()))
         self.guards.connect('shown', lambda *args: self._show_agent())
+        if recipe is None:
+            self.plan_page.place_plan_first(self.guards.plan_first.row)
         # The orchestrator's instructions for this tab (answer 10): the page is the field, which scrolls by itself;
         # under it, while it is shown, the line that says what an empty one means, with Start from the Default while
         # it is empty.
@@ -2570,7 +2572,10 @@ class AgentTab(Gtk.Box):
         session with no run read yet has none to read."""
         reader = self._newest()
         session = self.strategy.chat_id
-        key = (session, reader.task_id, self._status(reader) in UNDER_WAY) \
+        # An answer to the plan's question (WP-285) is read again too: the session's approval is written before it.
+        answers = sum(1 for item in _walk(reader.root) if item.kind == rd.CUSTOM
+                      and item.fields.get('name') == ev.PLAN_ANSWERED) if reader is not None else 0
+        key = (session, reader.task_id, self._status(reader) in UNDER_WAY, answers) \
             if session is not None and reader is not None else None
         if key != self._plan_key:
             self._plan_key = key
@@ -2596,6 +2601,23 @@ class AgentTab(Gtk.Box):
             self._show_plan()
         self._call(lambda: engine.session_plan({'contextId': key[0]}), read)
 
+    def _plan_again(self):
+        """Plan Again (WP-285): the session's approval of its plan taken away (`sessions/update`'s `planAgain`), so
+        that its next run plans first; then the plan read again. A failure is said as the guard panel says one."""
+        session = self.strategy.chat_id
+        if session is None or self.recipe is not None:
+            return
+        engine = self.engine
+
+        def done(_result, error):
+            if self._disposed:
+                return
+            if error is not None:
+                log.warning('Plan Again failed for session %s: %s', session, error)
+            if self._plan_key is not None:
+                self._read_plan(self._plan_key)
+        self.guards.queue(lambda: engine.update_session({'contextId': session, 'planAgain': True}), done)
+
     def _show_plan(self):
         """The Plan page and its title. While the newest run is under way: the plan its first agent wrote, cleared or
         not, else the session's plan of an earlier run as `sessions/plan` gave it; and its sub-agents' as the run's
@@ -2618,6 +2640,9 @@ class AgentTab(Gtk.Box):
                                  for agent in run_words.agents(reader.root)])
         else:
             self.plan_page.show(None)
+        read = found if isinstance(found, dict) and self._plan_key is not None and key is not None \
+            and key[0] == self._plan_key[0] else {}
+        self.plan_page.show_approval(read.get('approval'), read.get('text'), self.guards.plan_first.row.get_active())
         self.plan_tab.set_title(self.plan_page.title())
 
     def _loaded(self):

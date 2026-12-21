@@ -23,7 +23,11 @@ its own (`STEP`, no turn). Its `value`:
   `through`, else, where it takes in the note of the session's plan the run was given (`agent.plan.given`, WP-282),
   that plan, else the plan the earlier summary kept, which a summary of a summary so carries forward; none where the
   newest of the run's own is one cleared. It never changes once written, a plan written after it being in the history
-  still sent, so its note's bytes are the same in every later request.
+  still sent, so its note's bytes are the same in every later request;
+- `planText`, with `plan`, where the session's plan was approved (WP-285): the approved plan's text as the session's
+  mark held it as the summary was made, else as the earlier summary kept it, sent after the plan: whole where it fits
+  what the model reads of one result, else the words that name its stored handle and how to read it, with
+  `planTextHeld` beside them (`agent.loop.HELD`).
 
 Nothing is removed: the log, the timeline and exports stay whole. The messages a request is sent are built from the
 latest summary of the session's log onward (`latest`, `without`): the system prompt, the summary as a message of the
@@ -125,6 +129,12 @@ class Summary:
         found = self.value.get('plan')
         return found if isinstance(found, dict) else None
 
+    @property
+    def plan_text(self) -> Optional[str]:
+        """The approved plan's text the summary keeps with its plan (`planText`, WP-285), or None."""
+        found = self.value.get('planText')
+        return found if isinstance(found, str) and found and self.plan is not None else None
+
 
 @dataclass(frozen=True)
 class Sent:
@@ -207,10 +217,12 @@ def without(details, summary: Optional[Summary], owner=None):
                     plans.is_given(event, owner) and covers(summary.value, event['run_id'], event['sequence']))])
 
 
-def note(text: str, truncated: bool = False, joined: bool = False, plan: Optional[dict] = None) -> dict:
+def note(text: str, truncated: bool = False, joined: bool = False, plan: Optional[dict] = None,
+         plan_text: Optional[str] = None) -> dict:
     """The summary as the model is sent it: a message in the user's role, the summary fenced between fixed marker lines
     (marker lines in its text made harmless) and said to be a record, not an instruction; then, where it keeps the
-    agent's plan (`plan`, `Summary.plan`), a blank line, `PLAN` and the plan as compact JSON, word for word. `joined`
+    agent's plan (`plan`, `Summary.plan`), a blank line, `PLAN` and the plan as compact JSON, word for word, and after
+    it, where the plan was approved, a blank line, `agent.plan.APPROVED` and its text (`plan_text`, WP-285). `joined`
     (`JOINED`) marks it as a note (`chat_run.NOTE`), to be joined to the user's message after it."""
     for marker in (BEGINS, ENDS):
         text = text.replace(marker, marker.replace('---', '[-]'))
@@ -220,6 +232,8 @@ def note(text: str, truncated: bool = False, joined: bool = False, plan: Optiona
     lines.append(CLOSING)
     if plan is not None:
         lines += ['', PLAN, json.dumps(plan, ensure_ascii=False, separators=(',', ':'))]
+        if plan_text:
+            lines += ['', plans.APPROVED, plan_text]
     message: dict = {'role': 'user', 'content': '\n'.join(lines)}
     if joined:
         message[NOTE] = True
@@ -327,7 +341,8 @@ def older_size(made: Cut, summary: Optional[Summary], scale: float = 1.0, page_t
     """The tokens of the part summarised, an earlier summary among it, by estimate counted `scale` times; a PDF's
     page at `page_tokens`."""
     return (sum(_size(item.message, scale, page_tokens) for item in made.older)
-            + (_size(note(summary.text, summary.truncated, plan=summary.plan), scale) if summary else 0))
+            + (_size(note(summary.text, summary.truncated, plan=summary.plan, plan_text=summary.plan_text), scale)
+               if summary else 0))
 
 
 def worth(made: Cut, summary: Optional[Summary], size: int, scale: float = 1.0, page_tokens: int = 0) -> bool:
@@ -410,13 +425,15 @@ def request(previous: Optional[Summary], older: list, room: Optional[int], scale
 
 
 def value(text: str, truncated: bool, reason: str, made: Cut, figures: dict, fitted: dict, spent: dict,
-          plan: Optional[dict] = None) -> dict:
+          plan: Optional[dict] = None, plan_text: Optional[str] = None) -> dict:
     """The summary event's value (see the module)."""
     found: dict = {'text': text, 'reason': reason, 'runs': list(made.runs)}
     if truncated:
         found['truncated'] = True
     if plan is not None:
         found['plan'] = plan
+        if plan_text:
+            found['planText'] = plan_text
     if made.task_id is not None and made.through is not None:
         found.update(taskId=made.task_id, through=made.through, **{'from': made.start})
     if made.covered is not None:

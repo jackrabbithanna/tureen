@@ -28,6 +28,7 @@ from ..engine.errors import TaskGenerationMismatchError
 from ..run_words import walk
 from .approval_card import answer_payload, chosen, executors, role_chosen, role_question
 from .role_picker import Pickers, session_picker
+from .plan_question import is_answer as plan_answer, plan_question
 from .server_question import is_answer, server_chosen, server_question
 
 
@@ -176,6 +177,11 @@ class Answering:
             if not is_answer(payload):
                 return
             option = dict(payload)
+        elif plan_question(item.fields):
+            # The plan's question (WP-285): the option, with the words sent back where there are any.
+            if not plan_answer(payload):
+                return
+            option = dict(payload)
         elif role_question(item.fields):
             # A role's model: the payload as the card made it, the host and model chosen and how long.
             if not (isinstance(payload, dict) and payload.get('hostId') and payload.get('model')):
@@ -258,6 +264,9 @@ class Answering:
         choice = choices.get(row.fields.get('interruptId'))
         if isinstance(choice, dict) and server_question(row.fields):
             return server_chosen(choice)
+        if isinstance(choice, dict) and plan_question(row.fields):
+            interrupt_id = row.fields.get('interruptId')
+            return chosen({interrupt_id: choice.get('optionId')}, interrupt_id, row.fields.get('options'))
         if isinstance(choice, dict):
             return role_chosen(choice, {host['id']: host.get('name') for host in self.directory.hosts})
         return chosen(choices, row.fields.get('interruptId'), row.fields.get('options'))

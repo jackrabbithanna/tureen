@@ -1064,6 +1064,56 @@ class TerminalTests(unittest.TestCase):
         self.assertEqual(entries, [ev.resume_entry('i-2', ev.CANCELLED)])
         screen.wait_for('tureen: This question cannot be answered on a terminal, so it is answered no.\n')
 
+    def plan_interrupt(self):
+        from src.agent import plan_first
+        return {'id': 'i-plan', 'reason': ev.QUESTION, 'message': 'Approve the plan?',
+                'metadata': {ev.TUREEN: {'options': [{'optionId': option, 'name': option, 'kind': 'allow_once'}
+                                                     for option in plan_first.OPTIONS],
+                                         plan_first.KEY: {'plan': {'steps': [{'step': 'Count', 'status': 'in_progress'},
+                                                                             {'step': 'Tell', 'status': 'pending'}]},
+                                                          'answer': 'Count the boxes,\nthen tell.\x1b[2J',
+                                                          'messageId': 'm'}}}}
+
+    def test_the_plan_s_question_shows_the_plan_and_the_answer_and_takes_y_e_with_words_and_n(self):
+        from src.agent import plan_first
+        made = self.plan_interrupt()
+        self.assertEqual([key for key, _o, _w in approver.choices(made)], ['y', 'e', 'n'])
+        lines = approver.question_lines(made, None, width=80)
+        self.assertEqual(lines[:6], ['tureen: Approve the plan?', INDENT + 'Plan:', INDENT + '[>] Count',
+                                     INDENT + '[ ] Tell', INDENT + 'The answer:', INDENT + 'Count the boxes,'])
+        self.assertNotIn('\x1b', '\n'.join(lines))
+        self.assertEqual(lines[-3:], [INDENT + 'y = approve the plan', INDENT + 'e = send it back with words',
+                                      INDENT + 'n = stop the run'])
+        for typed, payload in ((b'y\n', {'optionId': plan_first.APPROVE}), (b'n\n', {'optionId': plan_first.STOP})):
+            with self.subTest(typed=typed):
+                screen = Screen(self)
+                entries = self.answered(screen, Asking([self.plan_interrupt()]), typed)
+                self.assertEqual(entries, [ev.resume_entry('i-plan', payload=payload)])
+                self.assertIn('Your answer [y/e/n]: ', screen.text())
+        # e, then a line of words.
+        screen = Screen(self)
+        terminal = approver.terminal(Output(io.StringIO(), Terminal()), screen.path)
+        self.addCleanup(terminal.close)
+        asking = Asking([self.plan_interrupt()])
+        self.addCleanup(asking.over.set)
+        box: dict = {}
+        thread = threading.Thread(target=lambda: box.setdefault('entries', terminal.answer(asking.asked)), daemon=True)
+        thread.start()
+        screen.wait_for(AT_PROMPT)
+        screen.type(b'e\n')
+        screen.wait_for('What to change: ')
+        screen.type(b'  Count the bags too.  \n')
+        thread.join(WAIT)
+        self.assertEqual(box['entries'], [ev.resume_entry('i-plan', payload={'optionId': plan_first.REVISE,
+                                                                             'message': 'Count the bags too.'})])
+
+    def test_the_plan_s_question_asks_again_at_enter_and_is_left_unanswered_never_stopped(self):
+        screen = Screen(self)
+        entries = self.answered(screen, Asking([self.plan_interrupt()]), b'\n', b'\n', b'\n')
+        self.assertEqual(entries, [ev.resume_entry('i-plan', ev.CANCELLED)])
+        self.assertIn('tureen: The plan was not answered.\n', screen.text())
+        self.assertNotIn('Answered: stop the run', screen.text())
+
     def test_without_a_no_to_give_enter_walks_away(self):
         screen = Screen(self)
         entries = self.answered(screen, Asking([interrupt([policy.ALLOW_ONCE])]), b'\n')

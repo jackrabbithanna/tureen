@@ -486,6 +486,22 @@ def check_rows():
             'npm test', contained=True, network=True, rules=(NPM,), where=READ_ONLY_FOLDER), ('allow', BY_RULE, (1,))),
         ('an ask folder: as anywhere', command_call('npm test', rules=(NPM,), where=Where('/w/work', Grant(
             '/w/work', 'ask', 1))), ('allow', BY_RULE, (1,))),
+        # While the run plans first (WP-285): not contained and not on the unasked list, asked every time, once or no,
+        # whatever the rules, settings, answers or typing; contained, as ever (its tool holds the folders read-only).
+        ('planning: a command asks every time under an allow rule', command_call(
+            'npm test', rules=(NPM,), values=settings(execute=NEVER), planning=True), ('ask', BARE, None)),
+        ('planning: an answer for this run does not cover it', command_call(
+            'make check', planning=True, answers=(Answer(ALLOW_RUN, 'kit_execute', EXECUTE, source='os',
+                                                         command='make check', contained=False, network=False),)),
+         ('ask', BARE, None)),
+        ('planning: typed, it is asked too', command_call('npm test', planning=True, **TYPED), ('ask', BARE, None)),
+        ('planning: nobody to ask', command_call('npm test', can_ask=False, planning=True), ('refuse', NOBODY, ())),
+        ('planning: a listed command runs', command_call('ls -la', planning=True), ('allow', BY_UNASKED, ())),
+        ('planning: contained, as ever', command_call('npm test', contained=True, planning=True),
+         ('allow', BY_CONTAINED, ())),
+        ('planning: a deny rule first', command_call('npm publish', rules=(rule(7, ('npm', 'publish'), 'deny'),),
+                                                     planning=True), ('refuse', DENY, (7,))),
+        ('planning: blocked first', command_call('rm -rf /', planning=True), ('refuse', BLOCKED, ())),
         # Who is asked.
         ('nobody to ask', command_call('npm publish', can_ask=False), ('refuse', NOBODY, ())),
         ('a command\'s run is offered the terminal\'s options', command_call('npm publish', profile='cli'),

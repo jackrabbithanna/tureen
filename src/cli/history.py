@@ -456,6 +456,10 @@ class Shown:
             name = next((option.get('name') for option in fields.get('options') or () if isinstance(option, dict)
                          and option.get('optionId') == payload['optionId'] and option.get('name')), None)
             made.append(lead + INDENT + _('Answer: {0}').format(summary(name or payload['optionId'])))
+            if isinstance((fields.get('metadata') or {}).get('planApproval'), dict) \
+                    and isinstance(payload.get('message'), str) and payload['message'].strip():
+                # The words a plan was sent back with (WP-285), which the run took as the person's message.
+                made.append(lead + INDENT + _('Words: {0}').format(summary(payload['message'])))
         elif fields.get('state') == 'open':
             made.append(lead + INDENT + _('Not answered yet'))
         else:

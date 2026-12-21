@@ -228,23 +228,25 @@ def newest(history, owner: Optional[str] = None, through: Optional[int] = None) 
 class SessionPlan:
     """A session's plan (see the module): `plan` as written (`written`), None where there is none or it was cleared;
     `task_id`, the run it was written in (None with no plan); `current`, whether that run is the session's newest;
-    `text`, an approved plan's text, which no source sets yet (WP-285)."""
+    `text`, the approved plan's text, where the session's plan was approved (WP-285: the session's mark)."""
     plan: Optional[dict] = None
     task_id: Optional[str] = None
     current: bool = False
     text: Optional[str] = None
 
 
-def session_plan(found: Optional[dict]) -> SessionPlan:
+def session_plan(found: Optional[dict], approval: Optional[dict] = None) -> SessionPlan:
     """The session's plan from what the store read (`RunStore.newest_activity` of the type `TYPE`: `newest`, the
-    session's newest run, and `found`, the newest plan of its first agent with the run it was written in)."""
+    session's newest run, and `found`, the newest plan of its first agent with the run it was written in), with the
+    text of the session's approval (`approval`, its mark `{at, taskId, text}`, WP-285) where there is one."""
+    text = approval.get('text') if isinstance(approval, dict) and isinstance(approval.get('text'), str) else None
     activity = (found or {}).get('found')
     if not isinstance(activity, dict):
-        return SessionPlan()
+        return SessionPlan(text=text)
     plan = written(activity.get('content'))
     if plan is None or cleared(plan):
-        return SessionPlan()
-    return SessionPlan(plan, activity.get('taskId'), activity.get('taskId') == (found or {}).get('newest'))
+        return SessionPlan(text=text)
+    return SessionPlan(plan, activity.get('taskId'), activity.get('taskId') == (found or {}).get('newest'), text)
 
 
 def compact(plan: dict) -> str:
@@ -262,18 +264,19 @@ def note_words(plan: dict, text: Optional[str] = None) -> str:
     return '\n'.join(lines)
 
 
-def given(found: SessionPlan, task_id: str) -> Optional[dict]:
+def given(found: SessionPlan, task_id: str, text: Optional[str] = None) -> Optional[dict]:
     """The value of the `events.PLAN_GIVEN` event the run `task_id` is given as it begins (see the module): the plan
     as written (`plan`), the run it was written in (`taskId`), how many steps are completed of how many (`done`,
-    `count`) and the words every request of the run sends (`content`); None where the plan is not given: none, cleared,
-    written in this run, or every step completed."""
+    `count`) and the words every request of the run sends (`content`), the approved plan's text after the plan, or
+    `text` in its place (where the text is too long to give whole, the words that name its handle, WP-285); None where
+    the plan is not given: none, cleared, written in this run, or every step completed, whatever its text."""
     if found.plan is None or found.task_id is None or found.task_id == task_id:
         return None
     done, count = counted(found.plan)
     if done >= count:
         return None
     return {'plan': found.plan, 'taskId': found.task_id, 'done': done, 'count': count,
-            'content': note_words(found.plan, found.text)}
+            'content': note_words(found.plan, text if text is not None else found.text)}
 
 
 def from_texts(texts: Any) -> Optional[dict]:
@@ -320,8 +323,8 @@ def _shown(plan: dict) -> dict:
 
 def answer(found: SessionPlan, agents) -> dict:
     """`sessions/plan`'s result: the session's plan (`found`) as it stands, the run it was written in and whether that
-    is the session's newest, how many steps are completed of how many, and `text` (null until WP-285 sets
-    `SessionPlan.text`); and `agents`, each sub-agent of the newest run that has a plan, as (id, name, state, its
+    is the session's newest, how many steps are completed of how many, and `text`, the approved plan's text (null
+    where the session's plan was not approved); and `agents`, each sub-agent of the newest run that has a plan, as (id, name, state, its
     plan's activity content), in the order they were started, a cleared one left out."""
     done, count = counted(found.plan)
     made: list = []

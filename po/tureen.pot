@@ -14599,6 +14599,98 @@ msgstr ""
 msgid "From an earlier run."
 msgstr ""
 
+#: src/settings_policy.py
+msgid "Plan first"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "The agent plans before it changes anything, and you approve the plan."
+msgstr ""
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve"
+msgstr ""
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Send Back With Words"
+msgstr ""
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve the plan?"
+msgstr ""
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved: nobody could be asked."
+msgstr ""
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved in time."
+msgstr ""
+
+#: src/agent/plan_first.py
+msgid "The plan was not answered, so it was not approved."
+msgstr ""
+
+#: src/widgets/plan_question.py
+msgid "What to change"
+msgstr ""
+
+#: src/widgets/plan_page.py
+msgid "This session’s plan was approved."
+msgstr ""
+
+#: src/widgets/plan_page.py
+msgid "Plan Again"
+msgstr ""
+
+#. Translators: over the approved plan's text on the agent tab's Plan page; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved on {date}"
+msgstr ""
+
+#: src/cli/run.py
+msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
+msgstr ""
+
+#: src/cli/approver.py
+msgid "approve the plan"
+msgstr ""
+
+#: src/cli/approver.py
+msgid "send it back with words"
+msgstr ""
+
+#: src/cli/approver.py
+msgid "stop the run"
+msgstr ""
+
+#: src/cli/approver.py
+msgid "The answer:"
+msgstr ""
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [{0}]: "
+msgstr ""
+
+#: src/cli/approver.py
+msgid "The plan was not answered."
+msgstr ""
+
+#: src/cli/approver.py
+msgid "What to change: "
+msgstr ""
+
+#: src/cli/approver.py
+msgid "--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window."
+msgstr ""
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Words: {0}"
+msgstr ""
+
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py
 #, python-brace-format

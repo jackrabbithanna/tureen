@@ -130,11 +130,19 @@ NOT_STOPPABLE = ('It was not contained: a command outside the sandbox may not be
 COVERED_NAMED = 5
 # A result's code where the network rules could not be put on and nothing ran (WP-192).
 NO_RULES = 'no_network_rules'
+# While the run plans first (step 12, WP-285): what a contained command's result ends with, and the refusal of a call
+# that would keep a command's input open past it. Words a model reads, in English.
+READ_ONLY_WHILE_PLANNING = 'The run\'s folders were read-only to this command: the plan is not approved yet.'
+NOT_KEPT_WHILE_PLANNING = ('No command is kept running while the plan is not approved, so stdin cannot keep its input '
+                           'open: the command was not run. Run it without stdin.')
 
 
 def _working(ctx: ToolContext) -> tuple:
-    """(the run's folders, its working folder), or ToolError in words for a run with none."""
+    """(the run's folders, its working folder), or ToolError in words for a run with none. While the run plans first
+    (`ToolContext.planning`, WP-285), every folder it may reach is held read-only, as a folder granted read-only is."""
     folders = ctx.folders if ctx.folders is not None else paths.Folders()
+    if ctx.planning:
+        folders = replace(folders, granted=tuple(replace(grant, trust=paths.TRUST[0]) for grant in folders.granted))
     if folders.working is None:
         raise ToolError('A command runs in the run\'s working folder, and this run has none, so no command can run. '
                         'The run must be given a working folder.')
@@ -257,6 +265,8 @@ class Shell(Tool):
         command = args['command']
         if not isinstance(command, str) or not command.strip():
             raise ToolError('The command is empty.')
+        if args.get('stdin') is True and ctx.planning:
+            raise ToolError(NOT_KEPT_WHILE_PLANNING)
         if args.get('stdin') is True and ctx.commands is None:
             raise ToolError('stdin keeps a command\'s input open for the command tool, which this run does not have, so '
                             'the command was not run. Run it without stdin.')
@@ -894,6 +904,8 @@ def _result(ran: runner.Ran, contained: bool, network: bool, found: Optional[lis
     words = ran.words(ctx)
     if not contained:
         words += '\n' + NOT_STOPPABLE
+    elif ctx is not None and ctx.planning:
+        words += '\n' + READ_ONLY_WHILE_PLANNING
     if covered.covered:
         words += '\n' + covered_words(covered, working)
     if found:
@@ -924,5 +936,5 @@ def shell_tools(containment: Optional[Callable[[], Any]] = None, folders: Any = 
     return [Shell(containment, folders, settings, secrets, hosts, submit), Command()]
 
 
-__all__ = ['ACTIONS', 'COVERED_NAMED', 'Command', 'INPUT_SHOWN', 'NOT_STOPPABLE', 'NO_RULES', 'OUTSIDE', 'PROTECTED',
-           'SECRET', 'SOURCE', 'STOP_SECONDS', 'Shell', 'UNSURE', 'covered_words', 'shell_tools']
+__all__ = ['ACTIONS', 'COVERED_NAMED', 'Command', 'INPUT_SHOWN', 'NOT_KEPT_WHILE_PLANNING', 'NOT_STOPPABLE', 'NO_RULES',
+           'OUTSIDE', 'PROTECTED', 'READ_ONLY_WHILE_PLANNING', 'SECRET', 'SOURCE', 'STOP_SECONDS', 'Shell', 'UNSURE', 'covered_words', 'shell_tools']

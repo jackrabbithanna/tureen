@@ -11,7 +11,9 @@ import unittest
 from gi.repository import Gdk, Gtk
 
 from src.agent import plan as plans
+from src.settings_policy import PLAN_FIRST
 from src.widgets import timeline as tl
+from src.widgets.plan_question import plan_question
 from test_agent_subagents import spawn, wait
 from test_agent_view import WAIT, AgentCase
 from test_chat_view import answer, calls
@@ -296,6 +298,8 @@ class PlanPageTests(AgentCase):
         page = self.page(tab)
         self.assertTrue(page.on())
         self.assertEqual(texts(page), [_('Plan'), _('The agent keeps a list of steps and marks them as it works.'),
+                                       _('Plan first'),
+                                       _('The agent plans before it changes anything, and you approve the plan.'),
                                        _(NONE)])
         page.switch.set_active(False)
         pump_until(lambda: texts(page.line) == [_(OFF)] and tab._tools is not None, timeout=WAIT)
@@ -304,6 +308,49 @@ class PlanPageTests(AgentCase):
         # A draft with no session reads nothing.
         self.assertIsNone(tab._plan_key)
         self.assertEqual(tab._plan_asked, 0)
+
+    def test_plan_first_asks_on_a_card_and_approved_the_page_says_so_with_its_text_until_plan_again(self):
+        # WP-285: Plan first on for the tab's runs; the orchestrator writes a plan and answers with it.
+        self.storage.db.settings.set(PLAN_FIRST, True)
+        self.storage.db.settings.set('approval.write', 'never')
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        planned = 'The plan: count, then tell.'
+        script = [calls(plan_call(('Count', 'in_progress'), ('Tell', 'pending'))), answer(planned),
+                  answer('Counted and told.')]
+
+        def chat(**kwargs):
+            messages = kwargs.get('messages') or []
+            turn = sum(1 for message in messages if message.get('role') == 'assistant')
+            return script[min(turn, len(script) - 1)](**kwargs)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Count the boxes.')
+        pump_until(lambda: any(plan_question(row.fields) for row in self.rows(tab, tl.INTERRUPT)), timeout=WAIT)
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if plan_question(row.fields))
+        widget = self.widget(tab, row)
+        card = widget.planned
+        pump_until(lambda: card is not None and card.get_visible() and all(b.get_sensitive() for b in card.buttons),
+                   timeout=WAIT)
+        self.assertEqual(card.heading.get_text(), _('Approve the plan?'))
+        self.assertEqual([button.get_label() for button in card.buttons],
+                         [_('Approve'), _('Send Back With Words'), _('Stop')])
+        self.assertEqual(card.plan.shown(), [('▶', _('In progress'), 'Count'), ('○', _('Pending'), 'Tell')])
+        self.assertTrue(card.text.get_visible())
+        self.assertFalse(widget.large.get_visible())
+        self.click(card.buttons[0])
+        self.settled(tab)
+        session = tab.strategy.chat_id
+        pump_until(lambda: page.approved_box.get_visible() and page.approved_text.get_visible(), timeout=WAIT)
+        self.assertEqual(texts(page.approved_box), [_('This session’s plan was approved.'), _('Plan Again')])
+        self.assertTrue(page.approved_on.get_text().startswith(_('Approved on {date}').split('{')[0]))
+        self.assertEqual(self.runtime.engine.session_plan({'contextId': session})['text'], planned)
+        self.assertIn(_('Approve'), card.answered.get_text())
+        # Plan Again: the mark gone, the line with it.
+        self.show_page(tab, 'plan')
+        self.click(page.again)
+        pump_until(lambda: not page.approved_box.get_visible() and not page.approved_text.get_visible(), timeout=WAIT)
+        self.assertIsNone(self.runtime.engine.session_plan({'contextId': session})['approval'])
 
 
 if __name__ == '__main__':

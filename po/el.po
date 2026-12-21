@@ -13196,6 +13196,98 @@ msgstr "Το σχέδιο είναι απενεργοποιημένο για α�
 msgid "From an earlier run."
 msgstr "Από προηγούμενη εκτέλεση."
 
+#: src/settings_policy.py
+msgid "Plan first"
+msgstr "Πρώτα σχέδιο"
+
+#: src/settings_policy.py
+msgid "The agent plans before it changes anything, and you approve the plan."
+msgstr "Ο πράκτορας σχεδιάζει πριν αλλάξει οτιδήποτε, και εσείς εγκρίνετε το σχέδιο."
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve"
+msgstr "Έγκριση"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Send Back With Words"
+msgstr "Επιστροφή με λόγια"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve the plan?"
+msgstr "Έγκριση του σχεδίου;"
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved: nobody could be asked."
+msgstr "Το σχέδιο δεν εγκρίθηκε: δεν υπήρχε κανείς να ερωτηθεί."
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved in time."
+msgstr "Το σχέδιο δεν εγκρίθηκε εγκαίρως."
+
+#: src/agent/plan_first.py
+msgid "The plan was not answered, so it was not approved."
+msgstr "Το σχέδιο δεν απαντήθηκε, οπότε δεν εγκρίθηκε."
+
+#: src/widgets/plan_question.py
+msgid "What to change"
+msgstr "Τι να αλλάξει"
+
+#: src/widgets/plan_page.py
+msgid "This session’s plan was approved."
+msgstr "Το σχέδιο αυτής της συνεδρίας εγκρίθηκε."
+
+#: src/widgets/plan_page.py
+msgid "Plan Again"
+msgstr "Νέο σχέδιο"
+
+#. Translators: over the approved plan's text on the agent tab's Plan page; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved on {date}"
+msgstr "Εγκρίθηκε στις {date}"
+
+#: src/cli/run.py
+msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
+msgstr "Σχεδιασμός πριν αλλάξει οτιδήποτε, και αναμονή για έγκριση του σχεδίου· σε συνεδρία της οποίας το σχέδιο εγκρίθηκε, νέος σχεδιασμός"
+
+#: src/cli/approver.py
+msgid "approve the plan"
+msgstr "έγκριση του σχεδίου"
+
+#: src/cli/approver.py
+msgid "send it back with words"
+msgstr "επιστροφή του με λόγια"
+
+#: src/cli/approver.py
+msgid "stop the run"
+msgstr "διακοπή της εκτέλεσης"
+
+#: src/cli/approver.py
+msgid "The answer:"
+msgstr "Η απάντηση:"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [{0}]: "
+msgstr "Η απάντησή σας [{0}]: "
+
+#: src/cli/approver.py
+msgid "The plan was not answered."
+msgstr "Το σχέδιο δεν απαντήθηκε."
+
+#: src/cli/approver.py
+msgid "What to change: "
+msgstr "Τι να αλλάξει: "
+
+#: src/cli/approver.py
+msgid "--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window."
+msgstr "Το --plan-first χρειάζεται κάποιον να εγκρίνει το σχέδιο: εκτελέστε το σε τερματικό, ή δώστε --ask-window με το Tureen ανοιχτό για να το εγκρίνετε στο παράθυρο."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Words: {0}"
+msgstr "Λόγια: {0}"
+
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py
 #, python-brace-format

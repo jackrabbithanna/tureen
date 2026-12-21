@@ -1598,6 +1598,23 @@ class RemoteTests(RemoteCase):
         self.assertEqual(listed[0]['remotes'], [{'name': 'origin', 'address': second}])
         self.assertNotIn('now', listed[0])
 
+    def test_fetch_and_push_say_they_change_and_a_read_does_not(self):
+        # WP-285: the policy refuses a call marked so while the run plans first (`Risk.changes`; its rows in
+        # test_tool_policy), whatever its class, its setting, --yes or a rule.
+        risks = []
+        real = git_tool.Git.risk
+
+        def kept(tool, args, ctx):
+            found = real(tool, args, ctx)
+            risks.append((args['operation'], found.risk_class, found.changes))
+            return found
+        self.own_commit()
+        with patch.object(git_tool.Git, 'risk', kept):
+            self.ok('fetch')
+            self.ok('status')
+            self.typed_git('push', remote='origin', branch='main')
+        self.assertEqual(risks, [('fetch', 'network', True), ('status', READ, False), ('push', 'network', True)])
+
     def test_a_reftable_repository_is_refused_for_the_three(self):
         self.ok('fetch')  # the control
         os.makedirs(os.path.join(self.work, '.git', 'reftable'))

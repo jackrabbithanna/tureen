@@ -13102,6 +13102,98 @@ msgstr "इस सत्र के लिए योजना बंद है।
 msgid "From an earlier run."
 msgstr "पिछले रन से।"
 
+#: src/settings_policy.py
+msgid "Plan first"
+msgstr "पहले योजना"
+
+#: src/settings_policy.py
+msgid "The agent plans before it changes anything, and you approve the plan."
+msgstr "एजेंट कुछ भी बदलने से पहले योजना बनाता है, और आप योजना स्वीकृत करते हैं।"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve"
+msgstr "स्वीकृत करें"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Send Back With Words"
+msgstr "शब्दों के साथ वापस भेजें"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve the plan?"
+msgstr "योजना स्वीकृत करें?"
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved: nobody could be asked."
+msgstr "योजना स्वीकृत नहीं हुई: पूछने के लिए कोई नहीं था।"
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved in time."
+msgstr "योजना समय पर स्वीकृत नहीं हुई।"
+
+#: src/agent/plan_first.py
+msgid "The plan was not answered, so it was not approved."
+msgstr "योजना का उत्तर नहीं दिया गया, इसलिए वह स्वीकृत नहीं हुई।"
+
+#: src/widgets/plan_question.py
+msgid "What to change"
+msgstr "क्या बदलना है"
+
+#: src/widgets/plan_page.py
+msgid "This session’s plan was approved."
+msgstr "इस सत्र की योजना स्वीकृत हो चुकी है।"
+
+#: src/widgets/plan_page.py
+msgid "Plan Again"
+msgstr "फिर से योजना बनाएँ"
+
+#. Translators: over the approved plan's text on the agent tab's Plan page; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved on {date}"
+msgstr "{date} को स्वीकृत"
+
+#: src/cli/run.py
+msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
+msgstr "कुछ भी बदलने से पहले योजना बनाएँ, और योजना के स्वीकृत होने की प्रतीक्षा करें; जिस सत्र की योजना स्वीकृत हो चुकी है, उसमें फिर से योजना बनाएँ"
+
+#: src/cli/approver.py
+msgid "approve the plan"
+msgstr "योजना स्वीकृत करें"
+
+#: src/cli/approver.py
+msgid "send it back with words"
+msgstr "इसे शब्दों के साथ वापस भेजें"
+
+#: src/cli/approver.py
+msgid "stop the run"
+msgstr "रन रोकें"
+
+#: src/cli/approver.py
+msgid "The answer:"
+msgstr "उत्तर:"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [{0}]: "
+msgstr "आपका उत्तर [{0}]: "
+
+#: src/cli/approver.py
+msgid "The plan was not answered."
+msgstr "योजना का उत्तर नहीं दिया गया।"
+
+#: src/cli/approver.py
+msgid "What to change: "
+msgstr "क्या बदलना है: "
+
+#: src/cli/approver.py
+msgid "--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window."
+msgstr "--plan-first को योजना स्वीकृत करने वाले किसी व्यक्ति की ज़रूरत है: इसे टर्मिनल पर चलाएँ, या विंडो में स्वीकृत करने के लिए Tureen खुला रखकर --ask-window दें।"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Words: {0}"
+msgstr "शब्द: {0}"
+
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py
 #, python-brace-format

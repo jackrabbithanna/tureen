@@ -548,6 +548,15 @@ It may only lower the setting
 .B limits.max_minutes
 (none unless set); a higher value is bad arguments.
 .TP
+.B \-\-plan\-first
+Plan before changing anything, and wait for the plan to be approved: the setting
+.B approval.plan_first
+switched on for this run, and in a session whose plan was approved, plan again.
+While it plans, the run reads and runs commands only where they can change nothing.
+Its plan is approved, sent back with words or the run stopped on the terminal, or in Tureen's window with
+.BR \-\-ask\-window ;
+with no one to ask, the run ends with the plan as its answer, and the status is 3.
+.TP
 .BI \-\-folder " PATH"
 Work in this folder, with the tools that list, search, read, write and edit files and run commands, and git.
 The path is taken against the current directory and resolved, and that is the folder shown and used.

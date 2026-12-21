@@ -16,6 +16,10 @@ CHAT_TOOL_ROUNDS = 'limits.chat_tool_rounds'
 AGENTS_AT_ONCE = 'limits.agents_at_once'
 # How many minutes a run may work, every agent of it, before it stops and asks (`tools.policy.time_limit`).
 MAX_MINUTES = 'limits.max_minutes'
+# Whether an agent's run plans first, its calls that change anything refused until the person approves its plan (step
+# 12, WP-285, `tools.policy`, `agent.loop`): a session's setting, which a recipe, a request or an imported agent may
+# switch on and not off. Its switch is on the agent tab's Plan page.
+PLAN_FIRST = 'approval.plan_first'
 # The risk classes `--yes` may stop the asking for, for one invocation. Never `execute`, never the `mcp` profile.
 SKIPPABLE = ('paid', 'read', 'write', 'network')
 
@@ -79,4 +83,7 @@ DESCRIPTORS = (
                label=lambda: _('Approval wait (seconds)'),
                help=lambda: _('How long a question waits for an answer before the run is interrupted.'),
                group=APPROVALS, shown=True, imports='confirm'),
+    Descriptor(PLAN_FIRST, 'switch', False, label=lambda: _('Plan first'),
+               help=lambda: _('The agent plans before it changes anything, and you approve the plan.'),
+               per_profile=True, session=True, tighter='on', group=APPROVALS, shown=True, imports='confirm'),
 )

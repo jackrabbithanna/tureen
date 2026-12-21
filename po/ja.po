@@ -12922,6 +12922,98 @@ msgstr "このセッションでは計画がオフになっています。"
 msgid "From an earlier run."
 msgstr "以前の実行から。"
 
+#: src/settings_policy.py
+msgid "Plan first"
+msgstr "先に計画"
+
+#: src/settings_policy.py
+msgid "The agent plans before it changes anything, and you approve the plan."
+msgstr "エージェントは何かを変更する前に計画を立て、あなたがその計画を承認します。"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve"
+msgstr "承認"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Send Back With Words"
+msgstr "言葉を添えて差し戻す"
+
+#: src/agent/plan_first.py src/widgets/plan_question.py
+msgid "Approve the plan?"
+msgstr "計画を承認しますか?"
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved: nobody could be asked."
+msgstr "計画は承認されませんでした: 尋ねられる人がいませんでした。"
+
+#: src/agent/plan_first.py
+msgid "The plan was not approved in time."
+msgstr "計画は時間内に承認されませんでした。"
+
+#: src/agent/plan_first.py
+msgid "The plan was not answered, so it was not approved."
+msgstr "計画は回答されなかったため、承認されませんでした。"
+
+#: src/widgets/plan_question.py
+msgid "What to change"
+msgstr "変更すること"
+
+#: src/widgets/plan_page.py
+msgid "This session’s plan was approved."
+msgstr "このセッションの計画は承認済みです。"
+
+#: src/widgets/plan_page.py
+msgid "Plan Again"
+msgstr "計画し直す"
+
+#. Translators: over the approved plan's text on the agent tab's Plan page; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved on {date}"
+msgstr "{date} に承認"
+
+#: src/cli/run.py
+msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
+msgstr "何かを変更する前に計画を立て、計画が承認されるまで待ちます。計画が承認済みのセッションでは計画し直します"
+
+#: src/cli/approver.py
+msgid "approve the plan"
+msgstr "計画を承認する"
+
+#: src/cli/approver.py
+msgid "send it back with words"
+msgstr "言葉を添えて差し戻す"
+
+#: src/cli/approver.py
+msgid "stop the run"
+msgstr "実行を停止する"
+
+#: src/cli/approver.py
+msgid "The answer:"
+msgstr "回答:"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [{0}]: "
+msgstr "回答 [{0}]: "
+
+#: src/cli/approver.py
+msgid "The plan was not answered."
+msgstr "計画は回答されませんでした。"
+
+#: src/cli/approver.py
+msgid "What to change: "
+msgstr "変更すること: "
+
+#: src/cli/approver.py
+msgid "--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window."
+msgstr "--plan-first には計画を承認する人が必要です: 端末で実行するか、Tureen を開いた状態で --ask-window を指定してウィンドウで承認してください。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Words: {0}"
+msgstr "言葉: {0}"
+
 #. Translators: how many steps of an agent's plan are done, of how many.
 #: src/run_words.py
 #, python-brace-format

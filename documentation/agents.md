@@ -290,6 +290,10 @@ The orchestrator may keep a plan: a short list of the steps of its task, each pe
 - **The switch** is **Plan** (**The agent keeps a list of steps and marks them as it works.**), at the head of the tab's **Plan** page: on in a new session. A sub-agent has it whenever the run has it. A recipe's run never has it.
 - **Kept through a summary.** When earlier work is [summarised](#summarising), the agent's newest plan is kept word for word after the summary.
 
+### Plan first
+
+**Plan first** (`approval.plan_first`, **The agent plans before it changes anything, and you approve the plan.**), under the switch on the **Plan** page, off unless switched on in Preferences, for the session, or by `tureen run --plan-first`. A recipe, a request or an imported agent may switch it on, never off. Whether a run plans is decided as it begins, and holds for the whole run. While it plans, a write, a paid call and git's `fetch` and `push` are refused, a command runs only where it can change nothing (asked about every time where it cannot be contained), and reading and the web are as the settings say. When the orchestrator answers with a plan that has steps not done, the run asks **Approve the plan?** with the plan and the answer: **Approve**, **Send Back With Words** or **Stop**. Approved, the run goes on with the settings as they are, and the session's later runs plan no more: the page says **This session's plan was approved.**, with **Plan Again**, and shows the plan's text under **Approved on** and the date. With nobody to ask, no answer in time, or the question left without an answer, the run ends with the plan as its answer and says which. **Plan Again** pressed while a run is under way takes effect from the next run.
+
 ## Session settings
 
 The **Models** and **Asking** pages set what this session's runs may do. Before the first run, what they hold is kept with the draft and sent with it.

@@ -250,6 +250,38 @@ class SettingsChangeTests(RoleCase):
             'overrides': {'approval.read': 'always'}})
 
 
+class PlanApprovalTests(RoleCase):
+    """A session's approval of its plan (WP-285): a mark the engine alone writes as the person approves; `planAgain`
+    clears it and no settings write sets it."""
+
+    def test_plan_again_clears_the_mark_and_nothing_a_client_sends_sets_it(self):
+        context_id = self.session({'overrides': {'approval.plan_first': True}})
+        self.assertIsNone(self.call('get_session', {'contextId': context_id})['planApproval'])
+        self.db.runs.approve_plan(context_id, {'at': 1000.0, 'taskId': 't1', 'text': 'Read, then change.'})
+        found = self.call('get_session', {'contextId': context_id})
+        self.assertEqual(found['planApproval']['taskId'], 't1')
+        self.assertNotIn('text', found['planApproval'])
+        self.assertEqual(self.call('session_plan', {'contextId': context_id})['text'], 'Read, then change.')
+        # A change of the settings, whole or in parts, leaves the mark as it is and cannot name it.
+        self.call('update_session', {'contextId': context_id, 'settingsChange': {
+            'overrides': {'approval.plan_first': False}}})
+        self.assertIsNotNone(self.db.runs.get_session(context_id)['plan_approval'])
+        for refused in ({'settingsChange': {'planApproval': {'at': 1}}}, {'planApproval': {'at': 1}},
+                        {'planAgain': False}, {'settings': {'planApproval': {}}}):
+            with self.subTest(refused=refused):
+                with self.assertRaises(InvalidParamsError):
+                    self.engine.update_session({'contextId': context_id, **refused})
+        made = self.call('update_session', {'contextId': context_id, 'planAgain': True})
+        self.assertIsNone(made['planApproval'])
+        self.assertIsNone(self.db.runs.get_session(context_id)['plan_approval'])
+        self.assertIsNone(self.call('session_plan', {'contextId': context_id})['approval'])
+        # Asked again, nothing to clear: the session as it is.
+        self.assertIsNone(self.call('update_session', {'contextId': context_id, 'planAgain': True})['planApproval'])
+        # A new session's own settings cannot mark it either.
+        other = self.session({'overrides': {'approval.plan_first': True}})
+        self.assertIsNone(self.db.runs.get_session(other)['plan_approval'])
+
+
 EXCLUDED: dict = {}
 engine_modes.over_socket(globals(), RoleCase, EXCLUDED)
 

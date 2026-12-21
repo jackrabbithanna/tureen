@@ -12,7 +12,8 @@ from; its owner places `models_page`, `asking_page` and `notice`.
 - **Asking**: the per-class `approval.*` values for this session, the most a reply may be long
   (`agent.max_output_tokens`) and what a model reads of a tool's result (`agent.result_share`,
   `agent.max_result_tokens`), as its `overrides` (`OVERRIDES`), in Preferences' rows (`SettingRow` writing the
-  session's layer); a session may set them either way, looser or tighter.
+  session's layer); a session may set them either way, looser or tighter. Plan first (`approval.plan_first`, WP-285)
+  is one of them, though its row (`plan_first`) is placed by the owner on the Plan page.
 
 Before there is a session the choices are the draft's (`values`, `restore`, and `changed` when one is made), sent
 with the first run as the settings of the session it makes (`sessionSettings`), so its first run reads them as
@@ -28,6 +29,7 @@ from typing import Callable, Optional
 from gi.repository import Adw, GObject, Gtk
 
 from ..allowed_entries import merged
+from ..settings_policy import PLAN_FIRST
 from ..settings_registry import MAX_OUTPUT, MAX_RESULT, RESULT_SHARE, default_registry
 from .role_picker import RolePicker, entries_of
 from .setting_rows import SettingRow
@@ -36,9 +38,9 @@ from .tool_switches import boxed
 
 # The classes of risk a session's panel says when to ask about.
 ASKING = tuple(f'approval.{name}' for name in ('paid', 'read', 'write', 'execute', 'network'))
-# The settings the panel writes to the session's layer: the asking rows, the most a reply may be long, and what a model
-# reads of a tool's result.
-OVERRIDES = (*ASKING, MAX_OUTPUT, RESULT_SHARE, MAX_RESULT)
+# The settings the panel writes to the session's layer: the asking rows, the most a reply may be long, what a model
+# reads of a tool's result, and Plan first, whose row is on the Plan page.
+OVERRIDES = (*ASKING, MAX_OUTPUT, RESULT_SHARE, MAX_RESULT, PLAN_FIRST)
 
 
 def kind_words(kind: str) -> str:
@@ -119,7 +121,10 @@ class GuardPanel(GObject.Object):
                              write=lambda value, key=key: self._override(key, value),
                              clear=lambda key=key: self._override(key, None, clear=True), layer='session')
             self.asking[key] = row
-            self.asking_list.append(row.row)
+            if key != PLAN_FIRST:
+                self.asking_list.append(row.row)
+        # Plan first's row, for the owner to place (the agent tab's Plan page).
+        self.plan_first = self.asking[PLAN_FIRST]
         self._heard = [directory.connect('roles', lambda *_args: self.load()),
                        directory.connect('hosts', lambda *_args: self.load())]
         self.load()

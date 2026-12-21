@@ -7,6 +7,7 @@ src/agent/blocks.py
 src/agent/instructions.py
 src/agent/loop.py
 src/agent/plan.py
+src/agent/plan_first.py
 src/agent/player.py
 src/agent/recipe.py
 src/agent/saved.py
@@ -176,6 +177,7 @@ src/widgets/source_views.py
 src/widgets/timeline.py
 src/widgets/tool_switches.py
 src/widgets/plan_page.py
+src/widgets/plan_question.py
 src/widgets/tool_view.py
 src/widgets/url_import.py
 src/window.py

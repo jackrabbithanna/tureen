@@ -113,7 +113,7 @@ class UpgradeWarningTests(UpgradeCase):
         self.assertTrue(path.get_selectable())
         self.assertEqual(path.get_label(), backup)
         self.assertTrue(Path(backup).is_absolute())
-        self.assertIn('.pre-v38-', backup)
+        self.assertIn('.pre-v39-', backup)
         # The file named holds the old sessions.
         with contextlib.closing(sqlite3.connect(f'file:{backup}?mode=ro', uri=True)) as conn:
             self.assertEqual(conn.execute('SELECT count(*) FROM chats').fetchone()[0], 6)
@@ -164,7 +164,7 @@ class UpgradeWarningTests(UpgradeCase):
         window, presented = self.start(LATER)
         self.assertIn('.pre-v39-', self.storage.backup_path)
         self.assertEqual(len(list(self.folder.glob('*.pre-v39-*.bak'))), 1)
-        self.assertWarning(window, presented, str(next(self.folder.glob('*.pre-v38-*.bak'))))
+        self.assertWarning(window, presented, str(next(self.folder.glob('*.pre-v39-*.bak'))))
 
     def test_a_new_database_warns_of_nothing(self):
         window, presented = self.start()
