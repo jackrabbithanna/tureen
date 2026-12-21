@@ -140,6 +140,16 @@ def read_skill(folder: Union[str, 'os.PathLike[str]']) -> Union[Skill, NoSkill]:
         return NoSkill(folder, file, refused.note, tuple(warnings))
 
 
+def skill_text(skill: Skill) -> str:
+    """The whole text of a skill's `SKILL.md`, its header as written, to `MOST_BYTES`: read again, and empty where it no
+    longer can be."""
+    try:
+        data, _size = _read(skill.folder, skill.file)
+    except _Refused:
+        return ''
+    return _text(data[:MOST_BYTES], len(data) > MOST_BYTES, [])
+
+
 # The file.
 
 def _error(error: OSError) -> str:

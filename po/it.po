@@ -1840,6 +1840,14 @@ msgid "How long commands and tool runs are kept before they are removed. 0 keeps
 msgstr "Per quanto tempo comandi ed esecuzioni di strumenti sono conservati prima di essere rimossi. 0 li conserva per sempre."
 
 #: src/settings_registry.py
+msgid "Further folders of skills"
+msgstr "Altre cartelle di skill"
+
+#: src/settings_registry.py
+msgid "Folders where skills are looked for, beside Tureen’s library and the folders of other programs. Each is a full path, or begins with ~ for the home folder. A skill found in one is off until you switch it on."
+msgstr "Cartelle in cui si cercano le skill, oltre alla libreria di Tureen e alle cartelle di altri programmi. Ognuna è un percorso completo o inizia con ~ per la cartella home. Una skill trovata in una di esse è disattivata finché non la attivi."
+
+#: src/settings_registry.py
 msgid "Agent instructions"
 msgstr "Istruzioni dell’agente"
 
@@ -10226,6 +10234,30 @@ msgstr "Questa ricetta non esiste."
 #: src/engine/agents.py
 msgid "There is no such agent."
 msgstr "Questo agente non esiste."
+
+#: src/engine/skills.py
+msgid "There is no such skill."
+msgstr "Questa skill non esiste."
+
+#: src/engine/skills.py
+msgid "Names that begin with tureen- are kept for Tureen’s built-in skills, so this skill cannot be used."
+msgstr "I nomi che iniziano con tureen- sono riservati alle skill integrate di Tureen, quindi questa skill non può essere usata."
+
+#: src/engine/skills.py
+msgid "The scripts of a built-in skill may always run."
+msgstr "Gli script di una skill integrata possono sempre essere eseguiti."
+
+#: src/engine/skills.py
+msgid "This skill has no scripts."
+msgstr "Questa skill non ha script."
+
+#: src/engine/skills.py
+msgid "This skill’s files have changed since you looked at it. Look at it again before you switch it."
+msgstr "I file di questa skill sono cambiati da quando l’hai esaminata. Esaminala di nuovo prima di attivarla o disattivarla."
+
+#: src/engine/skills.py
+msgid "Tureen cannot watch every file of this skill for changes, so its scripts cannot be allowed."
+msgstr "Tureen non può controllare le modifiche di tutti i file di questa skill, quindi i suoi script non possono essere consentiti."
 
 #: src/agent/recipe.py
 #, python-brace-format

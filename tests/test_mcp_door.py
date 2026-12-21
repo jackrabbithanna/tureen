@@ -133,6 +133,8 @@ class EngineCallTests(DoorCase):
                 ('SendMessage', answer(task['id'], [ev.resume_entry(asked[0]['id'])], int(task['generation']))),
                 ('SendMessage', rec.send_params(user(context_id=new), TOOL)),
                 ('CancelTask', {'id': task['id']}),
+                ('skills/list', {}),
+                ('skills/update', {'place': 'agents', 'name': 'sums', 'on': True}),
                 ('daemon/exit', {'version': '9.9', 'reason': 'update'})):
             with self.subTest(method=method):
                 self.assertEqual(door.ask(method, params)['error'], {'code': -32601, 'message': f'No method {method}'})
@@ -145,6 +147,7 @@ class EngineCallTests(DoorCase):
         self.assertNotEqual(session['title'], 'Taken')
         self.assertIsNone(self.db.runs.get_session(new))
         self.assertEqual(self.db.runs.list_runs()[1], runs)
+        self.assertEqual(self.db.skills.rows(), [])
         # The window still answers it.
         window.send(answer(task['id'], [ev.resume_entry(asked[0]['id'])], int(task['generation'])))
         self.reach(task['id'], rec.COMPLETED)

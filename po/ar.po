@@ -1803,6 +1803,14 @@ msgid "How long commands and tool runs are kept before they are removed. 0 keeps
 msgstr "المدة التي تُحفظ فيها الأوامر وتشغيلات الأدوات قبل إزالتها. القيمة 0 تحفظها إلى الأبد."
 
 #: src/settings_registry.py
+msgid "Further folders of skills"
+msgstr "مجلدات مهارات إضافية"
+
+#: src/settings_registry.py
+msgid "Folders where skills are looked for, beside Tureen’s library and the folders of other programs. Each is a full path, or begins with ~ for the home folder. A skill found in one is off until you switch it on."
+msgstr "مجلدات يُبحث فيها عن المهارات، إلى جانب مكتبة Tureen ومجلدات البرامج الأخرى. كل منها مسار كامل، أو يبدأ بـ ~ لمجلد المنزل. تبقى المهارة الموجودة في أحدها متوقفة حتى تشغّلها."
+
+#: src/settings_registry.py
 msgid "Agent instructions"
 msgstr "تعليمات الوكيل"
 
@@ -10202,6 +10210,30 @@ msgstr "لا توجد وصفة كهذه."
 #: src/engine/agents.py
 msgid "There is no such agent."
 msgstr "لا يوجد وكيل كهذا."
+
+#: src/engine/skills.py
+msgid "There is no such skill."
+msgstr "لا توجد مهارة كهذه."
+
+#: src/engine/skills.py
+msgid "Names that begin with tureen- are kept for Tureen’s built-in skills, so this skill cannot be used."
+msgstr "الأسماء التي تبدأ بـ tureen- محجوزة لمهارات Tureen المدمجة، لذا لا يمكن استخدام هذه المهارة."
+
+#: src/engine/skills.py
+msgid "The scripts of a built-in skill may always run."
+msgstr "يجوز دائمًا تشغيل النصوص البرمجية لمهارة مدمجة."
+
+#: src/engine/skills.py
+msgid "This skill has no scripts."
+msgstr "ليس لهذه المهارة نصوص برمجية."
+
+#: src/engine/skills.py
+msgid "This skill’s files have changed since you looked at it. Look at it again before you switch it."
+msgstr "تغيّرت ملفات هذه المهارة منذ أن اطّلعت عليها. اطّلع عليها مرة أخرى قبل تبديلها."
+
+#: src/engine/skills.py
+msgid "Tureen cannot watch every file of this skill for changes, so its scripts cannot be allowed."
+msgstr "لا يستطيع Tureen مراقبة تغيّرات كل ملفات هذه المهارة، لذا لا يمكن السماح بنصوصها البرمجية."
 
 #: src/agent/recipe.py
 #, python-brace-format

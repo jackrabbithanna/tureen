@@ -154,7 +154,7 @@ def _stream(engine, subscribe, notice) -> Callable:
 
 
 # Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, saved
-# agents, outside MCP servers, granted folders and knowledge, by class
+# agents, skills, outside MCP servers, granted folders and knowledge, by class
 # (engine-protocol.md, "The calls, written out").
 OWN_ACCESS = {
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
@@ -187,6 +187,9 @@ OWN_ACCESS = {
     # Saved agents (step 11) as recipes, but that only the window stores one as the person set it, not narrowed: an
     # import, which only narrows and tightens, is any writer's.
     'agents/list': READ, 'agents/get': READ, 'agents/put': WINDOW, 'agents/delete': WRITE, 'agents/import': WRITE,
+    # Skills outside a project (step 13): a command may switch one, as `tureen skills on` does, and a marked one not, so
+    # that no agent's own command switches a skill on or lets its scripts run.
+    'skills/list': READ, 'skills/get': READ, 'skills/update': WRITE,
     # Outside MCP servers: anyone may read the list; only the window may change it, as it does hosts.
     'servers/list': READ, 'servers/get': READ, 'servers/add': WINDOW, 'servers/update': WINDOW,
     'servers/remove': WINDOW, 'servers/accept': WINDOW, 'servers/setTool': WINDOW,

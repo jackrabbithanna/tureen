@@ -1,11 +1,11 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, saved agents, outside MCP servers, granted folders, tools and knowledge: the
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, saved agents, skills, outside MCP servers, granted folders, tools and knowledge: the
 JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
 the records they share.
 
 Every record is plain JSON in lowerCamelCase: ids as text, times as RFC 3339 in UTC, a list's place as an opaque
 `cursor` (`nextCursor` absent at the end). Bytes cross as base64 in pieces (`artifacts/read`, `artifacts/write`),
-so that no line nears the socket's limits; no call takes or gives a file path but the granted folders' (`folders/*`)
-and the file changes' (`changes/*`), each a path as the daemon sees it.
+so that no line nears the socket's limits; no call takes or gives a file path but the granted folders' (`folders/*`),
+the file changes' (`changes/*`) and the skills' (`skills/*`), each a path as the daemon sees it.
 """
 import base64
 import binascii
@@ -27,7 +27,7 @@ from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
                     AGENTS_CHANGED, IMPORT_WAITING, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
-                    SETTINGS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
+                    SETTINGS_CHANGED, SKILLS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
 
 # Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
 # must not load a store; a test holds the two together).
@@ -548,6 +548,60 @@ DEFS.update({
     AGENTS_CHANGED: _object({'agentIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
+# Skills outside a project (`engine.skills`, step 13): one is named by its place, its name and, in a further folder the
+# person named, that folder's `path`. The places and what each is are `skills.places`' (`CODES`, `STATES`), written out:
+# the window's process loads this module and none of that one; a test holds the two together. A reason or a warning is a
+# code with its facts (`skills.reading`), and `skills.words` has the words. `hiddenBy` is the place of the skill that is on
+# under the same name, or the skill's own place for a second folder of its name there, which is never on; `changed`, that
+# its files are not those the person switched on; `scriptsAllowed`, whether its scripts may run now. `changed` and
+# `hasScripts` are null, and `scriptsAllowed` false, for a skill whose files there was no time to look at.
+SKILL_PLACES = ('library', 'agents', 'claude', 'codex', 'system', 'folder', 'builtin')
+SKILL_PLACE_STATES = ('read', 'missing', 'not_a_folder', 'unreadable', 'not_absolute')
+SKILL_NOTE = _object({'code': ID, 'facts': {'type': 'object'}})
+SKILL_NOTES = {'type': 'array', 'items': SKILL_NOTE}
+SKILL_PLACE = {'place': {'enum': list(SKILL_PLACES)}}
+SKILL_PATH = {'path': ID}
+SKILL_HASH = {'type': 'string', 'pattern': '^([0-9a-f]{64})?$'}
+FLAG_OR_NULL = {'type': ['boolean', 'null']}
+# A further folder's path is given for a further folder alone.
+PATH_OF_FOLDER = {'if': {'properties': {'place': {'const': 'folder'}}, 'required': ['place']},
+                  'then': {'required': ['path']}, 'else': {'properties': {'path': False}}}
+SKILL_ROW = {**SKILL_PLACE, 'name': ID, 'description': TEXT, 'folder': TEXT, 'on': FLAG, 'reserved': FLAG,
+             'hiddenBy': {'oneOf': [{'type': 'null'}, {**_object(SKILL_PLACE, SKILL_PATH), **PATH_OF_FOLDER}]},
+             'changed': FLAG_OR_NULL, 'hasScripts': FLAG_OR_NULL, 'scriptsAllowed': FLAG, 'version': TEXT, 'license': TEXT,
+             'warnings': SKILL_NOTES}
+DEFS.update({
+    'SkillRow': {**_object(SKILL_ROW, SKILL_PATH), **PATH_OF_FOLDER},
+    # `size` and `bodySize` are in bytes, `size` the file's on disk; `longer`: the file is longer than what was read, and
+    # `text` is cut there. `unused` holds the fields Tureen does not act on. `files` names the first 256 of `fileCount`,
+    # `moreFiles` that there are more than were counted. `hash` is of the files as they are now, empty for a built-in
+    # skill; `watched`, that no change of them can go unseen, without which no script may run; `watchedWhole`, that every
+    # file's content is in the hash.
+    'Skill': {**_object({**SKILL_ROW, 'compatibility': TEXT,
+                         'metadata': {'type': 'object', 'additionalProperties': TEXT}, 'unused': {'type': 'object'},
+                         'file': TEXT, 'size': COUNT, 'longer': FLAG, 'bodySize': COUNT, 'text': TEXT,
+                         'files': {'type': 'array', 'items': _object({'name': TEXT, 'size': COUNT}), 'maxItems': 256},
+                         'fileCount': COUNT, 'moreFiles': FLAG, 'hash': SKILL_HASH,
+                         'watched': FLAG, 'watchedWhole': FLAG}, SKILL_PATH), **PATH_OF_FOLDER},
+    'skills/list#params': _object({}),
+    # `unread`: the folders that hold a skill's file and are no skill, or cannot be looked into, each with its reason.
+    # A place's `path` is its folder; `cut`: its walk ended at a bound, and there may be more in it.
+    'skills/list#result': _object({
+        'skills': {'type': 'array', 'items': _ref('SkillRow')},
+        'unread': {'type': 'array', 'items': {**_object({**SKILL_PLACE, 'folder': TEXT, 'reason': SKILL_NOTE,
+                                                         'warnings': SKILL_NOTES}, SKILL_PATH), **PATH_OF_FOLDER}},
+        'places': {'type': 'array', 'items': _object({**SKILL_PLACE, 'path': TEXT,
+                                                      'state': {'enum': list(SKILL_PLACE_STATES)}, 'cut': FLAG})}}),
+    'skills/get#params': {**_object({**SKILL_PLACE, 'name': ID}, SKILL_PATH), **PATH_OF_FOLDER},
+    'skills/get#result': {'oneOf': [{'type': 'null'}, _ref('Skill')]},
+    # `hash`: what `skills/get` gave when the person looked; with files that have changed since, nothing is written.
+    'skills/update#params': {**_object({**SKILL_PLACE, 'name': ID},
+                                       {**SKILL_PATH, 'on': FLAG, 'scripts': FLAG, 'hash': SKILL_HASH}),
+                             **PATH_OF_FOLDER, 'anyOf': [{'required': ['on']}, {'required': ['scripts']}]},
+    'skills/update#result': _object({'skill': _ref('SkillRow')}),
+    SKILLS_CHANGED: _object({}),
+})
+
 # Outside MCP servers (`engine.servers`): a server as a call gives it and as a record shows it. A secret environment
 # value or header is given as `{"secret": "<value>"}`, or as `{"secret": true}` to keep the one kept, and shown only as
 # `{"secret": true}`. What fits together is the repository's to say (`mcp_servers.check`), in words.
@@ -896,6 +950,7 @@ CALLS = {
     'recipes/put': 'put_recipe', 'recipes/delete': 'delete_recipe', 'recipes/import': 'import_recipe',
     'agents/list': 'list_agents', 'agents/get': 'get_agent', 'agents/put': 'put_agent',
     'agents/delete': 'delete_agent', 'agents/import': 'import_agent',
+    'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
     'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
@@ -1088,7 +1143,7 @@ def read_capabilities(value: dict) -> Capabilities:
 
 class Part:
     """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
-    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `tools`)."""
+    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `skills`, `tools`)."""
     storage: Any
     context: Any
     run_store: Any
@@ -1096,6 +1151,7 @@ class Part:
     rule_store: Any
     recipe_store: Any
     agent_store: Any
+    skill_store: Any
     server_store: Any
     folder_store: Any
     containment: Any

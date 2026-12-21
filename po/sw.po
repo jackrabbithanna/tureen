@@ -1832,6 +1832,14 @@ msgid "How long commands and tool runs are kept before they are removed. 0 keeps
 msgstr "Muda ambao amri na uendeshaji wa zana huhifadhiwa kabla ya kuondolewa. 0 huzihifadhi milele."
 
 #: src/settings_registry.py
+msgid "Further folders of skills"
+msgstr "Folda zaidi za ujuzi"
+
+#: src/settings_registry.py
+msgid "Folders where skills are looked for, beside Tureen’s library and the folders of other programs. Each is a full path, or begins with ~ for the home folder. A skill found in one is off until you switch it on."
+msgstr "Folda ambamo ujuzi hutafutwa, mbali na maktaba ya Tureen na folda za programu nyingine. Kila moja ni njia kamili, au huanza na ~ kwa folda ya nyumbani. Ujuzi unaopatikana humo umezimwa hadi uuwashe."
+
+#: src/settings_registry.py
 msgid "Agent instructions"
 msgstr "Maelekezo ya wakala"
 
@@ -10218,6 +10226,30 @@ msgstr "Hakuna mapishi kama hayo."
 #: src/engine/agents.py
 msgid "There is no such agent."
 msgstr "Hakuna wakala kama huyo."
+
+#: src/engine/skills.py
+msgid "There is no such skill."
+msgstr "Hakuna ujuzi kama huo."
+
+#: src/engine/skills.py
+msgid "Names that begin with tureen- are kept for Tureen’s built-in skills, so this skill cannot be used."
+msgstr "Majina yanayoanza na tureen- yamehifadhiwa kwa ujuzi uliojengewa ndani ya Tureen, kwa hivyo ujuzi huu hauwezi kutumika."
+
+#: src/engine/skills.py
+msgid "The scripts of a built-in skill may always run."
+msgstr "Hati za ujuzi uliojengewa ndani zinaweza kuendeshwa kila wakati."
+
+#: src/engine/skills.py
+msgid "This skill has no scripts."
+msgstr "Ujuzi huu hauna hati."
+
+#: src/engine/skills.py
+msgid "This skill’s files have changed since you looked at it. Look at it again before you switch it."
+msgstr "Faili za ujuzi huu zimebadilika tangu ulipouangalia. Uangalie tena kabla ya kuuwasha au kuuzima."
+
+#: src/engine/skills.py
+msgid "Tureen cannot watch every file of this skill for changes, so its scripts cannot be allowed."
+msgstr "Tureen haiwezi kufuatilia mabadiliko ya kila faili ya ujuzi huu, kwa hivyo hati zake haziwezi kuruhusiwa."
 
 #: src/agent/recipe.py
 #, python-brace-format

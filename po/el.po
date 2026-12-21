@@ -1846,6 +1846,14 @@ msgid "How long commands and tool runs are kept before they are removed. 0 keeps
 msgstr "Πόσο καιρό φυλάσσονται οι εντολές και οι εκτελέσεις εργαλείων πριν αφαιρεθούν. Το 0 τις φυλάσσει για πάντα."
 
 #: src/settings_registry.py
+msgid "Further folders of skills"
+msgstr "Πρόσθετοι φάκελοι δεξιοτήτων"
+
+#: src/settings_registry.py
+msgid "Folders where skills are looked for, beside Tureen’s library and the folders of other programs. Each is a full path, or begins with ~ for the home folder. A skill found in one is off until you switch it on."
+msgstr "Φάκελοι όπου αναζητούνται δεξιότητες, πέρα από τη βιβλιοθήκη του Tureen και τους φακέλους άλλων προγραμμάτων. Καθένας είναι πλήρης διαδρομή ή αρχίζει με ~ για τον προσωπικό φάκελο. Μια δεξιότητα που βρίσκεται εκεί είναι ανενεργή μέχρι να την ενεργοποιήσετε."
+
+#: src/settings_registry.py
 msgid "Agent instructions"
 msgstr "Οδηγίες του πράκτορα"
 
@@ -10255,6 +10263,30 @@ msgstr "Δεν υπάρχει τέτοια συνταγή."
 #: src/engine/agents.py
 msgid "There is no such agent."
 msgstr "Δεν υπάρχει τέτοιος πράκτορας."
+
+#: src/engine/skills.py
+msgid "There is no such skill."
+msgstr "Δεν υπάρχει τέτοια δεξιότητα."
+
+#: src/engine/skills.py
+msgid "Names that begin with tureen- are kept for Tureen’s built-in skills, so this skill cannot be used."
+msgstr "Τα ονόματα που αρχίζουν με tureen- προορίζονται για τις ενσωματωμένες δεξιότητες του Tureen, οπότε αυτή η δεξιότητα δεν μπορεί να χρησιμοποιηθεί."
+
+#: src/engine/skills.py
+msgid "The scripts of a built-in skill may always run."
+msgstr "Τα σενάρια μιας ενσωματωμένης δεξιότητας επιτρέπεται πάντα να εκτελούνται."
+
+#: src/engine/skills.py
+msgid "This skill has no scripts."
+msgstr "Αυτή η δεξιότητα δεν έχει σενάρια."
+
+#: src/engine/skills.py
+msgid "This skill’s files have changed since you looked at it. Look at it again before you switch it."
+msgstr "Τα αρχεία αυτής της δεξιότητας έχουν αλλάξει από τότε που την είδατε. Δείτε την ξανά πριν αλλάξετε την κατάστασή της."
+
+#: src/engine/skills.py
+msgid "Tureen cannot watch every file of this skill for changes, so its scripts cannot be allowed."
+msgstr "Το Tureen δεν μπορεί να παρακολουθεί κάθε αρχείο αυτής της δεξιότητας για αλλαγές, οπότε τα σενάριά της δεν μπορούν να επιτραπούν."
 
 #: src/agent/recipe.py
 #, python-brace-format

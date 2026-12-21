@@ -222,6 +222,19 @@ class AgentRefusedError(EngineError):
     code, name = -32075, 'AgentRefusedError'
 
 
+class SkillNotFoundError(EngineError):
+    """Tureen: no skill of that name in that place (step 13, WP-296); `data` names what was asked."""
+    code, name = -32076, 'SkillNotFoundError'
+
+
+class SkillRefusedError(EngineError):
+    """Tureen: a skill not switched, or its scripts not let run, as asked; the message says why, in words, and
+    `data.reason` is `reserved` (its name is kept for Tureen's built-in skills), `builtin` (a built-in skill's scripts
+    always may), `changed` (its files are not those the caller's `hash` is of), `noScripts` or `notWatched` (a change
+    to one of its files could go unseen)."""
+    code, name = -32077, 'SkillRefusedError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -236,7 +249,8 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           KnowledgeBusyError, KnowledgeRefusedError, RecipeNotFoundError,
                                           RecipeRefusedError, ServerNotFoundError, FolderRefusedError,
                                           FolderNotFoundError, ImportRefusedError, ImportNotFoundError,
-                                          AgentNotFoundError, AgentRefusedError)}
+                                          AgentNotFoundError, AgentRefusedError, SkillNotFoundError,
+                                          SkillRefusedError)}
 
 
 def from_error(error: dict) -> EngineError:

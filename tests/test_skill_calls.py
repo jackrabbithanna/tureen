@@ -1,0 +1,433 @@
+"""Tureen's own calls on skills outside a project (step 13, WP-296), in both forms of the engine (`engine_modes`),
+with a temporary home folder and a skill in every place: each listed with its place and whether it is on, one switched
+and the notice told once, a name on in two places, names kept for Tureen, a skill changed since it was switched on and
+its scripts, files changed since the person looked, what cannot be watched, the further folders' setting, a skill given whole, and each refusal in words; a listing writes nothing,
+and nothing outside the store is ever written. Over the socket only: a command may switch a skill and a marked
+connection may not; and a daemon of the tests' own looks at no real place. Then the window's
+signal, and the Flatpak's permissions."""
+import json
+import os
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import engine_modes
+import test_engine
+from engine_kind import WAIT, until
+from skill_kit import write_skill
+from src.directory import SIGNALS, Directory
+from src.engine import own
+from src.engine.artifacts import read_whole
+from src.engine.calls import EngineService
+from src.engine.client import EngineClient
+from src.engine.connection import Connection, hello
+from src.engine.errors import ClientNotPermittedError, InvalidParamsError, SkillNotFoundError, SkillRefusedError
+from src.engine.server import Server
+from src.settings_registry import SKILL_FOLDERS
+from src.skills import files, places, reading, state
+from test_socket import Checker, Daemon
+
+ROOT = Path(__file__).resolve().parents[1]
+SUMS = {'place': 'agents', 'name': 'sums'}
+
+
+def everything(folder) -> dict:
+    """Every file under a folder with its content and time of change, links as they are."""
+    return {str(path.relative_to(folder)): (path.lstat().st_mtime_ns, path.read_bytes() if path.is_file() else b'')
+            for path in sorted(Path(folder).rglob('*'))}
+
+
+def tables(db) -> dict:
+    """Every row of every table."""
+    with db._get_conn() as conn:
+        names = [row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+        return {name: sorted((tuple(row) for row in conn.execute(f'SELECT * FROM "{name}"')), key=repr)
+                for name in names}
+
+
+class SkillCase(test_engine.EngineCase):
+    mode = 'in-process'
+
+    def setUp(self):
+        super().setUp()
+        self.home = os.path.join(self.folder, 'person')
+        self.agents = os.path.join(self.home, '.agents', 'skills')
+        self.claude = os.path.join(self.home, '.claude', 'skills')
+        self.system = os.path.join(self.folder, 'etc')
+        os.mkdir(self.home)
+        self.db.skills.environ = {'HOME': self.home}
+        named = patch.object(places, 'SYSTEM', self.system)
+        named.start()
+        self.addCleanup(named.stop)
+
+    def skill(self, parent, name, body='Do it.\n', **header):
+        return write_skill(parent, name, {'name': name, 'description': f'What {name} does.', **header}, body)
+
+    def call(self, name, params=None):
+        method = {value: key for key, value in own.CALLS.items()}[name]
+        made = getattr(self.engine, name)(params) if params is not None else getattr(self.engine, name)()
+        own.result(method, made)
+        return made
+
+    def skills(self, *fields):
+        return [tuple(skill[field] for field in fields) for skill in self.call('list_skills')['skills']]
+
+    def switch(self, on=None, scripts=None, hash=None, **which):
+        said = {'on': on, 'scripts': scripts, 'hash': hash}
+        return self.call('update_skill', {**(which or SUMS),
+                                          **{key: value for key, value in said.items() if value is not None}})['skill']
+
+    def notices(self):
+        found = []
+        self.engine.listen_changes(found.append)
+        return found
+
+
+class SkillCallTests(SkillCase):
+    def test_a_skill_in_every_place_is_listed_in_order_and_off(self):
+        further = os.path.join(self.home, 'mine')
+        self.db.settings.set(SKILL_FOLDERS, ['~/mine', 'nowhere'])
+        self.skill(self.db.skills.library, 'in-library')
+        self.skill(self.agents, 'in-agents', metadata={'version': '1.2'}, license='MIT')
+        self.skill(self.claude, 'in-claude')
+        self.skill(os.path.join(self.home, '.codex', 'skills'), 'in-codex')
+        self.skill(os.path.join(self.home, '.codex', 'skills', '.system'), 'bundled')
+        self.skill(self.system, 'in-system')
+        folder = self.skill(further, 'in-folder', hooks={'run': 'x'})
+        write_skill(self.claude, 'mute', {'name': 'mute'})
+        found = self.call('list_skills')
+        self.assertEqual([(skill['place'], skill['name'], skill['on']) for skill in found['skills']],
+                         [(code, f'in-{code}', False) for code in places.CODES if code != 'builtin'])
+        agents, last = found['skills'][1], found['skills'][-1]
+        self.assertEqual(agents, {
+            'place': 'agents', 'name': 'in-agents', 'description': 'What in-agents does.',
+            'folder': os.path.join(self.agents, 'in-agents'), 'on': False, 'reserved': False, 'hiddenBy': None,
+            'changed': False, 'hasScripts': False, 'scriptsAllowed': False, 'version': '1.2', 'license': 'MIT',
+            'warnings': []})
+        self.assertEqual((last['path'], last['folder']), (further, str(folder)))
+        self.assertEqual(last['warnings'], [{'code': 'unknown_fields', 'facts': {'fields': ['hooks']}}])
+        self.assertEqual(found['unread'], [{'place': 'claude', 'folder': os.path.join(self.claude, 'mute'),
+                                            'reason': {'code': 'no_description', 'facts': {}}, 'warnings': []}])
+        self.assertEqual([(place['place'], place['state'], place['cut']) for place in found['places']],
+                         [(code, 'read', False) for code in places.CODES if code != 'builtin']
+                         + [('folder', 'not_absolute', False)])
+        self.assertEqual((found['places'][1]['path'], found['places'][-1]['path']), (self.agents, 'nowhere'))
+
+    def test_with_no_place_there_nothing_is_found_and_each_is_said_to_be_missing(self):
+        found = self.call('list_skills')
+        self.assertEqual((found['skills'], found['unread']), ([], []))
+        self.assertEqual({place['state'] for place in found['places']}, {'missing'})
+
+    def test_a_skill_is_switched_on_and_off_and_each_change_is_told_once(self):
+        self.skill(self.agents, 'sums')
+        notices = self.notices()
+        self.assertEqual(self.skills('name', 'on'), [('sums', False)])
+        self.assertTrue(self.switch(on=True)['on'])
+        self.assertEqual(self.skills('name', 'on'), [('sums', True)])
+        self.assertFalse(self.switch(on=False)['on'])
+        self.assertEqual(self.skills('name', 'on'), [('sums', False)])
+        self.db.settings.set('limits.max_turns', 9)  # told after them: nothing more of a skill's comes before it
+        until(lambda: any(item['method'] == own.SETTINGS_CHANGED for item in notices), WAIT)
+        self.assertEqual([item for item in notices if item['method'] == own.SKILLS_CHANGED],
+                         [{'method': own.SKILLS_CHANGED, 'params': {}}] * 2)
+
+    def test_a_name_on_in_two_places_is_the_first_s_until_that_is_switched_off(self):
+        self.skill(self.agents, 'sums')
+        self.skill(self.claude, 'sums')
+        self.switch(on=True)
+        self.switch(on=True, place='claude', name='sums')
+        self.assertEqual(self.skills('place', 'on', 'hiddenBy'),
+                         [('agents', True, None), ('claude', True, {'place': 'agents'})])
+        self.switch(on=False)
+        self.assertEqual(self.skills('place', 'on', 'hiddenBy'), [('agents', False, None), ('claude', True, None)])
+
+    def test_two_further_folders_are_told_apart_by_their_paths(self):
+        one, two = os.path.join(self.home, 'one'), os.path.join(self.home, 'two')
+        for folder in (one, two):
+            self.skill(folder, 'sums')
+        self.db.settings.set(SKILL_FOLDERS, [one, two])
+        for folder in (two, one):
+            self.assertEqual(self.switch(on=True, place='folder', name='sums', path=folder)['path'], folder)
+        self.assertEqual(self.skills('path', 'on', 'hiddenBy'),
+                         [(one, True, None), (two, True, {'place': 'folder', 'path': one})])
+        for params in ({'place': 'folder', 'name': 'sums'}, {**SUMS, 'path': one}, {'place': 'nowhere', 'name': 'x'}):
+            with self.subTest(params=params), self.assertRaises(InvalidParamsError):
+                self.engine.get_skill(params)
+
+    def test_a_name_kept_for_tureen_is_found_and_never_on(self):
+        folder = self.skill(self.agents, 'tureen-tools')
+        (folder / 'run.sh').write_text('echo 1\n')
+        self.assertEqual(self.skills('name', 'reserved', 'on'), [('tureen-tools', True, False)])
+        for said in ({'on': True}, {'scripts': True}):
+            with self.assertRaises(SkillRefusedError) as raised:
+                self.switch(place='agents', name='tureen-tools', **said)
+            self.assertEqual(raised.exception.data, {'reason': 'reserved'})
+            self.assertIn('tureen-', raised.exception.message)
+        self.assertEqual(self.db.skills.rows(), [])
+        self.assertFalse(self.switch(on=False, place='agents', name='tureen-tools')['on'])
+
+    def test_a_skill_changed_since_stays_on_is_marked_and_runs_no_script_until_said_again(self):
+        folder = self.skill(self.agents, 'sums')
+        (folder / 'scripts').mkdir()
+        script = folder / 'scripts' / 'run.sh'
+        script.write_text('echo 1\n')
+        fields = ('on', 'changed', 'hasScripts', 'scriptsAllowed')
+        self.assertEqual(self.skills(*fields), [(False, False, True, False)])
+        self.switch(on=True)
+        self.assertEqual(self.skills(*fields), [(True, False, True, False)])
+        self.switch(scripts=True)
+        self.assertEqual(self.skills(*fields), [(True, False, True, True)])
+        script.write_text('echo 2\n')
+        self.assertEqual(self.skills(*fields), [(True, True, True, False)])
+        # Switched on again, it is as it is today, and its new scripts are not let run by the old word.
+        self.switch(on=True)
+        self.assertEqual(self.skills(*fields), [(True, False, True, False)])
+        self.switch(scripts=True)
+        self.assertEqual(self.skills(*fields), [(True, False, True, True)])
+        # Neither no says anything of files changed since: the mark stays through both.
+        script.write_text('echo 3\n')
+        self.assertTrue(self.switch(scripts=False)['changed'])
+        self.assertEqual(self.skills(*fields), [(True, True, True, False)])
+        self.switch(on=False)
+        self.assertEqual(self.skills(*fields), [(False, True, True, False)])
+        self.switch(scripts=True)
+        self.assertEqual(self.skills(*fields), [(False, False, True, True)])
+
+    def test_files_changed_since_the_person_looked_are_not_approved_unseen(self):
+        script = self.skill(self.agents, 'sums') / 'run.sh'
+        script.write_text('echo 1\n')
+        seen = self.call('get_skill', SUMS)['hash']
+        self.assertEqual(len(seen), 64)
+        script.write_text('echo 2\n')
+        notices = self.notices()
+        for said in ({'on': True}, {'on': False}, {'scripts': True}, {'scripts': False}):
+            with self.subTest(said=said), self.assertRaises(SkillRefusedError) as raised:
+                self.switch(hash=seen, **said)
+            self.assertEqual((raised.exception.data, raised.exception.message), (
+                {'reason': 'changed'}, 'This skill’s files have changed since you looked at it. Look at it again '
+                                       'before you switch it.'))
+        self.assertEqual(self.db.skills.rows(), [])
+        self.db.settings.set('limits.max_turns', 9)
+        until(lambda: any(item['method'] == own.SETTINGS_CHANGED for item in notices), WAIT)
+        self.assertNotIn(own.SKILLS_CHANGED, [item['method'] for item in notices])
+        now = self.call('get_skill', SUMS)['hash']
+        made = self.switch(on=True, scripts=True, hash=now)
+        self.assertEqual((made['on'], made['scriptsAllowed'], self.db.skills.rows()[0]['hash']), (True, True, now))
+        with self.assertRaises(InvalidParamsError):
+            self.engine.update_skill({**SUMS, 'on': True, 'hash': 'short'})
+
+    def test_scripts_that_cannot_be_watched_are_refused_and_the_skill_may_be_on(self):
+        folder = self.skill(self.agents, 'sums')
+        (folder / 'run.sh').symlink_to(os.path.join(self.folder, 'elsewhere.sh'))
+        found = self.call('get_skill', SUMS)
+        self.assertEqual((found['hasScripts'], found['watched'], found['watchedWhole']), (True, False, False))
+        with self.assertRaises(SkillRefusedError) as raised:
+            self.switch(scripts=True)
+        self.assertEqual((raised.exception.data, raised.exception.message), (
+            {'reason': 'notWatched'}, 'Tureen cannot watch every file of this skill for changes, so its scripts '
+                                      'cannot be allowed.'))
+        self.assertEqual(self.db.skills.rows(), [])
+        made = self.switch(on=True)
+        self.assertEqual((made['on'], made['scriptsAllowed']), (True, False))
+
+    def test_a_switch_and_a_reading_look_at_the_files_of_the_skill_named_alone(self):
+        for name in ('other', 'sums', 'third'):
+            (self.skill(self.agents, name) / 'run.sh').write_text('echo 1\n')
+            self.switch(on=True, place='agents', name=name)
+        looked, look = [], files.look
+
+        def counted(folder, *more):
+            looked.append(os.path.basename(folder))
+            return look(folder, *more)
+        with patch.object(files, 'look', counted):
+            self.call('get_skill', SUMS)
+            self.assertEqual(looked, ['sums'])
+            self.switch(on=True, scripts=True)
+            self.assertEqual(looked, ['sums'] * 2)
+
+    def test_a_skill_there_was_no_time_to_look_at_is_listed_and_said_to_be(self):
+        self.skill(self.agents, 'sums')
+        self.switch(on=True)
+        with patch.object(state, 'SECONDS_MOST', -1.0):
+            self.assertEqual(self.skills('on', 'changed', 'hasScripts', 'scriptsAllowed'), [(True, None, None, False)])
+
+    def test_what_cannot_be_done_is_refused_in_words_and_nothing_is_told(self):
+        self.skill(self.agents, 'sums')
+        notices = self.notices()
+        with self.assertRaises(SkillNotFoundError) as missing:
+            self.switch(on=True, place='claude', name='sums')
+        self.assertEqual((missing.exception.code, missing.exception.message), (-32076, 'There is no such skill.'))
+        with self.assertRaises(SkillRefusedError) as refused:
+            self.switch(on=True, scripts=True)
+        self.assertEqual((refused.exception.code, refused.exception.message, refused.exception.data),
+                         (-32077, 'This skill has no scripts.', {'reason': 'noScripts'}))
+        with self.assertRaises(InvalidParamsError):
+            self.engine.update_skill(SUMS)
+        self.assertEqual(self.db.skills.rows(), [])
+        self.db.settings.set('limits.max_turns', 9)
+        until(lambda: any(item['method'] == own.SETTINGS_CHANGED for item in notices), WAIT)
+        self.assertNotIn(own.SKILLS_CHANGED, [item['method'] for item in notices])
+
+    def test_a_built_in_skill_is_on_may_be_switched_off_and_its_scripts_always_may_run(self):
+        built = os.path.join(self.folder, 'built')
+        (self.skill(built, 'tureen-tools') / 'run.py').write_text('print(1)\n')
+        outside = places.outside
+        which = {'place': 'builtin', 'name': 'tureen-tools'}
+        with patch.object(places, 'outside', lambda *given: outside(*given, builtin=built)):
+            fields = ('on', 'reserved', 'changed', 'hasScripts', 'scriptsAllowed')
+            self.assertEqual(self.skills(*fields), [(True, False, False, True, True)])
+            for scripts in (True, False):
+                with self.assertRaises(SkillRefusedError) as raised:
+                    self.switch(scripts=scripts, **which)
+                self.assertEqual(raised.exception.data, {'reason': 'builtin'})
+            self.assertFalse(self.switch(on=False, **which)['on'])
+            self.assertEqual(self.db.skills.rows()[0]['hash'], '')
+            (Path(built) / 'tureen-tools' / 'run.py').write_text('print(2)\n')
+            self.assertEqual(self.skills(*fields), [(False, False, False, True, True)])
+            found = self.call('get_skill', which)
+            self.assertEqual((found['hash'], found['watched'], found['watchedWhole']), ('', True, True))
+
+    def test_one_skill_is_given_whole(self):
+        folder = self.skill(self.agents, 'sums', body='Add.\n\x00é\n', compatibility='Needs Python.',
+                            metadata={'version': '2.0', 'author': 'Ann'}, **{'allowed-tools': 'Bash(*)'})
+        (folder / 'references').mkdir()
+        (folder / 'references' / 'notes.md').write_text('Notes')
+        text = (folder / 'SKILL.md').read_text(encoding='utf-8')
+        found = self.call('get_skill', SUMS)
+        listed, = self.call('list_skills')['skills']
+        hash = files.digest(files.look(str(folder))).hash
+        self.assertEqual({key: found[key] for key in listed}, listed)
+        self.assertEqual({key: value for key, value in found.items() if key not in listed}, {
+            'compatibility': 'Needs Python.', 'metadata': {'version': '2.0', 'author': 'Ann'},
+            'unused': {'allowed-tools': 'Bash(*)'}, 'file': str(folder / 'SKILL.md'),
+            'size': len(text.encode()), 'longer': False, 'bodySize': 9, 'text': text,
+            'files': [{'name': 'SKILL.md', 'size': len(text.encode())}, {'name': 'references/notes.md', 'size': 5}],
+            'fileCount': 2, 'moreFiles': False, 'hash': hash, 'watched': True, 'watchedWhole': True})
+        self.assertIsNone(self.call('get_skill', {'place': 'agents', 'name': 'none'}))
+
+    def test_a_large_skill_is_given_within_bounds_and_says_it_is_not_watched_whole(self):
+        folder = self.skill(self.agents, 'sums', body='x' * 1023 + '\n')
+        with open(folder / 'SKILL.md', 'a') as file:
+            for _piece in range(300):
+                file.write('y' * 1023 + '\n')
+        for number in range(300):
+            (folder / f'{number:03d}').write_text('x')
+        found = self.call('get_skill', SUMS)
+        self.assertEqual((found['longer'], len(found['text'])), (True, reading.MOST_BYTES))
+        self.assertEqual((len(found['files']), found['fileCount'], found['watched'], found['watchedWhole']),
+                         (256, 301, True, False))
+
+    def test_a_file_s_name_that_is_no_text_is_carried(self):
+        folder = self.skill(self.agents, 'sums')
+        with open(os.fsencode(folder) + b'/\xff.md', 'wb') as file:
+            file.write(b'x')
+        os.mkdir(os.fsencode(self.agents) + b'/\xfe')
+        with open(os.fsencode(self.agents) + b'/\xfe/SKILL.md', 'wb') as file:
+            file.write(b'---\ndescription: x\n---\n')
+        json.dumps(self.call('get_skill', SUMS), ensure_ascii=False).encode()
+        found = self.call('list_skills')
+        json.dumps(found, ensure_ascii=False).encode()
+        self.assertEqual([each['reason']['code'] for each in found['unread']], ['no_usable_name'])
+
+    def test_a_listing_and_a_reading_write_nothing_and_a_switch_only_its_row(self):
+        for place in (self.db.skills.library, self.agents, self.claude, self.system):
+            self.skill(place, 'sums')
+        self.db.settings.set(SKILL_FOLDERS, ['~/none'])
+        rows, there = tables(self.db), everything(self.home)
+        others = [everything(self.db.skills.library), everything(self.system)]
+        self.call('list_skills')
+        self.call('get_skill', SUMS)
+        self.assertEqual(tables(self.db), rows)
+        self.switch(on=True)
+        after = tables(self.db)
+        self.assertEqual(len(after.pop('skills')), 1)
+        rows.pop('skills')
+        self.assertEqual(after, rows)
+        self.assertEqual(everything(self.home), there)
+        self.assertEqual([everything(self.db.skills.library), everything(self.system)], others)
+
+    def test_a_settings_file_carries_the_further_folders_and_no_skill_s_switch(self):
+        self.skill(self.agents, 'sums')
+        self.db.settings.set(SKILL_FOLDERS, ['~/mine'])
+        before = self.exported()
+        self.assertEqual([item for item in before['settings'] if item['key'] == SKILL_FOLDERS][0]['value'], ['~/mine'])
+        self.switch(on=True)
+        self.assertEqual(self.exported(), before)
+
+    def exported(self) -> dict:
+        made = json.loads(read_whole(self.engine, self.engine.export_settings()['artifactId'])[0])
+        return {name: value for name, value in made.items() if isinstance(value, list)}
+
+
+EXCLUDED: dict = {}
+engine_modes.over_socket(globals(), SkillCase, EXCLUDED)
+
+
+class SkillAccessTests(SkillCase):
+    """Over the socket alone: what a command and a marked connection may do."""
+
+    def connect(self, marked, kind):
+        folder = tempfile.mkdtemp(prefix='tc')
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, 's')
+        server = Server(path, EngineService(self.engine, f'unix:{path}', '0.0-test'),
+                        marks=lambda _sock: marked).start()
+        self.addCleanup(server.stop)
+        checker = Checker()
+        made = EngineClient(Connection.open(path, hello('test', '0', kind), tap=checker))
+        self.addCleanup(made.close)
+        return made, checker
+
+    def test_a_command_may_switch_a_skill_and_a_marked_one_only_look(self):
+        self.skill(self.agents, 'sums')
+        marked, watched = self.connect(True, 'command')
+        self.assertEqual(len(marked.list_skills()['skills']), 1)
+        self.assertEqual(marked.get_skill(SUMS)['name'], 'sums')
+        with self.assertRaises(ClientNotPermittedError):
+            marked.update_skill({**SUMS, 'on': True})
+        self.assertEqual(self.db.skills.rows(), [])
+        command, checker = self.connect(False, 'command')
+        self.assertTrue(command.update_skill({**SUMS, 'on': True})['skill']['on'])
+        watched.assertClean(self)
+        checker.assertClean(self)
+
+
+class DaemonPlaceTests(unittest.TestCase):
+    def test_a_daemon_the_tests_start_looks_at_no_real_place(self):
+        daemon = Daemon(self)
+        client = EngineClient(Connection.open(daemon.path, hello('test', '0', 'window')))
+        self.addCleanup(client.close)
+        home = os.path.realpath(os.environ['HOME']) + '/'
+        found = client.list_skills()['places']
+        self.assertEqual([place['place'] for place in found], ['library', 'agents', 'claude', 'codex', 'system'])
+        self.assertEqual(found[0]['path'], os.path.join(daemon.folder, 'data', 'skills'))
+        for place in found[1:]:
+            self.assertTrue(os.path.realpath(place['path']).startswith(home), place)
+
+
+class WindowNoticeTests(unittest.TestCase):
+    def test_a_view_is_told_of_a_change_and_once_attached_again_and_no_job_is(self):
+        directory = Directory.__new__(Directory)  # its notices alone: no engine, nothing read
+        directory._listeners = {signal: [] for signal in SIGNALS}
+        told = []
+        directory.connect('jobs', lambda *args: told.append(('jobs', args)))
+        directory.connect('skills', lambda *args: told.append(('skills', args)))
+        directory._notice({'method': own.SKILLS_CHANGED, 'params': {}})
+        self.assertEqual(told, [('skills', ())])
+        directory._missed()
+        self.assertEqual(told, [('skills', ())] * 2)
+
+
+class FlatpakTests(unittest.TestCase):
+    def test_the_flatpak_sees_the_three_folders_of_other_programs_to_read_and_no_other(self):
+        manifest = json.loads((ROOT / 'io.github.jackrabbithanna.Tureen.json').read_text(encoding='utf-8'))
+        self.assertEqual([line for line in manifest['finish-args'] if line.startswith('--filesystem')], [
+            f'--filesystem=~/{"/".join(parts)}:ro' for parts in places.HOME.values()])
+        self.assertEqual(['/'.join(parts) for parts in places.HOME.values()],
+                         ['.agents/skills', '.claude/skills', '.codex/skills'])
+
+
+if __name__ == '__main__':
+    unittest.main()

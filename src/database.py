@@ -25,6 +25,7 @@ from .rule_store import RuleDatabase, migrate_rules
 from .run_store import (CONDUCTOR_MARKS, RunDatabase, migrate_artifact_pages, migrate_plan_approval, migrate_quick_origin,
                         migrate_runs)
 from .settings_store import SettingsDatabase, migrate_planner, migrate_refusal_fallback, migrate_roles, migrate_settings
+from .skill_store import SkillDatabase, migrate_skills
 from .vectors import load_extension, migrate_vectors, preflight_legacy_vectors
 from .web_store import MIGRATION as WEB_MIGRATION
 
@@ -121,6 +122,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_plan_approval,
     # Version 40: the planner, a built-in role, unbound (WP-289).
     migrate_planner,
+    # Version 41: what the person said of each skill outside a project (WP-296).
+    migrate_skills,
 ]
 # The migrations that make again a table other tables' foreign keys name: run with foreign keys off, so that dropping
 # the old table deletes nothing that names it. Each checks the keys that name it before it commits.
@@ -158,6 +161,7 @@ class DatabaseManager:
         self.agents = AgentDatabase(self.connections)
         self.servers = McpServerDatabase(self.connections, self.settings)
         self.folders = AgentFolderDatabase(self.connections, os.path.dirname(os.path.abspath(db_path)))
+        self.skills = SkillDatabase(self.connections, os.path.dirname(os.path.abspath(db_path)))
         self.changes = FileChangeDatabase(self.connections, self.artifacts)
         try:
             self._prepare_upgrade()

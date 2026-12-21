@@ -78,6 +78,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if __name__ == '__main__':
     sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 
+import runner_home  # noqa: E402
 import socket_daemon  # noqa: E402
 from src.engine import events as ev  # noqa: E402
 from src.engine.run import Finish, Paused  # noqa: E402
@@ -644,6 +645,7 @@ def main(argv):
         Runtime.stop = _delayed(Runtime.stop, options.stop_delay)
     import signal
     signal.alarm(int(options.life))
+    runner_home.no_system_skills()
     if options.listen_fd is not None:
         if options.listen_fd != 3:
             os.dup2(options.listen_fd, 3)

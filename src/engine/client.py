@@ -112,6 +112,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'list_recipes', 'get_recipe', 'check_recipe', 'put_recipe', 'delete_recipe', 'import_recipe',
             # On saved agents.
             'list_agents', 'get_agent', 'put_agent', 'delete_agent', 'import_agent',
+            # On skills outside a project.
+            'list_skills', 'get_skill', 'update_skill',
             # On outside MCP servers.
             'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server', 'test_server',
             'accept_server_tools', 'set_server_tool', 'server_log',
@@ -148,6 +150,7 @@ NOT_MIRRORED = {
     'rule_store': 'A view never opens the store.',
     'recipe_store': 'A view never opens the store.',
     'agent_store': 'A view never opens the store.',
+    'skill_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
     'folder_store': 'A view never opens the store.',
     'change_store': 'A view never opens the store.',
@@ -474,6 +477,17 @@ class EngineClient:
 
     def import_agent(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('agents/import', params, timeout)
+
+    # On skills outside a project (`engine.skills`).
+
+    def list_skills(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/list', params or {}, timeout)
+
+    def get_skill(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('skills/get', params, timeout)
+
+    def update_skill(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/update', params, timeout)
 
     # On outside MCP servers (`engine.servers`).
 

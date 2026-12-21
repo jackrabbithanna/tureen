@@ -34,6 +34,7 @@ from src.engine.errors import (ArtifactDamagedError, ArtifactMissingError, Artif
                                SessionNotFoundError, UnsupportedOperationError, UploadNotFoundError)
 from src.engine.server import READ, WINDOW, Server
 from src.export import export_json, export_markdown
+from skill_kit import write_skill
 from test_socket import Checker
 from tool_kit import kit_tools
 
@@ -70,6 +71,9 @@ SOME = {
     # Saved agents (`test_agent_calls` makes them work): a document no check passes, stored by none.
     'agents/list': {}, 'agents/get': {'id': 'x'}, 'agents/put': {'document': {}}, 'agents/delete': {'id': 'x'},
     'agents/import': {'document': {}},
+    # Skills outside a project (`test_skill_calls` makes them work): none of this name in the run's own home folder.
+    'skills/list': {}, 'skills/get': {'place': 'agents', 'name': 'x'},
+    'skills/update': {'place': 'agents', 'name': 'x', 'on': True},
     # Outside MCP servers (`test_mcp_servers` makes them work): none of this id, and one no row could hold.
     'servers/list': {}, 'servers/get': {'id': 'x'}, 'servers/add': {'name': 'tureen', 'transport': 'stdio'},
     'servers/update': {'id': 'x', 'trust': 'ask'}, 'servers/remove': {'id': 'x'},
@@ -108,7 +112,7 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
           'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import', 'settings/import', 'agents/delete',
-          'agents/import'}
+          'agents/import', 'skills/update'}
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
@@ -686,6 +690,11 @@ class AccessTests(test_engine.EngineCase):
         client.list_agents()
         client.get_agent({'name': 'Reviewer'})
         client.delete_agent({'id': made['id']})
+        self.db.skills.environ = {'HOME': os.path.join(self.folder, 'home')}
+        write_skill(os.path.join(self.folder, 'home', '.agents', 'skills'), 'sums', {'description': 'Adds.'}, 'Add.\n')
+        self.assertEqual([skill['name'] for skill in client.list_skills()['skills']], ['sums'])
+        client.update_skill({'place': 'agents', 'name': 'sums', 'on': True})
+        client.get_skill({'place': 'agents', 'name': 'sums'})
         # A server with no secret: the keyring is not asked.
         server = client.add_server({'name': 'notes', 'transport': 'stdio', 'command': 'notes-server'})
         client.list_servers()

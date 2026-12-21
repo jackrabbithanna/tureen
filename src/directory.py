@@ -50,7 +50,7 @@ from .lanes import host_key, model_key
 
 # Notices a view may follow by name, and what its callback is given.
 SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
-           'agents', 'servers', 'http', 'folders', 'imports')
+           'agents', 'servers', 'http', 'folders', 'imports', 'skills')
 # The profiles whose allowed models the `roles` notice names once attached again (`settings_descriptors.PROFILES`).
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The `jobs` notice given once attached again (`restart`).
@@ -404,10 +404,10 @@ class Directory:
     def _missed(self):
         """The notices missed while away, told on the main loop: every setting's key, the rules, the roles and every
         profile's allowed models, the servers (with no id: a view that follows one server reads it on a change it is
-        told of) and the folders."""
+        told of), the folders and the skills."""
         keys = [descriptor.key for descriptor in default_registry()]
         for signal, args in (('settings', (keys,)), ('rules', ([],)), ('roles', ([], list(PROFILES))),
-                             ('servers', ([],)), ('folders', ())):
+                             ('servers', ([],)), ('folders', ()), ('skills', ())):
             self._emit(signal, *args)
         return False
 
@@ -430,8 +430,9 @@ class Directory:
         replaced or deleted, `servers` with the ids of the outside MCP servers added, changed or removed, `http` with how the daemon's MCP over HTTP now is (`daemon/http`'s result),
         `folders` with nothing, when the granted folders changed (`notifications/folders/list_changed`, from any
         window or client, and once attached again), `imports` with `notifications/settings/import_waiting`'s
-        `{importId, filename, waiting}`, when an import of the settings file leaves changes waiting for a window.
-        Once attached again, `settings`, `rules`, `roles`, `servers` and `folders` are told as if everything they
+        `{importId, filename, waiting}`, when an import of the settings file leaves changes waiting for a window,
+        `skills` with nothing, when a skill outside a project was switched or its scripts let run or not.
+        Once attached again, `settings`, `rules`, `roles`, `servers`, `folders` and `skills` are told as if everything they
         name had changed (`restart`).
         Returns the disconnecter."""
         self._listeners[signal].append(callback)
@@ -476,6 +477,8 @@ class Directory:
             self._emit('servers', params['serverIds'])
         elif method == own.FOLDERS_CHANGED:
             self._emit('folders')
+        elif method == own.SKILLS_CHANGED:
+            self._emit('skills')
         elif method == own.TOOLS_CHANGED:
             self.reload_tools()
         elif method == HTTP_CHANGED:

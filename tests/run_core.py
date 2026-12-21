@@ -1,12 +1,14 @@
 """Core/data compatibility entry point, including the Python 3.11 CI job."""
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 root = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root), str(root / 'tests')]
-suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name)
-    for name in ('test_storage', 'test_vectors', 'test_transport', 'test_anthropic', 'test_gemini', 'test_retrieval_reference', 'test_decision',
+import runner_home  # noqa: E402
+
+NAMES = ('test_storage', 'test_vectors', 'test_transport', 'test_anthropic', 'test_gemini', 'test_retrieval_reference', 'test_decision',
                  'test_decision_run', 'test_decision_store', 'test_image_generation',
                  'test_image_store', 'test_image_providers', 'test_image_run', 'test_image_bounds',
                  'test_comparison_run', 'test_chat_run', 'test_agent_loop', 'test_agent_stuck', 'test_agent_session', 'test_agent_cost', 'test_agent_summary', 'test_agent_owner', 'test_agent_subagents', 'test_agent_plan', 'test_plan_first', 'test_ask_user', 'test_recipe_run', 'test_recipe_agent', 'test_generate_run', 'test_model_conversation_run', 'test_carried', 'test_host_search', 'test_documents', 'test_run_schema', 'test_run_store', 'test_run_derived', 'test_subagent_views', 'test_search_reader', 'test_search_provider', 'test_quick_session',
@@ -20,6 +22,11 @@ suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name)
                  'test_mcp_client_forms', 'test_mcp_client_http', 'test_mcp_client_questions', 'test_mcp_roots', 'test_mcp_tools', 'test_mcp_policy', 'test_mcp_runs', 'test_find_tools',
                  'test_mcp_documentation', 'test_mcp_client_documentation', 'test_mcp_client_conformance',
                  'test_os_agent_documentation', 'test_desktop_documentation', 'test_step9_documentation',
-                 'test_step11_documentation', 'test_model_updates_documentation', 'test_planning_documentation', 'test_skill_reading', 'test_suite_parts'))
-result = unittest.TextTestRunner(verbosity=2).run(suite)
+                 'test_step11_documentation', 'test_model_updates_documentation', 'test_planning_documentation', 'test_skill_reading', 'test_skill_places', 'test_skill_store', 'test_skill_calls', 'test_suite_parts')
+# Every name is loaded, and every test run, under a home folder of the run's own.
+with tempfile.TemporaryDirectory(prefix='tureen-tests-', ignore_cleanup_errors=True) as temp:
+    runner_home.take(temp)
+    runner_home.no_system_skills()
+    suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name) for name in NAMES)
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
 sys.exit(not result.wasSuccessful())

@@ -1813,6 +1813,14 @@ msgid "How long commands and tool runs are kept before they are removed. 0 keeps
 msgstr "Komutların ve araç çalıştırmalarının kaldırılmadan önce ne kadar süre tutulacağı. 0 onları süresiz tutar."
 
 #: src/settings_registry.py
+msgid "Further folders of skills"
+msgstr "Diğer beceri klasörleri"
+
+#: src/settings_registry.py
+msgid "Folders where skills are looked for, beside Tureen’s library and the folders of other programs. Each is a full path, or begins with ~ for the home folder. A skill found in one is off until you switch it on."
+msgstr "Tureen’in kitaplığı ve diğer programların klasörleri dışında becerilerin arandığı klasörler. Her biri tam bir yoldur ya da ev klasörü için ~ ile başlar. Bunlardan birinde bulunan beceri, siz açana kadar kapalıdır."
+
+#: src/settings_registry.py
 msgid "Agent instructions"
 msgstr "Ajan yönergeleri"
 
@@ -10179,6 +10187,30 @@ msgstr "Böyle bir tarif yok."
 #: src/engine/agents.py
 msgid "There is no such agent."
 msgstr "Böyle bir ajan yok."
+
+#: src/engine/skills.py
+msgid "There is no such skill."
+msgstr "Böyle bir beceri yok."
+
+#: src/engine/skills.py
+msgid "Names that begin with tureen- are kept for Tureen’s built-in skills, so this skill cannot be used."
+msgstr "tureen- ile başlayan adlar Tureen’in yerleşik becerilerine ayrılmıştır, bu yüzden bu beceri kullanılamaz."
+
+#: src/engine/skills.py
+msgid "The scripts of a built-in skill may always run."
+msgstr "Yerleşik bir becerinin betikleri her zaman çalıştırılabilir."
+
+#: src/engine/skills.py
+msgid "This skill has no scripts."
+msgstr "Bu becerinin betiği yok."
+
+#: src/engine/skills.py
+msgid "This skill’s files have changed since you looked at it. Look at it again before you switch it."
+msgstr "Bu becerinin dosyaları, siz ona baktığınızdan beri değişti. Açıp kapatmadan önce yeniden bakın."
+
+#: src/engine/skills.py
+msgid "Tureen cannot watch every file of this skill for changes, so its scripts cannot be allowed."
+msgstr "Tureen bu becerinin her dosyasındaki değişiklikleri izleyemiyor, bu nedenle betiklerine izin verilemez."
 
 #: src/agent/recipe.py
 #, python-brace-format

@@ -1801,6 +1801,14 @@ msgid "How long commands and tool runs are kept before they are removed. 0 keeps
 msgstr "कमांड और टूल रन हटाए जाने से पहले कितने समय तक रखे जाते हैं। 0 उन्हें हमेशा के लिए रखता है।"
 
 #: src/settings_registry.py
+msgid "Further folders of skills"
+msgstr "स्किल के अन्य फ़ोल्डर"
+
+#: src/settings_registry.py
+msgid "Folders where skills are looked for, beside Tureen’s library and the folders of other programs. Each is a full path, or begins with ~ for the home folder. A skill found in one is off until you switch it on."
+msgstr "वे फ़ोल्डर जिनमें स्किल खोजे जाते हैं, Tureen की लाइब्रेरी और दूसरे प्रोग्रामों के फ़ोल्डरों के अलावा। हर एक पूरा पथ है, या होम फ़ोल्डर के लिए ~ से शुरू होता है। इनमें मिला स्किल तब तक बंद रहता है जब तक आप उसे चालू न करें।"
+
+#: src/settings_registry.py
 msgid "Agent instructions"
 msgstr "एजेंट के निर्देश"
 
@@ -10161,6 +10169,30 @@ msgstr "ऐसी कोई रेसिपी नहीं है।"
 #: src/engine/agents.py
 msgid "There is no such agent."
 msgstr "ऐसा कोई एजेंट नहीं है।"
+
+#: src/engine/skills.py
+msgid "There is no such skill."
+msgstr "ऐसा कोई स्किल नहीं है।"
+
+#: src/engine/skills.py
+msgid "Names that begin with tureen- are kept for Tureen’s built-in skills, so this skill cannot be used."
+msgstr "tureen- से शुरू होने वाले नाम Tureen के अंतर्निहित स्किल के लिए आरक्षित हैं, इसलिए इस स्किल का उपयोग नहीं किया जा सकता।"
+
+#: src/engine/skills.py
+msgid "The scripts of a built-in skill may always run."
+msgstr "अंतर्निहित स्किल की स्क्रिप्ट हमेशा चल सकती हैं।"
+
+#: src/engine/skills.py
+msgid "This skill has no scripts."
+msgstr "इस स्किल में कोई स्क्रिप्ट नहीं है।"
+
+#: src/engine/skills.py
+msgid "This skill’s files have changed since you looked at it. Look at it again before you switch it."
+msgstr "आपके देखने के बाद से इस स्किल की फ़ाइलें बदल गई हैं। इसे चालू या बंद करने से पहले फिर से देखें।"
+
+#: src/engine/skills.py
+msgid "Tureen cannot watch every file of this skill for changes, so its scripts cannot be allowed."
+msgstr "Tureen इस स्किल की हर फ़ाइल में बदलावों पर नज़र नहीं रख सकता, इसलिए इसकी स्क्रिप्ट की अनुमति नहीं दी जा सकती।"
 
 #: src/agent/recipe.py
 #, python-brace-format

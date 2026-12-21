@@ -131,6 +131,7 @@ tureen_sources = [
   'allowed_entries.py',
   'recipe_store.py',
   'agent_store.py',
+  'skill_store.py',
   'rule_store.py',
   'flatpak.py',
   'mcp_import.py',
@@ -260,6 +261,7 @@ tureen_engine_sources = [
   'engine/settings_import.py',
   'engine/recipes.py',
   'engine/agents.py',
+  'engine/skills.py',
   'engine/roles.py',
   'engine/rules.py',
   'engine/servers.py',
@@ -364,7 +366,10 @@ install_data(tureen_agent_sources, install_dir: moduledir / 'agent')
 
 tureen_skills_sources = [
   'skills/__init__.py',
+  'skills/files.py',
+  'skills/places.py',
   'skills/reading.py',
+  'skills/state.py',
   'skills/words.py',
 ]
 

@@ -1738,6 +1738,14 @@ msgid "How long commands and tool runs are kept before they are removed. 0 keeps
 msgstr "命令和工具运行在被删除之前保留多长时间。0 表示永久保留。"
 
 #: src/settings_registry.py
+msgid "Further folders of skills"
+msgstr "其他技能文件夹"
+
+#: src/settings_registry.py
+msgid "Folders where skills are looked for, beside Tureen’s library and the folders of other programs. Each is a full path, or begins with ~ for the home folder. A skill found in one is off until you switch it on."
+msgstr "除 Tureen 的库和其他程序的文件夹之外，还会在这些文件夹中查找技能。每个都是完整路径，或以表示主文件夹的 ~ 开头。在其中找到的技能在您开启之前处于关闭状态。"
+
+#: src/settings_registry.py
 msgid "Agent instructions"
 msgstr "智能体说明"
 
@@ -9993,6 +10001,30 @@ msgstr "没有这样的配方。"
 #: src/engine/agents.py
 msgid "There is no such agent."
 msgstr "没有这样的智能体。"
+
+#: src/engine/skills.py
+msgid "There is no such skill."
+msgstr "没有这样的技能。"
+
+#: src/engine/skills.py
+msgid "Names that begin with tureen- are kept for Tureen’s built-in skills, so this skill cannot be used."
+msgstr "以 tureen- 开头的名称保留给 Tureen 的内置技能，因此无法使用此技能。"
+
+#: src/engine/skills.py
+msgid "The scripts of a built-in skill may always run."
+msgstr "内置技能的脚本始终可以运行。"
+
+#: src/engine/skills.py
+msgid "This skill has no scripts."
+msgstr "此技能没有脚本。"
+
+#: src/engine/skills.py
+msgid "This skill’s files have changed since you looked at it. Look at it again before you switch it."
+msgstr "自您查看以来，此技能的文件已更改。请重新查看后再切换。"
+
+#: src/engine/skills.py
+msgid "Tureen cannot watch every file of this skill for changes, so its scripts cannot be allowed."
+msgstr "Tureen 无法监视此技能每个文件的更改，因此不能允许其脚本。"
 
 #: src/agent/recipe.py
 #, python-brace-format

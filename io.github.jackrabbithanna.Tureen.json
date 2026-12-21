@@ -9,7 +9,10 @@
         "--share=ipc",
         "--socket=fallback-x11",
         "--device=dri",
-        "--socket=wayland"
+        "--socket=wayland",
+        "--filesystem=~/.agents/skills:ro",
+        "--filesystem=~/.claude/skills:ro",
+        "--filesystem=~/.codex/skills:ro"
     ],
     "cleanup": [
         "/include",

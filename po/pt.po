@@ -1843,6 +1843,14 @@ msgid "How long commands and tool runs are kept before they are removed. 0 keeps
 msgstr "Durante quanto tempo os comandos e as execuções de ferramentas são guardados antes de serem removidos. 0 guarda-os para sempre."
 
 #: src/settings_registry.py
+msgid "Further folders of skills"
+msgstr "Outras pastas de competências"
+
+#: src/settings_registry.py
+msgid "Folders where skills are looked for, beside Tureen’s library and the folders of other programs. Each is a full path, or begins with ~ for the home folder. A skill found in one is off until you switch it on."
+msgstr "Pastas onde se procuram competências, além da biblioteca do Tureen e das pastas de outros programas. Cada uma é um caminho completo ou começa por ~ para a pasta pessoal. Uma competência encontrada numa delas está desativada até a ativar."
+
+#: src/settings_registry.py
 msgid "Agent instructions"
 msgstr "Instruções do agente"
 
@@ -10221,6 +10229,30 @@ msgstr "Essa receita não existe."
 #: src/engine/agents.py
 msgid "There is no such agent."
 msgstr "Esse agente não existe."
+
+#: src/engine/skills.py
+msgid "There is no such skill."
+msgstr "Essa competência não existe."
+
+#: src/engine/skills.py
+msgid "Names that begin with tureen- are kept for Tureen’s built-in skills, so this skill cannot be used."
+msgstr "Os nomes que começam por tureen- estão reservados às competências integradas do Tureen, pelo que esta competência não pode ser usada."
+
+#: src/engine/skills.py
+msgid "The scripts of a built-in skill may always run."
+msgstr "Os scripts de uma competência integrada podem sempre ser executados."
+
+#: src/engine/skills.py
+msgid "This skill has no scripts."
+msgstr "Esta competência não tem scripts."
+
+#: src/engine/skills.py
+msgid "This skill’s files have changed since you looked at it. Look at it again before you switch it."
+msgstr "Os ficheiros desta competência mudaram desde que a viu. Veja-a novamente antes de a ativar ou desativar."
+
+#: src/engine/skills.py
+msgid "Tureen cannot watch every file of this skill for changes, so its scripts cannot be allowed."
+msgstr "O Tureen não consegue vigiar as alterações de todos os ficheiros desta competência, por isso os seus scripts não podem ser permitidos."
 
 #: src/agent/recipe.py
 #, python-brace-format
