@@ -14614,6 +14614,71 @@ msgstr ""
 msgid "Keep a Plan"
 msgstr ""
 
+#: src/agent/ask_user.py
+msgid "Ask a Question"
+msgstr ""
+
+#: src/agent/ask_user.py
+#, python-brace-format
+msgid "The agent asks a question."
+msgid_plural "The agent asks {0} questions."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/ask_question.py
+msgid "Recommended"
+msgstr ""
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "{0}, recommended"
+msgstr ""
+
+#: src/widgets/ask_question.py
+msgid "Or write your own answer"
+msgstr ""
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "Your own answer to: {0}"
+msgstr ""
+
+#: src/widgets/ask_question.py
+msgid "Your words are sent in place of an option."
+msgstr ""
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (recommended)"
+msgstr ""
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [1-{0}, or your own words; Enter = {1}]: "
+msgstr ""
+
+#: src/cli/approver.py
+msgid "The questions were not answered."
+msgstr ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — in your words: {answer}"
+msgstr ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — {answer}"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "The agent may ask you a question with options to pick from, when a choice is yours to make."
+msgstr ""
+
+#: src/widgets/answering.py
+msgid "Answered here. Sent once every question here is answered."
+msgstr ""
+
 #: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr ""

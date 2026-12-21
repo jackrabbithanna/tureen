@@ -162,6 +162,7 @@ from ..tools import target as targets
 from ..tools.executor import can_ask, released, spent_by
 from ..tools.policy import EDIT_TOOL
 from ..tools.types import READ_RESULT, Caller, ToolContext, how_to_read
+from . import ask_user as asks
 from . import blocks
 from . import context as contexts
 from . import instructions
@@ -1106,7 +1107,8 @@ class AgentKind(RunKind):
             part = f'{part}\n\n{named}' if named else part
         # While the run plans first and its plan is not approved (WP-285): its instructions, gone once it is, the
         # one change of the system prompt within a run.
-        planning = (plan_first.CHILD if child else plan_first.INSTRUCTIONS) if self.planning(context) else None
+        planning = (plan_first.CHILD if child else plan_first.instructions(asks.NAME in tools.names())) \
+            if self.planning(context) else None
         system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
                                self._allowed(context), self._folder_rules(context, form), part,
                                self._project(context), planning)
@@ -1194,10 +1196,14 @@ class AgentKind(RunKind):
         agents = getattr(context, 'agents', None)
         agents = agents if isinstance(agents, subagents.Agents) else None  # the run's agents, as parent or child
         if owner is not None:
-            tools = tools.without(subagents.NAMES)  # no children of children, whatever its record names
-        elif agents is not None:
-            tools = tools.putting(agents.tools())
-            agents.offered(tools.names())
+            # No children of children, and no question of a sub-agent's (WP-290), whatever its record names.
+            tools = tools.without((*subagents.NAMES, asks.NAME))
+        else:
+            if agents is not None:
+                tools = tools.putting(agents.tools())
+                agents.offered(tools.names())
+            # The agent's question to the person (WP-290), the run's first agent's alone, where the run has it on.
+            tools = tools.putting([asks.AskUser(context)])
         # The agent's plan (WP-265), the parent's or a sub-agent's own, where the run has it on.
         tools = tools.putting([plans.UpdatePlan(context)])
         # Over the most outside tools a run may send, they are held back and the model finds among them, the run's

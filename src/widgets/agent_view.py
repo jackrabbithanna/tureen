@@ -32,7 +32,7 @@ The run's area and the editor are split by a handle the person drags (`RunSplit`
 height to begin with. The editor holds the agent's row (the agent chosen, its host and model, thinking, and a menu of
 the draft's and the run's actions), the task with Run at its right and the line on why Run is off under it, then a
 switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders, Tools, Sub-agents, Models,
-Asking, Instructions, the orchestrator's own for this tab in place of the setting's (`_system`, the session's
+Asking (with, at its head, the switch of the agent's question to the person, `ask_switch`, WP-290), Instructions, the orchestrator's own for this tab in place of the setting's (`_system`, the session's
 `request.system`), and Plan (`plan_page`, WP-283), the plan's switch over the session's plan as it stands and its
 sub-agents'. In recipe mode the form and the folder picker scroll together above Run, and the run's area has at
 least half of the tab's height to begin with. Run stays in view in both, with the line on why it is off.
@@ -1101,8 +1101,16 @@ class AgentTab(Gtk.Box):
         self.guards = GuardPanel(engine, context.directory, self._call, profile=AGENT_PROFILE)
         self.guards.connect('changed', lambda *args: (self.draft.changed(), self._show_agent()))
         self.guards.connect('shown', lambda *args: self._show_agent())
+        # The agent's question to the person (WP-290): a tool's switch, at the head of the Asking page.
+        self.ask_switch = Adw.SwitchRow(title=_('Ask a Question'), use_markup=False, title_lines=2,
+                                        subtitle=_('The agent may ask you a question with options to pick from, when a '
+                                                   'choice is yours to make.'))
+        self._ask_restoring = False
+        self.ask_switch.connect('notify::active',
+                                lambda *_args: None if self._ask_restoring else self._agents_switched())
         if recipe is None:
             self.plan_page.place_plan_first(self.guards.plan_first.row)
+            self.guards.place_ask(self.ask_switch)
         # The orchestrator's instructions for this tab (answer 10): the page is the field, which scrolls by itself;
         # under it, while it is shown, the line that says what an empty one means, with Start from the Default while
         # it is empty.
@@ -1500,6 +1508,11 @@ class AgentTab(Gtk.Box):
         self.switches.set_names(self._tools if self._tools is not None else self._default or [])
         self.agent_switches.set_on(self.agents_on())
         self.plan_page.set_on(self.plan_on())
+        self._ask_restoring = True
+        try:
+            self.ask_switch.set_active(self.ask_on())
+        finally:
+            self._ask_restoring = False
         self.agent_switches.set_chosen(self._agent_recipes or [])
         self._label_tools()
         self._recipes_for()
@@ -1524,8 +1537,8 @@ class AgentTab(Gtk.Box):
 
     def _default_own(self) -> list:
         """The loop's own tools in the default (`presets.default_tools` with `agents`, `Preset.own`), where nothing
-        names the tools: the plan and the five of sub-agents in the one default, the plan alone in Conductor's; none in
-        a recipe's run."""
+        names the tools: the plan, the question to the person and the five of sub-agents in the one default, the plan
+        alone in Conductor's; none in a recipe's run."""
         return list(presets.preset(self._kind).own) if self.recipe is None else []
 
     def _own_part(self) -> list:
@@ -1545,6 +1558,11 @@ class AgentTab(Gtk.Box):
         """Whether the agent's plan is on (WP-265): named, or nothing named (the one default, and Conductor's of a
         session from before)."""
         return self.recipe is None and presets.PLAN in self._own_part()
+
+    def ask_on(self) -> bool:
+        """Whether the agent's question to the person is on (WP-290): named, or nothing named and the default has it
+        (the one default). A session or saved agent that stored its tools before it was added does not have it."""
+        return self.recipe is None and presets.ASK in self._own_part()
 
     def tool_names(self):
         """The names of the tools switched on, in the list's order, the loop's own after them, as a run is sent them;
@@ -1575,14 +1593,16 @@ class AgentTab(Gtk.Box):
         return [*others, *self._own_part()]
 
     def _agents_switched(self):
-        """The plan, the tools of sub-agents or a recipe switched. The plan and the group are a choice of tools,
-        stored as any is: named with the others; where that is the default again, nothing is named. The plan
-        switched keeps the tools of sub-agents as they were, some of the five a session stored among them."""
-        on, plan = self.agent_switches.on(), self.plan_page.on()
-        if on != self.agents_on() or plan != self.plan_on():
+        """The plan, the question to the person (WP-290), the tools of sub-agents or a recipe switched. The plan, the
+        question and the group are a choice of tools, stored as any is: named with the others; where that is the
+        default again, nothing is named. The plan or the question switched keeps the tools of sub-agents as they were,
+        some of the five a session stored among them."""
+        on, plan, ask = self.agent_switches.on(), self.plan_page.on(), self.ask_switch.get_active()
+        if on != self.agents_on() or plan != self.plan_on() or ask != self.ask_on():
             agents = list(presets.AGENT_TOOLS) if on else [] if self.agents_on() else [
                 name for name in self._own_part() if name in presets.AGENT_TOOLS]
-            chosen = [*self.switches.on(), *([presets.PLAN] if plan else []), *agents]
+            chosen = [*self.switches.on(), *([presets.PLAN] if plan else []), *([presets.ASK] if ask else []),
+                      *agents]
             default = [*(name for name in self._default or () if name in self.switches.switches),
                        *self._default_own()]
             self._tools = None if set(chosen) == set(default) else chosen

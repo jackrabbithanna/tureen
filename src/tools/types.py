@@ -183,6 +183,31 @@ def planned(ours: Any) -> bool:
     return isinstance(facts, dict) and facts.get(PLAN) is True
 
 
+# The mark a result keeps in its `facts` when its call asked the person a question of the agent's (`ask_user`, step 12,
+# WP-290, `agent.ask_user`): not counted toward Maximum tool calls (`Executor._fold`), as the plan is not.
+ASKED = 'asked'
+
+
+def uncounted(ours: Any) -> bool:
+    """Whether a result's metadata under Tureen's key (`ours`) is of a call of the loop's own that is never counted
+    toward Maximum tool calls: the plan (`PLAN`) or a question of the agent's (`ASKED`)."""
+    facts = ours.get('facts') if isinstance(ours, dict) else None
+    return planned(ours) or isinstance(facts, dict) and facts.get(ASKED) is True
+
+
+@dataclass(frozen=True)
+class Asking:
+    """What a tool gives back from `run` in place of a result where its call asks the person and waits for the answer
+    (`ask_user`, step 12, WP-290): the call waits on one `tureen:question` of the executor's that names it, its
+    `message` (translated), the answer's schema (`schema`) and `facts` kept beside them, and the stretch ends. The
+    question is read back from the log alone: in the stretch that takes it up, the call is checked again and run again
+    with the answer (`ToolContext.reply`), and gives its result then. With nobody to ask it is never put: the call is
+    run again at once with a reply that says so."""
+    message: str
+    schema: dict
+    facts: dict
+
+
 class ToolError(ValueError):
     """Raised by `Tool.risk` for a call that cannot be made as it stands (a role with no binding, a host that does
     not exist): the call ends as an error whose words, these alone, a model reads."""
@@ -327,6 +352,10 @@ class ToolContext:
     result_bytes: Optional[int] = None  # the most the calling model reads of one result, in bytes
     context_known: bool = False  # `result_bytes` follows a context the calling model is known to be loaded with
     planning: bool = False  # the run plans first and its plan is not approved (WP-285): commands hold its folders read-only
+    # the answer to the question the call asked (`Asking`, WP-290), handed to `run` when the call is run again:
+    # `{'asked': the interrupt, or None where nobody could be asked; 'entry': its resume entry, or None}`; None the
+    # first time the call runs
+    reply: Optional[dict] = None
 
 
 def result_bytes(ctx: Optional[ToolContext]) -> int:
@@ -391,8 +420,8 @@ class Tool:
     leaves it false. `server_id` is the outside MCP server a tool is from (`tools.mcp`); None for Tureen's own.
     `by_host` marks a tool a model's host runs as it answers (`tools.host_search`): its definition is never offered as
     a function, and a call of it is never run. `unasked` marks a tool of an agent's loop's own that changes nothing but
-    the run's own record (`update_plan`, WP-265): the policy lets its call run unasked, before the limits
-    (`policy.BY_OWN`), and the executor does not count it toward Maximum tool calls."""
+    the run's own record (`update_plan`, WP-265; `ask_user`, WP-290): the policy lets its call run unasked, before the
+    limits (`policy.BY_OWN`), and the executor does not count it toward Maximum tool calls."""
     name: str = ''
     title: str = ''
     description: str = ''

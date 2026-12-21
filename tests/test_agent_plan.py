@@ -304,8 +304,9 @@ class DefaultTests(PlanCase):
                     self.assertNotIn(plans.NAME, presets.default_tools(found, registry))
                     listed = [tool['name'] for tool in self.engine.list_tools({'preset': name})['tools']]
                     self.assertIn(plans.NAME, listed)
-            # The plan first among the loop's own, the five of sub-agents after it in the New Agent's.
-            self.assertEqual(presets.PRESETS[presets.AGENT].own, (plans.NAME, *presets.AGENT_TOOLS))
+            # The plan first among the loop's own, the question (WP-290) and the five of sub-agents after it in the
+            # New Agent's.
+            self.assertEqual(presets.PRESETS[presets.AGENT].own, (plans.NAME, presets.ASK, *presets.AGENT_TOOLS))
             self.assertEqual(presets.PRESETS[presets.CONDUCTOR].own, (plans.NAME,))
         # Never listed to an outside MCP client, as the five are not.
         self.assertIn(plans.NAME, registry.names(presets.AGENTS))

@@ -13135,6 +13135,71 @@ msgstr "Ajan başka ajanlar başlatıp onlara iş verebilir."
 msgid "Keep a Plan"
 msgstr "Plan tut"
 
+#: src/agent/ask_user.py
+msgid "Ask a Question"
+msgstr "Soru sor"
+
+#: src/agent/ask_user.py
+#, python-brace-format
+msgid "The agent asks a question."
+msgid_plural "The agent asks {0} questions."
+msgstr[0] "Ajan bir soru soruyor."
+msgstr[1] "Ajan {0} soru soruyor."
+
+#: src/widgets/ask_question.py
+msgid "Recommended"
+msgstr "Önerilen"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "{0}, recommended"
+msgstr "{0}, önerilen"
+
+#: src/widgets/ask_question.py
+msgid "Or write your own answer"
+msgstr "Ya da kendi yanıtınızı yazın"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "Your own answer to: {0}"
+msgstr "Şuna kendi yanıtınız: {0}"
+
+#: src/widgets/ask_question.py
+msgid "Your words are sent in place of an option."
+msgstr "Sözleriniz bir seçenek yerine gönderilir."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (recommended)"
+msgstr "{0} (önerilen)"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [1-{0}, or your own words; Enter = {1}]: "
+msgstr "Yanıtınız [1-{0} ya da kendi sözleriniz; Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "The questions were not answered."
+msgstr "Sorular yanıtlanmadı."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — in your words: {answer}"
+msgstr "{question} — kendi sözlerinizle: {answer}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — {answer}"
+msgstr "{question} — {answer}"
+
+#: src/widgets/agent_view.py
+msgid "The agent may ask you a question with options to pick from, when a choice is yours to make."
+msgstr "Seçim sizin olduğunda ajan size seçenekli bir soru sorabilir."
+
+#: src/widgets/answering.py
+msgid "Answered here. Sent once every question here is answered."
+msgstr "Burada yanıtlandı. Buradaki her soru yanıtlanınca gönderilir."
+
 #: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "Plan"

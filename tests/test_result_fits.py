@@ -18,6 +18,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from provider_fixture import provider_patch
+from src.agent import ask_user as asks
 from src.agent import context as contexts
 from src.agent import plan as plans
 from src.agent import recipe as recipes
@@ -523,6 +524,7 @@ TABLE = {
     'command': ('FileRows', 'a kept command\'s report of an output of 1 MB, scripted: the same result as `shell`\'s'),
     'git': ('FileRows', 'an output of 1 MB, git scripted: the runner\'s words as the git tool gives them'),
     'update_plan': ('AgentRows', 'its one sentence (`plan.UPDATED`): a plan is not given back'),
+    'ask_user': ('AgentRows', 'four questions at their longest, each answered in words at their longest (WP-290)'),
     'spawn_agent': ('AgentRows', 'its id and name, the most it gives'),
     'wait_agent': ('AgentRows', '200 sub-agents ended with answers of 20,000 characters, each with a plan whose step in '
                                 'progress is 500 characters (WP-284)'),
@@ -971,6 +973,18 @@ class AgentRows(Rows):
     def test_update_plan(self):
         stand = Stand('update_plan', lambda args, ctx: ToolResult(summary=plans.UPDATED))
         self.both('update_plan', [], [call('update_plan')], plans.UPDATED, stands=[stand], reader=False)
+
+    def test_ask_user(self):
+        option = {'label': 'o' * asks.LABEL_CHARS, 'description': 'd' * asks.DESCRIPTION_CHARS}
+        questions = asks.checked({'questions': [
+            {'question': f'{number}' + 'q' * (asks.QUESTION_CHARS - 1),
+             'options': [{**option, 'label': f'{at}' + option['label'][1:]} for at in range(asks.MOST_OPTIONS)]}
+            for number in range(asks.MOST_QUESTIONS)]})
+        written = {'answers': [{'words': 'w' * asks.WORDS_CHARS} for _one in questions]}
+        reply = {'asked': {'id': 'i-1', 'reason': ev.QUESTION},
+                 'entry': ev.resume_entry('i-1', payload=written)}
+        stand = Stand(asks.NAME, lambda args, ctx: asks.result(questions, reply))
+        self.both(asks.NAME, [], [call(asks.NAME)], asks.ANSWERED, stands=[stand], reader=False)
 
     def test_spawn_agent(self):
         stand = Stand('spawn_agent', lambda args, ctx: ToolResult(structured={'agent': str(uuid.uuid4()),

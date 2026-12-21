@@ -13182,6 +13182,71 @@ msgstr "L’agente può avviare altri agenti e affidare loro del lavoro."
 msgid "Keep a Plan"
 msgstr "Tenere un piano"
 
+#: src/agent/ask_user.py
+msgid "Ask a Question"
+msgstr "Fai una domanda"
+
+#: src/agent/ask_user.py
+#, python-brace-format
+msgid "The agent asks a question."
+msgid_plural "The agent asks {0} questions."
+msgstr[0] "L’agente fa una domanda."
+msgstr[1] "L’agente fa {0} domande."
+
+#: src/widgets/ask_question.py
+msgid "Recommended"
+msgstr "Consigliata"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "{0}, recommended"
+msgstr "{0}, consigliata"
+
+#: src/widgets/ask_question.py
+msgid "Or write your own answer"
+msgstr "Oppure scrivi la tua risposta"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "Your own answer to: {0}"
+msgstr "La tua risposta a: {0}"
+
+#: src/widgets/ask_question.py
+msgid "Your words are sent in place of an option."
+msgstr "Le tue parole vengono inviate al posto di un’opzione."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (recommended)"
+msgstr "{0} (consigliata)"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [1-{0}, or your own words; Enter = {1}]: "
+msgstr "La tua risposta [1-{0}, o parole tue; Invio = {1}]: "
+
+#: src/cli/approver.py
+msgid "The questions were not answered."
+msgstr "Le domande non hanno ricevuto risposta."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — in your words: {answer}"
+msgstr "{question} — con parole tue: {answer}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — {answer}"
+msgstr "{question} — {answer}"
+
+#: src/widgets/agent_view.py
+msgid "The agent may ask you a question with options to pick from, when a choice is yours to make."
+msgstr "L’agente può farti una domanda con opzioni tra cui scegliere, quando la scelta spetta a te."
+
+#: src/widgets/answering.py
+msgid "Answered here. Sent once every question here is answered."
+msgstr "Risposto qui. Inviato quando ogni domanda qui ha una risposta."
+
 #: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "Piano"

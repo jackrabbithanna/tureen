@@ -13117,6 +13117,71 @@ msgstr "एजेंट दूसरे एजेंट शुरू करक�
 msgid "Keep a Plan"
 msgstr "योजना रखें"
 
+#: src/agent/ask_user.py
+msgid "Ask a Question"
+msgstr "प्रश्न पूछें"
+
+#: src/agent/ask_user.py
+#, python-brace-format
+msgid "The agent asks a question."
+msgid_plural "The agent asks {0} questions."
+msgstr[0] "एजेंट एक प्रश्न पूछता है।"
+msgstr[1] "एजेंट {0} प्रश्न पूछता है।"
+
+#: src/widgets/ask_question.py
+msgid "Recommended"
+msgstr "अनुशंसित"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "{0}, recommended"
+msgstr "{0}, अनुशंसित"
+
+#: src/widgets/ask_question.py
+msgid "Or write your own answer"
+msgstr "या अपना उत्तर लिखें"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "Your own answer to: {0}"
+msgstr "इसका आपका अपना उत्तर: {0}"
+
+#: src/widgets/ask_question.py
+msgid "Your words are sent in place of an option."
+msgstr "आपके शब्द किसी विकल्प के स्थान पर भेजे जाते हैं।"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (recommended)"
+msgstr "{0} (अनुशंसित)"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [1-{0}, or your own words; Enter = {1}]: "
+msgstr "आपका उत्तर [1-{0}, या अपने शब्द; Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "The questions were not answered."
+msgstr "प्रश्नों के उत्तर नहीं दिए गए।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — in your words: {answer}"
+msgstr "{question} — आपके शब्दों में: {answer}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — {answer}"
+msgstr "{question} — {answer}"
+
+#: src/widgets/agent_view.py
+msgid "The agent may ask you a question with options to pick from, when a choice is yours to make."
+msgstr "जब चुनाव आपका हो, एजेंट आपसे चुनने के विकल्पों वाला प्रश्न पूछ सकता है।"
+
+#: src/widgets/answering.py
+msgid "Answered here. Sent once every question here is answered."
+msgstr "यहाँ उत्तर दिया गया। यहाँ हर प्रश्न का उत्तर मिलते ही भेजा जाएगा।"
+
 #: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "योजना"

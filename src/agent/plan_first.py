@@ -59,9 +59,17 @@ INSTRUCTIONS = ('Plan first is on, and no plan is approved yet. Read what you ne
                 'commands, which run where they can change nothing. Change nothing. Write the steps with update_plan, '
                 'then answer with the plan: what is to be done and how, the decisions you took, what will change, how '
                 'it will be tested, and what you assumed. The person approves it or sends it back.')
+# The line more where the run has the agent's question to the person (`agent.ask_user`, WP-290), as the design gives it.
+ASKING = 'Ask with ask_user only what reading cannot answer.'
 CHILD = 'Plan first is on, and no plan is approved yet: read, and change nothing.'
 APPROVED_NOTE = 'The person approved the plan. Go on with it.'
 SENT_BACK_NOTE = 'The person sent the plan back without words: ask what to change, or revise it.'
+
+
+def instructions(asks: bool) -> str:
+    """The instructions of a planning run's first agent: `INSTRUCTIONS`, and `ASKING` on a line of its own where the
+    run has `ask_user` (`asks`, WP-290)."""
+    return f'{INSTRUCTIONS}\n{ASKING}' if asks else INSTRUCTIONS
 
 
 def again(request: Optional[dict]) -> bool:
@@ -171,15 +179,19 @@ def answered(context: Any) -> Optional[dict]:
         payload = entry.get('payload') if entry.get('status') == ev.RESOLVED else None
         choice = payload.get('optionId') if isinstance(payload, dict) else None
         words = payload.get('message') if isinstance(payload, dict) else None
-        if _ours(entry).get('unattended'):
-            missing = NOBODY
-        elif _past(item.get('expiresAt')):
-            missing = LATE
-        else:
-            missing = UNANSWERED
         return {**facts, 'choice': choice if choice in OPTIONS else None,
-                'words': words.strip() if isinstance(words, str) else '', 'missing': missing}
+                'words': words.strip() if isinstance(words, str) else '', 'missing': missing(item, entry)}
     return None
+
+
+def missing(item: dict, entry: Optional[dict]) -> str:
+    """Why a question of the loop's own (the plan's; the agent's, `agent.ask_user`, WP-290) has no answer, where it has
+    none: `NOBODY`, closed at once with nobody there to be told (its resume entry `entry` marked `unattended`); `LATE`,
+    closed as its time ran out (the interrupt `item`'s `expiresAt`); `UNANSWERED`, closed by the asker before its
+    time."""
+    if _ours(entry or {}).get('unattended'):
+        return NOBODY
+    return LATE if _past(item.get('expiresAt')) else UNANSWERED
 
 
 def _past(expires: Any) -> bool:
@@ -203,8 +215,8 @@ def unapproved_words(missing: str) -> str:
     return _('The plan was not answered, so it was not approved.')
 
 
-__all__ = ['APPROVE', 'APPROVED', 'APPROVED_NOTE', 'CHILD', 'INSTRUCTIONS', 'KEY', 'LATE', 'NOBODY', 'NOT_APPROVED',
+__all__ = ['APPROVE', 'APPROVED', 'APPROVED_NOTE', 'ASKING', 'CHILD', 'INSTRUCTIONS', 'KEY', 'LATE', 'NOBODY', 'NOT_APPROVED',
            'OPTIONS', 'PLAN_FIRST', 'PLAN_TOOL',
            'RESPONSE_SCHEMA',
            'REVISE', 'SENT_BACK', 'SENT_BACK_NOTE', 'STOP', 'UNANSWERED', 'again', 'answered', 'approved_in', 'asked', 'asks_on',
-           'began', 'begun', 'is_answered', 'plan_of', 'planning', 'question', 'starts', 'unapproved_words']
+           'began', 'begun', 'instructions', 'is_answered', 'missing', 'plan_of', 'planning', 'question', 'starts', 'unapproved_words']

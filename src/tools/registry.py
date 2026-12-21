@@ -27,8 +27,8 @@ OS = 'os'
 # The source of the tools a model's host runs as it answers (`tools.host_search`, WP-254): listed only where it is named
 # (an agent's run, a chat's own switch), never offered as functions, nor to an outside MCP client.
 HOST = 'host'
-# The source of the tools an agent's loop has of its own (`agent.subagents`, WP-257, WP-258; `agent.plan`, WP-265):
-# `update_plan`, `spawn_agent`, `wait_agent`, `send_input`, `close_agent` and `list_agents`, registered as placeholders
+# The source of the tools an agent's loop has of its own (`agent.subagents`, WP-257, WP-258; `agent.plan`, WP-265;
+# `agent.ask_user`, WP-290): `update_plan`, `ask_user`, `spawn_agent`, `wait_agent`, `send_input`, `close_agent` and `list_agents`, registered as placeholders
 # the loop puts its own in place of; listed only for an agent's run, never offered to an outside MCP client, and a call
 # that reaches a placeholder ends in words.
 AGENTS = 'agents'

@@ -538,5 +538,85 @@ class PlanPageTests(AgentCase):
                          | {'judge': _('Decision'), 'illustrator': _('Image'), 'researcher': _('Embedding')})
 
 
+def ask_call(*questions):
+    """A call of `ask_user` asking `questions` (WP-290)."""
+    return {'function': {'name': 'ask_user', 'arguments': {'questions': list(questions)}}}
+
+
+DATABASE = {'question': 'Which database?', 'recommended': 'Postgres',
+            'options': [{'label': 'SQLite', 'description': 'One file.'},
+                        {'label': 'Postgres', 'description': 'A server.'}]}
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class AskQuestionTests(AgentCase):
+    """The agent's questions with options (WP-290) in the agent tab: the switch on the Asking page and the card. Kept
+    with the plan's card, whose window it shares."""
+    tab = PlanPageTests.tab
+
+    def test_the_switch_heads_the_asking_page_on_in_a_new_tab_and_off_leaves_the_tool_out(self):
+        window, _first = self.window()
+        tab = self.tab(window)
+        self.show_page(tab, 'asking')
+        self.assertTrue(tab.ask_switch.get_active())
+        self.assertEqual(tab.ask_switch.get_title(), _('Ask a Question'))
+        self.assertIs(tab.guards.asking_list.get_row_at_index(0), tab.ask_switch)
+        pump_until(lambda: tab._tools is not None and 'ask_user' in tab.tool_names(), timeout=WAIT)
+        tab.ask_switch.set_active(False)
+        pump_until(lambda: 'ask_user' not in tab.tool_names(), timeout=WAIT)
+        self.assertFalse(tab.ask_on())
+        self.assertIn(plans.NAME, tab.tool_names())  # the plan's switch is its own
+        tab.ask_switch.set_active(True)
+        pump_until(lambda: 'ask_user' in tab.tool_names(), timeout=WAIT)
+
+    def test_the_card_asks_and_the_answer_is_the_call_s_result_and_the_row_says_it(self):
+        from src.widgets.ask_question import ask_question
+        window, _first = self.window()
+        tab = self.tab(window)
+        script = [calls(ask_call(DATABASE)), answer('Postgres it is.')]
+        seen: list = []
+
+        def chat(**kwargs):
+            messages = kwargs.get('messages') or []
+            seen.append(messages)
+            turn = sum(1 for message in messages if message.get('role') == 'assistant')
+            return script[min(turn, len(script) - 1)](**kwargs)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Set up the store.')
+        pump_until(lambda: any(ask_question(row.fields) for row in self.rows(tab, tl.INTERRUPT)), timeout=WAIT)
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if ask_question(row.fields))
+        widget = self.widget(tab, row)
+        pump_until(lambda: widget.agent is not None and widget.agent.get_visible() and widget.agent.asked
+                   and widget.agent.asked[0].buttons[0].get_sensitive(), timeout=WAIT)
+        card = widget.agent
+        self.assertFalse(widget.large.get_visible())
+        self.assertTrue(widget.planned is None or not widget.planned.get_visible())
+        self.assertFalse(card.send.get_sensitive())
+        card.asked[0].buttons[1].set_active(True)
+        pump_until(card.send.get_sensitive, timeout=WAIT)
+        self.click(card.send)
+        self.settled(tab)
+        pump_until(lambda: _('{question} — {answer}').format(question='Which database?', answer='Postgres')
+                   in card.answered.get_text(), timeout=WAIT)
+        tool = [message for message in seen[-1] if message.get('role') == 'tool']
+        self.assertTrue(tool and tool[-1]['content'].startswith('The person answered.'), tool)
+        self.assertIn('"picked":"Postgres"', tool[-1]['content'].replace(' ', ''))
+
+    def test_stop_on_the_card_stops_the_run(self):
+        from src.widgets.ask_question import ask_question
+        window, _first = self.window()
+        tab = self.tab(window)
+        self.chat.side_effect = calls(ask_call(DATABASE))
+        self.begin(tab, 'Set up the store.')
+        pump_until(lambda: any(ask_question(row.fields) for row in self.rows(tab, tl.INTERRUPT)), timeout=WAIT)
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if ask_question(row.fields))
+        widget = self.widget(tab, row)
+        pump_until(lambda: widget.agent is not None and widget.agent.stop.get_visible(), timeout=WAIT)
+        self.click(widget.agent.stop)
+        self.settled(tab)
+        pump_until(lambda: self.runtime.engine.get_task({'id': self.newest(tab)})['status']['state'] == rec.CANCELED,
+                   timeout=WAIT)
+
+
 if __name__ == '__main__':
     unittest.main()

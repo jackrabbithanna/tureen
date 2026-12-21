@@ -12937,6 +12937,70 @@ msgstr "エージェントは他のエージェントを開始して作業を任
 msgid "Keep a Plan"
 msgstr "計画を管理"
 
+#: src/agent/ask_user.py
+msgid "Ask a Question"
+msgstr "質問する"
+
+#: src/agent/ask_user.py
+#, python-brace-format
+msgid "The agent asks a question."
+msgid_plural "The agent asks {0} questions."
+msgstr[0] "エージェントが {0} 件の質問をしています。"
+
+#: src/widgets/ask_question.py
+msgid "Recommended"
+msgstr "おすすめ"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "{0}, recommended"
+msgstr "{0}、おすすめ"
+
+#: src/widgets/ask_question.py
+msgid "Or write your own answer"
+msgstr "または自分で回答を書く"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "Your own answer to: {0}"
+msgstr "「{0}」への自分の回答"
+
+#: src/widgets/ask_question.py
+msgid "Your words are sent in place of an option."
+msgstr "書いた言葉は選択肢の代わりに送られます。"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (recommended)"
+msgstr "{0}（おすすめ）"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [1-{0}, or your own words; Enter = {1}]: "
+msgstr "回答 [1-{0}、または自分の言葉。Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "The questions were not answered."
+msgstr "質問に回答がありませんでした。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — in your words: {answer}"
+msgstr "{question} — 自分の言葉で: {answer}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — {answer}"
+msgstr "{question} — {answer}"
+
+#: src/widgets/agent_view.py
+msgid "The agent may ask you a question with options to pick from, when a choice is yours to make."
+msgstr "選ぶのがあなたであるとき、エージェントは選択肢つきの質問をすることがあります。"
+
+#: src/widgets/answering.py
+msgid "Answered here. Sent once every question here is answered."
+msgstr "ここで回答済み。ここの質問すべてに回答すると送られます。"
+
 #: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "計画"

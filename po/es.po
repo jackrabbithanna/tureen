@@ -13188,6 +13188,71 @@ msgstr "El agente puede iniciar otros agentes y darles trabajo."
 msgid "Keep a Plan"
 msgstr "Llevar un plan"
 
+#: src/agent/ask_user.py
+msgid "Ask a Question"
+msgstr "Hacer una pregunta"
+
+#: src/agent/ask_user.py
+#, python-brace-format
+msgid "The agent asks a question."
+msgid_plural "The agent asks {0} questions."
+msgstr[0] "El agente hace una pregunta."
+msgstr[1] "El agente hace {0} preguntas."
+
+#: src/widgets/ask_question.py
+msgid "Recommended"
+msgstr "Recomendada"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "{0}, recommended"
+msgstr "{0}, recomendada"
+
+#: src/widgets/ask_question.py
+msgid "Or write your own answer"
+msgstr "O escribe tu propia respuesta"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "Your own answer to: {0}"
+msgstr "Tu propia respuesta a: {0}"
+
+#: src/widgets/ask_question.py
+msgid "Your words are sent in place of an option."
+msgstr "Tus palabras se envían en lugar de una opción."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (recommended)"
+msgstr "{0} (recomendada)"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [1-{0}, or your own words; Enter = {1}]: "
+msgstr "Tu respuesta [1-{0}, o tus propias palabras; Intro = {1}]: "
+
+#: src/cli/approver.py
+msgid "The questions were not answered."
+msgstr "Las preguntas no se respondieron."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — in your words: {answer}"
+msgstr "{question} — con tus palabras: {answer}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — {answer}"
+msgstr "{question} — {answer}"
+
+#: src/widgets/agent_view.py
+msgid "The agent may ask you a question with options to pick from, when a choice is yours to make."
+msgstr "El agente puede hacerte una pregunta con opciones para elegir, cuando la decisión es tuya."
+
+#: src/widgets/answering.py
+msgid "Answered here. Sent once every question here is answered."
+msgstr "Respondida aquí. Se envía cuando cada pregunta de aquí tenga respuesta."
+
 #: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "Plan"

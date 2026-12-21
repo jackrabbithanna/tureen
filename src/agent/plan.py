@@ -110,7 +110,9 @@ def activity_id(owner: Optional[str]) -> str:
     return TYPE if owner is None else f'{TYPE}-{owner}'
 
 
-def _cleaned(text: str) -> str:
+def cleaned(text: str) -> str:
+    """Text a model wrote, cleaned as outside text, a lone surrogate marked: as a plan, and a question of the agent's
+    (`agent.ask_user`), keep it."""
     return _SURROGATE.sub(MARK, clean(text))
 
 
@@ -133,7 +135,7 @@ def checked(args: dict) -> dict:
                             f'{STEP_CHARS}.')
         if status not in STATUSES:
             raise ToolError(f'Step {number} has the status {status!r}; a step is {", ".join(STATUSES)}.')
-        made.append({'step': _cleaned(text.strip()), 'status': status})
+        made.append({'step': cleaned(text.strip()), 'status': status})
     content: dict = {'steps': made}
     explanation = args.get('explanation')
     if explanation is not None:
@@ -142,7 +144,7 @@ def checked(args: dict) -> dict:
         if len(explanation) > EXPLANATION_CHARS:
             raise ToolError(f'The explanation is {len(explanation)} characters long; it may have at most '
                             f'{EXPLANATION_CHARS}.')
-        content['explanation'] = _cleaned(explanation)
+        content['explanation'] = cleaned(explanation)
     return content
 
 
@@ -354,6 +356,6 @@ def given_in(history) -> Optional[tuple]:
 
 __all__ = ['APPROVED', 'CLEARED', 'COMPLETED', 'DESCRIPTION', 'EXPLANATION_CHARS', 'GIVEN', 'INPUT', 'IN_PROGRESS', 'LEFT',
            'MOST_STEPS', 'NAME', 'PENDING', 'STARTED', 'STATUSES', 'STEP_CHARS', 'SessionPlan', 'TYPE', 'UPDATED',
-           'UpdatePlan', 'activity_id', 'answer', 'checked', 'cleared', 'compact', 'counted', 'from_texts', 'given',
+           'UpdatePlan', 'activity_id', 'answer', 'checked', 'cleaned', 'cleared', 'compact', 'counted', 'from_texts', 'given',
            'given_in', 'is_given', 'is_plan', 'newest', 'note_words', 'placeholder', 'plan_tools', 'progress',
            'session_plan', 'started', 'written']

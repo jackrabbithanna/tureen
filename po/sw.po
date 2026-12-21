@@ -13174,6 +13174,71 @@ msgstr "Wakala anaweza kuanzisha mawakala wengine na kuwapa kazi."
 msgid "Keep a Plan"
 msgstr "Weka mpango"
 
+#: src/agent/ask_user.py
+msgid "Ask a Question"
+msgstr "Uliza swali"
+
+#: src/agent/ask_user.py
+#, python-brace-format
+msgid "The agent asks a question."
+msgid_plural "The agent asks {0} questions."
+msgstr[0] "Wakala anauliza swali."
+msgstr[1] "Wakala anauliza maswali {0}."
+
+#: src/widgets/ask_question.py
+msgid "Recommended"
+msgstr "Inapendekezwa"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "{0}, recommended"
+msgstr "{0}, inapendekezwa"
+
+#: src/widgets/ask_question.py
+msgid "Or write your own answer"
+msgstr "Au andika jibu lako mwenyewe"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "Your own answer to: {0}"
+msgstr "Jibu lako mwenyewe kwa: {0}"
+
+#: src/widgets/ask_question.py
+msgid "Your words are sent in place of an option."
+msgstr "Maneno yako yanatumwa badala ya chaguo."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (recommended)"
+msgstr "{0} (inapendekezwa)"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [1-{0}, or your own words; Enter = {1}]: "
+msgstr "Jibu lako [1-{0}, au maneno yako mwenyewe; Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "The questions were not answered."
+msgstr "Maswali hayakujibiwa."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — in your words: {answer}"
+msgstr "{question} — kwa maneno yako: {answer}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — {answer}"
+msgstr "{question} — {answer}"
+
+#: src/widgets/agent_view.py
+msgid "The agent may ask you a question with options to pick from, when a choice is yours to make."
+msgstr "Wakala anaweza kukuuliza swali lenye machaguo, uamuzi unapokuwa wako."
+
+#: src/widgets/answering.py
+msgid "Answered here. Sent once every question here is answered."
+msgstr "Imejibiwa hapa. Itatumwa kila swali hapa likishajibiwa."
+
 #: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "Mpango"

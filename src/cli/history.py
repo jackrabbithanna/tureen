@@ -478,6 +478,11 @@ class Shown:
             if isinstance(payload.get('content'), dict):
                 made.append(lead + INDENT + _('Sent: {0}').format(summary(json.dumps(payload['content'],
                                                                                    ensure_ascii=False))))
+        elif isinstance(payload.get('answers'), list):
+            # The agent's questions (WP-290): each with its answer, as the card says them.
+            asked = run_words.asked_questions(fields.get('metadata')) or []
+            made += [lead + INDENT + _('Answer: {0}').format(summary(line))
+                     for line in run_words.answer_lines(asked, payload)]
         elif payload.get('optionId'):
             # The option by its name, as the question offered it and its card says it; else by its id.
             name = next((option.get('name') for option in fields.get('options') or () if isinstance(option, dict)

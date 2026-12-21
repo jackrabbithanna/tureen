@@ -17,7 +17,8 @@ in the same words.
   (`server_question.ServerQuestionCard`), any other (a pause) as the timeline's own row asks it.
 - `CompactToolRow`, the small form, a timeline's row for `row_widgets[TOOL]` (the chat's): the call in one line, its
   approval's question and buttons on it. The plan's question of a run that plans first is drawn on a card of its own
-  (`plan_question.PlanQuestionCard`, WP-285).
+  (`plan_question.PlanQuestionCard`, WP-285), and so are the agent's questions with options
+  (`ask_question.AskQuestionCard`, WP-290).
 - What both forms read: `executors(fields)`, `options_of(options)`, `option_button`, `fact_lines`, `expires_words`,
   `chosen` (a choice kept until the run's other questions have theirs) and the timeline's `answered_words`.
 
@@ -37,6 +38,7 @@ from ..engine import reader as rd
 from ..rule_words import covers_folder, covers_folder_words, risk_words
 from . import timeline as tl
 from .json_view import diff_view, lines_view
+from .ask_question import AskQuestionCard, ask_question
 from .plan_question import PlanQuestionCard, plan_question
 from .server_question import ServerQuestionCard, server_question
 from .timeline import plain
@@ -685,6 +687,7 @@ class ApprovalRow(tl.InterruptRow):
         self.append(self.large)
         self.server: Optional[ServerQuestionCard] = None  # made for a server's question
         self.planned: Optional[PlanQuestionCard] = None  # made for the plan's question (WP-285)
+        self.agent: Optional[AskQuestionCard] = None  # made for the agent's questions (WP-290)
 
     def _picker(self, kind: str, role: str, interrupt_id: str):
         """The owner's picker for a role's question (`timeline.pickers`, a callable of the kind, the role and the
@@ -699,13 +702,23 @@ class ApprovalRow(tl.InterruptRow):
             self.append(self.planned)
         if self.planned is not None:
             self.planned.set_visible(plan)
-        if plan:
-            assert self.planned is not None
+        agent = ask_question(fields)
+        if agent and self.agent is None:
+            self.agent = AskQuestionCard(self._send, self._stop)
+            self.append(self.agent)
+        if self.agent is not None:
+            self.agent.set_visible(agent)
+        if plan or agent:
             self.card.set_visible(False)
             self.large.set_visible(False)
             if self.server is not None:
                 self.server.set_visible(False)
-            self.planned.draw(fields, said)
+            if plan:
+                assert self.planned is not None
+                self.planned.draw(fields, said)
+            else:
+                assert self.agent is not None
+                self.agent.draw(fields, said)
             self.footnote(said.get('note'))
             return
         asked = server_question(fields)

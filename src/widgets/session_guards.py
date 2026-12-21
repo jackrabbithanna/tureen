@@ -13,7 +13,9 @@ from; its owner places `models_page`, `asking_page` and `notice`.
   (`agent.max_output_tokens`) and what a model reads of a tool's result (`agent.result_share`,
   `agent.max_result_tokens`), as its `overrides` (`OVERRIDES`), in Preferences' rows (`SettingRow` writing the
   session's layer); a session may set them either way, looser or tighter. Plan first (`approval.plan_first`, WP-285)
-  is one of them, though its row (`plan_first`) is placed by the owner on the Plan page.
+  is one of them, though its row (`plan_first`) is placed by the owner on the Plan page. The owner places the switch
+  of the agent's question to the person at the head of the page's list (`place_ask`, WP-290): a tool's switch, stored
+  in the session's tools and not here.
 
 Before there is a session the choices are the draft's (`values`, `restore`, and `changed` when one is made), sent
 with the first run as the settings of the session it makes (`sessionSettings`), so its first run reads them as
@@ -142,6 +144,11 @@ class GuardPanel(GObject.Object):
         self._heard = [directory.connect('roles', lambda *_args: self.load()),
                        directory.connect('hosts', lambda *_args: self.load())]
         self.load()
+
+    def place_ask(self, row: Gtk.Widget) -> None:
+        """The switch of the agent's question to the person (`ask_user`, WP-290), the owner's, at the head of the
+        Asking page's list."""
+        self.asking_list.prepend(row)
 
     def close(self) -> None:
         self.closed = True

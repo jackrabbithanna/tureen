@@ -211,6 +211,14 @@ does; a run cancelled, deleted or ended otherwise lets go of its questions (`rel
 answered `cancel`, its call stopped). After a restart nothing is held: the call ends `error`, saying so (`LOST`); a
 question this process let go of against a leak (`questions.SAFETY_SECONDS`) ends it saying that instead (`LET_GO`).
 
+A call's own question (step 12, WP-290). A tool may give back `types.Asking` from `run` in place of a result (the
+agent's `ask_user`): its call asks the person, and waits on one `tureen:question` of the executor's (`question: call`)
+that names it by `toolCallId`, with the tool's words, the answer's schema and its facts (`_call_question`), put as the
+approvals are once the round's tools have run. Nothing is held: the next stretch takes it up from the log (`resume`),
+and the call is checked again and run again with the answer (`ToolContext.reply`: the interrupt and its resume entry),
+so an engine started again meanwhile loses nothing. With nobody to ask (`can_ask`) no question is put: the call is run
+again at once, its reply naming none.
+
 The agents of one run (step 10, WP-259, `agent.owner`). A sub-agent's calls are decided as the run's first agent's
 are, by the same policy, and asked about whenever the run has somebody to ask; with nobody, refused as the first
 agent's are. Its question carries its id (`subagentRunId`, as its context writes every interrupt) and, among the facts,
@@ -286,9 +294,9 @@ from ..model_summary import amount as _amount
 from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, NAMED, NETWORK, READ, READ_RESULT, RISKS, SENT, WRITE, Caller, Preview, Risk,
-                    RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted, how_to_read, only_waited,
-                    planned, result_bytes)
+from .types import (ARTIFACT_KINDS, NAMED, NETWORK, READ, READ_RESULT, RISKS, SENT, WRITE, Asking, Caller, Preview,
+                    Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted, how_to_read,
+                    only_waited, result_bytes, uncounted)
 from .types import notes as note_list
 
 log = logging.getLogger(__name__)
@@ -447,7 +455,7 @@ OUTPUT_BYTES = 1024
 TEXT_MEDIA = 'text/plain'
 JSON_MEDIA = 'application/json'
 # What a call waits for.
-_APPROVAL, _LIMIT, _ROLE, _ELICIT = 'approval', 'limit', 'role', 'elicitation'
+_APPROVAL, _LIMIT, _ROLE, _ELICIT, _ASKS = 'approval', 'limit', 'role', 'elicitation', 'asks'
 # A server's question (WP-159): how one declined at once is recorded (its subagent's code), and the code of a call whose
 # question was lost to a restart.
 UNFIT, NOBODY, OFF, MISFIT, NO_MODEL = 'unfit', 'nobody', 'off', 'misfit', 'model'
@@ -456,6 +464,8 @@ LOST, LET_GO = 'lost', 'let_go'
 # (read from its log), or for the session too (written into its settings' `roles`).
 ROLE_QUESTION = 'role'
 REMEMBER_RUN, REMEMBER_SESSION = 'run', 'session'
+# The question a call asks the person itself (`tureen:question`, its `question`; `types.Asking`, WP-290).
+CALL_QUESTION = 'call'
 ROLE_SCHEMA = {'type': 'object', 'required': ['hostId', 'model', 'remember'], 'additionalProperties': False,
                'properties': {'hostId': {'type': 'string', 'minLength': 1}, 'model': {'type': 'string', 'minLength': 1},
                               'remember': {'enum': [REMEMBER_RUN, REMEMBER_SESSION]}}}
@@ -566,7 +576,7 @@ class _Call:
     logged: bool = False  # its result is in the log already
     asked: Optional[_Asked] = None  # the answer it was given, when it waited on an approval
     answer: Optional[str] = None  # the option that let it run
-    waits: Optional[str] = None  # _APPROVAL, _LIMIT, _ROLE or _ELICIT: it waits for an answer
+    waits: Optional[str] = None  # _APPROVAL, _LIMIT, _ROLE, _ELICIT or _ASKS: it waits for an answer
     role: Optional[tuple] = None  # (name, kind) of the role with no model it waits on (_ROLE)
     unanswered: bool = False  # a question about it was left unanswered
     verdict: Any = None  # the policy's Ask, which its approval is worded from once the round's tools have run
@@ -578,6 +588,8 @@ class _Call:
     outcome: Any = None  # what the tool's thread gave: (result or exception, seconds)
     stored: list = field(default_factory=list)  # the URL of each artifact its tool stored, in order
     question: Any = None  # the server's question it waits on (`questions.Question`), or follows once answered
+    asking: Optional[Asking] = None  # the question its tool asks the person (_ASKS)
+    reply: Optional[dict] = None  # the answer to that question, which the tool is run again with (`ToolContext.reply`)
     began: Optional[float] = None  # when its tool first ran, for how long it took
     source: Optional[str] = None  # the source its tool was registered under (`ToolSet.source`)
     own: Optional[ToolContext] = None  # the context its tool ran with: what the note on its result goes by
@@ -834,6 +846,14 @@ def _question_of(item: dict) -> bool:
     ours = _ours(item)
     return (item.get('reason') == ev.QUESTION and ours.get('asker') == ASKER and ours.get('question') == ROLE_QUESTION
             and bool(item.get('toolCallId')) and isinstance(ours.get('role'), str))
+
+
+def _call_question_of(item: dict) -> bool:
+    """Whether an interrupt is the question a call's tool asked the person itself (`types.Asking`, `_call_question`):
+    it carries the executor's mark and names its call."""
+    ours = _ours(item)
+    return (item.get('reason') == ev.QUESTION and ours.get('asker') == ASKER and ours.get('question') == CALL_QUESTION
+            and bool(item.get('toolCallId')))
 
 
 def _elicitation_of(item: dict) -> bool:
@@ -1582,6 +1602,7 @@ class Executor:
         approvals: dict = {}
         questions_: dict = {}
         elicited: dict = {}
+        replies: dict = {}  # a call id: the answer to the question its tool asked (`ToolContext.reply`)
         limit_items: list = []
         kept: Optional[int] = None  # the bytes the round's results were measured by when it asked (`RESULT_KEY`)
         known = False  # and whether they follow a context known (`CONTEXT_KEY`)
@@ -1591,6 +1612,8 @@ class Executor:
                 kept, known = figure, _ours(item).get(CONTEXT_KEY) is True
             if _elicitation_of(item):
                 elicited[item['toolCallId']] = (item, entries.get(item['id']))
+            elif _call_question_of(item):
+                replies[item['toolCallId']] = {'asked': item, 'entry': entries.get(item['id'])}
             elif _approval_of(item):
                 offered = _offered(item)
                 option, message = _chosen(entries.get(item['id']), offered)
@@ -1602,7 +1625,7 @@ class Executor:
                         questions_[call_id] = taken
             elif _limit_of(item):
                 limit_items.append(item)
-        if not approvals and not questions_ and not limit_items and not elicited:
+        if not approvals and not questions_ and not limit_items and not elicited and not replies:
             return None
         found = self._read(context)
         session = self._session(context) if questions_ else None
@@ -1620,7 +1643,8 @@ class Executor:
                 finishing = finishing or {'key': limit.get('key'), 'value': limit.get('value')}
                 finished.update({call_id: limit.get('key') for call_id in calls_on})
         waiting = [call_id for call_id, written in found.starts.items() if owners.mine(written, owner)
-                   and (call_id in approvals or call_id in on_limit or call_id in questions_ or call_id in elicited)]
+                   and (call_id in approvals or call_id in on_limit or call_id in questions_ or call_id in elicited
+                        or call_id in replies)]
         marks = {found.starts[call_id].round_id for call_id in waiting} - {None}
         members = [call_id for call_id, written in found.starts.items() if owners.mine(written, owner)
                    and (call_id in waiting or (marks and written.round_id in marks))]
@@ -1631,6 +1655,8 @@ class Executor:
                 call.settled, call.logged = self._read_back(call.written, found.results[call_id]), True
             elif call_id in elicited:
                 self._answered(context, call, *elicited[call_id])
+            elif call_id in replies:
+                call.reply = replies[call_id]  # checked again, and run again with the answer
             else:
                 call.asked = approvals.get(call_id)
                 if call_id in questions_:
@@ -1826,8 +1852,10 @@ class Executor:
                 on_role.setdefault(call.role, []).append(call)
         interrupts = [self._approval(context, call, call.verdict, caller, tool_context) if call.waits == _APPROVAL
                       else self._elicitation(context, call) if call.waits == _ELICIT
+                      else self._call_question(context, call) if call.waits == _ASKS
                       else self._role_question(context, call, on_role[call.role]) for call in waiting
-                      if call.waits in (_APPROVAL, _ELICIT) or (call.waits == _ROLE and on_role[call.role][0] is call)]
+                      if call.waits in (_APPROVAL, _ELICIT, _ASKS)
+                      or (call.waits == _ROLE and on_role[call.role][0] is call)]
         if reached is not None and limit is None:
             interrupts.append(self._limit(context, reached, [call for call in waiting if call.waits == _LIMIT]))
         if tool_context.result_bytes is not None:
@@ -2236,6 +2264,17 @@ class Executor:
                                  questions.response_schema(question.schema), None,
                                  call.risk.risk_class if call.risk is not None else None, metadata=facts)
 
+    def _call_question(self, context, call: _Call) -> dict:
+        """The `tureen:question` a call's tool asks the person itself (`types.Asking`, WP-290): its words, the answer's
+        schema and the tool's facts, marked as the executor's (`question: call`) with the tool's name, naming the call
+        by `toolCallId`, by which the next stretch takes it up from the log alone (`resume`)."""
+        asking = call.asking
+        assert asking is not None
+        facts = {**asking.facts, 'asker': ASKER, 'question': CALL_QUESTION, 'tool': call.written.name}
+        message = _named_by(context, asking.message, facts)
+        return context.interrupt(ev.QUESTION, message, call.written.call_id, asking.schema, None, None,
+                                 metadata=facts)
+
     def _asked(self, context, call: _Call, question: 'questions.Question', answerer: Optional[Callable]) -> bool:
         """A server's question that came as the call ran (see the module): answered now, and recorded, and then
         True (the call goes on); or False, for the call to wait on its interrupt."""
@@ -2536,6 +2575,7 @@ class Executor:
         try:
             while True:
                 asking: list = []
+                own: list = []
                 with done:
                     for call in [call for call in running if call.outcome is not None]:
                         running.remove(call)
@@ -2543,8 +2583,22 @@ class Executor:
                             call.thread.join()
                         if isinstance(call.outcome[0], questions.Question):
                             asking.append(call)  # settled below, off the lock: a model may be asked
+                        elif isinstance(call.outcome[0], Asking) and call.reply is None:
+                            own.append(call)
                         else:
                             call.settled = self._from_tool(context, call)
+                for call in own:
+                    # The call's tool asks the person (WP-290): the call waits on its question; with nobody to ask,
+                    # it is run again at once with a reply that says so.
+                    call.asking, call.outcome = call.outcome[0], None
+                    if can_ask(context):
+                        call.waits = _ASKS
+                        owners.will_ask(context)
+                    else:
+                        call.reply = {'asked': None, 'entry': None}
+                        with done:
+                            self._start(context, call, tool_context, done, holding, token)
+                            running.append(call)
                 for call in asking:
                     question = call.question = call.outcome[0]
                     call.outcome = None
@@ -2638,7 +2692,7 @@ class Executor:
                       progress=_progress(context, call.written.call_id, call.source == OS),
                       call_id=call.written.call_id, whole_lines=call.written.block is not None,
                       answered=dict(call.asked.facts) if call.asked is not None and call.asked.option is not None
-                      and call.asked.option in policy.ALLOWING else None,
+                      and call.asked.option in policy.ALLOWING else None, reply=call.reply,
                       seen=self._seen(context, tool_context.folders, call.written.call_id) if holding is not None
                       else None,
                       commands=None if call.written.check else tool_context.commands)  # a check is never kept
@@ -2788,8 +2842,8 @@ class Executor:
         """The run's log, read in one pass (`_Log`). A call counts toward `limits.max_tool_calls` when its result
         says what allowed it (`allowedBy`), and a search a model's host made (`hosted`) always; calls the engine made
         itself (`origin: engine`), a permit (`permit`), a wait that came back with nothing it waited for (its facts
-        marked `waiting`, `tools.types.only_waited`, WP-257), the agent's plan (its facts marked `plan`,
-        `tools.types.planned`, WP-265), a call that never ran as it waited its turn (`NOT_RUN`,
+        marked `waiting`, `tools.types.only_waited`, WP-257), the agent's plan and its questions (their facts marked
+        `plan` or `asked`, `tools.types.uncounted`, WP-265, WP-290), a call that never ran as it waited its turn (`NOT_RUN`,
         WP-260), refused ones, unfit ones and ones not yet settled do not. An answer is an executor's approval interrupt with the resume entry the next
         stretch was given for it, resolved with an option it offered; a raise, its limit interrupt answered so.
 
@@ -2853,9 +2907,10 @@ class Executor:
                     found.roles.pop(ours['unfitRole'], None)  # the answer was refused: it is no choice
                 started = found.starts.get(event['toolCallId'])
                 # A permit is never counted (`permit`), nor a wait that came back with nothing it waited for
-                # (`only_waited`, WP-257), nor the agent's plan (`planned`, WP-265), nor a call that never ran as it
-                # waited its turn (`NOT_RUN`, WP-260); a search a model's host made always is (`host_calls`).
-                if started is not None and not started.permit and not only_waited(ours) and not planned(ours) and \
+                # (`only_waited`, WP-257), nor the agent's plan or its question (`uncounted`, WP-265, WP-290), nor a
+                # call that never ran as it waited its turn (`NOT_RUN`, WP-260); a search a model's host made always
+                # is (`host_calls`).
+                if started is not None and not started.permit and not only_waited(ours) and not uncounted(ours) and \
                         ours.get('code') != NOT_RUN and \
                         (ours.get('allowedBy') or ours.get('confirmed') or ours.get('hosted') is True):
                     found.made += 1

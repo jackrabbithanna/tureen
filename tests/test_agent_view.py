@@ -2551,9 +2551,10 @@ class SubagentPanelTests(AgentCase):
         self.assertTrue(set(presets.AGENT_TOOLS) <= set(agent._offered()))
         # Off is a choice, named in full with the others; on again is the default again, nothing named.
         agent.agent_switches.switch.set_active(False)
-        self.assertEqual(agent.tool_names(), [*agent.switches.on(), presets.PLAN])  # the plan kept on (WP-265)
+        # The plan kept on (WP-265), and the question (WP-290).
+        self.assertEqual(agent.tool_names(), [*agent.switches.on(), presets.PLAN, presets.ASK])
         self.assertFalse(set(presets.AGENT_TOOLS) & set(agent.tool_names()))
-        self.assertEqual(agent.read_draft()['settings']['tools'], [*agent.switches.on(), presets.PLAN])
+        self.assertEqual(agent.read_draft()['settings']['tools'], [*agent.switches.on(), presets.PLAN, presets.ASK])
         agent.agent_switches.switch.set_active(True)
         self.assertIsNone(agent._tools)
         self.assertIsNone(agent.read_draft()['settings']['tools'])

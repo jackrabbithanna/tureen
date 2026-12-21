@@ -27,7 +27,7 @@ An agent's run can use Tureen's own tools:
 
 It can also use the tools of outside MCP servers you added in Preferences, chosen for each session: see [Outside MCP servers](mcp-client.md). Their calls are asked about by each server's trust level. A run with a working folder also has the tools that list, search, read, write and edit files, run commands and use git, in the folders you grant it: see [Files, commands and git](os-agent.md). What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
 
-An agent's run also has tools of its own, which work on the run itself rather than on anything outside it: **Keep a Plan** (`update_plan`), with which the orchestrator keeps a list of its steps (see [The plan](#the-plan)), and five tools that start other agents of the run and work with them (see [Sub-agents](#sub-agents)). They are switches of their own, the plan's on the tab's **Plan** page and the five on its **Sub-agents** page, and are never offered in a chat, to a recipe's run, or to a program that uses [Tureen's MCP server](mcp-server.md).
+An agent's run also has tools of its own, which work on the run itself rather than on anything outside it: **Keep a Plan** (`update_plan`), with which the orchestrator keeps a list of its steps (see [The plan](#the-plan)), **Ask a Question** (`ask_user`), with which the orchestrator asks you to choose (see [Questions with options](#questions-with-options)), and five tools that start other agents of the run and work with them (see [Sub-agents](#sub-agents)). They are switches of their own, the plan's on the tab's **Plan** page, the question's on its **Asking** page and the five on its **Sub-agents** page, and are never offered in a chat, to a recipe's run, or to a program that uses [Tureen's MCP server](mcp-server.md).
 
 ### Web search by the host
 
@@ -55,7 +55,7 @@ The tab is split in two by a handle you can drag: the run above, and below it wh
 | **Tools** | **Search tools**, then a switch for each of Tureen's tools; **Files and Commands**, the tools that work on files, under one switch that turns them all on or off; and each outside server's tools under its name (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)). Once the tools are read, its title says how many are on, such as **Tools: 16/17** |
 | **Sub-agents** | **Sub-agents** (see [Sub-agents](#sub-agents)); and while that is on, **Recipes sub-agents may run** |
 | **Models** | **Roles** and **Allowed Models**, for this session (see [Session settings](#session-settings)) |
-| **Asking** | When to ask for each class of call, **Maximum reply length (tokens)**, **Tool result share of the context (%)** and **Maximum tool result (tokens)**, for this session (see [Session settings](#session-settings)) |
+| **Asking** | **Ask a Question**, when to ask for each class of call, **Maximum reply length (tokens)**, **Tool result share of the context (%)** and **Maximum tool result (tokens)**, for this session (see [Session settings](#session-settings)) |
 | **Instructions** | The orchestrator's instructions for this tab (see [The instructions](#the-instructions)) |
 | **Plan** | **Plan**, the plan's switch; the session's plan as it stands, and each sub-agent's (see [The plan](#the-plan)). While steps are left, its title says how many are done, such as **Plan 2/5** |
 
@@ -294,13 +294,23 @@ The orchestrator may keep a plan: a short list of the steps of its task, each pe
 
 **Plan first** (`approval.plan_first`, **The agent plans before it changes anything, and you approve the plan.**), under the switch on the **Plan** page, off unless switched on in Preferences, for the session, or by `tureen run --plan-first`. A recipe, a request or an imported agent may switch it on, never off. Whether a run plans is decided as it begins, and holds for the whole run. While it plans, a write, a paid call and git's `fetch` and `push` are refused, a command runs only where it can change nothing (asked about every time where it cannot be contained), and reading and the web are as the settings say. When the orchestrator answers with a plan that has steps not done, the run asks **Approve the plan?** with the plan and the answer: **Approve**, **Send Back With Words** or **Stop**. Approved, the run goes on with the settings as they are, and the session's later runs plan no more: the page says **This session's plan was approved.**, with **Plan Again**, and shows the plan's text under **Approved on** and the date. With nobody to ask, no answer in time, or the question left without an answer, the run ends with the plan as its answer and says which. **Plan Again** pressed while a run is under way takes effect from the next run.
 
+## Questions with options
+
+When a choice is yours to make and reading cannot answer it, the orchestrator may ask you with **Ask a Question** (`ask_user`): one to four questions, each with two to four options of a few words and a line on what follows from each, one of them perhaps marked as the one it recommends. The run waits for the answer.
+
+- **In the window** the question is a card, **Question**: each question with its options to pick one from, **Recommended** beside the one recommended, and a field for an answer in your own words, which is sent in place of an option. **Send** sends the answers once every question has one; **Stop Run** stops the run. Once answered, the row says each answer.
+- **On a terminal** `tureen run` numbers the options and marks the one recommended: type a number, or any other line as your own answer; Enter alone takes the one recommended. With no terminal nobody is asked, unless `--ask-window` leaves the question to the window.
+- **With nobody to ask,** or no answer within `approval.wait_seconds`, or the question closed unanswered, the model is told to take the option it recommended (the first where it recommended none) and to say so in its answer.
+- **Never asked about, and not counted** toward **Maximum tool calls**. It runs while the run [plans first](#plan-first).
+- **The switch** is **Ask a Question**, at the head of the tab's **Asking** page: on in a new session. A session or a saved agent that kept a list of tools from before it existed does not gain it. A sub-agent and a recipe's run never have it.
+
 ## Session settings
 
 The **Models** and **Asking** pages set what this session's runs may do. Before the first run, what they hold is kept with the draft and sent with it.
 
 - **Roles**, on **Models**: a host and model for each role, for this session only. **Default** keeps the binding from Preferences, which the row names.
 - **Allowed Models**, on **Models**: **Only These Models** (**This session may use only the models chosen here.**) limits the session to the hosts and models you add with **Add Model** (**Every model** of a host, or one model). The list can only narrow the models Tureen allows; by default every model of every host is allowed.
-- **Asking**: when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**; and **Maximum reply length (tokens)**, **Tool result share of the context (%)** and **Maximum tool result (tokens)** (see [Limits](#limits)). A session may set these looser or stricter than Preferences. In a run with a working folder, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
+- **Asking**: **Ask a Question** (see [Questions with options](#questions-with-options)), and when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**; and **Maximum reply length (tokens)**, **Tool result share of the context (%)** and **Maximum tool result (tokens)** (see [Limits](#limits)). A session may set these looser or stricter than Preferences. In a run with a working folder, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
 
 Refusals, **Never Allow** rules, the allowed models and the limits always hold.
 

@@ -12923,6 +12923,70 @@ msgstr "代理可以启动其他代理并给它们分配工作。"
 msgid "Keep a Plan"
 msgstr "维护计划"
 
+#: src/agent/ask_user.py
+msgid "Ask a Question"
+msgstr "提问"
+
+#: src/agent/ask_user.py
+#, python-brace-format
+msgid "The agent asks a question."
+msgid_plural "The agent asks {0} questions."
+msgstr[0] "智能体提出了 {0} 个问题。"
+
+#: src/widgets/ask_question.py
+msgid "Recommended"
+msgstr "推荐"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "{0}, recommended"
+msgstr "{0}，推荐"
+
+#: src/widgets/ask_question.py
+msgid "Or write your own answer"
+msgstr "或写下你自己的回答"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "Your own answer to: {0}"
+msgstr "你对此的回答：{0}"
+
+#: src/widgets/ask_question.py
+msgid "Your words are sent in place of an option."
+msgstr "你写的话会代替选项发送。"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (recommended)"
+msgstr "{0}（推荐）"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [1-{0}, or your own words; Enter = {1}]: "
+msgstr "你的回答 [1-{0}，或你自己的话；回车 = {1}]: "
+
+#: src/cli/approver.py
+msgid "The questions were not answered."
+msgstr "这些问题没有得到回答。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — in your words: {answer}"
+msgstr "{question} — 你的原话：{answer}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — {answer}"
+msgstr "{question} — {answer}"
+
+#: src/widgets/agent_view.py
+msgid "The agent may ask you a question with options to pick from, when a choice is yours to make."
+msgstr "当选择该由你来做时，智能体可以向你提一个带选项的问题。"
+
+#: src/widgets/answering.py
+msgid "Answered here. Sent once every question here is answered."
+msgstr "已在此回答。此处每个问题都有回答后发送。"
+
 #: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "计划"

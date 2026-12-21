@@ -193,6 +193,7 @@ tureen_widget_sources = [
   'widgets/tool_switches.py',
   'widgets/plan_page.py',
   'widgets/plan_question.py',
+  'widgets/ask_question.py',
   'widgets/tool_view.py',
   'widgets/knowledge_view.py',
   'widgets/knowledge_common.py',
@@ -339,6 +340,7 @@ install_data(tureen_tools_sources, install_dir: moduledir / 'tools')
 
 tureen_agent_sources = [
   'agent/__init__.py',
+  'agent/ask_user.py',
   'agent/blocks.py',
   'agent/context.py',
   'agent/instructions.py',

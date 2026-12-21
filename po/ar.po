@@ -13262,6 +13262,75 @@ msgstr "يمكن للوكيل أن يبدأ وكلاء آخرين ويكلّفه
 msgid "Keep a Plan"
 msgstr "الاحتفاظ بخطة"
 
+#: src/agent/ask_user.py
+msgid "Ask a Question"
+msgstr "طرح سؤال"
+
+#: src/agent/ask_user.py
+#, python-brace-format
+msgid "The agent asks a question."
+msgid_plural "The agent asks {0} questions."
+msgstr[0] "يطرح الوكيل {0} سؤال."
+msgstr[1] "يطرح الوكيل سؤالًا."
+msgstr[2] "يطرح الوكيل سؤالين."
+msgstr[3] "يطرح الوكيل {0} أسئلة."
+msgstr[4] "يطرح الوكيل {0} سؤالًا."
+msgstr[5] "يطرح الوكيل {0} سؤال."
+
+#: src/widgets/ask_question.py
+msgid "Recommended"
+msgstr "موصى به"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "{0}, recommended"
+msgstr "{0}، موصى به"
+
+#: src/widgets/ask_question.py
+msgid "Or write your own answer"
+msgstr "أو اكتب إجابتك الخاصة"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "Your own answer to: {0}"
+msgstr "إجابتك الخاصة عن: {0}"
+
+#: src/widgets/ask_question.py
+msgid "Your words are sent in place of an option."
+msgstr "تُرسل كلماتك بدلًا من خيار."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (recommended)"
+msgstr "{0} (موصى به)"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [1-{0}, or your own words; Enter = {1}]: "
+msgstr "إجابتك [1-{0}، أو كلماتك الخاصة؛ Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "The questions were not answered."
+msgstr "لم يُجَب عن الأسئلة."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — in your words: {answer}"
+msgstr "{question} — بكلماتك: {answer}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — {answer}"
+msgstr "{question} — {answer}"
+
+#: src/widgets/agent_view.py
+msgid "The agent may ask you a question with options to pick from, when a choice is yours to make."
+msgstr "قد يطرح عليك الوكيل سؤالًا بخيارات تختار منها، حين يكون القرار لك."
+
+#: src/widgets/answering.py
+msgid "Answered here. Sent once every question here is answered."
+msgstr "أُجيب هنا. يُرسل حين يُجاب عن كل سؤال هنا."
+
 #: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "الخطة"

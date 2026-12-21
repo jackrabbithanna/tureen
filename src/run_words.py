@@ -479,3 +479,36 @@ def planned_by_words(models: Any) -> str:
     # Translators: on the card that asks to approve a plan; {0} is the model bound to the role planner, {1} the
     # model that does the work once the plan is approved.
     return _('Planned by {0}. {1} does the work.').format(planner['model'], orchestrator['model'])
+
+
+# The agent's questions to the person (`agent.ask_user.KEY`, WP-290), named here so that a view loads nothing of the
+# loop's.
+ASK_KEY = 'askUser'
+
+
+def asked_questions(metadata: Any) -> Optional[list]:
+    """The agent's questions a question's metadata under Tureen's key keeps (`ask_user`, WP-290), each `{question,
+    options: [{label, description}], recommended?}`; None for another question."""
+    found = metadata.get(ASK_KEY) if isinstance(metadata, dict) else None
+    listed = found.get('questions') if isinstance(found, dict) else None
+    return [each for each in listed if isinstance(each, dict)] if isinstance(listed, list) else None
+
+
+def answer_lines(questions: list, payload: Any) -> list:
+    """Each of the agent's questions with its answer (`{answers: [{label} or {words}]}`), a line each, as the card and
+    `tureen history show` say them: the option picked, or the person's own words said to be theirs; [] where the
+    payload holds no answers."""
+    given = payload.get('answers') if isinstance(payload, dict) else None
+    if not isinstance(given, list):
+        return []
+    made = []
+    for asked, answer in zip(questions, given):
+        answer = answer if isinstance(answer, dict) else {}
+        text = str(asked.get('question') or '')
+        if isinstance(answer.get('words'), str):
+            # Translators: an answer to a question the agent asked, written by the person in words of their own.
+            made.append(_('{question} — in your words: {answer}').format(question=text, answer=answer['words']))
+        elif isinstance(answer.get('label'), str):
+            # Translators: an answer to a question the agent asked: the option the person picked.
+            made.append(_('{question} — {answer}').format(question=text, answer=answer['label']))
+    return made

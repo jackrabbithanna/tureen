@@ -821,8 +821,9 @@ class Agents:
                 SendInput(self.kind.settings, self), CloseAgent(self), ListAgents(self)]
 
     def offered(self, names) -> None:
-        """The parent's tools switched on in this stretch: what a child's `tools` may name."""
-        self.parent_tools = [name for name in names if name not in NAMES]
+        """The parent's tools switched on in this stretch: what a child's `tools` may name, but these five and the
+        agent's question to the person (`presets.ASK`, WP-290), which a sub-agent never has."""
+        self.parent_tools = [name for name in names if name not in NAMES and name != presets.ASK]
 
     # What the log holds.
 

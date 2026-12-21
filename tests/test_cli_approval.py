@@ -1131,6 +1131,71 @@ class TerminalTests(unittest.TestCase):
         self.assertIn('tureen: The plan was not answered.\n', screen.text())
         self.assertNotIn('Answered: stop the run', screen.text())
 
+    def agent_interrupt(self):
+        """The agent's two questions (WP-290), as the executor asks them: the first recommends its second option."""
+        from src.agent import ask_user as asks
+        questions = asks.checked({'questions': [
+            {'question': 'Which database?\x1b[2J', 'recommended': 'Postgres',
+             'options': [{'label': 'SQLite', 'description': 'One file.'},
+                         {'label': 'Postgres', 'description': 'A server.'}]},
+            {'question': 'Where?', 'options': [{'label': 'Here', 'description': 'This computer.'},
+                                               {'label': 'There', 'description': 'Elsewhere.'},
+                                               {'label': 'Both', 'description': 'Both.'}]}]})
+        made = asks.question(questions)
+        return {'id': 'i-ask', 'reason': ev.QUESTION, 'message': made.message, 'toolCallId': 'c-ask',
+                'responseSchema': made.schema,
+                'metadata': {ev.TUREEN: {**made.facts, 'asker': 'executor', 'question': 'call', 'tool': asks.NAME}}}
+
+    def test_the_agent_s_questions_number_their_options_and_take_a_number_words_or_enter(self):
+        made = self.agent_interrupt()
+        self.assertEqual(approver.choices(made), [])
+        lines = approver.asked_lines(approver.asked_questions(made)[0], 1, 2, width=80)
+        self.assertTrue(lines[0].startswith(INDENT + 'Question 1 of 2: Which database?'))
+        self.assertNotIn('\x1b', lines[0])  # a control the model wrote is shown cleaned
+        self.assertEqual(lines[1:], [INDENT + '1 = SQLite', approver.MORE + 'One file.',
+                                     INDENT + '2 = Postgres (recommended)', approver.MORE + 'A server.'])
+        self.assertEqual(approver.asked_prompt(approver.asked_questions(made)[1]),
+                         'Your answer [1-3, or your own words; Enter = 1]: ')
+        # A number, then words.
+        screen = Screen(self)
+        entries = self.answered(screen, Asking([made]), b'1\n', b'  On both, please.  \n')
+        self.assertEqual(entries, [ev.resume_entry('i-ask', payload={'answers': [
+            {'label': 'SQLite'}, {'words': 'On both, please.'}]})])
+        text = screen.text()
+        self.assertIn('tureen: The agent asks 2 questions.\n', text)
+        self.assertNotIn('\x1b[2J', text)
+        self.assertIn('Your answer [1-2, or your own words; Enter = 2]: ', text)
+        self.assertIn('tureen: Answered: SQLite.\n', text)
+        self.assertIn('tureen: Answered: On both, please..\n', text)
+        # Enter alone takes the one recommended, or the first; a number out of range is words.
+        screen = Screen(self)
+        entries = self.answered(screen, Asking([self.agent_interrupt()]), b'\n', b'\n')
+        self.assertEqual(entries[0]['payload'], {'answers': [{'label': 'Postgres'}, {'label': 'Here'}]})
+        screen = Screen(self)
+        entries = self.answered(screen, Asking([self.agent_interrupt()]), b'7\n', b'3\n')
+        self.assertEqual(entries[0]['payload'], {'answers': [{'words': '7'}, {'label': 'Both'}]})
+        # What it answers fits what the engine checks it against.
+        import jsonschema
+        jsonschema.validate(entries[0]['payload'], made['responseSchema'])
+
+    def test_the_agent_s_questions_left_at_the_end_of_input_are_not_answered(self):
+        screen = Screen(self)
+        terminal = approver.terminal(Output(io.StringIO(), Terminal()), screen.path)
+        self.addCleanup(terminal.close)
+        asking = Asking([self.agent_interrupt()])
+        self.addCleanup(asking.over.set)
+        box: dict = {}
+        thread = threading.Thread(target=lambda: box.setdefault('entries', terminal.answer(asking.asked)), daemon=True)
+        thread.start()
+        screen.wait_for(AT_PROMPT)
+        screen.type(b'2\n')
+        screen.wait_for(AT_PROMPT, 2)
+        screen.type(b'\x04')  # the end of input
+        thread.join(WAIT)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(box['entries'], [ev.resume_entry('i-ask', ev.CANCELLED)])
+        self.assertIn('tureen: The questions were not answered.\n', screen.text())
+
     def test_without_a_no_to_give_enter_walks_away(self):
         screen = Screen(self)
         entries = self.answered(screen, Asking([interrupt([policy.ALLOW_ONCE])]), b'\n')

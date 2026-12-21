@@ -13211,6 +13211,71 @@ msgstr "Ο πράκτορας μπορεί να ξεκινά άλλους πρά
 msgid "Keep a Plan"
 msgstr "Τήρηση σχεδίου"
 
+#: src/agent/ask_user.py
+msgid "Ask a Question"
+msgstr "Κάντε μια ερώτηση"
+
+#: src/agent/ask_user.py
+#, python-brace-format
+msgid "The agent asks a question."
+msgid_plural "The agent asks {0} questions."
+msgstr[0] "Ο πράκτορας κάνει μια ερώτηση."
+msgstr[1] "Ο πράκτορας κάνει {0} ερωτήσεις."
+
+#: src/widgets/ask_question.py
+msgid "Recommended"
+msgstr "Προτεινόμενη"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "{0}, recommended"
+msgstr "{0}, προτεινόμενη"
+
+#: src/widgets/ask_question.py
+msgid "Or write your own answer"
+msgstr "Ή γράψτε τη δική σας απάντηση"
+
+#: src/widgets/ask_question.py
+#, python-brace-format
+msgid "Your own answer to: {0}"
+msgstr "Η δική σας απάντηση στο: {0}"
+
+#: src/widgets/ask_question.py
+msgid "Your words are sent in place of an option."
+msgstr "Τα λόγια σας στέλνονται αντί για μια επιλογή."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (recommended)"
+msgstr "{0} (προτεινόμενη)"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Your answer [1-{0}, or your own words; Enter = {1}]: "
+msgstr "Η απάντησή σας [1-{0}, ή δικά σας λόγια· Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "The questions were not answered."
+msgstr "Οι ερωτήσεις δεν απαντήθηκαν."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — in your words: {answer}"
+msgstr "{question} — με δικά σας λόγια: {answer}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{question} — {answer}"
+msgstr "{question} — {answer}"
+
+#: src/widgets/agent_view.py
+msgid "The agent may ask you a question with options to pick from, when a choice is yours to make."
+msgstr "Ο πράκτορας μπορεί να σας κάνει μια ερώτηση με επιλογές, όταν η επιλογή είναι δική σας."
+
+#: src/widgets/answering.py
+msgid "Answered here. Sent once every question here is answered."
+msgstr "Απαντήθηκε εδώ. Στέλνεται μόλις απαντηθεί κάθε ερώτηση εδώ."
+
 #: src/widgets/agent_view.py src/widgets/plan_page.py src/widgets/timeline.py
 msgid "Plan"
 msgstr "Σχέδιο"
