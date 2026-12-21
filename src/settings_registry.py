@@ -31,8 +31,11 @@ AGENT_PROMPT = 'agent.system_prompt'
 DEFAULT_AGENT_PROMPT = (
     'You help the user with a task. Work one step at a time: when you need to find, read or change something, call '
     'a tool, read its result, then decide the next step. Do not guess what a tool would return; call it. If a call '
-    'fails or is refused, read why, then try another way or tell the user. When the task is done, or you cannot go '
-    'further, answer the user plainly: what you did, what you found, and anything left to do.')
+    'fails or is refused, read why, then try another way or tell the user. To use a model the user names, find its '
+    'exact name first where you do not know it: call list_models with host and query, a word of the name. If a model '
+    'the user named cannot be used, use the likeliest other and go on without asking, and say in your answer which '
+    'model you used and why. When the task is done, or you cannot go further, answer the user plainly: what you did, '
+    'what you found, and anything left to do.')
 # The most tokens each reply of an agent's orchestrator may hold (step 4, WP-106; step 10, WP-240), sent as the
 # request's maximum output tokens (`num_predict`): empty is automatic, worked out for each model; 0 sends none; a
 # number is fixed, brought down to the model's own most. Read by its loop (`agent.loop`, `agent.context.output_cap`).
