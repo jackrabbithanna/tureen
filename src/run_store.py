@@ -796,7 +796,8 @@ class RunDatabase(Repository):
         `call_id`, `name`, `parent`, `code` (a closing error's), `value` (a carried part's `encryptedValue`), and
         `ours`: Tureen's metadata of a call's start, a result, a carried part or a closing event, and of a message's
         end what `END_KEYS` name, those it has; and each summary of an agent's earlier work (`CUSTOM` named
-        `events.SUMMARY`), its `value` as `ours`. `given`: {message id: sequence} of the user's messages each
+        `events.SUMMARY`) and each plan a run was given (`events.PLAN_GIVEN`), its `value` as `ours` and its `name`
+        as `name`. `given`: {message id: sequence} of the user's messages each
         stretch was given as it started (its `RUN_STARTED`), the first stretch to give one; nothing else is read of
         `RUN_STARTED`, nor the task's changes."""
         ours = f'$.metadata."{events.TUREEN}"'
@@ -816,7 +817,8 @@ class RunDatabase(Repository):
                         json_extract(e.event, '$.role') AS role,
                         json_extract(e.event, '$.subagentRunId') AS owner,
                         json_extract(e.event, '$.toolCallId') AS call_id,
-                        json_extract(e.event, '$.toolCallName') AS name,
+                        CASE WHEN e.type='CUSTOM' THEN json_extract(e.event, '$.name')
+                             ELSE json_extract(e.event, '$.toolCallName') END AS name,
                         json_extract(e.event, '$.parentMessageId') AS parent,
                         json_extract(e.event, '$.code') AS code,
                         CASE WHEN e.type='REASONING_ENCRYPTED_VALUE' THEN json_extract(e.event, '$.encryptedValue')
@@ -832,8 +834,9 @@ class RunDatabase(Repository):
                       AND (e.type IN ('TEXT_MESSAGE_START', 'TEXT_MESSAGE_END', 'REASONING_MESSAGE_START',
                                       'REASONING_ENCRYPTED_VALUE', 'TOOL_CALL_START', 'TOOL_CALL_RESULT',
                                       'RUN_FINISHED', 'RUN_ERROR')
-                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name')=?))
-                    ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id, events.SUMMARY)).fetchall()
+                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name') IN (?, ?)))
+                    ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id, events.SUMMARY,
+                                                       events.PLAN_GIVEN)).fetchall()
                 given = {}
                 for row in conn.execute(f"""SELECT e.sequence, json_extract(e.event, '$.input.messages') AS given
                         FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
@@ -853,6 +856,38 @@ class RunDatabase(Repository):
                 item['ours'] = {key: value for key, value in item['ours'].items() if value is not None} or None
             found.append(item)
         return {'messages': messages, 'runs': runs, 'events': found, 'given': given}
+
+    def newest_activity(self, session_id, activity_type, runs=None):
+        """The newest activity of `activity_type` of a session's runs' first agents (no `subagentRunId`), among the
+        runs that hold its current messages (and of those, the runs `runs` alone where given), read in one query that
+        folds no log, from the newest event back to the first that is one: `{'newest': the id of the session's newest run, or None, 'found': {'taskId': the run it
+        is in, 'content': its content} or None}`."""
+        with self._get_conn() as conn:
+            began = not conn.in_transaction
+            if began:
+                conn.execute('BEGIN')  # one snapshot for the runs and the event
+            try:
+                newest = conn.execute('SELECT id FROM runs WHERE session_id=? ORDER BY ordinal DESC LIMIT 1',
+                                      (session_id,)).fetchone()
+                row = conn.execute("""SELECT r.id AS run_id, json_extract(e.event, '$.content') AS content
+                    FROM run_events e JOIN runs r ON r.session_id=e.session_id AND r.ordinal=e.ordinal
+                    WHERE e.session_id=? AND e.type=?
+                      AND json_extract(e.event, '$.activityType')=?
+                      AND json_extract(e.event, '$.subagentRunId') IS NULL
+                      AND r.id IN (SELECT DISTINCT run_id FROM messages WHERE session_id=? AND is_current)
+                      {named}
+                    ORDER BY e.ordinal DESC, e.sequence DESC LIMIT 1""".format(
+                    named='' if runs is None else f"AND r.id IN (NULL{', ?' * len(runs)})"),
+                                   (session_id, events.ACTIVITY_SNAPSHOT, activity_type, session_id,
+                                    *(runs or ()))).fetchone()
+            finally:
+                if began:
+                    conn.rollback()
+        found = None
+        if row is not None:
+            content = json.loads(row['content']) if isinstance(row['content'], str) else None
+            found = {'taskId': row['run_id'], 'content': content}
+        return {'newest': newest['id'] if newest is not None else None, 'found': found}
 
     def get_run(self, run_id):
         with self._get_conn() as conn:

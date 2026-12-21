@@ -138,6 +138,24 @@ class SessionCalls(own.Part):
         messages, _found = context_of(self.run_store.context_details(params['contextId']))
         return self._out({'messages': [own.context_message(message) for message in messages]})
 
+    def session_plan(self, params: Any) -> dict:
+        """`sessions/plan`: the session's plan as it stands (`agent.plan.session_plan`: its first agent's newest, in
+        whichever of its current runs it was written, read without folding a log), the run it was written in and
+        whether that is the session's newest, how many steps are completed of how many, and the plans of the newest
+        run's sub-agents, that run alone folded (`agent.plan.answer`). Read-only, as `sessions/context` is."""
+        from ..agent import plan as plans
+        from ..run_words import agents, plan_of
+        from .reader import RunReader
+        params = own.params('sessions/plan', self._in(params))
+        found = self.run_store.newest_activity(params['contextId'], plans.TYPE)
+        children = []
+        if found['newest'] is not None:
+            reader = RunReader(found['newest'])
+            reader.feed_rows(self.run_store.read_events(found['newest']))
+            children = [(agent.id, agent.name, agent.state, plan_of(agent.items, agent.id))
+                        for agent in agents(reader.root)]
+        return self._out(plans.answer(plans.session_plan(found), children))
+
     def export_session(self, params: Any) -> dict:
         """`sessions/export`: a listed session written out as a file is, in Markdown or JSON, stored as an artifact
         no run takes, its images in the text. The engine knows it by its table of exports (`_exports`): the text

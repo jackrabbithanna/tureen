@@ -1184,7 +1184,8 @@ class PlanRow(RowWidget):
     """An agent's plan as it stands (WP-265, `agent.plan`), at the head of its agent's work (`_place_plans`): a
     heading, `Plan`, with how many steps are done; the explanation under it where there is one; then each step on a
     line, its mark for its status (said to a reader of the screen in words, `run_words.plan_status_words`) and its
-    text, cleaned as text from a run. Drawn again in place as the plan changes."""
+    text, cleaned as text from a run. Drawn again in place as the plan changes; a plan cleared (no steps, WP-282) is
+    its heading alone."""
     KIND = PLAN
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -1219,9 +1220,10 @@ class PlanRow(RowWidget):
     def draw(self, fields):
         content = fields.get('content')
         steps = run_words.plan_steps(content)
-        self.count.set_text(run_words.plan_done_words(content))
+        # A plan cleared (WP-282): its heading alone, with no count and no step under it.
+        self.count.set_text(run_words.plan_done_words(content) if steps else '')
         explanation = content.get('explanation') if isinstance(content, dict) else None
-        self.explanation.set_text(plain(explanation) if isinstance(explanation, str) else '')
+        self.explanation.set_text(plain(explanation) if isinstance(explanation, str) and steps else '')
         self.explanation.set_visible(bool(self.explanation.get_text()))
         self.heard = [run_words.plan_status_words(status) for _text, status in steps]
         for index, (text, status) in enumerate(steps):
@@ -1759,6 +1761,8 @@ class Timeline(Gtk.Overlay):
         if is_plan(fields) and kind == rd.ACTIVITY:
             row_kind = None  # drawn at the head of its agent's work, once the rows are in (`_place_plans`)
             self._plans_due.append(node)
+        elif kind == rd.CUSTOM and fields.get('name') == ev.PLAN_GIVEN:
+            row_kind = None  # the session's plan a run was given (WP-282): the model's words, no row of its own
         if row_kind is not None:
             node.row = Row(item_id, row_kind, task_id, fields, depth)
         for index, child in enumerate(item['children']):

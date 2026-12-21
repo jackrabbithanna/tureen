@@ -123,6 +123,10 @@ run starts (`refuse`), and those that can run are named after the parent's words
 The agent's plan (step 10, WP-265, `agent.plan`): a run whose record switches on `update_plan` has the live one in
 place of its placeholder, for its first agent and for each sub-agent, each writing its own plan; never a recipe's run.
 A summary that takes in an agent's newest plan keeps it, and its note gives it after the summary (`agent.summary`).
+The plan is the session's (step 12, WP-282): a run whose first agent has it on is given, once, before its first
+request, the session's plan an earlier run wrote and left with steps not completed (`_give_plan`, `agent.plan.given`),
+kept in the log and sent from there after the person's message in every request; a summary that takes that note in
+keeps the newest plan of the part it takes in, whichever run wrote it (`_kept_plan`).
 """
 from dataclasses import dataclass, replace
 from gettext import gettext as _, ngettext
@@ -1188,6 +1192,8 @@ class AgentKind(RunKind):
                 return started
             tools = _formed(finding.offering(finding.searching(plain, search), context.history(), owner), form)
             wire = replace(wire, tools=tools.wire_tools() or None)
+            if owner is None and self._plan_offered(context, tools):
+                self._give_plan(context)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
                            details)
         # Whether this agent has not asked its host yet: the run's first stretch, or a sub-agent with no turn of its own
@@ -1271,6 +1277,31 @@ class AgentKind(RunKind):
                 return ended
             if outcome is not None:
                 return outcome
+
+    def _plan_offered(self, context, tools) -> bool:
+        """Whether the run's first agent is offered the live `update_plan` in its requests, and may call it: among
+        the tools its requests offer (`ToolSet.offered`, as the wire is made of it), and no deny rule of the run's
+        profile refuses it (`tools.policy`: a deny rule refuses it whatever the rest says)."""
+        if plans.NAME not in tools.offered():
+            return False
+        rules = getattr(self.app.executor, 'rules', None)
+        try:
+            found = rules.matching(context.profile, tool=plans.NAME) if rules is not None else []
+        except ValueError:
+            found = []
+        return not any(rule.get('effect') == 'deny' for rule in found)
+
+    @staticmethod
+    def _give_plan(context) -> None:
+        """Once, before the run's first request, for its first agent with the plan on: the session's plan an earlier run
+        wrote and left with a step not completed, kept as a `CUSTOM` event `events.PLAN_GIVEN` (`agent.plan.given`),
+        from which every request of the run sends its note. Nothing where the run was given one already."""
+        if plans.given_in(context.history()) is not None:
+            return
+        value = plans.given(plans.session_plan(context.newest_activity(plans.TYPE)), context.task_id)
+        if value is not None:
+            with context.holding():
+                context.emit(ev.custom(ev.PLAN_GIVEN, value))
 
     def _uncommitted(self, context) -> None:
         """Once, as a run with the OS tools starts (its first stretch), a warning that the repository at the top of its
@@ -1449,12 +1480,7 @@ class AgentKind(RunKind):
                 return self._ended(context, stretch, summaries.failed(error), request.size.figures())
             text = text.strip()
             truncated = spent.get('doneReason') == 'length'
-            # The agent's newest plan at or before what the summary takes in (WP-265): the run's own up to the
-            # summary's range, else what the earlier summary kept; it follows the note, word for word.
-            plan = plans.newest(context.history(), owner, made.through) \
-                if made.task_id == context.task_id and made.through is not None else None
-            if plan is None and found is not None:
-                plan = found.plan
+            plan = self._kept_plan(context, details, made, found)
             older = summaries.older_size(made, found, scale, pages)
             shown = math.ceil(contexts.estimate([summaries.note(text, truncated, plan=plan)]) * scale)
             figures = {'summarised': older, 'summary': shown, 'before': request.size.used,
@@ -1463,6 +1489,30 @@ class AgentKind(RunKind):
                 context.emit(ev.custom(ev.SUMMARY, summaries.value(text, truncated, reason, made, figures, fitted,
                                                                    spent, plan)))
         return None
+
+    @staticmethod
+    def _kept_plan(context, details, made, found) -> Optional[dict]:
+        """The plan a summary keeps (WP-265, WP-282): the agent's newest plan in the part it takes in, whichever run
+        wrote it: the run's own up to the summary's range; else, for the run's first agent, the newest written in the
+        earlier runs it takes in whole, read from the store without folding their logs; else the plan of the newest
+        note of the session's plan it takes in (`events.PLAN_GIVEN`), of whichever run; else what the earlier summary
+        kept. None where there is none, or the newest is one cleared. It follows the summary's note word for word."""
+        owner = owners.of(context)
+        plan = plans.newest(context.history(), owner, made.through) \
+            if made.task_id == context.task_id and made.through is not None else None
+        taken = {'runs': list(made.runs), 'taskId': made.task_id, 'from': made.start, 'through': made.through}
+        if plan is None and owner is None and made.runs:
+            earlier = context.newest_activity(plans.TYPE, list(made.runs)).get('found')
+            plan = plans.written(earlier.get('content')) if isinstance(earlier, dict) else None
+        if plan is None and owner is None:
+            notes = [event['ours']['plan'] for event in summaries.without(details, found)['events']
+                     if plans.is_given(event)
+                     and isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('plan'), dict)
+                     and summaries.covers(taken, event['run_id'], event['sequence'])]
+            plan = notes[-1] if notes else None
+        if plan is None and found is not None:
+            plan = found.plan
+        return None if plans.cleared(plan) else plan
 
     def _ask_summary(self, context, stretch, cancel, messages, size):
         """The summary's request: the orchestrator's model on its host, `messages` (`agent.summary.request`), no

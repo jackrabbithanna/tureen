@@ -89,6 +89,9 @@ VIEW_IMAGE = 'view_image'
 # could not make (True), an image it asked to view (`VIEW_IMAGE`). The search's passages never go to one; it is
 # joined to a user message beside it and the mark taken off before sending (`_joined`).
 NOTE = 'tureen:note'
+# The origin `context_of` gives the note of the session's plan a run of an agent was given (`agent.plan.given`,
+# WP-282), followed by the run's id: no message row holds it, and `agent.summary` reads its sequence from its event.
+GIVEN = 'tureen:planGiven:'
 # The `code` of a call's result at the round limit: the turn ended, and the call was not run.
 ROUNDS_CODE = 'rounds'
 # The `code` of a playground call's result when the turn ended before it was left to the user (`ChatKind._ended`).
@@ -588,6 +591,11 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     its reply, after its results and what was added beside them, as the user's words marked `NOTE`, in every request
     that sends the reply's place, a reply with nothing said among them; it goes with its reply.
 
+    The session's plan a run was given as it began (`events.PLAN_GIVEN`, `agent.plan.given`, WP-282) follows that run's
+    first message from the user, its words as the event keeps them, as the user's words marked `NOTE`, joined to the
+    message before it: the same bytes in every request that sends the run, its own and a later run's, the earlier
+    runs' messages before it as they were. Its origin is `GIVEN` and the run's id.
+
     The context is one agent's (`agent.owner`): `owner`'s, None for the run's first. Only its events are read, and
     only its message rows are sent, each row's owner that of the event that made it (`_makers`): a sub-agent's
     context is its own messages, calls and results alone. Before WP-256 the events of any owner but None were passed
@@ -595,7 +603,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     calls and their results not (their starts were passed over). No run of a chat or an agent writes such a row (a
     comparison's columns do, in sessions of their own that no request reads this way)."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
-    parts, ends, summary = {}, {}, None
+    parts, ends, summary, planned = {}, {}, None, {}
     for index, event in enumerate(details['events']):
         kind = event['type']
         if not owners.mine(event, owner):
@@ -606,6 +614,9 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
                 parts.setdefault(event['message_id'], []).append((index, event))
         elif kind == ev.TEXT_MESSAGE_END:
             ends[event['message_id']] = event['ours'] or {}
+        elif kind == ev.CUSTOM and event.get('name') == ev.PLAN_GIVEN:
+            if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str):
+                planned.setdefault(event['run_id'], event['ours']['content'])
         elif kind == ev.CUSTOM:
             if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('text'), str):
                 summary = index  # the latest summary of an agent's earlier work (`agent.summary.latest`)
@@ -756,6 +767,12 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             origin[id(extra)] = uid
             made[f'{uid}#{number}'] = extra
             order.append(f'{uid}#{number}')
+        if role == 'user' and row['run_id'] in planned:
+            # The session's plan the run was given, after its first message from the user, once.
+            note = {'role': 'user', 'content': planned.pop(row['run_id']), NOTE: True}
+            made[GIVEN + row['run_id']] = note
+            origin[id(note)] = GIVEN + row['run_id']
+            order.append(GIVEN + row['run_id'])
     # A call sent with no result is answered, so that a host is never sent a call left open.
     for call_id, model_id in sent_ids.items():
         if call_id not in answered and holder.get(call_id) in made:

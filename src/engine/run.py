@@ -329,6 +329,13 @@ class RunContext:
         stretch's thinking, each tool call's start, each result's mark."""
         return self._run.context_details()
 
+    def newest_activity(self, activity_type: str, runs: Optional[list] = None) -> dict:
+        """The newest activity of `activity_type` of the first agents of the session's runs that hold its current
+        messages (of the runs `runs` alone where given), and the session's newest run, read without folding any log
+        (`RunStore.newest_activity`): what a run is given of the session's plan (`agent.plan.session_plan`), and the
+        plan a summary that takes in earlier runs keeps."""
+        return self._run.newest_activity(activity_type, runs)
+
     def read_artifact(self, artifact_id: str) -> tuple:
         """An artifact's (bytes, media type), for one the run made or was given in its message, or one another
         run of its session made or was given; any other, or one whose file is gone, raises KeyError."""

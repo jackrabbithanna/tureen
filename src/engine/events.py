@@ -58,6 +58,11 @@ UNCOMMITTED = TUREEN + ':uncommitted'
 # its size as read (`bytes`), whether it was `cut`, the `content` every request of the run sends in its system prompt,
 # and the words a person reads (`text`). The run's own, never a message to the model; no view shows its `content`.
 INSTRUCTIONS = TUREEN + ':instructions'
+# The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the session's plan of
+# an earlier run it is given (`agent.plan.given`, step 12, WP-282): its `value` holds the plan as written (`plan`), the
+# run it was written in (`taskId`), how many steps are completed of how many (`done`, `count`) and the words every
+# request of the run sends after the person's message (`content`). No view shows it.
+PLAN_GIVEN = TUREEN + ':planGiven'
 RESOLVED, CANCELLED = 'resolved', 'cancelled'
 ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS = 'allow_once', 'allow_always', 'reject_once', 'reject_always'
 OPTION_KINDS = (ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)

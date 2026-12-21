@@ -508,11 +508,14 @@ the step under way, and the call under way in
 
     def _plan(self, owner: Optional[str], content) -> list:
         """The lines an agent's plan (`owner`'s) is said in as it changes (WP-265): the whole, under `Plan:`, the first
-        time or where its steps' texts changed; else the steps whose status changed alone."""
+        time or where its steps' texts changed; else the steps whose status changed alone. A plan cleared (WP-282)
+        says nothing, its call's line said already, and the next is said whole."""
         from ..run_words import plan_line, plan_steps
         steps = plan_steps(content)
         before = self.plans.get(owner)
         self.plans[owner] = steps
+        if not steps:
+            return []
         if before is None or [text for text, _status in before] != [text for text, _status in steps]:
             return [_('Plan:'), *(cell_text(plan_line(text, status)) for text, status in steps)]
         return [cell_text(plan_line(text, status)) for (text, status), (_text, was) in zip(steps, before)

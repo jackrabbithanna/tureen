@@ -9,6 +9,7 @@ import json
 import unittest
 from unittest.mock import patch
 
+import engine_modes
 import test_agent_summary
 from src import tool_run
 from src.agent import plan as plans
@@ -26,6 +27,7 @@ from src.tools.executor import Executor
 from src.tools.policy import BY_OWN, DENY, Allow, Refuse, check
 from test_agent_loop import AgentCase
 from test_agent_subagents import SubagentCase, spawn, wait
+from test_recipe_run import RecipeCase, prompted
 from test_chat_run import answering, call, done, piece
 from test_tool_policy import PROFILES, call as policy_call, rule, settings
 
@@ -55,7 +57,7 @@ class BoundsTests(unittest.TestCase):
     def test_a_plan_that_does_not_fit_is_the_call_s_error_in_words_that_say_which_bound(self):
         one = steps(('Look', 'pending'))
         for arguments, words in (
-                ({'plan': []}, 'The plan has no step: give at least one.'),
+                ({'plan': 'Look'}, 'The plan is a list of steps.'),
                 ({'plan': steps(*((f'Step {n}', 'pending') for n in range(51)))},
                  'The plan has 51 steps; it may have at most 50.'),
                 ({'plan': steps(('x' * 501, 'pending'))},
@@ -74,6 +76,10 @@ class BoundsTests(unittest.TestCase):
         self.assertEqual(plans.checked({'plan': steps(('  ' + 'x' * 500 + '  ', 'completed'))})['steps'],
                          steps(('x' * 500, 'completed')))
         self.assertEqual(plans.checked({'plan': one, 'explanation': 'y' * 1000})['explanation'], 'y' * 1000)
+        # No steps: the plan cleared, its explanation kept (WP-282).
+        self.assertEqual(plans.checked({'plan': []}), {'steps': []})
+        self.assertEqual(plans.checked({'plan': [], 'explanation': 'Done with that.'}),
+                         {'steps': [], 'explanation': 'Done with that.'})
 
     def test_text_is_cleaned_as_outside_text_and_the_id_is_the_agent_s(self):
         made = plans.checked({'plan': steps(('Read\x1b[2J the ‮notes', 'pending')), 'explanation': 'Why\x07'})
@@ -141,6 +147,19 @@ class WordsTests(unittest.TestCase):
         self.assertEqual(said(self.snapshot(THIRD, 't-a')), ['a: [x] Read the notes', 'a: [x] Write the answer'])
         # A text that would move the terminal is shown, not obeyed.
         self.assertEqual(said(self.snapshot((('Go\x1b[2J', 'pending'),))), ['Plan:', '[ ] Go�[2J'])
+
+    def test_tureen_run_says_nothing_of_a_plan_cleared_and_the_next_whole(self):
+        err = io.StringIO()
+        steps_ = runner.Steps(Output(io.StringIO(), err), {}, False)
+
+        def said(event):
+            before = len(err.getvalue())
+            steps_.take(event['type'], event, {})
+            return [line[len('tureen: '):] for line in err.getvalue()[before:].splitlines()]
+
+        self.assertEqual(said(self.snapshot(FIRST)), ['Plan:', '[>] Read the notes', '[ ] Write the answer'])
+        self.assertEqual(said(self.snapshot(())), [])
+        self.assertEqual(said(self.snapshot(SECOND)), ['Plan:', '[x] Read the notes', '[>] Write the answer'])
 
     def test_history_show_gives_the_plan_as_it_last_stood_under_its_heading(self):
         content = {'steps': steps(*SECOND), 'explanation': 'Read first.', 'callId': 'c'}
@@ -218,8 +237,7 @@ class LoopTests(PlanCase):
         many = [(f'Step {n}', 'pending') for n in range(51)]
         task = self.run_agent([piece(calls=[planning(*FIRST)]), done()],
                               [piece(calls=[planning(*many), planning(('x' * 501, 'pending')),
-                                            call(plans.NAME, plan=[{'step': 'Go', 'status': 'begun'}]),
-                                            call(plans.NAME, plan=[])]), done()],
+                                            call(plans.NAME, plan=[{'step': 'Go', 'status': 'begun'}])]), done()],
                               [piece('Stopped planning.'), done()])
         task_id = task['id']
         self.assertEqual(task['status']['state'], rec.COMPLETED)
@@ -227,7 +245,7 @@ class LoopTests(PlanCase):
         self.assertEqual(results[0], plans.UPDATED)
         # A status not of the three is the schema's (the call's input is checked against it first).
         for result, words in zip(results[1:], ('51 steps; it may have at most 50', 'at most 500',
-                                               "'begun' is not one of", 'no step')):
+                                               "'begun' is not one of")):
             self.assertIn(words, result)
         self.assertEqual(len(self.snapshots(task_id)), 1)  # the plan as it stood before
         self.assertEqual(self.snapshots(task_id)[0]['content']['steps'], steps(*FIRST))
@@ -364,6 +382,256 @@ class ChildTests(SubagentCase):
         self.assertNotIn(plans.NAME, self.offered(self.asked[a][0]))
 
 
+def kept_plan(pairs, explanation=None):
+    """A plan as written (`agent.plan.written`)."""
+    made = {'plan': steps(*pairs)}
+    if explanation is not None:
+        made['explanation'] = explanation
+    return made
+
+
+def given_words(pairs, explanation=None):
+    """The note a later run is given of the plan `pairs`, written out (WP-282, point 36)."""
+    plan = kept_plan(pairs, explanation)
+    done_ = sum(1 for _text, status in pairs if status == plans.COMPLETED)
+    return (f'Your plan as you last wrote it with update_plan, in an earlier run of this session:\n'
+            f'{json.dumps(plan, ensure_ascii=False, separators=(",", ":"))}\n'
+            f'Steps not completed: {len(pairs) - done_} of {len(pairs)}.')
+
+
+def given_of(case, task_id):
+    """The values of the run's `events.PLAN_GIVEN`."""
+    return [event['value'] for event in case.stored_of(task_id, ev.CUSTOM) if event['name'] == ev.PLAN_GIVEN]
+
+
+def times(messages, text):
+    """How many times `text` is in a request's messages."""
+    return json.dumps(messages).count(json.dumps(text)[1:-1])
+
+
+class ClearTests(PlanCase):
+    """A call with no steps clears the plan (WP-282, point 26)."""
+
+    def test_the_plan_is_cleared_the_model_told_so_and_no_reader_shows_a_plan(self):
+        task = self.run_agent([piece(calls=[planning(*FIRST)]), done()],
+                              [piece(calls=[call(plans.NAME, plan=[], explanation='The task changed.')]), done()],
+                              [piece('Cleared.'), done()])
+        task_id = task['id']
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.plan_results(task_id), [plans.UPDATED, plans.CLEARED])
+        self.assertEqual(self.calls[2]['messages'][-1], {'role': 'tool', 'content': 'Plan cleared.',
+                                                         'tool_name': plans.NAME})
+        written = self.snapshots(task_id)
+        self.assertEqual([event['content']['steps'] for event in written], [steps(*FIRST), []])
+        self.assertEqual(written[1]['content']['explanation'], 'The task changed.')
+        # The reader's plan is none: `tureen history show` gives no plan, nor the export.
+        from src import run_words
+        tree = self.tree(task_id)
+        self.assertIsNone(run_words.plan_of(tree['children']))
+        row = self.db.runs.get_run(task_id)
+        lines = history.Shown({'kind': 'agent'}, lambda artifact: artifact).lines([(row, tree)])
+        self.assertNotIn('Plan:', [line.strip() for line in lines])
+        made = self.engine.export_session({'contextId': task['contextId'], 'format': 'json'})
+        messages = json.loads(read_whole(self.engine, made['artifactId'])[0])['conversation']['messages']
+        self.assertNotIn('plan', [message['role'] for message in messages])
+        # The session has no plan.
+        self.assertEqual(self.engine.session_plan({'contextId': task['contextId']}),
+                         {'plan': None, 'taskId': None, 'current': False, 'done': 0, 'count': 0, 'agents': [],
+                          'text': None})
+        self.assertWellFormed(task_id)
+
+    def test_written_and_newest_tell_a_plan_cleared_from_none(self):
+        content = {'steps': [], 'callId': 'c'}
+        history_ = [(1, ev.activity_snapshot('plan', plans.TYPE, {'steps': steps(*FIRST), 'callId': 'b'})),
+                    (2, ev.activity_snapshot('plan', plans.TYPE, content))]
+        self.assertEqual(plans.newest(history_), {'plan': []})
+        self.assertTrue(plans.cleared(plans.newest(history_)))
+        self.assertEqual(plans.newest(history_, through=1), {'plan': steps(*FIRST)})
+        self.assertIsNone(plans.newest([]))
+        self.assertFalse(plans.cleared(None))
+
+
+class SessionCase(PlanCase):
+    def later(self, context_id, *replies, prompt='Again.', **fields):
+        """A later run of the session `context_id` whose model gives `replies`: (its task, the requests it made)."""
+        start = len(self.calls)
+        task = self.run_agent(*replies, prompt=prompt, context_id=context_id, **fields)
+        return task, self.calls[start:]
+
+
+class GivenTests(SessionCase):
+    """The plan is the session's (WP-282): a later run is given it once, as it begins."""
+
+    def holds(self, before, after):
+        """Whether request `after` begins with what request `before` was sent, word for word."""
+        return after['messages'][:len(before['messages'])] == before['messages']
+
+    def test_a_second_run_is_given_the_first_s_plan_once_and_a_third_the_second_s(self):
+        first = self.run_agent([piece('Planning.', calls=[planning(*FIRST, explanation='Two steps.')]), done()],
+                               [piece('Stopped for now.'), done()])
+        session = first['contextId']
+        before = self.calls[-1]
+        # A session stored before this package reads as it did: nothing of a plan given in it.
+        self.assertEqual(given_of(self, first['id']), [])
+        context = self.engine.session_context({'contextId': session})['messages']
+        self.assertEqual(times(context, plans.GIVEN), 0)
+        shown = history.Shown({'kind': 'agent'}, lambda artifact: artifact).lines(
+            [(self.db.runs.get_run(first['id']), self.tree(first['id']))])
+        second, sent = self.later(session, [piece('Reading.', calls=[call('kit_read', key='a')]), done()],
+                                  [piece('Again.', calls=[planning(*SECOND), call('kit_read', key='b')]), done()],
+                                  [piece('Read both.'), done()])
+        self.assertEqual(second['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(sent), 3)
+        words = given_words(FIRST, 'Two steps.')
+        self.assertEqual(plans.note_words(kept_plan(FIRST, 'Two steps.')), words)
+        self.assertTrue(words.endswith('\nSteps not completed: 2 of 2.'))
+        self.assertEqual(given_of(self, second['id']), [{'plan': kept_plan(FIRST, 'Two steps.'), 'taskId': first['id'],
+                                                          'done': 0, 'count': 2, 'content': words}])
+        # Once in each request, with the person's message, joined to it; the same bytes in each, and each request
+        # the one before it up to what is new; before it, the first run's history as that run last sent it.
+        for request in sent:
+            self.assertEqual(times(request['messages'], plans.GIVEN), 1)
+        asked = [message for message in sent[0]['messages'] if message['role'] == 'user']
+        self.assertEqual(asked[-1]['content'], 'Again.\n\n' + words)
+        self.assertTrue(self.holds(before, sent[0]))
+        self.assertEqual(sent[0]['messages'][len(before['messages']) + 1], asked[-1])
+        for one, other in zip(sent, sent[1:]):
+            self.assertTrue(self.holds(one, other))
+        # The first run reads as it did.
+        self.assertEqual(history.Shown({'kind': 'agent'}, lambda artifact: artifact).lines(
+            [(self.db.runs.get_run(first['id']), self.tree(first['id']))]), shown)
+        # A third run is given the plan as the second left it, not the first's; the second's note stays in its place.
+        third, sent = self.later(session, [piece('Done.'), done()], prompt='Once more.')
+        self.assertEqual(third['status']['state'], rec.COMPLETED)
+        later_words = given_words(SECOND)
+        self.assertTrue(later_words.endswith('\nSteps not completed: 1 of 2.'))
+        self.assertEqual([value['taskId'] for value in given_of(self, third['id'])], [second['id']])
+        request, = sent
+        self.assertTrue(self.holds(self.calls[-2], request))
+        self.assertEqual(times(request['messages'], words), 1)
+        self.assertEqual(times(request['messages'], later_words), 1)
+        self.assertEqual(request['messages'][-1]['content'], 'Once more.\n\n' + later_words)
+        self.assertWellFormed(second['id'])
+        self.assertWellFormed(third['id'])
+
+    def test_a_run_that_writes_its_own_plan_is_given_none_again(self):
+        first = self.run_agent([piece(calls=[planning(*FIRST)]), done()], [piece('Later.'), done()])
+        second, sent = self.later(first['contextId'], [piece(calls=[planning(*SECOND)]), done()],
+                                  [piece('Halfway.'), done()])
+        self.assertEqual(len(given_of(self, second['id'])), 1)
+        self.assertEqual([times(request['messages'], plans.GIVEN) for request in sent], [1, 1])
+
+    def test_a_plan_completed_or_cleared_is_not_given(self):
+        for name, last in (('completed', [piece(calls=[planning(*THIRD)]), done()]),
+                           ('cleared', [piece(calls=[call(plans.NAME, plan=[])]), done()])):
+            with self.subTest(plan=name):
+                first = self.run_agent([piece(calls=[planning(*FIRST)]), done()], last, [piece('Over.'), done()])
+                second, sent = self.later(first['contextId'], [piece('Fine.'), done()])
+                self.assertEqual(second['status']['state'], rec.COMPLETED)
+                self.assertEqual(given_of(self, second['id']), [])
+                self.assertEqual(times(sent[0]['messages'], plans.GIVEN), 0)
+
+    def test_a_run_whose_update_plan_a_deny_rule_refuses_is_given_none(self):
+        # The note tells of a tool the model may call; a deny rule refuses `update_plan` at every call, so a run with
+        # one is given no note and no `PLAN_GIVEN` (WP-282, fix round F2), though the tool is still among its tools.
+        first = self.run_agent([piece(calls=[planning(*FIRST)]), done()], [piece('Later.'), done()])
+        self.db.rules.add('tool', 'deny', tool=plans.NAME)
+        second, sent = self.later(first['contextId'], [piece('Fine.'), done()])
+        self.assertEqual(second['status']['state'], rec.COMPLETED)
+        self.assertIn(plans.NAME, [tool['function']['name'] for tool in sent[0]['tools']])
+        self.assertEqual(given_of(self, second['id']), [])
+        self.assertEqual(times(sent[0]['messages'], plans.GIVEN), 0)
+        # The session's plan is the first run's still.
+        self.assertEqual(self.engine.session_plan({'contextId': first['contextId']})['taskId'], first['id'])
+
+    def test_a_run_with_the_plan_off_is_given_none_and_the_session_still_has_its_plan(self):
+        first = self.run_agent([piece(calls=[planning(*FIRST)]), done()], [piece('Later.'), done()])
+        second, sent = self.later(first['contextId'], [piece('Fine.'), done()], tools=['kit_read'])
+        self.assertEqual(second['status']['state'], rec.COMPLETED)
+        self.assertEqual(given_of(self, second['id']), [])
+        self.assertEqual(times(sent[0]['messages'], plans.GIVEN), 0)
+        found = self.engine.session_plan({'contextId': first['contextId']})
+        self.assertEqual((found['plan'], found['taskId'], found['current']),
+                         ({'steps': steps(*FIRST)}, first['id'], False))
+
+
+class RecipeGivenTests(RecipeCase):
+    """A recipe's run in an agent's session is given no plan: a recipe names its tools, and the plan is not one."""
+
+    def test_a_recipe_s_run_is_given_none(self):
+        first = self.run_agent([piece(calls=[planning(*FIRST)]), done()], [piece('Later.'), done()],
+                               tools=['kit_read', plans.NAME])
+        self.assertEqual(len(self.snapshots_of(first['id'])), 1)
+        self.script.append(answering(piece('Hi.'), done()))
+        task = self.play(prompted('Say hi.', roles={'orchestrator': {'hostId': 'a41d', 'model': 'one'}}),
+                         context_id=first['contextId'])
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.said(task))
+        self.assertEqual(given_of(self, task['id']), [])
+        self.assertEqual(times(self.calls[-1]['messages'], plans.GIVEN), 0)
+
+    def snapshots_of(self, task_id):
+        return [event for event in self.stored_of(task_id, ev.ACTIVITY_SNAPSHOT) if event['activityType'] == plans.TYPE]
+
+
+class SessionPlanTests(SessionCase):
+    """`sessions/plan` (WP-282, point 35), in process and over the socket."""
+
+    def test_the_session_s_plan_where_it_was_written_none_for_a_new_session_and_none_once_cleared(self):
+        self.assertEqual(self.engine.session_plan({'contextId': 'no-such-session'}),
+                         {'plan': None, 'taskId': None, 'current': False, 'done': 0, 'count': 0, 'agents': [],
+                          'text': None})
+        first = self.run_agent([piece(calls=[planning(*SECOND, explanation='Halfway.')]), done()],
+                               [piece('Later.'), done()])
+        session = first['contextId']
+        mine = {'plan': {'steps': steps(*SECOND), 'explanation': 'Halfway.'}, 'taskId': first['id'], 'current': True,
+                'done': 1, 'count': 2, 'agents': [], 'text': None}
+        self.assertEqual(self.engine.session_plan({'contextId': session}), mine)
+        # A later run that writes none: the plan of the first, from an earlier run.
+        second, _sent = self.later(session, [piece('Fine.'), done()])
+        self.assertEqual(self.engine.session_plan({'contextId': session}), dict(mine, current=False))
+        # Cleared: none.
+        third, _sent = self.later(session, [piece(calls=[call(plans.NAME, plan=[])]), done()], [piece('Over.'), done()])
+        self.assertEqual(third['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.engine.session_plan({'contextId': session}),
+                         {'plan': None, 'taskId': None, 'current': False, 'done': 0, 'count': 0, 'agents': [],
+                          'text': None})
+
+
+class SessionPlanTestsOverSocket(engine_modes.OverSocket, SessionPlanTests):
+    pass
+
+
+class ChildGivenTests(SubagentCase):
+    """A sub-agent is never given the session's plan, and `sessions/plan` gives the newest run's sub-agents' plans."""
+
+    def test_a_child_is_given_none_and_its_plan_is_given_by_the_newest_run_alone(self):
+        tools = ['kit_read', plans.NAME, *subagents.NAMES]
+        first = self.run_agent([piece(calls=[planning(*FIRST)]), done()], [piece('Later.'), done()], tools=tools)
+        a = 'Task A.'
+        self.child(a, answering(piece(calls=[planning(('Look in the box', 'in_progress'))]), done()),
+                   answering(piece('A.'), done()))
+        second = self.run_agent([piece(calls=[spawn(a, name='a', tools=['kit_read'])]), done()],
+                                [piece(calls=[wait('a', seconds=30)]), done()], [piece('Done.'), done()],
+                                tools=tools, prompt='Again.', context_id=first['contextId'])
+        self.assertEqual(second['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(given_of(self, second['id'])), 1)
+        self.assertTrue(self.asked[a])
+        for request in self.asked[a]:
+            self.assertEqual(times(request['messages'], plans.GIVEN), 0)
+        child = self.child_id(second['id'], 'a')
+        found = self.engine.session_plan({'contextId': first['contextId']})
+        self.assertEqual((found['plan'], found['taskId'], found['current']),
+                         ({'steps': steps(*FIRST)}, first['id'], False))
+        self.assertEqual(found['agents'], [{'id': child, 'name': 'a', 'state': 'ended',
+                                            'plan': {'steps': steps(('Look in the box', 'in_progress'))},
+                                            'done': 0, 'count': 1}])
+        self.assertWellFormed(second['id'])
+
+
+class ChildGivenTestsOverSocket(engine_modes.OverSocket, ChildGivenTests):
+    pass
+
+
 class KeptTests(test_agent_summary.SummaryCase):
     """A summary keeps the newest plan of its range, word for word, the same in every later request."""
     TOOLS = [*test_agent_summary.TOOLS, plans.NAME]
@@ -418,6 +686,147 @@ class KeptTests(test_agent_summary.SummaryCase):
         made = self.calls[self.first:]
         self.assertEqual(made[4]['messages'][1], summaries.note(test_agent_summary.SAID))
         self.assertNotIn(summaries.PLAN, made[4]['messages'][1]['content'])
+
+    def given_session(self, *replies):
+        """A session whose first run wrote `FIRST` and whose second, given it, reads three keys and then gives
+        `replies`, its fourth request not fitting: (the second run's task, its requests)."""
+        def first():
+            return self.go([piece('Planning.', calls=[planning(*FIRST)]), done()], [piece('Later.'), done()])
+
+        self.unknown()
+        session = first()['contextId']
+        start = len(self.calls)
+        probe = self.agent('small', *self.script_of(), [piece('Done.'), done()], tools=self.TOOLS,
+                           context_id=session, prompt='Again.')
+        sizes = [ours[loop.CONTEXT]['tokens'] for ours in self.ends(probe['id'])]
+        self.assertEqual(len(self.calls) - start, 4)
+        self.kept(self.between(sizes, 3))
+        session = first()['contextId']
+        start = len(self.calls)
+        task = self.agent('small', *self.script_of(), *replies, tools=self.TOOLS, context_id=session,
+                          prompt='Again.')
+        return task, self.calls[start:]
+
+    def script_of(self):
+        return self.readings
+
+    def test_a_summary_in_a_later_run_that_takes_the_note_in_keeps_the_plan_it_gave(self):
+        self.readings = (test_agent_summary.reading(1), test_agent_summary.reading(2), test_agent_summary.reading(3))
+        task, made = self.given_session(test_agent_summary.summary(), [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.closing(task['id']))
+        given_, = given_of(self, task['id'])
+        value, = self.summaries(task['id'])
+        self.assertEqual(value['plan'], kept_plan(FIRST))
+        self.assertEqual(value['plan'], given_['plan'])
+        summarising, after = made[3], made[4]
+        self.assertIn('Note from Tureen: ' + given_words(FIRST).split('\n')[0], summarising['messages'][1]['content'])
+        # After it, the summary's note gives the plan word for word, and the note it took in is not sent again.
+        self.assertEqual(after['messages'][1], summaries.note(test_agent_summary.SAID, plan=kept_plan(FIRST)))
+        self.assertEqual(times(after['messages'], plans.GIVEN), 0)
+        self.assertWellFormed(task['id'])
+
+    def test_a_summary_after_the_later_run_wrote_its_own_plan_keeps_that_one(self):
+        self.readings = (self.planned(1, *SECOND), test_agent_summary.reading(2), test_agent_summary.reading(3))
+        task, made = self.given_session(test_agent_summary.summary(), [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.closing(task['id']))
+        value, = self.summaries(task['id'])
+        self.assertEqual(value['plan'], kept_plan(SECOND))
+        self.assertEqual(made[4]['messages'][1], summaries.note(test_agent_summary.SAID, plan=kept_plan(SECOND)))
+
+    # A summary made in a later run keeps the newest plan of the part it takes in, whichever run wrote it (WP-282,
+    # fix round F1). Each summary here follows a request the host refused as too long, which needs no measuring.
+
+    def scripted(self, *scripted, **fields):
+        """A run of the small model whose chats are `scripted` (chunks, or a scripted chat): the task once it waits or
+        ends."""
+        self.script += [item if callable(item) else test_agent_summary.answering(*item) for item in scripted]
+        return self.reach(self.sent(loop.send_params(fields.pop('prompt', 'Do it.'), rec.target('a41d', 'small'),
+                                                     tools=self.TOOLS, **fields))['id'], *rec.TERMINAL, *rec.WAITING)
+
+    def refusing(self, *readings, after=()):
+        """Turns `readings`, a refusal as too long, the summary, `after`, then the end."""
+        return (*readings, test_agent_summary.broken(message=test_agent_summary.TOO_LONG),
+                test_agent_summary.summary('Second summary.'), *after, [piece('Done.'), done()])
+
+    def three_runs(self, last):
+        """A first run that writes `FIRST` and whose summary keeps it, a second that writes `last`, and a third whose
+        summary takes in all of the second: (the first, second and third tasks, the third's requests)."""
+        self.unknown()
+        first = self.scripted(self.planned(1, *FIRST), test_agent_summary.reading(2),
+                        test_agent_summary.broken(message=test_agent_summary.TOO_LONG),
+                        test_agent_summary.summary('First summary.'), [piece('Stopped.'), done()])
+        self.assertEqual(first['status']['state'], rec.COMPLETED, self.closing(first['id']))
+        one, = self.summaries(first['id'])
+        self.assertEqual(one['plan'], kept_plan(FIRST))
+        session = first['contextId']
+        second = self.agent('small', [piece('Planning.', calls=[planning(*last)]), done()], [piece('Later.'), done()],
+                            tools=self.TOOLS, context_id=session, prompt='Go on.')
+        self.assertEqual(second['status']['state'], rec.COMPLETED, self.closing(second['id']))
+        start = len(self.calls)
+        third = self.scripted(*self.refusing(
+            test_agent_summary.reading(3), test_agent_summary.reading(4),
+            after=([piece('Next.', calls=[call('kit_read', key='k5')]), done()],)), context_id=session,
+            prompt='Once more.')
+        self.assertEqual(third['status']['state'], rec.COMPLETED, self.closing(third['id']))
+        return first, second, third, self.calls[start:]
+
+    def assert_kept_after(self, third, made, plan):
+        """The third run's summary takes in all of the second run and keeps `plan`, its note the same bytes in every
+        request from the summary on."""
+        two, = self.summaries(third['id'])
+        self.assertEqual(two['plan'], plan)
+        after = made[4:]
+        self.assertEqual(len(after), 2)  # the refused turn tried again, then one more
+        note = summaries.note('Second summary.', plan=plan)
+        self.assertEqual([asked['messages'][1] for asked in after], [note] * 2)
+        self.assertEqual(after[1]['messages'][:len(after[0]['messages'])], after[0]['messages'])
+        self.assertEqual(times(after[-1]['messages'], given_words(FIRST)), 0)
+        return two
+
+    def test_a_summary_in_a_later_run_keeps_the_plan_an_earlier_run_completed_not_the_one_before_it(self):
+        _first, second, third, made = self.three_runs(THIRD)
+        # The plan was completed: the third run is given no note.
+        self.assertEqual(given_of(self, third['id']), [])
+        two = self.assert_kept_after(third, made, kept_plan(THIRD))
+        self.assertIn(second['id'], two['runs'])
+        self.assertWellFormed(third['id'])
+
+    def test_a_summary_in_a_later_run_keeps_the_plan_the_run_is_given_too(self):
+        _first, second, third, made = self.three_runs(SECOND)
+        given_, = given_of(self, third['id'])
+        self.assertEqual((given_['plan'], given_['taskId']), (kept_plan(SECOND), second['id']))
+        two = self.assert_kept_after(third, made, kept_plan(SECOND))
+        self.assertIn(second['id'], two['runs'])
+        # No other plan stands beside it: the summary's and the note's are the same.
+        for asked in made[4:]:
+            self.assertEqual(times(asked['messages'], json.dumps(kept_plan(FIRST), ensure_ascii=False,
+                                                                 separators=(',', ':'))), 0)
+        self.assertWellFormed(third['id'])
+
+    def test_a_summary_in_a_later_run_that_takes_in_an_earlier_run_s_note_keeps_the_plan_it_gave(self):
+        self.unknown()
+        first = self.go([piece('Planning.', calls=[planning(*FIRST)]), done()], [piece('Later.'), done()])
+        session = first['contextId']
+        second = self.agent('small', [piece('Nothing new.'), done()], tools=self.TOOLS, context_id=session,
+                            prompt='Go on.')
+        given_, = given_of(self, second['id'])
+        self.assertEqual(given_['plan'], kept_plan(FIRST))
+        start = len(self.calls)
+        third = self.scripted(*self.refusing(
+            test_agent_summary.reading(3), test_agent_summary.reading(4),
+            after=([piece('Next.', calls=[call('kit_read', key='k5')]), done()],)), context_id=session,
+            prompt='Once more.')
+        self.assertEqual(third['status']['state'], rec.COMPLETED, self.closing(third['id']))
+        made = self.calls[start:]
+        two, = self.summaries(third['id'])
+        self.assertIn(second['id'], two['runs'])
+        self.assertEqual(two['plan'], given_['plan'])
+        after = made[4:]
+        self.assertEqual(len(after), 2)
+        note = summaries.note('Second summary.', plan=kept_plan(FIRST))
+        self.assertEqual([asked['messages'][1] for asked in after], [note] * 2)
+        self.assertEqual(after[1]['messages'][:len(after[0]['messages'])], after[0]['messages'])
+        self.assertWellFormed(third['id'])
 
 
 if __name__ == '__main__':

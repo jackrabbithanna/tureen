@@ -20,9 +20,10 @@ its own (`STEP`, no turn). Its `value`:
 - `usage`, `cost` and `doneReason` of the summary's own request;
 - `plan`, where the part it took in held the agent's plan (`agent.plan`, WP-265): the newest plan at or before its
   range, as written (`agent.plan.written`), read from the log as it is made: the newest of the run's own plans up to
-  `through`, else the plan the earlier summary kept, which a summary of a summary so carries forward. It never changes
-  once written, a plan written after it being in the history still sent, so its note's bytes are the same in every
-  later request.
+  `through`, else, where it takes in the note of the session's plan the run was given (`agent.plan.given`, WP-282),
+  that plan, else the plan the earlier summary kept, which a summary of a summary so carries forward; none where the
+  newest of the run's own is one cleared. It never changes once written, a plan written after it being in the history
+  still sent, so its note's bytes are the same in every later request.
 
 Nothing is removed: the log, the timeline and exports stay whole. The messages a request is sent are built from the
 latest summary of the session's log onward (`latest`, `without`): the system prompt, the summary as a message of the
@@ -47,10 +48,11 @@ import json
 import math
 from typing import Optional
 
-from ..chat_run import NOTE, context_of, message_order
+from ..chat_run import GIVEN, NOTE, context_of, message_order
 from ..engine import events as ev
 from . import context as contexts
 from . import owner as owners
+from . import plan as plans
 
 # The step a summary's request is made in.
 STEP = 'summary'
@@ -162,12 +164,15 @@ def latest(details, owner=None) -> Optional[Summary]:
 def sequences(details, owner=None) -> dict:
     """The sequence of the event that made each message row (its uid): a message given to a stretch as it started,
     that start (`given`); a reply's or a message sent to the working run, its start; a result, its event; of the
-    agent `owner`'s events. A row with none follows the row before it in its run, the run's first its first event."""
+    agent `owner`'s events. A row with none follows the row before it in its run, the run's first its first event.
+    The note of the session's plan a run was given (`chat_run.GIVEN` and the run's id), its event's."""
     found: dict = dict(details.get('given') or {})
     for event in details['events']:
         if (event['type'] in (ev.TEXT_MESSAGE_START, ev.TOOL_CALL_RESULT) and event.get('message_id')
                 and owners.mine(event, owner)):
             found.setdefault(event['message_id'], event['sequence'])
+        elif plans.is_given(event, owner):
+            found.setdefault(GIVEN + event['run_id'], event['sequence'])
     last: dict = {}
     for row in message_order(details):
         if row['uid'] not in found:
@@ -190,13 +195,15 @@ def covers(value: dict, run_id: str, sequence: int) -> bool:
 
 
 def without(details, summary: Optional[Summary], owner=None):
-    """`details` without the message rows `summary` covers: what the model of the agent `owner` is sent after the
-    summary."""
+    """`details` without the message rows `summary` covers, and the plan a run was given where it covers its note:
+    what the model of the agent `owner` is sent after the summary."""
     if summary is None:
         return details
     known = sequences(details, owner=owner)
     return dict(details, messages=[row for row in details['messages']
-                                   if not covers(summary.value, row['run_id'], known[row['uid']])])
+                                   if not covers(summary.value, row['run_id'], known[row['uid']])],
+                events=[event for event in details['events'] if not (
+                    plans.is_given(event, owner) and covers(summary.value, event['run_id'], event['sequence']))])
 
 
 def note(text: str, truncated: bool = False, joined: bool = False, plan: Optional[dict] = None) -> dict:
@@ -245,7 +252,8 @@ def sent(details, task_id: str, notes=None, given=None, owner=None) -> list:
         messages = given(messages)
     rows = {row['uid']: row for row in details['messages']}
     known = sequences(details, owner=owner)
-    return [Sent(message, rows[uid]['run_id'], rows[uid]['role'], known[uid]) for message, uid in zip(messages, origins)]
+    return [Sent(message, rows[uid]['run_id'], rows[uid]['role'], known[uid]) if uid in rows else
+            Sent(message, uid[len(GIVEN):], 'user', known[uid]) for message, uid in zip(messages, origins)]
 
 
 def _size(message: dict, scale: float, page_tokens: int = 0) -> int:

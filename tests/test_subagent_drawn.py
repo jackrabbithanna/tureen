@@ -349,6 +349,33 @@ class PlanTests(unittest.TestCase):
         pump_until(lambda: texts(self.plan_widget(self.HEAD))[:2] == ['Plan', '2 of 3 done'], WAIT)
         self.assertEqual(self.plans(), [(self.HEAD, tl.PLAN), (child, tl.PLAN)])
 
+    def test_a_plan_cleared_is_the_heading_alone_and_the_plan_a_run_was_given_has_no_row(self):
+        """WP-282: a call with no steps leaves the row its heading alone, and the next plan shows whole; the session's
+        plan the run was given, the model's words, is no row of its own."""
+        run = working()
+        timeline = self.draw(run)
+        reader = timeline.session.runs[T]
+        sequence = len(run['events'])
+
+        def fed(event):
+            nonlocal sequence
+            sequence += 1
+            timeline.apply(reader.feed(sequence, event))
+
+        fed(ev.custom(ev.PLAN_GIVEN, {'plan': {'plan': []}, 'taskId': 'earlier', 'done': 0, 'count': 1,
+                                      'content': 'Your plan as you last wrote it'}))
+        fed(plan(FIRST))
+        pump_until(lambda: self.plans() == [(self.HEAD, tl.PLAN)], WAIT)
+        self.assertFalse([row_id for row_id, kind in timeline.rows() if kind == tl.NOTE and 'custom' in row_id])
+        fed(plan(()))
+        # Its heading alone, with no count and no step.
+        pump_until(lambda: texts(self.plan_widget(self.HEAD)) == ['Plan'], WAIT)
+        self.assertEqual(self.plan_widget(self.HEAD).shown(), [])
+        fed(plan(LATER))
+        pump_until(lambda: texts(self.plan_widget(self.HEAD))[:2] == ['Plan', '2 of 3 done'], WAIT)
+        self.assertEqual(self.plans(), [(self.HEAD, tl.PLAN)])
+        self.assertFalse([row_id for row_id, kind in timeline.rows() if kind == tl.NOTE and 'custom' in row_id])
+
 
 @unittest.skipUnless(DISPLAY, 'GTK tests require a display')
 class AgentsListTests(unittest.TestCase):
