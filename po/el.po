@@ -13469,3 +13469,202 @@ msgstr "Δουλεύει επίσης στα αρχεία σας, σε φακέ�
 #: src/widgets/workspace_section.py
 msgid "Saved Agents"
 msgstr "Αποθηκευμένοι πράκτορες"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md is not valid YAML, at line {0}: {1}"
+msgstr "Η κεφαλίδα του SKILL.md δεν είναι έγκυρο YAML, στη γραμμή {0}: {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md is not valid YAML: {0}"
+msgstr "Η κεφαλίδα του SKILL.md δεν είναι έγκυρο YAML: {0}"
+
+#: src/skills/words.py
+msgid "This folder does not exist."
+msgstr "Αυτός ο φάκελος δεν υπάρχει."
+
+#: src/skills/words.py
+msgid "This is not a folder."
+msgstr "Αυτό δεν είναι φάκελος."
+
+#: src/skills/words.py
+msgid "This folder has no SKILL.md."
+msgstr "Αυτός ο φάκελος δεν έχει SKILL.md."
+
+#: src/skills/words.py
+msgid "SKILL.md here is a folder, not a file."
+msgstr "Εδώ το SKILL.md είναι φάκελος, όχι αρχείο."
+
+#: src/skills/words.py
+msgid "SKILL.md here is a device, a pipe or a socket, not a file."
+msgstr "Εδώ το SKILL.md είναι συσκευή, σωλήνωση ή υποδοχή, όχι αρχείο."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SKILL.md is a link that leads out of the skill’s folder, to {0}."
+msgstr "Το SKILL.md είναι σύνδεσμος που οδηγεί έξω από τον φάκελο της δεξιότητας, προς {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill cannot be read: {0}."
+msgstr "Η δεξιότητα δεν μπορεί να διαβαστεί: {0}."
+
+#: src/skills/words.py
+msgid "SKILL.md does not begin with a header: its first line is not ---."
+msgstr "Το SKILL.md δεν ξεκινά με κεφαλίδα: η πρώτη του γραμμή δεν είναι ---."
+
+#: src/skills/words.py
+msgid "The header of SKILL.md has no closing --- line."
+msgstr "Η κεφαλίδα του SKILL.md δεν έχει γραμμή --- που να την κλείνει."
+
+#: src/skills/words.py
+msgid "The header of SKILL.md is longer than 8,192 characters."
+msgstr "Η κεφαλίδα του SKILL.md είναι μεγαλύτερη από 8.192 χαρακτήρες."
+
+#: src/skills/words.py
+msgid "The header of SKILL.md is nested too deeply to read."
+msgstr "Η κεφαλίδα του SKILL.md είναι ένθετη πολύ βαθιά για να διαβαστεί."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md holds a value that cannot be read: {0}"
+msgstr "Η κεφαλίδα του SKILL.md περιέχει μια τιμή που δεν μπορεί να διαβαστεί: {0}"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md does not hold named fields."
+msgstr "Η κεφαλίδα του SKILL.md δεν περιέχει ονομασμένα πεδία."
+
+#: src/skills/words.py
+msgid "The skill has no description."
+msgstr "Η δεξιότητα δεν έχει περιγραφή."
+
+#: src/skills/words.py
+msgid "The skill’s description is empty."
+msgstr "Η περιγραφή της δεξιότητας είναι κενή."
+
+#: src/skills/words.py
+msgid "The skill’s description is not text."
+msgstr "Η περιγραφή της δεξιότητας δεν είναι κείμενο."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill’s name holds {0}, a character a name may not hold."
+msgstr "Το όνομα της δεξιότητας περιέχει {0}, έναν χαρακτήρα που ένα όνομα δεν επιτρέπεται να περιέχει."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The folder’s name holds {0}, a character a name may not hold."
+msgstr "Το όνομα του φακέλου περιέχει {0}, έναν χαρακτήρα που ένα όνομα δεν επιτρέπεται να περιέχει."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill has no usable name: neither its name nor its folder’s name, {0}, is one a skill may have."
+msgstr "Η δεξιότητα δεν έχει χρησιμοποιήσιμο όνομα: ούτε το όνομά της ούτε το όνομα του φακέλου της, {0}, μπορεί να είναι όνομα δεξιότητας."
+
+#: src/skills/words.py
+msgid "The file is named skill.md, not SKILL.md."
+msgstr "Το αρχείο ονομάζεται skill.md, όχι SKILL.md."
+
+#: src/skills/words.py
+msgid "SKILL.md holds bytes that are not UTF-8; they were replaced."
+msgstr "Το SKILL.md περιέχει byte που δεν είναι UTF-8· αντικαταστάθηκαν."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SKILL.md is {0}; only its first 256 KiB were read."
+msgstr "Το SKILL.md είναι {0}· διαβάστηκαν μόνο τα πρώτα 256 KiB."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header is valid YAML only once a value that holds a colon is put in quotes, at line {0}."
+msgstr "Η κεφαλίδα είναι έγκυρο YAML μόνο αφού μπει σε εισαγωγικά μια τιμή που περιέχει άνω και κάτω τελεία, στη γραμμή {0}."
+
+#: src/skills/words.py
+msgid "The description is a number, a date or a yes or no, not text; it is read as text."
+msgstr "Η περιγραφή είναι αριθμός, ημερομηνία ή ναι ή όχι, όχι κείμενο· διαβάζεται ως κείμενο."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Characters that cannot be seen, controls and direction marks were taken out of the description: {0}."
+msgstr "Αφαιρέθηκαν από την περιγραφή αόρατοι χαρακτήρες, χαρακτήρες ελέγχου και σημάδια κατεύθυνσης: {0}."
+
+#: src/skills/words.py
+msgid "The description is longer than 1,024 characters."
+msgstr "Η περιγραφή είναι μεγαλύτερη από 1.024 χαρακτήρες."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header has no name; the folder’s name, {0}, is used."
+msgstr "Η κεφαλίδα δεν έχει όνομα· χρησιμοποιείται το όνομα του φακέλου, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is not text; the folder’s name, {0}, is used."
+msgstr "Το όνομα δεν είναι κείμενο· χρησιμοποιείται το όνομα του φακέλου, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is empty; the folder’s name, {0}, is used."
+msgstr "Το όνομα είναι κενό· χρησιμοποιείται το όνομα του φακέλου, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is longer than 64 characters; the folder’s name, {0}, is used."
+msgstr "Το όνομα είναι μεγαλύτερο από 64 χαρακτήρες· χρησιμοποιείται το όνομα του φακέλου, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name has capital letters; the folder’s name, {0}, is used."
+msgstr "Το όνομα έχει κεφαλαία γράμματα· χρησιμοποιείται το όνομα του φακέλου, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name holds characters other than letters, digits and hyphens; the folder’s name, {0}, is used."
+msgstr "Το όνομα περιέχει χαρακτήρες εκτός από γράμματα, ψηφία και ενωτικά· χρησιμοποιείται το όνομα του φακέλου, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name begins or ends with a hyphen; the folder’s name, {0}, is used."
+msgstr "Το όνομα αρχίζει ή τελειώνει με ενωτικό· χρησιμοποιείται το όνομα του φακέλου, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name has two hyphens in a row; the folder’s name, {0}, is used."
+msgstr "Το όνομα έχει δύο συνεχόμενα ενωτικά· χρησιμοποιείται το όνομα του φακέλου, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name {0} is not the folder’s name, {1}."
+msgstr "Το όνομα {0} δεν είναι το όνομα του φακέλου, {1}."
+
+#: src/skills/words.py
+msgid "The compatibility field is not text."
+msgstr "Το πεδίο compatibility δεν είναι κείμενο."
+
+#: src/skills/words.py
+msgid "The compatibility field is longer than 500 characters."
+msgstr "Το πεδίο compatibility είναι μεγαλύτερο από 500 χαρακτήρες."
+
+#: src/skills/words.py
+msgid "The license field is not text."
+msgstr "Το πεδίο license δεν είναι κείμενο."
+
+#: src/skills/words.py
+msgid "The metadata field does not hold named values; it is left out."
+msgstr "Το πεδίο metadata δεν περιέχει ονομασμένες τιμές· παραλείπεται."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Values of the metadata field that are not text are read as text: {0}."
+msgstr "Οι τιμές του πεδίου metadata που δεν είναι κείμενο διαβάζονται ως κείμενο: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header has fields the standard does not have, kept to be shown and acted on by nothing: {0}."
+msgstr "Η κεφαλίδα έχει πεδία που δεν έχει το πρότυπο, που κρατούνται για προβολή και δεν χρησιμοποιούνται από τίποτα: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The value of {0} is too long to keep, and is left out."
+msgstr "Η τιμή του {0} είναι πολύ μεγάλη για να κρατηθεί και παραλείπεται."

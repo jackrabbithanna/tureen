@@ -14872,3 +14872,214 @@ msgstr ""
 #: src/widgets/workspace_section.py
 msgid "Saved Agents"
 msgstr ""
+
+#: src/skills/words.py:20
+#, python-brace-format
+msgid "The header of SKILL.md is not valid YAML, at line {0}: {1}"
+msgstr ""
+
+#: src/skills/words.py:22
+#, python-brace-format
+msgid "The header of SKILL.md is not valid YAML: {0}"
+msgstr ""
+
+#: src/skills/words.py:28
+msgid "This folder does not exist."
+msgstr ""
+
+#: src/skills/words.py:29
+msgid "This is not a folder."
+msgstr ""
+
+#: src/skills/words.py:30
+msgid "This folder has no SKILL.md."
+msgstr ""
+
+#: src/skills/words.py:31
+msgid "SKILL.md here is a folder, not a file."
+msgstr ""
+
+#: src/skills/words.py:32
+msgid "SKILL.md here is a device, a pipe or a socket, not a file."
+msgstr ""
+
+#: src/skills/words.py:33
+#, python-brace-format
+msgid "SKILL.md is a link that leads out of the skill’s folder, to {0}."
+msgstr ""
+
+#: src/skills/words.py:35
+#, python-brace-format
+msgid "The skill cannot be read: {0}."
+msgstr ""
+
+#: src/skills/words.py:36
+msgid "SKILL.md does not begin with a header: its first line is not ---."
+msgstr ""
+
+#: src/skills/words.py:37
+msgid "The header of SKILL.md has no closing --- line."
+msgstr ""
+
+#: src/skills/words.py:38
+msgid "The header of SKILL.md is longer than 8,192 characters."
+msgstr ""
+
+#: src/skills/words.py:39
+msgid "The header of SKILL.md is nested too deeply to read."
+msgstr ""
+
+#: src/skills/words.py:41
+#, python-brace-format
+msgid "The header of SKILL.md holds a value that cannot be read: {0}"
+msgstr ""
+
+#: src/skills/words.py:43
+msgid "The header of SKILL.md does not hold named fields."
+msgstr ""
+
+#: src/skills/words.py:44
+msgid "The skill has no description."
+msgstr ""
+
+#: src/skills/words.py:45
+msgid "The skill’s description is empty."
+msgstr ""
+
+#: src/skills/words.py:46
+msgid "The skill’s description is not text."
+msgstr ""
+
+#: src/skills/words.py:47
+#, python-brace-format
+msgid "The skill’s name holds {0}, a character a name may not hold."
+msgstr ""
+
+#: src/skills/words.py:49
+#, python-brace-format
+msgid "The folder’s name holds {0}, a character a name may not hold."
+msgstr ""
+
+#: src/skills/words.py:51
+#, python-brace-format
+msgid ""
+"The skill has no usable name: neither its name nor its folder’s name, {0}, "
+"is one a skill may have."
+msgstr ""
+
+#: src/skills/words.py:54
+msgid "The file is named skill.md, not SKILL.md."
+msgstr ""
+
+#: src/skills/words.py:55
+msgid "SKILL.md holds bytes that are not UTF-8; they were replaced."
+msgstr ""
+
+#: src/skills/words.py:56
+#, python-brace-format
+msgid "SKILL.md is {0}; only its first 256 KiB were read."
+msgstr ""
+
+#: src/skills/words.py:58
+#, python-brace-format
+msgid ""
+"The header is valid YAML only once a value that holds a colon is put in "
+"quotes, at line {0}."
+msgstr ""
+
+#: src/skills/words.py:60
+msgid ""
+"The description is a number, a date or a yes or no, not text; it is read as "
+"text."
+msgstr ""
+
+#: src/skills/words.py:62
+#, python-brace-format
+msgid ""
+"Characters that cannot be seen, controls and direction marks were taken out "
+"of the description: {0}."
+msgstr ""
+
+#: src/skills/words.py:64
+msgid "The description is longer than 1,024 characters."
+msgstr ""
+
+#: src/skills/words.py:65
+#, python-brace-format
+msgid "The header has no name; the folder’s name, {0}, is used."
+msgstr ""
+
+#: src/skills/words.py:67
+#, python-brace-format
+msgid "The name is not text; the folder’s name, {0}, is used."
+msgstr ""
+
+#: src/skills/words.py:69
+#, python-brace-format
+msgid "The name is empty; the folder’s name, {0}, is used."
+msgstr ""
+
+#: src/skills/words.py:70
+#, python-brace-format
+msgid "The name is longer than 64 characters; the folder’s name, {0}, is used."
+msgstr ""
+
+#: src/skills/words.py:72
+#, python-brace-format
+msgid "The name has capital letters; the folder’s name, {0}, is used."
+msgstr ""
+
+#: src/skills/words.py:74
+#, python-brace-format
+msgid ""
+"The name holds characters other than letters, digits and hyphens; the "
+"folder’s name, {0}, is used."
+msgstr ""
+
+#: src/skills/words.py:76
+#, python-brace-format
+msgid "The name begins or ends with a hyphen; the folder’s name, {0}, is used."
+msgstr ""
+
+#: src/skills/words.py:78
+#, python-brace-format
+msgid "The name has two hyphens in a row; the folder’s name, {0}, is used."
+msgstr ""
+
+#: src/skills/words.py:80
+#, python-brace-format
+msgid "The name {0} is not the folder’s name, {1}."
+msgstr ""
+
+#: src/skills/words.py:82
+msgid "The compatibility field is not text."
+msgstr ""
+
+#: src/skills/words.py:83
+msgid "The compatibility field is longer than 500 characters."
+msgstr ""
+
+#: src/skills/words.py:84
+msgid "The license field is not text."
+msgstr ""
+
+#: src/skills/words.py:85
+msgid "The metadata field does not hold named values; it is left out."
+msgstr ""
+
+#: src/skills/words.py:86
+#, python-brace-format
+msgid "Values of the metadata field that are not text are read as text: {0}."
+msgstr ""
+
+#: src/skills/words.py:88
+#, python-brace-format
+msgid ""
+"The header has fields the standard does not have, kept to be shown and acted "
+"on by nothing: {0}."
+msgstr ""
+
+#: src/skills/words.py:90
+#, python-brace-format
+msgid "The value of {0} is too long to keep, and is left out."
+msgstr ""

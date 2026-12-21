@@ -32,7 +32,7 @@ warn_redundant_casts = true
 # keeps the result the same whether or not they are installed.
 module = [
     "cairo.*", "cssselect.*", "gi.*", "jsonschema.*", "lxml.*", "markdown.*", "markdownify.*",
-    "pypdf.*", "referencing.*", "sqlite_vec.*", "trafilatura.*", "ziamath.*",
+    "pypdf.*", "referencing.*", "sqlite_vec.*", "trafilatura.*", "yaml.*", "ziamath.*",
 ]
 follow_imports = "skip"
 ignore_missing_imports = true
@@ -45,7 +45,7 @@ module = [
     "src.decision_run", "src.decision_store", "src.drafts", "src.engine.*", "src.export", "src.history", "src.knowledge",
     "src.knowledge_service", "src.knowledge_store", "src.lanes", "src.library_repository", "src.model_conversation", "src.model_conversation_store", "src.open_files",
     "src.providers.*", "src.records", "src.request_runner", "src.runtime", "src.search_provider", "src.search_reader", "src.services", "src.session",
-    "src.settings_descriptors", "src.settings_policy", "src.settings_registry", "src.settings_store",
+    "src.settings_descriptors", "src.settings_policy", "src.settings_registry", "src.settings_store", "src.skills.*",
     "src.storage", "src.store_common", "src.structured", "src.tool_calling", "src.tools.*", "src.vectors",
     "src.web_import", "src.web_store", "src.window_context", "src.workspace_store", "src.writer",
 ]

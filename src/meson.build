@@ -362,6 +362,14 @@ tureen_agent_sources = [
 
 install_data(tureen_agent_sources, install_dir: moduledir / 'agent')
 
+tureen_skills_sources = [
+  'skills/__init__.py',
+  'skills/reading.py',
+  'skills/words.py',
+]
+
+install_data(tureen_skills_sources, install_dir: moduledir / 'skills')
+
 tureen_mcp_sources = [
   'mcp/__init__.py',
   'mcp/client.py',

@@ -13375,3 +13375,202 @@ msgstr "आपकी फ़ाइलों पर भी काम करता 
 #: src/widgets/workspace_section.py
 msgid "Saved Agents"
 msgstr "सहेजे गए एजेंट"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md is not valid YAML, at line {0}: {1}"
+msgstr "SKILL.md का हेडर मान्य YAML नहीं है, पंक्ति {0} पर: {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md is not valid YAML: {0}"
+msgstr "SKILL.md का हेडर मान्य YAML नहीं है: {0}"
+
+#: src/skills/words.py
+msgid "This folder does not exist."
+msgstr "यह फ़ोल्डर मौजूद नहीं है।"
+
+#: src/skills/words.py
+msgid "This is not a folder."
+msgstr "यह फ़ोल्डर नहीं है।"
+
+#: src/skills/words.py
+msgid "This folder has no SKILL.md."
+msgstr "इस फ़ोल्डर में SKILL.md नहीं है।"
+
+#: src/skills/words.py
+msgid "SKILL.md here is a folder, not a file."
+msgstr "यहाँ SKILL.md एक फ़ोल्डर है, फ़ाइल नहीं।"
+
+#: src/skills/words.py
+msgid "SKILL.md here is a device, a pipe or a socket, not a file."
+msgstr "यहाँ SKILL.md एक डिवाइस, पाइप या सॉकेट है, फ़ाइल नहीं।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SKILL.md is a link that leads out of the skill’s folder, to {0}."
+msgstr "SKILL.md एक लिंक है जो स्किल के फ़ोल्डर से बाहर {0} तक जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill cannot be read: {0}."
+msgstr "स्किल पढ़ा नहीं जा सकता: {0}।"
+
+#: src/skills/words.py
+msgid "SKILL.md does not begin with a header: its first line is not ---."
+msgstr "SKILL.md हेडर से शुरू नहीं होता: इसकी पहली पंक्ति --- नहीं है।"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md has no closing --- line."
+msgstr "SKILL.md के हेडर में बंद करने वाली --- पंक्ति नहीं है।"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md is longer than 8,192 characters."
+msgstr "SKILL.md का हेडर 8,192 वर्णों से लंबा है।"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md is nested too deeply to read."
+msgstr "SKILL.md का हेडर पढ़ने के लिए बहुत गहराई तक नेस्टेड है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md holds a value that cannot be read: {0}"
+msgstr "SKILL.md के हेडर में ऐसा मान है जिसे पढ़ा नहीं जा सकता: {0}"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md does not hold named fields."
+msgstr "SKILL.md के हेडर में नाम वाले फ़ील्ड नहीं हैं।"
+
+#: src/skills/words.py
+msgid "The skill has no description."
+msgstr "स्किल का कोई विवरण नहीं है।"
+
+#: src/skills/words.py
+msgid "The skill’s description is empty."
+msgstr "स्किल का विवरण खाली है।"
+
+#: src/skills/words.py
+msgid "The skill’s description is not text."
+msgstr "स्किल का विवरण टेक्स्ट नहीं है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill’s name holds {0}, a character a name may not hold."
+msgstr "स्किल के नाम में {0} है, एक ऐसा वर्ण जो नाम में नहीं हो सकता।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The folder’s name holds {0}, a character a name may not hold."
+msgstr "फ़ोल्डर के नाम में {0} है, एक ऐसा वर्ण जो नाम में नहीं हो सकता।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill has no usable name: neither its name nor its folder’s name, {0}, is one a skill may have."
+msgstr "स्किल का कोई उपयोगी नाम नहीं है: न उसका नाम और न उसके फ़ोल्डर का नाम, {0}, स्किल का नाम हो सकता है।"
+
+#: src/skills/words.py
+msgid "The file is named skill.md, not SKILL.md."
+msgstr "फ़ाइल का नाम skill.md है, SKILL.md नहीं।"
+
+#: src/skills/words.py
+msgid "SKILL.md holds bytes that are not UTF-8; they were replaced."
+msgstr "SKILL.md में ऐसे बाइट हैं जो UTF-8 नहीं हैं; उन्हें बदल दिया गया।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SKILL.md is {0}; only its first 256 KiB were read."
+msgstr "SKILL.md {0} का है; केवल इसके पहले 256 KiB पढ़े गए।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header is valid YAML only once a value that holds a colon is put in quotes, at line {0}."
+msgstr "हेडर तभी मान्य YAML है जब कोलन वाले मान को उद्धरण चिह्नों में रखा जाए, पंक्ति {0} पर।"
+
+#: src/skills/words.py
+msgid "The description is a number, a date or a yes or no, not text; it is read as text."
+msgstr "विवरण टेक्स्ट नहीं, बल्कि एक संख्या, तिथि या हाँ या नहीं है; इसे टेक्स्ट के रूप में पढ़ा जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Characters that cannot be seen, controls and direction marks were taken out of the description: {0}."
+msgstr "विवरण से न दिखने वाले वर्ण, नियंत्रण वर्ण और दिशा चिह्न हटा दिए गए: {0}।"
+
+#: src/skills/words.py
+msgid "The description is longer than 1,024 characters."
+msgstr "विवरण 1,024 वर्णों से लंबा है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header has no name; the folder’s name, {0}, is used."
+msgstr "हेडर में कोई नाम नहीं है; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is not text; the folder’s name, {0}, is used."
+msgstr "नाम टेक्स्ट नहीं है; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is empty; the folder’s name, {0}, is used."
+msgstr "नाम खाली है; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is longer than 64 characters; the folder’s name, {0}, is used."
+msgstr "नाम 64 वर्णों से लंबा है; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name has capital letters; the folder’s name, {0}, is used."
+msgstr "नाम में बड़े अक्षर हैं; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name holds characters other than letters, digits and hyphens; the folder’s name, {0}, is used."
+msgstr "नाम में अक्षरों, अंकों और हाइफ़न के अलावा अन्य वर्ण हैं; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name begins or ends with a hyphen; the folder’s name, {0}, is used."
+msgstr "नाम हाइफ़न से शुरू या समाप्त होता है; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name has two hyphens in a row; the folder’s name, {0}, is used."
+msgstr "नाम में लगातार दो हाइफ़न हैं; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name {0} is not the folder’s name, {1}."
+msgstr "नाम {0} फ़ोल्डर का नाम, {1}, नहीं है।"
+
+#: src/skills/words.py
+msgid "The compatibility field is not text."
+msgstr "compatibility फ़ील्ड टेक्स्ट नहीं है।"
+
+#: src/skills/words.py
+msgid "The compatibility field is longer than 500 characters."
+msgstr "compatibility फ़ील्ड 500 वर्णों से लंबा है।"
+
+#: src/skills/words.py
+msgid "The license field is not text."
+msgstr "license फ़ील्ड टेक्स्ट नहीं है।"
+
+#: src/skills/words.py
+msgid "The metadata field does not hold named values; it is left out."
+msgstr "metadata फ़ील्ड में नाम वाले मान नहीं हैं; इसे छोड़ दिया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Values of the metadata field that are not text are read as text: {0}."
+msgstr "metadata फ़ील्ड के जो मान टेक्स्ट नहीं हैं, उन्हें टेक्स्ट के रूप में पढ़ा जाता है: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header has fields the standard does not have, kept to be shown and acted on by nothing: {0}."
+msgstr "हेडर में ऐसे फ़ील्ड हैं जो मानक में नहीं हैं, जिन्हें दिखाने के लिए रखा जाता है और जिनका कोई उपयोग नहीं करता: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The value of {0} is too long to keep, and is left out."
+msgstr "{0} का मान रखने के लिए बहुत लंबा है, और इसे छोड़ दिया जाता है।"

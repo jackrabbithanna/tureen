@@ -1,0 +1,98 @@
+"""A skill's reasons and warnings (`skills.reading`'s `Note`) in the words a person reads, one sentence each, for the
+Skill Manager and `tureen skills show` (WP-296 on). The codes are English, and are what a test and a `--json` answer
+hold. The facts are given as the file had them: whoever shows the words in a widget makes them plain there. No
+widgets."""
+from gettext import gettext as _
+from typing import Callable
+
+
+def _listed(items) -> str:
+    return ', '.join(str(item) for item in items or ())
+
+
+def _size(size) -> str:
+    from ..cli.history import size_text
+    return size_text(size) if isinstance(size, int) else str(size)
+
+
+def _yaml_error(facts: dict) -> str:
+    if facts.get('line') is not None:
+        return _('The header of SKILL.md is not valid YAML, at line {0}: {1}').format(facts['line'],
+                                                                                        facts.get('problem', ''))
+    return _('The header of SKILL.md is not valid YAML: {0}').format(facts.get('problem', ''))
+
+
+# Each code of `reading.REASONS` and `reading.WARNINGS`, and its words from its facts.
+WORDS: dict[str, Callable[[dict], str]] = {
+    # Why a folder holds no skill.
+    'no_folder': lambda facts: _('This folder does not exist.'),
+    'not_a_folder': lambda facts: _('This is not a folder.'),
+    'no_file': lambda facts: _('This folder has no SKILL.md.'),
+    'file_is_folder': lambda facts: _('SKILL.md here is a folder, not a file.'),
+    'file_is_special': lambda facts: _('SKILL.md here is a device, a pipe or a socket, not a file.'),
+    'link_out': lambda facts: _('SKILL.md is a link that leads out of the skill’s folder, to {0}.').format(
+        facts.get('target', '')),
+    'unreadable': lambda facts: _('The skill cannot be read: {0}.').format(facts.get('error', '')),
+    'no_header': lambda facts: _('SKILL.md does not begin with a header: its first line is not ---.'),
+    'header_unclosed': lambda facts: _('The header of SKILL.md has no closing --- line.'),
+    'header_too_long': lambda facts: _('The header of SKILL.md is longer than 8,192 characters.'),
+    'header_too_deep': lambda facts: _('The header of SKILL.md is nested too deeply to read.'),
+    'yaml_error': _yaml_error,
+    'header_value': lambda facts: _('The header of SKILL.md holds a value that cannot be read: {0}').format(
+        facts.get('problem', '')),
+    'header_not_map': lambda facts: _('The header of SKILL.md does not hold named fields.'),
+    'no_description': lambda facts: _('The skill has no description.'),
+    'description_empty': lambda facts: _('The skill’s description is empty.'),
+    'description_not_text': lambda facts: _('The skill’s description is not text.'),
+    'name_refused': lambda facts: _('The skill’s name holds {0}, a character a name may not hold.').format(
+        facts.get('character', '')),
+    'folder_name_refused': lambda facts: _('The folder’s name holds {0}, a character a name may not hold.').format(
+        facts.get('character', '')),
+    'no_usable_name': lambda facts: _('The skill has no usable name: neither its name nor its folder’s name, {0}, is '
+                                      'one a skill may have.').format(facts.get('folder', '')),
+    # What a skill read carries.
+    'lowercase_file': lambda facts: _('The file is named skill.md, not SKILL.md.'),
+    'not_utf8': lambda facts: _('SKILL.md holds bytes that are not UTF-8; they were replaced.'),
+    'file_too_long': lambda facts: _('SKILL.md is {0}; only its first 256 KiB were read.').format(
+        _size(facts.get('size'))),
+    'header_mended': lambda facts: _('The header is valid YAML only once a value that holds a colon is put in quotes, '
+                                     'at line {0}.').format(_listed(facts.get('lines'))),
+    'description_made_text': lambda facts: _('The description is a number, a date or a yes or no, not text; it is '
+                                             'read as text.'),
+    'description_hidden': lambda facts: _('Characters that cannot be seen, controls and direction marks were taken '
+                                          'out of the description: {0}.').format(_listed(facts.get('characters'))),
+    'description_too_long': lambda facts: _('The description is longer than 1,024 characters.'),
+    'name_missing': lambda facts: _('The header has no name; the folder’s name, {0}, is used.').format(
+        facts.get('used', '')),
+    'name_not_text': lambda facts: _('The name is not text; the folder’s name, {0}, is used.').format(
+        facts.get('used', '')),
+    'name_empty': lambda facts: _('The name is empty; the folder’s name, {0}, is used.').format(facts.get('used', '')),
+    'name_too_long': lambda facts: _('The name is longer than 64 characters; the folder’s name, {0}, is used.').format(
+        facts.get('used', '')),
+    'name_uppercase': lambda facts: _('The name has capital letters; the folder’s name, {0}, is used.').format(
+        facts.get('used', '')),
+    'name_characters': lambda facts: _('The name holds characters other than letters, digits and hyphens; the '
+                                       'folder’s name, {0}, is used.').format(facts.get('used', '')),
+    'name_hyphen_end': lambda facts: _('The name begins or ends with a hyphen; the folder’s name, {0}, is '
+                                       'used.').format(facts.get('used', '')),
+    'name_double_hyphen': lambda facts: _('The name has two hyphens in a row; the folder’s name, {0}, is '
+                                          'used.').format(facts.get('used', '')),
+    'name_not_folder': lambda facts: _('The name {0} is not the folder’s name, {1}.').format(
+        facts.get('name', ''), facts.get('folder', '')),
+    'compatibility_not_text': lambda facts: _('The compatibility field is not text.'),
+    'compatibility_too_long': lambda facts: _('The compatibility field is longer than 500 characters.'),
+    'license_not_text': lambda facts: _('The license field is not text.'),
+    'metadata_not_map': lambda facts: _('The metadata field does not hold named values; it is left out.'),
+    'metadata_not_text': lambda facts: _('Values of the metadata field that are not text are read as text: '
+                                         '{0}.').format(_listed(facts.get('keys'))),
+    'unknown_fields': lambda facts: _('The header has fields the standard does not have, kept to be shown and acted '
+                                      'on by nothing: {0}.').format(_listed(facts.get('fields'))),
+    'field_too_long': lambda facts: _('The value of {0} is too long to keep, and is left out.').format(
+        _listed(facts.get('fields'))),
+}
+
+
+def note_words(note) -> str:
+    """A reason or a warning (`reading.Note`) in words; its code, for one these do not know."""
+    words = WORDS.get(note.code)
+    return words(note.facts or {}) if words is not None else note.code

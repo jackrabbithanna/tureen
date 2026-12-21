@@ -13477,3 +13477,202 @@ msgstr "Arbeitet auch an deinen Dateien, in Ordnern, die du ihm freigibst, und k
 #: src/widgets/workspace_section.py
 msgid "Saved Agents"
 msgstr "Gespeicherte Agenten"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md is not valid YAML, at line {0}: {1}"
+msgstr "Der Kopfteil von SKILL.md ist kein gültiges YAML, in Zeile {0}: {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md is not valid YAML: {0}"
+msgstr "Der Kopfteil von SKILL.md ist kein gültiges YAML: {0}"
+
+#: src/skills/words.py
+msgid "This folder does not exist."
+msgstr "Dieser Ordner existiert nicht."
+
+#: src/skills/words.py
+msgid "This is not a folder."
+msgstr "Dies ist kein Ordner."
+
+#: src/skills/words.py
+msgid "This folder has no SKILL.md."
+msgstr "Dieser Ordner enthält keine SKILL.md."
+
+#: src/skills/words.py
+msgid "SKILL.md here is a folder, not a file."
+msgstr "SKILL.md ist hier ein Ordner, keine Datei."
+
+#: src/skills/words.py
+msgid "SKILL.md here is a device, a pipe or a socket, not a file."
+msgstr "SKILL.md ist hier ein Gerät, eine Pipe oder ein Socket, keine Datei."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SKILL.md is a link that leads out of the skill’s folder, to {0}."
+msgstr "SKILL.md ist eine Verknüpfung, die aus dem Ordner des Skills hinausführt, nach {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill cannot be read: {0}."
+msgstr "Der Skill kann nicht gelesen werden: {0}."
+
+#: src/skills/words.py
+msgid "SKILL.md does not begin with a header: its first line is not ---."
+msgstr "SKILL.md beginnt nicht mit einem Kopfteil: Die erste Zeile ist nicht ---."
+
+#: src/skills/words.py
+msgid "The header of SKILL.md has no closing --- line."
+msgstr "Der Kopfteil von SKILL.md hat keine abschließende Zeile ---."
+
+#: src/skills/words.py
+msgid "The header of SKILL.md is longer than 8,192 characters."
+msgstr "Der Kopfteil von SKILL.md ist länger als 8.192 Zeichen."
+
+#: src/skills/words.py
+msgid "The header of SKILL.md is nested too deeply to read."
+msgstr "Der Kopfteil von SKILL.md ist zu tief verschachtelt, um gelesen zu werden."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md holds a value that cannot be read: {0}"
+msgstr "Der Kopfteil von SKILL.md enthält einen Wert, der nicht gelesen werden kann: {0}"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md does not hold named fields."
+msgstr "Der Kopfteil von SKILL.md enthält keine benannten Felder."
+
+#: src/skills/words.py
+msgid "The skill has no description."
+msgstr "Der Skill hat keine Beschreibung."
+
+#: src/skills/words.py
+msgid "The skill’s description is empty."
+msgstr "Die Beschreibung des Skills ist leer."
+
+#: src/skills/words.py
+msgid "The skill’s description is not text."
+msgstr "Die Beschreibung des Skills ist kein Text."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill’s name holds {0}, a character a name may not hold."
+msgstr "Der Name des Skills enthält {0}, ein Zeichen, das ein Name nicht enthalten darf."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The folder’s name holds {0}, a character a name may not hold."
+msgstr "Der Name des Ordners enthält {0}, ein Zeichen, das ein Name nicht enthalten darf."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill has no usable name: neither its name nor its folder’s name, {0}, is one a skill may have."
+msgstr "Der Skill hat keinen verwendbaren Namen: Weder sein Name noch der Name seines Ordners, {0}, ist einer, den ein Skill haben darf."
+
+#: src/skills/words.py
+msgid "The file is named skill.md, not SKILL.md."
+msgstr "Die Datei heißt skill.md, nicht SKILL.md."
+
+#: src/skills/words.py
+msgid "SKILL.md holds bytes that are not UTF-8; they were replaced."
+msgstr "SKILL.md enthält Bytes, die kein UTF-8 sind; sie wurden ersetzt."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SKILL.md is {0}; only its first 256 KiB were read."
+msgstr "SKILL.md ist {0} groß; nur die ersten 256 KiB wurden gelesen."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header is valid YAML only once a value that holds a colon is put in quotes, at line {0}."
+msgstr "Der Kopfteil ist erst gültiges YAML, wenn ein Wert mit einem Doppelpunkt in Anführungszeichen gesetzt wird, in Zeile {0}."
+
+#: src/skills/words.py
+msgid "The description is a number, a date or a yes or no, not text; it is read as text."
+msgstr "Die Beschreibung ist eine Zahl, ein Datum oder ein Ja oder Nein, kein Text; sie wird als Text gelesen."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Characters that cannot be seen, controls and direction marks were taken out of the description: {0}."
+msgstr "Unsichtbare Zeichen, Steuerzeichen und Richtungszeichen wurden aus der Beschreibung entfernt: {0}."
+
+#: src/skills/words.py
+msgid "The description is longer than 1,024 characters."
+msgstr "Die Beschreibung ist länger als 1.024 Zeichen."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header has no name; the folder’s name, {0}, is used."
+msgstr "Der Kopfteil hat keinen Namen; der Name des Ordners, {0}, wird verwendet."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is not text; the folder’s name, {0}, is used."
+msgstr "Der Name ist kein Text; der Name des Ordners, {0}, wird verwendet."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is empty; the folder’s name, {0}, is used."
+msgstr "Der Name ist leer; der Name des Ordners, {0}, wird verwendet."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is longer than 64 characters; the folder’s name, {0}, is used."
+msgstr "Der Name ist länger als 64 Zeichen; der Name des Ordners, {0}, wird verwendet."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name has capital letters; the folder’s name, {0}, is used."
+msgstr "Der Name enthält Großbuchstaben; der Name des Ordners, {0}, wird verwendet."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name holds characters other than letters, digits and hyphens; the folder’s name, {0}, is used."
+msgstr "Der Name enthält andere Zeichen als Buchstaben, Ziffern und Bindestriche; der Name des Ordners, {0}, wird verwendet."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name begins or ends with a hyphen; the folder’s name, {0}, is used."
+msgstr "Der Name beginnt oder endet mit einem Bindestrich; der Name des Ordners, {0}, wird verwendet."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name has two hyphens in a row; the folder’s name, {0}, is used."
+msgstr "Der Name enthält zwei Bindestriche hintereinander; der Name des Ordners, {0}, wird verwendet."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name {0} is not the folder’s name, {1}."
+msgstr "Der Name {0} ist nicht der Name des Ordners, {1}."
+
+#: src/skills/words.py
+msgid "The compatibility field is not text."
+msgstr "Das Feld compatibility ist kein Text."
+
+#: src/skills/words.py
+msgid "The compatibility field is longer than 500 characters."
+msgstr "Das Feld compatibility ist länger als 500 Zeichen."
+
+#: src/skills/words.py
+msgid "The license field is not text."
+msgstr "Das Feld license ist kein Text."
+
+#: src/skills/words.py
+msgid "The metadata field does not hold named values; it is left out."
+msgstr "Das Feld metadata enthält keine benannten Werte; es wird ausgelassen."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Values of the metadata field that are not text are read as text: {0}."
+msgstr "Werte des Felds metadata, die kein Text sind, werden als Text gelesen: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header has fields the standard does not have, kept to be shown and acted on by nothing: {0}."
+msgstr "Der Kopfteil hat Felder, die der Standard nicht kennt; sie werden zur Anzeige behalten und von nichts ausgewertet: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The value of {0} is too long to keep, and is left out."
+msgstr "Der Wert von {0} ist zu lang, um ihn zu behalten, und wird ausgelassen."

@@ -13179,3 +13179,202 @@ msgstr "还能在你授权的文件夹中处理你的文件，并可以启动其
 #: src/widgets/workspace_section.py
 msgid "Saved Agents"
 msgstr "已保存的智能体"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md is not valid YAML, at line {0}: {1}"
+msgstr "SKILL.md 的头部不是有效的 YAML，第 {0} 行：{1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md is not valid YAML: {0}"
+msgstr "SKILL.md 的头部不是有效的 YAML：{0}"
+
+#: src/skills/words.py
+msgid "This folder does not exist."
+msgstr "此文件夹不存在。"
+
+#: src/skills/words.py
+msgid "This is not a folder."
+msgstr "这不是文件夹。"
+
+#: src/skills/words.py
+msgid "This folder has no SKILL.md."
+msgstr "此文件夹中没有 SKILL.md。"
+
+#: src/skills/words.py
+msgid "SKILL.md here is a folder, not a file."
+msgstr "这里的 SKILL.md 是文件夹，不是文件。"
+
+#: src/skills/words.py
+msgid "SKILL.md here is a device, a pipe or a socket, not a file."
+msgstr "这里的 SKILL.md 是设备、管道或套接字，不是文件。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SKILL.md is a link that leads out of the skill’s folder, to {0}."
+msgstr "SKILL.md 是一个通向技能文件夹之外的链接，指向 {0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill cannot be read: {0}."
+msgstr "无法读取该技能：{0}。"
+
+#: src/skills/words.py
+msgid "SKILL.md does not begin with a header: its first line is not ---."
+msgstr "SKILL.md 不是以头部开始的：它的第一行不是 ---。"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md has no closing --- line."
+msgstr "SKILL.md 的头部没有结束的 --- 行。"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md is longer than 8,192 characters."
+msgstr "SKILL.md 的头部超过 8,192 个字符。"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md is nested too deeply to read."
+msgstr "SKILL.md 的头部嵌套太深，无法读取。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md holds a value that cannot be read: {0}"
+msgstr "SKILL.md 的头部包含无法读取的值：{0}"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md does not hold named fields."
+msgstr "SKILL.md 的头部不包含有名称的字段。"
+
+#: src/skills/words.py
+msgid "The skill has no description."
+msgstr "该技能没有说明。"
+
+#: src/skills/words.py
+msgid "The skill’s description is empty."
+msgstr "该技能的说明为空。"
+
+#: src/skills/words.py
+msgid "The skill’s description is not text."
+msgstr "该技能的说明不是文本。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill’s name holds {0}, a character a name may not hold."
+msgstr "该技能的名称包含 {0}，这是名称中不允许出现的字符。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The folder’s name holds {0}, a character a name may not hold."
+msgstr "文件夹的名称包含 {0}，这是名称中不允许出现的字符。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill has no usable name: neither its name nor its folder’s name, {0}, is one a skill may have."
+msgstr "该技能没有可用的名称：它的名称和它的文件夹名称 {0} 都不能作为技能名称。"
+
+#: src/skills/words.py
+msgid "The file is named skill.md, not SKILL.md."
+msgstr "文件名为 skill.md，而不是 SKILL.md。"
+
+#: src/skills/words.py
+msgid "SKILL.md holds bytes that are not UTF-8; they were replaced."
+msgstr "SKILL.md 包含非 UTF-8 的字节，已被替换。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SKILL.md is {0}; only its first 256 KiB were read."
+msgstr "SKILL.md 大小为 {0}；只读取了前 256 KiB。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header is valid YAML only once a value that holds a colon is put in quotes, at line {0}."
+msgstr "只有将包含冒号的值加上引号后，头部才是有效的 YAML，位于第 {0} 行。"
+
+#: src/skills/words.py
+msgid "The description is a number, a date or a yes or no, not text; it is read as text."
+msgstr "说明是数字、日期或是/否，而不是文本；将按文本读取。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Characters that cannot be seen, controls and direction marks were taken out of the description: {0}."
+msgstr "已从说明中删除看不见的字符、控制字符和方向标记：{0}。"
+
+#: src/skills/words.py
+msgid "The description is longer than 1,024 characters."
+msgstr "说明超过 1,024 个字符。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header has no name; the folder’s name, {0}, is used."
+msgstr "头部没有名称；使用文件夹名称 {0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is not text; the folder’s name, {0}, is used."
+msgstr "名称不是文本；使用文件夹名称 {0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is empty; the folder’s name, {0}, is used."
+msgstr "名称为空；使用文件夹名称 {0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is longer than 64 characters; the folder’s name, {0}, is used."
+msgstr "名称超过 64 个字符；使用文件夹名称 {0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name has capital letters; the folder’s name, {0}, is used."
+msgstr "名称包含大写字母；使用文件夹名称 {0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name holds characters other than letters, digits and hyphens; the folder’s name, {0}, is used."
+msgstr "名称包含字母、数字和连字符以外的字符；使用文件夹名称 {0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name begins or ends with a hyphen; the folder’s name, {0}, is used."
+msgstr "名称以连字符开头或结尾；使用文件夹名称 {0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name has two hyphens in a row; the folder’s name, {0}, is used."
+msgstr "名称包含两个连续的连字符；使用文件夹名称 {0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name {0} is not the folder’s name, {1}."
+msgstr "名称 {0} 与文件夹名称 {1} 不同。"
+
+#: src/skills/words.py
+msgid "The compatibility field is not text."
+msgstr "compatibility 字段不是文本。"
+
+#: src/skills/words.py
+msgid "The compatibility field is longer than 500 characters."
+msgstr "compatibility 字段超过 500 个字符。"
+
+#: src/skills/words.py
+msgid "The license field is not text."
+msgstr "license 字段不是文本。"
+
+#: src/skills/words.py
+msgid "The metadata field does not hold named values; it is left out."
+msgstr "metadata 字段不包含有名称的值；已略去。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Values of the metadata field that are not text are read as text: {0}."
+msgstr "metadata 字段中不是文本的值按文本读取：{0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header has fields the standard does not have, kept to be shown and acted on by nothing: {0}."
+msgstr "头部有标准中没有的字段，保留以供显示，但不会被任何功能使用：{0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The value of {0} is too long to keep, and is left out."
+msgstr "{0} 的值太长，无法保留，已略去。"
