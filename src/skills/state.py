@@ -25,6 +25,8 @@ from .places import BUILTIN, Found, Place, on_unsaid, reserved
 
 # How long the files of all the skills together may take (see `places.SECONDS_MOST`).
 SECONDS_MOST = 6.0
+# By a name of its own: a field named `files` hides the module in its class, where Python before 3.14 reads the hint.
+Files = files.Files
 
 
 @dataclass(frozen=True)
@@ -35,7 +37,7 @@ class Look:
     hash: str
     watched: bool
     whole: bool
-    files: Optional[files.Files] = None
+    files: Optional[Files] = None
 
 
 @dataclass(frozen=True)
