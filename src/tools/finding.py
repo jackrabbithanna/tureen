@@ -99,6 +99,7 @@ def ranked(query: str, tools: list) -> list:
     lengths = [sum(document.values()) for document in documents]
     average = (sum(lengths) / len(lengths)) or 1.0
     count = len(documents)
+    having = {word: sum(1 for document in documents if word in document) for word in wanted}
     scores = []
     for position, (tool, document, length) in enumerate(zip(tools, documents, lengths)):
         score = 0.0
@@ -106,8 +107,7 @@ def ranked(query: str, tools: list) -> list:
             frequency = document.get(word, 0)
             if not frequency:
                 continue
-            having = sum(1 for other in documents if word in other)
-            weight = math.log(1 + (count - having + 0.5) / (having + 0.5))
+            weight = math.log(1 + (count - having[word] + 0.5) / (having[word] + 0.5))
             score += weight * frequency * (K1 + 1) / (frequency + K1 * (1 - B + B * length / average))
         if score > 0:
             scores.append((-score, position, tool))

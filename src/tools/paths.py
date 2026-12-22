@@ -28,6 +28,10 @@ part at a time from `/`, each with `O_NOFOLLOW`: a part that became a link since
 something else, fails (`PathChanged`), and nothing is opened through it. What this does not close is written in
 the open function's own words.
 
+**Another's links** (`follow`): a path in a folder another person wrote, a skill's, is followed here and not by
+`os.path.realpath`, which has no bound of links and calls itself for each: at most `LINKS_MOST` of them, the kernel's
+own, in a time, and never by recursion.
+
 **The Flatpak's document portal** (WP-186): a folder chosen in the file dialog is opened at another path than its
 real one (`seen`, under the portal's mount), and every path a person or a model reads is the real one. The daemon's
 table of (real, seen) pairs is the granted folders' (`set_views`, kept by the store of folders, `agent_folders`), and
@@ -39,6 +43,8 @@ Natively the table is empty and nothing is mapped."""
 import errno
 import os
 import pwd
+import stat
+import time
 from dataclasses import dataclass, field
 from typing import Iterable, Mapping, Optional
 
@@ -136,6 +142,50 @@ def resolve(path: str, working: Optional[str] = None) -> str:
             raise PathError(f'{path} is relative, and this run has no working folder; give a full path.')
         path = os.path.join(working, path)
     return real(os.path.realpath(seen(path)))
+
+
+# The links followed for one path, the kernel's own bound; the longest path taken, in bytes; and the time it may take.
+LINKS_MOST = 40
+PATH_MOST = 4096
+FOLLOW_SECONDS = 2.0
+
+
+def follow(path: str, strict: bool = False, end: Optional[float] = None) -> str:
+    """`path` with every link and `..` followed, as `os.path.realpath` gives it, within a bound (see the module). An
+    OSError past it: ELOOP past `LINKS_MOST` links, a ring among them; ENAMETOOLONG for a path past `PATH_MOST`;
+    TimeoutError past `FOLLOW_SECONDS`, or past `end`, a time of `time.monotonic()`, where that is sooner. With
+    `strict`, a part that is not there is an OSError too; without, what follows it is taken as written."""
+    if len(os.fsencode(path)) >= PATH_MOST:
+        raise OSError(errno.ENAMETOOLONG, os.strerror(errno.ENAMETOOLONG))
+    late = time.monotonic() + FOLLOW_SECONDS
+    late = late if end is None else min(late, end)
+    rest = (path if os.path.isabs(path) else os.path.join(os.getcwd(), path)).split('/')[::-1]
+    at, links = '/', 0
+    while rest:
+        if time.monotonic() > late:
+            raise TimeoutError(errno.ETIMEDOUT, 'its links could not be followed in time')
+        part = rest.pop()
+        if part in ('', '.'):
+            continue
+        if part == '..':
+            at = os.path.dirname(at)
+            continue
+        found = os.path.join(at, part)
+        try:
+            target = os.readlink(found) if stat.S_ISLNK(os.lstat(found).st_mode) else None
+        except OSError:
+            if strict:
+                raise
+            target = None
+        if target is None:
+            at = found
+            continue
+        links += 1
+        if links > LINKS_MOST:
+            raise OSError(errno.ELOOP, os.strerror(errno.ELOOP))
+        rest += target.split('/')[::-1]
+        at = '/' if target.startswith('/') else at
+    return at
 
 
 def is_git(path: str) -> bool:

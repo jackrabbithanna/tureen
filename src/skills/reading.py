@@ -6,9 +6,14 @@ nothing, and opens no file of a skill but its `SKILL.md`. No widgets.
 **The file** (`read_skill`) is `SKILL.md` in the folder, or `skill.md` where there is none, with a warning. It is a
 regular file: a folder, a device, a pipe or a socket of that name is a reason, found from its kind before it is opened
 and again once it is (`O_NONBLOCK`, then `fstat`), so that nothing blocks on it. A `SKILL.md` that is a link is read
-only where it ends inside the skill's folder, both made real. At most `MOST_BYTES` of it are read, whatever its size
-(one byte more tells that it is longer), cut at a whole character. Its text is UTF-8: a byte-order mark is dropped,
-`\\r\\n` and `\\r` become `\\n`, and a byte that is no UTF-8 is replaced, with a warning.
+only where it ends inside the skill's folder, both made real. The path so checked is opened one folder at a time and
+never through a link (`tools.paths.open_checked`), so that what is read is what was checked. At most
+`MOST_BYTES` of it are read, whatever its size (one byte more tells that it is longer), cut at a whole character. Its
+text is UTF-8: a byte-order mark is dropped, `\\r\\n` and `\\r` become `\\n`, and a byte that is no UTF-8 is replaced,
+with a warning.
+
+**It is opened once.** `read_with_text` gives the skill and the file's whole text from one read, for a load, a page and
+`skills/get`; the text is the caller's alone and goes with its call. `read_skill`, the walk's, drops it.
 
 **The header** is YAML between a first line `---` and the next line `---`; the body is the text after that line, as
 written. The header is read with `yaml.safe_load`'s loader alone (`LOADER`), so nothing of the file is ever made but
@@ -20,9 +25,9 @@ whose plain value holds a colon is given quotes, with a warning. A metadata valu
 or no is made text with no warning, as the standard's own reader makes it; a list or a map there is a warning.
 
 **The description** is required, and given as one line: each run of white space made one space, and every control,
-invisible and direction-changing character (`_hidden`) taken out, with a warning. **The name** that holds such a
-character, or an angle bracket, is refused, and the folder's own name is held to the same; a `name` valid by the
-standard (`_standard_name`) is the skill's, else the folder's name stands in for it (`_usable_folder`), with a
+invisible and direction-changing character (`hidden_character`) taken out, with a warning. **The name** that holds
+such a character, or an angle bracket, is refused, and the folder's own name is held to the same; a `name` valid by
+the standard (`_standard_name`) is the skill's, else the folder's name stands in for it (`_usable_folder`), with a
 warning. **Every other field** is kept as text or as a plain JSON value (`_plain`), bounded (`VALUE_MOST`,
 `VALUES_MOST`). Nothing here acts on any field: `allowed-tools`, a hook, a model, a sub-agent are kept to be shown."""
 import base64
@@ -38,6 +43,8 @@ from dataclasses import dataclass, field
 from typing import Any, Optional, Union
 
 import yaml
+
+from ..tools.paths import PathError, follow, open_checked, within
 
 FILE, LOWER_FILE = 'SKILL.md', 'skill.md'
 # The most of `SKILL.md` read, in bytes.
@@ -129,53 +136,61 @@ class _Spent(Exception):
 
 def read_skill(folder: Union[str, 'os.PathLike[str]']) -> Union[Skill, NoSkill]:
     """The skill in `folder`, or why there is none; never a fault, whatever the folder holds."""
+    return read_with_text(folder)[0]
+
+
+def read_with_text(folder: Union[str, 'os.PathLike[str]'], real: Optional[str] = None) -> tuple:
+    """(the skill in `folder` or why there is none, the whole text of its `SKILL.md`, header and all, to `MOST_BYTES`),
+    both of one read of the file; the text is empty for none. `real` is the folder's real path where the caller has it:
+    everything is opened there, and `folder` says only what the folder is called."""
     folder = os.fspath(folder)
     warnings: list = []
     file = ''
     try:
-        file = _find(folder, warnings)
-        data, size = _read(folder, file)
-        return _skill(folder, file, data, size, warnings)
+        home = _home(folder) if real is None else real
+        name = _find(home, warnings)
+        file = os.path.join(folder, name)
+        data, size = _read(home, os.path.join(home, name))
+        longer = len(data) > MOST_BYTES
+        if longer:
+            warnings.append(Note('file_too_long', {'size': size, 'most': MOST_BYTES}))
+        text = _text(data[:MOST_BYTES], longer, warnings)
+        return _skill(folder, file, text, longer, size, warnings), text
     except _Refused as refused:
-        return NoSkill(folder, file, refused.note, tuple(warnings))
-
-
-def skill_text(skill: Skill) -> str:
-    """The whole text of a skill's `SKILL.md`, its header as written, to `MOST_BYTES`: read again, and empty where it no
-    longer can be."""
-    try:
-        data, _size = _read(skill.folder, skill.file)
-    except _Refused:
-        return ''
-    return _text(data[:MOST_BYTES], len(data) > MOST_BYTES, [])
+        return NoSkill(folder, file, refused.note, tuple(warnings)), ''
 
 
 # The file.
 
-def _error(error: OSError) -> str:
-    return error.strerror or str(error)
+def _error(error: Exception) -> str:
+    return getattr(error, 'strerror', None) or str(error)
 
 
-def _find(folder: str, warnings: list) -> str:
-    """The path of the folder's `SKILL.md`, or of its `skill.md` with a warning."""
+def _home(folder: str) -> str:
+    """The folder's real path."""
     try:
-        if not stat.S_ISDIR(os.stat(folder).st_mode):
+        home = follow(folder, strict=True)
+        if not stat.S_ISDIR(os.lstat(home).st_mode):
             raise _Refused('not_a_folder')
+        return home
     except (FileNotFoundError, NotADirectoryError):
         raise _Refused('no_folder')
     except OSError as error:
         raise _Refused('unreadable', error=_error(error))
+
+
+def _find(home: str, warnings: list) -> str:
+    """The name of the folder's `SKILL.md`, or of its `skill.md` with a warning."""
     for name in (FILE, LOWER_FILE):
-        path = os.path.join(folder, name)
         try:
-            os.lstat(path)
+            os.lstat(os.path.join(home, name))
         except FileNotFoundError:
             continue
         except OSError as error:
             raise _Refused('unreadable', error=_error(error))
         if name == LOWER_FILE:
             warnings.append(Note('lowercase_file'))
-        return path
+        return name
     raise _Refused('no_file')
 
 
@@ -189,20 +204,19 @@ def _regular(mode: int) -> None:
         raise _Refused('file_is_special', kind=kind)
 
 
-def _read(folder: str, path: str) -> tuple:
-    """The first `MOST_BYTES` and one more of the file at `path`, and its size; a link only where it ends inside the
-    folder."""
+def _read(home: str, path: str) -> tuple:
+    """The first `MOST_BYTES` and one more of the file at `path` in the real folder `home`, and its size; a link only
+    where it ends inside the folder."""
     try:
         info = os.lstat(path)
         target = path
         if stat.S_ISLNK(info.st_mode):
-            home = os.path.realpath(folder, strict=True)
-            target = os.path.realpath(path, strict=True)
-            if target == home or os.path.commonpath([home, target]) != home:
+            target = follow(path, strict=True)
+            if target == home or not within(target, home):
                 raise _Refused('link_out', target=target)
             info = os.lstat(target)
         _regular(info.st_mode)
-        fd = os.open(target, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC)
+        fd = open_checked(target, os.O_RDONLY | os.O_NONBLOCK)
         try:
             info = os.fstat(fd)
             _regular(info.st_mode)
@@ -215,7 +229,7 @@ def _read(folder: str, path: str) -> tuple:
                 total += len(chunk)
         finally:
             os.close(fd)
-    except OSError as error:
+    except (OSError, PathError) as error:
         raise _Refused('unreadable', error=_error(error))
     return b''.join(chunks), info.st_size
 
@@ -400,7 +414,7 @@ def _kept(value: Any, room: list) -> tuple:
     return made, long
 
 
-def _hidden(character: str) -> bool:
+def hidden_character(character: str) -> bool:
     """A control, an invisible or a direction-changing character (and their kin: zero-width, tag, soft hyphen,
     variation selectors)."""
     return (unicodedata.category(character) in ('Cc', 'Cf', 'Zl', 'Zp') or character in _INVISIBLE
@@ -412,7 +426,7 @@ def _point(character: str) -> str:
 
 
 def _refused(character: str) -> bool:
-    return character in '<>' or _hidden(character)
+    return character in '<>' or hidden_character(character)
 
 
 def _refused_character(text: str) -> Optional[str]:
@@ -431,7 +445,7 @@ def _one_line(text: str) -> tuple:
     for character in text:
         if character.isspace():
             kept.append(' ')
-        elif _hidden(character):
+        elif hidden_character(character):
             point = _point(character)
             if point not in hidden:
                 hidden.append(point)
@@ -563,11 +577,8 @@ def _metadata(fields: dict, room: list, warnings: list, long: list) -> dict:
     return metadata
 
 
-def _skill(folder: str, file: str, data: bytes, size: int, warnings: list) -> Skill:
-    longer = len(data) > MOST_BYTES
-    if longer:
-        warnings.append(Note('file_too_long', {'size': size, 'most': MOST_BYTES}))
-    header, body = _split(_text(data[:MOST_BYTES], longer, warnings))
+def _skill(folder: str, file: str, text: str, longer: bool, size: int, warnings: list) -> Skill:
+    header, body = _split(text)
     value = _load(header, warnings)
     if not isinstance(value, dict):
         raise _Refused('header_not_map', kind=_what(value))

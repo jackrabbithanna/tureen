@@ -47,7 +47,7 @@ class Risk:
 
     `unasked` marks a call of the class `read` that the policy lets run unasked once the limits have been met, whatever
     the profile and the asking (`policy.BY_RUNNING`): a look at, or a stop of, a command its run keeps running (the
-    `command` tool's wait, read and stop, WP-266). It is counted toward Maximum tool calls and meets the limits as any
+    `command` tool's wait, read and stop, WP-266), and a call of the tools of skills (`agent.skill_tools`, WP-299). It is counted toward Maximum tool calls and meets the limits as any
     call; a switched-off tool and a deny rule refuse it as any. It takes no part in comparing two risks.
 
     `carried` is what a tool's `confirm` worked out and `run` must use (`ToolContext.risk`), as `fetch_url` carries

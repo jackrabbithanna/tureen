@@ -123,6 +123,20 @@ class AnswerTests(Case):
         self.assertIn('Offered 1 skill.', out + err)
         self.assertNotIn('SKILL-TEXT', out + err)
 
+    def test_a_skill_loaded_is_a_line_with_its_name_and_place_and_never_its_text(self):
+        """WP-299: as the run goes, and in what `tureen history show` prints of its step."""
+        write_skill(self.db.skills.library, 'sums', {'name': 'sums', 'description': 'Adds.'}, 'BODY-TEXT\n')
+        self.db.skills.say('library', 'sums', on=True, files='0' * 64)
+        load = {'function': {'name': 'load_skill', 'arguments': {'name': 'sums'}}}
+        self.replies([piece(calls=[load]), done()], [piece('All done.'), done()])
+        status, _out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual(status, statuses.OK)
+        self.assertIn('\ntureen: Turn 1: load_skill: done · sums · Tureen’s library\n', err)
+        self.assertNotIn('BODY-TEXT', err)
+        self.assertIn('BODY-TEXT', self.given(1)[-1]['content'])
+        _status, out, _err = self.tureen('history', 'show', self.task_of()['contextId'])
+        self.assertIn('Step: sums · Tureen’s library', out)
+
     def test_on_a_terminal_the_step_under_way_is_one_line_rewritten_in_place(self):
         self.replies([piece('Reading.', calls=[call('kit_read', key='a')]), done(10, 2)],
                      [piece('All done.'), done(20, 4)])

@@ -16,6 +16,7 @@ from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
+from skill_kit import write_skill
 from src.agent import presets
 from src.agent import recipe as recipes
 from src.engine import records as rec
@@ -238,6 +239,21 @@ class RecipeViewTests(AgentCase):
             'again.'), timeout=WAIT)
         self.assertFalse(again.save_run_button.get_sensitive())
         self.assertIsNone(again.save_run())
+
+    def test_a_skill_the_run_loaded_is_no_step(self):
+        """WP-299: the tools of skills are the run's own, and a recipe has none."""
+        db = self.storage.db
+        write_skill(db.skills.library, 'sums', {'name': 'sums', 'description': 'Adds.'}, 'Add.')
+        db.skills.say('library', 'sums', on=True, files='0' * 64)
+        window, _first = self.window()
+        tab = self.conductor(window)
+        load = {'function': {'name': 'load_skill', 'arguments': {'name': 'sums'}}}
+        self.begin(tab, 'Keep it.', calls(load), calls(made('kit_store', kind='text', text='Kept')), answer('Kept.'),
+                   tools=('kit_store',))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        dialog = self.save_dialog(tab, tab.save_run_button)
+        self.assertEqual([call.tool for call in dialog.steps], ['kit_store'])
 
     def test_a_handle_no_kept_step_made_cannot_be_saved_unless_it_is_a_variable(self):
         window, _first = self.window()

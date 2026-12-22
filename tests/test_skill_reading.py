@@ -421,7 +421,8 @@ class OtherAgentsFormsTests(Case):
         with mock.patch.object(reading.os, 'open', side_effect=recording):
             skill = self.skill(folder)
         self.assertEqual((skill.name, skill.metadata, skill.warnings), ('pdf-tools', {'short-description': 'PDFs'}, ()))
-        self.assertEqual(opened, [str(folder / 'SKILL.md')])
+        # One folder at a time from the root, and `SKILL.md` alone of the files.
+        self.assertEqual(opened, ['/', *os.path.realpath(folder / 'SKILL.md').split('/')[1:]])
 
 
 class PlainValuesTests(Case):
@@ -618,6 +619,48 @@ class MalformedTests(Case):
         # The folder itself may be a link (WP-296's to decide where): both ends are made real.
         os.symlink('inside', self.root / 'linked')
         self.assertEqual(self.skill(self.root / 'linked').name, 'inside')
+
+    def test_a_folder_inside_the_link_swapped_between_the_look_and_the_open_is_not_entered(self):
+        folder, outside = self.root / 'inside', self.root / 'outside'
+        (folder / 'docs').mkdir(parents=True)
+        outside.mkdir()
+        for each, text in ((folder / 'docs', 'body'), (outside, 'OUTSIDE')):
+            (each / 'real.md').write_text(f'---\nname: inside\ndescription: d\n---\n{text}')
+        os.symlink('docs/real.md', folder / 'SKILL.md')
+        real = reading.open_checked
+
+        def swapped(path, *rest):
+            os.rename(folder / 'docs', folder / 'kept')
+            os.symlink(outside, folder / 'docs')
+            return real(path, *rest)
+        with mock.patch.object(reading, 'open_checked', swapped):
+            skill, text = reading.read_with_text(folder)
+        self.assertEqual((skill.reason.code, text), ('unreadable', ''))
+        self.assertIn('changed since it was checked', skill.reason.facts['error'])
+
+    def test_the_whole_text_is_of_the_same_read_and_the_folder_s_real_path_may_be_given(self):
+        folder = write_skill(self.root, 'v2', 'description: d', 'body\r\n')
+        os.symlink('v2', self.root / 'sums')
+        with mock.patch.object(reading, 'open_checked', side_effect=reading.open_checked) as opened:
+            skill, text = reading.read_with_text(self.root / 'sums', os.path.realpath(folder))
+        opened.assert_called_once()
+        self.assertEqual((skill.name, skill.folder, skill.file), ('sums', str(self.root / 'sums'),
+                                                                  str(self.root / 'sums' / 'SKILL.md')))
+        self.assertEqual(text, '---\ndescription: d\n---\nbody\n')
+        self.assertEqual(skill, self.skill(self.root / 'sums'))
+        none, text = reading.read_with_text(self.root / 'nothing')
+        self.assertEqual((none.reason.code, text), ('no_folder', ''))
+
+    def test_a_link_past_40_others_is_no_skill_and_never_a_fault(self):
+        for links in (41, 1000):
+            folder = self.root / f'c{links}'
+            folder.mkdir()
+            (folder / 'real.md').write_text('---\nname: c\ndescription: d\n---\n')
+            for number in range(links):
+                os.symlink(f'l{number + 1}' if number + 1 < links else 'real.md', folder / f'l{number}')
+            os.symlink('l0', folder / 'SKILL.md')
+            self.assertEqual(self.refused(folder, 'unreadable').reason.facts,
+                             {'error': 'Too many levels of symbolic links'})
 
     def test_a_file_of_ten_megabytes_is_read_to_its_bound_and_said_to_be_longer(self):
         header = '---\nname: big\ndescription: A large skill\n---\n'

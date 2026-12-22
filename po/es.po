@@ -11407,6 +11407,39 @@ msgid_plural "Offered {0} skills."
 msgstr[0] "Se ofreció {0} habilidad."
 msgstr[1] "Se ofrecieron {0} habilidades."
 
+#: src/agent/skill_tools.py
+msgid "Load Skill"
+msgstr "Cargar habilidad"
+
+#: src/agent/skill_tools.py
+msgid "Read Skill File"
+msgstr "Leer archivo de habilidad"
+
+#: src/agent/skill_tools.py
+msgid "Search Skills"
+msgstr "Buscar habilidades"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Skill: {0}"
+msgstr "Habilidad: {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Kept in: {0}"
+msgstr "Guardada en: {0}"
+
+#: src/cli/runner.py src/widgets/tool_view.py
+msgid "Already loaded."
+msgstr "Ya estaba cargada."
+
+#: src/cli/runner.py src/widgets/tool_view.py
+#, python-brace-format
+msgid "Found {0} skill."
+msgid_plural "Found {0} skills."
+msgstr[0] "Se encontró {0} habilidad."
+msgstr[1] "Se encontraron {0} habilidades."
+
 #: src/agent/skill_list.py
 #, python-brace-format
 msgid "{0} more was left out."

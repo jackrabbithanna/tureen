@@ -14,6 +14,7 @@ src/agent/recipe.py
 src/agent/saved.py
 src/agent/saving.py
 src/agent/skill_list.py
+src/agent/skill_tools.py
 src/agent/stuck.py
 src/agent/subagents.py
 src/agent/summary.py

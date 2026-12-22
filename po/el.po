@@ -11430,6 +11430,39 @@ msgid_plural "Offered {0} skills."
 msgstr[0] "Προσφέρθηκε {0} δεξιότητα."
 msgstr[1] "Προσφέρθηκαν {0} δεξιότητες."
 
+#: src/agent/skill_tools.py
+msgid "Load Skill"
+msgstr "Φόρτωση δεξιότητας"
+
+#: src/agent/skill_tools.py
+msgid "Read Skill File"
+msgstr "Ανάγνωση αρχείου δεξιότητας"
+
+#: src/agent/skill_tools.py
+msgid "Search Skills"
+msgstr "Αναζήτηση δεξιοτήτων"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Skill: {0}"
+msgstr "Δεξιότητα: {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Kept in: {0}"
+msgstr "Βρίσκεται σε: {0}"
+
+#: src/cli/runner.py src/widgets/tool_view.py
+msgid "Already loaded."
+msgstr "Έχει ήδη φορτωθεί."
+
+#: src/cli/runner.py src/widgets/tool_view.py
+#, python-brace-format
+msgid "Found {0} skill."
+msgid_plural "Found {0} skills."
+msgstr[0] "Βρέθηκε {0} δεξιότητα."
+msgstr[1] "Βρέθηκαν {0} δεξιότητες."
+
 #: src/agent/skill_list.py
 #, python-brace-format
 msgid "{0} more was left out."

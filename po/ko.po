@@ -11181,6 +11181,38 @@ msgid "Offered {0} skill."
 msgid_plural "Offered {0} skills."
 msgstr[0] "스킬 {0}개를 제공했습니다."
 
+#: src/agent/skill_tools.py
+msgid "Load Skill"
+msgstr "스킬 불러오기"
+
+#: src/agent/skill_tools.py
+msgid "Read Skill File"
+msgstr "스킬 파일 읽기"
+
+#: src/agent/skill_tools.py
+msgid "Search Skills"
+msgstr "스킬 검색"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Skill: {0}"
+msgstr "스킬: {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Kept in: {0}"
+msgstr "보관 위치: {0}"
+
+#: src/cli/runner.py src/widgets/tool_view.py
+msgid "Already loaded."
+msgstr "이미 불러왔습니다."
+
+#: src/cli/runner.py src/widgets/tool_view.py
+#, python-brace-format
+msgid "Found {0} skill."
+msgid_plural "Found {0} skills."
+msgstr[0] "스킬 {0}개를 찾았습니다."
+
 #: src/agent/skill_list.py
 #, python-brace-format
 msgid "{0} more was left out."

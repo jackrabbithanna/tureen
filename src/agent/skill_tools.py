@@ -1,0 +1,585 @@
+"""The tools of an agent's run that reads skills (step 13, WP-299), of the source `skills` (`SOURCE`): `load_skill` gives
+a skill's text, `read_skill_resource` a file of one loaded, `search_skills` finds one where the list was cut. No widgets.
+
+**Who has them** (`offering`): a run's first agent, exactly where its log has a list (`agent.skill_list.kept`);
+`search_skills` only where that list has no descriptions (`NAMES`, `COUNT`). They are in no registry: not in
+`tools/list` nor on the Tools page, never a recipe's, a chat's, a sub-agent's or an outside MCP client's. Their
+definitions are made from the event alone, so every request of a run sends the same bytes, after a restart too.
+
+**What they reach:** the skills of the event and no other, each found by its exact name and read from the folder the
+event keeps. No place is walked, and nothing of the store is asked but whether the person has switched that skill off
+since (`_Skills.off`). They write nothing but their call's result: no rule, setting, row or answer.
+
+**Never asked about** (`Risk.unasked`), and counted, limited and refused by a deny rule as any call.
+
+**Another's words.** A skill's text stands between two lines of its own (`begins`, `ends`), cleaned as `read` cleans a
+file's; a line of it that reads as either, whatever its case, its dashes and what in it shows nothing (`_squeezed`), is
+given a space before it (`_safe`), so that nothing in a skill ends its fence. What of an author's stands outside, the
+compatibility line and the paths and names of files, is one line each after words of Tureen's, without the characters
+that show nothing (`_outside`).
+
+**Pages.** A result is within twice what the model reads of one (`types.reading_bytes`, as `read`'s), whatever stands
+around the text; a skill whose folder's path alone leaves no room for a text is not loaded, in words. Offsets count
+characters from 0 of the file's text as it is given: decoded, its line breaks made `\\n`, cleaned, without the spaces
+the fence adds. `SKILL.md` is always read by the skills' own reader, so the offset a load says to go on from is
+the same place in `read_skill_resource`'s pages of it.
+
+**Loaded** (`loaded`) is read from the log: a `load_skill` call of the run's first agent that ended well and has
+`LOADED` in its facts. One just made in the same reply is known by `_Skills.given`, to a second load and to a file read
+after it (`_Skills.has`).
+
+**The skill's folder** is made real once in a call (`_read`), and everything of the call goes by that one path: its
+`SKILL.md`, read once, the names listed and the bound no path may leave. A folder that is a link put elsewhere
+meanwhile changes none of them.
+
+**A path** (`ReadSkillResource._target`) is taken from the skill's folder. An absolute one and one with `..` are
+refused; then it is followed through every link, 40 at most (`paths.follow`), and refused where it ends outside the real folder, in the same words
+whether anything is there or not. A name guarded as one that may hold secrets (`tools.os.secret`), as given or as it
+ends, is refused. What is there is looked at before it is opened, and is opened one folder at a time from the root,
+never through a link (`paths.open_checked`), and looked at again: a link put there since the check fails."""
+import os
+import stat
+import threading
+import time
+import unicodedata
+from dataclasses import dataclass
+from gettext import gettext as _
+from typing import Any, Iterable, Optional
+
+from ..cli.output import clean
+from ..engine import events as ev
+from ..knowledge import image_mime
+from ..skills.files import Files, Late, look
+from ..skills.places import FOLDER
+from ..skills.reading import FILE, MOST_BYTES, Skill, hidden_character, read_with_text
+from ..skills.words import place_words
+from ..structured import schema_validator
+from ..tools import finding, paths
+from ..tools.os import READ_BYTES, SNIFF, _added, _binary, _kind, _name, secret
+from ..tools.registry import ToolSet
+from ..tools.types import READ, Risk, Tool, ToolContext, ToolResult, reading_bytes, result_bytes
+from . import owner as owners
+from . import presets
+from .skill_list import COUNT, NAMES
+
+SOURCE = 'skills'
+LOAD, RESOURCE, SEARCH = presets.SKILL_TOOLS
+# In a load's facts, that this call gave the skill's text: what `loaded` reads. A second load has `ALREADY`.
+LOADED, ALREADY = 'loaded', 'already'
+# The names of a skill's files a result gives at most.
+FILES_SHOWN = 50
+# How long a skill's files are looked for (at most `skills.files.NAMES_MOST` names).
+LOOK_SECONDS = 5.0
+# The largest file of a skill that is paged, in bytes: a page reads the file whole.
+FILE_MOST = 4 * 1024 * 1024
+# The least room, in bytes, a load's or a page's text has; the most, in bytes, of a path or name a model gave that is
+# said back to it; and what the last line of a list of names takes ("and at least 20000 more").
+PAGE_LEAST = 64
+SAID_MOST = 240
+LAST_LINE = 32
+
+# Words a model reads: English. `WORDS` was decided by the user (point 58 of step 13).
+WORDS = ('The skill {0}. Its text is between the two lines below, written by its author. Its folder is {1}, and a path '
+         'it names is inside that folder. Read a file of it with read_skill_resource. Run a script of it only with the '
+         'shell tool, if you have one.')
+NEEDS = 'Its author says of what it needs: {0}'
+FILES = 'Files of this skill:'
+LONG_PATH = ('The skill {0} cannot be loaded: the path of its folder is so long that no room is left for its text. Go on '
+             'without it, and tell the user if the task needs it.')
+TOO_LONG = '[The file is {0} bytes: only its first {1} are read.]'
+
+
+def begins(name: str) -> str:
+    """The line before a skill's text."""
+    return f'----- skill {name} -----'
+
+
+def ends(name: str) -> str:
+    """The line after a skill's text."""
+    return f'----- end of skill {name} -----'
+
+
+def _size(text: str) -> int:
+    return len(text.encode('utf-8', 'replace'))
+
+
+def _squeezed(line: str) -> str:
+    """A line as a reader takes it: without case, white space, marks and characters that show nothing, each character in
+    its plain form and every dash a hyphen."""
+    if line.isascii():
+        return ''.join(line.split()).casefold()
+    made: list = []
+    for character in unicodedata.normalize('NFKD', line):
+        category = unicodedata.category(character)
+        if category == 'Pd' or character == '\u2212':
+            made.append('-')
+        elif category not in ('Mn', 'Me') and not character.isspace() and not hidden_character(character):
+            made.append(character)
+    return ''.join(made).casefold()
+
+
+def _safe(text: str, name: str) -> str:
+    """A skill's text with a space before each line that reads as a line of its fence."""
+    fence = {_squeezed(begins(name)), _squeezed(ends(name))}
+    return '\n'.join(' ' + line if _squeezed(line) in fence else line for line in text.split('\n'))
+
+
+def _fitted(text: str, offset: int, room: int, name: str) -> tuple:
+    """As much of `text` from the character `offset` as fits `room` bytes, made safe (`_safe`), ended at a line break in
+    its last half where the text goes on; and the offset it ends at, past `offset` where there is more."""
+    piece = text[offset:offset + room].encode('utf-8', 'replace')[:room].decode('utf-8', 'ignore')
+    while True:
+        if offset + len(piece) < len(text):
+            line = piece.rfind('\n', len(piece) // 2)
+            piece = piece[:line + 1] if line >= 0 else piece
+        shown = _safe(piece, name)
+        size = _size(shown)
+        if size <= room or len(piece) <= 1:
+            return shown, offset + len(piece)
+        piece = piece[:max(1, len(piece) * room // size - 1)]
+
+
+def _fenced(shown: str, name: str) -> str:
+    return f'{begins(name)}\n{shown}{"" if not shown or shown.endswith(chr(10)) else chr(10)}{ends(name)}'
+
+
+def _outside(text: str) -> str:
+    """Another's words where they stand outside the fence: one line, without the characters that show nothing; a control
+    is shown as one."""
+    return _name(''.join(character for character in text
+                         if unicodedata.category(character) == 'Cc' or not hidden_character(character)))
+
+
+def _cut(text: str, room: int) -> str:
+    """`text` within `room` bytes, with a mark where it is cut."""
+    if _size(text) <= room:
+        return text
+    return text.encode('utf-8', 'replace')[:max(room - len('…'.encode()), 0)].decode('utf-8', 'ignore') + '…'
+
+
+def _said(text: Any) -> str:
+    """A name or path as it is said back to a model: one line, cut."""
+    return _cut(_outside(str(text)), SAID_MOST)
+
+
+def _listed(names: list, more: bool, room: int) -> str:
+    """The first of `names`, a line each within `room` bytes with the last line and `FILES_SHOWN`, and how many more
+    there are; `more` where not all were looked at."""
+    lines: list = []
+    room -= LAST_LINE
+    for name in names[:FILES_SHOWN]:
+        line = f'- {_outside(name)}'
+        room -= _size(line) + 1
+        if room < 0:
+            break
+        lines.append(line)
+    left = len(names) - len(lines)
+    if left or more:
+        lines.append(f'and {"at least " if more else ""}{left or 1} more')
+    return '\n'.join(lines)
+
+
+def _looked(fd: int) -> Files:
+    """The files under a folder that is open: through its descriptor, so that the one listed is the one checked."""
+    return look(f'/proc/self/fd/{fd}', end=time.monotonic() + LOOK_SECONDS)
+
+
+def _files(top: str, beside: str, room: int) -> str:
+    """The files under the real folder `top` by name, but `beside`, after a line that says so and within `room` bytes
+    with it; empty for none. None of them is read."""
+    head = f'\n{FILES}\n'
+    try:
+        fd = paths.open_checked(top, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            found = _looked(fd)
+        finally:
+            os.close(fd)
+        said = _listed([file.name for file in found.files if file.name != beside], found.more, room - _size(head))
+    except Late:
+        said = 'They could not be listed in time.'
+    except (OSError, paths.PathError):
+        said = 'They could not be listed.'
+    return head + said if said and _size(head + said) <= room else ''
+
+
+def _needs(text: str, room: int) -> str:
+    """The line of what a skill needs, its author's `compatibility`, cut to `room` bytes; empty for none."""
+    said = _outside(' '.join(text.split())).strip()
+    room -= _size('\n' + NEEDS.format(''))
+    return '\n' + NEEDS.format(_cut(said, room)) if said and room >= min(_size(said), 16) else ''
+
+
+def loaded(history: Iterable[dict]) -> set:
+    """The names of the skills the run's first agent has loaded, from the log's events."""
+    calls: set = set()
+    names: set = set()
+    for event in history:
+        if not owners.mine(event):
+            continue
+        if event['type'] == ev.TOOL_CALL_START and event.get('toolCallName') == LOAD:
+            calls.add(event['toolCallId'])
+        elif event['type'] == ev.TOOL_CALL_RESULT and event.get('toolCallId') in calls:
+            ours = (event.get('metadata') or {}).get(ev.TUREEN) or {}
+            facts = ours.get('facts')
+            if ours.get('ending') == ev.ENDED_OK and isinstance(facts, dict) and facts.get(LOADED) is True \
+                    and isinstance(facts.get('skill'), str):
+                names.add(facts['skill'])
+    return names
+
+
+class _Refused(Exception):
+    """A call that cannot be done: the words, in English, are for the model."""
+
+
+class _Skills:
+    """What the tools of one stretch share: the list kept in the log (`value`), the run's `context`, whose log says
+    what is loaded, and the store of what the person said of each skill."""
+
+    def __init__(self, value: dict, context: Any, store: Any):
+        self.entries = {entry['name']: entry for entry in value['skills']}
+        self.searches = value['form'] in (NAMES, COUNT)
+        self.context, self.store = context, store
+        # Held by a load from its check to its end: two of one skill in one reply give it once, and one that fails is
+        # none. `given` are those this stretch loaded, whose results may not be in the log yet.
+        self.lock = threading.Lock()
+        self.given: set = set()
+
+    def entry(self, name: str) -> dict:
+        """The list's skill of exactly this name."""
+        found = self.entries.get(name)
+        if found is None:
+            how = (f'Call {SEARCH} with words from the task to find one, and give its name as it is given there.'
+                   if self.searches else 'The names are in the list of skills in your instructions: give one as it is '
+                   'written there.')
+            raise _Refused(f'There is no skill named {_said(name)} in this run\'s list. {how}')
+        if self.key(found) in self.off():
+            raise _Refused(f'The user has switched the skill {name} off since this run began, so it is not read. Go on '
+                           'without it.')
+        return found
+
+    @staticmethod
+    def key(entry: dict) -> tuple:
+        """What the store finds a skill's row by (`places.Found.key`)."""
+        return entry['place'], entry.get('path', '') if entry['place'] == FOLDER else '', entry['name']
+
+    def off(self) -> set:
+        """The skills (`key`) the person's word is, now, that they are off. One with no word is as the run began."""
+        return {(row['place'], row['path'], row['name']) for row in self.store.rows() if not row['is_on']}
+
+    def loaded(self) -> set:
+        return loaded(event for _sequence, event in self.context.history())
+
+    def has(self, name: str) -> bool:
+        """Whether the skill `name` is loaded, in the log or by this stretch. `lock` is held."""
+        return name in self.given or name in self.loaded()
+
+
+def _read(entry: dict) -> tuple:
+    """A skill of the list read now: the skill, the whole text of its `SKILL.md` as it is given, and its folder's real
+    path, found once: what the rest of the call goes by."""
+    name = entry['name']
+    try:
+        top = paths.follow(entry['folder'], strict=True)
+        skill, text = read_with_text(entry['folder'], top)
+    except OSError:
+        top, skill, text = '', None, ''
+    if not isinstance(skill, Skill):
+        raise _Refused(f'The folder of the skill {name} no longer holds a skill, so it cannot be read. Go on without it.')
+    if skill.name != name:
+        raise _Refused(f'The folder of the skill {name} now holds another skill, so it is not read. Go on without it.')
+    return skill, clean(text), top
+
+
+def _where(entry: dict) -> dict:
+    """What a card and a command's step show of a skill: its name, and where it is kept in a person's words."""
+    return {'skill': entry['name'], 'where': place_words(entry)}
+
+
+class _SkillTool(Tool):
+    read_only = True
+
+    def __init__(self, skills: _Skills):
+        self.skills = skills
+
+    def risk(self, args: dict, ctx: ToolContext) -> Risk:
+        return Risk(READ, unasked=True)
+
+    def run(self, args: dict, ctx: ToolContext, cancel: Any) -> ToolResult:
+        try:
+            return self.made(args, ctx)
+        except _Refused as refused:
+            return ToolResult(error=str(refused))
+
+    def made(self, args: dict, ctx: ToolContext) -> ToolResult:
+        raise NotImplementedError
+
+
+class LoadSkill(_SkillTool):
+    """`load_skill`. Its definition enumerates the names where the list has descriptions; a name that is none of them
+    is answered by the tool's own words, not the schema's (`offering`)."""
+    name = LOAD
+    description = ('Load a skill from this run\'s list of skills: gives its instructions and the names of its files. Load '
+                   'it before you start a task it is for, and once is enough.')
+
+    def __init__(self, skills: _Skills):
+        super().__init__(skills)
+        self.title = _('Load Skill')
+        named: dict = {'type': 'string', 'description': 'The skill\'s name.'}
+        if not skills.searches:
+            named['enum'] = list(skills.entries)
+        self.input_schema = {'type': 'object', 'properties': {'name': named}, 'required': ['name'],
+                             'additionalProperties': False}
+
+    def made(self, args, ctx):
+        entry = self.skills.entry(args['name'])
+        name = entry['name']
+        with self.skills.lock:
+            if self.skills.has(name):
+                return ToolResult(summary=f'The skill {name} is loaded already: its text is not given again.',
+                                  facts={**_where(entry), ALREADY: True})
+            result = self._given(entry, reading_bytes(ctx, READ_BYTES, twice=True))
+            self.skills.given.add(name)
+        return result
+
+    @staticmethod
+    def _given(entry: dict, most: int) -> ToolResult:
+        name = entry['name']
+        skill, text, top = _read(entry)
+        begin = len(text) - len(clean(skill.body))
+        head = WORDS.format(name, _outside(entry['folder']))
+
+        def note(offset):
+            return (f'\n[Its text goes on: call {RESOURCE} with skill "{name}", path "{FILE}" and offset {offset} to read '
+                    'on.]')
+        longer = '\n' + TOO_LONG.format(skill.size, MOST_BYTES) if skill.longer else ''
+        room = most - _size(f'{head}\n{_fenced("", name)}\n{note(len(text))}{longer}')
+        if room < PAGE_LEAST:
+            raise _Refused(LONG_PATH.format(name))
+        # What the author says it needs and the files' names have a share each of what the words and the path leave.
+        needs = _needs(skill.compatibility, min(most // 8, (room - PAGE_LEAST) // 3))
+        room -= _size(needs)
+        after = _files(top, os.path.basename(skill.file), min(most // 4, (room - PAGE_LEAST) // 2))
+        shown, end = _fitted(text, begin, room - _size(after), name)
+        said = note(end) if end < len(text) else longer
+        return ToolResult(summary=f'{head}{needs}\n{_fenced(shown, name)}{said}{after}',
+                          facts={**_where(entry), LOADED: True})
+
+
+class ReadSkillResource(_SkillTool):
+    """`read_skill_resource`."""
+    name = RESOURCE
+    description = ('Read a text file of a skill you have loaded, a page at a time: each page says the offset to go on '
+                   'from. A folder gives the names of its files.')
+    input_schema = {
+        'type': 'object',
+        'properties': {
+            'skill': {'type': 'string', 'description': 'The skill\'s name.'},
+            'path': {'type': 'string', 'description': 'The file\'s path from the skill\'s folder, such as '
+                                                      'references/table.md.'},
+            'offset': {'type': 'integer', 'minimum': 0, 'description': 'The character to begin at; 0 by default.'},
+        },
+        'required': ['skill', 'path'],
+        'additionalProperties': False,
+    }
+
+    def __init__(self, skills: _Skills):
+        super().__init__(skills)
+        self.title = _('Read Skill File')
+
+    def made(self, args, ctx):
+        entry = self.skills.entry(args['skill'])
+        name = entry['name']
+        with self.skills.lock:  # a load of the same reply that has begun is waited for
+            if not self.skills.has(name):
+                raise _Refused(f'The skill {name} is not loaded. Load it first, with {LOAD}.')
+        skill, text, top = _read(entry)
+        most = reading_bytes(ctx, READ_BYTES, twice=True)
+        path = self._inside(args['path'])
+        shown = _said(path)
+        facts = {**_where(entry), 'path': shown}
+        offset = int(args.get('offset', 0))  # the schema's integer takes 4096.0
+        if path in (FILE, os.path.basename(skill.file)):
+            return self._page(name, shown, text, offset, most, facts,
+                              TOO_LONG.format(skill.size, MOST_BYTES) if skill.longer else '')
+        target = self._target(top, path, shown, _added(ctx))
+        fd = self._open(name, target, shown)
+        try:
+            info = os.fstat(fd)
+            if stat.S_ISDIR(info.st_mode):
+                return self._folder(name, shown, fd, path, most, facts)
+            if not stat.S_ISREG(info.st_mode):
+                raise _Refused(f'{shown} is {_kind(info.st_mode)}, not a file, so it is not read.')
+            return self._file(name, shown, fd, info.st_size, offset, most, facts)
+        except OSError as exc:
+            raise _Refused(f'{shown} cannot be read: {exc.strerror or exc}.')
+        finally:
+            os.close(fd)
+
+    @staticmethod
+    def _inside(path: str) -> str:
+        """The path as asked for, normalised; refused where it is no path from the skill's folder."""
+        try:
+            usable = b'\0' not in os.fsencode(path) and bool(path.strip())
+        except UnicodeError:
+            usable = False
+        if not usable:
+            raise _Refused('That is not a usable path. Give a path from the skill\'s folder, such as '
+                           'references/table.md.')
+        if os.path.isabs(path) or '..' in path.split('/'):
+            raise _Refused(f'{_said(path)} is not read: give a path from the skill\'s folder, such as '
+                           'references/table.md, not an absolute one and with no .. in it.')
+        return os.path.normpath(path)
+
+    @staticmethod
+    def _target(top: str, path: str, shown: str, extra: list) -> str:
+        """The real path of `path` in a skill's real folder `top`, inside it and not guarded."""
+        try:
+            # Not strict: a link that leads out is refused alike whether there is anything at its end or not.
+            real = paths.follow(os.path.join(top, path))
+        except OSError as exc:
+            raise _Refused(f'{shown} cannot be read: {exc.strerror}.')
+        if not paths.within(real, top):
+            raise _Refused(f'{shown} leads out of the skill\'s folder, so it is not read.')
+        if secret(os.path.join(top, path), extra) or secret(real, extra):
+            raise _Refused(f'{shown} has a name guarded as one that may hold secrets, so it is not read.')
+        return real
+
+    @staticmethod
+    def _open(name: str, target: str, shown: str) -> int:
+        """A descriptor of a checked path, a file's or a folder's; nothing else is opened."""
+        try:
+            mode = os.lstat(target).st_mode
+            if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)):
+                raise _Refused(f'{shown} is {_kind(mode)}, not a file, so it is not read.')
+            return paths.open_checked(target, os.O_RDONLY | os.O_NONBLOCK)
+        except (FileNotFoundError, NotADirectoryError):
+            raise _Refused(f'The skill {name} has no file {shown}.')
+        except paths.PathChanged:
+            raise _Refused(f'{shown} changed as it was opened, so it is not read. Call again.')
+        except (OSError, paths.PathError) as exc:
+            raise _Refused(f'{shown} cannot be read: {getattr(exc, "strerror", None) or "it is not a usable path"}.')
+
+    @staticmethod
+    def _folder(name: str, shown: str, fd: int, path: str, most: int, facts: dict) -> ToolResult:
+        room = most // 2
+        try:
+            found = _looked(fd)
+        except Late:
+            raise _Refused(f'{shown} could not be listed in time.')
+        names = [file.name if path == '.' else os.path.join(path, file.name) for file in found.files]
+        if not names and not found.more:
+            return ToolResult(summary=f'{shown} is a folder of the skill {name} with no files in it.', facts=facts)
+        return ToolResult(summary=f'{shown} is a folder of the skill {name}. Its files:\n'
+                                  f'{_listed(names, found.more, room)}', facts=facts)
+
+    def _file(self, name: str, shown: str, fd: int, size: int, offset: int, most: int, facts: dict) -> ToolResult:
+        head = os.pread(fd, SNIFF, 0)
+        kind = image_mime(head) or _binary(head)
+        if kind is not None:
+            return ToolResult(summary=f'{shown} is not text: {kind}, {size} bytes. Its content is not given.', facts=facts)
+        chunks: list = []
+        total = 0
+        while total <= FILE_MOST:
+            chunk = os.read(fd, min(1024 * 1024, FILE_MOST + 1 - total))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+        if total > FILE_MOST:
+            raise _Refused(f'{shown} is a text of {max(size, total)} bytes, more than the {FILE_MOST} that {RESOURCE} '
+                           'reads, so it is not read.')
+        text = b''.join(chunks).decode('utf-8', 'replace').removeprefix('\ufeff')
+        return self._page(name, shown, clean(text.replace('\r\n', '\n').replace('\r', '\n')), offset, most, facts, '')
+
+    @staticmethod
+    def _page(name: str, shown: str, text: str, offset: int, most: int, facts: dict, longer: str) -> ToolResult:
+        """A page of a file's text from the character `offset`, within `most` bytes with all that stands around it."""
+        total = len(text)
+        if not total and not offset:
+            return ToolResult(summary=f'{shown} of the skill {name} is empty.', facts=facts)
+        if offset >= total:
+            raise _Refused(f'{shown} has {total} characters: offset {offset} is past its end.')
+
+        def head(part):
+            return f'{shown} of the skill {name}, {part}. Its text is between the two lines below, written by its author.'
+        goes_on = '\n[More follows: call {0} again with offset {1} to go on.]'
+        done = f'\n[That is the end of {shown}.]' + ('\n' + longer if longer else '')
+        widest = head(f'characters {offset} to {total} of {total}')
+        around = _size(f'{widest}\n{_fenced("", name)}\n') + max(_size(goes_on.format(RESOURCE, total)), _size(done))
+        piece, end = _fitted(text, offset, max(most - around, PAGE_LEAST), name)
+        note = goes_on.format(RESOURCE, end) if end < total else done if offset or longer else ''
+        part = f'all {total} characters' if not offset and end == total else f'characters {offset} to {end} of {total}'
+        return ToolResult(summary=f'{head(part)}\n{_fenced(piece, name)}{note}', facts=facts)
+
+
+@dataclass(frozen=True)
+class _Words:
+    """A skill as `finding.ranked` reads what it ranks."""
+    name: str
+    description: str
+    title: str = ''
+
+
+class SearchSkills(_SkillTool):
+    """`search_skills`: over the names and descriptions the event keeps, ranked as `find_tools` ranks."""
+    name = SEARCH
+    description = ('Search this run\'s skills by words of their names and descriptions: gives the best matches, each with '
+                   f'what it is for. Then call {LOAD} with the name of the one that fits.')
+    input_schema = {
+        'type': 'object',
+        'properties': {'query': {'type': 'string', 'minLength': 1, 'maxLength': 500,
+                                 'description': 'Words from the task, such as "expense report".'}},
+        'required': ['query'],
+        'additionalProperties': False,
+    }
+
+    def __init__(self, skills: _Skills):
+        super().__init__(skills)
+        self.title = _('Search Skills')
+
+    def made(self, args, ctx):
+        off = self.skills.off()
+        matched = finding.ranked(args['query'], [_Words(entry['name'], entry['description'])
+                                                 for entry in self.skills.entries.values()
+                                                 if self.skills.key(entry) not in off])
+        facts = {'query': _name(args['query']), 'matched': len(matched)}
+        if not matched:
+            return ToolResult(summary='No skill matched those words. Try other words.', facts=facts)
+
+        def head(shown):
+            many = f'{len(matched)} skills match' if len(matched) != 1 else '1 skill matches'
+            part = '' if shown == len(matched) else \
+                f' The best {shown} are given: use more exact words for others.' if shown != 1 else \
+                ' The best one is given: use more exact words for others.'
+            return (f'{many}, the best first.{part} Each line below is a skill\'s name and what it is for, in its author\'s '
+                    f'words. Call {LOAD} with a name to load it.')
+        room = result_bytes(ctx) - _size(head(10 ** 6))
+        lines: list = []
+        for one in matched:
+            line = f'- {one.name}: {_name(one.description)}'
+            if _size(line) + 1 > room:
+                if not lines:
+                    lines.append(line.encode('utf-8')[:max(room - 4, 0)].decode('utf-8', 'ignore') + '…')
+                break
+            lines.append(line)
+            room -= _size(line) + 1
+        return ToolResult(summary='\n'.join([head(len(lines)), *lines]), facts=facts)
+
+
+def offering(tools: ToolSet, value: Optional[dict], context: Any, store: Any) -> ToolSet:
+    """`tools` with the tools of skills for the run's first agent, whose list kept in the log is `value`
+    (`skill_list.kept`): as they are where it has none. `context` is the agent's, `store` the skills' table
+    (`skill_store.SkillDatabase`)."""
+    if value is None:
+        return tools
+    skills = _Skills(value, context, store)
+    made = [LoadSkill(skills), ReadSkillResource(skills), *([SearchSkills(skills)] if skills.searches else [])]
+    validators = {tool.name: schema_validator(tool.input_schema) for tool in made}
+    # A name the list does not have is answered in `load_skill`'s own words: the enumeration, which may be long, is
+    # for the model's definitions alone.
+    validators[LOAD] = schema_validator({**made[0].input_schema, 'properties': {'name': {'type': 'string'}}})
+    return tools.adding(made, validators, SOURCE)
+
+
+__all__ = ['ALREADY', 'FILES_SHOWN', 'FILE_MOST', 'LOAD', 'LOADED', 'LoadSkill', 'RESOURCE', 'ReadSkillResource',
+           'SEARCH', 'SOURCE', 'SearchSkills', 'WORDS', 'begins', 'ends', 'loaded', 'offering']

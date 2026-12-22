@@ -2,9 +2,11 @@
 folder: a path inside, outside, through `..`, through a link out and a link in, one that does not exist yet, a protected
 one (`.git` at any depth, Tureen's own folders under a folder granted whole), the deepest of nested folders; a run's
 folders from its request and the granted folders; Tureen's own folders from an environment of the test's own; and
-opening what was checked, refused where a part became a link since."""
+opening what was checked, refused where a part became a link since; and following another's links within a bound."""
+import errno
 import os
 import tempfile
+import time
 import unittest
 
 from src.tools import paths
@@ -29,6 +31,45 @@ class PathCase(unittest.TestCase):
         path = os.path.join(self.root, *parts)
         os.makedirs(path, exist_ok=True)
         return path
+
+
+class FollowTests(PathCase):
+    def test_a_path_ends_where_realpath_says(self):
+        for name, target in (('out', self.outside), ('up', '..'), ('stays', 'docs'), ('twice', 'stays/../notes.txt'),
+                             ('gone', 'nowhere/../x'), ('dots', './docs//.'), ('root', '/')):
+            os.symlink(target, os.path.join(self.work, name))
+        for given in ('', 'notes.txt', 'docs/', 'out/secret.txt', 'up/work/stays', 'twice', 'gone', 'gone/y', 'dots/./z',
+                      'root/etc', 'stays/../../outside', 'none/../../a', '../../../../../../..'):
+            path = os.path.join(self.work, given)
+            with self.subTest(given=given):
+                self.assertEqual(paths.follow(path), os.path.realpath(path))
+                if os.path.exists(path):
+                    self.assertEqual(paths.follow(path, strict=True), os.path.realpath(path, strict=True))
+                elif '..' not in given:
+                    with self.assertRaises(FileNotFoundError):
+                        paths.follow(path, strict=True)
+        self.assertEqual(paths.follow('some/x'), os.path.realpath('some/x'))
+        self.assertEqual(paths.follow('//etc'), '/etc')
+
+    def test_40_links_are_followed_and_no_more_and_a_time_bounds_it(self):
+        for number in range(1000):
+            os.symlink(f'l{number + 1}' if number < 999 else 'notes.txt', os.path.join(self.work, f'l{number}'))
+        os.symlink('b', os.path.join(self.work, 'a'))
+        os.symlink('a', os.path.join(self.work, 'b'))
+        self.assertEqual(paths.follow(os.path.join(self.work, 'l960')), os.path.join(self.work, 'notes.txt'))
+        for name in ('l959', 'l0', 'a'):
+            for strict in (True, False):
+                with self.subTest(name=name, strict=strict):
+                    begin = time.monotonic()
+                    with self.assertRaises(OSError) as raised:
+                        paths.follow(os.path.join(self.work, name), strict)
+                    self.assertEqual(raised.exception.errno, errno.ELOOP)
+                    self.assertLess(time.monotonic() - begin, 1.0)
+        with self.assertRaises(TimeoutError):
+            paths.follow(self.work, end=time.monotonic() - 1)
+        with self.assertRaises(OSError) as raised:
+            paths.follow('/' + 'a/' * 2048)
+        self.assertEqual(raised.exception.errno, errno.ENAMETOOLONG)
 
 
 class WhereTests(PathCase):

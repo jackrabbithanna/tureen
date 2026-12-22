@@ -103,6 +103,9 @@ are on outside a project, taken once before the run's first request, last of wha
 that it is fitted to the model that request asks (the planner's where the run plans first). It is kept as a `CUSTOM`
 event `events.SKILLS`, and every request of the run's first agent sends it from the log in its system prompt, after the
 project's file (`_skills`): the same bytes in each. A recipe's run (`offers_skills`) and a sub-agent have none.
+Where the log has the list, the run's first agent has the tools that load and read those skills (WP-299,
+`agent.skill_tools`, `_with_skills`), from its first request on, and nobody else; a model known to call no tool is given no
+list.
 
 Sub-agents (step 10, WP-257 to WP-259, `agent.subagents`): a run whose record switches on one of the tools of
 sub-agents has the loop's own of them in place of their placeholders, and its system prompt says when to delegate
@@ -157,7 +160,7 @@ from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.names import LIMIT as LIMIT_CODE
 from ..engine.run import Ask, Fail, Paused, RunKind
-from ..providers import REFUSAL, ProviderError, RequestCancelled, carried_for, thinking_values, too_long
+from ..providers import REFUSAL, ProviderError, RequestCancelled, carried_for, supports, thinking_values, too_long
 from ..records import WireOptions
 from ..settings_policy import MAX_MINUTES
 from ..settings_registry import DEFAULT_AGENT_PROMPT, LIST_SHARE, MAX_OUTPUT, MAX_RESULT, RESULT_SHARE
@@ -180,6 +183,7 @@ from . import presets
 from . import questions
 from . import recipe as recipes
 from . import skill_list
+from . import skill_tools
 from . import stuck as stuck_loops
 from . import subagents
 from . import summary as summaries
@@ -1176,6 +1180,14 @@ class AgentKind(RunKind):
             context, lambda: offered.offered(offered.everything(self.settings, self.skills).skills, self.skills.rows()),
             (context.settings or {}).get(LIST_SHARE), stretch.caller.context)
 
+    def _with_skills(self, context, tools):
+        """`tools` with the tools of skills (`agent.skill_tools`, WP-299), for the run's first agent, where the log has a
+        list for it: read from the log, so that every stretch offers the same."""
+        if not self.offers_skills or owners.of(context) is not None:
+            return tools
+        kept = skill_list.kept(event for _s, event in context.history())
+        return skill_tools.offering(tools, kept, context, self.skills)
+
     def _instructions(self, context) -> Optional[Ask]:
         """For a run with the OS tools, the decision on its project's instructions file, before its first request
         (`agent.instructions.decide`): None once it is made, else the question that ends the stretch."""
@@ -1233,7 +1245,7 @@ class AgentKind(RunKind):
             # The agent's question to the person (WP-290), the run's first agent's alone, where the run has it on.
             tools = tools.putting([asks.AskUser(context)])
         # The agent's plan (WP-265), the parent's or a sub-agent's own, where the run has it on.
-        tools = tools.putting([plans.UpdatePlan(context)])
+        tools = self._with_skills(context, tools.putting([plans.UpdatePlan(context)]))
         # Over the most outside tools a run may send, they are held back and the model finds among them, the run's
         # tools as it started deciding (`tools.finding`).
         search = finding.over(tools, context.settings)
@@ -1322,8 +1334,15 @@ class AgentKind(RunKind):
             self._stretch_model(context, target)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
                            details)
-        if fresh and owner is None and self.offers_skills and self._take_skills(context, stretch):
-            stretch.wire = replace(stretch.wire, system=self._wire(context, tools, form).system)
+        # A model known to call no tool is given no list: it could load nothing of it, and its host may refuse the tools.
+        calls = connection.model_capabilities(details).tools and supports(details, 'tools') is not False
+        if fresh and owner is None and self.offers_skills and calls and self._take_skills(context, stretch):
+            # The list is kept: its tools are the run's from here, as in every later stretch.
+            plain = self._with_skills(context, plain)
+            tools = _formed(finding.offering(finding.searching(plain, search), context.history(), owner), form)
+            stretch.tools = tools
+            stretch.wire = replace(stretch.wire, system=self._wire(context, tools, form).system,
+                                   tools=tools.wire_tools() or None)
         if fresh and give:
             self._give_plan(context, stretch)
         # Whether this agent has not asked its host yet: the run's first stretch, or a sub-agent with no turn of its own

@@ -45,6 +45,9 @@ PLAN = 'update_plan'
 ASK = 'ask_user'
 # Every tool of an agent's loop's own, in the order a default lists them.
 OWN_TOOLS = (PLAN, ASK, *AGENT_TOOLS)
+# The tools of an agent's run that has a list of skills (`agent.skill_tools`, WP-299), by name: in no registry and no
+# default, and never a step of a recipe saved from a run.
+SKILL_TOOLS = ('load_skill', 'read_skill_resource', 'search_skills')
 SHELL = 'shell'
 # The OS tool that works with a command kept running past its `shell` call (`tools.os_shell.Command`, WP-266): offered
 # wherever `shell` is, and nowhere it is not.

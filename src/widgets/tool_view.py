@@ -6,6 +6,7 @@ from decimal import Decimal, InvalidOperation
 import json
 import logging
 from gi.repository import Adw, GLib, Gtk
+from ..agent.presets import SKILL_TOOLS
 from ..artifact_ids import parse_artifact_url
 from ..engine import events as ev
 from ..model_summary import amount
@@ -448,9 +449,50 @@ def ran_result(fields, read, submit, host_name=lambda host_id: None):
     return _box(*lines, shown, whole_button(fields, _('Open Whole Output'), _('Output'), read, submit))
 
 
+def _behind(text):
+    """A text behind Show more, set the first time it is opened: none of it shows before."""
+    expander = Gtk.Expander(label=_('Show more'))
+
+    def toggled(*_args):
+        opened = expander.get_expanded()
+        expander.set_label(_('Show less') if opened else _('Show more'))
+        if opened and expander.get_child() is None:
+            view = code_view(language=None)
+            view.get_buffer().set_text(text)
+            expander.set_child(Gtk.ScrolledWindow(child=view, max_content_height=400, propagate_natural_height=True,
+                                                  hscrollbar_policy=Gtk.PolicyType.NEVER))
+    expander.connect('notify::expanded', toggled)
+    return expander
+
+
+def skill_result(fields, host_name=lambda host_id: None):
+    """A call of a tool of skills (`agent.skill_tools`, WP-299), from its result's facts: a load's skill and where it is
+    kept, a file read's with its path, a search's words and how many skills they found. The text the model read, which
+    others wrote, is behind Show more. A call that failed or was refused shows its words."""
+    facts = _facts(fields)
+    lines = []
+    if isinstance(facts.get('skill'), str):
+        lines.append(tl._label(label=_('Skill: {0}').format(tl.visible_line(facts['skill'])), css_classes=['heading']))
+        if isinstance(facts.get('path'), str):
+            lines.append(tl._label(label=_('File: {0}').format(tl.visible_line(facts['path']))))
+        if isinstance(facts.get('where'), str):
+            lines.append(tl._label(label=_('Kept in: {0}').format(tl.visible_line(facts['where'])),
+                                   css_classes=['dim-label']))
+        if facts.get('already') is True:
+            lines.append(tl._label(label=_('Already loaded.'), css_classes=['dim-label']))
+    elif isinstance(facts.get('query'), str) and _number(facts.get('matched')):
+        lines += [tl._label(label=_('Search query: {0}').format(tl.visible_line(facts['query']))),
+                  tl._label(label=ngettext('Found {0} skill.', 'Found {0} skills.', facts['matched']).format(
+                      facts['matched']), css_classes=['dim-label'])]
+    if not lines or fields.get('ending') not in (None, ev.ENDED_OK):
+        return text_result(fields, host_name)
+    text = tl.visible(_result_text(fields))
+    return _box(*lines, _behind(text) if text else None)
+
+
 def tool_renderers(read, submit, host_name=lambda host_id: None):
     """What shows the result of each of Tureen's tools on its card, by the tool's name (`Timeline.renderers`), the OS
-    tools' among them (`write`, `edit`, `shell`, `git`):
+    tools' (`write`, `edit`, `shell`, `git`) and the tools of skills among them:
     `read(artifact_id)` gives an artifact's bytes on a worker that `submit` runs, and `host_name(host_id)` a host's
     name, or None."""
     def images(fields):
@@ -464,4 +506,4 @@ def tool_renderers(read, submit, host_name=lambda host_id: None):
         return ran_result(fields, read, submit, host_name)
     return {'view_image': images, 'generate_image': images, 'search_collection': passages_result,
             'fetch_url': page_result, 'web_search': search_result, 'generate_text': text, 'decide': text, 'list_models': text,
-            'write': changed, 'edit': changed, 'shell': ran, 'git': ran}
+            'write': changed, 'edit': changed, 'shell': ran, 'git': ran, **dict.fromkeys(SKILL_TOOLS, skill_result)}

@@ -9,8 +9,8 @@ cannot be read; the skill's content is then not in the hash `whole`, and the ans
 
 **A skill is watched** (`Files.watched`) where no change of its files can leave the hash as it was: every name was
 looked at, not only the first `NAMES_MOST`, each folder was listed, and no link leads out of the skill's folder, where
-what it names could change unseen. A link that cannot be followed to its end counts as leading out. Only a watched
-skill's scripts may run (`skills.state`).
+what it names could change unseen. A link that cannot be followed to its end, or not within the bounds of
+`tools.paths.follow`, counts as leading out. Only a watched skill's scripts may run (`skills.state`).
 
 Each function takes `end`, a time of `time.monotonic()`: past it, it raises `Late`."""
 import hashlib
@@ -21,7 +21,7 @@ from collections import deque
 from dataclasses import dataclass
 from typing import NamedTuple, Optional
 
-from ..tools.paths import within
+from ..tools.paths import follow, within
 from .reading import FILE, LOWER_FILE
 
 FILES_MOST = 256
@@ -74,10 +74,10 @@ class Digest(NamedTuple):
     whole: bool
 
 
-def _leads_out(path: str, top: str) -> bool:
+def _leads_out(path: str, top: str, end: Optional[float]) -> bool:
     """Whether a link ends outside the folder `top`, a real path, or cannot be followed to its end."""
     try:
-        return not within(os.path.realpath(path, strict=True), top)
+        return not within(follow(path, strict=True, end=end), top)
     except (OSError, ValueError):
         return True
 
@@ -86,7 +86,11 @@ def look(folder: str, most: Optional[int] = None, end: Optional[float] = None) -
     """The files of the skill in `folder`, through at most `most` names (`NAMES_MOST` when None)."""
     most = NAMES_MOST if most is None else most
     found, waiting, count, more, watched = [], deque(['']), 0, False, True
-    top = os.path.realpath(folder)
+    try:
+        top = follow(folder, end=end)
+    except OSError:
+        _in_time(end)
+        return Files(folder, (File('.', UNREADABLE),), False, False)
     while waiting and not more:
         inside = waiting.popleft()
         names: list = []
@@ -114,7 +118,8 @@ def look(folder: str, most: Optional[int] = None, end: Optional[float] = None) -
                 waiting.append(name)
                 continue
             kind = REGULAR if stat.S_ISREG(info.st_mode) else LINK if stat.S_ISLNK(info.st_mode) else OTHER
-            if kind == LINK and _leads_out(os.path.join(folder, name), top):
+            if kind == LINK and _leads_out(os.path.join(folder, name), top, end):
+                _in_time(end)
                 watched = False
             found.append(File(name, kind, info.st_size, stat.S_IMODE(info.st_mode), info.st_ctime_ns))
     return Files(folder, tuple(sorted(found, key=lambda file: os.fsencode(file.name))), more, watched and not more)

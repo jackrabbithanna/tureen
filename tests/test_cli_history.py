@@ -684,6 +684,8 @@ class StepWordsTests(unittest.TestCase):
     """The one line of an OS tool's step, and a run's notes, as a run and `history` say them."""
 
     def test_each_step_s_line(self):
+        from src.agent import presets
+        from src.cli import runner
         from src.cli.runner import ran_words
         self.assertEqual(ran_words('edit', '{}', {'path': '/w/a\nb', 'created': False, 'added': 3, 'removed': 1}),
                          '/w/a⟨U+000A⟩b: 3 lines added, 1 line removed')
@@ -693,6 +695,18 @@ class StepWordsTests(unittest.TestCase):
                          'sleep 9 · Stopped at its time limit. · Ended by signal 9')
         self.assertEqual(ran_words('git', '{}', {'operation': 'commit', 'exitCode': 0}),
                          'Operation: git commit · Exit code 0')
+        # The tools of skills (WP-299): never a skill's text.
+        self.assertEqual(runner.SKILL_TOOLS, presets.SKILL_TOOLS)
+        for name, facts, words in (
+                ('load_skill', {'skill': 'sums', 'where': '~/.agents/skills', 'loaded': True}, 'sums · ~/.agents/skills'),
+                ('load_skill', {'skill': 'sums', 'where': '/srv/a\u202eb', 'already': True},
+                 'sums · /srv/a⟨U+202E⟩b · Already loaded.'),
+                ('read_skill_resource', {'skill': 'sums', 'where': 'x', 'path': 'references/a.md'},
+                 'sums: references/a.md'),
+                ('search_skills', {'query': 'a\nb', 'matched': 1}, 'Search query: a⟨U+000A⟩b · Found 1 skill.'),
+                ('search_skills', None, None), ('load_skill', {}, None)):
+            with self.subTest(name=name, facts=facts):
+                self.assertEqual(ran_words(name, '{}', facts), words)
         for name, arguments, facts in (('read', '{}', {'path': '/w/a'}), ('shell', '{}', {'exitCode': 0}),
                                        ('edit', '{}', {}), ('shell', '{"command": "ls"}', None)):
             self.assertIsNone(ran_words(name, arguments, facts))

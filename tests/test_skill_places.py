@@ -311,6 +311,28 @@ class FileTests(PlaceCase):
         (self.place / 'linked').symlink_to(folder)
         self.assertTrue(files.look(str(self.place / 'linked')).watched)
 
+    def test_links_that_go_on_past_the_bound_lead_out_and_never_fault(self):
+        folder = self.skill(self.place, 'sums')
+        for links, end, holds in ((40, 'SKILL.md', True), (41, 'SKILL.md', False), (1000, 'SKILL.md', False),
+                                  (2, 'l0', False)):
+            with self.subTest(links=links):
+                for number in range(links):
+                    (folder / f'l{number}').symlink_to(f'l{number + 1}' if number + 1 < links else end)
+                begin = time.monotonic()
+                looked = files.look(str(folder))
+                self.assertLess(time.monotonic() - begin, 5.0)
+                self.assertEqual((looked.watched, len(looked.files)), (holds, links + 1))
+                begin = time.monotonic()
+                self.assertEqual(files._leads_out(str(folder / 'l0'), os.path.realpath(folder), None), not holds)
+                self.assertLess(time.monotonic() - begin, 1.0)
+                for number in range(links):
+                    (folder / f'l{number}').unlink()
+        # The look's own clock holds within one link too.
+        (folder / 'link').symlink_to('SKILL.md')
+        with patch.object(files, '_leads_out', side_effect=lambda *_given: time.sleep(0.3) or True):
+            with self.assertRaises(files.Late):
+                files.look(str(folder), end=time.monotonic() + 0.2)
+
     def test_past_its_time_the_work_on_files_ends(self):
         looked = files.look(str(self.skill(self.place, 'sums')))
         past = time.monotonic() - 1

@@ -17,8 +17,8 @@ the folder's trust level instead (S20);
 A call marked always-ask passes 1 to 4 like any other and is then always asked, offered once or no. A call of a tool
 that changes nothing but the run's own record (`Tool.unasked`: the agent's plan, `update_plan`) passes 1 to 3 and is
 then allowed (`by` `own`), before the limits and whatever the asking: no profile or setting makes it ask. A call
-marked so itself (`Risk.unasked`: a look at, or a stop of, a command its run keeps running, WP-266) passes 1 to 4 and is
-then allowed (`by` `running`): it is counted and meets the limits as any call, and is never asked about.
+marked so itself (`Risk.unasked`: a look at, or a stop of, a command its run keeps running, WP-266; a read of a skill of
+the run's list, WP-299) passes 1 to 4 and is then allowed (`by` `running`): it is counted and meets the limits as any call, and is never asked about.
 
 Step 5 has two answers of "no need" before the setting's, each with its own `by`: the call the user typed (`typed`:
 the one call of a `tool` run a command started, which the daemon marks, of any class, decision 6 of steps 6 and 7),
@@ -108,7 +108,9 @@ BY_TRUST = 'trust'  # an outside tool's trust level, or a granted folder's, asks
 BY_CONTAINED = 'contained'  # a command contained with the network off
 BY_UNASKED = 'unasked'  # a command on the unasked list
 BY_OWN = 'own'  # a tool of an agent's loop's own that changes nothing but the run's record (`Tool.unasked`)
-BY_RUNNING = 'running'  # a look at, or a stop of, a command the run keeps running (`Risk.unasked`, WP-266)
+# A look at, or a stop of, a command the run keeps running (`Risk.unasked`, WP-266), or a read of a skill of its list
+# (WP-299).
+BY_RUNNING = 'running'
 
 # Which step refused a call.
 SWITCHED_OFF = 'switched_off'
@@ -498,7 +500,7 @@ def check(call: Call) -> Verdict:
     reached = _limit(call)
     if reached is not None:
         return reached
-    if risk.unasked:  # a look at, or a stop of, a command the run keeps running (WP-266): never asked about
+    if risk.unasked:  # a command the run keeps running (WP-266), a skill of its list (WP-299): never asked about
         return Allow(BY_RUNNING)
     if risk.always_ask:
         return _ask(call, risk, line=line)

@@ -2720,14 +2720,15 @@ class AgentTab(Gtk.Box):
 
     def _run_calls(self, reader):
         """The calls of a run a recipe's steps are saved from (`agent.saving.Call`): each that ended `ok`, in order;
-        a subagent's, the engine's own and the loop's own (the plan, the tools of sub-agents) are not steps."""
+        a subagent's, the engine's own and the loop's own (the plan, the tools of sub-agents and of skills) are not
+        steps."""
         from ..agent.saving import Call, made_by, takes_role
         calls = []
         for item in _walk(reader.root):
             fields = item.fields
             if (item.kind != rd.TOOL_CALL or fields.get('owner') or fields.get('origin') == ev.ENGINE
                     or fields.get('ending') != ev.ENDED_OK or not fields.get('name')
-                    or fields['name'] in presets.OWN_TOOLS):
+                    or fields['name'] in (*presets.OWN_TOOLS, *presets.SKILL_TOOLS)):
                 continue
             ours = _ours(fields)
             made, stored = made_by(ours)

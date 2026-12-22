@@ -11336,6 +11336,39 @@ msgid_plural "Offered {0} skills."
 msgstr[0] "{0} स्किल दिया गया।"
 msgstr[1] "{0} स्किल दिए गए।"
 
+#: src/agent/skill_tools.py
+msgid "Load Skill"
+msgstr "स्किल लोड करें"
+
+#: src/agent/skill_tools.py
+msgid "Read Skill File"
+msgstr "स्किल की फ़ाइल पढ़ें"
+
+#: src/agent/skill_tools.py
+msgid "Search Skills"
+msgstr "स्किल खोजें"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Skill: {0}"
+msgstr "स्किल: {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Kept in: {0}"
+msgstr "यहाँ रखा है: {0}"
+
+#: src/cli/runner.py src/widgets/tool_view.py
+msgid "Already loaded."
+msgstr "पहले से लोड है।"
+
+#: src/cli/runner.py src/widgets/tool_view.py
+#, python-brace-format
+msgid "Found {0} skill."
+msgid_plural "Found {0} skills."
+msgstr[0] "{0} स्किल मिला।"
+msgstr[1] "{0} स्किल मिले।"
+
 #: src/agent/skill_list.py
 #, python-brace-format
 msgid "{0} more was left out."

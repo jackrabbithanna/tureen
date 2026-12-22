@@ -12,7 +12,7 @@ from gettext import gettext as _
 from typing import Any, Optional
 
 from ..skills import files, offered, places, state
-from ..skills.reading import DESCRIPTION_MOST, NoSkill, Note, read_skill, skill_text
+from ..skills.reading import DESCRIPTION_MOST, NoSkill, Note, read_with_text
 from . import own
 from .errors import SkillNotFoundError, SkillRefusedError
 
@@ -80,7 +80,7 @@ class SkillCalls(own.Part):
         found = self._skill_named(self._skills_found(), params)
         # Read after its files were hashed: a text newer than the hash is refused by `skills/update`, an older one
         # would be approved unseen.
-        skill = None if found is None else read_skill(found.found.skill.folder)
+        skill, text = (None, '') if found is None else read_with_text(found.found.skill.folder)
         if found is None or found.look is None or skill is None or isinstance(skill, NoSkill):
             return self._out(None)
         look, looked, builtin = found.look, found.look.files, found.found.place.code == places.BUILTIN
@@ -88,7 +88,7 @@ class SkillCalls(own.Part):
         made = {**row(found), 'description': skill.description, 'compatibility': skill.compatibility,
                 'metadata': skill.metadata, 'unused': skill.unused, 'file': skill.file, 'size': skill.size,
                 'longer': skill.longer, 'bodySize': len(skill.body.encode('utf-8', 'replace')),
-                'text': skill_text(skill),
+                'text': text,
                 'files': [{'name': file.name, 'size': file.size} for file in looked.files[:files.FILES_MOST]],
                 'fileCount': len(looked.files), 'moreFiles': looked.more,
                 'hash': look.hash, 'watched': builtin or look.watched, 'watchedWhole': builtin or look.whole}

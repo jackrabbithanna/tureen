@@ -11393,6 +11393,39 @@ msgid_plural "Offered {0} skills."
 msgstr[0] "Imepewa ujuzi {0}."
 msgstr[1] "Imepewa ujuzi {0}."
 
+#: src/agent/skill_tools.py
+msgid "Load Skill"
+msgstr "Pakia Ujuzi"
+
+#: src/agent/skill_tools.py
+msgid "Read Skill File"
+msgstr "Soma Faili ya Ujuzi"
+
+#: src/agent/skill_tools.py
+msgid "Search Skills"
+msgstr "Tafuta Ujuzi"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Skill: {0}"
+msgstr "Ujuzi: {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Kept in: {0}"
+msgstr "Umehifadhiwa katika: {0}"
+
+#: src/cli/runner.py src/widgets/tool_view.py
+msgid "Already loaded."
+msgstr "Tayari umepakiwa."
+
+#: src/cli/runner.py src/widgets/tool_view.py
+#, python-brace-format
+msgid "Found {0} skill."
+msgid_plural "Found {0} skills."
+msgstr[0] "Umepatikana ujuzi {0}."
+msgstr[1] "Umepatikana ujuzi {0}."
+
 #: src/agent/skill_list.py
 #, python-brace-format
 msgid "{0} more was left out."

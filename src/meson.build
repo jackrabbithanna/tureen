@@ -359,6 +359,7 @@ tureen_agent_sources = [
   'agent/saved.py',
   'agent/saving.py',
   'agent/skill_list.py',
+  'agent/skill_tools.py',
   'agent/stuck.py',
   'agent/subagents.py',
   'agent/summary.py',

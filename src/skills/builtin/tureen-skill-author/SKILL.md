@@ -8,6 +8,15 @@ license: GPL-3.0-or-later
 
 A skill is a folder of instructions that an agent reads when a task calls for it. Until then, the agent knows only the skill's name and its description.
 
+## How an agent comes to read it
+
+1. As a run begins, its agent is given a list: the name and the description of each skill that is on.
+2. When a task matches a description, the agent calls `load_skill`, if it has it, with the name. It is given the body of SKILL.md and the names of the other files.
+3. It reads one of those files with `read_skill_resource`, a page at a time, when the body tells it to.
+4. Where there are too many skills to describe, the list holds names alone, or only their number. Then the agent, if it has `search_skills`, finds a skill by words of its name and description.
+
+So the description must be enough to choose by, and the body enough to begin with. A skill written now is in the list of a later run, once the person has switched it on.
+
 ## Before you write
 
 1. Find out what the skill is for: ask for, or look up, two or three real tasks it should help with, and what went wrong without it.

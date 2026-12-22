@@ -22,9 +22,12 @@ from pathlib import Path
 import jsonschema
 
 from skill_kit import BUILT_IN, BUILT_IN_NAMES as NAMES
+from src.agent import skill_list, skill_tools
+from src.agent.presets import SKILL_TOOLS
 from src.runtime import Runtime
 from src.skills import files, places, reading
 from src.tools import finding, handles
+from src.tools.registry import ToolSet
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = Path(BUILT_IN)
@@ -56,8 +59,12 @@ class Tools:
                 made = {name: registry.get(name).input_schema for name in registry.names()}
             finally:
                 runtime.stop()
-        # The loop's own, which no registry holds.
-        return cls({**made, finding.NAME: finding.FindTools([]).input_schema})
+        # The loop's own, which no registry holds: the search among outside tools, and the tools of skills as a run whose
+        # list was cut to names is offered them, which is every one of them.
+        value = {'form': skill_list.NAMES, 'skills': []}
+        skills = skill_tools.offering(ToolSet([], {}), value, None, None)
+        return cls({**made, finding.NAME: finding.FindTools([]).input_schema,
+                    **{name: skills.get(name).input_schema for name in skills.names()}})
 
     def wrong(self, text: str, own: Path, others=frozenset()) -> list:
         """What a text of the skill in the folder `own` says that the tools or its files do not bear out, a line each;
@@ -174,6 +181,12 @@ class ToolTests(unittest.TestCase):
 
     def test_every_tool_and_argument_a_skill_names_is_there(self):
         self.assertEqual(self.all_wrong(self.tools), [])
+
+    def test_the_author_s_skill_names_each_tool_that_reads_a_skill(self):
+        text = (FOLDER / 'tureen-skill-author' / 'SKILL.md').read_text(encoding='utf-8')
+        for name in SKILL_TOOLS:
+            self.assertIn(name, self.tools.schemas)
+            self.assertIn(f'`{name}`', text)
 
     def test_a_tool_renamed_and_an_argument_taken_away_are_found(self):
         schemas = dict(self.tools.schemas)

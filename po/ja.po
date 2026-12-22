@@ -11179,6 +11179,38 @@ msgid "Offered {0} skill."
 msgid_plural "Offered {0} skills."
 msgstr[0] "{0} 個のスキルを提示しました。"
 
+#: src/agent/skill_tools.py
+msgid "Load Skill"
+msgstr "スキルを読み込む"
+
+#: src/agent/skill_tools.py
+msgid "Read Skill File"
+msgstr "スキルのファイルを読む"
+
+#: src/agent/skill_tools.py
+msgid "Search Skills"
+msgstr "スキルを検索"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Skill: {0}"
+msgstr "スキル: {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Kept in: {0}"
+msgstr "保存場所: {0}"
+
+#: src/cli/runner.py src/widgets/tool_view.py
+msgid "Already loaded."
+msgstr "読み込み済みです。"
+
+#: src/cli/runner.py src/widgets/tool_view.py
+#, python-brace-format
+msgid "Found {0} skill."
+msgid_plural "Found {0} skills."
+msgstr[0] "{0} 個のスキルが見つかりました。"
+
 #: src/agent/skill_list.py
 #, python-brace-format
 msgid "{0} more was left out."

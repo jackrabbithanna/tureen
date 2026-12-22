@@ -11354,6 +11354,39 @@ msgid_plural "Offered {0} skills."
 msgstr[0] "{0} beceri sunuldu."
 msgstr[1] "{0} beceri sunuldu."
 
+#: src/agent/skill_tools.py
+msgid "Load Skill"
+msgstr "Beceri Yükle"
+
+#: src/agent/skill_tools.py
+msgid "Read Skill File"
+msgstr "Beceri Dosyasını Oku"
+
+#: src/agent/skill_tools.py
+msgid "Search Skills"
+msgstr "Becerilerde Ara"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Skill: {0}"
+msgstr "Beceri: {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Kept in: {0}"
+msgstr "Saklandığı yer: {0}"
+
+#: src/cli/runner.py src/widgets/tool_view.py
+msgid "Already loaded."
+msgstr "Zaten yüklü."
+
+#: src/cli/runner.py src/widgets/tool_view.py
+#, python-brace-format
+msgid "Found {0} skill."
+msgid_plural "Found {0} skills."
+msgstr[0] "{0} beceri bulundu."
+msgstr[1] "{0} beceri bulundu."
+
 #: src/agent/skill_list.py
 #, python-brace-format
 msgid "{0} more was left out."

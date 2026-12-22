@@ -715,6 +715,36 @@ class StepResultTests(unittest.TestCase):
         self.assertIn(_('It ran on this computer, outside the sandbox.'), shown_texts)
         self.assertEqual(styled(made, _('Exit code {0}').format(0)), {'dim-label'})
 
+    def test_a_skill_s_step_shows_its_name_place_or_file_and_its_text_only_when_opened(self):
+        """WP-299: the text the model read, which others wrote, is behind Show more, set as it is opened."""
+        search = {'query': 'trip <b>report</b>', 'matched': 3}
+        for name, facts, words in (
+                ('load_skill', {'skill': 'sums', 'where': '~/.agents/skills', 'loaded': True},
+                 [_('Skill: {0}').format('sums'), _('Kept in: {0}').format('~/.agents/skills')]),
+                ('load_skill', {'skill': 'sums', 'where': '/srv/a\u202eb', 'already': True},
+                 [_('Skill: {0}').format('sums'), _('Kept in: {0}').format('/srv/a⟨U+202E⟩b'), _('Already loaded.')]),
+                ('read_skill_resource', {'skill': 'sums', 'where': '~/.agents/skills', 'path': 'references/a.md'},
+                 [_('Skill: {0}').format('sums'), _('File: {0}').format('references/a.md'),
+                  _('Kept in: {0}').format('~/.agents/skills')]),
+                ('search_skills', search, [_('Search query: {0}').format(search['query']),
+                                           ngettext('Found {0} skill.', 'Found {0} skills.', 3).format(3)])):
+            with self.subTest(name=name, facts=facts):
+                made = self.draw(result_fields(name, 'SKILL-TEXT <b>x</b>\u202e', facts))
+                expander = next(widget for widget in all_widgets(made) if isinstance(widget, Gtk.Expander))
+                self.assertEqual([said for said in texts(made) if said != _('Show more')], words)
+                self.assertIsNone(expander.get_child())
+                expander.set_expanded(True)
+                view = next(widget for widget in all_widgets(expander) if isinstance(widget, Gtk.TextView))
+                buffer = view.get_buffer()
+                self.assertEqual(buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), True),
+                                 'SKILL-TEXT <b>x</b>⟨U+202E⟩')
+                self.assertEqual(expander.get_label(), _('Show less'))
+
+    def test_a_skill_s_step_that_failed_shows_its_words(self):
+        for facts in (None, {'skill': 'sums'}):
+            made = self.draw(result_fields('load_skill', 'There is no skill named x.', facts, ending=ev.ENDED_ERROR))
+            self.assertEqual(texts(made), ['There is no skill named x.'])
+
 
 if __name__ == '__main__':
     unittest.main()

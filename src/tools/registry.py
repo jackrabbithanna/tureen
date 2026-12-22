@@ -32,6 +32,7 @@ HOST = 'host'
 # the loop puts its own in place of; listed only for an agent's run, never offered to an outside MCP client, and a call
 # that reaches a placeholder ends in words.
 AGENTS = 'agents'
+# (The tools of skills an agent's run has, of the source `skills`, are in no registry: `agent.skill_tools`, WP-299.)
 # The sources whose tools `ToolRegistry.listed` leaves out unless it is given them by name.
 NAMED_ONLY = (OS, HOST, AGENTS)
 # Why `ToolRegistry.replace` left a tool out: it is unfit (its name, schema or another field), or its name is given
@@ -181,6 +182,14 @@ class ToolSet:
         tools = [found for name, found in self._tools.items() if name != tool.name] + [tool]
         return ToolSet(tools, {**self._validators, tool.name: validator}, self._off, held,
                        {**self._sources, tool.name: source})
+
+    def adding(self, tools: Iterable[Tool], validators: dict, source: str) -> 'ToolSet':
+        """This set with `tools` after its own, on, of `source`, each checked by its validator in `validators` (an
+        agent's tools of skills, which no registry holds, WP-299); one of the same name gives way."""
+        added = {tool.name: tool for tool in tools}
+        kept = [found for name, found in self._tools.items() if name not in added]
+        return ToolSet([*kept, *added.values()], {**self._validators, **validators}, self._off - set(added),
+                       self._held - set(added), {**self._sources, **dict.fromkeys(added, source)})
 
     def offering(self, names: Iterable[str]) -> 'ToolSet':
         """This set with the tools `names` no longer held back."""

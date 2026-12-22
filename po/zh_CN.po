@@ -11165,6 +11165,38 @@ msgid "Offered {0} skill."
 msgid_plural "Offered {0} skills."
 msgstr[0] "已提供 {0} 个技能。"
 
+#: src/agent/skill_tools.py
+msgid "Load Skill"
+msgstr "加载技能"
+
+#: src/agent/skill_tools.py
+msgid "Read Skill File"
+msgstr "读取技能文件"
+
+#: src/agent/skill_tools.py
+msgid "Search Skills"
+msgstr "搜索技能"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Skill: {0}"
+msgstr "技能：{0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Kept in: {0}"
+msgstr "保存位置：{0}"
+
+#: src/cli/runner.py src/widgets/tool_view.py
+msgid "Already loaded."
+msgstr "已加载。"
+
+#: src/cli/runner.py src/widgets/tool_view.py
+#, python-brace-format
+msgid "Found {0} skill."
+msgid_plural "Found {0} skills."
+msgstr[0] "找到 {0} 个技能。"
+
 #: src/agent/skill_list.py
 #, python-brace-format
 msgid "{0} more was left out."
