@@ -715,6 +715,9 @@ FOLDER_BINDS = {'type': 'array', 'items': FOLDER_PATH, 'uniqueItems': True}
 FOLDER_INSTRUCTIONS = ('ask', 'yes', 'no')
 # Whether an agent's run in the folder is offered its project's skills (WP-302): asked, read, not read.
 FOLDER_SKILLS = ('ask', 'yes', 'no')
+# What the folder keeps of skills by name (WP-305), which `folders/update` alone takes, whole; how many names and what a
+# name is are the store's to say (`agent_folders`).
+FOLDER_SKILL_CHOICES = {'type': 'object', 'additionalProperties': {'enum': ['off', 'always']}}
 FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                 'environment': SERVER_VALUES_IN, 'binds': FOLDER_BINDS, 'showSecrets': FLAG}
 # `showSecrets`: whether contained commands in the folder may read its files that may hold secrets, which are
@@ -740,6 +743,7 @@ DEFS.update({
     'Folder': _object({'id': ID, 'path': FOLDER_PATH, 'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                        'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'showSecrets': FLAG,
                        'instructions': {'enum': list(FOLDER_INSTRUCTIONS)}, 'skills': {'enum': list(FOLDER_SKILLS)},
+                       'skillChoices': FOLDER_SKILL_CHOICES,
                        'addedBy': {'enum': list(ADDED_BY)},
                        'addedRef': NULL_TEXT, 'addedAt': TIME,
                        'repositories': {'type': ['array', 'null'], 'items': FOLDER_PATH},
@@ -769,7 +773,8 @@ DEFS.update({
     'folders/add#result': _ref('Folder'),
     'folders/update#params': {**_object({'id': ID}, {**FOLDER_GIVEN, 'repositories': {'enum': ['rescan']},
                                                        'instructions': {'enum': list(FOLDER_INSTRUCTIONS)},
-                                                       'skills': {'enum': list(FOLDER_SKILLS)}}),
+                                                       'skills': {'enum': list(FOLDER_SKILLS)},
+                                                       'skillChoices': FOLDER_SKILL_CHOICES}),
                               'minProperties': 2},
     'folders/update#result': _ref('Folder'),
     'folders/remove#params': _object({'id': ID}),

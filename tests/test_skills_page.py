@@ -373,6 +373,186 @@ class ChoiceTests(SkillsCase):
         self.assertEqual(self.row(page, 'sums').choice.get_selected(), CHOOSE)
 
 
+class FolderTests(SkillsCase):
+    """What a granted folder keeps of skills by name (WP-305), on the tab's page and in the runs of its tabs."""
+
+    def setUp(self):
+        super().setUp()
+        for name in ('sums', 'poems', 'lint'):
+            self.skill(self.agents_place, name, body=f'The words of {name}.\n')
+        self.switched('agents', 'sums', 'poems', 'lint')
+        self.granted('yes')
+
+    def keeps(self, choices):
+        self.runtime.engine.update_folder({'id': self.folder_id, 'skillChoices': choices})
+
+    def kept(self, folder_id=None):
+        return self.storage.db.folders.get(int(folder_id or self.folder_id))['skill_choices']
+
+    def states(self, page, *names):
+        """Each skill's state, and whether "This folder" is said of it."""
+        found = [self.row(page, name) for name in names or ('sums', 'poems', 'lint')]
+        return [(row.choice.get_selected(), row.source.get_visible()) for row in found]
+
+    def shows(self, page, *states, names=()):
+        pump_until(lambda: self.states(page, *names) == list(states), timeout=WAIT)
+
+    def in_folder(self, tab, path):
+        """The tab's working folder, one of those granted."""
+        pump_until(lambda: path in tab.folders._choices, timeout=WAIT)
+        tab.folders.working_choice.set_selected(tab.folders._choices.index(path))
+        pump_until(lambda: tab._folder == path and tab.folder_chosen(), timeout=WAIT)
+
+    def test_a_folder_s_states_are_shown_with_their_caption_and_a_row_s_change_is_its_own_entry(self):
+        self.keeps({'sums': 'always', 'poems': 'off', 'absent': 'off'})
+        tab = self.tab()
+        page = self.listed(tab)
+        self.shows(page, (CHOOSE, False), (CHOOSE, False), (CHOOSE, False))
+        self.assertNotIn('absent', [row.name for row in page.rows.values()])
+        self.in_folder(tab, self.work)
+        self.shows(page, (ALWAYS, True), (OFF, True), (CHOOSE, False))
+        self.assertIsNone(tab._skill_choice)  # the folder's is no entry of the session's
+        self.assertEqual(self.row(page, 'sums').source.get_text(), _('This folder'))
+        self.assertTrue(Gtk.test_accessible_has_property(self.row(page, 'sums').choice,
+                                                         Gtk.AccessibleProperty.DESCRIPTION))
+        self.assertFalse(Gtk.test_accessible_has_property(self.row(page, 'lint').choice,
+                                                          Gtk.AccessibleProperty.DESCRIPTION))
+        absent = self.row(page, 'absent')
+        self.assertEqual((absent.get_subtitle(), self.states(page, 'absent')),
+                         (_('Not installed, or switched off in the library'), [(OFF, True)]))
+        # What each choice of a row writes: nothing where it is what the folder gives, or Model Chooses where it says none.
+        for name, choice, entry in (('sums', OFF, 'off'), ('sums', CHOOSE, 'choose'), ('sums', ALWAYS, None),
+                                    ('poems', ALWAYS, 'always'), ('poems', CHOOSE, 'choose'), ('poems', OFF, None),
+                                    ('lint', OFF, 'off'), ('lint', ALWAYS, 'always'), ('lint', CHOOSE, None),
+                                    ('absent', CHOOSE, 'choose'), ('absent', OFF, None)):
+            with self.subTest(name=name, choice=choice):
+                self.choose(page, name, choice)
+                self.assertEqual(tab._skill_choice, {'choices': {name: entry}} if entry else None)
+                self.assertEqual(self.states(page, name), [(choice, entry is None and name != 'lint')])
+        self.assertEqual(self.kept(), {'sums': 'always', 'poems': 'off', 'absent': 'off'})
+        # The session's entry stands whatever the folder says by then, and in another folder.
+        self.choose(page, 'poems', ALWAYS)
+        self.keeps({'poems': 'off', 'lint': 'off'})
+        self.shows(page, (CHOOSE, False), (ALWAYS, False), (OFF, True))
+        tab.folders.working_choice.set_selected(0)
+        self.shows(page, (CHOOSE, False), (ALWAYS, False), (CHOOSE, False))
+        self.assertEqual(tab._skill_choice, {'choices': {'poems': 'always'}})
+
+    def test_kept_for_the_folder_a_new_tab_there_begins_with_it_and_its_run_goes_by_it(self):
+        window, _first = self.window()
+        tab = self.tab(window)
+        self.in_folder(tab, self.work)
+        page = self.listed(tab)
+        self.assertEqual(page.keep_row.get_subtitle(),
+                         _('Runs in {0} and the folders in it start with these choices.').format(self.work))
+        self.assertEqual((page.keep_row.get_sensitive(), page.keep_button.get_sensitive()), (True, False))
+        self.choose(page, 'sums', ALWAYS)
+        self.choose(page, 'poems', OFF)
+        self.assertTrue(page.keep_button.get_sensitive())
+        with patch.object(skills_page, 'toast') as said:
+            self.click(page.keep_button)
+            pump_until(lambda: said.called and not page.keeping, timeout=WAIT)
+        said.assert_called_once_with(page, _('Kept for {0}.').format(self.work))
+        self.assertEqual(self.kept(), {'sums': 'always', 'poems': 'off'})
+        # The session's own entries stay, and what would be kept is what is.
+        self.assertEqual(tab._skill_choice, {'choices': {'sums': 'always', 'poems': 'off'}})
+        self.assertEqual(self.states(page), [(ALWAYS, False), (OFF, False), (CHOOSE, False)])
+        self.assertFalse(page.keep_button.get_sensitive())
+        # A second tab: nothing of it before its folder is chosen, all of it after; its run goes by it.
+        second = self.tab(window)
+        other = self.listed(second)
+        self.shows(other, (CHOOSE, False), (CHOOSE, False), (CHOOSE, False))
+        self.in_folder(second, self.work)
+        self.shows(other, (ALWAYS, True), (OFF, True), (CHOOSE, False))
+        said = self.ran(second, 'Begin.')
+        self.assertIn('The words of sums.', said)
+        self.assertNotIn('- poems:', said)
+        self.assertNotIn('skills', self.record(second))
+        # The session's change wins, and leaves the folder's as it was.
+        self.show_page(second, 'skills')
+        self.choose(other, 'poems', CHOOSE)
+        self.assertIn('- poems: What poems does.', self.ran(second, 'Go on.'))
+        self.assertEqual(self.record(second)['skills'], {'choices': {'poems': 'choose'}})
+        self.assertEqual(self.kept(), {'sums': 'always', 'poems': 'off'})
+        # Kept again from this tab: Model Chooses is no entry, and the first tab's page is told, its own entries standing.
+        self.show_page(second, 'skills')
+        pump_until(lambda: other.keep_button.get_sensitive(), timeout=WAIT)
+        self.click(other.keep_button)
+        pump_until(lambda: self.kept() == {'sums': 'always'} and page.kept() == {'sums': 'always'}
+                   and not other.keeping, timeout=WAIT)
+        self.assertEqual(self.states(page), [(ALWAYS, False), (OFF, False), (CHOOSE, False)])
+        self.shows(other, (ALWAYS, True), (CHOOSE, False), (CHOOSE, False))
+        # Cleared elsewhere, as Preferences does.
+        self.keeps({})
+        self.shows(other, (CHOOSE, False), (CHOOSE, False), (CHOOSE, False))
+        self.assertNotIn('The words of sums.', json.dumps(self.ran(self.fresh(window), 'Begin.')))
+
+    def fresh(self, window):
+        tab = self.tab(window)
+        self.in_folder(tab, self.work)
+        return tab
+
+    def test_the_row_at_the_foot_where_no_folder_can_keep_and_where_the_engine_refuses(self):
+        inner = os.path.join(self.work, 'inner')
+        os.mkdir(inner)
+        tab = self.tab()
+        page = self.listed(tab)
+        self.assertEqual((page.keep_row.get_sensitive(), page.keep_row.get_subtitle()), (False, _(
+            'Choices are kept for a granted folder. Choose a working folder on the Folders page first.')))
+        self.choose(page, 'sums', OFF)
+        self.assertFalse(page.keep_button.get_sensitive())
+        # A folder inside the granted one: the granted one is named, and keeps it.
+        tab._folder = inner
+        tab._show_folders()
+        self.assertEqual(page.keep_row.get_subtitle(),
+                         _('Runs in {0} and the folders in it start with these choices.').format(self.work))
+        engine = Mock(update_folder=Mock(side_effect=ValueError('no \u202emore')), list_skills=tab.engine.list_skills)
+        with patch.object(skills_page, 'toast') as said, patch.object(page, 'engine', engine):
+            self.click(page.keep_button)
+            self.assertFalse(page.keep_button.get_sensitive())  # one at a time
+            pump_until(lambda: said.called, timeout=WAIT)
+        said.assert_called_once_with(page, 'no ⟨U+202E⟩more')
+        engine.update_folder.assert_called_once_with({'id': self.folder_id, 'skillChoices': {'sums': 'off'}})
+        self.assertEqual((self.kept(), page.keep_button.get_sensitive()), ({}, True))
+        # Skills off for the session: the switch is no part of what is kept.
+        page.switch.set_active(False)
+        self.click(page.keep_button)
+        pump_until(lambda: self.kept() == {'sums': 'off'} and not page.keeping, timeout=WAIT)
+        page.switch.set_active(True)
+        # The deepest grant's alone, once the inner folder has one of its own; and none once neither is granted.
+        own = str(self.storage.submit(lambda: self.storage.db.folders.add(inner)).result(5)['id'])
+        self.runtime.engine.update_folder({'id': own, 'skillChoices': {'lint': 'always'}})
+        self.shows(page, (OFF, False), (CHOOSE, False), (ALWAYS, True))
+        self.assertIn(inner, page.keep_row.get_subtitle())
+        for folder_id in (own, self.folder_id):
+            self.runtime.engine.remove_folder({'id': folder_id})
+        pump_until(lambda: not page.keep_row.get_sensitive(), timeout=WAIT)
+        self.assertEqual(page.keep_row.get_subtitle(),
+                         _('No granted folder holds the working folder, so no choice can be kept for it.'))
+        self.shows(page, (OFF, False), (CHOOSE, False), (CHOOSE, False))
+
+    def test_a_folder_chosen_marks_no_saved_agent_and_the_agent_s_choice_wins_over_it(self):
+        engine = self.runtime.engine
+        engine.set_role({'name': 'orchestrator', 'hostId': self.storage.get_all_hosts()[0]['id'], 'model': 'test'})
+        stored = engine.put_agent({'document': {'format': 1, 'name': 'Skilled', 'skills': {
+            'choices': {'sums': 'off'}}}})['agent']
+        self.keeps({'sums': 'always', 'lint': 'off'})
+        window, _first = self.window()
+        tab = self.opened(window.new_agent_tab(stored['id']))
+        pump_until(lambda: tab._agent is not None and not tab._agents_reading and tab._agent_now is not None,
+                   timeout=WAIT)
+        page = self.listed(tab)
+        self.in_folder(tab, self.work)
+        self.shows(page, (OFF, False), (CHOOSE, False), (OFF, True))
+        pump_until(lambda: not tab.picker.input.pending_model_selection and not tab.tools_unread()
+                   and not tab.agent_mark.get_visible(), timeout=WAIT)
+        self.keeps({'sums': 'always', 'poems': 'always'})
+        self.shows(page, (OFF, False), (ALWAYS, True), (CHOOSE, False))
+        self.assertEqual((tab.agent_differs(), tab._skill_choice), (False, {'choices': {'sums': 'off'}}))
+        self.choose(page, 'poems', CHOOSE)
+        pump_until(lambda: tab.agent_mark.get_visible(), timeout=WAIT)
+
+
 class ViewTests(SkillsCase):
     def test_a_row_opens_the_skill_whole_with_every_hidden_character_shown(self):
         self.skill(self.agents_place, 'sums', license='MIT', compatibility='Needs <b>nothing</b> & more.',

@@ -9,14 +9,25 @@ from typing import Callable, Iterable, Mapping
 
 # The skills a question, the note at a run's head, and a list of a project's name.
 NAMED = 20
+# Those named of each state of what a granted folder keeps, which is a row's few lines.
+KEPT_NAMED = 8
 
 
-def named(names: Iterable[str]) -> str:
-    """Skills by name, in a person's words: the first `NAMED` in their order, and how many more."""
+def named(names: Iterable[str], most: int = NAMED) -> str:
+    """Skills by name, in a person's words: the first `most` in their order, and how many more."""
     from ..cli.output import clean
     names = [clean(name) for name in names]
-    said = ', '.join(names[:NAMED])
-    return _('{0} and {1} more').format(said, len(names) - NAMED) if len(names) > NAMED else said
+    said = ', '.join(names[:most])
+    return _('{0} and {1} more').format(said, len(names) - most) if len(names) > most else said
+
+
+def kept_words(choices: Mapping) -> str:
+    """What a granted folder keeps of skills by name (`skillChoices` of `folders/list`), a sentence a state; '' for
+    nothing."""
+    # Translators: {0} is the names of skills, with commas between them.
+    states = (('off', _('Off: {0}.')), ('always', _('Always loaded: {0}.')))
+    found = [(words, [name for name, kept in choices.items() if kept == state]) for state, words in states]
+    return ' '.join(words.format(named(names, KEPT_NAMED)) for words, names in found if names)
 
 
 def _listed(items) -> str:

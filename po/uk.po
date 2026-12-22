@@ -5540,10 +5540,42 @@ msgstr "Наступний запуск у цій теці спитає, чи ч
 msgid "Hidden by the skill of the same name under “{0}”."
 msgstr "Приховано навичкою з такою самою назвою в групі «{0}»."
 
-#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#. Translators: the heading of the skills chosen by name, for this session or for its folder, that are not on this computer, or are switched off.
 #: src/widgets/skills_page.py
 msgid "Chosen and Not Here"
 msgstr "Вибрані, яких тут немає"
+
+#: src/widgets/skills_page.py
+msgid "This folder"
+msgstr "Ця тека"
+
+#: src/widgets/skills_page.py
+msgid "Keep for This Folder"
+msgstr "Зберегти для цієї теки"
+
+#: src/widgets/skills_page.py
+msgid "Keep"
+msgstr "Зберегти"
+
+#. Translators: {0} is a folder; “these choices” are those of the page, of each skill.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Runs in {0} and the folders in it start with these choices."
+msgstr "Запуски у {0} та теках у ній починаються з цього вибору."
+
+#: src/widgets/skills_page.py
+msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
+msgstr "Вибір зберігається для наданої теки. Спершу виберіть робочу теку на сторінці «Теки»."
+
+#: src/widgets/skills_page.py
+msgid "No granted folder holds the working folder, so no choice can be kept for it."
+msgstr "Жодна надана тека не містить робочої теки, тому вибір для неї зберегти не можна."
+
+#. Translators: {0} is a folder, whose choice of skills was kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Kept for {0}."
+msgstr "Збережено для {0}."
 
 #: src/widgets/skills_page.py
 msgid "No skill holds these words."
@@ -10026,6 +10058,11 @@ msgid "{path} is already granted."
 msgstr "{path} уже надано."
 
 #: src/agent_folders.py
+#, python-brace-format
+msgid "A folder keeps a choice for at most {most} skills."
+msgstr "Тека зберігає вибір щонайбільше для {most} навичок."
+
+#: src/agent_folders.py
 msgid "The trust level is one of read_only, ask and trusted."
 msgstr "Рівень довіри — read_only, ask або trusted."
 
@@ -12365,6 +12402,18 @@ msgid "Whether an agent’s run in this folder is offered the project’s skills
 msgstr "Чи пропонуються запуску агента в цій теці навички проєкту."
 
 #: src/widgets/agent_folders.py
+msgid "Skills Chosen for This Folder"
+msgstr "Навички, вибрані для цієї теки"
+
+#: src/widgets/agent_folders.py
+msgid "Clear"
+msgstr "Очистити"
+
+#: src/widgets/agent_folders.py
+msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
+msgstr "Нічого не вибрано. Сторінка «Навички» вкладки зберігає вибір для теки."
+
+#: src/widgets/agent_folders.py
 msgid "Ask"
 msgstr "Питати"
 
@@ -14257,6 +14306,23 @@ msgstr "Проєкт"
 #, python-brace-format
 msgid "Runs in {0} are offered the skills of its project."
 msgstr "Запускам у {0} пропонуються навички його проєкту."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Off: {0}."
+msgstr "Вимкнено: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Always loaded: {0}."
+msgstr "Завжди завантажено: {0}."
+
+#. Translators: {0} is a granted folder; {1} is one or two sentences, such as “Off: a, b. Always loaded: c.”
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Runs in {0} start with these choices. {1}"
+msgstr "Запуски у {0} починаються з цього вибору. {1}"
 
 #: src/skills/words.py
 #, python-brace-format

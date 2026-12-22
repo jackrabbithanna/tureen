@@ -111,14 +111,16 @@ prompt, after the project's file (`_skills`): the same bytes in each. Where the 
 the tools that load and read those skills (WP-299, `agent.skill_tools`, `_with_skills`), the first from its first
 request on; a model known to call no tool is given neither. What the record's `skills` chooses (WP-303, `skill_choice`)
 leaves a skill out of the list or has Tureen load it before the run's first request (`_give_skills`), once a run; with
-`on` false the run has no skills at all. A recipe's run is offered those the recipe names, and one run as a sub-agent
-none (`offers_skills`). A sub-agent has the list and the tools beside what its spawn narrowed it to, never what the
-session always loads: Tureen loads for it, before its first request, what its spawn named. Its loads are its own. A
-summary that takes in the text of skills the agent had loaded reads them again and gives them after its plan (WP-300,
-`_kept_skills`), kept in its record. A skill named for the run alone, by `/NAME` at the head of the message that starts
-it (`begin`, `agent.by_name`, WP-304) or by its record's `loadSkills`, is loaded in the same call before those, one at
-`off` for the session too. What Tureen itself loads for a run (`agent.skill_tools.give`) is kept in the log as
-a `CUSTOM` event `events.SKILLS_GIVEN`, sent after the person's message in every request as the plan's note is.
+`on` false the run has no skills at all. What it says nothing of goes by what the granted folder the run works in keeps
+(WP-305, `_folder_skills`), read once, as the list is taken, and copied into no record. A recipe's run is offered those
+the recipe names, and one run as a sub-agent none (`offers_skills`). A sub-agent has the list and the tools beside
+what its spawn narrowed it to, never what the session always loads: Tureen loads for it, before its first request,
+what its spawn named. Its loads are its own. A summary that takes in the text of skills the agent had loaded reads
+them again and gives them after its plan (WP-300, `_kept_skills`), kept in its record. A skill named for the run
+alone, by `/NAME` at the head of the message that starts it (`begin`, `agent.by_name`, WP-304) or by its record's
+`loadSkills`, is loaded in the same call before those, one at `off` for the session too. What Tureen itself loads for
+a run (`agent.skill_tools.give`) is kept in the log as a `CUSTOM` event `events.SKILLS_GIVEN`, sent after the person's
+message in every request as the plan's note is.
 
 Sub-agents (step 10, WP-257 to WP-259, `agent.subagents`): a run whose record switches on one of the tools of
 sub-agents has the loop's own of them in place of their placeholders, and its system prompt says when to delegate
@@ -848,6 +850,7 @@ class _Stretch:
         self.asked_loaded = False
         self.asked_at: Optional[float] = None
         self.form = blocks.TOOL  # the model's edit format (`AgentKind.edit_form`)
+        self.folder_skills: dict = {}  # what the run's folder keeps of skills by name (`AgentKind._folder_skills`)
         self.telling = False  # the request only tells the parent, after its answer, that a sub-agent ended
 
     @property
@@ -1221,18 +1224,34 @@ class AgentKind(RunKind):
             return offered.offered(offered.everything(self.settings, self.skills).skills, self.skills.rows(), read,
                                    self.skills_named(context.request))
         return skill_list.take(context, find, (context.settings or {}).get(LIST_SHARE), stretch.caller.context,
-                               skill_choice.choices(context.request.get('skills')))
+                               stretch.folder_skills, skill_choice.choices(context.request.get('skills')))
+
+    def _folder_skills(self, context) -> dict:
+        """What the deepest granted folder that holds the run's working folder keeps of skills by name (`agent_folders`'
+        `skill_choices`, WP-305), the layer under the record's: none for a run in no folder, for one in a folder granted
+        for it alone, which has no row, and for a recipe's, which names its own."""
+        record = context.request
+        if not presets.works_in_folders(record) or self.skills_named(record) is not None:
+            return {}
+        try:
+            held = self.project(context).held()
+        except Exception:
+            log.exception('What the folder of run %s keeps of skills could not be read', context.task_id)
+            return {}
+        return held.row['skill_choices'] if held is not None and held.row is not None else {}
 
     def _give_skills(self, context, stretch) -> None:
         """The skills Tureen loads for the agent as it begins (`agent.skill_tools.give`, WP-303), once, before its first
         request: for the run's first agent those named for this run alone (`skill_choice.loads`, WP-304), then those the
-        record always loads; for a sub-agent those its spawn named, which its own record holds in the same form
-        (`agent.subagents`). Where some are named for the run and it has no skills, or its model calls no tool, none is
-        loaded and the run's head says why (`skill_tools.not_given`)."""
+        record always loads, then those the run's folder does and the record says nothing of (`_folder_skills`); for a
+        sub-agent those its spawn named, which its own record holds in the same form (`agent.subagents`). Where some are
+        named for the run and it has no skills, or its model calls no tool, none is loaded and the run's head says why
+        (`skill_tools.not_given`)."""
         record = context.request
         owner, on = owners.of(context), self.offers_skills(record)
         named = skill_choice.loads(record)
-        names = list(dict.fromkeys([*named, *(skill_choice.always(record.get('skills')) if on else ())]))
+        always = skill_choice.always(record.get('skills'), stretch.folder_skills) if on else ()
+        names = list(dict.fromkeys([*named, *always]))
         if not names or any(event['type'] == ev.CUSTOM and event.get('name') == ev.SKILLS_GIVEN
                             and owners.mine(event, owner) for _s, event in context.history()):
             return
@@ -1435,6 +1454,8 @@ class AgentKind(RunKind):
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
                            details)
         listed = None
+        if fresh and owner is None and self.offers_skills(context.request):
+            stretch.folder_skills = self._folder_skills(context)
         # A model known to call no tool is given no list: it could load nothing of it, and its host may refuse the tools.
         if fresh and owner is None and self.offers_skills(context.request) and _calls_tools(connection, details) \
                 and self._take_skills(context, stretch):

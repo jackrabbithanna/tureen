@@ -12,8 +12,9 @@ the order a name is taken from, and says where the others are. `on` and `off` gu
 places listed.
 
 **A project's** (WP-304) are listed after the others, and shown, with `--folder`, a folder of it: found by the daemon in
-the granted folder that holds it, with what that folder's switch says of them. No command switches one: its folder's
-switch does, in Preferences.
+the granted folder that holds it, with what that folder's switch says of them, and, in a list on a terminal or beside one
+in a pipe, what the folder keeps of skills by name (WP-305, `folders/list`). No command switches one, nor changes what is
+kept: Preferences does.
 
 **What is not known is not said:** whether a skill changed or has scripts is null where the engine had no time to look
 at its files, and then no mark speaks of it.
@@ -241,6 +242,7 @@ def list_skills(arguments, service) -> int:
     project = found.get('project')
     asked = asks(found)
     ours = project['skills'] if project else []
+    kept = kept_said(service, project)
     if not output.terminal:
         output.table([], [[place_said(skill), visible_line(skill['name']),
                            state(skill, asked and skill['place'] == PROJECT), BETWEEN.join(marks(skill)),
@@ -255,12 +257,13 @@ def list_skills(arguments, service) -> int:
                 begun = True
         if project:
             for line in [*([''] if begun else []), _('{0} ({1})').format(_('The project'), visible_line(project['grant'])),
-                         *(INDENT + part for part in wrap(shown(switch_words(project)), width - len(INDENT))),
+                         *(INDENT + part for words in (switch_words(project), *kept)
+                           for part in wrap(shown(words), width - len(INDENT))),
                          *(lines_of(ours, width, asked) if ours else [])]:
                 output.answer(line)
     output.flush()  # what follows is said on standard error, after the list
     if project:
-        for words in [*([] if output.terminal else [switch_words(project)]), *left_out_words(project)]:
+        for words in [*([] if output.terminal else [switch_words(project), *kept]), *left_out_words(project)]:
             output.say(shown(words))
     if not found['skills'] and not ours and not (project and arguments.place == PROJECT):
         places = [place_whole(place) for place in found['places'] if place['place'] != 'builtin']
@@ -292,6 +295,16 @@ def _named(service, arguments, found: Optional[dict]) -> Optional[list]:
         no_skill(service, arguments)
         return None
     return rows
+
+
+def kept_said(service, project: Optional[dict]) -> list:
+    """The line on what the granted folder of a listed project keeps of skills by name, in a list; empty for none."""
+    from . import folders
+    from ..skills.words import kept_words
+    grant = folders.holder(folders.granted(service), project['grant']) if project else None
+    said = kept_words((grant or {}).get('skillChoices') or {})
+    # Translators: {0} is a granted folder; {1} is one or two sentences, such as “Off: a, b. Always loaded: c.”
+    return [_('Runs in {0} start with these choices. {1}').format(grant['path'], said)] if grant and said else []
 
 
 def asks(found: dict) -> bool:

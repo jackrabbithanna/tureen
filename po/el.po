@@ -5556,10 +5556,42 @@ msgstr "Η επόμενη εκτέλεση σε αυτόν τον φάκελο �
 msgid "Hidden by the skill of the same name under “{0}”."
 msgstr "Κρύβεται από τη δεξιότητα με το ίδιο όνομα στην ομάδα «{0}»."
 
-#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#. Translators: the heading of the skills chosen by name, for this session or for its folder, that are not on this computer, or are switched off.
 #: src/widgets/skills_page.py
 msgid "Chosen and Not Here"
 msgstr "Επιλεγμένες που δεν υπάρχουν εδώ"
+
+#: src/widgets/skills_page.py
+msgid "This folder"
+msgstr "Αυτός ο φάκελος"
+
+#: src/widgets/skills_page.py
+msgid "Keep for This Folder"
+msgstr "Διατήρηση για αυτόν τον φάκελο"
+
+#: src/widgets/skills_page.py
+msgid "Keep"
+msgstr "Διατήρηση"
+
+#. Translators: {0} is a folder; “these choices” are those of the page, of each skill.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Runs in {0} and the folders in it start with these choices."
+msgstr "Οι εκτελέσεις στο {0} και στους φακέλους μέσα του ξεκινούν με αυτές τις επιλογές."
+
+#: src/widgets/skills_page.py
+msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
+msgstr "Οι επιλογές φυλάσσονται για έναν παραχωρημένο φάκελο. Επιλέξτε πρώτα φάκελο εργασίας στη σελίδα Φάκελοι."
+
+#: src/widgets/skills_page.py
+msgid "No granted folder holds the working folder, so no choice can be kept for it."
+msgstr "Κανένας παραχωρημένος φάκελος δεν περιέχει τον φάκελο εργασίας, οπότε δεν μπορεί να φυλαχθεί επιλογή για αυτόν."
+
+#. Translators: {0} is a folder, whose choice of skills was kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Kept for {0}."
+msgstr "Διατηρήθηκε για το {0}."
 
 #: src/widgets/skills_page.py
 msgid "No skill holds these words."
@@ -10052,6 +10084,11 @@ msgid "{path} is already granted."
 msgstr "Το {path} έχει ήδη παραχωρηθεί."
 
 #: src/agent_folders.py
+#, python-brace-format
+msgid "A folder keeps a choice for at most {most} skills."
+msgstr "Ένας φάκελος φυλάσσει επιλογή για το πολύ {most} δεξιότητες."
+
+#: src/agent_folders.py
 msgid "The trust level is one of read_only, ask and trusted."
 msgstr "Το επίπεδο εμπιστοσύνης είναι read_only, ask ή trusted."
 
@@ -12367,6 +12404,18 @@ msgid "Whether an agent’s run in this folder is offered the project’s skills
 msgstr "Αν στην εκτέλεση ενός πράκτορα σε αυτόν τον φάκελο προσφέρονται οι δεξιότητες του έργου."
 
 #: src/widgets/agent_folders.py
+msgid "Skills Chosen for This Folder"
+msgstr "Δεξιότητες που επιλέχθηκαν για αυτόν τον φάκελο"
+
+#: src/widgets/agent_folders.py
+msgid "Clear"
+msgstr "Εκκαθάριση"
+
+#: src/widgets/agent_folders.py
+msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
+msgstr "Δεν έχει επιλεγεί τίποτα. Η σελίδα Δεξιότητες μιας καρτέλας φυλάσσει μια επιλογή για έναν φάκελο."
+
+#: src/widgets/agent_folders.py
 msgid "Ask"
 msgstr "Ερώτηση"
 
@@ -14244,6 +14293,23 @@ msgstr "Το έργο"
 #, python-brace-format
 msgid "Runs in {0} are offered the skills of its project."
 msgstr "Στις εκτελέσεις στο {0} προσφέρονται οι δεξιότητες του έργου του."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Off: {0}."
+msgstr "Ανενεργές: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Always loaded: {0}."
+msgstr "Φορτώνονται πάντα: {0}."
+
+#. Translators: {0} is a granted folder; {1} is one or two sentences, such as “Off: a, b. Always loaded: c.”
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Runs in {0} start with these choices. {1}"
+msgstr "Οι εκτελέσεις στο {0} ξεκινούν με αυτές τις επιλογές. {1}"
 
 #: src/skills/words.py
 #, python-brace-format

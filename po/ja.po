@@ -5350,10 +5350,42 @@ msgstr "このフォルダーでの次の実行は、これらを読むかどう
 msgid "Hidden by the skill of the same name under “{0}”."
 msgstr "「{0}」にある同名のスキルに隠されています。"
 
-#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#. Translators: the heading of the skills chosen by name, for this session or for its folder, that are not on this computer, or are switched off.
 #: src/widgets/skills_page.py
 msgid "Chosen and Not Here"
 msgstr "選択済みでここにないスキル"
+
+#: src/widgets/skills_page.py
+msgid "This folder"
+msgstr "このフォルダー"
+
+#: src/widgets/skills_page.py
+msgid "Keep for This Folder"
+msgstr "このフォルダーに保存"
+
+#: src/widgets/skills_page.py
+msgid "Keep"
+msgstr "保存"
+
+#. Translators: {0} is a folder; “these choices” are those of the page, of each skill.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Runs in {0} and the folders in it start with these choices."
+msgstr "{0} とその中のフォルダーでの実行は、これらの選択で始まります。"
+
+#: src/widgets/skills_page.py
+msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
+msgstr "選択は、許可されたフォルダーに保存されます。まず「フォルダー」ページで作業フォルダーを選んでください。"
+
+#: src/widgets/skills_page.py
+msgid "No granted folder holds the working folder, so no choice can be kept for it."
+msgstr "作業フォルダーを含む許可されたフォルダーがないため、選択を保存できません。"
+
+#. Translators: {0} is a folder, whose choice of skills was kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Kept for {0}."
+msgstr "{0} に保存しました。"
 
 #: src/widgets/skills_page.py
 msgid "No skill holds these words."
@@ -9804,6 +9836,11 @@ msgid "{path} is already granted."
 msgstr "{path} はすでに許可されています。"
 
 #: src/agent_folders.py
+#, python-brace-format
+msgid "A folder keeps a choice for at most {most} skills."
+msgstr "フォルダーに保存できる選択は、最大 {most} 個のスキルまでです。"
+
+#: src/agent_folders.py
 msgid "The trust level is one of read_only, ask and trusted."
 msgstr "信頼レベルは read_only、ask、trusted のいずれかです。"
 
@@ -12095,6 +12132,18 @@ msgid "Whether an agent’s run in this folder is offered the project’s skills
 msgstr "このフォルダーでのエージェントの実行にプロジェクトのスキルを提示するかどうか。"
 
 #: src/widgets/agent_folders.py
+msgid "Skills Chosen for This Folder"
+msgstr "このフォルダーで選択したスキル"
+
+#: src/widgets/agent_folders.py
+msgid "Clear"
+msgstr "消去"
+
+#: src/widgets/agent_folders.py
+msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
+msgstr "何も選択されていません。タブの「スキル」ページで、フォルダーの選択を保存できます。"
+
+#: src/widgets/agent_folders.py
 msgid "Ask"
 msgstr "確認する"
 
@@ -13957,6 +14006,23 @@ msgstr "プロジェクト"
 #, python-brace-format
 msgid "Runs in {0} are offered the skills of its project."
 msgstr "{0} での実行には、そのプロジェクトのスキルが提示されます。"
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Off: {0}."
+msgstr "オフ: {0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Always loaded: {0}."
+msgstr "常に読み込む: {0}。"
+
+#. Translators: {0} is a granted folder; {1} is one or two sentences, such as “Off: a, b. Always loaded: c.”
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Runs in {0} start with these choices. {1}"
+msgstr "{0} での実行は、これらの選択で始まります。{1}"
 
 #: src/skills/words.py
 #, python-brace-format

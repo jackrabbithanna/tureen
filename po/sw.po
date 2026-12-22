@@ -5529,10 +5529,42 @@ msgstr "Uendeshaji ujao katika folda hii huuliza kama usome ujuzi huu."
 msgid "Hidden by the skill of the same name under “{0}”."
 msgstr "Umefichwa na ujuzi wa jina lilelile chini ya “{0}”."
 
-#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#. Translators: the heading of the skills chosen by name, for this session or for its folder, that are not on this computer, or are switched off.
 #: src/widgets/skills_page.py
 msgid "Chosen and Not Here"
 msgstr "Uliochaguliwa na Haupo Hapa"
+
+#: src/widgets/skills_page.py
+msgid "This folder"
+msgstr "Folda hii"
+
+#: src/widgets/skills_page.py
+msgid "Keep for This Folder"
+msgstr "Hifadhi kwa Folda Hii"
+
+#: src/widgets/skills_page.py
+msgid "Keep"
+msgstr "Hifadhi"
+
+#. Translators: {0} is a folder; “these choices” are those of the page, of each skill.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Runs in {0} and the folders in it start with these choices."
+msgstr "Uendeshaji katika {0} na folda zilizo ndani yake huanza na chaguo hizi."
+
+#: src/widgets/skills_page.py
+msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
+msgstr "Chaguo huhifadhiwa kwa folda iliyotolewa. Kwanza chagua folda ya kazi kwenye ukurasa wa Folda."
+
+#: src/widgets/skills_page.py
+msgid "No granted folder holds the working folder, so no choice can be kept for it."
+msgstr "Hakuna folda iliyotolewa yenye folda ya kazi, kwa hivyo chaguo haliwezi kuhifadhiwa kwa ajili yake."
+
+#. Translators: {0} is a folder, whose choice of skills was kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Kept for {0}."
+msgstr "Imehifadhiwa kwa {0}."
 
 #: src/widgets/skills_page.py
 msgid "No skill holds these words."
@@ -10015,6 +10047,11 @@ msgid "{path} is already granted."
 msgstr "{path} tayari imetolewa."
 
 #: src/agent_folders.py
+#, python-brace-format
+msgid "A folder keeps a choice for at most {most} skills."
+msgstr "Folda huhifadhi chaguo kwa ujuzi {most} zaidi."
+
+#: src/agent_folders.py
 msgid "The trust level is one of read_only, ask and trusted."
 msgstr "Kiwango cha imani ni read_only, ask au trusted."
 
@@ -12330,6 +12367,18 @@ msgid "Whether an agent’s run in this folder is offered the project’s skills
 msgstr "Kama uendeshaji wa wakala katika folda hii hupewa ujuzi wa mradi."
 
 #: src/widgets/agent_folders.py
+msgid "Skills Chosen for This Folder"
+msgstr "Ujuzi Uliochaguliwa kwa Folda Hii"
+
+#: src/widgets/agent_folders.py
+msgid "Clear"
+msgstr "Futa"
+
+#: src/widgets/agent_folders.py
+msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
+msgstr "Hakuna kilichochaguliwa. Ukurasa wa Ujuzi wa kichupo huhifadhi chaguo kwa folda."
+
+#: src/widgets/agent_folders.py
 msgid "Ask"
 msgstr "Uliza"
 
@@ -14207,6 +14256,23 @@ msgstr "Mradi"
 #, python-brace-format
 msgid "Runs in {0} are offered the skills of its project."
 msgstr "Uendeshaji katika {0} hupewa ujuzi wa mradi wake."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Off: {0}."
+msgstr "Umezimwa: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Always loaded: {0}."
+msgstr "Hupakiwa daima: {0}."
+
+#. Translators: {0} is a granted folder; {1} is one or two sentences, such as “Off: a, b. Always loaded: c.”
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Runs in {0} start with these choices. {1}"
+msgstr "Uendeshaji katika {0} huanza na chaguo hizi. {1}"
 
 #: src/skills/words.py
 #, python-brace-format

@@ -5494,10 +5494,42 @@ msgstr "يسأل التشغيل التالي في هذا المجلد عمّا �
 msgid "Hidden by the skill of the same name under “{0}”."
 msgstr "أخفتها المهارة ذات الاسم نفسه تحت «{0}»."
 
-#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#. Translators: the heading of the skills chosen by name, for this session or for its folder, that are not on this computer, or are switched off.
 #: src/widgets/skills_page.py
 msgid "Chosen and Not Here"
 msgstr "مختارة وليست هنا"
+
+#: src/widgets/skills_page.py
+msgid "This folder"
+msgstr "هذا المجلد"
+
+#: src/widgets/skills_page.py
+msgid "Keep for This Folder"
+msgstr "الحفظ لهذا المجلد"
+
+#: src/widgets/skills_page.py
+msgid "Keep"
+msgstr "حفظ"
+
+#. Translators: {0} is a folder; “these choices” are those of the page, of each skill.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Runs in {0} and the folders in it start with these choices."
+msgstr "تبدأ عمليات التشغيل في {0} والمجلدات التي بداخله بهذه الاختيارات."
+
+#: src/widgets/skills_page.py
+msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
+msgstr "تُحفظ الاختيارات لمجلد ممنوح. اختر أولًا مجلد عمل في صفحة المجلدات."
+
+#: src/widgets/skills_page.py
+msgid "No granted folder holds the working folder, so no choice can be kept for it."
+msgstr "لا يحوي أي مجلد ممنوح مجلد العمل، لذا لا يمكن حفظ اختيار له."
+
+#. Translators: {0} is a folder, whose choice of skills was kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Kept for {0}."
+msgstr "حُفظ لأجل {0}."
 
 #: src/widgets/skills_page.py
 msgid "No skill holds these words."
@@ -9999,6 +10031,11 @@ msgid "{path} is already granted."
 msgstr "{path} ممنوح بالفعل."
 
 #: src/agent_folders.py
+#, python-brace-format
+msgid "A folder keeps a choice for at most {most} skills."
+msgstr "يحتفظ المجلد باختيار لما لا يزيد على {most} من المهارات."
+
+#: src/agent_folders.py
 msgid "The trust level is one of read_only, ask and trusted."
 msgstr "مستوى الثقة واحد من read_only و ask و trusted."
 
@@ -12410,6 +12447,18 @@ msgid "Whether an agent’s run in this folder is offered the project’s skills
 msgstr "ما إذا كانت مهارات المشروع تُعرض على تشغيل الوكيل في هذا المجلد."
 
 #: src/widgets/agent_folders.py
+msgid "Skills Chosen for This Folder"
+msgstr "المهارات المختارة لهذا المجلد"
+
+#: src/widgets/agent_folders.py
+msgid "Clear"
+msgstr "مسح"
+
+#: src/widgets/agent_folders.py
+msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
+msgstr "لم يُختر شيء. تحفظ صفحة المهارات في اللسان اختيارًا للمجلد."
+
+#: src/widgets/agent_folders.py
 msgid "Ask"
 msgstr "اسأل"
 
@@ -14347,6 +14396,23 @@ msgstr "المشروع"
 #, python-brace-format
 msgid "Runs in {0} are offered the skills of its project."
 msgstr "تُعرض مهارات المشروع على عمليات التشغيل في {0}."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Off: {0}."
+msgstr "معطلة: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Always loaded: {0}."
+msgstr "تُحمَّل دائمًا: {0}."
+
+#. Translators: {0} is a granted folder; {1} is one or two sentences, such as “Off: a, b. Always loaded: c.”
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Runs in {0} start with these choices. {1}"
+msgstr "تبدأ عمليات التشغيل في {0} بهذه الاختيارات. {1}"
 
 #: src/skills/words.py
 #, python-brace-format

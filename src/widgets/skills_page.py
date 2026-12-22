@@ -15,9 +15,19 @@ can be used for nothing. One that is off in the library, or whose name is kept f
 
 At most `MOST` rows are drawn, the field finding among all of them by name and by description, case aside.
 
-**What it keeps** (`value`) is the request's member `skills` (`skill_choice`): `on` false for the switch off, an entry for
-a skill Off or Always Loaded, and none for Model Chooses; None where nothing is chosen. `set_value` shows one, which is no
-choice of the person's; `changed()` is called for theirs. A name, a description and a path are another's text: no markup,
+**What it keeps** (`value`) is the request's member `skills` (`skill_choice`): `on` false for the switch off, and an entry
+for a skill whose state is not what it would be without one; None where nothing is chosen. `set_value` shows one, which is
+no choice of the person's; `changed()` is called for theirs.
+
+**The folder's layer** (WP-305): the granted folder that holds the working folder, the deepest (`set_grant`, its record of
+`folders/list`), may keep Off or Always Loaded for a skill by its name, which a run there goes by where the session says
+nothing of it. So a row shows the session's entry, else the folder's, which "This folder" beside it says, else Model
+Chooses; and a choice made of a row is an entry unless it is what the folder gives, Model Chooses among them. No other
+row's entry is touched, nor any by a folder chosen or by what one keeps. **Keep for This Folder**, at the foot, gives the
+folder every state as it is shown but Model Chooses (`skill_choice.laid`; `folders/update`), never the switch, and leaves
+the session's entries as they are.
+
+A name, a description and a path are another's text: no markup,
 every hidden character shown by its code point."""
 import time
 from gettext import gettext as _
@@ -28,6 +38,7 @@ from gi.repository import Adw, Gtk, Pango
 from .. import skill_choice
 from ..hidden_text import visible, visible_line
 from ..skills.words import left_out_words, place_words
+from .feedback import toast
 from .skill_view import PROJECT, SkillDialog, SkillView, naming
 from .tool_switches import boxed
 
@@ -62,6 +73,8 @@ class SkillRow(Adw.ActionRow):
         self.name, self.skill, self.hidden = name, skill, hidden
         self.choice: Optional[Gtk.DropDown] = None
         self.setting = False
+        self.source = Gtk.Label(label=_('This folder'), visible=False, valign=Gtk.Align.CENTER,
+                                css_classes=['dim-label', 'caption'])
         if hidden:
             self.set_sensitive(False)
             return
@@ -69,19 +82,31 @@ class SkillRow(Adw.ActionRow):
         self.choice.update_property([Gtk.AccessibleProperty.LABEL], [self.get_title()])
         self.choice.connect('notify::selected', lambda *_args: None if self.setting else
                             chosen(name, skill_choice.CHOICES[self.choice.get_selected()]))
+        self.add_suffix(self.source)
         self.add_suffix(self.choice)
         if skill is not None:
             self.set_activatable(True)
             self.connect('activated', lambda *_args: opened(skill))
 
-    def show_choice(self, choice: str) -> None:
+    def show_choice(self, choice: str, of_folder: bool) -> None:
+        """Show the state a run would have, `of_folder` where it is what the folder keeps."""
         if self.choice is None:
             return
+        self.show_source(of_folder)
         self.setting = True
         try:
             self.choice.set_selected(skill_choice.CHOICES.index(choice))
         finally:
             self.setting = False
+
+    def show_source(self, of_folder: bool) -> None:
+        if of_folder == self.source.get_visible() or self.choice is None:
+            return
+        self.source.set_visible(of_folder)
+        if of_folder:  # said of the drop-down, which has the keyboard
+            self.choice.update_property([Gtk.AccessibleProperty.DESCRIPTION], [self.source.get_text()])
+        else:
+            self.choice.reset_property(Gtk.AccessibleProperty.DESCRIPTION)
 
 
 class SkillsPage(Gtk.Box):
@@ -96,6 +121,11 @@ class SkillsPage(Gtk.Box):
         self.closed = False
         self.value: Optional[dict] = None
         self.folder: Optional[str] = None
+        # The granted folder that holds it, as `folders/list` gives it; None for none, or where they are not read, which
+        # `unread` says.
+        self.grant: Optional[dict] = None
+        self.unread = _('Loading…')
+        self.keeping = False
         # `skills/list`'s last result, and the folder it was asked of; None until read.
         self.found: Optional[dict] = None
         self.found_folder: Optional[str] = None
@@ -127,13 +157,21 @@ class SkillsPage(Gtk.Box):
         self.groups = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.more = _words('')
         self.more.set_visible(False)
-        for child in (self.list, finding, self.failed, self.nothing, self.groups, self.more):
+        self.keep_row = Adw.ActionRow(title=_('Keep for This Folder'), title_lines=2, subtitle_lines=0, use_markup=False)
+        self.keep_button = Gtk.Button(label=_('Keep'), valign=Gtk.Align.CENTER)
+        self.keep_button.update_property([Gtk.AccessibleProperty.LABEL], [_('Keep for This Folder')])
+        self.keep_button.connect('clicked', lambda *_args: self.keep())
+        self.keep_row.add_suffix(self.keep_button)
+        foot = boxed(_('Keep for This Folder'))
+        foot.append(self.keep_row)
+        for child in (self.list, finding, self.failed, self.nothing, self.groups, self.more, foot):
             self.append(child)
         self._choices = Gtk.StringList.new([_('Off'), _('Model Chooses'), _('Always Loaded')])
         self._drawn: List[tuple] = []  # the groups drawn, each with the list of its rows
         self.rows: Dict[tuple, SkillRow] = {}  # those drawn, by what they are (`_entries`)
         self._made: Dict[tuple, SkillRow] = {}  # and those drawn before, used again while they say the same
         self.connect('map', lambda *_args: self.shown())
+        self._show_keep()
 
     # Reading.
 
@@ -157,6 +195,15 @@ class SkillsPage(Gtk.Box):
         if folder != self.folder:
             self.folder = folder
             self.again()
+            self._show_keep()
+
+    def set_grant(self, grant: Optional[dict], unread: str = '') -> None:
+        """The granted folder that holds the working folder, the deepest, as it is now; None for none, or where the granted
+        folders are not read, `unread` then the words that say so."""
+        before, self.grant, self.unread = self.kept(), grant, unread
+        if self.kept() != before:
+            self.draw()
+        self._show_keep()
 
     def read(self) -> None:
         if self.closed:
@@ -206,9 +253,19 @@ class SkillsPage(Gtk.Box):
         finally:
             self._setting = False
         self.draw()
+        self._show_keep()
+
+    def kept(self) -> dict:
+        """What the granted folder keeps of skills by name."""
+        return (self.grant or {}).get('skillChoices') or {}
+
+    def _of_folder(self, name: str) -> bool:
+        """Whether a skill's state is the folder's: it keeps one, and the session says nothing."""
+        return name in self.kept() and name not in skill_choice.choices(self.value)
 
     def _keep(self, on: bool, choices: dict) -> None:
         self.value = {**({} if on else {'on': False}), **({'choices': choices} if choices else {})} or None
+        self._show_keep()
         self.changed()
 
     def _switched(self, *_args) -> None:
@@ -217,12 +274,55 @@ class SkillsPage(Gtk.Box):
             self._keep(self.switch.get_active(), dict(skill_choice.choices(self.value)))
 
     def _chosen(self, name: str, choice: str) -> None:
-        """What the person chose of a skill. The rows stay as they are drawn, one of a name no skill here has too, so
-        that a choice taken back can be made again."""
+        """What the person chose of a skill: an entry, unless it is what the folder gives. The rows stay as they are drawn,
+        one of a name no skill here has too, so that a choice taken back can be made again."""
         choices = {other: kept for other, kept in skill_choice.choices(self.value).items() if other != name}
-        if choice != skill_choice.CHOOSE:
+        if choice != skill_choice.choice(name, self.kept()):
             choices[name] = choice
         self._keep(self.on(), choices)
+        for row in self.rows.values():
+            if row.name == name:
+                row.show_source(self._of_folder(name))
+
+    # What the folder keeps.
+
+    def _show_keep(self) -> None:
+        """The row at the foot: which folder it keeps the choices for, or why it can for none."""
+        grant = self.grant
+        if grant is not None:
+            # Translators: {0} is a folder; “these choices” are those of the page, of each skill.
+            said = _('Runs in {0} and the folders in it start with these choices.').format(visible_line(grant['path']))
+        elif self.folder is None:
+            said = _('Choices are kept for a granted folder. Choose a working folder on the Folders page first.')
+        else:
+            said = self.unread or _('No granted folder holds the working folder, so no choice can be kept for it.')
+        self.keep_row.set_subtitle(said)
+        self.keep_row.set_sensitive(grant is not None)
+        self.keep_button.set_sensitive(grant is not None and not self.keeping
+                                       and skill_choice.laid(self.kept(), self.value) != self.kept())
+
+    def keep(self) -> None:
+        """Give the granted folder the states the page shows; the session's own entries stay."""
+        grant = self.grant
+        if grant is None or self.keeping or self.closed:
+            return
+        engine, given = self.engine, {'id': grant['id'], 'skillChoices': skill_choice.laid(self.kept(), self.value)}
+        self.keeping = True
+        self._show_keep()
+
+        def done(found, error):
+            self.keeping = False
+            if self.closed:
+                return
+            if found is None:
+                toast(self, visible(str(error)) or _('Error occurred.'))
+            else:
+                # Translators: {0} is a folder, whose choice of skills was kept.
+                toast(self, _('Kept for {0}.').format(visible_line(found['path'])))
+                if self.grant is not None and self.grant['id'] == found['id']:
+                    self.set_grant(found)
+            self._show_keep()
+        self.call(lambda: engine.update_folder(given), done)
 
     # Drawing.
 
@@ -271,10 +371,10 @@ class SkillsPage(Gtk.Box):
             names.add(skill['name'])
             by_place.setdefault(place, []).append(((*place, skill['name']), skill['name'], skill, hidden))
         made += [(visible_line(place_words(rows[0][2])), [], rows) for rows in by_place.values()]
-        missing = [name for name in skill_choice.choices(self.value) if name not in names]
+        missing = [name for name in dict.fromkeys((*skill_choice.choices(self.value), *self.kept())) if name not in names]
         if missing:
-            # Translators: the heading of the skills this session chose by name that are not on this computer, or are
-            # switched off.
+            # Translators: the heading of the skills chosen by name, for this session or for its folder, that are not on
+            # this computer, or are switched off.
             made.append((_('Chosen and Not Here'), [], [((None, '', name), name, None, '') for name in missing]))
         return made
 
@@ -315,7 +415,7 @@ class SkillsPage(Gtk.Box):
                 row = self._made.get(key)
                 if row is None or (row.skill, row.hidden) != (skill, hidden):
                     row = self._made[key] = SkillRow(name, skill, hidden, self._choices, self._chosen, self._opened)
-                row.show_choice(chosen.get(name, skill_choice.CHOOSE))
+                row.show_choice(skill_choice.choice(name, self.kept(), chosen), self._of_folder(name))
                 listed.append(row)
                 self.rows[key] = row
             listed.set_visible(bool(kept))

@@ -5538,10 +5538,42 @@ msgstr "A próxima execução nesta pasta pergunta se deve ler estas."
 msgid "Hidden by the skill of the same name under “{0}”."
 msgstr "Ocultada pela competência com o mesmo nome em “{0}”."
 
-#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#. Translators: the heading of the skills chosen by name, for this session or for its folder, that are not on this computer, or are switched off.
 #: src/widgets/skills_page.py
 msgid "Chosen and Not Here"
 msgstr "Escolhidas que não estão aqui"
+
+#: src/widgets/skills_page.py
+msgid "This folder"
+msgstr "Esta pasta"
+
+#: src/widgets/skills_page.py
+msgid "Keep for This Folder"
+msgstr "Guardar para esta pasta"
+
+#: src/widgets/skills_page.py
+msgid "Keep"
+msgstr "Guardar"
+
+#. Translators: {0} is a folder; “these choices” are those of the page, of each skill.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Runs in {0} and the folders in it start with these choices."
+msgstr "As execuções em {0} e nas pastas que contém começam com estas escolhas."
+
+#: src/widgets/skills_page.py
+msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
+msgstr "As escolhas são guardadas para uma pasta concedida. Escolha primeiro uma pasta de trabalho na página Pastas."
+
+#: src/widgets/skills_page.py
+msgid "No granted folder holds the working folder, so no choice can be kept for it."
+msgstr "Nenhuma pasta concedida contém a pasta de trabalho, por isso não se pode guardar uma escolha para ela."
+
+#. Translators: {0} is a folder, whose choice of skills was kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Kept for {0}."
+msgstr "Guardado para {0}."
 
 #: src/widgets/skills_page.py
 msgid "No skill holds these words."
@@ -10018,6 +10050,11 @@ msgid "{path} is already granted."
 msgstr "{path} já está concedida."
 
 #: src/agent_folders.py
+#, python-brace-format
+msgid "A folder keeps a choice for at most {most} skills."
+msgstr "Uma pasta guarda uma escolha para {most} competências, no máximo."
+
+#: src/agent_folders.py
 msgid "The trust level is one of read_only, ask and trusted."
 msgstr "O nível de confiança é read_only, ask ou trusted."
 
@@ -12333,6 +12370,18 @@ msgid "Whether an agent’s run in this folder is offered the project’s skills
 msgstr "Se à execução de um agente nesta pasta são oferecidas as competências do projeto."
 
 #: src/widgets/agent_folders.py
+msgid "Skills Chosen for This Folder"
+msgstr "Competências escolhidas para esta pasta"
+
+#: src/widgets/agent_folders.py
+msgid "Clear"
+msgstr "Limpar"
+
+#: src/widgets/agent_folders.py
+msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
+msgstr "Nada escolhido. A página Competências de um separador guarda uma escolha para uma pasta."
+
+#: src/widgets/agent_folders.py
 msgid "Ask"
 msgstr "Perguntar"
 
@@ -14210,6 +14259,23 @@ msgstr "O projeto"
 #, python-brace-format
 msgid "Runs in {0} are offered the skills of its project."
 msgstr "Às execuções em {0} são oferecidas as competências do seu projeto."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Off: {0}."
+msgstr "Desativadas: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Always loaded: {0}."
+msgstr "Sempre carregadas: {0}."
+
+#. Translators: {0} is a granted folder; {1} is one or two sentences, such as “Off: a, b. Always loaded: c.”
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Runs in {0} start with these choices. {1}"
+msgstr "As execuções em {0} começam com estas escolhas. {1}"
 
 #: src/skills/words.py
 #, python-brace-format

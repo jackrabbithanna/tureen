@@ -296,6 +296,25 @@ class ProjectTests(Case):
         made = json.loads(self.said('list', '--place', 'project', '--folder', self.work, '--json'))
         self.assertEqual((made['skills'], [row['name'] for row in made['project']['skills']]), ([], ['lint', 'sums']))
 
+    def test_what_the_folder_keeps_of_skills_is_one_line_beside_its_switch_s(self):
+        """WP-305: nothing where nothing is kept, and never another folder's."""
+        self.says('yes')
+        other = os.path.join(os.path.dirname(self.work), 'other')
+        os.mkdir(other)
+        rows = self.db.folders
+        rows.update(rows.add(other)['id'], {'skill_choices': {'more': 'off'}})
+        switch = f'Runs in {self.work} are offered the skills of its project.'
+        hidden = 'tureen: Hidden by a skill of the same name nearer the working folder: sums.\n'
+        self.assertEqual(len(self.cells('--folder', self.inner, err=f'tureen: {switch}\n{hidden}')), 2)
+        self.runtime.engine.update_folder({'id': str(rows.holding(self.work)['id']), 'skillChoices': {
+            'poems': 'always', 'lint': 'off', 'sums': 'off'}})
+        said = f'Runs in {self.work} start with these choices. Off: lint, sums. Always loaded: poems.'
+        self.assertEqual(len(self.cells('--folder', self.inner, err=f'tureen: {switch}\ntureen: {said}\n{hidden}')), 2)
+        self.assertIn(f'\nThe project ({self.work})\n  {switch}\n  {said}\n',
+                      '\n' + self.on_a_terminal('list', '--folder', self.inner, columns=250))
+        made = json.loads(self.said('list', '--folder', self.inner, '--json'))
+        self.assertNotIn('skillChoices', json.dumps(made))
+
     def test_a_folder_no_grant_holds_is_said_and_a_place_with_no_folder_is_refused(self):
         outside = os.path.dirname(self.work)
         said = f'tureen: No granted folder holds {outside}, so no project’s skills are looked for there.\n'

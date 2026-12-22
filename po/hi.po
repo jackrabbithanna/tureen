@@ -5477,10 +5477,42 @@ msgstr "इस फ़ोल्डर में अगला रन पूछत�
 msgid "Hidden by the skill of the same name under “{0}”."
 msgstr "“{0}” के अंतर्गत उसी नाम के स्किल ने इसे छिपाया है।"
 
-#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#. Translators: the heading of the skills chosen by name, for this session or for its folder, that are not on this computer, or are switched off.
 #: src/widgets/skills_page.py
 msgid "Chosen and Not Here"
 msgstr "चुने गए, पर यहाँ नहीं"
+
+#: src/widgets/skills_page.py
+msgid "This folder"
+msgstr "यह फ़ोल्डर"
+
+#: src/widgets/skills_page.py
+msgid "Keep for This Folder"
+msgstr "इस फ़ोल्डर के लिए रखें"
+
+#: src/widgets/skills_page.py
+msgid "Keep"
+msgstr "रखें"
+
+#. Translators: {0} is a folder; “these choices” are those of the page, of each skill.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Runs in {0} and the folders in it start with these choices."
+msgstr "{0} और उसके भीतर के फ़ोल्डरों में रन इन चुनावों से शुरू होते हैं।"
+
+#: src/widgets/skills_page.py
+msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
+msgstr "चुनाव दिए गए फ़ोल्डर के लिए रखे जाते हैं। पहले फ़ोल्डर पेज पर एक कार्य फ़ोल्डर चुनें।"
+
+#: src/widgets/skills_page.py
+msgid "No granted folder holds the working folder, so no choice can be kept for it."
+msgstr "कोई दिया गया फ़ोल्डर कार्य फ़ोल्डर को नहीं रखता, इसलिए उसके लिए चुनाव नहीं रखा जा सकता।"
+
+#. Translators: {0} is a folder, whose choice of skills was kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Kept for {0}."
+msgstr "{0} के लिए रखा गया।"
 
 #: src/widgets/skills_page.py
 msgid "No skill holds these words."
@@ -9958,6 +9990,11 @@ msgid "{path} is already granted."
 msgstr "{path} पहले से दिया जा चुका है।"
 
 #: src/agent_folders.py
+#, python-brace-format
+msgid "A folder keeps a choice for at most {most} skills."
+msgstr "एक फ़ोल्डर अधिकतम {most} स्किल के लिए चुनाव रखता है।"
+
+#: src/agent_folders.py
 msgid "The trust level is one of read_only, ask and trusted."
 msgstr "भरोसे का स्तर read_only, ask या trusted में से एक है।"
 
@@ -12273,6 +12310,18 @@ msgid "Whether an agent’s run in this folder is offered the project’s skills
 msgstr "क्या इस फ़ोल्डर में एजेंट के रन को प्रोजेक्ट के स्किल दिए जाते हैं।"
 
 #: src/widgets/agent_folders.py
+msgid "Skills Chosen for This Folder"
+msgstr "इस फ़ोल्डर के लिए चुने गए स्किल"
+
+#: src/widgets/agent_folders.py
+msgid "Clear"
+msgstr "साफ़ करें"
+
+#: src/widgets/agent_folders.py
+msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
+msgstr "कुछ नहीं चुना गया। टैब का स्किल पेज किसी फ़ोल्डर के लिए चुनाव रखता है।"
+
+#: src/widgets/agent_folders.py
 msgid "Ask"
 msgstr "पूछें"
 
@@ -14150,6 +14199,23 @@ msgstr "प्रोजेक्ट"
 #, python-brace-format
 msgid "Runs in {0} are offered the skills of its project."
 msgstr "{0} में रन को उसके प्रोजेक्ट के स्किल दिए जाते हैं।"
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Off: {0}."
+msgstr "बंद: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Always loaded: {0}."
+msgstr "हमेशा लोड: {0}।"
+
+#. Translators: {0} is a granted folder; {1} is one or two sentences, such as “Off: a, b. Always loaded: c.”
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Runs in {0} start with these choices. {1}"
+msgstr "{0} में रन इन चुनावों से शुरू होते हैं। {1}"
 
 #: src/skills/words.py
 #, python-brace-format

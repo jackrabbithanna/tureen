@@ -1086,7 +1086,7 @@ class AgentTab(Gtk.Box):
         # The folders, granted ones or one granted here, and why Run is off without one (WP-183).
         self.folders = FolderPicker(context)
         self.folders.connect('changed', self._folder_chosen)
-        self.folders.connect('listed', lambda *_args: self._changed())
+        self.folders.connect('listed', lambda *_args: (self._show_skills_folder(), self._changed()))
         # The tools: a search, Tureen's own (`tools_list`), then each group (`tool_groups`): the file tools', then each
         # outside server's.
         self.tool_search = Gtk.SearchEntry(placeholder_text=_('Search tools'))
@@ -2288,7 +2288,14 @@ class AgentTab(Gtk.Box):
     def _show_folders(self):
         """The picker shows the folders chosen."""
         self.folders.set_values(self._folder, self._allowed)
+        self._show_skills_folder()
+
+    def _show_skills_folder(self):
+        """The Skills page shows the working folder's: its project's skills, and what the granted folder that holds it
+        keeps of skills by name (WP-305)."""
         self.skills_page.set_folder(self._folder)
+        unread = '' if self.folders.loaded else failed_words() if self.folders.failed else _('Loading…')
+        self.skills_page.set_grant(self.folders.holder(self._folder), unread)
 
     def _allowed_granted(self):
         """The further folders a run is sent: those still granted or in a granted folder, the working folder not among
@@ -2300,7 +2307,7 @@ class AgentTab(Gtk.Box):
         if self.recipe is not None:
             self._changed()  # a recipe's run is given its folders as it is sent; nothing keeps them
             return
-        self.skills_page.set_folder(self._folder)
+        self._show_skills_folder()
         # Whether a run works in a folder follows the working folder: the recipes its sub-agents may run are read
         # again.
         self._recipes_for()

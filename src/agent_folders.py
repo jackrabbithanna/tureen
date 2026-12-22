@@ -46,6 +46,11 @@ never answers the question for the person (`settings_file` leaves it out).
 **A project's skills** (step 13, WP-302, version 42): `skills`, whether an agent's run whose working folder this grant holds
 is offered the skills its project has (`agent.project_skills`): the same three, from `ask`, kept and left out of a settings
 file alike.
+
+**What the folder keeps of skills by name** (step 13, WP-305, version 43): `skill_choices`, `{NAME: "off" | "always"}`
+(`skill_choice.KEPT`), `skill_choice.MOST` names at most, which an agent's run in the folder goes by where its session says
+nothing of the skill (`agent.loop`). `{}` for a folder granted, before that version too; changed by `update` alone, given
+whole; left out of a settings file. A name is checked for its form alone: nothing here looks for the skill.
 """
 import json
 import os
@@ -55,7 +60,7 @@ import time
 from gettext import gettext as _
 from typing import Callable, Iterable, Mapping, Optional
 
-from . import flatpak
+from . import flatpak, skill_choice
 from .mcp_servers import DENIED
 from .settings_store import SET_BY
 from .store_common import Repository
@@ -66,7 +71,7 @@ from .tools.paths import (BIND_FORM, BIND_HOME, BIND_OWN, TRUST, Folders, Grant,
 SECRET = {'secret': True}
 ENVIRONMENT_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 # What a caller may change of a folder; its path stays.
-FIELDS = ('trust', 'network', 'environment', 'binds', 'show_secrets', 'instructions', 'skills')
+FIELDS = ('trust', 'network', 'environment', 'binds', 'show_secrets', 'instructions', 'skills', 'skill_choices')
 # Whether a run reads the project's instructions file in the folder (WP-264): asked, read, not read.
 INSTRUCTIONS = ('ask', 'yes', 'no')
 # Whether a run is offered the project's skills (WP-302): asked, read, not read.
@@ -154,6 +159,22 @@ def _environment(values) -> dict:
     return dict(values)
 
 
+def _skill_choices(values) -> dict:
+    """What a folder keeps of skills by name (see the module)."""
+    field = 'skill_choices'
+    if not isinstance(values, dict):
+        raise FolderRefused(f'{field} is an object', UNFIT, field)
+    if len(values) > skill_choice.MOST:
+        raise FolderRefused(_('A folder keeps a choice for at most {most} skills.').format(most=skill_choice.MOST), UNFIT,
+                            field)
+    for name, value in values.items():
+        if not skill_choice.usable_name(name):
+            raise FolderRefused(f'{field}: {name!a} is not the name of a skill', UNFIT, field)
+        if not isinstance(value, str) or value not in skill_choice.KEPT:
+            raise FolderRefused(f'{field}: {name} is one of {" and ".join(skill_choice.KEPT)}', UNFIT, field)
+    return dict(values)
+
+
 def secret_names(row: dict) -> set:
     """The names of a folder's environment values whose value is in the keyring."""
     return {name for name, value in row['environment'].items() if value == SECRET}
@@ -195,6 +216,8 @@ def check(changes: dict, environ: Optional[Mapping[str, str]] = None, data: Opti
         raise FolderRefused('instructions is one of ask, yes and no', UNFIT, 'instructions')
     if 'skills' in made and made['skills'] not in SKILLS:
         raise FolderRefused('skills is one of ask, yes and no', UNFIT, 'skills')
+    if 'skill_choices' in made:
+        made['skill_choices'] = _skill_choices(made['skill_choices'])
     if 'environment' in made:
         made['environment'] = _environment(made['environment'])
     if 'binds' in made:
@@ -207,6 +230,7 @@ def _row(row, binds: Iterable[str]) -> dict:
     found['network'] = bool(found['network'])
     found['show_secrets'] = bool(found['show_secrets'])
     found['environment'] = json.loads(found['environment'])
+    found['skill_choices'] = json.loads(found['skill_choices'])
     found['binds'] = sorted(binds)
     kept = json.loads(found['repositories']) if found['repositories'] is not None else None
     found['repositories'] = kept['paths'] if isinstance(kept, dict) else kept
@@ -255,6 +279,11 @@ def migrate_folder_skills(conn, progress=None):
     granted before is asked about, as a folder granted now is."""
     conn.execute("ALTER TABLE agent_folders ADD COLUMN skills TEXT NOT NULL DEFAULT 'ask' "
                  "CHECK(skills IN ('ask', 'yes', 'no'))")
+
+
+def migrate_folder_skill_choices(conn, progress=None):
+    """Version 43: what each granted folder keeps of skills by name (WP-305); nothing for every folder granted before."""
+    conn.execute("ALTER TABLE agent_folders ADD COLUMN skill_choices TEXT NOT NULL DEFAULT '{}'")
 
 
 def _text(value) -> str:
@@ -382,7 +411,7 @@ class AgentFolderDatabase(Repository):
             if self._get(conn, folder_id) is None:
                 raise FolderNotFound(folder_id)
             columns = {field: (int(value) if field in ('network', 'show_secrets') else _text(value)
-                               if field == 'environment' else value)
+                               if field in ('environment', 'skill_choices') else value)
                        for field, value in made.items() if field != 'binds'}
             if columns:
                 conn.execute(f'UPDATE agent_folders SET {", ".join(f"{field}=?" for field in columns)} WHERE id=?',

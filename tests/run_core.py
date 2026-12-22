@@ -22,7 +22,7 @@ NAMES = ('test_storage', 'test_vectors', 'test_transport', 'test_anthropic', 'te
                  'test_mcp_client_forms', 'test_mcp_client_http', 'test_mcp_client_questions', 'test_mcp_roots', 'test_mcp_tools', 'test_mcp_policy', 'test_mcp_runs', 'test_find_tools',
                  'test_mcp_documentation', 'test_mcp_client_documentation', 'test_mcp_client_conformance',
                  'test_os_agent_documentation', 'test_desktop_documentation', 'test_step9_documentation',
-                 'test_step11_documentation', 'test_model_updates_documentation', 'test_planning_documentation', 'test_skill_reading', 'test_hidden_text', 'test_skill_places', 'test_skill_store', 'test_skill_calls', 'test_skill_offered', 'test_skill_project', 'test_project_skills', 'test_skill_list', 'test_skill_tools', 'test_skill_scripts', 'test_skill_rules', 'test_skill_summary', 'test_skill_choice', 'test_skill_by_name', 'test_builtin_skills', 'test_suite_parts')
+                 'test_step11_documentation', 'test_model_updates_documentation', 'test_planning_documentation', 'test_skill_reading', 'test_hidden_text', 'test_skill_places', 'test_skill_store', 'test_skill_calls', 'test_skill_offered', 'test_skill_project', 'test_project_skills', 'test_skill_list', 'test_skill_tools', 'test_skill_scripts', 'test_skill_rules', 'test_skill_summary', 'test_skill_choice', 'test_skill_by_name', 'test_folder_skills', 'test_builtin_skills', 'test_suite_parts')
 # Every name is loaded, and every test run, under a home folder of the run's own.
 with tempfile.TemporaryDirectory(prefix='tureen-tests-', ignore_cleanup_errors=True) as temp:
     runner_home.take(temp)

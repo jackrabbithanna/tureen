@@ -52,6 +52,8 @@ record, lets contained commands in the folder read them; off, as a folder is gra
 `folders/add`: a folder starts at `ask`), whether an agent's run in the folder reads its `AGENTS.md`: `ask`, `yes`
 or `no` (`agent_folders.INSTRUCTIONS`); any other value is the request's fault. **A project's skills** (step 13,
 WP-302): `skills`, the same three, whether an agent's run in the folder is offered the skills of its project.
+**What it keeps of skills by name** (WP-305): `skillChoices`, `{NAME: "off" | "always"}`, shown in a record and given whole to
+`folders/update` alone, `{}` clearing it; an agent's run in the folder goes by it where its session says nothing of a skill.
 
 **The notice** (WP-183): every listener of `listen_changes` is told `notifications/folders/list_changed` (`{}`: no
 path) once for each folder granted, changed, looked at again or forgotten here, and whenever a check after a command
@@ -102,7 +104,8 @@ log = logging.getLogger(__name__)
 
 # A folder's fields as a call names them, and as its row does.
 FIELDS = {'trust': 'trust', 'network': 'network', 'environment': 'environment', 'binds': 'binds',
-          'showSecrets': 'show_secrets', 'instructions': 'instructions', 'skills': 'skills'}
+          'showSecrets': 'show_secrets', 'instructions': 'instructions', 'skills': 'skills',
+          'skillChoices': 'skill_choices'}
 
 
 def folder(row: dict, suggested=(), holds_own: bool = False, remotes=(), rules: contain.Rules = contain.Rules(),
@@ -114,6 +117,7 @@ def folder(row: dict, suggested=(), holds_own: bool = False, remotes=(), rules: 
             'environment': row['environment'], 'binds': row['binds'], 'addedBy': row['added_by'],
             'addedRef': row['added_ref'], 'addedAt': rec.timestamp(row['added_at']),
             'showSecrets': row['show_secrets'], 'instructions': row['instructions'], 'skills': row['skills'],
+            'skillChoices': row['skill_choices'],
             'repositories': row['repositories'], 'gitHeld': row['git_held'],
             'suggestedBinds': list(suggested),
             'holdsOwn': holds_own, 'networkSentence': network or contain.local_services(rules),

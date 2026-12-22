@@ -8,7 +8,8 @@ from typing import Callable, List, Optional, Union
 
 from . import legacy_tables
 from .agent_folders import (AgentFolderDatabase, migrate_folder_instructions, migrate_folder_repositories,
-                            migrate_folder_secrets, migrate_folder_seen, migrate_folder_skills)
+                            migrate_folder_secrets, migrate_folder_seen, migrate_folder_skill_choices,
+                            migrate_folder_skills)
 from .agent_store import AgentDatabase, migrate_agents
 from .artifact_store import ArtifactDatabase
 from .collections_store import MIGRATION as COLLECTIONS_MIGRATION
@@ -126,6 +127,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_skills,
     # Version 42: whether an agent's run in each granted folder is offered its project's skills; asked for every folder.
     migrate_folder_skills,
+    # Version 43: what each granted folder keeps of skills by name; nothing for every folder.
+    migrate_folder_skill_choices,
 ]
 # The migrations that make again a table other tables' foreign keys name: run with foreign keys off, so that dropping
 # the old table deletes nothing that names it. Each checks the keys that name it before it commits.

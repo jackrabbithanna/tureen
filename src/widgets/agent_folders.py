@@ -36,7 +36,8 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
   secrets, which the sandbox otherwise covers (`showSecrets`, WP-191: turned on only after a question that says what
   they then read and where it goes, and off at once), whether an agent's run there reads its project's
   instructions file, `AGENTS.md` (`instructions`, WP-264: Ask, Read or Do Not Read, the run's question's answer kept
-  here too), whether it is offered the project's skills (`skills`, WP-302, the same three), its variables (a
+  here too), whether it is offered the project's skills (`skills`, WP-302, the same three), what the folder keeps of
+  skills by name with a button that clears it (`skillChoices`, WP-305: a tab's Skills page keeps them), its variables (a
   secret one typed into a password entry, kept in the keyring and never shown again, only said to be kept and
   replaceable), the bind-backs Tureen suggests and the user confirms (`suggestedBinds`, `binds`; C32), its repositories and what holds the git tool (`repositories`,
   `gitHeld`, with Look Again: `folders/update {repositories: "rescan"}`, asked first where something is held or a
@@ -64,10 +65,12 @@ from gi.repository import Adw, GLib, GObject, Gtk
 
 from .. import flatpak
 from ..engine.errors import EngineError
+from ..hidden_text import visible_line as skill_line
 # A trust level's words are the settings file's import's too (`import_words`).
 from ..import_words import FOLDER_TRUST as TRUST, folder_trust_titles as trust_titles
 from ..settings_descriptors import reach_words
 from ..settings_registry import CONTAIN, HIDE_HOME, NETWORK_PORTS
+from ..skills.words import kept_words
 from .timeline import visible, visible_line
 from .tool_switches import boxed
 
@@ -1033,8 +1036,12 @@ class FolderEditor:
         self.skills = Adw.ComboRow(title=_('Skills'), model=Gtk.StringList.new(instructions_titles()), subtitle_lines=0,
                                    subtitle=_('Whether an agent’s run in this folder is offered the project’s skills.'))
         self._skills_handler = self.skills.connect('notify::selected', lambda *_args: self._skills_chosen())
+        self.kept_skills = Adw.ActionRow(title=_('Skills Chosen for This Folder'), use_markup=False, subtitle_lines=0)
+        self.clear_skills = Gtk.Button(label=_('Clear'), valign=Gtk.Align.CENTER)
+        self.clear_skills.connect('clicked', lambda *_args: self._update({'skillChoices': {}}))
+        self.kept_skills.add_suffix(self.clear_skills)
         for widget in (self.path_row, self.own_row, self.trust, self.network, self.secrets, self.instructions,
-                       self.skills):
+                       self.skills, self.kept_skills):
             head.add(widget)
         content.add(head)
         variables = Adw.PreferencesGroup(
@@ -1129,6 +1136,10 @@ class FolderEditor:
         self.skills.handler_block(self._skills_handler)
         self.skills.set_selected(SKILLS.index(folder['skills']) if folder.get('skills') in SKILLS else 0)
         self.skills.handler_unblock(self._skills_handler)
+        kept = folder.get('skillChoices') or {}
+        self.kept_skills.set_subtitle(skill_line(kept_words(kept)) if kept else
+                                      _('Nothing chosen. A tab’s Skills page keeps a choice for a folder.'))
+        self.clear_skills.set_sensitive(bool(kept))
         self._fill_variables()
         self._fill_binds()
         self._fill_repositories()
