@@ -14957,3 +14957,272 @@ msgstr "يسأل التشغيل في {0} أولًا عمّا إذا كان سي�
 #, python-brace-format
 msgid "Runs in {0} do not read the skills of its project."
 msgstr "لا تقرأ عمليات التشغيل في {0} مهارات المشروع."
+
+#: src/widgets/skill_import.py
+msgid "Skill archives"
+msgstr "أرشيفات المهارات"
+
+#: src/widgets/skill_import.py
+msgid "Choose a Skill Archive"
+msgstr "اختيار أرشيف مهارات"
+
+#: src/widgets/skill_import.py
+msgid "This folder has no path on this computer, so it cannot be read."
+msgstr "ليس لهذا المجلد مسار على هذا الحاسوب، لذا لا يمكن قراءته."
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Choose the file again."
+msgstr "انتهت صلاحية هذه المراجعة. اختر الملف من جديد."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Left out: {0}."
+msgstr "تُرك جانبًا: {0}."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0}?"
+msgstr "هل تريد استبدال {0}؟"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays on."
+msgstr "تُنقل المهارة الموجودة في مكتبتك إلى المهملات. ويبقى مفتاحها كما هو: تظل مفعّلة."
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays off."
+msgstr "تُنقل المهارة الموجودة في مكتبتك إلى المهملات. ويبقى مفتاحها كما هو: تظل معطّلة."
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for the new one unless you ticked the box."
+msgstr "لا يُسمح بالنصوص البرمجية للمهارة الجديدة ما لم تكن قد حددت المربع."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0} skill?"
+msgid_plural "Replace {0} skills?"
+msgstr[0] "هل تريد عدم استبدال أي مهارة ({0})؟"
+msgstr[1] "هل تريد استبدال مهارة واحدة ({0})؟"
+msgstr[2] "هل تريد استبدال مهارتين ({0})؟"
+msgstr[3] "هل تريد استبدال {0} مهارات؟"
+msgstr[4] "هل تريد استبدال {0} مهارة؟"
+msgstr[5] "هل تريد استبدال {0} مهارة؟"
+
+#: src/widgets/skill_import.py
+msgid "Those in your library are moved to the trash. Each keeps its switch: one that is off stays off."
+msgstr "تُنقل المهارات الموجودة في مكتبتك إلى المهملات. ويبقى مفتاح كل منها كما هو: المعطّلة تظل معطّلة."
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for a new one unless you ticked its box."
+msgstr "لا يُسمح بالنصوص البرمجية لأي مهارة جديدة ما لم تكن قد حددت مربعها."
+
+#: src/widgets/skill_import.py
+msgid "Review"
+msgstr "مراجعة"
+
+#: src/widgets/skill_import.py
+msgid "Install"
+msgstr "تثبيت"
+
+#: src/widgets/skill_import.py
+msgid "Install Anyway"
+msgstr "التثبيت على أي حال"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Install {0} Skill"
+msgid_plural "Install {0} Skills"
+msgstr[0] "لا مهارات للتثبيت ({0})"
+msgstr[1] "تثبيت مهارة واحدة ({0})"
+msgstr[2] "تثبيت مهارتين ({0})"
+msgstr[3] "تثبيت {0} مهارات"
+msgstr[4] "تثبيت {0} مهارة"
+msgstr[5] "تثبيت {0} مهارة"
+
+#: src/widgets/skill_import.py
+msgid "Not Offered"
+msgstr "غير معروضة"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more skill was found than Tureen offers at once."
+msgid_plural "{0} more skills were found than Tureen offers at once."
+msgstr[0] "لم يُعثر على مهارات تزيد عمّا يعرضه Tureen دفعة واحدة ({0})."
+msgstr[1] "عُثر على مهارة واحدة ({0}) زيادة عمّا يعرضه Tureen دفعة واحدة."
+msgstr[2] "عُثر على مهارتين ({0}) زيادة عمّا يعرضه Tureen دفعة واحدة."
+msgstr[3] "عُثر على {0} مهارات زيادة عمّا يعرضه Tureen دفعة واحدة."
+msgstr[4] "عُثر على {0} مهارة زيادة عمّا يعرضه Tureen دفعة واحدة."
+msgstr[5] "عُثر على {0} مهارة زيادة عمّا يعرضه Tureen دفعة واحدة."
+
+#: src/widgets/skill_import.py
+msgid "What the Check Found"
+msgstr "ما عثر عليه الفحص"
+
+#: src/widgets/skill_import.py
+msgid "Addresses It Names"
+msgstr "العناوين التي تذكرها"
+
+#: src/widgets/skill_import.py
+msgid "What Would Change"
+msgstr "ما الذي سيتغيّر"
+
+#: src/widgets/skill_import.py
+msgid "Its Scripts May Run"
+msgstr "السماح بتشغيل نصوصها البرمجية"
+
+#: src/widgets/skill_import.py
+msgid "A run that has loaded this skill may then run them. You can decide this later on the skill’s page."
+msgstr "يجوز عندئذٍ للتشغيل الذي حمّل هذه المهارة أن يشغّلها. يمكنك تقرير ذلك لاحقًا في صفحة المهارة."
+
+#: src/widgets/skill_import.py
+msgid "The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a skill is safe."
+msgstr "يبحث الفحص عن بضع علامات معروفة. ولا يجد عيبًا فيما لا يعرفه، ولا يقول إن المهارة آمنة."
+
+#: src/widgets/skill_import.py
+msgid "The check found none of the signs it looks for."
+msgstr "لم يعثر الفحص على أي من العلامات التي يبحث عنها."
+
+#: src/widgets/skill_import.py
+msgid "Warning"
+msgstr "تحذير"
+
+#: src/widgets/skill_import.py
+msgid "Note"
+msgstr "ملاحظة"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "It would hide the one in {0}."
+msgstr "ستُخفي المهارة الموجودة في {0}."
+
+#: src/widgets/skill_import.py
+msgid "It replaces the one in your library."
+msgstr "تحل محل المهارة الموجودة في مكتبتك."
+
+#: src/widgets/skill_import.py
+msgid "The one in your library was changed since it was installed."
+msgstr "تغيّرت المهارة الموجودة في مكتبتك منذ تثبيتها."
+
+#: src/widgets/skill_import.py
+msgid "Not every file of the two could be compared."
+msgstr "تعذّرت مقارنة جميع ملفات المهارتين."
+
+#: src/widgets/skill_import.py
+msgid "Files added"
+msgstr "الملفات المضافة"
+
+#: src/widgets/skill_import.py
+msgid "Files removed"
+msgstr "الملفات المُزالة"
+
+#: src/widgets/skill_import.py
+msgid "Files changed"
+msgstr "الملفات المتغيّرة"
+
+#: src/widgets/skill_import.py
+msgid "Its files are the same."
+msgstr "ملفاتها هي نفسها."
+
+#: src/widgets/skill_view.py
+msgid "Comes from"
+msgstr "المصدر"
+
+#: src/widgets/skill_manager.py
+msgid "Installed on"
+msgstr "تاريخ التثبيت"
+
+#: src/widgets/skill_manager.py
+msgid "Checked as it was installed."
+msgstr "فُحصت عند تثبيتها."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed."
+msgstr "ثُبّتت {0}."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} skill was installed."
+msgid_plural "{0} skills were installed."
+msgstr[0] "لم تُثبّت أي مهارة ({0})."
+msgstr[1] "ثُبّتت مهارة واحدة ({0})."
+msgstr[2] "ثُبّتت مهارتان ({0})."
+msgstr[3] "ثُبّتت {0} مهارات."
+msgstr[4] "ثُبّتت {0} مهارة."
+msgstr[5] "ثُبّتت {0} مهارة."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The old {0} could not be moved to the trash and was deleted."
+msgstr "تعذّر نقل {0} القديمة إلى المهملات فحُذفت."
+
+#: src/widgets/skill_manager.py
+msgid "Not everything was moved to the trash"
+msgstr "لم يُنقل كل شيء إلى المهملات"
+
+#: src/skills/words.py
+msgid "from a folder"
+msgstr "من مجلد"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "from {0}"
+msgstr "من {0}"
+
+#: src/skills/words.py
+msgid "changed since it was installed"
+msgstr "تغيّرت منذ تثبيتها"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} warning"
+msgid_plural "{0} warnings"
+msgstr[0] "لا تحذيرات ({0})"
+msgstr[1] "تحذير واحد ({0})"
+msgstr[2] "تحذيران ({0})"
+msgstr[3] "{0} تحذيرات"
+msgstr[4] "{0} تحذيرًا"
+msgstr[5] "{0} تحذير"
+
+#: src/skills/words.py
+msgid "has scripts"
+msgstr "لها نصوص برمجية"
+
+#: src/skills/words.py
+msgid "replaces the one in your library"
+msgstr "تحل محل المهارة الموجودة في مكتبتك"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "would hide the one in {0}"
+msgstr "ستُخفي المهارة الموجودة في {0}"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed. It is off, as the one it replaced was."
+msgstr "ثُبّتت {0}. وهي معطّلة، كما كانت المهارة التي حلّت محلها."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} of them is off, as the one it replaced was."
+msgid_plural "{0} of them are off, as those they replaced were."
+msgstr[0] "لا مهارة منها معطّلة ({0})."
+msgstr[1] "واحدة منها ({0}) معطّلة، كما كانت المهارة التي حلّت محلها."
+msgstr[2] "اثنتان منها ({0}) معطّلتان، كما كانت المهارتان اللتان حلّتا محلهما."
+msgstr[3] "{0} منها معطّلة، كما كانت المهارات التي حلّت محلها."
+msgstr[4] "{0} منها معطّلة، كما كانت المهارات التي حلّت محلها."
+msgstr[5] "{0} منها معطّلة، كما كانت المهارات التي حلّت محلها."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} replaced skill could not be moved to the trash and was deleted."
+msgid_plural "{0} replaced skills could not be moved to the trash and were deleted."
+msgstr[0] "لم تُحذف أي مهارة مستبدلة ({0})."
+msgstr[1] "تعذّر نقل مهارة مستبدلة واحدة ({0}) إلى المهملات فحُذفت."
+msgstr[2] "تعذّر نقل مهارتين مستبدلتين ({0}) إلى المهملات فحُذفتا."
+msgstr[3] "تعذّر نقل {0} مهارات مستبدلة إلى المهملات فحُذفت."
+msgstr[4] "تعذّر نقل {0} مهارة مستبدلة إلى المهملات فحُذفت."
+msgstr[5] "تعذّر نقل {0} مهارة مستبدلة إلى المهملات فحُذفت."
+
+#: src/skills/words.py
+msgid "scripts allowed"
+msgstr "النصوص البرمجية مسموح بها"

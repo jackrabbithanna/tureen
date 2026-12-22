@@ -14554,3 +14554,237 @@ msgstr "{0}에서의 실행은 해당 프로젝트의 스킬을 읽을지 먼저
 #, python-brace-format
 msgid "Runs in {0} do not read the skills of its project."
 msgstr "{0}에서의 실행은 해당 프로젝트의 스킬을 읽지 않습니다."
+
+#: src/widgets/skill_import.py
+msgid "Skill archives"
+msgstr "스킬 압축 파일"
+
+#: src/widgets/skill_import.py
+msgid "Choose a Skill Archive"
+msgstr "스킬 압축 파일 선택"
+
+#: src/widgets/skill_import.py
+msgid "This folder has no path on this computer, so it cannot be read."
+msgstr "이 폴더는 이 컴퓨터에 경로가 없어 읽을 수 없습니다."
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Choose the file again."
+msgstr "이 검토는 오래되었습니다. 파일을 다시 선택하세요."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Left out: {0}."
+msgstr "제외됨: {0}."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0}?"
+msgstr "{0}을(를) 바꿀까요?"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays on."
+msgstr "라이브러리에 있는 스킬은 휴지통으로 옮겨집니다. 스위치는 그대로 유지됩니다: 켜진 상태입니다."
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays off."
+msgstr "라이브러리에 있는 스킬은 휴지통으로 옮겨집니다. 스위치는 그대로 유지됩니다: 꺼진 상태입니다."
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for the new one unless you ticked the box."
+msgstr "상자를 선택하지 않았다면 새 스킬의 스크립트는 허용되지 않습니다."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0} skill?"
+msgid_plural "Replace {0} skills?"
+msgstr[0] "스킬 {0}개를 바꿀까요?"
+
+#: src/widgets/skill_import.py
+msgid "Those in your library are moved to the trash. Each keeps its switch: one that is off stays off."
+msgstr "라이브러리에 있는 스킬들은 휴지통으로 옮겨집니다. 각각의 스위치는 그대로 유지됩니다: 꺼진 것은 꺼진 채로 있습니다."
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for a new one unless you ticked its box."
+msgstr "해당 상자를 선택하지 않았다면 새 스킬의 스크립트는 허용되지 않습니다."
+
+#: src/widgets/skill_import.py
+msgid "Review"
+msgstr "검토"
+
+#: src/widgets/skill_import.py
+msgid "Install"
+msgstr "설치"
+
+#: src/widgets/skill_import.py
+msgid "Install Anyway"
+msgstr "그래도 설치"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Install {0} Skill"
+msgid_plural "Install {0} Skills"
+msgstr[0] "스킬 {0}개 설치"
+
+#: src/widgets/skill_import.py
+msgid "Not Offered"
+msgstr "제공되지 않음"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more skill was found than Tureen offers at once."
+msgid_plural "{0} more skills were found than Tureen offers at once."
+msgstr[0] "Tureen이 한 번에 제공하는 수보다 스킬이 {0}개 더 발견되었습니다."
+
+#: src/widgets/skill_import.py
+msgid "What the Check Found"
+msgstr "검사에서 찾은 것"
+
+#: src/widgets/skill_import.py
+msgid "Addresses It Names"
+msgstr "나오는 주소"
+
+#: src/widgets/skill_import.py
+msgid "What Would Change"
+msgstr "바뀌는 내용"
+
+#: src/widgets/skill_import.py
+msgid "Its Scripts May Run"
+msgstr "이 스킬의 스크립트 실행 허용"
+
+#: src/widgets/skill_import.py
+msgid "A run that has loaded this skill may then run them. You can decide this later on the skill’s page."
+msgstr "허용하면 이 스킬을 불러온 실행이 스크립트를 실행할 수 있습니다. 나중에 스킬 페이지에서 결정할 수도 있습니다."
+
+#: src/widgets/skill_import.py
+msgid "The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a skill is safe."
+msgstr "이 검사는 알려진 몇 가지 징후를 찾습니다. 모르는 것은 문제로 지적하지 않으며, 스킬이 안전하다고 말하지 않습니다."
+
+#: src/widgets/skill_import.py
+msgid "The check found none of the signs it looks for."
+msgstr "검사에서 찾는 징후가 하나도 발견되지 않았습니다."
+
+#: src/widgets/skill_import.py
+msgid "Warning"
+msgstr "경고"
+
+#: src/widgets/skill_import.py
+msgid "Note"
+msgstr "참고"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "It would hide the one in {0}."
+msgstr "{0}에 있는 스킬을 가리게 됩니다."
+
+#: src/widgets/skill_import.py
+msgid "It replaces the one in your library."
+msgstr "라이브러리에 있는 스킬을 대신합니다."
+
+#: src/widgets/skill_import.py
+msgid "The one in your library was changed since it was installed."
+msgstr "라이브러리에 있는 스킬은 설치된 뒤 변경되었습니다."
+
+#: src/widgets/skill_import.py
+msgid "Not every file of the two could be compared."
+msgstr "두 스킬의 모든 파일을 비교하지는 못했습니다."
+
+#: src/widgets/skill_import.py
+msgid "Files added"
+msgstr "추가되는 파일"
+
+#: src/widgets/skill_import.py
+msgid "Files removed"
+msgstr "제거되는 파일"
+
+#: src/widgets/skill_import.py
+msgid "Files changed"
+msgstr "변경되는 파일"
+
+#: src/widgets/skill_import.py
+msgid "Its files are the same."
+msgstr "파일이 같습니다."
+
+#: src/widgets/skill_view.py
+msgid "Comes from"
+msgstr "출처"
+
+#: src/widgets/skill_manager.py
+msgid "Installed on"
+msgstr "설치 날짜"
+
+#: src/widgets/skill_manager.py
+msgid "Checked as it was installed."
+msgstr "설치할 때 검사했습니다."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed."
+msgstr "{0}을(를) 설치했습니다."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} skill was installed."
+msgid_plural "{0} skills were installed."
+msgstr[0] "스킬 {0}개를 설치했습니다."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The old {0} could not be moved to the trash and was deleted."
+msgstr "이전 {0}을(를) 휴지통으로 옮기지 못해 삭제했습니다."
+
+#: src/widgets/skill_manager.py
+msgid "Not everything was moved to the trash"
+msgstr "일부는 휴지통으로 옮기지 못했습니다"
+
+#: src/skills/words.py
+msgid "from a folder"
+msgstr "폴더에서"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "from {0}"
+msgstr "{0}에서"
+
+#: src/skills/words.py
+msgid "changed since it was installed"
+msgstr "설치된 뒤 변경됨"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} warning"
+msgid_plural "{0} warnings"
+msgstr[0] "경고 {0}개"
+
+#: src/skills/words.py
+msgid "has scripts"
+msgstr "스크립트 있음"
+
+#: src/skills/words.py
+msgid "replaces the one in your library"
+msgstr "라이브러리에 있는 스킬을 대신함"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "would hide the one in {0}"
+msgstr "{0}에 있는 스킬을 가리게 됨"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed. It is off, as the one it replaced was."
+msgstr "{0}을(를) 설치했습니다. 바꾸기 전의 스킬처럼 꺼져 있습니다."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} of them is off, as the one it replaced was."
+msgid_plural "{0} of them are off, as those they replaced were."
+msgstr[0] "그중 {0}개는 바꾸기 전의 스킬처럼 꺼져 있습니다."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} replaced skill could not be moved to the trash and was deleted."
+msgid_plural "{0} replaced skills could not be moved to the trash and were deleted."
+msgstr[0] "바뀐 스킬 {0}개를 휴지통으로 옮기지 못해 삭제했습니다."
+
+#: src/skills/words.py
+msgid "scripts allowed"
+msgstr "스크립트 허용됨"

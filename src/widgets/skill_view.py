@@ -4,7 +4,8 @@ and `SkillDialog`, the dialog an agent tab's Skills page opens it in.
 It asks the engine for the skill (`skills/get`) on a worker and says what `tureen skills show` says, a row each: its
 name, place, folder and description, whether it is on and its marks, its version, licence and compatibility where it has
 them, where else a skill of its name is, the fields Tureen acts on none of, its files, its warnings in words; then
-`SKILL.md` as the raw text it is, never rendered, in a fixed-width font.
+`SKILL.md` as the raw text it is, never rendered, in a fixed-width font. A skill under review (`skill_import`) is handed
+to it instead.
 
 All of it is another's text: none is markup, and every hidden character of it is shown as its code point
 (`hidden_text`), the newline and the tab of `SKILL.md` aside."""
@@ -17,7 +18,7 @@ from typing import Any, Callable, Iterable, Optional
 from gi.repository import Adw, Gtk, Pango
 
 from ..hidden_text import visible, visible_line
-from ..skills.words import marks, note_words, place_words, size_words, state_words
+from ..skills.words import marks, note_words, place_words, size_words, source_words, state_words
 from .json_view import code_view
 from .tool_switches import boxed
 
@@ -38,12 +39,18 @@ def standing(skill: dict, asked: bool) -> str:
     return BETWEEN.join([state_words(skill, asked and skill['place'] == PROJECT), *marks(skill)])
 
 
-def facts(skill: dict, others: Iterable[dict] = (), asked: bool = False) -> list:
+def facts(skill: dict, others: Iterable[dict] = (), asked: bool = False, waiting: bool = False) -> list:
     """What there is to say of a skill (`skills/get`), but its `SKILL.md`: (what it is, its value), a line each value or
-    several; `others` are the rows of its name elsewhere."""
-    made = [(_('Name'), visible_line(skill['name'])), (_('Place'), visible_line(place_words(skill))),
-            (_('Folder'), visible_line(skill['folder'])), (_('Description'), visible_line(skill['description'])),
-            (_('State'), visible_line(standing(skill, asked)))]
+    several; `others` are the rows of its name elsewhere. One `waiting` for review (`skills/preview`) is in no place yet, and
+    neither on nor off."""
+    if waiting:
+        made = [(_('Name'), visible_line(skill['name'])), (_('Comes from'), visible_line(source_words(skill['source']))),
+                *([(_('Folder'), visible_line(skill['folder']))] if skill['folder'] else []),
+                (_('Description'), visible_line(skill['description']))]
+    else:
+        made = [(_('Name'), visible_line(skill['name'])), (_('Place'), visible_line(place_words(skill))),
+                (_('Folder'), visible_line(skill['folder'])), (_('Description'), visible_line(skill['description'])),
+                (_('State'), visible_line(standing(skill, asked)))]
     made += [(title, visible_line(value)) for title, value in (
         (_('Version'), skill['version']), (_('License'), skill['license']),
         (_('Compatibility'), skill['compatibility'])) if value]
@@ -77,14 +84,15 @@ def facts(skill: dict, others: Iterable[dict] = (), asked: bool = False) -> list
 class SkillView(Gtk.Box):
     """See the module. `asking`, what `skills/get` is asked (`naming`); `others` and `asked` as `facts` takes them;
     `call(work, then)` makes a call on a worker, `then(result, error)` on the main loop after it; `shown()` is told of
-    each skill read. `close` once it is shown no longer: what is read after that is drawn nowhere."""
+    each skill read. With `waiting`, a skill under review: nothing is asked, and `hand` shows it. `close`
+    once it is shown no longer: what is read after that is drawn nowhere."""
 
     def __init__(self, engine: Any, call: Callable, asking: dict, others: Iterable[dict] = (), asked: bool = False,
-                 shown: Callable[[], Any] = lambda: None):
+                 shown: Callable[[], Any] = lambda: None, waiting: bool = False):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         self.engine, self.call = engine, call
         self.asking, self.others, self.asked = dict(asking), list(others), asked
-        self.shown = shown
+        self.shown, self.waiting = shown, waiting
         self.closed = False
         self.skill: Optional[dict] = None
         self._drawn: Optional[tuple] = None  # the skill drawn, with the others said of it
@@ -104,7 +112,15 @@ class SkillView(Gtk.Box):
                                            css_classes=['editor-frame'])
         for child in (self.status, self.again, self.list, self.heading, self.scroller):
             self.append(child)
-        self.load()
+        if waiting:
+            self.status.set_visible(False)
+        else:
+            self.load()
+
+    def hand(self, skill: dict) -> None:
+        """Show a skill the caller has (`skills/preview`), with nothing asked of the engine."""
+        if not self.closed and (skill, self.others) != self._drawn:
+            self.show_skill(skill)
 
     def load(self, quietly: bool = False) -> None:
         """Read the skill again; the last asked wins. `quietly`, what is shown stays until the answer, and where that is
@@ -140,7 +156,7 @@ class SkillView(Gtk.Box):
         self._say('')
         self.list.remove_all()
         for title, value in facts(skill, [other for other in self.others if other['folder'] != skill['folder']],
-                                  self.asked):
+                                  self.asked, self.waiting):
             row = Adw.ActionRow(title=title, title_lines=0, subtitle_lines=0, subtitle_selectable=True,
                                 css_classes=['property'])
             row.set_use_markup(False)  # before the value: it is another's words

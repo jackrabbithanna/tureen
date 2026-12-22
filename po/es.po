@@ -14819,3 +14819,244 @@ msgstr "Una ejecución en {0} pregunta primero si leer las habilidades de su pro
 #, python-brace-format
 msgid "Runs in {0} do not read the skills of its project."
 msgstr "Las ejecuciones en {0} no leen las habilidades de su proyecto."
+
+#: src/widgets/skill_import.py
+msgid "Skill archives"
+msgstr "Archivos de habilidades"
+
+#: src/widgets/skill_import.py
+msgid "Choose a Skill Archive"
+msgstr "Elegir un archivo de habilidades"
+
+#: src/widgets/skill_import.py
+msgid "This folder has no path on this computer, so it cannot be read."
+msgstr "Esta carpeta no tiene ruta en este equipo, así que no se puede leer."
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Choose the file again."
+msgstr "Esta revisión ha caducado. Elija el archivo de nuevo."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Left out: {0}."
+msgstr "Se ha omitido: {0}."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0}?"
+msgstr "¿Reemplazar {0}?"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays on."
+msgstr "La que está en su biblioteca se mueve a la papelera. Conserva su interruptor: sigue activada."
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays off."
+msgstr "La que está en su biblioteca se mueve a la papelera. Conserva su interruptor: sigue desactivada."
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for the new one unless you ticked the box."
+msgstr "Los scripts no se permiten para la nueva a menos que haya marcado la casilla."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0} skill?"
+msgid_plural "Replace {0} skills?"
+msgstr[0] "¿Reemplazar {0} habilidad?"
+msgstr[1] "¿Reemplazar {0} habilidades?"
+
+#: src/widgets/skill_import.py
+msgid "Those in your library are moved to the trash. Each keeps its switch: one that is off stays off."
+msgstr "Las que están en su biblioteca se mueven a la papelera. Cada una conserva su interruptor: la que está desactivada sigue desactivada."
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for a new one unless you ticked its box."
+msgstr "Los scripts no se permiten para una nueva a menos que haya marcado su casilla."
+
+#: src/widgets/skill_import.py
+msgid "Review"
+msgstr "Revisión"
+
+#: src/widgets/skill_import.py
+msgid "Install"
+msgstr "Instalar"
+
+#: src/widgets/skill_import.py
+msgid "Install Anyway"
+msgstr "Instalar de todos modos"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Install {0} Skill"
+msgid_plural "Install {0} Skills"
+msgstr[0] "Instalar {0} habilidad"
+msgstr[1] "Instalar {0} habilidades"
+
+#: src/widgets/skill_import.py
+msgid "Not Offered"
+msgstr "No se ofrecen"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more skill was found than Tureen offers at once."
+msgid_plural "{0} more skills were found than Tureen offers at once."
+msgstr[0] "Se ha encontrado {0} habilidad más de las que Tureen ofrece a la vez."
+msgstr[1] "Se han encontrado {0} habilidades más de las que Tureen ofrece a la vez."
+
+#: src/widgets/skill_import.py
+msgid "What the Check Found"
+msgstr "Lo que encontró la comprobación"
+
+#: src/widgets/skill_import.py
+msgid "Addresses It Names"
+msgstr "Direcciones que nombra"
+
+#: src/widgets/skill_import.py
+msgid "What Would Change"
+msgstr "Lo que cambiaría"
+
+#: src/widgets/skill_import.py
+msgid "Its Scripts May Run"
+msgstr "Sus scripts pueden ejecutarse"
+
+#: src/widgets/skill_import.py
+msgid "A run that has loaded this skill may then run them. You can decide this later on the skill’s page."
+msgstr "Una ejecución que haya cargado esta habilidad podrá entonces ejecutarlos. Puede decidirlo más tarde en la página de la habilidad."
+
+#: src/widgets/skill_import.py
+msgid "The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a skill is safe."
+msgstr "La comprobación busca unas pocas señales conocidas. No pone reparos a lo que no conoce y no dice que una habilidad sea segura."
+
+#: src/widgets/skill_import.py
+msgid "The check found none of the signs it looks for."
+msgstr "La comprobación no encontró ninguna de las señales que busca."
+
+#: src/widgets/skill_import.py
+msgid "Warning"
+msgstr "Advertencia"
+
+#: src/widgets/skill_import.py
+msgid "Note"
+msgstr "Nota"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "It would hide the one in {0}."
+msgstr "Ocultaría la de {0}."
+
+#: src/widgets/skill_import.py
+msgid "It replaces the one in your library."
+msgstr "Reemplaza la de su biblioteca."
+
+#: src/widgets/skill_import.py
+msgid "The one in your library was changed since it was installed."
+msgstr "La que está en su biblioteca se ha modificado desde que se instaló."
+
+#: src/widgets/skill_import.py
+msgid "Not every file of the two could be compared."
+msgstr "No se han podido comparar todos los archivos de las dos."
+
+#: src/widgets/skill_import.py
+msgid "Files added"
+msgstr "Archivos añadidos"
+
+#: src/widgets/skill_import.py
+msgid "Files removed"
+msgstr "Archivos eliminados"
+
+#: src/widgets/skill_import.py
+msgid "Files changed"
+msgstr "Archivos modificados"
+
+#: src/widgets/skill_import.py
+msgid "Its files are the same."
+msgstr "Sus archivos son los mismos."
+
+#: src/widgets/skill_view.py
+msgid "Comes from"
+msgstr "Procede de"
+
+#: src/widgets/skill_manager.py
+msgid "Installed on"
+msgstr "Instalada el"
+
+#: src/widgets/skill_manager.py
+msgid "Checked as it was installed."
+msgstr "Comprobada al instalarla."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed."
+msgstr "Se ha instalado {0}."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} skill was installed."
+msgid_plural "{0} skills were installed."
+msgstr[0] "Se ha instalado {0} habilidad."
+msgstr[1] "Se han instalado {0} habilidades."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The old {0} could not be moved to the trash and was deleted."
+msgstr "La antigua {0} no se pudo mover a la papelera y se ha eliminado."
+
+#: src/widgets/skill_manager.py
+msgid "Not everything was moved to the trash"
+msgstr "No todo se ha movido a la papelera"
+
+#: src/skills/words.py
+msgid "from a folder"
+msgstr "de una carpeta"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "from {0}"
+msgstr "de {0}"
+
+#: src/skills/words.py
+msgid "changed since it was installed"
+msgstr "modificada desde que se instaló"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} warning"
+msgid_plural "{0} warnings"
+msgstr[0] "{0} advertencia"
+msgstr[1] "{0} advertencias"
+
+#: src/skills/words.py
+msgid "has scripts"
+msgstr "tiene scripts"
+
+#: src/skills/words.py
+msgid "replaces the one in your library"
+msgstr "reemplaza la de su biblioteca"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "would hide the one in {0}"
+msgstr "ocultaría la de {0}"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed. It is off, as the one it replaced was."
+msgstr "Se ha instalado {0}. Está desactivada, como lo estaba la que reemplazó."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} of them is off, as the one it replaced was."
+msgid_plural "{0} of them are off, as those they replaced were."
+msgstr[0] "{0} de ellas está desactivada, como lo estaba la que reemplazó."
+msgstr[1] "{0} de ellas están desactivadas, como lo estaban las que reemplazaron."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} replaced skill could not be moved to the trash and was deleted."
+msgid_plural "{0} replaced skills could not be moved to the trash and were deleted."
+msgstr[0] "{0} habilidad reemplazada no se pudo mover a la papelera y se ha eliminado."
+msgstr[1] "{0} habilidades reemplazadas no se pudieron mover a la papelera y se han eliminado."
+
+#: src/skills/words.py
+msgid "scripts allowed"
+msgstr "scripts permitidos"

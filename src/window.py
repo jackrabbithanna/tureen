@@ -119,6 +119,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.preferences = None
         # The Skill Manager, while it is open: one at a time.
         self.skill_manager = None
+        self._skill_lane = None  # what its imports are read on, kept over its closing (`skill_import.ImportLane`)
         # The Activity window, while it is open: one at a time.
         self.activity = None
         from .widgets.history_sidebar import HistorySidebar
@@ -590,8 +591,11 @@ class TureenWindow(Adw.ApplicationWindow):
     def show_skill_manager(self):
         """Open the Skill Manager, or present the one open, its list read again. Returns it."""
         if self.skill_manager is None:
+            from .widgets.skill_import import ImportLane
             from .widgets.skill_manager import SkillManager
-            self.skill_manager = SkillManager(self.context)
+            if self._skill_lane is None:
+                self._skill_lane = ImportLane()
+            self.skill_manager = SkillManager(self.context, self._skill_lane)
             self.skill_manager.connect('closed', self._forget_skill_manager)
         self.skill_manager.present(self)
         self.skill_manager.read()

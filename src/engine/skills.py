@@ -196,14 +196,17 @@ class SkillCalls(own.Part):
         of `folder` (see the module)."""
         params = own.params('skills/get', self._in(params))
         if params['place'] == places.PROJECT:
-            return self._out(_plain(self._project_skill(params['folder'], params['name'])))
+            made = self._project_skill(params['folder'], params['name'])
+            return self._out(None if made is None else _plain({**made, 'installedAt': None}))
         found = self._skill_named(self._skills_found(), params)
         # Read after its files were hashed: a text newer than the hash is refused by `skills/update`, an older one
         # would be approved unseen.
         skill, text = (None, '') if found is None else read_with_text(found.found.skill.folder)
         if found is None or found.look is None or skill is None or isinstance(skill, NoSkill):
             return self._out(None)
-        return self._out(_plain(self._whole(found, skill, text, said_of(self.skill_store.rows()).get(found.found.key))))
+        said = said_of(self.skill_store.rows()).get(found.found.key)
+        made = self._whole(found, skill, text, said)
+        return self._out(_plain({**made, 'installedAt': said['installed_at'] if said and made['source'] else None}))
 
     @staticmethod
     def _whole(found: state.State, skill: Any, text: str, said: Optional[dict] = None) -> dict:

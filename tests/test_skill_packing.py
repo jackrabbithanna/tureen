@@ -103,6 +103,21 @@ class PackingTests(unittest.TestCase):
         with patch.object(packing, 'DEEPEST', 0):
             self.refused('pack_too_deep', 'empty')
 
+    def test_it_stops_between_files(self):
+        asked = []
+
+        class Stop:
+            def is_cancelled(self):
+                asked.append(1)
+                return len(asked) > 2
+        packed, real = [], packing._Packing._file
+        with patch.object(packing._Packing, '_file', lambda self, fd, path: (packed.append(path), real(self, fd, path))), \
+                self.assertRaises(packing.NotPacked) as raised:
+            packing.pack(str(self.folder), Stop())
+        self.assertEqual((raised.exception.code, packed), (packing.STOPPED, ['Notes.md', 'SKILL.md']))
+        Stop.is_cancelled = lambda self: False
+        self.assertEqual(packing.pack(str(self.folder), Stop()), packing.pack(str(self.folder)))
+
     def test_a_folder_that_is_not_there_or_is_none(self):
         self.folder = self.root / 'nowhere'
         self.refused('pack_unreadable')

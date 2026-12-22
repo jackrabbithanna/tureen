@@ -14858,3 +14858,251 @@ msgstr "Запуск у {0} спершу питає, чи читати нави�
 #, python-brace-format
 msgid "Runs in {0} do not read the skills of its project."
 msgstr "Запуски в {0} не читають навичок його проєкту."
+
+#: src/widgets/skill_import.py
+msgid "Skill archives"
+msgstr "Архіви навичок"
+
+#: src/widgets/skill_import.py
+msgid "Choose a Skill Archive"
+msgstr "Вибрати архів навичок"
+
+#: src/widgets/skill_import.py
+msgid "This folder has no path on this computer, so it cannot be read."
+msgstr "Ця тека не має шляху на цьому комп’ютері, тому її не можна прочитати."
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Choose the file again."
+msgstr "Цей огляд застарів. Виберіть файл ще раз."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Left out: {0}."
+msgstr "Пропущено: {0}."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0}?"
+msgstr "Замінити {0}?"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays on."
+msgstr "Навичку з вашої бібліотеки буде переміщено до смітника. Її перемикач зберігається: вона лишається увімкненою."
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays off."
+msgstr "Навичку з вашої бібліотеки буде переміщено до смітника. Її перемикач зберігається: вона лишається вимкненою."
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for the new one unless you ticked the box."
+msgstr "Скрипти для нової не дозволено, якщо ви не поставили позначку."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0} skill?"
+msgid_plural "Replace {0} skills?"
+msgstr[0] "Замінити {0} навичку?"
+msgstr[1] "Замінити {0} навички?"
+msgstr[2] "Замінити {0} навичок?"
+
+#: src/widgets/skill_import.py
+msgid "Those in your library are moved to the trash. Each keeps its switch: one that is off stays off."
+msgstr "Навички з вашої бібліотеки буде переміщено до смітника. Кожна зберігає свій перемикач: вимкнена лишається вимкненою."
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for a new one unless you ticked its box."
+msgstr "Скрипти для нової не дозволено, якщо ви не поставили її позначку."
+
+#: src/widgets/skill_import.py
+msgid "Review"
+msgstr "Огляд"
+
+#: src/widgets/skill_import.py
+msgid "Install"
+msgstr "Встановити"
+
+#: src/widgets/skill_import.py
+msgid "Install Anyway"
+msgstr "Усе одно встановити"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Install {0} Skill"
+msgid_plural "Install {0} Skills"
+msgstr[0] "Встановити {0} навичку"
+msgstr[1] "Встановити {0} навички"
+msgstr[2] "Встановити {0} навичок"
+
+#: src/widgets/skill_import.py
+msgid "Not Offered"
+msgstr "Не пропонуються"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more skill was found than Tureen offers at once."
+msgid_plural "{0} more skills were found than Tureen offers at once."
+msgstr[0] "Знайдено на {0} навичку більше, ніж Tureen пропонує за раз."
+msgstr[1] "Знайдено на {0} навички більше, ніж Tureen пропонує за раз."
+msgstr[2] "Знайдено на {0} навичок більше, ніж Tureen пропонує за раз."
+
+#: src/widgets/skill_import.py
+msgid "What the Check Found"
+msgstr "Що знайшла перевірка"
+
+#: src/widgets/skill_import.py
+msgid "Addresses It Names"
+msgstr "Адреси, які вона називає"
+
+#: src/widgets/skill_import.py
+msgid "What Would Change"
+msgstr "Що зміниться"
+
+#: src/widgets/skill_import.py
+msgid "Its Scripts May Run"
+msgstr "Її скрипти можна виконувати"
+
+#: src/widgets/skill_import.py
+msgid "A run that has loaded this skill may then run them. You can decide this later on the skill’s page."
+msgstr "Запуск, що завантажив цю навичку, зможе їх виконувати. Ви можете вирішити це пізніше на сторінці навички."
+
+#: src/widgets/skill_import.py
+msgid "The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a skill is safe."
+msgstr "Перевірка шукає кілька відомих ознак. Вона не має зауважень до того, чого не знає, і не каже, що навичка безпечна."
+
+#: src/widgets/skill_import.py
+msgid "The check found none of the signs it looks for."
+msgstr "Перевірка не знайшла жодної з ознак, які шукає."
+
+#: src/widgets/skill_import.py
+msgid "Warning"
+msgstr "Попередження"
+
+#: src/widgets/skill_import.py
+msgid "Note"
+msgstr "Примітка"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "It would hide the one in {0}."
+msgstr "Вона приховає ту, що в {0}."
+
+#: src/widgets/skill_import.py
+msgid "It replaces the one in your library."
+msgstr "Вона замінює ту, що у вашій бібліотеці."
+
+#: src/widgets/skill_import.py
+msgid "The one in your library was changed since it was installed."
+msgstr "Навичку у вашій бібліотеці змінено після встановлення."
+
+#: src/widgets/skill_import.py
+msgid "Not every file of the two could be compared."
+msgstr "Не всі файли обох вдалося порівняти."
+
+#: src/widgets/skill_import.py
+msgid "Files added"
+msgstr "Додані файли"
+
+#: src/widgets/skill_import.py
+msgid "Files removed"
+msgstr "Вилучені файли"
+
+#: src/widgets/skill_import.py
+msgid "Files changed"
+msgstr "Змінені файли"
+
+#: src/widgets/skill_import.py
+msgid "Its files are the same."
+msgstr "Її файли такі самі."
+
+#: src/widgets/skill_view.py
+msgid "Comes from"
+msgstr "Походить із"
+
+#: src/widgets/skill_manager.py
+msgid "Installed on"
+msgstr "Дата встановлення"
+
+#: src/widgets/skill_manager.py
+msgid "Checked as it was installed."
+msgstr "Перевірено під час встановлення."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed."
+msgstr "{0} встановлено."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} skill was installed."
+msgid_plural "{0} skills were installed."
+msgstr[0] "Встановлено {0} навичку."
+msgstr[1] "Встановлено {0} навички."
+msgstr[2] "Встановлено {0} навичок."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The old {0} could not be moved to the trash and was deleted."
+msgstr "Стару {0} не вдалося перемістити до смітника, тож її видалено."
+
+#: src/widgets/skill_manager.py
+msgid "Not everything was moved to the trash"
+msgstr "Не все переміщено до смітника"
+
+#: src/skills/words.py
+msgid "from a folder"
+msgstr "з теки"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "from {0}"
+msgstr "з {0}"
+
+#: src/skills/words.py
+msgid "changed since it was installed"
+msgstr "змінена після встановлення"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} warning"
+msgid_plural "{0} warnings"
+msgstr[0] "{0} попередження"
+msgstr[1] "{0} попередження"
+msgstr[2] "{0} попереджень"
+
+#: src/skills/words.py
+msgid "has scripts"
+msgstr "має скрипти"
+
+#: src/skills/words.py
+msgid "replaces the one in your library"
+msgstr "замінює ту, що у вашій бібліотеці"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "would hide the one in {0}"
+msgstr "приховає ту, що в {0}"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed. It is off, as the one it replaced was."
+msgstr "{0} встановлено. Вона вимкнена, як і та, яку вона замінила."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} of them is off, as the one it replaced was."
+msgid_plural "{0} of them are off, as those they replaced were."
+msgstr[0] "{0} з них вимкнена, як і та, яку вона замінила."
+msgstr[1] "{0} з них вимкнені, як і ті, які вони замінили."
+msgstr[2] "{0} з них вимкнено, як і ті, які вони замінили."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} replaced skill could not be moved to the trash and was deleted."
+msgid_plural "{0} replaced skills could not be moved to the trash and were deleted."
+msgstr[0] "{0} замінену навичку не вдалося перемістити до смітника, тож її видалено."
+msgstr[1] "{0} замінені навички не вдалося перемістити до смітника, тож їх видалено."
+msgstr[2] "{0} замінених навичок не вдалося перемістити до смітника, тож їх видалено."
+
+#: src/skills/words.py
+msgid "scripts allowed"
+msgstr "скрипти дозволено"

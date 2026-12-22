@@ -14813,3 +14813,244 @@ msgstr "Un’esecuzione in {0} chiede prima se leggere le skill del suo progetto
 #, python-brace-format
 msgid "Runs in {0} do not read the skills of its project."
 msgstr "Le esecuzioni in {0} non leggono le skill del suo progetto."
+
+#: src/widgets/skill_import.py
+msgid "Skill archives"
+msgstr "Archivi di skill"
+
+#: src/widgets/skill_import.py
+msgid "Choose a Skill Archive"
+msgstr "Scegli un archivio di skill"
+
+#: src/widgets/skill_import.py
+msgid "This folder has no path on this computer, so it cannot be read."
+msgstr "Questa cartella non ha un percorso su questo computer, quindi non può essere letta."
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Choose the file again."
+msgstr "Questa revisione non è più attuale. Scegli di nuovo il file."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Left out: {0}."
+msgstr "Tralasciato: {0}."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0}?"
+msgstr "Sostituire {0}?"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays on."
+msgstr "Quella nella tua libreria viene spostata nel cestino. Mantiene il suo interruttore: resta attiva."
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays off."
+msgstr "Quella nella tua libreria viene spostata nel cestino. Mantiene il suo interruttore: resta disattivata."
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for the new one unless you ticked the box."
+msgstr "Gli script non sono consentiti per quella nuova, a meno che tu non abbia selezionato la casella."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0} skill?"
+msgid_plural "Replace {0} skills?"
+msgstr[0] "Sostituire {0} skill?"
+msgstr[1] "Sostituire {0} skill?"
+
+#: src/widgets/skill_import.py
+msgid "Those in your library are moved to the trash. Each keeps its switch: one that is off stays off."
+msgstr "Quelle nella tua libreria vengono spostate nel cestino. Ciascuna mantiene il suo interruttore: una disattivata resta disattivata."
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for a new one unless you ticked its box."
+msgstr "Gli script non sono consentiti per una nuova, a meno che tu non abbia selezionato la sua casella."
+
+#: src/widgets/skill_import.py
+msgid "Review"
+msgstr "Revisione"
+
+#: src/widgets/skill_import.py
+msgid "Install"
+msgstr "Installa"
+
+#: src/widgets/skill_import.py
+msgid "Install Anyway"
+msgstr "Installa comunque"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Install {0} Skill"
+msgid_plural "Install {0} Skills"
+msgstr[0] "Installa {0} skill"
+msgstr[1] "Installa {0} skill"
+
+#: src/widgets/skill_import.py
+msgid "Not Offered"
+msgstr "Non offerte"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more skill was found than Tureen offers at once."
+msgid_plural "{0} more skills were found than Tureen offers at once."
+msgstr[0] "È stata trovata {0} skill in più di quante Tureen ne offra in una volta."
+msgstr[1] "Sono state trovate {0} skill in più di quante Tureen ne offra in una volta."
+
+#: src/widgets/skill_import.py
+msgid "What the Check Found"
+msgstr "Cosa ha trovato il controllo"
+
+#: src/widgets/skill_import.py
+msgid "Addresses It Names"
+msgstr "Indirizzi che nomina"
+
+#: src/widgets/skill_import.py
+msgid "What Would Change"
+msgstr "Cosa cambierebbe"
+
+#: src/widgets/skill_import.py
+msgid "Its Scripts May Run"
+msgstr "I suoi script possono essere eseguiti"
+
+#: src/widgets/skill_import.py
+msgid "A run that has loaded this skill may then run them. You can decide this later on the skill’s page."
+msgstr "Un’esecuzione che ha caricato questa skill potrà allora eseguirli. Puoi deciderlo in seguito nella pagina della skill."
+
+#: src/widgets/skill_import.py
+msgid "The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a skill is safe."
+msgstr "Il controllo cerca alcuni segni noti. Non trova difetti in ciò che non conosce e non dice che una skill è sicura."
+
+#: src/widgets/skill_import.py
+msgid "The check found none of the signs it looks for."
+msgstr "Il controllo non ha trovato nessuno dei segni che cerca."
+
+#: src/widgets/skill_import.py
+msgid "Warning"
+msgstr "Avviso"
+
+#: src/widgets/skill_import.py
+msgid "Note"
+msgstr "Nota"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "It would hide the one in {0}."
+msgstr "Nasconderebbe quella in {0}."
+
+#: src/widgets/skill_import.py
+msgid "It replaces the one in your library."
+msgstr "Sostituisce quella nella tua libreria."
+
+#: src/widgets/skill_import.py
+msgid "The one in your library was changed since it was installed."
+msgstr "Quella nella tua libreria è stata modificata dopo l’installazione."
+
+#: src/widgets/skill_import.py
+msgid "Not every file of the two could be compared."
+msgstr "Non è stato possibile confrontare tutti i file delle due."
+
+#: src/widgets/skill_import.py
+msgid "Files added"
+msgstr "File aggiunti"
+
+#: src/widgets/skill_import.py
+msgid "Files removed"
+msgstr "File rimossi"
+
+#: src/widgets/skill_import.py
+msgid "Files changed"
+msgstr "File modificati"
+
+#: src/widgets/skill_import.py
+msgid "Its files are the same."
+msgstr "I suoi file sono gli stessi."
+
+#: src/widgets/skill_view.py
+msgid "Comes from"
+msgstr "Proviene da"
+
+#: src/widgets/skill_manager.py
+msgid "Installed on"
+msgstr "Installata il"
+
+#: src/widgets/skill_manager.py
+msgid "Checked as it was installed."
+msgstr "Controllata durante l’installazione."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed."
+msgstr "{0} è stata installata."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} skill was installed."
+msgid_plural "{0} skills were installed."
+msgstr[0] "{0} skill è stata installata."
+msgstr[1] "{0} skill sono state installate."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The old {0} could not be moved to the trash and was deleted."
+msgstr "Non è stato possibile spostare nel cestino la vecchia {0}, che è stata eliminata."
+
+#: src/widgets/skill_manager.py
+msgid "Not everything was moved to the trash"
+msgstr "Non tutto è stato spostato nel cestino"
+
+#: src/skills/words.py
+msgid "from a folder"
+msgstr "da una cartella"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "from {0}"
+msgstr "da {0}"
+
+#: src/skills/words.py
+msgid "changed since it was installed"
+msgstr "modificata dopo l’installazione"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} warning"
+msgid_plural "{0} warnings"
+msgstr[0] "{0} avviso"
+msgstr[1] "{0} avvisi"
+
+#: src/skills/words.py
+msgid "has scripts"
+msgstr "ha script"
+
+#: src/skills/words.py
+msgid "replaces the one in your library"
+msgstr "sostituisce quella nella tua libreria"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "would hide the one in {0}"
+msgstr "nasconderebbe quella in {0}"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed. It is off, as the one it replaced was."
+msgstr "{0} è stata installata. È disattivata, come lo era quella che ha sostituito."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} of them is off, as the one it replaced was."
+msgid_plural "{0} of them are off, as those they replaced were."
+msgstr[0] "{0} di esse è disattivata, come lo era quella che ha sostituito."
+msgstr[1] "{0} di esse sono disattivate, come lo erano quelle che hanno sostituito."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} replaced skill could not be moved to the trash and was deleted."
+msgid_plural "{0} replaced skills could not be moved to the trash and were deleted."
+msgstr[0] "Non è stato possibile spostare nel cestino {0} skill sostituita, che è stata eliminata."
+msgstr[1] "Non è stato possibile spostare nel cestino {0} skill sostituite, che sono state eliminate."
+
+#: src/skills/words.py
+msgid "scripts allowed"
+msgstr "script consentiti"

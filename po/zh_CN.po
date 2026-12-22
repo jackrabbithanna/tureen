@@ -14538,3 +14538,237 @@ msgstr "在 {0} 中的运行会先询问是否读取其项目的技能。"
 #, python-brace-format
 msgid "Runs in {0} do not read the skills of its project."
 msgstr "在 {0} 中的运行不读取其项目的技能。"
+
+#: src/widgets/skill_import.py
+msgid "Skill archives"
+msgstr "技能压缩包"
+
+#: src/widgets/skill_import.py
+msgid "Choose a Skill Archive"
+msgstr "选择技能压缩包"
+
+#: src/widgets/skill_import.py
+msgid "This folder has no path on this computer, so it cannot be read."
+msgstr "此文件夹在此计算机上没有路径，因此无法读取。"
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Choose the file again."
+msgstr "此审阅已过期。请重新选择文件。"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Left out: {0}."
+msgstr "已略去：{0}。"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0}?"
+msgstr "替换 {0} 吗？"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays on."
+msgstr "您的库中的技能将移到回收站。其开关保持不变：仍为开启。"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays off."
+msgstr "您的库中的技能将移到回收站。其开关保持不变：仍为关闭。"
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for the new one unless you ticked the box."
+msgstr "除非您勾选了该复选框，否则不允许运行新技能的脚本。"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0} skill?"
+msgid_plural "Replace {0} skills?"
+msgstr[0] "替换 {0} 个技能吗？"
+
+#: src/widgets/skill_import.py
+msgid "Those in your library are moved to the trash. Each keeps its switch: one that is off stays off."
+msgstr "您的库中的这些技能将移到回收站。每个技能的开关保持不变：已关闭的仍为关闭。"
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for a new one unless you ticked its box."
+msgstr "除非您勾选了对应的复选框，否则不允许运行新技能的脚本。"
+
+#: src/widgets/skill_import.py
+msgid "Review"
+msgstr "审阅"
+
+#: src/widgets/skill_import.py
+msgid "Install"
+msgstr "安装"
+
+#: src/widgets/skill_import.py
+msgid "Install Anyway"
+msgstr "仍然安装"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Install {0} Skill"
+msgid_plural "Install {0} Skills"
+msgstr[0] "安装 {0} 个技能"
+
+#: src/widgets/skill_import.py
+msgid "Not Offered"
+msgstr "未提供"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more skill was found than Tureen offers at once."
+msgid_plural "{0} more skills were found than Tureen offers at once."
+msgstr[0] "找到的技能比 Tureen 一次提供的多 {0} 个。"
+
+#: src/widgets/skill_import.py
+msgid "What the Check Found"
+msgstr "检查发现的内容"
+
+#: src/widgets/skill_import.py
+msgid "Addresses It Names"
+msgstr "其中提到的地址"
+
+#: src/widgets/skill_import.py
+msgid "What Would Change"
+msgstr "将会更改的内容"
+
+#: src/widgets/skill_import.py
+msgid "Its Scripts May Run"
+msgstr "允许运行其脚本"
+
+#: src/widgets/skill_import.py
+msgid "A run that has loaded this skill may then run them. You can decide this later on the skill’s page."
+msgstr "允许后，已加载此技能的运行可以运行这些脚本。您也可以稍后在该技能的页面上决定。"
+
+#: src/widgets/skill_import.py
+msgid "The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a skill is safe."
+msgstr "此检查会查找一些已知迹象。对于它不认识的内容，它不会指出问题，也不表示某个技能是安全的。"
+
+#: src/widgets/skill_import.py
+msgid "The check found none of the signs it looks for."
+msgstr "检查未发现它所查找的任何迹象。"
+
+#: src/widgets/skill_import.py
+msgid "Warning"
+msgstr "警告"
+
+#: src/widgets/skill_import.py
+msgid "Note"
+msgstr "备注"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "It would hide the one in {0}."
+msgstr "它将遮盖 {0} 中的技能。"
+
+#: src/widgets/skill_import.py
+msgid "It replaces the one in your library."
+msgstr "它将替换您的库中的技能。"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library was changed since it was installed."
+msgstr "您的库中的技能自安装后已更改。"
+
+#: src/widgets/skill_import.py
+msgid "Not every file of the two could be compared."
+msgstr "未能比较两者的所有文件。"
+
+#: src/widgets/skill_import.py
+msgid "Files added"
+msgstr "添加的文件"
+
+#: src/widgets/skill_import.py
+msgid "Files removed"
+msgstr "移除的文件"
+
+#: src/widgets/skill_import.py
+msgid "Files changed"
+msgstr "更改的文件"
+
+#: src/widgets/skill_import.py
+msgid "Its files are the same."
+msgstr "其文件相同。"
+
+#: src/widgets/skill_view.py
+msgid "Comes from"
+msgstr "来源"
+
+#: src/widgets/skill_manager.py
+msgid "Installed on"
+msgstr "安装日期"
+
+#: src/widgets/skill_manager.py
+msgid "Checked as it was installed."
+msgstr "安装时已检查。"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed."
+msgstr "{0} 已安装。"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} skill was installed."
+msgid_plural "{0} skills were installed."
+msgstr[0] "已安装 {0} 个技能。"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The old {0} could not be moved to the trash and was deleted."
+msgstr "旧的 {0} 无法移到回收站，已被删除。"
+
+#: src/widgets/skill_manager.py
+msgid "Not everything was moved to the trash"
+msgstr "并非所有内容都已移到回收站"
+
+#: src/skills/words.py
+msgid "from a folder"
+msgstr "来自文件夹"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "from {0}"
+msgstr "来自 {0}"
+
+#: src/skills/words.py
+msgid "changed since it was installed"
+msgstr "自安装后已更改"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} warning"
+msgid_plural "{0} warnings"
+msgstr[0] "{0} 条警告"
+
+#: src/skills/words.py
+msgid "has scripts"
+msgstr "有脚本"
+
+#: src/skills/words.py
+msgid "replaces the one in your library"
+msgstr "将替换您的库中的技能"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "would hide the one in {0}"
+msgstr "将遮盖 {0} 中的技能"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed. It is off, as the one it replaced was."
+msgstr "{0} 已安装。它已关闭，与其替换的技能一样。"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} of them is off, as the one it replaced was."
+msgid_plural "{0} of them are off, as those they replaced were."
+msgstr[0] "其中 {0} 个已关闭，与其替换的技能一样。"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} replaced skill could not be moved to the trash and was deleted."
+msgid_plural "{0} replaced skills could not be moved to the trash and were deleted."
+msgstr[0] "{0} 个被替换的技能无法移到回收站，已被删除。"
+
+#: src/skills/words.py
+msgid "scripts allowed"
+msgstr "已允许脚本"

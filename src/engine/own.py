@@ -589,14 +589,15 @@ SKILL_ROW = {**SKILL_PLACE, 'name': ID, 'description': TEXT, 'folder': TEXT, 'on
              'warnings': SKILL_NOTES, 'source': {'oneOf': [{'type': 'null'}, SKILL_SOURCE]},
              'findings': {'oneOf': [{'type': 'null'}, SKILL_COUNTS]}, 'changedSinceInstall': FLAG_OR_NULL}
 # A skill of a preview (WP-307), which is not in the library yet: its `folder` is its path in the archive, '' for its top;
-# `on`, as it will be once installed. `replaces`: what installing it would change of the library's skill of its name, by the
-# names of files, 50 of each kind and how many `more`; `compared` false where not every file could be looked at. `hides`: the
-# places whose skill of its name is on and would be hidden.
+# `on`, as it will be once installed. `replaces`: the library's skill of its name, whether that one is `on` now, which the
+# new one keeps, and what installing it would change of it, by the names of files, 50 of each kind and how many `more`;
+# `compared` false where not every file could be looked at. `hides`: the places whose skill of its name is on and would be
+# hidden.
 SKILL_PREVIEW = {**SKILL_ROW, 'place': {'const': 'library'}, 'source': SKILL_SOURCE, 'findings': SKILL_COUNTS,
                  'fileCount': COUNT, 'size': COUNT,
                  'hides': {'type': 'array', 'items': {**_object(SKILL_PLACE, SKILL_PATH), **PATH_OF_FOLDER}},
                  'replaces': {'oneOf': [{'type': 'null'}, _object({
-                     'folder': TEXT, 'compared': FLAG, 'changedSinceInstall': FLAG_OR_NULL,
+                     'folder': TEXT, 'on': FLAG, 'compared': FLAG, 'changedSinceInstall': FLAG_OR_NULL,
                      **{kind: {'type': 'array', 'items': TEXT, 'maxItems': 50} for kind in ('added', 'removed', 'changed')},
                      'more': COUNT})]}}
 # A skill whole, its place, `findings` and what is kept with it aside.
@@ -614,7 +615,9 @@ DEFS.update({
     # skill; `watched`, that no change of them can go unseen, without which no script may run; `watchedWhole`, that every
     # file's content is in the hash.
     # `findings` are whole here, of the files as they were installed, null with `checkVersion` where it was never checked.
+    # `installedAt`, when Tureen installed it, in seconds since 1970; null for one it did not install.
     'Skill': {**_object({**SKILL_ROW, **SKILL_OR_PROJECT, **SKILL_WHOLE, 'checkVersion': {'type': ['integer', 'null']},
+                         'installedAt': {'type': ['number', 'null']},
                          'findings': {'oneOf': [{'type': 'null'}, SKILL_FINDINGS]}}, SKILL_PATH), **PATH_OF_FOLDER},
     # `folder`: also the skills of the project there, as an agent's run working in it would find them.
     'skills/list#params': _object({}, SKILL_FOLDER),

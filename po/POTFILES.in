@@ -186,6 +186,7 @@ src/widgets/timeline.py
 src/widgets/tool_switches.py
 src/widgets/plan_page.py
 src/widgets/skill_completion.py
+src/widgets/skill_import.py
 src/widgets/skill_manager.py
 src/widgets/skill_view.py
 src/widgets/skills_page.py

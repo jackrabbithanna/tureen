@@ -8,17 +8,21 @@ file may be executed. A folder is kept where it is empty.
 **Refused** (`NotPacked`, a code and its facts, which `skills.words.fault_words` says), naming the file: a link, wherever it
 leads; anything that is no file and no folder; a name that is not UTF-8; and past `FILES_MOST` files, as many folders,
 `DEEPEST` folders deep or `BYTES_MOST` bytes, of the files or of the zip. No link is followed below the folder chosen, and
-nothing is opened that could block. What is named `.git` is left out, and said (`Packed.left`)."""
+nothing is opened that could block. What is named `.git` is left out, and said (`Packed.left`).
+
+**Stopped:** `stop`, asked `is_cancelled()` before each file and folder, ends it with `NotPacked` of the code `STOPPED`, which
+is said to nobody: whoever stopped it knows."""
 import io
 import os
 import stat
 import zipfile
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 FILES_MOST = 5000
 BYTES_MOST = 50 * 1024 * 1024
 DEEPEST = 64
 LEFT_OUT = '.git'
+STOPPED = 'pack_stopped'
 
 _PIECE = 64 * 1024
 _FOLDER = os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC
@@ -41,8 +45,8 @@ class NotPacked(Exception):
         self.code, self.facts = code, facts
 
 
-def pack(folder: str) -> Packed:
-    """The zip of a folder; `NotPacked` for one that is not taken."""
+def pack(folder: str, stop: Any = None) -> Packed:
+    """The zip of a folder; `NotPacked` for one that is not taken, and once `stop` says so (see the module)."""
     made = io.BytesIO()
     try:
         top = os.open(folder, _FOLDER)
@@ -50,7 +54,7 @@ def pack(folder: str) -> Packed:
         raise NotPacked('pack_unreadable', file=folder, error=exc.strerror or '') from None
     try:
         with zipfile.ZipFile(made, 'w') as writer:
-            left = _Packing(writer, made).folder(top, '', 0)
+            left = _Packing(writer, made, stop).folder(top, '', 0)
     finally:
         os.close(top)
     if made.tell() > BYTES_MOST:
@@ -59,8 +63,8 @@ def pack(folder: str) -> Packed:
 
 
 class _Packing:
-    def __init__(self, writer: zipfile.ZipFile, made: io.BytesIO):
-        self._writer, self._made = writer, made
+    def __init__(self, writer: zipfile.ZipFile, made: io.BytesIO, stop: Any):
+        self._writer, self._made, self._stop = writer, made, stop
         self._files = self._folders = self._bytes = 0
 
     def folder(self, fd: int, path: str, deep: int) -> list:
@@ -78,6 +82,8 @@ class _Packing:
         if path and not names:
             self._writer.writestr(self._entry(path + '/', stat.S_IFDIR | 0o755), b'')
         for name in sorted(names, key=os.fsencode):
+            if self._stop is not None and self._stop.is_cancelled():
+                raise NotPacked(STOPPED)
             inner = f'{path}/{name}' if path else name
             try:
                 inner.encode('utf-8')

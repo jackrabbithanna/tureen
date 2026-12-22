@@ -16,11 +16,18 @@ there or were not looked through whole; then the further folders' setting, by th
 
 **A skill's page** (`SkillPage`) is `SkillView` under what the manager alone has: the switch; whether its scripts may run,
 which is asked first and sent with the hash of the files as the page shows them, so that files changed since are refused
-and read again; a read that brings another hash while they may not run says so, and closes that question; and, for a skill of the library alone, Open Folder and Remove, which the engine does (`skills/remove`).
+and read again; a read that brings another hash while they may not run says so, and closes that question; and, for a skill of
+the library alone, Open Folder and Remove, which the engine does (`skills/remove`).
 
-Add's entries are there and not enabled. Names, descriptions and paths are another's text: no markup, every hidden
+**Add** brings skills into the library from a zip or a folder (`skill_import`), one import at a time: its two entries are not
+enabled while one is chosen, on its way or under review, nor until the worker of one let go of has ended, in this dialog or
+in one before it (`ImportLane`, the window's). The other two are there and not enabled. What was installed is found and
+scrolled to once the list is read again and shows.
+
+Names, descriptions and paths are another's text: no markup, every hidden
 character shown by its code point."""
-from gettext import gettext as _
+import time
+from gettext import gettext as _, ngettext
 from types import SimpleNamespace
 from typing import Any, Callable, Dict, List, Optional
 
@@ -29,9 +36,10 @@ from gi.repository import Adw, Gio, GLib, Gtk, Pango
 from ..drafts import Lane
 from ..hidden_text import visible, visible_line
 from ..settings_registry import SKILL_FOLDERS, default_registry
-from ..skills.words import doubled, marks, note_words, place_state_words, place_words
+from ..skills.words import doubled, kept_marks, marks, note_words, place_state_words, place_words, source_words
 from .feedback import ViewRequests
 from .setting_rows import SettingRow
+from .skill_import import ImportLane, SkillImport, check_words, choose_folder, choose_zip, fact, finding_rows, label, said
 from .skill_view import BETWEEN, SkillView, naming
 from .tool_switches import boxed
 
@@ -51,10 +59,6 @@ def switchable(skill: dict) -> bool:
     return not skill['reserved'] and not doubled(skill)
 
 
-def said(error: Any) -> str:
-    return visible(str(error)) or _('Error occurred.')
-
-
 def open_folder(window: Optional[Gtk.Window], path: str, failed: Callable[[str], Any]) -> None:
     """Open a folder in the desktop's file manager; `failed(words)` where it could not be. The tests put a function of
     their own in its place."""
@@ -67,19 +71,6 @@ def open_folder(window: Optional[Gtk.Window], path: str, failed: Callable[[str],
     Gtk.FileLauncher(file=Gio.File.new_for_path(path)).launch(window, None, opened)
 
 
-def _label(text: str = '', *classes: str, **more: Any) -> Gtk.Label:
-    return Gtk.Label(label=text, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=list(classes), **more)
-
-
-def _fact(title: str, words: str) -> Adw.ActionRow:
-    """A row that says something of a path and does nothing."""
-    row = Adw.ActionRow(title_lines=0, subtitle_lines=0, subtitle_selectable=True)
-    row.set_use_markup(False)  # before the words: they are another's
-    row.set_title(visible_line(title))
-    row.set_subtitle(visible_line(words))
-    return row
-
-
 class ManagedRow(Adw.PreferencesRow):
     """A skill in the list. `turned(row, on)` is called as the person turns its switch."""
 
@@ -87,12 +78,12 @@ class ManagedRow(Adw.PreferencesRow):
         super().__init__(activatable=True, use_markup=False)
         self.skill = skill
         self.busy = self.focused = self.setting = False
-        self.name = _label('', 'title', ellipsize=Pango.EllipsizeMode.END, lines=1)
-        self.description = _label('', 'subtitle', ellipsize=Pango.EllipsizeMode.END, lines=1)
-        self.marks = _label('', 'subtitle')
+        self.name = label('', 'title', ellipsize=Pango.EllipsizeMode.END, lines=1)
+        self.description = label('', 'subtitle', ellipsize=Pango.EllipsizeMode.END, lines=1)
+        self.marks = label('', 'subtitle')
         words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, hexpand=True, css_classes=['title'])
-        for label in (self.name, self.description, self.marks):
-            words.append(label)
+        for line in (self.name, self.description, self.marks):
+            words.append(line)
         self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
         self.switch.connect('notify::active', lambda *_args: None if self.setting else
                             turned(self, self.switch.get_active()))
@@ -104,7 +95,7 @@ class ManagedRow(Adw.PreferencesRow):
 
     def show_skill(self, skill: dict) -> None:
         self.skill = skill
-        name, marked = visible_line(skill['name']), visible_line(BETWEEN.join(marks(skill)))
+        name, marked = visible_line(skill['name']), visible_line(BETWEEN.join([*marks(skill), *kept_marks(skill)]))
         self.set_title(name)
         self.name.set_text(name)
         self.description.set_text(visible_line(skill['description']))
@@ -139,8 +130,8 @@ class SkillPage(Adw.NavigationPage):
         self.seen: Optional[str] = None  # the hash of the files last shown
         self.asking: Optional[Adw.AlertDialog] = None  # the question about its scripts, once asked
         # What the person is to know before anything else: a second folder of a name, or files changed since they looked.
-        self.second = _label(visible=False)
-        self.words = _label('', 'error', visible=False)
+        self.second = label(visible=False)
+        self.words = label('', 'error', visible=False)
         self.switch = Adw.SwitchRow(title=_('Use This Skill'), title_lines=2, subtitle_lines=0,
                                     subtitle=_('Off, no run is offered it.'))
         self.switch.connect('notify::active', lambda *_args: None if self.setting else self._switched())
@@ -159,10 +150,13 @@ class SkillPage(Adw.NavigationPage):
         self.buttons = Gtk.Box(spacing=12, visible=skill['place'] == LIBRARY)
         self.buttons.append(self.open_button)
         self.buttons.append(self.remove_button)
+        self.origin = boxed(_('Installed from'))
+        self.origin.set_visible(False)
+        self._origin: Optional[tuple] = None  # what it says
         self.view = SkillView(manager.engine, manager.call, naming(skill), others, shown=self._read)
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12, margin_bottom=12,
                           margin_start=12, margin_end=12)
-        for child in (self.second, self.words, self.controls, self.buttons, self.view):
+        for child in (self.second, self.words, self.controls, self.buttons, self.origin, self.view):
             content.append(child)
         page = Adw.ToolbarView()
         page.add_top_bar(Adw.HeaderBar())
@@ -200,7 +194,27 @@ class SkillPage(Adw.NavigationPage):
                 if question is self.asking and question is not None:
                     question.force_close()  # it was about the files as they were
             self.seen = whole['hash']
+            self._show_origin(whole)
         self._show()
+
+    def _show_origin(self, whole: dict) -> None:
+        """Where a skill Tureen installed came from, when, and what the check found then; nothing for any other."""
+        said_of = (whole['source'], whole['installedAt'], whole['findings'])
+        if said_of == self._origin:
+            return
+        self._origin = said_of
+        self.origin.remove_all()
+        source, at, findings = said_of
+        if source is not None:
+            self.origin.append(fact(_('Installed from'), source_words(source)))
+            if at is not None:
+                self.origin.append(fact(_('Installed on'), time.strftime('%Y-%m-%d %H:%M', time.localtime(at))))
+        if findings is not None:
+            self.found = Adw.ExpanderRow(title=_('Found when it was installed'), subtitle=_('Checked as it was installed.'))
+            for row in (fact(check_words()), *finding_rows(findings)):
+                self.found.add_row(row)
+            self.origin.append(self.found)
+        self.origin.set_visible(source is not None or findings is not None)
 
     def _show(self) -> None:
         skill, shown = self.skill, self.view.skill
@@ -316,15 +330,19 @@ def reason(error: Any) -> Optional[str]:
 
 
 class SkillManager(Adw.Dialog):
-    """See the module. `context` is the window's."""
+    """See the module. `context` and `lane` are the window's."""
     __gtype_name__ = 'TureenSkillManager'
 
-    def __init__(self, context: Any) -> None:
+    def __init__(self, context: Any, lane: ImportLane) -> None:
         super().__init__(title=_('Skill Manager'), content_width=760, content_height=640)
         self.requests = ViewRequests(self)
         self.engine, self.directory = context.engine, context.directory
         self.found: Optional[dict] = None  # `skills/list`'s last result; None until read
         self.reading = self._again = False
+        self.lane = lane
+        self.importing: Optional[SkillImport] = None
+        self.choosing = False  # the desktop's dialog is asked for a file
+        self._reveal: Optional[str] = None  # the skill just installed, to be scrolled to once the list shows
         self.typed = ''
         self.page: Optional[SkillPage] = None
         self.question: Optional[Adw.AlertDialog] = None
@@ -339,26 +357,31 @@ class SkillManager(Adw.Dialog):
         self.navigation.connect('popped', lambda _view, page: self._left(page))
         self.toasts = Adw.ToastOverlay(child=self.navigation)
         self.set_child(self.toasts)
-        self._disconnect = [self.directory.connect('skills', self.read), self.directory.connect('settings', self._set)]
+        self.list_page.connect('shown', lambda *_args: self._show_new())
+        self._disconnect = [lane.connect(self.offer_adding), self.directory.connect('skills', self.read),
+                            self.directory.connect('settings', self._set)]
         self.connect('closed', lambda *_args: self._closed())
         self._read_setting()
 
     # Its parts.
 
     def _add_actions(self) -> None:
-        """Add's entries, each to be enabled by what builds it."""
+        """Add's entries, each enabled by what builds it."""
         group = Gio.SimpleActionGroup()
-        self.adding = {}
+        self.adding: Dict[str, Gio.SimpleAction] = {}
         for name in ('add-github', 'add-zip', 'add-folder', 'search-skillsmp'):
             self.adding[name] = Gio.SimpleAction(name=name, enabled=False)
             group.add_action(self.adding[name])
+        self.adding['add-zip'].connect('activate', lambda *_args: choose_zip(self))
+        self.adding['add-folder'].connect('activate', lambda *_args: choose_folder(self))
+        self.offer_adding()
         self.insert_action_group('skills', group)
 
     def _list_page(self) -> Adw.NavigationPage:
         menu = Gio.Menu()
-        for label, name in ((_('From GitHub…'), 'add-github'), (_('From a Zip…'), 'add-zip'),
+        for entry, name in ((_('From GitHub…'), 'add-github'), (_('From a Zip…'), 'add-zip'),
                             (_('From a Folder…'), 'add-folder'), (_('Search SkillsMP…'), 'search-skillsmp')):
-            menu.append(label, 'skills.' + name)
+            menu.append(entry, 'skills.' + name)
         self.add_button = Gtk.MenuButton(icon_name='list-add-symbolic', tooltip_text=_('Add'), menu_model=menu)
         self.refresh_button = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text=_('Refresh'))
         self.refresh_button.connect('clicked', lambda *_args: self.read())
@@ -373,27 +396,27 @@ class SkillManager(Adw.Dialog):
         finding.append(self.search)
         finding.append(self.loading)
         self.failed = Gtk.Box(spacing=12, visible=False)
-        self.failed_words = _label('', 'error', hexpand=True)
+        self.failed_words = label('', 'error', hexpand=True)
         self.try_again = Gtk.Button(label=_('Try Again'), valign=Gtk.Align.CENTER)
         self.try_again.connect('clicked', lambda *_args: self.read())
         self.failed.append(self.failed_words)
         self.failed.append(self.try_again)
-        self.nothing = _label('', 'dim-label', visible=False)
+        self.nothing = label('', 'dim-label', visible=False)
         self.groups = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
-        self.more = _label('', 'dim-label', visible=False)
+        self.more = label('', 'dim-label', visible=False)
         self.faults = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
-        self.faults.append(_label(_('Not Read'), 'heading'))
+        self.faults.append(label(_('Not Read'), 'heading'))
         self.fault_list = boxed(_('Not Read'))
         self.faults.append(self.fault_list)
-        self.more_faults = _label('', 'dim-label', visible=False)
+        self.more_faults = label('', 'dim-label', visible=False)
         self.faults.append(self.more_faults)
         # The further folders, written as Preferences writes a setting: on a lane of its own, in the order made.
-        self.lane = Lane('TureenSettings')
+        self.settings = Lane('TureenSettings')
         descriptor = default_registry().get(SKILL_FOLDERS)
-        self.folders = SettingRow(self.engine, self.lane.submit, descriptor)
+        self.folders = SettingRow(self.engine, self.settings.submit, descriptor)
         further = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        further.append(_label(_('Further Folders'), 'heading'))
-        further.append(_label(descriptor.help(), 'dim-label'))
+        further.append(label(_('Further Folders'), 'heading'))
+        further.append(label(descriptor.help(), 'dim-label'))
         listed = boxed(_('Further Folders'))
         listed.append(self.folders.row)
         further.append(listed)
@@ -403,8 +426,10 @@ class SkillManager(Adw.Dialog):
             content.append(child)
         page = Adw.ToolbarView()
         page.add_top_bar(header)
-        page.set_content(Gtk.ScrolledWindow(child=content, hscrollbar_policy=Gtk.PolicyType.NEVER))
-        return Adw.NavigationPage(title=_('Skill Manager'), tag='list', child=page)
+        self.scroller = Gtk.ScrolledWindow(child=content, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        page.set_content(self.scroller)
+        self.list_page = Adw.NavigationPage(title=_('Skill Manager'), tag='list', child=page)
+        return self.list_page
 
     def window(self) -> Optional[Gtk.Window]:
         root = self.get_root()
@@ -434,14 +459,102 @@ class SkillManager(Adw.Dialog):
         dialog.present(self)
         return dialog
 
+    def tell(self, heading: str, body: str) -> None:
+        """Say something too long for a toast."""
+        dialog = Adw.AlertDialog(heading=heading, body=body)
+        dialog.add_response('close', _('Close'))
+
+        def answered(*_args: Any) -> None:
+            self.question = None
+        dialog.connect('response', answered)
+        self.question = dialog
+        dialog.present(self)
+
     def _closed(self) -> None:
         for disconnect in self._disconnect:
             disconnect()
         self.folders.close()
         if self.page is not None:
             self.page.close()
+        if self.importing is not None:
+            self.importing.end()
         if self.question is not None:
             self.question.force_close()
+
+    # Bringing skills in.
+
+    def offer_adding(self) -> None:
+        for name in ('add-zip', 'add-folder'):
+            self.adding[name].set_enabled(self.importing is None and not self.choosing and not self.lane.busy)
+
+    def bring_in(self, name: str, kind: str, read: Callable[[Gio.Cancellable], tuple]) -> None:
+        """Begin the import of what was chosen, over the list."""
+        self._clear()
+        self.importing = SkillImport(self, name, kind, read)
+        self.navigation.push(self.importing.page)
+
+    def put_over(self, page: Adw.NavigationPage) -> None:
+        """Show a page over the list in place of the one there."""
+        self.navigation.replace([self.list_page, page])
+
+    def import_over(self, bringing: SkillImport) -> None:
+        if self.importing is bringing:
+            self.importing = None
+            self.offer_adding()
+
+    def installed(self, made: List[dict]) -> None:
+        """Say which skills were installed (`skills/install`) and what became of those replaced, and read the list again, to
+        the first of them."""
+        if not made:
+            return
+        name, count = visible_line(made[0]['skill']['name']), len(made)
+        off = sum(not each['skill']['on'] for each in made)  # each as the one it replaced
+        if count == 1:
+            # Translators: {0} is the name of a skill.
+            self.toast((_('{0} was installed. It is off, as the one it replaced was.') if off else
+                        _('{0} was installed.')).format(name))
+        else:
+            words = ngettext('{0} skill was installed.', '{0} skills were installed.', count).format(count)
+            self.toast(words if not off else words + ' ' + ngettext(
+                '{0} of them is off, as the one it replaced was.', '{0} of them are off, as those they replaced were.',
+                off).format(off))
+        deleted = [visible_line(each['skill']['name']) for each in made if each['old'] == 'deleted']
+        if deleted:
+            # Translators: {0} is the name of a skill.
+            self.toast(_('The old {0} could not be moved to the trash and was deleted.').format(deleted[0])
+                       if len(deleted) == 1 else ngettext(
+                           '{0} replaced skill could not be moved to the trash and was deleted.',
+                           '{0} replaced skills could not be moved to the trash and were deleted.',
+                           len(deleted)).format(len(deleted)))
+        still = [visible(each['message']) for each in made if each.get('message')]
+        if still:
+            self.tell(_('Not everything was moved to the trash'), '\n\n'.join(still))
+        self._reveal = made[0]['skill']['name']
+        self.search.set_text('')
+        self.filter('')
+        self.read()
+
+    def _show_new(self) -> None:
+        """Scroll to the skill just installed, once, where the list shows and has been read; where it is not among the rows
+        drawn it is forgotten."""
+        if self._reveal is None or self.reading or self.navigation.get_visible_page() is not self.list_page:
+            return
+        name, self._reveal = self._reveal, None
+        row = next((row for each, row in self.rows.items() if each[0] == LIBRARY and row.skill['name'] == name), None)
+        if row is not None:
+            self._scroll_to(row)
+
+    def _scroll_to(self, row: ManagedRow) -> None:
+        """Scroll to a row and give it the keyboard, once it is laid out; not where the list shows no longer."""
+        def laid(_row: Gtk.Widget, _clock: Any) -> bool:
+            if row.get_root() is None or self.navigation.get_visible_page() is not self.list_page:
+                return False
+            if not row.get_height():
+                return True
+            self.scroller.get_child().scroll_to(row, None)
+            row.grab_focus()
+            return False
+        row.add_tick_callback(laid)
 
     # The engine.
 
@@ -472,6 +585,7 @@ class SkillManager(Adw.Dialog):
                 return
             self.found = found
             self.draw()
+            self._show_new()
             page = self.page
             if page is not None:
                 page.listed(next((skill for skill in found['skills'] if key(skill) == key(page.skill)), None),
@@ -535,7 +649,7 @@ class SkillManager(Adw.Dialog):
                 self.requests.deliver(self.folders.refresh, found['value'], found['layer'])
             except Exception as exc:
                 self.requests.deliver(self.folders.failed, said(exc))
-        self.lane.submit(work)
+        self.settings.submit(work)
 
     # Drawing.
 
@@ -587,7 +701,7 @@ class SkillManager(Adw.Dialog):
         for _place, keys in shape:
             heading = visible_line(place_words(shown[keys[0]]))
             group = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            group.append(_label(heading, 'heading'))
+            group.append(label(heading, 'heading'))
             listed = boxed(heading)
             listed.connect('row-activated', self._activated)
             for each in keys:
@@ -618,7 +732,7 @@ class SkillManager(Adw.Dialog):
         self._faults = faults
         self.fault_list.remove_all()
         for title, words in faults[:MOST]:
-            self.fault_list.append(_fact(title, words))
+            self.fault_list.append(fact(title, words))
         self.more_faults.set_text(_('and {0} more').format(len(faults) - MOST))
         self.more_faults.set_visible(len(faults) > MOST)
         self.faults.set_visible(bool(faults))
@@ -631,17 +745,22 @@ class SkillManager(Adw.Dialog):
                 if row['name'] == skill['name'] and row['folder'] != skill['folder']]
 
     def _activated(self, _list: Gtk.ListBox, row: ManagedRow) -> None:
-        if self.page is None:  # else a page is on its way over the list
+        if self.page is None and self.importing is None:  # else a page is on its way over the list
             self.open_skill(row.skill)
 
     def open_skill(self, skill: dict) -> SkillPage:
         """Show a skill's page over the list, in place of the page there is."""
-        if self.page is not None:
-            self.page.close()
-            self.navigation.replace_with_tags(['list'])
+        self._clear()
         self.page = SkillPage(self, skill, self._others(skill))
         self.navigation.push(self.page)
         return self.page
+
+    def _clear(self) -> None:
+        """Take the page there is from over the list."""
+        if self.page is not None:
+            self.page.close()
+            self.page = None
+            self.navigation.replace_with_tags(['list'])
 
     def leave(self, page: SkillPage) -> None:
         if self.page is page:
@@ -651,3 +770,5 @@ class SkillManager(Adw.Dialog):
         if page is self.page:
             self.page.close()
             self.page = None
+        elif self.importing is not None:
+            self.importing.left_page(page)

@@ -14748,3 +14748,244 @@ msgstr "{0} में रन पहले पूछता है कि उस�
 #, python-brace-format
 msgid "Runs in {0} do not read the skills of its project."
 msgstr "{0} में रन उसके प्रोजेक्ट के स्किल नहीं पढ़ते।"
+
+#: src/widgets/skill_import.py
+msgid "Skill archives"
+msgstr "स्किल आर्काइव"
+
+#: src/widgets/skill_import.py
+msgid "Choose a Skill Archive"
+msgstr "स्किल आर्काइव चुनें"
+
+#: src/widgets/skill_import.py
+msgid "This folder has no path on this computer, so it cannot be read."
+msgstr "इस कंप्यूटर पर इस फ़ोल्डर का कोई पथ नहीं है, इसलिए इसे पढ़ा नहीं जा सकता।"
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Choose the file again."
+msgstr "यह समीक्षा पुरानी हो चुकी है। फ़ाइल फिर से चुनें।"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Left out: {0}."
+msgstr "छोड़ा गया: {0}।"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0}?"
+msgstr "{0} को बदलें?"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays on."
+msgstr "आपकी लाइब्रेरी वाला कूड़ेदान में भेजा जाता है। उसका स्विच बना रहता है: वह चालू रहता है।"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays off."
+msgstr "आपकी लाइब्रेरी वाला कूड़ेदान में भेजा जाता है। उसका स्विच बना रहता है: वह बंद रहता है।"
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for the new one unless you ticked the box."
+msgstr "जब तक आपने बॉक्स पर निशान न लगाया हो, नए के लिए स्क्रिप्ट की अनुमति नहीं है।"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0} skill?"
+msgid_plural "Replace {0} skills?"
+msgstr[0] "{0} स्किल बदलें?"
+msgstr[1] "{0} स्किल बदलें?"
+
+#: src/widgets/skill_import.py
+msgid "Those in your library are moved to the trash. Each keeps its switch: one that is off stays off."
+msgstr "आपकी लाइब्रेरी वाले कूड़ेदान में भेजे जाते हैं। हर एक का स्विच बना रहता है: जो बंद है वह बंद रहता है।"
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for a new one unless you ticked its box."
+msgstr "जब तक आपने उसके बॉक्स पर निशान न लगाया हो, किसी नए के लिए स्क्रिप्ट की अनुमति नहीं है।"
+
+#: src/widgets/skill_import.py
+msgid "Review"
+msgstr "समीक्षा"
+
+#: src/widgets/skill_import.py
+msgid "Install"
+msgstr "इंस्टॉल करें"
+
+#: src/widgets/skill_import.py
+msgid "Install Anyway"
+msgstr "फिर भी इंस्टॉल करें"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Install {0} Skill"
+msgid_plural "Install {0} Skills"
+msgstr[0] "{0} स्किल इंस्टॉल करें"
+msgstr[1] "{0} स्किल इंस्टॉल करें"
+
+#: src/widgets/skill_import.py
+msgid "Not Offered"
+msgstr "पेश नहीं किए गए"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more skill was found than Tureen offers at once."
+msgid_plural "{0} more skills were found than Tureen offers at once."
+msgstr[0] "Tureen एक बार में जितने पेश करता है उससे {0} स्किल अधिक मिला।"
+msgstr[1] "Tureen एक बार में जितने पेश करता है उससे {0} स्किल अधिक मिले।"
+
+#: src/widgets/skill_import.py
+msgid "What the Check Found"
+msgstr "जाँच में क्या मिला"
+
+#: src/widgets/skill_import.py
+msgid "Addresses It Names"
+msgstr "इसमें दिए गए पते"
+
+#: src/widgets/skill_import.py
+msgid "What Would Change"
+msgstr "क्या बदलेगा"
+
+#: src/widgets/skill_import.py
+msgid "Its Scripts May Run"
+msgstr "इसकी स्क्रिप्ट चल सकती हैं"
+
+#: src/widgets/skill_import.py
+msgid "A run that has loaded this skill may then run them. You can decide this later on the skill’s page."
+msgstr "तब जिस रन ने यह स्किल लोड किया है वह इन्हें चला सकता है। आप यह बाद में स्किल के पेज पर तय कर सकते हैं।"
+
+#: src/widgets/skill_import.py
+msgid "The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a skill is safe."
+msgstr "जाँच कुछ ज्ञात संकेत खोजती है। जिसे वह नहीं जानती उसमें कोई दोष नहीं बताती, और वह यह नहीं कहती कि कोई स्किल सुरक्षित है।"
+
+#: src/widgets/skill_import.py
+msgid "The check found none of the signs it looks for."
+msgstr "जाँच को वह कोई संकेत नहीं मिला जिसे वह खोजती है।"
+
+#: src/widgets/skill_import.py
+msgid "Warning"
+msgstr "चेतावनी"
+
+#: src/widgets/skill_import.py
+msgid "Note"
+msgstr "नोट"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "It would hide the one in {0}."
+msgstr "यह {0} वाले को छिपा देगा।"
+
+#: src/widgets/skill_import.py
+msgid "It replaces the one in your library."
+msgstr "यह आपकी लाइब्रेरी वाले की जगह लेता है।"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library was changed since it was installed."
+msgstr "आपकी लाइब्रेरी वाला इंस्टॉल होने के बाद बदला गया है।"
+
+#: src/widgets/skill_import.py
+msgid "Not every file of the two could be compared."
+msgstr "दोनों की हर फ़ाइल की तुलना नहीं हो सकी।"
+
+#: src/widgets/skill_import.py
+msgid "Files added"
+msgstr "जोड़ी गई फ़ाइलें"
+
+#: src/widgets/skill_import.py
+msgid "Files removed"
+msgstr "हटाई गई फ़ाइलें"
+
+#: src/widgets/skill_import.py
+msgid "Files changed"
+msgstr "बदली गई फ़ाइलें"
+
+#: src/widgets/skill_import.py
+msgid "Its files are the same."
+msgstr "इसकी फ़ाइलें वही हैं।"
+
+#: src/widgets/skill_view.py
+msgid "Comes from"
+msgstr "स्रोत"
+
+#: src/widgets/skill_manager.py
+msgid "Installed on"
+msgstr "इंस्टॉल की तारीख"
+
+#: src/widgets/skill_manager.py
+msgid "Checked as it was installed."
+msgstr "इंस्टॉल होते समय जाँचा गया।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed."
+msgstr "{0} इंस्टॉल हो गया।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} skill was installed."
+msgid_plural "{0} skills were installed."
+msgstr[0] "{0} स्किल इंस्टॉल हो गया।"
+msgstr[1] "{0} स्किल इंस्टॉल हो गए।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The old {0} could not be moved to the trash and was deleted."
+msgstr "पुराना {0} कूड़ेदान में नहीं भेजा जा सका और मिटा दिया गया।"
+
+#: src/widgets/skill_manager.py
+msgid "Not everything was moved to the trash"
+msgstr "सब कुछ कूड़ेदान में नहीं भेजा गया"
+
+#: src/skills/words.py
+msgid "from a folder"
+msgstr "एक फ़ोल्डर से"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "from {0}"
+msgstr "{0} से"
+
+#: src/skills/words.py
+msgid "changed since it was installed"
+msgstr "इंस्टॉल होने के बाद बदला हुआ"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} warning"
+msgid_plural "{0} warnings"
+msgstr[0] "{0} चेतावनी"
+msgstr[1] "{0} चेतावनियाँ"
+
+#: src/skills/words.py
+msgid "has scripts"
+msgstr "इसमें स्क्रिप्ट हैं"
+
+#: src/skills/words.py
+msgid "replaces the one in your library"
+msgstr "आपकी लाइब्रेरी वाले की जगह लेता है"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "would hide the one in {0}"
+msgstr "{0} वाले को छिपा देगा"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed. It is off, as the one it replaced was."
+msgstr "{0} इंस्टॉल हो गया। यह बंद है, जैसे वह था जिसकी जगह इसने ली।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} of them is off, as the one it replaced was."
+msgid_plural "{0} of them are off, as those they replaced were."
+msgstr[0] "इनमें से {0} बंद है, जैसे वह था जिसकी जगह इसने ली।"
+msgstr[1] "इनमें से {0} बंद हैं, जैसे वे थे जिनकी जगह इन्होंने ली।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} replaced skill could not be moved to the trash and was deleted."
+msgid_plural "{0} replaced skills could not be moved to the trash and were deleted."
+msgstr[0] "बदला गया {0} स्किल कूड़ेदान में नहीं भेजा जा सका और मिटा दिया गया।"
+msgstr[1] "बदले गए {0} स्किल कूड़ेदान में नहीं भेजे जा सके और मिटा दिए गए।"
+
+#: src/skills/words.py
+msgid "scripts allowed"
+msgstr "स्क्रिप्ट की अनुमति है"

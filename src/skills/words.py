@@ -3,7 +3,8 @@ Skill Manager and `tureen skills show` (WP-296 on). The codes are English, and a
 hold. The facts are given as the file had them: whoever shows the words in a widget makes them plain there. The places
 outside a project (`skills.places`) are named here too, for both, and a run's project (`places.PROJECT`); and how a skill
 stands (`state_words`, `marks`). And, for an import (WP-307), why an archive, a skill of one or a folder was not taken
-(`fault_words`), and what the check of a skill found (`finding_words`, `where_words`). No widgets."""
+(`fault_words`), what the check of a skill found (`finding_words`, `where_words`), and what is said of a skill waiting for
+review and of one installed (`offered_marks`, `kept_marks`). No widgets."""
 from gettext import gettext as _, ngettext
 from typing import Callable, Iterable, Mapping
 
@@ -336,6 +337,34 @@ def marks(skill: Mapping) -> list:
         made.append(_('has scripts, which may run') if skill['scriptsAllowed']
                     else _('has scripts, which may not run'))
     return made
+
+
+def kept_marks(skill: Mapping) -> list:
+    """What there is to say of a skill Tureen installed, a row of `skills/list`, beside `marks`: where it came from, and that
+    its files are no longer those installed."""
+    made = []
+    if skill['source']:
+        made.append(_('from a folder') if skill['source']['kind'] == 'folder'
+                    # Translators: {0} is the name of a zip file.
+                    else _('from {0}').format(skill['source']['name']))
+    if skill['changedSinceInstall']:
+        made.append(_('changed since it was installed'))
+    return made
+
+
+def offered_marks(skill: Mapping, scripts: bool = False) -> list:
+    """What there is to say of a skill waiting for review, a row of `skills/unpack`; `scripts`, that the person let them run."""
+    made, warnings = [], skill['findings']['warnings']
+    if warnings:
+        made.append(ngettext('{0} warning', '{0} warnings', warnings).format(warnings))
+    if skill['hasScripts']:
+        made.append(_('has scripts'))
+        if scripts:
+            made.append(_('scripts allowed'))
+    if skill['replaces'] is not None:
+        made.append(_('replaces the one in your library'))
+    # Translators: {0} is a place skills are kept in, as ~/.claude/skills.
+    return made + [_('would hide the one in {0}').format(place_words(place)) for place in skill['hides']]
 
 
 def state_words(skill: Mapping, asked: bool = False) -> str:

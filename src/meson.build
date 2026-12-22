@@ -196,6 +196,7 @@ tureen_widget_sources = [
   'widgets/tool_switches.py',
   'widgets/plan_page.py',
   'widgets/skill_completion.py',
+  'widgets/skill_import.py',
   'widgets/skill_manager.py',
   'widgets/skill_view.py',
   'widgets/skills_page.py',

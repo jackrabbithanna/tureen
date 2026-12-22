@@ -92,14 +92,14 @@ class SkillDatabase(Repository):
                   check_version: int, replaced: bool, at: Optional[float] = None) -> dict:
         """Keep a skill just put in the library, in one transaction: the hash of its `files`, whether the person let its
         scripts run, where it came from and what the check found. It is on; one that `replaced` another keeps the switch
-        that one's row had, and one that replaced a folder with no row is on as a new one is: the person asked for it. Nothing
-        else of a row that was there stays."""
+        that one's row had, and one that replaced a folder with no row is off and was never switched, as that one: a folder
+        put there by hand is off until the person switches it on. Nothing else of a row that was there stays."""
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             key = ('library', '', name)
             row = conn.execute('SELECT * FROM skills WHERE place=? AND path=? AND name=?', key).fetchone()
-            is_on, switched_at = (row['is_on'], row['switched_at']) if replaced and row else (1, at)
+            is_on, switched_at = (1, at) if not replaced else (row['is_on'], row['switched_at']) if row else (0, None)
             conn.execute('''INSERT OR REPLACE INTO skills(place, path, name, is_on, switched_at, scripts, hash, source,
                             findings, check_version, installed_hash, installed_at)
                             VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',

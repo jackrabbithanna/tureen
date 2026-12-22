@@ -418,12 +418,11 @@ class SkillImportCalls(own.Part):
         return _plain({'id': held.id, 'name': held.name, 'skills': made, 'refused': held.refused,
                        'more': held.more, 'left': held.left, 'moreLeft': held.more_left})
 
-    def _stands(self, each: _Unpacked, rows: list) -> state.State:
-        """A skill of a preview as it will be once it is installed: on, unless the one it replaces was switched off."""
-        said = said_of(rows).get((places.LIBRARY, '', each.skill.name))
+    def _stands(self, each: _Unpacked, replaces: Optional[dict]) -> state.State:
+        """A skill of a preview as it will be once it is installed: on, unless the one it `replaces` is off."""
         skill = dataclasses.replace(each.skill, folder=each.shown)
         return state.State(places.Found(places.Place(places.LIBRARY, self.skill_store.library), skill),
-                           said is None or said['is_on'], False, None, False, each.look.scripts, False, each.look)
+                           replaces is None or replaces['on'], False, None, False, each.look.scripts, False, each.look)
 
     def _import_row(self, each: _Unpacked, source: dict, found: places.Everything, rows: list, states: tuple,
                     end: float) -> dict:
@@ -435,17 +434,20 @@ class SkillImportCalls(own.Part):
                  if other.on and other.found.skill.name == name and other.found.place.code != places.LIBRARY]
         looked = each.look.files
         assert looked is not None
-        return {**row(self._stands(each, rows if replaces else [])), 'source': source,
+        return {**row(self._stands(each, replaces)), 'source': source,
                 'findings': {'warnings': each.checked.warnings, 'notes': each.checked.notes},
                 'fileCount': len(looked.files), 'size': sum(file.size for file in looked.files),
                 'replaces': replaces, 'hides': [place for number, place in enumerate(hides) if place not in hides[:number]]}
 
     def _replaces(self, each: _Unpacked, found: places.Everything, rows: list, end: float) -> Optional[dict]:
-        """What installing a skill would change of the library's skill of its name; None where there is none."""
+        """What installing a skill would change of the library's skill of its name, and whether that one is on, as its row has
+        it: with no row it is off. None where there is none."""
         same = [other for other in found.skills if other.key == (places.LIBRARY, '', each.skill.name)]
         if not same:
             return None
         assert each.look.files is not None
+        said = said_of(rows).get(same[0].key)
+        on = said is not None and said['is_on']
         changes = None
         try:
             stands = state.named(found.skills, rows, same[0].key, end=end)
@@ -454,10 +456,9 @@ class SkillImportCalls(own.Part):
         except files.Late:
             pass
         if changes is None or stands is None:
-            return {'folder': same[0].skill.folder, 'compared': False, 'changedSinceInstall': None, 'added': [], 'removed': [],
-                    'changed': [], 'more': 0}
-        said = said_of(rows).get(same[0].key)
-        return {'folder': stands.found.skill.folder, 'compared': not looked.more,
+            return {'folder': same[0].skill.folder, 'on': on, 'compared': False, 'changedSinceInstall': None, 'added': [],
+                    'removed': [], 'changed': [], 'more': 0}
+        return {'folder': stands.found.skill.folder, 'on': on, 'compared': not looked.more,
                 'changedSinceInstall': row(stands, said)['changedSinceInstall'],
                 **{kind: [check.shown(name) for name in names[:NAMES_MOST]] for kind, names in changes._asdict().items()},
                 'more': sum(max(0, len(names) - NAMES_MOST) for names in changes)}
@@ -480,7 +481,7 @@ class SkillImportCalls(own.Part):
             shown = self._import_row(each, held.source, found, rows, state.settled(found.skills, rows, end)[0], end)
             findings = [finding.record() for finding in each.checked.findings]
             return self._out(_plain({
-                **self._whole(self._stands(each, rows), skill, text), **shown, 'description': skill.description,
+                **self._whole(self._stands(each, shown['replaces']), skill, text), **shown, 'description': skill.description,
                 'findings': findings, 'moreFindings': each.checked.more, 'checkVersion': check.CHECK_VERSION,
                 'addresses': next((finding['facts']['addresses'] for finding in findings if finding['code'] == 'addresses'),
                                   [])}))

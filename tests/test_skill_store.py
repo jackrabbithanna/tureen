@@ -84,8 +84,13 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(made, {'place': 'library', 'path': '', 'name': 'sums', 'is_on': False, 'switched_at': 20.0,
                                 'scripts': False, 'hash': NEW, 'installed_hash': NEW, 'installed_at': 30.0, 'source': {},
                                 'findings': [], 'check_version': 2})
-        # A row left by a folder that is gone says nothing of a new one; one replaced that had none is on.
+        # A row left by a folder that is gone says nothing of a new one; one replaced that had none was off, and the new one is.
         self.assertTrue(self.store.installed('sums', files=OLD, scripts=False, replaced=False, **kept)['is_on'])
+        made = self.store.installed('poems', files=OLD, scripts=False, replaced=True, **kept)
+        self.assertEqual((made['is_on'], made['switched_at']), (False, None))
+        # Replaced again, it is as it was; switched on, it stays on.
+        self.assertFalse(self.store.installed('poems', files=NEW, scripts=False, replaced=True, **kept)['is_on'])
+        self.store.say('library', 'poems', on=True, files=NEW)
         self.assertTrue(self.store.installed('poems', files=OLD, scripts=False, replaced=True, **kept)['is_on'])
 
     def test_what_was_said_of_a_removed_skill_is_dropped_and_of_no_other(self):

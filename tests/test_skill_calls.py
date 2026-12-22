@@ -369,7 +369,7 @@ class SkillCallTests(SkillCase):
             'size': len(text.encode()), 'longer': False, 'bodySize': 9, 'text': text,
             'files': [{'name': 'SKILL.md', 'size': len(text.encode())}, {'name': 'references/notes.md', 'size': 5}],
             'fileCount': 2, 'moreFiles': False, 'hash': hash, 'watched': True, 'watchedWhole': True,
-            'checkVersion': None})
+            'checkVersion': None, 'installedAt': None})
         self.assertIsNone(self.call('get_skill', {'place': 'agents', 'name': 'none'}))
 
     def test_a_large_skill_is_given_within_bounds_and_says_it_is_not_watched_whole(self):

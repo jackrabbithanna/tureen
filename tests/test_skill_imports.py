@@ -399,7 +399,7 @@ class PreviewTests(ImportCase):
         made = self.unpack(*skill('sums', more={'same.md': b'x', 'other.md': b'y', 'new.md': b'x'}), *skill('theirs', 'theirs'))
         sums, theirs = made['skills']
         self.assertEqual(sums['replaces'], {
-            'folder': os.path.join(self.library, 'sums'), 'compared': True, 'changedSinceInstall': False, 'added': ['new.md'],
+            'folder': os.path.join(self.library, 'sums'), 'on': True, 'compared': True, 'changedSinceInstall': False, 'added': ['new.md'],
             'removed': ['gone.md'], 'changed': ['other.md'], 'more': 0})
         turned = self.unpack(*skill('sums', more={'a\u202eb': b'x', 'n' * 220: b'x'}))['skills'][0]['replaces']
         self.assertEqual(turned['added'], ['a⟨U+202E⟩b', 'n' * 199 + '…'])
@@ -413,9 +413,28 @@ class PreviewTests(ImportCase):
         replaces = whole['replaces']
         self.assertEqual((replaces['changedSinceInstall'], replaces['changed'], len(replaces['removed']), replaces['more']),
                          (True, ['other.md', 'same.md'], 50, 11))
-        self.assertFalse(whole['on'])
+        self.assertEqual((whole['on'], replaces['on']), (False, False))
         with patch.object(skill_imports, 'COMPARE_SECONDS', -1):
-            self.assertFalse(self.call('preview_skill', {'id': made['id'], 'name': 'sums'})['replaces']['compared'])
+            replaces = self.call('preview_skill', {'id': made['id'], 'name': 'sums'})['replaces']
+        self.assertEqual((replaces['compared'], replaces['on']), (False, False))
+
+    def test_a_replacement_is_on_or_off_as_the_one_there_is(self):
+        for name in ('by-hand', 'turned-on', 'turned-off'):
+            self.skill(self.library, name)
+        for name, on in (('turned-on', True), ('turned-off', False)):
+            self.call('update_skill', {'place': 'library', 'name': name, 'on': on})
+        self.installed(*skill('new', 'new'))
+        names = {'by-hand': False, 'turned-on': True, 'turned-off': False, 'new': True}
+        made = self.unpack(*(entry for name in names for entry in skill(name, name)))
+        self.assertEqual({row['name']: (row['on'], row['replaces']['on']) for row in made['skills']},
+                         {name: (on, on) for name, on in names.items()})
+        for name, on in names.items():
+            whole = self.call('preview_skill', {'id': made['id'], 'name': name})
+            self.assertEqual((whole['on'], whole['replaces']['on']), (on, on))
+        answer = self.install(made, *names, replace=True)
+        self.assertEqual({each['skill']['name']: each['skill']['on'] for each in answer['installed']}, names)
+        self.assertEqual({row['name']: row['on'] for row in self.call('list_skills')['skills'] if row['place'] == 'library'},
+                         names)
 
     def test_one_time_is_for_all_that_is_compared(self):
         self.assertEqual(skill_imports.COMPARE_SECONDS, 20)
@@ -461,6 +480,7 @@ class InstallTests(ImportCase):
                                'source': {'kind': 'zip', 'name': 'x.skill'}, 'check_version': 1, 'installed_hash': hash})
 
     def test_what_a_list_and_a_page_say_of_an_installed_skill(self):
+        begun = time.time()
         self.installed(*skill('sums', more={'a.md': b'<!-- x -->'}))
         self.skill(self.library, 'by-hand')
 
@@ -474,8 +494,9 @@ class InstallTests(ImportCase):
         whole = self.call('get_skill', {'place': 'library', 'name': 'sums'})
         self.assertEqual((whole['source'], [finding['code'] for finding in whole['findings']], whole['checkVersion'],
                           whole['changedSinceInstall']), (source, ['html_comment'], 1, False))
+        self.assertTrue(begun <= whole['installedAt'] <= time.time())
         whole = self.call('get_skill', {'place': 'library', 'name': 'by-hand'})
-        self.assertEqual((whole['source'], whole['findings'], whole['checkVersion']), (None, None, None))
+        self.assertEqual((whole['source'], whole['findings'], whole['checkVersion'], whole['installedAt']), (None,) * 4)
         Path(self.library, 'sums', 'a.md').write_text('mine')
         self.assertTrue(said('sums')[2])
         # Said yes to again, it is as the person has it now, and still not as it was installed.

@@ -14842,3 +14842,244 @@ msgstr "Μια εκτέλεση στο {0} ρωτά πρώτα αν θα δια�
 #, python-brace-format
 msgid "Runs in {0} do not read the skills of its project."
 msgstr "Οι εκτελέσεις στο {0} δεν διαβάζουν τις δεξιότητες του έργου του."
+
+#: src/widgets/skill_import.py
+msgid "Skill archives"
+msgstr "Συμπιεσμένα αρχεία δεξιοτήτων"
+
+#: src/widgets/skill_import.py
+msgid "Choose a Skill Archive"
+msgstr "Επιλογή συμπιεσμένου αρχείου δεξιοτήτων"
+
+#: src/widgets/skill_import.py
+msgid "This folder has no path on this computer, so it cannot be read."
+msgstr "Αυτός ο φάκελος δεν έχει διαδρομή σε αυτόν τον υπολογιστή, οπότε δεν μπορεί να διαβαστεί."
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Choose the file again."
+msgstr "Αυτή η επισκόπηση δεν ισχύει πια. Επιλέξτε ξανά το αρχείο."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Left out: {0}."
+msgstr "Παραλείφθηκαν: {0}."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0}?"
+msgstr "Αντικατάσταση της {0};"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays on."
+msgstr "Αυτή που είναι στη βιβλιοθήκη σας μετακινείται στον κάδο. Κρατά τον διακόπτη της: μένει ενεργή."
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays off."
+msgstr "Αυτή που είναι στη βιβλιοθήκη σας μετακινείται στον κάδο. Κρατά τον διακόπτη της: μένει ανενεργή."
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for the new one unless you ticked the box."
+msgstr "Τα σενάρια δεν επιτρέπονται για τη νέα, εκτός αν έχετε επιλέξει το πλαίσιο."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0} skill?"
+msgid_plural "Replace {0} skills?"
+msgstr[0] "Αντικατάσταση {0} δεξιότητας;"
+msgstr[1] "Αντικατάσταση {0} δεξιοτήτων;"
+
+#: src/widgets/skill_import.py
+msgid "Those in your library are moved to the trash. Each keeps its switch: one that is off stays off."
+msgstr "Αυτές που είναι στη βιβλιοθήκη σας μετακινούνται στον κάδο. Καθεμία κρατά τον διακόπτη της: όποια είναι ανενεργή μένει ανενεργή."
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for a new one unless you ticked its box."
+msgstr "Τα σενάρια δεν επιτρέπονται για μια νέα, εκτός αν έχετε επιλέξει το πλαίσιό της."
+
+#: src/widgets/skill_import.py
+msgid "Review"
+msgstr "Επισκόπηση"
+
+#: src/widgets/skill_import.py
+msgid "Install"
+msgstr "Εγκατάσταση"
+
+#: src/widgets/skill_import.py
+msgid "Install Anyway"
+msgstr "Εγκατάσταση παρόλα αυτά"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Install {0} Skill"
+msgid_plural "Install {0} Skills"
+msgstr[0] "Εγκατάσταση {0} δεξιότητας"
+msgstr[1] "Εγκατάσταση {0} δεξιοτήτων"
+
+#: src/widgets/skill_import.py
+msgid "Not Offered"
+msgstr "Δεν προσφέρονται"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more skill was found than Tureen offers at once."
+msgid_plural "{0} more skills were found than Tureen offers at once."
+msgstr[0] "Βρέθηκε {0} δεξιότητα παραπάνω από όσες προσφέρει το Tureen μαζί."
+msgstr[1] "Βρέθηκαν {0} δεξιότητες παραπάνω από όσες προσφέρει το Tureen μαζί."
+
+#: src/widgets/skill_import.py
+msgid "What the Check Found"
+msgstr "Τι βρήκε ο έλεγχος"
+
+#: src/widgets/skill_import.py
+msgid "Addresses It Names"
+msgstr "Διευθύνσεις που κατονομάζει"
+
+#: src/widgets/skill_import.py
+msgid "What Would Change"
+msgstr "Τι θα άλλαζε"
+
+#: src/widgets/skill_import.py
+msgid "Its Scripts May Run"
+msgstr "Επιτρέπεται η εκτέλεση των σεναρίων της"
+
+#: src/widgets/skill_import.py
+msgid "A run that has loaded this skill may then run them. You can decide this later on the skill’s page."
+msgstr "Μια εκτέλεση που έχει φορτώσει αυτή τη δεξιότητα μπορεί τότε να τα εκτελεί. Μπορείτε να το αποφασίσετε αργότερα στη σελίδα της δεξιότητας."
+
+#: src/widgets/skill_import.py
+msgid "The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a skill is safe."
+msgstr "Ο έλεγχος αναζητά λίγα γνωστά σημάδια. Δεν βρίσκει ψεγάδι σε ό,τι δεν γνωρίζει και δεν λέει ότι μια δεξιότητα είναι ασφαλής."
+
+#: src/widgets/skill_import.py
+msgid "The check found none of the signs it looks for."
+msgstr "Ο έλεγχος δεν βρήκε κανένα από τα σημάδια που αναζητά."
+
+#: src/widgets/skill_import.py
+msgid "Warning"
+msgstr "Προειδοποίηση"
+
+#: src/widgets/skill_import.py
+msgid "Note"
+msgstr "Σημείωση"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "It would hide the one in {0}."
+msgstr "Θα έκρυβε αυτήν στο {0}."
+
+#: src/widgets/skill_import.py
+msgid "It replaces the one in your library."
+msgstr "Αντικαθιστά αυτήν στη βιβλιοθήκη σας."
+
+#: src/widgets/skill_import.py
+msgid "The one in your library was changed since it was installed."
+msgstr "Αυτή που είναι στη βιβλιοθήκη σας άλλαξε από τότε που εγκαταστάθηκε."
+
+#: src/widgets/skill_import.py
+msgid "Not every file of the two could be compared."
+msgstr "Δεν ήταν δυνατή η σύγκριση όλων των αρχείων των δύο."
+
+#: src/widgets/skill_import.py
+msgid "Files added"
+msgstr "Αρχεία που προστίθενται"
+
+#: src/widgets/skill_import.py
+msgid "Files removed"
+msgstr "Αρχεία που αφαιρούνται"
+
+#: src/widgets/skill_import.py
+msgid "Files changed"
+msgstr "Αρχεία που αλλάζουν"
+
+#: src/widgets/skill_import.py
+msgid "Its files are the same."
+msgstr "Τα αρχεία της είναι τα ίδια."
+
+#: src/widgets/skill_view.py
+msgid "Comes from"
+msgstr "Προέρχεται από"
+
+#: src/widgets/skill_manager.py
+msgid "Installed on"
+msgstr "Εγκαταστάθηκε στις"
+
+#: src/widgets/skill_manager.py
+msgid "Checked as it was installed."
+msgstr "Ελέγχθηκε κατά την εγκατάσταση."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed."
+msgstr "Η {0} εγκαταστάθηκε."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} skill was installed."
+msgid_plural "{0} skills were installed."
+msgstr[0] "Εγκαταστάθηκε {0} δεξιότητα."
+msgstr[1] "Εγκαταστάθηκαν {0} δεξιότητες."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The old {0} could not be moved to the trash and was deleted."
+msgstr "Η παλιά {0} δεν ήταν δυνατό να μετακινηθεί στον κάδο και διαγράφηκε."
+
+#: src/widgets/skill_manager.py
+msgid "Not everything was moved to the trash"
+msgstr "Δεν μετακινήθηκαν όλα στον κάδο"
+
+#: src/skills/words.py
+msgid "from a folder"
+msgstr "από φάκελο"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "from {0}"
+msgstr "από {0}"
+
+#: src/skills/words.py
+msgid "changed since it was installed"
+msgstr "άλλαξε από τότε που εγκαταστάθηκε"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} warning"
+msgid_plural "{0} warnings"
+msgstr[0] "{0} προειδοποίηση"
+msgstr[1] "{0} προειδοποιήσεις"
+
+#: src/skills/words.py
+msgid "has scripts"
+msgstr "έχει σενάρια"
+
+#: src/skills/words.py
+msgid "replaces the one in your library"
+msgstr "αντικαθιστά αυτήν στη βιβλιοθήκη σας"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "would hide the one in {0}"
+msgstr "θα έκρυβε αυτήν στο {0}"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed. It is off, as the one it replaced was."
+msgstr "Η {0} εγκαταστάθηκε. Είναι ανενεργή, όπως ήταν αυτή που αντικατέστησε."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} of them is off, as the one it replaced was."
+msgid_plural "{0} of them are off, as those they replaced were."
+msgstr[0] "{0} από αυτές είναι ανενεργή, όπως ήταν αυτή που αντικατέστησε."
+msgstr[1] "{0} από αυτές είναι ανενεργές, όπως ήταν αυτές που αντικατέστησαν."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} replaced skill could not be moved to the trash and was deleted."
+msgid_plural "{0} replaced skills could not be moved to the trash and were deleted."
+msgstr[0] "{0} δεξιότητα που αντικαταστάθηκε δεν ήταν δυνατό να μετακινηθεί στον κάδο και διαγράφηκε."
+msgstr[1] "{0} δεξιότητες που αντικαταστάθηκαν δεν ήταν δυνατό να μετακινηθούν στον κάδο και διαγράφηκαν."
+
+#: src/skills/words.py
+msgid "scripts allowed"
+msgstr "επιτρέπονται τα σενάρια"

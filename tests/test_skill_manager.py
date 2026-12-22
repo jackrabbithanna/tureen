@@ -263,7 +263,7 @@ class ListTests(ManagerCase):
         found = self.runtime.engine.get_settings({'keys': [SKILL_FOLDERS]})['values'][SKILL_FOLDERS]
         self.assertEqual(list(found['value']), [])
 
-    def test_add_s_four_entries_are_there_and_not_enabled(self):
+    def test_add_s_four_entries_and_the_two_enabled(self):
         manager = self.manager()
         menu = manager.add_button.get_menu_model()
         entries = [(menu.get_item_attribute_value(at, 'label').get_string(),
@@ -272,7 +272,7 @@ class ListTests(ManagerCase):
                                    (_('From a Folder…'), 'skills.add-folder'),
                                    (_('Search SkillsMP…'), 'skills.search-skillsmp')])
         self.assertEqual({name: action.get_enabled() for name, action in manager.adding.items()},
-                         dict.fromkeys(('add-github', 'add-zip', 'add-folder', 'search-skillsmp'), False))
+                         {'add-github': False, 'add-zip': True, 'add-folder': True, 'search-skillsmp': False})
 
     def test_one_dialog_opened_by_the_menu_or_a_tab_and_closed_with_the_window(self):
         window = self.window()[0]
