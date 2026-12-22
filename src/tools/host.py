@@ -26,6 +26,13 @@ can be run (for WP-192's launcher) and the kernel's Landlock ABI, by a contained
 `$XDG_RUNTIME_DIR/app/<id>`), and the run's folders through the folder as Tureen sees it (`paths.seen`). A folder of
 the file dialog is bound at its real path, which Tureen has from the document portal's attribute and checks only
 through the portal's view of it (`prepared`). A folder bound back (C32) that Tureen cannot see is left out, logged.
+**Skills** (WP-301) are as `contain` has them, the home folder always hidden: a skill of the library or of the home
+folder's places is at the same path on this computer. The administrator's place (`paths.SYSTEM_SKILLS`) the Flatpak
+cannot see, so the probe says where it ends, and that is read once, as the daemon starts: one made later is not hidden
+until Tureen is started again, and one removed later makes every command here fail until then, since bubblewrap cannot
+make the folder its tmpfs needs on a read-only root. A further folder of skills is hidden where the Flatpak
+sees it through a permission of its own; one under the runtime's own folders (`RUNTIME`) is not this computer's, and one
+the Flatpak does not see cannot be told, so it stays in sight there, as any folder outside the home folder does.
 The daemon's socket and the MCP bridge's (`$XDG_RUNTIME_DIR/app/<id>`, under `/run`) and Tureen's data (under the
 home folder) are hidden by the profile's own `--tmpfs /run` and `--tmpfs $HOME`, and so are a native install's
 folders on this computer (`NATIVE`, under the home folder: a granted folder that holds one gets its own `--tmpfs`, as
@@ -85,6 +92,8 @@ CHECK_TOTAL = 30.0
 DOCUMENTS = ('org.freedesktop.portal.Documents', '/org/freedesktop/portal/documents',
              'org.freedesktop.portal.Documents')
 DOCUMENTS_LEAST = 5
+# Folders that are the Flatpak's own where Tureen runs: what it sees there is not what this computer has.
+RUNTIME = ('/usr', '/app', '/etc', '/bin', '/sbin', '/lib', '/lib64')
 # What the git tool runs on the host, by its first word after the options (`GitCall`): the local operations it
 # offers, and `ls-files` (the files an `add` would stage); its configuration read by `CONFIG_LISTING`.
 LOCAL = ('status', 'diff', 'log', 'show', 'add', 'commit', 'branch', 'switch', 'restore', 'stash', 'ls-files')
@@ -119,13 +128,15 @@ def where(network: bool, rules: contain.Rules = contain.Rules()) -> str:
 class Facts(NamedTuple):
     """What the start-up check found on the host (`PROBE`): whether `/var/snap` is a folder, where
     `/etc/resolv.conf` leads, whether `/usr/bin/python3` can be run, git's version at `/usr/bin/git` (None for
-    none), and the kernel's Landlock ABI (0 for none); and the Documents portal's version (0 where it was not read)."""
+    none), and the kernel's Landlock ABI (0 for none); the Documents portal's version (0 where it was not read); and where
+    the administrator's folder of skills ends there (None for none)."""
     snap: bool = False
     resolv: str = contain.RESOLV_CONF
     python: bool = False
     git: Optional[tuple] = None
     landlock: int = 0
     documents: int = 0
+    skills: Optional[str] = None
 
     @property
     def has_git(self) -> bool:
@@ -149,6 +160,10 @@ class HostSystem(contain.System):
         if path == contain.SNAP_DATA:
             return self.facts.snap
         return os.path.isdir(paths.seen(path))
+
+    def plain_folder(self, path: str) -> bool:
+        return path == self.facts.skills or (not contain._under(path, RUNTIME)
+                                             and super().plain_folder(paths.seen(path)))
 
     def real_path(self, path: str) -> str:
         if path == contain.RESOLV_CONF:
@@ -332,8 +347,8 @@ def invariants(args: list, home: str, network: bool, writable: Iterable[str], re
     network's too unless `network`, never shared; `--die-with-parent`, `--new-session`, `--cap-drop ALL`; the root
     bound read-only first, then `/tmp`, `/run` and `home` hidden by an empty tmpfs; each other bind's source its own
     destination, writable only within `writable`, read-only only within those or `readable` or one of `extra` (the
-    resolver's file, the bound-back folders), or `/dev/null` over a file; nothing bound at the home folder or above it,
-    and nothing at or under `/run` but `/dev/null` and the resolver's file; and each of Tureen's `own` folders that
+    resolver's file, the bound-back folders, the skills shown), or `/dev/null` over a file; nothing bound at the home
+    folder or above it, and nothing at or under `/run` but `/dev/null` and the resolver's file; and each of Tureen's `own` folders that
     lies in a folder bound has its own `--tmpfs` after that bind."""
     if not args or args[0] != contain.BWRAP:
         return f'the program is not {contain.BWRAP}'
@@ -404,7 +419,7 @@ def _contained_args(given: Contained) -> tuple:
     args = contain.arguments(call, given.found, system) + [SHELL, '-c', given.command]
     writable = [grant.path for grant in call.folders.granted if grant.trust != 'read_only']
     readable = [grant.path for grant in call.folders.granted if grant.trust == 'read_only']
-    extra = [*contain._binds(call)]
+    extra = [*contain._binds(call), *contain._skills(call)]
     resolv = given.facts.resolv
     if call.network and resolv != contain.RESOLV_CONF:
         extra.append(resolv)
@@ -562,6 +577,7 @@ def _mapped(found: contain.Scan) -> contain.Scan:
     def real(items: tuple) -> tuple:
         return tuple(paths.real(path) for path in items)
     return found._replace(gits=real(found.gits), links=real(found.links), sockets=real(found.sockets),
+                          skills=real(found.skills),
                           guarded=real(found.guarded), guarded_folders=real(found.guarded_folders))
 
 
@@ -652,11 +668,13 @@ def prepared(call: contain.Call, facts: Facts, cancel: Any = None) -> tuple:
     folders, _out = in_reach(visible(folders), facts)
     folders = replace(folders, own=_own(folders.own, call.home))
     binds = tuple(path for path in call.binds if seeable(path))  # the others are said where the user sees them
-    call = replace(call, folders=folders, hide_home=True, binds=binds)
+    places = (*call.places, *([facts.skills] if facts.skills else []))
+    call = replace(call, folders=folders, hide_home=True, binds=binds, places=places)
     system = HostSystem(facts)
     contain.fit(call, system)
     kept = contain._binds(call)
-    found = _mapped(contain.scan(_seen_folders(folders), cancel, binds=kept, guarded=call.guarded))
+    found = _mapped(contain.scan(_seen_folders(folders), cancel, binds=kept, guarded=call.guarded,
+                                 places=[paths.seen(path) for path in places], skills=contain._skills(call)))
     contain._still(call, kept, found)
     return call, found, contain.found_words(where(call.network, call.rules), folders, found)
 
@@ -750,8 +768,10 @@ PROBE = ('if test -d /var/snap; then echo snap=1; else echo snap=0; fi; '
          'print(\'landlock=%d\' % max(0, f(444, None, ctypes.c_size_t(0), ctypes.c_uint32(1))))"; '
          'else echo python=0; echo landlock=0; fi; '
          'if test -x /usr/bin/git; then echo "git=$(/usr/bin/git --version)"; else echo git=none; fi; '
+         f'if test -d {paths.SYSTEM_SKILLS}; then printf "skills=%s\\n" "$(readlink -m {paths.SYSTEM_SKILLS})"; '
+         'else echo skills=none; fi; '
          'echo end=1')
-PROBE_KEYS = ('snap', 'resolv', 'python', 'landlock', 'git', 'end')
+PROBE_KEYS = ('snap', 'resolv', 'python', 'landlock', 'git', 'skills', 'end')
 PROBE_BYTES = 4096
 _GIT_VERSION = re.compile(r'git version [0-9]+\.[0-9]+(?:\.[0-9]+)?[ -~]*')
 _LANDLOCK = re.compile(r'0|[1-9][0-9]?')
@@ -773,16 +793,17 @@ def _said(running: Any) -> list:
 def facts_of(data: bytes) -> Facts:
     """What the probe printed (`PROBE`), as `Facts`; ValueError, in words, for anything but its whole answer: each of
     `PROBE_KEYS` once, in order, on its own line, each value well formed, nothing more (another line, an error, a
-    cut), at most `PROBE_BYTES`."""
+    cut), at most `PROBE_BYTES`. Plain text (ASCII), but for the path of `skills`, which an administrator names: any
+    bytes of a path but control characters, as `os.fsdecode` gives them."""
     if len(data) > PROBE_BYTES:
         raise ValueError(f'it printed more than {PROBE_BYTES} bytes')
+    if not data.endswith(b'\n') or any(byte < 0x20 or byte == 0x7f for byte in data.replace(b'\n', b'')):
+        raise ValueError('its answer is cut or holds a control character')
     try:
-        text = data.decode('ascii')
+        lines = [os.fsdecode(line) if line.startswith(b'skills=') else line.decode('ascii')
+                 for line in data[:-1].split(b'\n')]
     except UnicodeDecodeError:
         raise ValueError('it printed what is not plain text') from None
-    if not text.endswith('\n') or not all(line.isprintable() for line in text[:-1].split('\n')):
-        raise ValueError('its answer is cut or holds a control character')
-    lines = text[:-1].split('\n')
     if len(lines) != len(PROBE_KEYS):
         raise ValueError(f'it printed {len(lines)} lines, not {len(PROBE_KEYS)}')
     found = {}
@@ -791,18 +812,21 @@ def facts_of(data: bytes) -> Facts:
         if name != key or not sep:
             raise ValueError(f'a line is not {key}=')
         found[key] = value
-    resolv, git = found['resolv'], found['git']
+    resolv, git, skills = found['resolv'], found['git'], found['skills']
     if found['snap'] not in ('0', '1') or found['python'] not in ('0', '1') or found['end'] != '1':
         raise ValueError('snap, python or end is not 0 or 1')
     if not resolv.startswith('/') or os.path.normpath(resolv) != resolv:
         raise ValueError('resolv is not a whole path')
+    if skills != 'none' and (not skills.startswith('/') or os.path.normpath(skills) != skills):
+        raise ValueError('skills is not a whole path')
     if not _LANDLOCK.fullmatch(found['landlock']) or found['python'] == '0' and found['landlock'] != '0':
         raise ValueError('landlock is not a number the kernel gives')
     from .git import version_of
     version = None if git == 'none' else version_of(git) if _GIT_VERSION.fullmatch(git) else None
     if git != 'none' and version is None:
         raise ValueError('git is not a version git gives')
-    return Facts(found['snap'] == '1', resolv, found['python'] == '1', version, int(found['landlock']))
+    return Facts(found['snap'] == '1', resolv, found['python'] == '1', version, int(found['landlock']),
+                 skills=None if skills == 'none' else skills)
 
 
 def accessible(holder: portal.Portal) -> Optional[contain.Check]:

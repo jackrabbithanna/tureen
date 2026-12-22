@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from script_kit import CONTAINED, SAY, ScriptCase, hashed, ours, shell
+from script_kit import BY_RULE, CONTAINED, SAY, ScriptCase, hashed, ours, shell
 from skill_kit import BUILT_IN, write_skill
 from src.agent import skill_tools
 from src.agent.skill_scripts import CHANGED, NOT_ALLOWED, NOT_WATCHED, WORDS
@@ -24,7 +24,7 @@ from src.engine.server import Server
 from src.settings_policy import ASKING
 from src.settings_registry import SKILL_FOLDERS
 from src.skills import offered, places, state
-from src.tools import policy
+from src.tools import contain, policy
 from src.tools.types import WRITE
 from test_mcp_server import FIRST, McpClient
 from test_tool_executor import call
@@ -132,7 +132,19 @@ class RuleTests(ScriptCase):
                          ['on', 'tureen-x'])
 
     def test_rule_06_no_run_writes_a_skill_unasked(self):
-        """In the sandbox those folders are read-only: the second half of WP-301."""
+        """In the sandbox a folder of skills in the run's folders is read-only too, and the `.agents` that holds it cannot be
+        moved aside. Not covered: one deeper in the tree, moved by way of the folder above (`mv pkg x`), as a nested
+        `.git` can be; a link of such a name, replaced; and one a command makes where there was none."""
+        inner = self.place('work/pkg/.agents/skills')
+        with self.faked():
+            self.mode(CONTAINED)
+            self.after(shell('echo hi'))
+        self.assertEqual(contain.scan(self.forms[-1].folders, places=self.forms[-1].places).skills, (inner,))
+        made = contain.arguments(self.forms[-1], contain.Scan(skills=(inner,)))
+        holds = os.path.dirname(inner)
+        self.assertLess(made.index(self.work), made.index(holds))
+        self.assertEqual((made[made.index(holds) - 1], made[made.index(inner) - 1]), ('--bind', '--ro-bind'))
+        self.mode(BY_RULE)
         self.db.folders.update(self.folder_id, {'trust': 'trusted'})
         self.db.rules.add('tool', 'allow', tool='write')
         made = {'path': '.agents/skills/new/SKILL.md', 'content': 'x\n'}
@@ -247,7 +259,7 @@ class RuleTests(ScriptCase):
         self.assertEqual(self.db.skills.rows(), before)
 
     def test_rule_12_no_script_runs_until_its_skill_s_are_allowed_and_a_change_takes_that_away(self):
-        """What a command in the sandbox sees of a skill: the second half of WP-301; a project's skill: WP-302."""
+        """In the sandbox a command is shown the skill only while its scripts may run. A project's skill: WP-302."""
         folder = self.skill(allowed=False)
         line = f'{folder}/scripts/say.sh'
         refused, = self.after(shell(line), loads=['sums'])
@@ -264,6 +276,12 @@ class RuleTests(ScriptCase):
         contained, = self.after(shell(line), loads=['sums'])
         self.assertEqual([one.content for one in (changed, contained)], [WORDS[CHANGED].format('sums')] * 2)
         self.assertEqual(self.started, [line])
+        with self.faked():
+            self.after(shell('echo hi'), loads=['sums'])
+            self.assertEqual(self.forms[-1].skills, ())
+            self.say('sums', scripts=True)
+            self.after(shell('echo hi'), loads=['sums'])
+            self.assertEqual(self.forms[-1].skills, (str(folder),))
 
 
 if __name__ == '__main__':

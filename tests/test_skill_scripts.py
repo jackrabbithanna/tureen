@@ -5,20 +5,25 @@ they were, and nothing a skill holds changes what a call is checked by.
 Only `script_kit.SAY` is ever run here, a script of two lines the test wrote, and only once the test's own answer to
 its question allows it. No model is called."""
 import os
+import shutil
+import socket
+import tempfile
 import time
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from script_kit import BY_RULE, COMMANDS, CONTAINED, SAY, ScriptCase, ours, shell
-from skill_kit import built_in, write_skill
+from skill_kit import BUILT_IN, built_in, write_skill
 from src.agent import skill_scripts, skill_tools
 from src.agent.skill_scripts import (CHANGED, GONE, LATE, NO_SCRIPT, NOT_ALLOWED, NOT_LOADED, NOT_WATCHED, OFF, UNTOLD,
                                      WORDS, Scripts, standing)
 from src.engine import records as rec
-from src.settings_registry import COMMAND_SECONDS, COMMAND_SECONDS_MAX
+from src.settings_registry import COMMAND_SECONDS, COMMAND_SECONDS_MAX, HIDE_HOME, SKILL_FOLDERS
 from src.skills import files, places
-from src.tools import os_shell, paths
+from src.tools import contain, host, os_shell, paths, portal, runner
+from test_contain_real import TEMPORARY, _why_not
 from test_tool_executor import call
 
 
@@ -449,6 +454,196 @@ class MayRunTests(ScriptCase):
         with self.faked():
             found, = self.after(shell(f'{folder}/scripts/say.sh'), loads=['sums'])
         self.assertEqual((found.metadata['allowedBy'], found.metadata['facts']['skill']), ('contained', 'sums'))
+
+
+class ContainedTests(ScriptCase):
+    """What the tool hands the sandbox of the run's skills (WP-301's second half), the form faked."""
+
+    def setUp(self):
+        super().setUp()
+        patcher = patch.dict(os.environ, {'HOME': self.home})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.mode(CONTAINED)
+
+    def contained(self, line='echo hi', loads=(), **more):
+        with self.faked():
+            found, = self.after(shell(line), loads=loads, **more)
+        return found
+
+    def test_the_loaded_skills_that_may_run_are_shown_the_first_loaded_first_and_the_places_hidden(self):
+        folders = {name: self.skill(name, allowed=name != 'no') for name in ('b', 'a', 'no', 'unloaded')}
+        self.contained(loads=['a', 'no', 'b'])
+        made = self.forms[-1]
+        self.assertEqual(made.skills, (str(folders['a']), str(folders['b'])))
+        self.assertIn(self.skills, made.places)
+        self.assertFalse([path for path in made.places if path.startswith(self.work)])
+        (folders['a'] / 'scripts' / 'say.sh').write_text(SAY + '# more\n')
+        self.contained(loads=['a', 'b'])
+        self.assertEqual(self.forms[-1].skills, (str(folders['b']),))
+        self.contained()
+        self.assertEqual(self.forms[-1].skills, ())
+        # One of the library, in Tureen's own data, where nothing else may be shown.
+        kept = self.skill('kept', allowed=True, where=self.db.skills.library, place=places.LIBRARY)
+        self.contained(loads=['kept'])
+        made = self.forms[-1]
+        self.assertEqual(made.skills, (str(kept),))
+        self.assertTrue(paths.owned(str(kept), made.folders.own))
+        self.assertIn(['--ro-bind', str(kept), str(kept)],
+                      [contain.arguments(made)[at:at + 3] for at in range(len(contain.arguments(made)))])
+
+    def test_a_built_in_is_not_handed_on_and_none_has_a_script(self):
+        for folder in Path(BUILT_IN).iterdir():
+            self.assertFalse((folder / 'scripts').exists(), folder)
+            self.assertFalse([one for one in folder.rglob('*') if one.is_file() and one.suffix != '.md'], folder)
+        with built_in():
+            self.listed.append({'name': 'tureen-tools', 'description': 'Own.', 'place': places.BUILTIN,
+                                'folder': os.path.join(BUILT_IN, 'tureen-tools')})
+            self.assertEqual(self.contained(loads=['tureen-tools']).ending, 'ok')
+        self.assertEqual(self.forms[-1].skills, ())
+
+    def test_past_the_most_one_named_is_refused_in_words_and_another_command_runs(self):
+        for name in ('a', 'b'):
+            self.skill(name, allowed=True)
+        with patch.object(contain, 'MOST_SKILLS', 1):
+            refused = self.contained(f'{self.skills}/b/scripts/say.sh', loads=['a', 'b'])
+            self.assertEqual((refused.content, self.started), (
+                'The command was not run: it names a path of the skill b, and the sandbox shows a command the folders of 1 '
+                'loaded skills at most, the first loaded first, which leaves this one out. Read a file of it with '
+                'read_skill_resource. Do by hand what the skill says its script does, or tell the user what you could not '
+                'do.', []))
+            self.assertEqual(self.contained(f'{self.skills}/a/scripts/say.sh', loads=['a', 'b']).ending, 'ok')
+        self.assertEqual(self.forms[-1].skills, (os.path.join(self.skills, 'a'),))
+
+    def test_a_skill_that_holds_the_run_s_folder_is_not_shown_and_named_is_refused(self):
+        folder = self.skill('wide', allowed=True)
+        inner = str(folder / 'project')
+        os.mkdir(inner)
+        self.say('wide', on=True, scripts=True)
+        self.db.folders.add(inner, trust='ask')
+        refused = self.contained(f'{folder}/scripts/say.sh', loads=['wide'], record={'kind': 'agent', 'folder': inner})
+        self.assertIn('whose folder is, holds or lies in one the sandbox keeps from a command', refused.content)
+        self.assertEqual(self.started, [])
+
+    def test_a_folder_of_the_run_in_a_folder_of_skills_is_read_only_and_the_result_says_why(self):
+        inner = self.place('work/.agents/skills/mine')
+        self.assertNotIn('Read-only to this command', self.contained().content)
+        self.assertEqual([grant.trust for grant in self.forms[-1].folders.granted], ['ask'])
+        self.db.folders.add(inner, trust='ask')
+        found = self.contained(record={'kind': 'agent', 'folder': inner})
+        self.assertEqual({grant.path: grant.trust for grant in self.forms[-1].folders.granted}[inner], 'read_only')
+        self.assertIn(os_shell.READ_ONLY_SKILLS.format(folders=inner), found.content)
+
+    def test_the_description_says_folders_of_skills_are_read_only_and_no_result_repeats_it(self):
+        inner = self.place('work/.agents/skills')
+        self.covers = contain.Scan(skills=(inner,))
+        self.assertNotIn('Read-only to this command', self.contained().content)
+        self.assertIn('.git and folders of skills are read-only', os_shell.Shell.description)
+        # The Flatpak's own sandbox gives a whole `.agents` read-only, which the description does not say: named there.
+        self.assertEqual(os_shell._unwritten_words(paths.Folders(), (), (os.path.dirname(inner),)),
+                         [os_shell.READ_ONLY_SKILLS.format(folders=os.path.dirname(inner))])
+
+    def test_a_skill_whose_folder_holds_a_place_is_not_shown_and_named_is_refused(self):
+        repo = self.skill('all', allowed=True, where=self.place('srv'))
+        self.db.settings.set(SKILL_FOLDERS, [str(repo / 'scripts')])
+        refused = self.contained(f'{repo}/scripts/say.sh', loads=['all'])
+        self.assertIn('whose folder is, holds or lies in one the sandbox keeps from a command', refused.content)
+        self.contained(loads=['all'])
+        self.assertEqual(self.forms[-1].skills, ())
+
+    def test_the_flatpak_s_sandbox_is_given_as_many_as_ten_leave_room_for(self):
+        names = [f's{number}' for number in range(10)]
+        for name in names:
+            self.skill(name, allowed=True)
+        git = self.place('work/.git')
+        given: list = []
+
+        def ported(command, folder, **more):
+            given.append((more['writable'], more['read_only'], more['expected']))
+            return runner.run(command, folder, cwd=more['cwd'], form=runner.Form(('/bin/sh', '-c'), more['where']),
+                              seconds=more['seconds'], variables=more['variables'])
+        self.mode(contain.Check(contain.CONTAINED, sentence='Flatpak.', kind=contain.FLATPAK_SANDBOX))
+        with patch.object(portal, 'run', side_effect=ported):
+            found, = self.after(shell('echo hi'), loads=names)
+            self.assertEqual(found.ending, 'ok', found.content)
+            refused, = self.after(shell(f'{self.skills}/s8/scripts/say.sh'), loads=names)
+        shown = [os.path.join(self.skills, name) for name in names[:8]]
+        self.assertEqual(len(given), 1)
+        self.assertEqual(given[0][:2], ([self.work], [git, *shown]))
+        self.assertEqual(set(given[0][2]), {self.work, git, *shown})
+        self.assertIn('it names a path of the skill s8, and the Flatpak shows a command ten folders at most: ',
+                      refused.content)
+
+    def test_a_unix_socket_in_a_shown_skill_refuses_the_flatpak_s_command(self):
+        folder = self.skill(allowed=True)
+        held = socket.socket(socket.AF_UNIX)
+        self.addCleanup(held.close)
+        held.bind(str(folder / 's.sock'))
+        self.say('sums', on=True, scripts=True)
+        self.mode(contain.Check(contain.CONTAINED, sentence='Flatpak.', kind=contain.FLATPAK_SANDBOX))
+        with patch.object(portal, 'run', side_effect=AssertionError('started')):
+            found, = self.after(shell('echo hi'), loads=['sums'])
+        self.assertIn(f'Commands cannot run in {folder}: it holds a Unix socket', found.content)
+
+    def test_the_host_form_is_handed_the_same_but_a_skill_of_the_runtime_s_own_folders(self):
+        folder = self.skill(allowed=True)
+        self.place('work/.agents/skills')
+        facts, given = host.Facts(landlock=6), []
+
+        def prepared(made, _facts, _cancel):
+            given.append(made)
+            raise contain.Refused('Stopped by the test.', contain.CHANGED)
+        self.mode(contain.Check(contain.CONTAINED, sentence='Host.', kind=contain.HOST, facts=facts))
+        with patch.object(host, 'prepared', side_effect=prepared):
+            found, = self.after(shell('echo hi'), loads=['sums'])
+            self.assertEqual(found.content, 'Stopped by the test.')
+            with patch.object(host, 'RUNTIME', (self.skills,)):
+                refused, = self.after(shell(f'{folder}/scripts/say.sh'), loads=['sums'])
+        self.assertEqual((given[0].skills, len(given)), ((str(folder),), 1))
+        self.assertIn(self.skills, given[0].places)
+        self.assertIn('so its scripts cannot run here', refused.content)
+
+    def test_a_skill_not_looked_at_in_time_is_not_shown_and_named_is_refused(self):
+        self.skill(allowed=True)
+        with patch.object(Scripts, 'shown', return_value=()):
+            self.assertEqual(self.contained(f'{self.skills}/sums/scripts/say.sh', loads=['sums']).content,
+                             WORDS[LATE].format('sums'))
+
+
+class RealTests(ScriptCase):
+    """The real sandbox through the tool, in folders under `/var/tmp`; skipped with words where bubblewrap cannot start."""
+
+    @classmethod
+    def setUpClass(cls):
+        why = _why_not()
+        if why:
+            raise unittest.SkipTest(why)
+
+    def setUp(self):
+        root = os.path.realpath(tempfile.mkdtemp(prefix='tureen-skills-real-', dir=TEMPORARY))
+        self.addCleanup(shutil.rmtree, root, True)
+        with patch.object(tempfile, 'tempdir', root):
+            super().setUp()
+        patcher = patch.dict(os.environ, {'HOME': self.home})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.mode(CONTAINED)
+
+    def test_a_loaded_and_allowed_skill_s_script_runs_and_no_other_skill_is_seen(self):
+        for hidden in (True, False):
+            with self.subTest(hide_home=hidden):
+                self.listed.clear()
+                self.db.settings.set(HIDE_HOME, hidden)
+                folder, no = self.skill(allowed=True), self.skill('no', allowed=False)
+                ran, listed, wrote = self.after(shell(f'{folder}/scripts/say.sh'), shell(f'ls {self.skills}'),
+                                                shell(f'touch {folder}/new'), loads=['sums', 'no'])
+                self.assertEqual((ran.ending, ran.content.splitlines()[-1]), ('ok', 'ran'), ran.content)
+                self.assertEqual(listed.content.splitlines()[-1], 'sums')
+                self.assertNotIn(no.name, listed.content.splitlines())
+                self.assertIn('Read-only file system', wrote.content)
+                (folder / 'scripts' / 'say.sh').write_text(SAY + '# more\n')
+                after, = self.after(shell(f'ls {self.skills} | wc -l'), loads=['sums'])
+                self.assertEqual(after.content.splitlines()[-1], '0', after.content)
 
 
 class KeptTests(ScriptCase):

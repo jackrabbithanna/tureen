@@ -56,6 +56,10 @@ TUREEN = 'tureen'
 # The folders programs keep skills in, in a project and in the home folder alike, each as the parts of its path (step
 # 13): `skills.places` takes them from here, the agents', Claude's and Codex's in this order.
 SKILLS = (('.agents', 'skills'), ('.claude', 'skills'), ('.codex', 'skills'))
+# Where an administrator keeps skills for every user, Codex's folder for them; and the folder of Tureen's data folder that
+# is its library of skills (`skill_store`).
+SYSTEM_SKILLS = '/etc/codex/skills'
+LIBRARY = 'skills'
 # Tureen's own folders under each base: XDG's variable, and its default under the home folder.
 BASES = (('XDG_DATA_HOME', ('.local', 'share')), ('XDG_CONFIG_HOME', ('.config',)),
          ('XDG_STATE_HOME', ('.local', 'state')), ('XDG_CACHE_HOME', ('.cache',)))

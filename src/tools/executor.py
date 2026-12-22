@@ -1735,7 +1735,8 @@ class Executor:
                                    result_bytes=kept if kept is not None else self._result_bytes(context, caller),
                                    context_known=known if kept is not None else _known(caller),
                                    skill_scripts=self._skill_scripts(context, found))
-        tool_context = replace(tool_context, skill_places=lambda: self._skill_places(tool_context.folders))
+        tool_context = replace(tool_context, skill_places=lambda outside=False: self._skill_places(
+            None if outside else tool_context.folders))
         # Whether the run reads a stored result with `read_result`, for every note that names one (`how_to_read`).
         tool_context = replace(tool_context, reads_results=READ_RESULT in tools and not tools.is_off(READ_RESULT)
                                and not outside_off(tool_context, READ_RESULT))
@@ -3031,7 +3032,7 @@ class Executor:
     def _skill_places(self, folders: Optional[paths.Folders]) -> tuple:
         """The folders skills are kept in, as given and as each ends (`ToolContext.skill_places`), so that one that is a
         link is known by its real path too: the home folder's, the administrator's, the further ones of the setting as it
-        is now, and those of each granted folder of the run (`paths.SKILLS` at its top). Tureen's library is its own
+        is now, and those of each granted folder of the run (`paths.SKILLS` at its top; none with no `folders`). Tureen's library is its own
         folder, whose write is refused before anything is asked."""
         from ..skills import places
         further = self.settings.resolve_global(SKILL_FOLDERS, 'tab').value

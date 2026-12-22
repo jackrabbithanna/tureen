@@ -17,6 +17,11 @@ keeps or in that folder's real one, or its links followed lead there. Either is 
 truly ends in the real folder of a skill whose scripts may run is `free`. **But a path that ends inside the run's own
 folders is the run's matter** (`inside`), a file of its project whether a skill holds it or not, and is no skill's here.
 
+**What a sandbox shows** (`Scripts.shown`): every loaded skill whose scripts may run, the first loaded first, looked at
+together in `SECONDS` of their own; one there was no time for is not shown. Tureen's own are left out: they are part of
+the installed program, seen where that is, and have no script. A command that names one that is not shown is refused, in
+the words of `UNSHOWN`.
+
 The executor hands `Scripts` to the tools (`ToolContext.skill_scripts`), whose modules know nothing of this one, and
 only in a run whose log has a list. A sub-agent has loaded nothing, so no script runs for it."""
 import dataclasses
@@ -62,6 +67,19 @@ WORDS = {
 # A path of no skill known, where it or a skill's folder could not be followed to its end in time.
 UNTOLD = ('The command was not run: it could not be told in time whether a path it names is one of a skill whose scripts '
           'may not run. Try again, or name the file by its own path.')
+# Why a sandbox does not show a skill whose scripts may run: more are loaded than one command is shown, in this computer's
+# sandbox and in the Flatpak's; its folder may not be shown; it could not be looked at in time with the others.
+MANY, MANY_FLATPAK, KEPT, NO_TIME = 'many', 'manyFlatpak', 'kept', 'noTime'
+UNSHOWN = {
+    MANY: _HEAD + 'and the sandbox shows a command the folders of {1} loaded skills at most, the first loaded first, which '
+    'leaves this one out.' + _INSTEAD + '.',
+    MANY_FLATPAK: _HEAD + 'and the Flatpak shows a command ten folders at most: the run\'s own, the .git folders, folders '
+    'of skills and folders of linked files in them, then the skills loaded first, which leaves this one out.' + _INSTEAD
+    + '.',
+    KEPT: _HEAD + 'whose folder is, holds or lies in one the sandbox keeps from a command, or holds a folder of this run, '
+    'so its scripts cannot run here.' + _INSTEAD + '.',
+    NO_TIME: WORDS[LATE],
+}
 # A sub-agent has no tool that loads one.
 CHILD = _HEAD + 'and a sub-agent has no skills. Go on without it, and say in your answer what you could not do.'
 
@@ -71,7 +89,7 @@ class In:
     """A path of a skill of the run's list: the skill, empty for one that is not known; `why` its scripts may not run (`WHY`), None where they may; the
     words that refuse a command which names it, empty where they may; whether the path truly ends in the skill's real
     folder and its scripts may run (`free`), and then its real path, whether that is a regular file and whether it is a
-    script."""
+    script; and whether it is one of Tureen's own (`built_in`), which no sandbox is told of."""
     skill: str
     why: Optional[str]
     words: str = ''
@@ -79,6 +97,7 @@ class In:
     real: str = ''
     file: bool = False
     script: bool = False
+    built_in: bool = False
 
 
 def key(entry: dict) -> tuple:
@@ -150,10 +169,17 @@ class Scripts:
         return [self._one(path, real, late, folders, judge, inside) for path, real, late in ends]
 
     def shown(self) -> tuple:
-        """The loaded skills whose scripts may run, each (its name, its folder's real path): what a sandbox shows."""
+        """The loaded skills whose scripts may run, each (its name, its folder's real path), the first loaded first: what a
+        sandbox shows, Tureen's own left out (see the module)."""
         judge = _Judge(self, time.monotonic() + SECONDS)
-        found = ((entry['name'], *judge(entry)) for entry in self.entries if entry['name'] in judge.loaded())
+        entries = {entry['name']: entry for entry in self.entries if entry['place'] != places.BUILTIN}
+        found = ((name, *judge(entries[name])) for name in judge.loaded() if name in entries)
         return tuple((name, top) for name, why, top in found if why is None)
+
+    def unshown(self, why: str, name: str, most: int = 0) -> str:
+        """The words that refuse a command which names a skill a sandbox does not show (`UNSHOWN`), `most` the skills it
+        shows."""
+        return UNSHOWN[why].format(name, most)
 
     def _folders(self, end: float) -> tuple:
         """The list's skills by the folder it keeps, and by that folder's real path; and whether one of those could not be
@@ -210,9 +236,10 @@ class Scripts:
         if late:
             return In(found['name'], LATE, WORDS[LATE].format(found['name']))
         if ends is None or real is None:
-            return In(found['name'], None)
+            return In(found['name'], None, built_in=found['place'] == places.BUILTIN)
         file, script = _file(judge(ends)[1], real)
-        return In(ends['name'], None, free=True, real=real, file=file, script=script)
+        return In(ends['name'], None, free=True, real=real, file=file, script=script,
+                  built_in=ends['place'] == places.BUILTIN)
 
 
 class _Judge:
@@ -223,13 +250,14 @@ class _Judge:
         self.context, self.store, self.end = scripts.context, scripts.store, end
         self.owner = owners.of(scripts.context)
         self.made: dict = {}
-        self.names: Optional[set] = None
+        self.names: Optional[dict] = None
         self.rows: Optional[list] = None
 
-    def loaded(self) -> set:
+    def loaded(self) -> dict:
+        """The names of the skills the agent has loaded, the first loaded first."""
         from .skill_tools import loaded  # which imports this module
         if self.names is None:
-            self.names = {load.name for load in loaded(self.context.context_details(), self.owner)}
+            self.names = dict.fromkeys(load.name for load in reversed(loaded(self.context.context_details(), self.owner)))
         return self.names
 
     def __call__(self, entry: dict) -> tuple:
@@ -290,5 +318,5 @@ def offered(value: Optional[dict], context: Any, store: Any) -> Optional[Scripts
     return Scripts(value, context, store) if value is not None and store is not None else None
 
 
-__all__ = ['CHANGED', 'CHILD', 'GONE', 'In', 'LATE', 'NOT_ALLOWED', 'NOT_LOADED', 'NOT_WATCHED', 'NO_SCRIPT', 'OFF',
-           'SECONDS', 'Scripts', 'UNTOLD', 'WHY', 'WORDS', 'key', 'offered', 'standing']
+__all__ = ['CHANGED', 'CHILD', 'GONE', 'In', 'KEPT', 'LATE', 'MANY', 'MANY_FLATPAK', 'NOT_ALLOWED', 'NOT_LOADED',
+           'NOT_WATCHED', 'NO_SCRIPT', 'NO_TIME', 'OFF', 'SECONDS', 'Scripts', 'UNSHOWN', 'UNTOLD', 'WHY', 'WORDS', 'key', 'offered', 'standing']

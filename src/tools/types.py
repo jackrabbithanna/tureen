@@ -351,11 +351,15 @@ class ToolContext:
     be loaded with, not the fixed figure for a context not known: the file tools follow the one, and keep their own caps
     for the other (`reading_bytes`, WP-279).
 
-    `skill_scripts(paths, inside)`, in a run whose log has a list of skills alone (step 13, WP-301) and None in any other, says of
-    each absolute path whether it lies in a skill of that list (none that ends where `inside(real)` says), and of one that does whether the skill's scripts may run
-    now, from the run's log, the store and the skill's files (`agent.skill_scripts.Scripts`): an `In` for each, or None.
+    `skill_scripts(paths, inside)`, in a run whose log has a list of skills alone (step 13, WP-301) and None in any other,
+    says of each absolute path whether it lies in a skill of that list (none that ends where `inside(real)` says), and of
+    one that does whether the skill's scripts may run now, from the run's log, the store and the skill's files
+    (`agent.skill_scripts.Scripts`): an `In` for each, or None.
     `skill_places()` gives the folders, beside those told by their name (`paths.SKILLS`), where skills are kept outside
-    a project: what asks about a write into one (`tools.os_write`)."""
+    a project, and those at the top of each folder of the run, as given and as each ends: what asks about a write into one
+    (`tools.os_write`); `skill_places(True)` those outside a project alone, which a sandbox hides (`tools.contain`).
+    `skill_scripts.shown()` gives the skills a sandbox shows, and `skill_scripts.unshown(why, name, most)` the words that
+    refuse a command which names one it does not (`tools.os_shell`)."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -386,8 +390,8 @@ class ToolContext:
     # `{'asked': the interrupt, or None where nobody could be asked; 'entry': its resume entry, or None}`; None the
     # first time the call runs
     reply: Optional[dict] = None
-    skill_scripts: Optional[Callable] = None  # what a path is of the run's skills (`agent.skill_scripts`)
-    skill_places: Optional[Callable[[], tuple]] = None  # the places skills are kept in besides, real paths
+    skill_scripts: Any = None  # what a path is of the run's skills (`agent.skill_scripts`)
+    skill_places: Optional[Callable[..., tuple]] = None  # the places skills are kept in besides, real paths
 
 
 def result_bytes(ctx: Optional[ToolContext]) -> int:

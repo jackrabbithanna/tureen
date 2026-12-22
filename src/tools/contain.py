@@ -77,6 +77,32 @@ file that appears after the command starts** (a command that writes a `.env`, or
 covered: that command made it, or could already read it. **Not contained** (ask by rule), nothing is covered: a
 command that names such a file asks every time (`tools.os_shell`), and the mode's words say commands can read them.
 
+**Skills** (step 13, WP-301). *The places* skills are kept in outside a project (`Call.places`: the administrator's, each
+further folder the person named, the home folder's three; as given and as each ends) are each hidden by an empty tmpfs
+where the profile would leave it in sight (`_places`): not one the hidden folders cover already, unless a bind-back
+would show it, nor one inside a folder of the run; only one that is a folder reached through no link. They come before
+the run's folders, so that one of those inside a place is still shown. One that is or holds what every command needs
+(`NEEDED`) cannot be hidden, and the command is refused (`fit`). *The skills shown* (`Call.skills`: the loaded ones whose
+scripts may run, `MOST_SKILLS` at most, each by its real folder) are bound read-only at their own paths after everything
+else, so over the tmpfs of a place and of Tureen's own folders: the library is in Tureen's data, of which nothing else is
+shown (`skill_fault`). Each is looked at again before the start (`_still`), and the same walk finds its sockets and the
+files in it that may hold secrets, covered after it is bound. *A folder of skills inside a writable folder of the run*
+(`paths.SKILLS` by its two names, at any depth, or one of the places) is read-only, as a `.git` is, and unlike one it is
+walked into, for what the walk looks for everywhere; the folder a link of such a name leads to is read-only too, where it
+lies in a writable folder. *The folder that holds one* (`.agents`, `.claude`, `.codex`: `holder`) is bound writable onto
+itself among the run's folders, in depth order, so that it is a mount too: a command can neither rename nor replace it,
+and so cannot move it aside and write a folder of skills in its place; what else it holds is written as before.
+**What that does not keep:** a folder of skills deeper in the tree (`pkg/.agents/skills`) can be moved by way of the
+folder above (`mv pkg x`), as a nested `sub/.git` can; a link of such a name can be replaced; and where the run's folders
+have none, a command can make one. One a command makes itself is found by the next command's walk. **Not told here:** a skill
+whose folder is reached by a link and lies in no place, outside the home folder, stays in sight as any folder there does;
+and another program that changes a skill's files between the look that allowed them and the start is not kept from it:
+the bind is read-only to the command alone. **A command kept running** goes on with the profile it began with, the skills
+shown among it, whatever is said of them meanwhile. **Tureen's own skills** are part of the installed program, seen where
+that is and never hidden nor bound. None has a script; one that had would need its folder bound where the program is
+installed under the home folder, and on this computer, from the Flatpak, a copy of it in a folder both see, since `/app`
+is the Flatpak's alone (the Flatpak's own nested sandbox has it).
+
 **The contained form** (`form`) is the runner's (`tools.runner.Form`): the profile, then `/bin/sh -c`, and where the
 command runs, in words for the model: the network, the folders made read-only for linked files (and a writable folder
 of the run that one of them covers), and how many sockets were covered. The ending is the runner's: `reaper.end` on bubblewrap's one PID, which takes
@@ -145,7 +171,7 @@ import tempfile
 import time
 from dataclasses import dataclass
 from gettext import gettext as _, ngettext
-from typing import Any, Iterable, NamedTuple, Optional
+from typing import Any, Callable, Iterable, NamedTuple, Optional
 
 from .. import flatpak
 from ..engine import reaper
@@ -172,6 +198,10 @@ RESOLV_CONF = '/etc/resolv.conf'
 # The most read-only binds for linked files and sockets (C33), and how far a walk of a run's folders goes: entries,
 # and seconds.
 MOST_BINDS = 100
+# The most skills shown to one command, the first loaded first.
+MOST_SKILLS = 32
+# What every command needs: a place of skills that is or holds one of these cannot be hidden.
+NEEDED = ('/bin', '/sbin', '/lib', '/lib64', '/usr/bin', '/usr/lib', '/usr/lib64', '/etc/passwd', '/proc', '/dev', '/sys')
 # The most files and folders that may hold secrets the profile covers, each one more mount and three more arguments.
 MOST_COVERS = 2000
 WALK_ENTRIES = 200_000
@@ -352,8 +382,9 @@ class Call:
     Tureen's own folders), the home folder (resolved), where it starts (the working folder when None), whether its
     folder's network is on, whether the home folder is hidden (`agent.hide_home`), the bind-backs the user
     confirmed for the working folder, the patterns of files that hold secrets the user added
-    (`agent.guarded_files`, beside `tools.os.SECRET_PATTERNS`), and, with the network on, the Landlock rules
-    (`network_rules`; none by default)."""
+    (`agent.guarded_files`, beside `tools.os.SECRET_PATTERNS`), with the network on, the Landlock rules
+    (`network_rules`; none by default), the places skills are kept in outside a project, hidden, and the real folders of
+    the skills shown, read-only (see the module)."""
     folders: paths.Folders
     home: str
     cwd: Optional[str] = None
@@ -362,19 +393,23 @@ class Call:
     binds: tuple = ()
     guarded: tuple = ()
     rules: Rules = Rules()
+    places: tuple = ()
+    skills: tuple = ()
 
 
 class Scan(NamedTuple):
     """What a walk of a run's folders found to cover: every `.git` (and the folder a `.git` file names), and the
     linked files merged into folders, to bind read-only; how many ordinary files those folders made read-only; the
     Unix sockets, each covered by `/dev/null`; and the files that may hold secrets, each covered by `/dev/null`, and
-    the folders everything under which may, each covered by an empty read-only tmpfs."""
+    the folders everything under which may, each covered by an empty read-only tmpfs; and the folders of skills in the
+    writable folders, to bind read-only."""
     gits: tuple = ()
     links: tuple = ()
     made_read_only: int = 0
     sockets: tuple = ()
     guarded: tuple = ()
     guarded_folders: tuple = ()
+    skills: tuple = ()
 
     @property
     def covered(self) -> int:
@@ -393,6 +428,10 @@ class System:
 
     def is_dir(self, path: str) -> bool:
         return os.path.isdir(path)
+
+    def plain_folder(self, path: str) -> bool:
+        """Whether `path` is a folder reached through no link."""
+        return _real(path, True)
 
     def sysctl(self, name: str) -> Optional[str]:
         try:
@@ -721,6 +760,74 @@ def _binds(call: Call) -> list:
     return kept
 
 
+def skill_fault(path: str, folders: paths.Folders, home: str, places: Iterable[str] = ()) -> bool:
+    """Whether the real folder `path` of a skill may not be shown to a command: it is or holds the home folder, a folder
+    of the run, one of Tureen's own, what the profile hides or one of the `places` skills are kept in, whose other skills
+    it would show; it lies inside what is the system's own; or it lies in one of Tureen's own folders and not in the
+    library there (`paths.LIBRARY`)."""
+    kept = (home, *HIDDEN, *folders.own, *(grant.path for grant in folders.granted), *places)
+    if any(paths.within(folder, path) for folder in kept) or _under(path, SYSTEM):
+        return True
+    holders = [folder for folder in folders.own if paths.within(path, folder)]
+    if not holders:
+        return False
+    library = os.path.join(max(holders, key=len), paths.LIBRARY)
+    return path == library or not paths.within(path, library)
+
+
+def _skills(call: Call) -> list:
+    """The skills of `call` the profile shows: each whose folder may be (`skill_fault`), once."""
+    kept = []
+    for path in dict.fromkeys(call.skills):
+        if skill_fault(path, call.folders, call.home, call.places):
+            log.warning('The skill in %r is not shown to a command: its folder may not be', path)
+        else:
+            kept.append(path)
+    return kept
+
+
+def _tops(folders: Iterable[str]) -> list:
+    """`folders`, each once, but for those inside another of them."""
+    kept: list = []
+    for path in sorted(set(folders), key=lambda path: (path.count('/'), path)):
+        if not _under(path, kept):
+            kept.append(path)
+    return kept
+
+
+def holder(path: str, folders: paths.Folders, skills: Iterable[str]) -> Optional[str]:
+    """The folder named `.agents`, `.claude` or `.codex` that holds the folder of skills `path` the walk found, which a
+    command must not move aside (see the module); None for a `path` of another name (a place, a link's target), and for a
+    folder that is a mount or read-only already: one granted, in a read-only folder of the run, or in one of `skills`."""
+    above = os.path.dirname(path)
+    if not _named_skills(path) or _under(above, skills):
+        return None
+    grant = max((grant for grant in folders.granted if paths.within(above, grant.path)),
+                key=lambda grant: len(grant.path), default=None)
+    return None if grant is None or grant.trust == 'read_only' or grant.path == above else above
+
+
+def _holders(folders: paths.Folders, skills: Iterable[str]) -> list:
+    """The `holder` of each of `skills`, once."""
+    skills = tuple(skills)
+    return [above for above in dict.fromkeys(holder(path, folders, skills) for path in skills) if above is not None]
+
+
+def _named_skills(path: str) -> bool:
+    """Whether the last two parts of `path` are those of a folder of skills (`paths.SKILLS`), case aside."""
+    above, name = os.path.split(path)
+    return (os.path.basename(above).casefold(), name.casefold()) in paths.SKILLS
+
+
+def _places(call: Call, hidden: list, binds: list, system: 'System') -> tuple:
+    """(the places of `call` to hide before the bind-backs `binds` are shown, those to hide after, since one of them
+    would show them) (see the module), where the profile hides `hidden`."""
+    granted = [grant.path for grant in call.folders.granted]
+    found = [path for path in call.places if not _under(path, (*granted, '/proc', '/dev')) and system.plain_folder(path)]
+    return (_tops(path for path in found if not _under(path, hidden) and not _under(path, binds)),
+            _tops(path for path in found if _under(path, binds)))
+
+
 class _TooLarge(Exception):
     pass
 
@@ -736,8 +843,16 @@ def _stopped(cancel: Any) -> bool:
 def fit(call: Call, system: Optional[System] = None):
     """Refused, in words, for a run whose folders a command may not be given (see the module): one that is, holds or
     lies inside what the profile hides (`HIDDEN`, `SYSTEM`); one that is or lies inside a `.git`; a writable one that
-    holds one of Tureen's own folders that exists."""
+    holds one of Tureen's own folders that exists; and for one with a place of skills to hide that every command needs
+    (`NEEDED`)."""
     system = system or System()
+    hidden_now = hidden_folders(call.home if call.hide_home else None, system)
+    for path in _places(call, hidden_now, [], system)[0]:
+        needed = next((folder for folder in NEEDED if paths.within(folder, path)), None)
+        if needed is not None:
+            raise Refused(f'Commands cannot run: {path} is a folder skills are kept in, which the sandbox hides from a '
+                          f'command, and it is or holds {needed}, which every command needs. The user can take it off the '
+                          'list of further folders of skills.', HIDES)
     for grant in call.folders.granted:
         folder = grant.path
         hidden = next((path for path in HIDDEN if paths.within(path, folder)), None) or \
@@ -767,11 +882,13 @@ def fit(call: Call, system: Optional[System] = None):
 
 def scan(folders: paths.Folders, cancel: Any = None, entries: int = WALK_ENTRIES, seconds: float = WALK_SECONDS,
          budget: int = MOST_BINDS, binds: Iterable[str] = (), guarded: Iterable[str] = (),
-         most: int = MOST_COVERS) -> Scan:
+         most: int = MOST_COVERS, places: Iterable[str] = (), skills: Iterable[str] = ()) -> Scan:
     """Walk the folders of a run and say what to bind read-only and what to cover (see the module): in its writable
     folders `.git` and the files linked to outside; in those, its read-only folders and the bind-backs `binds`, Unix
     sockets; in the run's folders, the files that may hold secrets (`tools.os.SECRET_PATTERNS` and the user's
-    `guarded`) where the deepest grant that holds them does not show them (`paths.Grant.show_secrets`). Refused, in
+    `guarded`) where the deepest grant that holds them does not show them (`paths.Grant.show_secrets`); in its writable
+    folders, the folders of skills, by name or one of `places`; and in the `skills` shown to the command, the sockets and
+    the files that may hold secrets. Refused, in
     words, for a folder the walk cannot finish or list, whose linked files and sockets need more than `budget` binds,
     or whose files that may hold secrets are more than `most`; `cancel` (anything with `is_cancelled()`) stops it, as
     `Refused` too."""
@@ -780,7 +897,7 @@ def scan(folders: paths.Folders, cancel: Any = None, entries: int = WALK_ENTRIES
     read_only = sorted(path for path in granted if path not in writable)
     others = sorted(path for path in dict.fromkeys(binds) if path not in granted)
     walk = _Walk(writable, set(granted), tuple(folders.own), cancel, time.monotonic() + seconds, entries,
-                 patterns(tuple(str(pattern) for pattern in guarded)))
+                 patterns(tuple(str(pattern) for pattern in guarded)), places)
     links: list = []
     made, root = 0, ''
     try:
@@ -790,6 +907,8 @@ def scan(folders: paths.Folders, cancel: Any = None, entries: int = WALK_ENTRIES
             walk.folder(root, False, covering=not granted[root].show_secrets)
         for root in others:
             walk.folder(root, False, run=False)
+        for root in skills:
+            walk.folder(root, False, covering=True)
         if len(walk.sockets) > budget:
             raise Refused(f'Commands cannot run with {root} among their folders: their folders hold '
                           f'{len(walk.sockets)} Unix sockets, more than the {budget} the sandbox can cover.',
@@ -843,7 +962,7 @@ def scan(folders: paths.Folders, cancel: Any = None, entries: int = WALK_ENTRIES
                         'can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller '
                         'folder.').format(path=root))
     return Scan(tuple(dict.fromkeys([*walk.gits, *recorded])), tuple(links), made,
-                tuple(dict.fromkeys(walk.sockets)), files, whole)
+                tuple(dict.fromkeys(walk.sockets)), files, whole, tuple(_tops(walk.skills)))
 
 
 def repositories(folder: str, own: Iterable[str] = (), cancel: Any = None, entries: int = WALK_ENTRIES,
@@ -891,10 +1010,12 @@ class _Walk:
     secrets by `guard` (`tools.os.Guarded`), the links named so, and the files with more than one name."""
 
     def __init__(self, roots: list, skip: set, own: tuple, cancel: Any, deadline: float, most: int,
-                 guard: Any = None):
+                 guard: Any = None, places: Iterable[str] = ()):
         self.roots, self.skip, self.own, self.cancel = roots, skip, own, cancel
         self.deadline, self.most = deadline, most
         self.guard = guard
+        self.places = frozenset(places)
+        self.skills: list = []  # the folders of skills met in a writable folder, and those a link of such a name leads to
         self.run = True  # whether the folder walked now is one of the run's (else a bind-back: sockets alone)
         self.covering = False  # whether the files that may hold secrets of the folder walked now are covered
         self.whole: dict = {}  # folder -> whether every file in it may hold secrets (one a granted folder lies in)
@@ -997,6 +1118,8 @@ class _Walk:
                 self.named.append(path)
                 self._git(entry)
         elif entry.is_dir(follow_symlinks=False):
+            if writable and self._of_skills(path) and not self._own(path, root):
+                self.skills.append(path)
             if path not in self.skip and not self._own(path, root):
                 if writable:
                     self.parent[path], self.top[path] = folder, root
@@ -1031,11 +1154,28 @@ class _Walk:
             else:
                 self.ordinary[folder] += 1
         elif entry.is_symlink():
+            if writable:
+                self._skills_link(path)
             if self.covering and folder not in self.hidden and (
                     self.whole.get(folder) or self.guard.name(path) or self.guard.ends(_parts(path))):
                 self.pointing.append(path)
         elif stat.S_ISSOCK(entry.stat(follow_symlinks=False).st_mode):
             self.sockets.append(path)
+
+    def _of_skills(self, path: str) -> bool:
+        """Whether an entry met is a folder of skills by its two names, or one of the places."""
+        return path in self.places or _named_skills(path)
+
+    def _skills_link(self, path: str):
+        """A link that stands for a folder of skills, or for the folder one is in (`.agents`): the folder it leads to is
+        read-only too, when it lies in a writable folder of the run, as `_git` has a link's target."""
+        name = os.path.basename(path).casefold()
+        inner = next((second for first, second in paths.SKILLS if name == first), None)
+        if not self._of_skills(path) and inner is None:
+            return
+        named = os.path.realpath(path if inner is None else os.path.join(path, inner))
+        if os.path.isdir(named) and not paths.is_git(named) and any(paths.within(named, root) for root in self.roots):
+            self.skills.append(named)
 
     def _git(self, entry: os.DirEntry):
         """A `.git`: a folder or a file bound read-only where it is; the folder a file or a link names, when it lies
@@ -1173,38 +1313,53 @@ def tail(network: bool, chdir: str) -> list:
 def arguments(call: Call, found: Scan = Scan(), system: Optional[System] = None) -> list:
     """The arguments that start a command for `call`, contained (see the module), with what `scan` `found` covered;
     the command line follows them. Pure, but for the facts `system` gives: whether `/var/snap` and each of Tureen's
-    own folders exist, and where `/etc/resolv.conf` leads; a stored bind-back that may not be bound is left out, and
-    logged."""
+    own folders exist, where `/etc/resolv.conf` leads, and which places of skills are there; a stored bind-back that may
+    not be bound, and a skill that may not be shown, are left out, and logged."""
     system = system or System()
     folders = call.folders
     working = folders.working
     hidden = hidden_folders(call.home if call.hide_home else None, system)
-    args = head(hidden)
+    binds = _binds(call)
+    before, after = _places(call, hidden, binds, system)
+    args = head([*hidden, *before])
     if call.network:
         target = system.real_path(RESOLV_CONF)
         if target != RESOLV_CONF and _under(target, hidden):
             args += ['--ro-bind-try', target, target]
-    binds = _binds(call)
     for path in binds:
         args += ['--ro-bind-try', path, path]
+    for path in after:
+        args += ['--tmpfs', path]
     grants = sorted(folders.granted, key=lambda grant: (grant.path.count('/'), grant.path != working, grant.path))
-    for grant in grants:
-        args += ['--ro-bind' if grant.trust == 'read_only' else '--bind', grant.path, grant.path]
-    for path in (*found.links, *found.gits):
+    shown = [(grant.path, '--ro-bind' if grant.trust == 'read_only' else '--bind') for grant in grants]
+    shown += [(path, '--bind') for path in _holders(folders, found.skills)]
+    for path, bind in sorted(shown, key=lambda one: one[0].count('/')):  # each after what it lies in
+        args += [bind, path, path]
+    for path in (*found.links, *found.gits, *found.skills):
         args += ['--ro-bind', path, path]
-    for path in found.sockets:
-        args += ['--ro-bind', '/dev/null', path]
-    for path in found.guarded:
-        args += ['--ro-bind', '/dev/null', path]
-    for path in found.guarded_folders:
-        args += ['--tmpfs', path, '--remount-ro', path]
+    skills = _skills(call)
+    args += _covers(found, lambda path: not _under(path, skills))
     seen = [grant.path for grant in grants] + binds
     for own in folders.own:
         if system.is_dir(own) and (not _under(own, hidden) or _under(own, seen)):
             args += ['--tmpfs', own]
+    for path in skills:
+        args += ['--ro-bind', path, path]
+    args += _covers(found, lambda path: _under(path, skills))
     args += tail(call.network, call.cwd or working or '/')
     if call.network and call.rules.active:
         args += [str(call.rules.python), '-I', '-S', '-c', LAUNCHER, call.rules.spec(), '--']
+    return args
+
+
+def _covers(found: Scan, wanted: Callable[[str], bool]) -> list:
+    """The arguments that cover what the walk `found`, each path that is `wanted`: the sockets, then the files that may
+    hold secrets, then the folders of such files."""
+    args: list = []
+    for path in filter(wanted, (*found.sockets, *found.guarded)):
+        args += ['--ro-bind', '/dev/null', path]
+    for path in filter(wanted, found.guarded_folders):
+        args += ['--tmpfs', path, '--remount-ro', path]
     return args
 
 
@@ -1224,7 +1379,8 @@ def prepared(call: Call, system: Optional[System] = None, cancel: Any = None, bu
         raise Refused('A command needs a working folder, and this run has none.', NO_FOLDER)
     fit(call, system)
     binds = _binds(call)
-    found = scan(folders, cancel, budget=budget, binds=binds, guarded=call.guarded)
+    found = scan(folders, cancel, budget=budget, binds=binds, guarded=call.guarded, places=call.places,
+                 skills=_skills(call))
     _still(call, binds, found)
     where = found_words(network_where(call.rules) if call.network else NO_NETWORK, folders, found)
     return Form(tuple(arguments(call, found, system) + ['/bin/sh', '-c']), where), found
@@ -1255,6 +1411,8 @@ def found_words(where: str, folders: paths.Folders, found: Scan) -> str:
 def _real(path: str, folder: bool) -> bool:
     """Whether `path` is still what was checked: reached from `/` one part at a time through no link
     (`paths.open_checked`, `O_NOFOLLOW` at every part), and a folder (`folder`) or at least not a link."""
+    if path == '/':
+        return True  # it has no parent to be opened from
     try:
         fd = paths.open_checked(path, getattr(os, 'O_PATH', os.O_RDONLY))
     except (OSError, ValueError):
@@ -1269,11 +1427,13 @@ def _real(path: str, folder: bool) -> bool:
 def _still(call: Call, binds: list, found: Scan):
     """Refused, in words, when a path to be bound is no longer what was granted or found: a folder of the run or a
     bind-back that a link stands in place of, or through a link; a read-only bind (a merged folder, a `.git`, a
-    socket, a file or folder that may hold secrets) the same, or gone. A bind-back that is not there is left to bubblewrap (`--ro-bind-try`)."""
+    socket, a file or folder that may hold secrets, a folder of skills, a skill shown) the same, or gone. A bind-back that
+    is not there is left to bubblewrap (`--ro-bind-try`)."""
     changed = [grant.path for grant in call.folders.granted if not _real(grant.path, True)]
     changed += [path for path in binds if os.path.lexists(path) and not _real(path, True)]
     changed += [path for path in (*found.links, *found.gits, *found.sockets, *found.guarded) if not _real(path, False)]
-    changed += [path for path in found.guarded_folders if not _real(path, True)]
+    changed += [path for path in (*found.guarded_folders, *_holders(call.folders, found.skills), *found.skills,
+                                  *_skills(call)) if not _real(path, True)]
     if changed:
         raise Refused(f'Commands cannot run: {changed[0]} is no longer the folder or file that was granted or found: '
                       'a link stands in its place, or on the way to it.', CHANGED,

@@ -70,7 +70,14 @@ them, an option's value after `=`, and, of a line the parser does not take apart
 out, a heredoc's body among them (text that only mentions a skill's path is refused). Not found is a path a
 shell or a program makes: from a variable, a glob, a substitution or a file's text
 (`sh -c "$(cat x)"`), after a `cd` to a folder above, in an assignment, joined to an option (`-f/x`) or after another
-mark (`if=/x`). What a sandbox shows a command is what holds it. The `command` tool needs nothing of this: it starts no
+mark (`if=/x`). What a sandbox shows a command is what holds it.
+**In a sandbox** (`_shown`), of whatever form, a command sees of the skills kept outside the project only those the run's
+agent has loaded and whose scripts may run, read-only, asked anew as it starts: `contain.MOST_SKILLS` at most in this
+computer's, in the Flatpak's as many as its ten folders leave room for, the first loaded first. One that lies in the run's
+folders is seen there. A command that names one that is not shown is refused in words. A folder of the run that is or lies
+in a folder of skills (`paths.in_skills`) is read-only to a command, and so is every such folder in a writable one
+(`contain.scan`); in the Flatpak's own sandbox the whole `.agents`, `.claude` or `.codex` that holds one is, so that it
+costs one of the ten folders and cannot be moved aside. The result names what was read-only for that. The `command` tool needs nothing of this: it starts no
 command, and what it waits for, reads, stops or sends input to was checked as `shell` started it.
 
 **In the Flatpak** (WP-185), contained means the Flatpak's own sandbox (`contain.Check.kind`, `tools.portal`): the
@@ -153,6 +160,9 @@ NO_RULES = 'no_network_rules'
 # While the run plans first (step 12, WP-285): what a contained command's result ends with, and the refusal of a call
 # that would keep a command's input open past it. Words a model reads, in English.
 READ_ONLY_WHILE_PLANNING = 'The run\'s folders were read-only to this command: the plan is not approved yet.'
+# What a contained command's result says of what was read-only to it for the skills in it (WP-301).
+READ_ONLY_SKILLS = ('Read-only to this command, since each is, holds or lies in a folder of skills, which no command may '
+                    'change: {folders}.')
 NOT_KEPT_WHILE_PLANNING = ('No command is kept running while the plan is not approved, so stdin cannot keep its input '
                            'open: the command was not run. Run it without stdin.')
 
@@ -235,11 +245,12 @@ def _named(command: str, ctx: ToolContext) -> Optional[tuple]:
     return None
 
 
-def _skills(command: str, ctx: ToolContext) -> Optional[Script]:
-    """What a command names of the run's skills whose scripts may run, None for nothing; ToolError, in words, where it
-    names a path of one whose scripts may not (see the module). Nothing is looked at in a run with no list."""
+def _skills_named(command: str, ctx: ToolContext) -> list:
+    """What a command names of the run's skills, each (the path as given, `agent.skill_scripts.In`), all of skills whose
+    scripts may run; ToolError, in words, where it names a path of one whose scripts may not (see the module). Nothing is
+    looked at in a run with no list."""
     if ctx.skill_scripts is None:
-        return None
+        return []
     folders = ctx.folders if ctx.folders is not None else paths.Folders()
     working = folders.working or '/'
     home = paths.home_folder()
@@ -258,18 +269,70 @@ def _skills(command: str, ctx: ToolContext) -> Optional[Script]:
         if '/' in path or os.path.lexists(paths.seen(whole)):
             named.setdefault(whole, path)
     if not named:
-        return None
+        return []
     found = [(path, one) for path, one in zip(named.values(), ctx.skill_scripts(
         list(named), lambda real: folders.where(real).inside)) if one is not None]
     for _path, one in found:
         if one.why is not None:
             raise ToolError(one.words)
+    return found
+
+
+def _skills(command: str, ctx: ToolContext) -> Optional[Script]:
+    """The mark of a command that names a skill of the run's whose scripts may run, None for nothing; ToolError as
+    `_skills_named` has it."""
+    found = _skills_named(command, ctx)
     free = [(path, one) for path, one in found if one.free]
     if not free:
         return None
     path, one = min(free, key=lambda item: (not item[1].script, not item[1].file))
     others = {other.real for _path, other in free if other.file} - {one.real}
     return Script(one.skill, clean(path), one.real if one.file else None, one.script, len(others))
+
+
+def _shown(ctx: ToolContext, folders: paths.Folders, places: tuple, found: list, most: int, why: str,
+           away: Iterable[str] = ()) -> tuple:
+    """The real folders of the skills a contained command is shown (see the module), at most `most`, none under the
+    folders `away`, which are not the sandbox's own; ToolError, in words, where the command names (`found`,
+    `_skills_named`'s) one that is not among them: `why` where that is for want of room."""
+    if ctx.skill_scripts is None:
+        return ()
+    left = {}
+    tops: list = []
+    seen = set()
+    for name, top in ctx.skill_scripts.shown():
+        if folders.where(top).inside:
+            seen.add(name)  # the run's own matter, seen in its folder
+        elif (contain.skill_fault(top, folders, paths.home_folder(), places)
+              or any(paths.within(top, path) for path in away)):
+            left[name] = 'kept'
+        elif len(tops) >= most:
+            left[name] = why
+        else:
+            seen.add(name)
+            tops.append(top)
+    for _path, one in found:
+        if one.skill not in seen and not one.built_in:
+            raise ToolError(ctx.skill_scripts.unshown(left.get(one.skill, 'noTime'), one.skill, most))
+    return tuple(tops)
+
+
+def _unwritten(folders: paths.Folders, places: tuple) -> paths.Folders:
+    """The run's `folders` with each that is or lies in a folder of skills read-only, as a command is given them."""
+    return replace(folders, granted=tuple(
+        replace(grant, trust=paths.TRUST[0]) if paths.in_skills(grant.path, places) else grant
+        for grant in folders.granted))
+
+
+def _unwritten_words(folders: paths.Folders, places: tuple, skills: Iterable[str]) -> list:
+    """The line that names what a command could not write for the skills in it: the writable ones of the run's `folders`
+    `_unwritten` changed, and the folders of `skills`, which the Flatpak's own sandbox alone gives (there a whole
+    `.agents` is read-only, which the tool's description does not say; in this computer's sandbox the folders of skills
+    found are read-only as `.git` is, said once in the description and in no result); none that lies in another named."""
+    held = contain._tops([*skills, *(grant.path for grant in folders.granted if grant.trust != paths.TRUST[0]
+                                     and paths.in_skills(grant.path, places))])
+    more = f' and {len(held) - COVERED_NAMED} more' if len(held) > COVERED_NAMED else ''
+    return [READ_ONLY_SKILLS.format(folders=', '.join(map(clean, held[:COVERED_NAMED])) + more)] if held else []
 
 
 def _script_facts(script: Optional[Script], ctx: ToolContext) -> dict:
@@ -323,7 +386,7 @@ class Shell(Tool):
                    'keeps it open, and get its exit code and the end of its output (standard output and error '
                    'together, as much of its end as fits); a longer output is kept whole as text#n, and the '
                    'result says how to read it. Where it runs is said in the result: in a sandbox, where only the run\'s folders can be '
-                   'changed, .git is read-only and the network is off unless the folder turns it on; or, where there '
+                   'changed, .git and folders of skills are read-only and the network is off unless the folder turns it on; or, where there '
                    'is no sandbox, on this computer. At its time limit a command is stopped, unless the run has the '
                    'command tool: then it is left running and the result gives a handle for the command tool to wait '
                    'for it, read its output, send it input or stop it. timeout asks for a longer time limit, in '
@@ -532,13 +595,14 @@ class Shell(Tool):
         try:
             risk = ctx.risk if ctx.risk is not None and ctx.risk.command is not None else self.risk(args, ctx)
             _git(risk.command)
-            _skills(risk.command, ctx)
+            skills = _skills_named(risk.command, ctx)
             folders, working = _working(ctx)
         except ToolError as exc:
             return ToolResult(error=str(exc))
-        return _marked(self._start(args, ctx, cancel, risk, folders, working), risk.script)
+        return _marked(self._start(args, ctx, cancel, risk, folders, working, skills), risk.script)
 
-    def _start(self, args, ctx: ToolContext, cancel: Any, risk: Risk, folders: paths.Folders, working: str) -> ToolResult:
+    def _start(self, args, ctx: ToolContext, cancel: Any, risk: Risk, folders: paths.Folders, working: str,
+               skills: list) -> ToolResult:
         mode = self._mode()
         unready = _unready(mode)
         if unready is not None:
@@ -552,29 +616,38 @@ class Shell(Tool):
         except LookupError:
             return ToolResult(error=f'The working folder {clean(working)} is no longer granted, so the command was '
                                     'not run.')
+        granted, places = folders, ()
+        if contained:
+            places = ctx.skill_places(True) if ctx.skill_places is not None else ()
+            folders = _unwritten(folders, places)
         if contained and _flatpak(mode):
-            return self._in_flatpak(args, ctx, cancel, risk, folders, working, row)
+            return self._in_flatpak(args, ctx, cancel, risk, granted, working, row, places, skills)
         facts = host.mode(mode) if contained else None
         if facts is not None:
-            return self._on_host(args, ctx, cancel, risk, folders, working, row, facts)
+            return self._on_host(args, ctx, cancel, risk, granted, working, row, facts, places, skills)
         found = contain.Scan()
         rules = contain.Rules()
         if contained:
             try:
-                call = self._call(ctx, risk, folders, working, row)
+                call = replace(self._call(ctx, risk, folders, working, row), places=places,
+                               skills=_shown(ctx, folders, places, skills, contain.MOST_SKILLS, 'many'))
                 rules = call.rules if call.network else rules
                 form, found = contain.prepared(call, cancel=cancel)
+            except ToolError as exc:
+                return ToolResult(error=str(exc))
             except contain.Refused as exc:
                 return ToolResult(error=str(exc), code='uncontainable')
         else:
             form = runner.PLAIN
+        # The folders of skills found are read-only as `.git` is, which the tool's description says: no line for them.
+        said = _unwritten_words(granted, places, ()) if contained else []
         watch = None
         try:
             watch = git_tool.Watch(working, folders, self.folders, contained)
         except Exception:
             log.exception('The folders of a command could not be made ready to check')
         def report(ran: runner.Ran, held: list, notes: list) -> ToolResult:
-            return _result(ran, contained, risk.network, held, notes, found, working, ctx)
+            return _result(ran, contained, risk.network, held, [*said, *notes], found, working, ctx)
         try:
             variables, hidden = runner.environment(row, self.secrets())
             ran = runner.run(risk.command or '', working, cwd=working, form=form,
@@ -589,16 +662,28 @@ class Shell(Tool):
         held, notes = self._checked(watch, cancel)
         return report(ran, held, notes)
 
-    def _in_flatpak(self, args, ctx: ToolContext, cancel: Any, risk: Risk, folders: paths.Folders, working: str,
-                    row: Optional[dict]) -> ToolResult:
+    def _in_flatpak(self, args, ctx: ToolContext, cancel: Any, risk: Risk, granted: paths.Folders, working: str,
+                    row: Optional[dict], places: tuple, skills: list) -> ToolResult:
         """The command in the Flatpak's sandbox, through the portal (see the module)."""
         try:
-            folders = _in_reach(folders)[0]
-            writable, read_only, identities = _exposed(folders, cancel)
+            folders = _unwritten(_in_reach(granted)[0], places)
+            writable, read_only, identities, held = _exposed(folders, cancel, places)
         except ToolError as exc:
             return ToolResult(error=str(exc), code='uncontainable')
         except contain.Refused as exc:
             return ToolResult(error=str(exc), code='uncontainable')
+        try:
+            room = max(0, portal.MOST_EXPOSED - len(writable) - len(read_only))
+            for path in _shown(ctx, folders, places, skills, room, 'manyFlatpak'):
+                identities[path] = _known(path, True)
+                _no_socket(path, contain.scan(paths.Folders(path, (paths.Grant(path, 'read_only', show_secrets=True),)),
+                                              cancel))
+                read_only.append(path)
+        except ToolError as exc:
+            return ToolResult(error=str(exc))
+        except contain.Refused as exc:
+            return ToolResult(error=str(exc), code='uncontainable')
+        said = _unwritten_words(granted, places, held)
         watch = None
         try:
             watch = git_tool.Watch(working, folders, self.folders, True)
@@ -607,7 +692,7 @@ class Shell(Tool):
         where = portal.NETWORK_WHERE if risk.network else portal.NO_NETWORK_WHERE
 
         def report(ran: runner.Ran, held: list, notes: list) -> ToolResult:
-            return _result(ran, True, risk.network, held, notes, ctx=ctx)
+            return _result(ran, True, risk.network, held, [*said, *notes], ctx=ctx)
         try:
             variables, hidden = portal.environment(row, self.secrets(), paths.home_folder())
             ran = portal.run(risk.command or '', working, where=where, cwd=working,
@@ -621,20 +706,28 @@ class Shell(Tool):
         held, notes = self._checked(watch, cancel)
         return report(ran, held, notes)
 
-    def _on_host(self, args, ctx: ToolContext, cancel: Any, risk: Risk, folders: paths.Folders, working: str,
-                 row: Optional[dict], facts: Any) -> ToolResult:
+    def _on_host(self, args, ctx: ToolContext, cancel: Any, risk: Risk, granted: paths.Folders, working: str,
+                 row: Optional[dict], facts: Any, places: tuple, skills: list) -> ToolResult:
         """The command in this computer's sandbox, from the Flatpak with host access (WP-187, `tools.host`)."""
+        places = (*places, facts.skills) if facts.skills else places
+        folders = _unwritten(granted, places)
         try:
-            call, found, where = host.prepared(self._call(ctx, risk, folders, working, row), facts, cancel)
+            call = replace(self._call(ctx, risk, folders, working, row), places=places,
+                           skills=_shown(ctx, folders, places, skills, contain.MOST_SKILLS, 'many',
+                                         host.RUNTIME))
+            call, found, where = host.prepared(call, facts, cancel)
+        except ToolError as exc:
+            return ToolResult(error=str(exc))
         except contain.Refused as exc:
             return ToolResult(error=str(exc), code='uncontainable')
+        said = _unwritten_words(granted, places, ())
         watch = None
         try:
             watch = git_tool.Watch(working, folders, self.folders, True)
         except Exception:
             log.exception('The folders of a command could not be made ready to check')
         def report(ran: runner.Ran, held: list, notes: list) -> ToolResult:
-            return _result(ran, True, risk.network, held, notes, found, working, ctx)
+            return _result(ran, True, risk.network, held, [*said, *notes], found, working, ctx)
         try:
             variables, hidden = host.environment(row, self.secrets(), call.home)
             ran = host.run(host.Contained(call, found, risk.command or '', facts), working, where=where,
@@ -917,29 +1010,45 @@ def dialog_refused(working: str) -> str:
             'can work in the workspace.')
 
 
-def _exposed(folders: paths.Folders, cancel: Any) -> tuple:
-    """(the writable folders, the read-only ones, the identity of each) the Flatpak's sandbox is given: the run's
-    folders as granted, and read-only inside them every `.git` and folder of linked files the walk finds, each with
+def _exposed(folders: paths.Folders, cancel: Any, places: tuple = ()) -> tuple:
+    """(the writable folders, the read-only ones, the identity of each, those read-only for skills) the Flatpak's sandbox
+    is given: the run's folders as granted, and read-only inside them every `.git`, folder of linked files and folder of
+    skills (`places` among them) the walk finds, for the last the whole folder that holds it (`contain.holder`), which a
+    command could else move aside; none that lies in one read-only for skills, read-only with it; each with
     the (device, inode) it has reached from `/` through no link, which `portal.run` checks the descriptor it sends
     against (a link swapped in between is refused there); contain.Refused, in words, for a Unix socket in them (the
     portal cannot cover one), for a walk past its bounds, and for a folder a link now stands in place of."""
     shown = paths.Folders(folders.working, tuple(replace(grant, show_secrets=True) for grant in folders.granted), ())
-    found = contain.scan(shown, cancel)
+    found = contain.scan(shown, cancel, places=places)
+    _no_socket(folders.working, found)
+
+    held = tuple(contain._tops(contain.holder(path, folders, found.skills) or path for path in found.skills))
+
+    def apart(path: str) -> bool:
+        return not any(paths.within(path, folder) for folder in held)
+    writable = [grant.path for grant in folders.granted if grant.trust != 'read_only' and apart(grant.path)]
+    read_only = [grant.path for grant in folders.granted if grant.trust == 'read_only' and apart(grant.path)]
+    read_only += [path for path in (*found.gits, *found.links) if path not in read_only and apart(path)]
+    read_only += held
+    folders_alone = {*writable, *held}
+    return writable, read_only, {path: _known(path, path in folders_alone) for path in (*writable, *read_only)}, held
+
+
+def _no_socket(folder: Optional[str], found: contain.Scan):
+    """contain.Refused, in words, where the walk of `folder` `found` a Unix socket."""
     if found.sockets:
-        raise contain.Refused(f'Commands cannot run in {folders.working}: it holds a Unix socket '
+        raise contain.Refused(f'Commands cannot run in {folder}: it holds a Unix socket '
                               f'({clean(found.sockets[0])}), which the Flatpak\'s sandbox cannot keep a command from '
                               'reaching. Remove it to run commands.', contain.SOCKETS)
-    writable = [grant.path for grant in folders.granted if grant.trust != 'read_only']
-    read_only = [grant.path for grant in folders.granted if grant.trust == 'read_only']
-    read_only += [path for path in (*found.gits, *found.links) if path not in read_only]
-    identities: dict = {}
-    for path in (*writable, *read_only):
-        found_at = _identity(path, path in writable)
-        if found_at is None:
-            raise contain.Refused(f'Commands cannot run: {clean(path)} is no longer the folder or file that was '
-                                  'granted or found: a link stands in its place, or on the way to it.', contain.CHANGED)
-        identities[path] = found_at
-    return writable, read_only, identities
+
+
+def _known(path: str, folder: bool) -> tuple:
+    """`_identity` of a path the Flatpak's sandbox is given; contain.Refused, in words, where it has none."""
+    found = _identity(path, folder)
+    if found is None:
+        raise contain.Refused(f'Commands cannot run: {clean(path)} is no longer the folder or file that was granted or '
+                              'found: a link stands in its place, or on the way to it.', contain.CHANGED)
+    return found
 
 
 def _identity(path: str, folder: bool) -> Optional[tuple]:
@@ -1043,4 +1152,4 @@ def shell_tools(containment: Optional[Callable[[], Any]] = None, folders: Any = 
 
 
 __all__ = ['ACTIONS', 'COVERED_NAMED', 'Command', 'INPUT_SHOWN', 'NOT_KEPT_WHILE_PLANNING', 'NOT_STOPPABLE', 'NO_RULES',
-           'OUTSIDE', 'PROTECTED', 'READ_ONLY_WHILE_PLANNING', 'SCRIPT_BYTES', 'SECRET', 'SOURCE', 'STOP_SECONDS', 'Shell', 'UNSURE', 'covered_words', 'shell_tools']
+           'OUTSIDE', 'PROTECTED', 'READ_ONLY_SKILLS', 'READ_ONLY_WHILE_PLANNING', 'SCRIPT_BYTES', 'SECRET', 'SOURCE', 'STOP_SECONDS', 'Shell', 'UNSURE', 'covered_words', 'shell_tools']

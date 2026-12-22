@@ -713,6 +713,42 @@ class McpTests(McpCase):
         self.assertEqual(self.runs(), 0)
 
 
+class ExposedTests(ShellCase):
+    """The folders the Flatpak's own sandbox is given (`os_shell._exposed`, `Shell._in_flatpak`)."""
+
+    def folders(self, *grants):
+        return paths.Folders(self.work, grants or (paths.Grant(self.work, 'ask'),), ())
+
+    def test_with_no_folder_of_skills_they_are_as_they_were(self):
+        """Written before WP-301's second half."""
+        for name in ('.git', 'sub/.git', 'skills', '.agents'):
+            os.makedirs(os.path.join(self.work, name))
+        self.write('mine.txt', 'x')
+        os.makedirs(os.path.join(self.work, 'vendor'))
+        os.link(self.write('lib.js', 'x', self.elsewhere), os.path.join(self.work, 'vendor', 'lib.js'))
+        docs = self.place('docs')
+        writable, read_only, known = os_shell._exposed(self.folders(paths.Grant(self.work, 'ask'),
+                                                                    paths.Grant(docs, 'read_only')), None)[:3]
+        self.assertEqual((writable, read_only), ([self.work], [docs, *(os.path.join(self.work, name)
+                                                                       for name in ('.git', 'sub/.git', 'vendor'))]))
+        self.assertEqual(known, {path: (os.stat(path).st_dev, os.stat(path).st_ino) for path in (*writable, *read_only)})
+
+    def test_a_folder_of_skills_is_read_only_with_all_it_holds(self):
+        skills = os.path.join(self.work, '.agents', 'skills')
+        os.makedirs(os.path.join(skills, 'x', '.git'))
+        os.makedirs(os.path.join(self.work, '.git'))
+        inner, place = os.path.join(skills, 'x'), self.place('work/shared')
+        writable, read_only, _known, held = os_shell._exposed(
+            self.folders(paths.Grant(self.work, 'ask'), paths.Grant(inner, 'ask')), None, (place,))
+        print('\nThe Flatpak is given:', writable, read_only)
+        holds = os.path.dirname(skills)
+        self.assertEqual((writable, read_only), ([self.work], [os.path.join(self.work, '.git'), holds, place]))
+        self.assertEqual(held, (holds, place))
+        # Granted itself, `.agents` is a mount already: its folder of skills is given.
+        writable, read_only, _known, held = os_shell._exposed(paths.Folders(holds, (paths.Grant(holds, 'ask'),), ()), None)
+        self.assertEqual((writable, read_only, held), ([holds], [skills], (skills,)))
+
+
 class RealSandboxTests(ShellCase):
     """The real profile, where bubblewrap starts (skipped with words where it cannot, as `test_contain_real`), in
     folders the test made under `/var/tmp`, which the profile leaves in sight."""
