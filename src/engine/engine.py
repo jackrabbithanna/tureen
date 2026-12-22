@@ -1156,6 +1156,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self.round_trip = round_trip
         self._kinds: dict = {}
         self._lock = threading.Lock()
+        self._skills_lock = threading.Lock()  # `engine.skills`: one change of a skill at a time
         self._runs: dict = {}
         self._feeds: dict = {}
         self._subscriptions: dict = {}  # id -> (Feed or None, Outbox)

@@ -1095,10 +1095,15 @@ class UITests(unittest.TestCase):
         models.on_model_info_clicked(None, {'name': 'test'})
         details = window.get_visible_dialog()
         self.assertIsInstance(details, ModelDetailsView)
+        window.lookup_action('skill_manager').activate(None)
+        skills = window.skill_manager
+        self.assertIs(window.get_visible_dialog(), skills)
         with patch.object(self.context.services, 'shutdown'):
             window.request_shutdown()
-            pump_until(lambda: models.requests.closed and details.requests.closed)
+            pump_until(lambda: models.requests.closed and details.requests.closed
+                       and skills.requests.closed)
             self.assertNotIn(models, window.model_managers)
+            self.assertIsNone(window.skill_manager)
             pump_until(lambda: window._allow_close)
 
     def test_adaptive_window_shortcuts_and_schema_layout(self):

@@ -170,6 +170,17 @@ class PageTests(SkillsCase):
             tab.folders.working_choice.set_selected(0)
             pump_until(lambda: self.drawn(page)[0][0] == _('Tureen’s library'), timeout=WAIT)
 
+    def test_the_last_row_opens_the_skill_manager_by_the_window_s_action(self):
+        window = self.window()[0]
+        page = self.listed(self.tab(window))
+        self.assertEqual((page.manager_row.get_title(), page.manager_row.get_action_name()),
+                         (_('Skill Manager'), 'win.skill_manager'))
+        self.assertIs(page.manager_row.get_parent().get_parent().get_last_child(), page.manager_row.get_parent())
+        page.manager_row.emit('activate')  # Enter, or a click
+        pump_until(lambda: window.skill_manager is not None and window.skill_manager.found is not None, timeout=WAIT)
+        window.skill_manager.close()
+        pump_until(lambda: window.skill_manager is None, timeout=WAIT)
+
     def test_the_project_s_group_goes_by_its_folder_s_switch(self):
         self.skill(os.path.join(self.work, '.agents', 'skills'), 'lint')
         self.skill(os.path.join(self.work, '.claude', 'skills'), 'lint')

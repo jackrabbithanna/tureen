@@ -25,7 +25,7 @@ nothing of it. So a row shows the session's entry, else the folder's, which "Thi
 Chooses; and a choice made of a row is an entry unless it is what the folder gives, Model Chooses among them. No other
 row's entry is touched, nor any by a folder chosen or by what one keeps. **Keep for This Folder**, at the foot, gives the
 folder every state as it is shown but Model Chooses (`skill_choice.laid`; `folders/update`), never the switch, and leaves
-the session's entries as they are.
+the session's entries as they are. The last row opens the Skill Manager, by the window's action.
 
 A name, a description and a path are another's text: no markup,
 every hidden character shown by its code point."""
@@ -164,7 +164,13 @@ class SkillsPage(Gtk.Box):
         self.keep_row.add_suffix(self.keep_button)
         foot = boxed(_('Keep for This Folder'))
         foot.append(self.keep_row)
-        for child in (self.list, finding, self.failed, self.nothing, self.groups, self.more, foot):
+        self.manager_row = Adw.ActionRow(title=_('Skill Manager'), title_lines=2, subtitle_lines=0, use_markup=False,
+                                         subtitle=_('Every skill outside a project: switch it, look at it, or remove it.'),
+                                         activatable=True, action_name='win.skill_manager')
+        self.manager_row.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+        manager = boxed(_('Skill Manager'))
+        manager.append(self.manager_row)
+        for child in (self.list, finding, self.failed, self.nothing, self.groups, self.more, foot, manager):
             self.append(child)
         self._choices = Gtk.StringList.new([_('Off'), _('Model Chooses'), _('Always Loaded')])
         self._drawn: List[tuple] = []  # the groups drawn, each with the list of its rows

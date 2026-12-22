@@ -5352,6 +5352,167 @@ msgstr "已选择但不在此处"
 msgid "This folder"
 msgstr "此文件夹"
 
+#: src/window.ui
+#: src/widgets/skill_manager.py
+#: src/widgets/skills_page.py
+msgid "Skill Manager"
+msgstr "技能管理器"
+
+#: src/widgets/skills_page.py
+msgid "Every skill outside a project: switch it, look at it, or remove it."
+msgstr "项目之外的所有技能：开启或关闭、查看或移除。"
+
+#: src/widgets/skill_manager.py
+msgid "From GitHub…"
+msgstr "从 GitHub…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Zip…"
+msgstr "从 Zip 文件…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Folder…"
+msgstr "从文件夹…"
+
+#: src/widgets/skill_manager.py
+msgid "Search SkillsMP…"
+msgstr "搜索 SkillsMP…"
+
+#: src/widgets/skill_manager.py
+msgid "Not Read"
+msgstr "未读取"
+
+#: src/widgets/skill_manager.py
+msgid "Use This Skill"
+msgstr "使用此技能"
+
+#: src/widgets/skill_manager.py
+msgid "Off, no run is offered it."
+msgstr "关闭后，不会提供给任何运行。"
+
+#: src/widgets/skill_manager.py
+msgid "Scripts May Run"
+msgstr "允许运行脚本"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may run its scripts. A change to its files switches this off."
+msgstr "已加载此技能的运行可以运行其脚本。其文件发生更改时会关闭此项。"
+
+#: src/widgets/skill_manager.py
+msgid "Open Folder"
+msgstr "打开文件夹"
+
+#: src/widgets/skill_manager.py
+msgid "Remove…"
+msgstr "移除…"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} is another folder of this name in the same place, and is not used. The skill below is the one that is."
+msgstr "{0} 是同一位置中同名的另一个文件夹，未被使用。下面的技能才是所使用的。"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Let the scripts of {0} run?"
+msgstr "允许运行 {0} 的脚本吗？"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may then run its scripts. Each command is still asked about or contained as the run’s other commands are. A change to the skill’s files switches this off again."
+msgstr "之后，已加载此技能的运行可以运行其脚本。每条命令仍会像该运行的其他命令一样被询问或隔离。技能的文件发生更改时会再次关闭此项。"
+
+#: src/widgets/skill_manager.py
+msgid "Let Them Run"
+msgstr "允许运行"
+
+#: src/widgets/skill_manager.py
+msgid "Its files changed since this page was read. Look at it again, then decide."
+msgstr "自读取此页面以来，其文件已更改。请重新查看，然后再决定。"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Move {0} to the trash?"
+msgstr "将 {0} 移到回收站吗？"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} leaves Tureen’s library, and no run is offered the skill."
+msgstr "文件夹 {0} 将离开 Tureen 的库，且该技能不会提供给任何运行。"
+
+#: src/widgets/skill_manager.py
+msgid "Move to Trash"
+msgstr "移到回收站"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was removed."
+msgstr "已移除 {0}。"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} could not be moved to the trash. Delete it for good?"
+msgstr "无法将 {0} 移到回收站。要永久删除吗？"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} is deleted with all it holds. This cannot be undone."
+msgstr "文件夹 {0} 及其全部内容将被删除。此操作无法撤销。"
+
+#: src/skills/words.py
+msgid "This folder cannot be read."
+msgstr "无法读取此文件夹。"
+
+#: src/skills/words.py
+msgid "This is not a full path, nor one that begins with ~."
+msgstr "这既不是完整路径，也不是以 ~ 开头的路径。"
+
+#: src/engine/skills.py
+msgid "Tureen removes skills from its own library alone. This one is kept somewhere else."
+msgstr "Tureen 只从自己的库中移除技能。此技能存放在其他位置。"
+
+#: src/engine/skills.py
+msgid "This skill lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not remove it."
+msgstr "此技能位于 Tureen 库内的某个文件夹中，而不是直接位于库中，因此 Tureen 不会移除它。"
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be moved to the trash: {0}"
+msgstr "无法将此技能移到回收站：{0}"
+
+#: src/engine/skills.py
+msgid "This skill’s folder holds too much for Tureen to delete. Delete it in your file manager."
+msgstr "此技能的文件夹内容过多，Tureen 无法删除。请在文件管理器中删除。"
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted: {0}"
+msgstr "无法删除此技能：{0}"
+
+#. Translators: {0} is the system's words, {1} a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted whole: {0}. What is left of it is in {1}."
+msgstr "无法完整删除此技能：{0}。剩余部分位于 {1}。"
+
+#. Translators: {0} is a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen removes nothing from it."
+msgstr "Tureen 的库位于 {0}，其他程序也在使用它，因此 Tureen 不会从中移除任何内容。"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The link {0} was removed. The folder it led to is as it was."
+msgstr "已移除链接 {0}。它所指向的文件夹保持原样。"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Another folder named {0} is the one in use, and it was switched."
+msgstr "正在使用的是另一个名为 {0} 的文件夹，被切换的是它。"
+
 #: src/widgets/skills_page.py
 msgid "Keep for This Folder"
 msgstr "为此文件夹保存"

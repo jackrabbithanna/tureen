@@ -5538,6 +5538,167 @@ msgstr "Uliochaguliwa na Haupo Hapa"
 msgid "This folder"
 msgstr "Folda hii"
 
+#: src/window.ui
+#: src/widgets/skill_manager.py
+#: src/widgets/skills_page.py
+msgid "Skill Manager"
+msgstr "Kidhibiti cha Ujuzi"
+
+#: src/widgets/skills_page.py
+msgid "Every skill outside a project: switch it, look at it, or remove it."
+msgstr "Kila ujuzi ulio nje ya mradi: uwashe au uuzime, uutazame, au uuondoe."
+
+#: src/widgets/skill_manager.py
+msgid "From GitHub…"
+msgstr "Kutoka GitHub…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Zip…"
+msgstr "Kutoka Zip…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Folder…"
+msgstr "Kutoka Folda…"
+
+#: src/widgets/skill_manager.py
+msgid "Search SkillsMP…"
+msgstr "Tafuta SkillsMP…"
+
+#: src/widgets/skill_manager.py
+msgid "Not Read"
+msgstr "Hazijasomwa"
+
+#: src/widgets/skill_manager.py
+msgid "Use This Skill"
+msgstr "Tumia Ujuzi Huu"
+
+#: src/widgets/skill_manager.py
+msgid "Off, no run is offered it."
+msgstr "Ukizimwa, hautolewi kwa uendeshaji wowote."
+
+#: src/widgets/skill_manager.py
+msgid "Scripts May Run"
+msgstr "Hati Zinaruhusiwa Kuendeshwa"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may run its scripts. A change to its files switches this off."
+msgstr "Uendeshaji uliopakia ujuzi huu unaweza kuendesha hati zake. Badiliko la faili zake huzima hili."
+
+#: src/widgets/skill_manager.py
+msgid "Open Folder"
+msgstr "Fungua Folda"
+
+#: src/widgets/skill_manager.py
+msgid "Remove…"
+msgstr "Ondoa…"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} is another folder of this name in the same place, and is not used. The skill below is the one that is."
+msgstr "{0} ni folda nyingine yenye jina hili mahali palepale, na haitumiki. Ujuzi ulio hapa chini ndio unaotumika."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Let the scripts of {0} run?"
+msgstr "Ruhusu hati za {0} ziendeshwe?"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may then run its scripts. Each command is still asked about or contained as the run’s other commands are. A change to the skill’s files switches this off again."
+msgstr "Uendeshaji uliopakia ujuzi huu utaweza kuendesha hati zake. Kila amri bado huulizwa au huzuiliwa kama amri nyingine za uendeshaji. Badiliko la faili za ujuzi huzima hili tena."
+
+#: src/widgets/skill_manager.py
+msgid "Let Them Run"
+msgstr "Ruhusu Ziendeshwe"
+
+#: src/widgets/skill_manager.py
+msgid "Its files changed since this page was read. Look at it again, then decide."
+msgstr "Faili zake zimebadilika tangu ukurasa huu usomwe. Utazame tena, kisha uamue."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Move {0} to the trash?"
+msgstr "Hamishia {0} kwenye taka?"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} leaves Tureen’s library, and no run is offered the skill."
+msgstr "Folda {0} inaondoka kwenye maktaba ya Tureen, na ujuzi hautolewi kwa uendeshaji wowote."
+
+#: src/widgets/skill_manager.py
+msgid "Move to Trash"
+msgstr "Hamishia kwenye Taka"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was removed."
+msgstr "{0} umeondolewa."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} could not be moved to the trash. Delete it for good?"
+msgstr "{0} haukuweza kuhamishiwa kwenye taka. Uufute kabisa?"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} is deleted with all it holds. This cannot be undone."
+msgstr "Folda {0} inafutwa pamoja na vyote vilivyomo. Hili haliwezi kutenduliwa."
+
+#: src/skills/words.py
+msgid "This folder cannot be read."
+msgstr "Folda hii haiwezi kusomwa."
+
+#: src/skills/words.py
+msgid "This is not a full path, nor one that begins with ~."
+msgstr "Hii si njia kamili, wala inayoanza na ~."
+
+#: src/engine/skills.py
+msgid "Tureen removes skills from its own library alone. This one is kept somewhere else."
+msgstr "Tureen huondoa ujuzi kwenye maktaba yake pekee. Huu umewekwa mahali pengine."
+
+#: src/engine/skills.py
+msgid "This skill lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not remove it."
+msgstr "Ujuzi huu uko katika folda iliyo ndani ya maktaba ya Tureen, si kwenye maktaba yenyewe, kwa hivyo Tureen haiuondoi."
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be moved to the trash: {0}"
+msgstr "Ujuzi huu haukuweza kuhamishiwa kwenye taka: {0}"
+
+#: src/engine/skills.py
+msgid "This skill’s folder holds too much for Tureen to delete. Delete it in your file manager."
+msgstr "Folda ya ujuzi huu ina vitu vingi mno kwa Tureen kuifuta. Ifute katika kidhibiti chako cha faili."
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted: {0}"
+msgstr "Ujuzi huu haukuweza kufutwa: {0}"
+
+#. Translators: {0} is the system's words, {1} a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted whole: {0}. What is left of it is in {1}."
+msgstr "Ujuzi huu haukuweza kufutwa wote: {0}. Kilichobaki kipo katika {1}."
+
+#. Translators: {0} is a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen removes nothing from it."
+msgstr "Maktaba ya Tureen imewekwa katika {0}, ambayo programu nyingine huitumia pia, kwa hivyo Tureen haiondoi chochote humo."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The link {0} was removed. The folder it led to is as it was."
+msgstr "Kiungo {0} kimeondolewa. Folda kilikoelekeza iko kama ilivyokuwa."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Another folder named {0} is the one in use, and it was switched."
+msgstr "Folda nyingine yenye jina {0} ndiyo inayotumika, na ndiyo iliyobadilishwa."
+
 #: src/widgets/skills_page.py
 msgid "Keep for This Folder"
 msgstr "Hifadhi kwa Folda Hii"

@@ -23,7 +23,7 @@ from src.engine.errors import EngineError
 from src.engine.server import Server
 from src.settings_policy import ASKING
 from src.settings_registry import SKILL_FOLDERS
-from src.skills import offered, places, state
+from src.skills import offered, places, state, trash
 from src.tools import contain, policy
 from src.tools.types import WRITE
 from test_mcp_server import FIRST, McpClient
@@ -187,12 +187,17 @@ class RuleTests(ScriptCase):
         self.db.skills.environ = {'HOME': self.home}
         folder = self.skill(script='#!/bin/sh\necho ran > ' + os.path.join(self.root, 'ran') + '\n')
         self.assertEqual({name for name in own.CALLS if name.startswith('skills/')},
-                         {'skills/list', 'skills/get', 'skills/update'})
+                         {'skills/list', 'skills/get', 'skills/update', 'skills/remove'})
         with self.no_process():
             self.assertIn('sums', [one['name'] for one in self.engine.list_skills()['skills']])
             named = {'place': places.AGENTS, 'name': 'sums'}
             self.assertEqual(self.engine.get_skill(named)['hash'], hashed(folder))
             self.engine.update_skill({**named, 'on': True, 'scripts': True})
+            kept = self.skill('kept', script='#!/bin/sh\necho ran > ' + os.path.join(self.root, 'ran') + '\n',
+                              where=self.db.skills.library, place=places.LIBRARY)
+            with patch.object(trash, 'to_trash', shutil.rmtree):
+                self.engine.remove_skill({'place': places.LIBRARY, 'name': 'kept', 'folder': str(kept)})
+        self.assertFalse(kept.exists())
         self.assertFalse(os.path.exists(os.path.join(self.root, 'ran')))
 
     def test_rule_09_a_skill_reaches_no_file_outside_its_folder(self):
@@ -268,7 +273,8 @@ class RuleTests(ScriptCase):
             self.assertEqual(client.tool(name, {'name': 'sums'})['error']['message'], f'Unknown tool: {name}')
         named = {'place': places.AGENTS, 'name': 'sums'}
         for method, params in (('skills/list', {}), ('skills/get', named),
-                               ('skills/update', {**named, 'on': True, 'scripts': True})):
+                               ('skills/update', {**named, 'on': True, 'scripts': True}),
+                               ('skills/remove', {**named, 'folder': os.path.join(self.skills, 'sums')})):
             self.assertEqual(client.call(method, params)['error']['code'], -32601, method)
         self.assertEqual(self.db.skills.rows(), before)
 

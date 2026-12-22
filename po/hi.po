@@ -5486,6 +5486,167 @@ msgstr "चुने गए, पर यहाँ नहीं"
 msgid "This folder"
 msgstr "यह फ़ोल्डर"
 
+#: src/window.ui
+#: src/widgets/skill_manager.py
+#: src/widgets/skills_page.py
+msgid "Skill Manager"
+msgstr "स्किल प्रबंधक"
+
+#: src/widgets/skills_page.py
+msgid "Every skill outside a project: switch it, look at it, or remove it."
+msgstr "प्रोजेक्ट के बाहर का हर स्किल: उसे चालू या बंद करें, देखें या हटाएँ।"
+
+#: src/widgets/skill_manager.py
+msgid "From GitHub…"
+msgstr "GitHub से…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Zip…"
+msgstr "Zip से…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Folder…"
+msgstr "फ़ोल्डर से…"
+
+#: src/widgets/skill_manager.py
+msgid "Search SkillsMP…"
+msgstr "SkillsMP में खोजें…"
+
+#: src/widgets/skill_manager.py
+msgid "Not Read"
+msgstr "नहीं पढ़े गए"
+
+#: src/widgets/skill_manager.py
+msgid "Use This Skill"
+msgstr "इस स्किल का उपयोग करें"
+
+#: src/widgets/skill_manager.py
+msgid "Off, no run is offered it."
+msgstr "बंद होने पर यह किसी रन को नहीं दिया जाता।"
+
+#: src/widgets/skill_manager.py
+msgid "Scripts May Run"
+msgstr "स्क्रिप्ट चल सकती हैं"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may run its scripts. A change to its files switches this off."
+msgstr "जिस रन ने यह स्किल लोड किया है वह इसकी स्क्रिप्ट चला सकता है। इसकी फ़ाइलों में बदलाव इसे बंद कर देता है।"
+
+#: src/widgets/skill_manager.py
+msgid "Open Folder"
+msgstr "फ़ोल्डर खोलें"
+
+#: src/widgets/skill_manager.py
+msgid "Remove…"
+msgstr "हटाएँ…"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} is another folder of this name in the same place, and is not used. The skill below is the one that is."
+msgstr "{0} उसी स्थान पर इसी नाम का दूसरा फ़ोल्डर है, और उपयोग में नहीं है। नीचे दिया स्किल उपयोग में है।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Let the scripts of {0} run?"
+msgstr "{0} की स्क्रिप्ट चलने दें?"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may then run its scripts. Each command is still asked about or contained as the run’s other commands are. A change to the skill’s files switches this off again."
+msgstr "तब जिस रन ने यह स्किल लोड किया है वह इसकी स्क्रिप्ट चला सकेगा। हर कमांड के लिए अब भी वैसे ही पूछा जाता है या उसे सीमित रखा जाता है जैसे रन के दूसरे कमांड को। स्किल की फ़ाइलों में बदलाव इसे फिर बंद कर देता है।"
+
+#: src/widgets/skill_manager.py
+msgid "Let Them Run"
+msgstr "चलने दें"
+
+#: src/widgets/skill_manager.py
+msgid "Its files changed since this page was read. Look at it again, then decide."
+msgstr "यह पेज पढ़े जाने के बाद इसकी फ़ाइलें बदल गईं। इसे फिर से देखें, फिर तय करें।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Move {0} to the trash?"
+msgstr "{0} को कूड़ेदान में भेजें?"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} leaves Tureen’s library, and no run is offered the skill."
+msgstr "फ़ोल्डर {0} Tureen की लाइब्रेरी से हट जाता है, और यह स्किल किसी रन को नहीं दिया जाता।"
+
+#: src/widgets/skill_manager.py
+msgid "Move to Trash"
+msgstr "कूड़ेदान में भेजें"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was removed."
+msgstr "{0} हटा दिया गया।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} could not be moved to the trash. Delete it for good?"
+msgstr "{0} को कूड़ेदान में नहीं भेजा जा सका। इसे हमेशा के लिए मिटाएँ?"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} is deleted with all it holds. This cannot be undone."
+msgstr "फ़ोल्डर {0} अपनी सारी सामग्री सहित मिटा दिया जाता है। इसे वापस नहीं लाया जा सकता।"
+
+#: src/skills/words.py
+msgid "This folder cannot be read."
+msgstr "यह फ़ोल्डर पढ़ा नहीं जा सकता।"
+
+#: src/skills/words.py
+msgid "This is not a full path, nor one that begins with ~."
+msgstr "यह न पूरा पथ है, न ~ से शुरू होने वाला पथ।"
+
+#: src/engine/skills.py
+msgid "Tureen removes skills from its own library alone. This one is kept somewhere else."
+msgstr "Tureen केवल अपनी लाइब्रेरी से स्किल हटाता है। यह स्किल कहीं और रखा है।"
+
+#: src/engine/skills.py
+msgid "This skill lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not remove it."
+msgstr "यह स्किल Tureen की लाइब्रेरी के अंदर एक फ़ोल्डर में है, सीधे लाइब्रेरी में नहीं, इसलिए Tureen इसे नहीं हटाता।"
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be moved to the trash: {0}"
+msgstr "यह स्किल कूड़ेदान में नहीं भेजा जा सका: {0}"
+
+#: src/engine/skills.py
+msgid "This skill’s folder holds too much for Tureen to delete. Delete it in your file manager."
+msgstr "इस स्किल के फ़ोल्डर में इतना कुछ है कि Tureen उसे नहीं मिटा सकता। उसे अपने फ़ाइल प्रबंधक में मिटाएँ।"
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted: {0}"
+msgstr "यह स्किल मिटाया नहीं जा सका: {0}"
+
+#. Translators: {0} is the system's words, {1} a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted whole: {0}. What is left of it is in {1}."
+msgstr "यह स्किल पूरी तरह नहीं मिटाया जा सका: {0}। इसका जो हिस्सा बचा है वह {1} में है।"
+
+#. Translators: {0} is a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen removes nothing from it."
+msgstr "Tureen की लाइब्रेरी {0} में रखी है, जिसका उपयोग दूसरे प्रोग्राम भी करते हैं, इसलिए Tureen उसमें से कुछ नहीं हटाता।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The link {0} was removed. The folder it led to is as it was."
+msgstr "लिंक {0} हटा दिया गया। जिस फ़ोल्डर पर वह ले जाता था वह जैसा था वैसा ही है।"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Another folder named {0} is the one in use, and it was switched."
+msgstr "{0} नाम का दूसरा फ़ोल्डर उपयोग में है, और उसी को चालू या बंद किया गया।"
+
 #: src/widgets/skills_page.py
 msgid "Keep for This Folder"
 msgstr "इस फ़ोल्डर के लिए रखें"

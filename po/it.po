@@ -5547,6 +5547,167 @@ msgstr "Scelte e non presenti"
 msgid "This folder"
 msgstr "Questa cartella"
 
+#: src/window.ui
+#: src/widgets/skill_manager.py
+#: src/widgets/skills_page.py
+msgid "Skill Manager"
+msgstr "Gestore delle skill"
+
+#: src/widgets/skills_page.py
+msgid "Every skill outside a project: switch it, look at it, or remove it."
+msgstr "Tutte le skill fuori da un progetto: attivale o disattivale, guardale o rimuovile."
+
+#: src/widgets/skill_manager.py
+msgid "From GitHub…"
+msgstr "Da GitHub…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Zip…"
+msgstr "Da un file Zip…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Folder…"
+msgstr "Da una cartella…"
+
+#: src/widgets/skill_manager.py
+msgid "Search SkillsMP…"
+msgstr "Cerca su SkillsMP…"
+
+#: src/widgets/skill_manager.py
+msgid "Not Read"
+msgstr "Non letto"
+
+#: src/widgets/skill_manager.py
+msgid "Use This Skill"
+msgstr "Usa questa skill"
+
+#: src/widgets/skill_manager.py
+msgid "Off, no run is offered it."
+msgstr "Disattivata, non viene offerta a nessuna esecuzione."
+
+#: src/widgets/skill_manager.py
+msgid "Scripts May Run"
+msgstr "Gli script possono essere eseguiti"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may run its scripts. A change to its files switches this off."
+msgstr "Un’esecuzione che ha caricato questa skill può eseguirne gli script. Una modifica ai suoi file disattiva questa opzione."
+
+#: src/widgets/skill_manager.py
+msgid "Open Folder"
+msgstr "Apri cartella"
+
+#: src/widgets/skill_manager.py
+msgid "Remove…"
+msgstr "Rimuovi…"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} is another folder of this name in the same place, and is not used. The skill below is the one that is."
+msgstr "{0} è un’altra cartella con questo nome nella stessa posizione e non viene usata. La skill qui sotto è quella usata."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Let the scripts of {0} run?"
+msgstr "Consentire l’esecuzione degli script di {0}?"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may then run its scripts. Each command is still asked about or contained as the run’s other commands are. A change to the skill’s files switches this off again."
+msgstr "Un’esecuzione che ha caricato questa skill potrà allora eseguirne gli script. Per ogni comando viene comunque chiesta conferma, o il comando viene isolato, come per gli altri comandi dell’esecuzione. Una modifica ai file della skill disattiva di nuovo questa opzione."
+
+#: src/widgets/skill_manager.py
+msgid "Let Them Run"
+msgstr "Consenti"
+
+#: src/widgets/skill_manager.py
+msgid "Its files changed since this page was read. Look at it again, then decide."
+msgstr "I suoi file sono cambiati da quando questa pagina è stata letta. Guardala di nuovo, poi decidi."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Move {0} to the trash?"
+msgstr "Spostare {0} nel cestino?"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} leaves Tureen’s library, and no run is offered the skill."
+msgstr "La cartella {0} lascia la libreria di Tureen e la skill non viene offerta a nessuna esecuzione."
+
+#: src/widgets/skill_manager.py
+msgid "Move to Trash"
+msgstr "Sposta nel cestino"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was removed."
+msgstr "{0} è stata rimossa."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} could not be moved to the trash. Delete it for good?"
+msgstr "Non è stato possibile spostare {0} nel cestino. Eliminarla definitivamente?"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} is deleted with all it holds. This cannot be undone."
+msgstr "La cartella {0} viene eliminata con tutto il suo contenuto. L’operazione non può essere annullata."
+
+#: src/skills/words.py
+msgid "This folder cannot be read."
+msgstr "Questa cartella non può essere letta."
+
+#: src/skills/words.py
+msgid "This is not a full path, nor one that begins with ~."
+msgstr "Questo non è un percorso completo né uno che inizia con ~."
+
+#: src/engine/skills.py
+msgid "Tureen removes skills from its own library alone. This one is kept somewhere else."
+msgstr "Tureen rimuove le skill solo dalla propria libreria. Questa si trova altrove."
+
+#: src/engine/skills.py
+msgid "This skill lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not remove it."
+msgstr "Questa skill si trova in una cartella all’interno della libreria di Tureen, non nella libreria stessa, quindi Tureen non la rimuove."
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be moved to the trash: {0}"
+msgstr "Non è stato possibile spostare questa skill nel cestino: {0}"
+
+#: src/engine/skills.py
+msgid "This skill’s folder holds too much for Tureen to delete. Delete it in your file manager."
+msgstr "La cartella di questa skill contiene troppi elementi perché Tureen la elimini. Eliminala nel tuo gestore di file."
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted: {0}"
+msgstr "Non è stato possibile eliminare questa skill: {0}"
+
+#. Translators: {0} is the system's words, {1} a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted whole: {0}. What is left of it is in {1}."
+msgstr "Non è stato possibile eliminare completamente questa skill: {0}. Ciò che ne resta si trova in {1}."
+
+#. Translators: {0} is a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen removes nothing from it."
+msgstr "La libreria di Tureen si trova in {0}, usata anche da altri programmi, quindi Tureen non ne rimuove nulla."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The link {0} was removed. The folder it led to is as it was."
+msgstr "Il collegamento {0} è stato rimosso. La cartella a cui portava è rimasta com’era."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Another folder named {0} is the one in use, and it was switched."
+msgstr "La cartella in uso è un’altra con il nome {0}, ed è quella che è stata cambiata."
+
 #: src/widgets/skills_page.py
 msgid "Keep for This Folder"
 msgstr "Conserva per questa cartella"

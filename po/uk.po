@@ -5549,6 +5549,167 @@ msgstr "Вибрані, яких тут немає"
 msgid "This folder"
 msgstr "Ця тека"
 
+#: src/window.ui
+#: src/widgets/skill_manager.py
+#: src/widgets/skills_page.py
+msgid "Skill Manager"
+msgstr "Керування навичками"
+
+#: src/widgets/skills_page.py
+msgid "Every skill outside a project: switch it, look at it, or remove it."
+msgstr "Усі навички поза проєктом: увімкніть чи вимкніть, перегляньте або вилучіть."
+
+#: src/widgets/skill_manager.py
+msgid "From GitHub…"
+msgstr "З GitHub…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Zip…"
+msgstr "Із Zip-файлу…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Folder…"
+msgstr "З теки…"
+
+#: src/widgets/skill_manager.py
+msgid "Search SkillsMP…"
+msgstr "Шукати на SkillsMP…"
+
+#: src/widgets/skill_manager.py
+msgid "Not Read"
+msgstr "Не прочитано"
+
+#: src/widgets/skill_manager.py
+msgid "Use This Skill"
+msgstr "Використовувати цю навичку"
+
+#: src/widgets/skill_manager.py
+msgid "Off, no run is offered it."
+msgstr "Вимкнену навичку не пропонують жодному запуску."
+
+#: src/widgets/skill_manager.py
+msgid "Scripts May Run"
+msgstr "Скрипти можна виконувати"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may run its scripts. A change to its files switches this off."
+msgstr "Запуск, що завантажив цю навичку, може виконувати її скрипти. Зміна її файлів вимикає це."
+
+#: src/widgets/skill_manager.py
+msgid "Open Folder"
+msgstr "Відкрити теку"
+
+#: src/widgets/skill_manager.py
+msgid "Remove…"
+msgstr "Вилучити…"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} is another folder of this name in the same place, and is not used. The skill below is the one that is."
+msgstr "{0} — інша тека з цією назвою в тому самому місці, і вона не використовується. Використовується навичка, наведена нижче."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Let the scripts of {0} run?"
+msgstr "Дозволити виконання скриптів {0}?"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may then run its scripts. Each command is still asked about or contained as the run’s other commands are. A change to the skill’s files switches this off again."
+msgstr "Тоді запуск, що завантажив цю навичку, зможе виконувати її скрипти. Про кожну команду, як і раніше, запитують або її ізолюють так само, як інші команди запуску. Зміна файлів навички знову вимикає це."
+
+#: src/widgets/skill_manager.py
+msgid "Let Them Run"
+msgstr "Дозволити"
+
+#: src/widgets/skill_manager.py
+msgid "Its files changed since this page was read. Look at it again, then decide."
+msgstr "Її файли змінилися, відколи прочитано цю сторінку. Перегляньте її ще раз, а потім вирішуйте."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Move {0} to the trash?"
+msgstr "Перемістити {0} до смітника?"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} leaves Tureen’s library, and no run is offered the skill."
+msgstr "Тека {0} зникає з бібліотеки Tureen, і навичку не пропонують жодному запуску."
+
+#: src/widgets/skill_manager.py
+msgid "Move to Trash"
+msgstr "Перемістити до смітника"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was removed."
+msgstr "{0} вилучено."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} could not be moved to the trash. Delete it for good?"
+msgstr "Не вдалося перемістити {0} до смітника. Видалити остаточно?"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} is deleted with all it holds. This cannot be undone."
+msgstr "Теку {0} буде видалено з усім умістом. Цю дію не можна скасувати."
+
+#: src/skills/words.py
+msgid "This folder cannot be read."
+msgstr "Цю теку неможливо прочитати."
+
+#: src/skills/words.py
+msgid "This is not a full path, nor one that begins with ~."
+msgstr "Це не повний шлях і не шлях, що починається з ~."
+
+#: src/engine/skills.py
+msgid "Tureen removes skills from its own library alone. This one is kept somewhere else."
+msgstr "Tureen вилучає навички лише з власної бібліотеки. Ця зберігається деінде."
+
+#: src/engine/skills.py
+msgid "This skill lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not remove it."
+msgstr "Ця навичка лежить у теці всередині бібліотеки Tureen, а не в самій бібліотеці, тому Tureen її не вилучає."
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be moved to the trash: {0}"
+msgstr "Не вдалося перемістити цю навичку до смітника: {0}"
+
+#: src/engine/skills.py
+msgid "This skill’s folder holds too much for Tureen to delete. Delete it in your file manager."
+msgstr "Тека цієї навички містить забагато, щоб Tureen міг її видалити. Видаліть її у своєму файловому менеджері."
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted: {0}"
+msgstr "Не вдалося видалити цю навичку: {0}"
+
+#. Translators: {0} is the system's words, {1} a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted whole: {0}. What is left of it is in {1}."
+msgstr "Не вдалося повністю видалити цю навичку: {0}. Те, що від неї лишилося, — у {1}."
+
+#. Translators: {0} is a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen removes nothing from it."
+msgstr "Бібліотека Tureen зберігається в {0}, яку використовують також інші програми, тому Tureen нічого з неї не вилучає."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The link {0} was removed. The folder it led to is as it was."
+msgstr "Посилання {0} вилучено. Тека, до якої воно вело, лишилася без змін."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Another folder named {0} is the one in use, and it was switched."
+msgstr "Використовується інша тека з назвою {0}, і перемкнуто саме її."
+
 #: src/widgets/skills_page.py
 msgid "Keep for This Folder"
 msgstr "Зберегти для цієї теки"

@@ -1,12 +1,20 @@
 """Tureen's own calls on skills (step 13, WP-296), as the engine makes them in process: listing every skill found outside a
-project, giving one whole, and switching one or letting its scripts run; and, given a folder, listing and giving the
-skills of the project there (WP-304).
+project, giving one whole, and switching one or letting its scripts run; removing one of Tureen's library (WP-306); and,
+given a folder, listing and giving the skills of the project there (WP-304).
 
 Each call looks through the places again (`skills.places`): the folders are the skills, and other programs change
 them. What the person said of each is the store's (`skill_store`), and `skills.state` puts the two together. Listing and
-reading are the Read class and write nothing; `skills/update` writes one row, and no file of a skill. It is any
-writer's, a command's among them, and not a marked connection's: an agent's own command switches no skill on. Each
-change is told to every listener of `listen_changes` as `notifications/skills/list_changed`.
+reading are the Read class and write nothing; `skills/update` writes one row, and no file of a skill. It and
+`skills/remove` are any writer's, a command's among them, and not a marked connection's: an agent's own command switches
+no skill on and removes none. Each change is told to every listener of `listen_changes` as `notifications/skills/list_changed`.
+
+**A skill is removed from the library alone** (`remove_skill`), to the trash or, where the caller says so, for good
+(`skills.trash`): nothing of another program's folder, the system's, a further folder, a project or Tureen's own skills
+ever is. The folder a caller gives only says which of the skills the library's walk finds is meant, and is never made a
+path. Where the library's real folder is another place's, or one of the two lies in the other, nothing of it is removed;
+a link in the library is unlinked and what it leads to stays. The skill is off before its folder goes and its row dropped
+after, so that a folder of that name put back is off until it is switched on, whatever happened between. One lock
+(`_skills_lock`) keeps an update and a removal apart, or the first could write a row for a folder the second took.
 
 **A project's** (`_project`) are found as a run in that folder finds them (`skills.project`), in the granted folder that
 holds it and nowhere else: a caller's `folder` only says which grant and where in it to begin, and a name is looked for
@@ -22,6 +30,7 @@ from typing import Any, Iterable, Optional
 
 from ..skills import files, offered, places, project, state
 from ..skills.reading import DESCRIPTION_MOST, NoSkill, Note, read_with_text
+from ..skills.words import place_words
 from ..tools import paths
 from . import own
 from .errors import SkillNotFoundError, SkillRefusedError
@@ -195,6 +204,13 @@ class SkillCalls(own.Part):
         if params['place'] == places.PROJECT:
             raise SkillRefusedError(_('A project’s skills are switched together, by the switch of their folder: in '
                                       'Preferences, on the Folders page.'), {'reason': 'project'})
+        with self._skills_lock:
+            made = self._updated(params)
+        self._changed(own.SKILLS_CHANGED, {})
+        return self._out(made)
+
+    def _updated(self, params: dict) -> dict:
+        """`update_skill`'s work: the skill looked at, judged and its row written."""
         everything = self._skills_found()
         found = self._skill_named(everything, params)
         if found is None or found.look is None:
@@ -216,7 +232,127 @@ class SkillCalls(own.Part):
         code, path, name = found.found.key
         self.write(lambda: self.skill_store.say(code, name, path, on=on, scripts=scripts, files=look.hash,
                                                 unsaid=places.on_unsaid(place)))
-        self._changed(own.SKILLS_CHANGED, {})
         now = self._skill_named(everything, params, found)
         assert now is not None  # what was found above, with the row just written
-        return self._out(_plain({'skill': row(now)}))
+        return _plain({'skill': row(now)})
+
+    def remove_skill(self, params: Any) -> dict:
+        """`skills/remove`: move a skill of the library to the trash, or delete it for good with `delete`, then drop its
+        row; `{removed: true}`, and `link: true` where it was a link, which alone went. One whose folder has gone already
+        has its row dropped. SkillNotFoundError where the library holds no skill of that name at that folder;
+        SkillRefusedError, in words, for any other place, for a library kept in one, for a folder that is not directly in
+        the library, and where the folder could not be moved or deleted."""
+        params = own.params('skills/remove', self._in(params))
+        if params['place'] != places.LIBRARY:
+            raise SkillRefusedError(_('Tureen removes skills from its own library alone. This one is kept somewhere '
+                                      'else.'), {'reason': 'place'})
+        with self._skills_lock:
+            link = self._removed(params['name'], params['folder'], params.get('delete', False))
+        self._changed(own.SKILLS_CHANGED, {})
+        return self._out({'removed': True, **({'link': True} if link else {})})
+
+    def _removed(self, name: str, folder: str, for_good: bool) -> bool:
+        """`remove_skill`'s work on the library, whether a link was what went. The skill is off before anything of it goes
+        and its row dropped after, so that what stops between the two leaves it off; where nothing went, it is put back
+        as it was."""
+        from ..skills import trash
+        library = self.skill_store.library
+        shared = self._library_shared()
+        if shared is not None:
+            # Translators: {0} is a folder.
+            raise SkillRefusedError(_('Tureen’s library is kept in {0}, which other programs use too, so Tureen removes '
+                                      'nothing from it.').format(shared), {'reason': 'place'})
+        found = places.find([places.Place(places.LIBRARY, library)])
+        rows = self.skill_store.rows()
+        said = next((row for row in rows if (row['place'], row['name']) == (places.LIBRARY, name)), None)
+        named = [each for each in found.skills if _plain(each.skill.name) == name]
+        meant = [each for each in named if _plain(each.skill.folder) == folder]
+        if len(meant) != 1:
+            if meant or said is None or not self._gone(found, folder, name):
+                raise SkillNotFoundError(_('There is no such skill.'), {'place': places.LIBRARY, 'name': name})
+            self.write(lambda: self.skill_store.forget(places.LIBRARY, name))
+            return False
+        if said is not None and len(named) > 1:
+            # Two folders of a name have one row, which stays as it is where the other's is what it is of.
+            whose = state.named(found.skills, rows, meant[0].key)
+            said = said if whose is None or whose.found is meant[0] else None
+        entry = trash.own_entry(library, meant[0].skill.folder)
+        if entry is None:
+            raise SkillRefusedError(_('This skill lies in a folder inside Tureen’s library, not in the library itself, so '
+                                      'Tureen does not remove it.'), {'reason': 'inside'})
+        was_on = said is not None and said['is_on']
+        if was_on:
+            self.write(lambda: self.skill_store.say(places.LIBRARY, name, on=False))
+        try:
+            link = self._take_away(library, entry, for_good)
+        except trash.NotWhole as exc:
+            if said is not None:
+                self.write(lambda: self.skill_store.forget(places.LIBRARY, name))
+            self._changed(own.SKILLS_CHANGED, {})
+            # Translators: {0} is the system's words, {1} a folder.
+            raise SkillRefusedError(_('This skill could not be deleted whole: {0}. What is left of it is in {1}.').format(
+                exc, _plain(meant[0].skill.folder)), {'reason': 'notDeleted'}) from None
+        except SkillRefusedError:
+            if said is not None and was_on:
+                kept = said
+                self.write(lambda: self.skill_store.say(places.LIBRARY, name, on=True, files=kept['hash'],
+                                                        at=kept['switched_at']))
+                self._changed(own.SKILLS_CHANGED, {})  # a list read meanwhile has it off
+            raise
+        if said is not None:
+            self.write(lambda: self.skill_store.forget(places.LIBRARY, name))
+        return link
+
+    def _library_shared(self) -> Optional[str]:
+        """The place, in words, that Tureen's library is kept in with another program or a further folder: their real
+        folders are one, or one lies in the other. None where the library is Tureen's alone, a link to a folder of the
+        person's own too."""
+        store = self.skill_store
+        try:
+            library = paths.follow(store.library, strict=True)
+        except OSError:
+            return None  # none there: nothing to remove
+        for place in offered.kept_in(self.settings_store, store):
+            if place.code == places.LIBRARY or not os.path.isabs(place.path):
+                continue
+            try:
+                real = paths.follow(place.path, strict=True)
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+            except (OSError, ValueError):
+                real = place.path
+            if paths.within(library, real) or paths.within(real, library):
+                return _plain(place.path if place.code == places.BUILTIN else place_words(_place(place)))
+        return None
+
+    def _gone(self, found: places.Everything, folder: str, name: str) -> bool:
+        """Whether a skill of the library is there no more: the library was looked through whole, no skill in it has the
+        name, and nothing at all is at the folder, whatever the walk made of it."""
+        looked, = found.places
+        return (looked.state in (places.READ, places.MISSING) and not looked.cut
+                and name not in [_plain(each.skill.name) for each in found.skills]
+                and folder not in [_plain(each.folder.folder) for each in found.unread]
+                and paths.within(folder, _plain(self.skill_store.library)) and not os.path.lexists(folder))
+
+    @staticmethod
+    def _take_away(library: str, entry: str, for_good: bool) -> bool:
+        """Unlink an entry of the library that is a link, whatever was asked; else move it to the trash, or delete it
+        `for_good`. Whether it was a link. SkillRefusedError where nothing went, `trash.NotWhole` where some may have."""
+        from ..skills import trash
+        try:
+            if trash.unlink(library, entry):
+                return True
+            if for_good:
+                trash.delete(library, entry)
+            else:
+                trash.to_trash(entry)
+            return False
+        except trash.NoTrash as exc:
+            raise SkillRefusedError(_('This skill could not be moved to the trash: {0}').format(exc),
+                                    {'reason': 'noTrash'}) from None
+        except trash.TooMuch:
+            raise SkillRefusedError(_('This skill’s folder holds too much for Tureen to delete. Delete it in your file '
+                                      'manager.'), {'reason': 'tooMuch'}) from None
+        except (trash.NotOwn, OSError) as exc:
+            raise SkillRefusedError(_('This skill could not be deleted: {0}').format(
+                getattr(exc, 'strerror', None) or _('Error occurred.')), {'reason': 'notDeleted'}) from None

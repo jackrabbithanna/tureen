@@ -135,6 +135,7 @@ class EngineCallTests(DoorCase):
                 ('CancelTask', {'id': task['id']}),
                 ('skills/list', {}),
                 ('skills/update', {'place': 'agents', 'name': 'sums', 'on': True}),
+                ('skills/remove', {'place': 'library', 'name': 'sums', 'folder': '/nowhere/sums'}),
                 ('daemon/exit', {'version': '9.9', 'reason': 'update'})):
             with self.subTest(method=method):
                 self.assertEqual(door.ask(method, params)['error'], {'code': -32601, 'message': f'No method {method}'})

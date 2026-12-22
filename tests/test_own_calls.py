@@ -74,6 +74,7 @@ SOME = {
     # Skills outside a project (`test_skill_calls` makes them work): none of this name in the run's own home folder.
     'skills/list': {'folder': '/nowhere'}, 'skills/get': {'place': 'agents', 'name': 'x'},
     'skills/update': {'place': 'agents', 'name': 'x', 'on': True},
+    'skills/remove': {'place': 'library', 'name': 'x', 'folder': '/nowhere/x'},
     # Outside MCP servers (`test_mcp_servers` makes them work): none of this id, and one no row could hold.
     'servers/list': {}, 'servers/get': {'id': 'x'}, 'servers/add': {'name': 'tureen', 'transport': 'stdio'},
     'servers/update': {'id': 'x', 'trust': 'ask'}, 'servers/remove': {'id': 'x'},
@@ -112,7 +113,7 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
           'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import', 'settings/import', 'agents/delete',
-          'agents/import', 'skills/update'}
+          'agents/import', 'skills/update', 'skills/remove'}
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
@@ -699,6 +700,8 @@ class AccessTests(test_engine.EngineCase):
         self.assertEqual([skill['name'] for skill in client.list_skills()['skills']], ['sums'])
         client.update_skill({'place': 'agents', 'name': 'sums', 'on': True})
         client.get_skill({'place': 'agents', 'name': 'sums'})
+        self.db.skills.say('library', 'gone', on=True)
+        client.remove_skill({'place': 'library', 'name': 'gone', 'folder': os.path.join(self.db.skills.library, 'gone')})
         # A server with no secret: the keyring is not asked.
         server = client.add_server({'name': 'notes', 'transport': 'stdio', 'command': 'notes-server'})
         client.list_servers()

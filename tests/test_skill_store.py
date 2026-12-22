@@ -67,6 +67,16 @@ class StoreTests(unittest.TestCase):
         self.assertFalse(self.store.say('agents', 'sums', on=True, files=OLD)['scripts'])
         self.assertTrue(self.store.say('agents', 'sums', scripts=True, files=NEW)['scripts'])
 
+    def test_what_was_said_of_a_removed_skill_is_dropped_and_of_no_other(self):
+        for place, path in (('library', ''), ('agents', ''), ('folder', '/one'), ('folder', '/two')):
+            self.store.say(place, 'sums', path, on=True, scripts=True, files=OLD)
+        self.store.say('library', 'poems', on=True, files=OLD)
+        self.assertTrue(self.store.forget('library', 'sums'))
+        self.assertFalse(self.store.forget('library', 'sums'))
+        self.assertTrue(self.store.forget('folder', 'sums', '/one'))
+        self.assertEqual([(row['place'], row['path'], row['name']) for row in self.store.rows()],
+                         [('agents', '', 'sums'), ('folder', '/two', 'sums'), ('library', '', 'poems')])
+
     def test_the_hash_of_today_is_kept_only_where_the_person_says_yes(self):
         for said, hash, scripts in ((dict(on=True), NEW, False), (dict(on=False), OLD, True),
                                     (dict(scripts=True), NEW, True), (dict(scripts=False), OLD, False),

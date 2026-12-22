@@ -231,7 +231,10 @@ class SkillRefusedError(EngineError):
     """Tureen: a skill not switched, or its scripts not let run, as asked; the message says why, in words, and
     `data.reason` is `reserved` (its name is kept for Tureen's built-in skills), `builtin` (a built-in skill's scripts
     always may), `changed` (its files are not those the caller's `hash` is of), `noScripts`, `notWatched` (a change
-    to one of its files could go unseen) or `project` (a project's skills go by their folder's switch)."""
+    to one of its files could go unseen) or `project` (a project's skills go by their folder's switch). Or a skill not
+    removed (WP-306): `place` (it is not in Tureen's library, or that is kept in another place's folder), `inside` (it is
+    not directly in it), `noTrash` (the trash refused, and the folder is as it was), `tooMuch` or `notDeleted` (nothing
+    went, and it is as it was; or a part is left, and its row is dropped: the message says which)."""
     code, name = -32077, 'SkillRefusedError'
 
 

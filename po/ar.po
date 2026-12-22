@@ -5503,6 +5503,167 @@ msgstr "مختارة وليست هنا"
 msgid "This folder"
 msgstr "هذا المجلد"
 
+#: src/window.ui
+#: src/widgets/skill_manager.py
+#: src/widgets/skills_page.py
+msgid "Skill Manager"
+msgstr "مدير المهارات"
+
+#: src/widgets/skills_page.py
+msgid "Every skill outside a project: switch it, look at it, or remove it."
+msgstr "كل مهارة خارج المشاريع: شغّلها أو أوقفها، أو اعرضها، أو أزلها."
+
+#: src/widgets/skill_manager.py
+msgid "From GitHub…"
+msgstr "من GitHub…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Zip…"
+msgstr "من ملف Zip…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Folder…"
+msgstr "من مجلد…"
+
+#: src/widgets/skill_manager.py
+msgid "Search SkillsMP…"
+msgstr "البحث في SkillsMP…"
+
+#: src/widgets/skill_manager.py
+msgid "Not Read"
+msgstr "لم يُقرأ"
+
+#: src/widgets/skill_manager.py
+msgid "Use This Skill"
+msgstr "استخدام هذه المهارة"
+
+#: src/widgets/skill_manager.py
+msgid "Off, no run is offered it."
+msgstr "عند الإيقاف، لا تُعرض على أي تشغيل."
+
+#: src/widgets/skill_manager.py
+msgid "Scripts May Run"
+msgstr "السماح بتشغيل النصوص البرمجية"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may run its scripts. A change to its files switches this off."
+msgstr "يجوز للتشغيل الذي حمّل هذه المهارة أن يشغّل نصوصها البرمجية. أي تغيير في ملفاتها يوقف ذلك."
+
+#: src/widgets/skill_manager.py
+msgid "Open Folder"
+msgstr "فتح المجلد"
+
+#: src/widgets/skill_manager.py
+msgid "Remove…"
+msgstr "إزالة…"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} is another folder of this name in the same place, and is not used. The skill below is the one that is."
+msgstr "{0} مجلد آخر بهذا الاسم في الموضع نفسه، وهو غير مستخدم. المهارة أدناه هي المستخدمة."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Let the scripts of {0} run?"
+msgstr "هل تسمح بتشغيل النصوص البرمجية لـ {0}؟"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may then run its scripts. Each command is still asked about or contained as the run’s other commands are. A change to the skill’s files switches this off again."
+msgstr "يجوز عندئذ للتشغيل الذي حمّل هذه المهارة أن يشغّل نصوصها البرمجية. يظل كل أمر يُسأل عنه أو يُحتوى كما هي حال أوامر التشغيل الأخرى. أي تغيير في ملفات المهارة يوقف ذلك مجددًا."
+
+#: src/widgets/skill_manager.py
+msgid "Let Them Run"
+msgstr "السماح بتشغيلها"
+
+#: src/widgets/skill_manager.py
+msgid "Its files changed since this page was read. Look at it again, then decide."
+msgstr "تغيّرت ملفاتها منذ قُرئت هذه الصفحة. اطّلع عليها مجددًا ثم قرّر."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Move {0} to the trash?"
+msgstr "هل تريد نقل {0} إلى المهملات؟"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} leaves Tureen’s library, and no run is offered the skill."
+msgstr "يغادر المجلد {0} مكتبة Tureen، ولا تُعرض المهارة على أي تشغيل."
+
+#: src/widgets/skill_manager.py
+msgid "Move to Trash"
+msgstr "نقل إلى المهملات"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was removed."
+msgstr "أُزيلت {0}."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} could not be moved to the trash. Delete it for good?"
+msgstr "تعذّر نقل {0} إلى المهملات. هل تريد حذفها نهائيًا؟"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} is deleted with all it holds. This cannot be undone."
+msgstr "يُحذف المجلد {0} بكل ما فيه. لا يمكن التراجع عن هذا."
+
+#: src/skills/words.py
+msgid "This folder cannot be read."
+msgstr "لا يمكن قراءة هذا المجلد."
+
+#: src/skills/words.py
+msgid "This is not a full path, nor one that begins with ~."
+msgstr "هذا ليس مسارًا كاملًا ولا مسارًا يبدأ بـ ~."
+
+#: src/engine/skills.py
+msgid "Tureen removes skills from its own library alone. This one is kept somewhere else."
+msgstr "يزيل Tureen المهارات من مكتبته وحدها. هذه المهارة محفوظة في مكان آخر."
+
+#: src/engine/skills.py
+msgid "This skill lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not remove it."
+msgstr "توجد هذه المهارة في مجلد داخل مكتبة Tureen، لا في المكتبة نفسها، لذا لا يزيلها Tureen."
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be moved to the trash: {0}"
+msgstr "تعذّر نقل هذه المهارة إلى المهملات: {0}"
+
+#: src/engine/skills.py
+msgid "This skill’s folder holds too much for Tureen to delete. Delete it in your file manager."
+msgstr "يحوي مجلد هذه المهارة أكثر مما يمكن لـ Tureen حذفه. احذفه من مدير الملفات."
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted: {0}"
+msgstr "تعذّر حذف هذه المهارة: {0}"
+
+#. Translators: {0} is the system's words, {1} a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted whole: {0}. What is left of it is in {1}."
+msgstr "تعذّر حذف هذه المهارة كاملة: {0}. ما بقي منها موجود في {1}."
+
+#. Translators: {0} is a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen removes nothing from it."
+msgstr "مكتبة Tureen محفوظة في {0}، الذي تستخدمه برامج أخرى أيضًا، لذا لا يزيل Tureen منها شيئًا."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The link {0} was removed. The folder it led to is as it was."
+msgstr "أُزيل الرابط {0}. المجلد الذي كان يؤدي إليه باقٍ كما كان."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Another folder named {0} is the one in use, and it was switched."
+msgstr "المستخدم هو مجلد آخر باسم {0}، وهو الذي جرى تبديله."
+
 #: src/widgets/skills_page.py
 msgid "Keep for This Folder"
 msgstr "الحفظ لهذا المجلد"

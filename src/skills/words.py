@@ -128,6 +128,13 @@ PATHS = {'agents': '~/.agents/skills', 'claude': '~/.claude/skills', 'codex': '~
          'system': '/etc/codex/skills'}
 
 
+def place_state_words(state: str) -> str:
+    """Why nothing was read of a place (`skills.places.STATES`), in words; its code, for one these do not know."""
+    return {'missing': _('This folder does not exist.'), 'not_a_folder': _('This is not a folder.'),
+            'unreadable': _('This folder cannot be read.'),
+            'not_absolute': _('This is not a full path, nor one that begins with ~.')}.get(state, state)
+
+
 def left_out_words(project: Mapping) -> list:
     """What of a project's skills is not offered to a run and why, a sentence each: `hidden`, `reserved`, `above` and `cut`
     of what was found (`skills.project.Project`), as a run's list keeps them and `skills/list` gives them."""

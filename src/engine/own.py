@@ -621,6 +621,11 @@ DEFS.update({
                                        {**SKILL_PATH, **SKILL_FOLDER, 'on': FLAG, 'scripts': FLAG, 'hash': SKILL_HASH}),
                              **PATH_OF_FOLDER, 'allOf': [PROJECT_FOLDER], 'anyOf': [{'required': ['on']}, {'required': ['scripts']}]},
     'skills/update#result': _object({'skill': _ref('SkillRow')}),
+    # `folder` is the row's own, as `skills/list` gave it, by which one of two folders of a name is told; it is compared, and
+    # never opened. Any place but the library is refused in words, so each may be named. `delete`: for good, not to the trash.
+    'skills/remove#params': _object({**SKILL_OR_PROJECT, 'name': ID, 'folder': TEXT}, {**SKILL_PATH, 'delete': FLAG}),
+    # `link`: it was a link, which alone went, to no trash.
+    'skills/remove#result': _object({'removed': {'const': True}}, {'link': {'const': True}}),
     SKILLS_CHANGED: _object({}),
 })
 
@@ -982,6 +987,7 @@ CALLS = {
     'agents/list': 'list_agents', 'agents/get': 'get_agent', 'agents/put': 'put_agent',
     'agents/delete': 'delete_agent', 'agents/import': 'import_agent',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
+    'skills/remove': 'remove_skill',
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
     'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
@@ -1193,6 +1199,7 @@ class Part:
     connections: Any
     queue_limit: int
     _lock: Any
+    _skills_lock: Any
     _ids: Any
     _stopped: bool
     _deleted: set

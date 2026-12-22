@@ -78,3 +78,11 @@ class SkillDatabase(Repository):
             made = conn.execute('SELECT * FROM skills WHERE place=? AND path=? AND name=?', key).fetchone()
             conn.commit()
         return _row(made)
+
+    def forget(self, place: str, name: str, path: str = '') -> bool:
+        """Drop what the person said of a skill that was removed, so that a folder of its name put there later is as one
+        never seen; whether there was anything."""
+        with self._get_conn() as conn:
+            count = conn.execute('DELETE FROM skills WHERE place=? AND path=? AND name=?', (place, path, name)).rowcount
+            conn.commit()
+        return count > 0

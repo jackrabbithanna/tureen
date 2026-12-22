@@ -87,6 +87,10 @@
         <attribute name="action">win.clear_history</attribute>
       </item>
       <item>
+        <attribute name="label" translatable="yes">Skill Manager</attribute>
+        <attribute name="action">win.skill_manager</attribute>
+      </item>
+      <item>
         <attribute name="label" translatable="yes">_Preferences</attribute>
         <attribute name="action">win.preferences</attribute>
       </item>

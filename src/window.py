@@ -117,6 +117,8 @@ class TureenWindow(Adw.ApplicationWindow):
         self._failed_calls = []
         self.model_managers = []
         self.preferences = None
+        # The Skill Manager, while it is open: one at a time.
+        self.skill_manager = None
         # The Activity window, while it is open: one at a time.
         self.activity = None
         from .widgets.history_sidebar import HistorySidebar
@@ -503,6 +505,7 @@ class TureenWindow(Adw.ApplicationWindow):
                    ('clear_history', self.on_clear_history),
                    ('manage_hosts', self.on_manage_hosts),
                    ('manage_models', self.on_manage_models),
+                   ('skill_manager', lambda *args: self.show_skill_manager()),
                    ('preferences', self.show_preferences),
                    ('activity', lambda *args: self.show_activity()),
                    ('close_tab', self.close_selected_tab),
@@ -583,6 +586,20 @@ class TureenWindow(Adw.ApplicationWindow):
             self.preferences.connect('closed', self._forget_preferences)
             self.preferences.present(self)
         return self.preferences
+
+    def show_skill_manager(self):
+        """Open the Skill Manager, or present the one open, its list read again. Returns it."""
+        if self.skill_manager is None:
+            from .widgets.skill_manager import SkillManager
+            self.skill_manager = SkillManager(self.context)
+            self.skill_manager.connect('closed', self._forget_skill_manager)
+        self.skill_manager.present(self)
+        self.skill_manager.read()
+        return self.skill_manager
+
+    def _forget_skill_manager(self, dialog):
+        if self.skill_manager is dialog:
+            self.skill_manager = None
 
     def show_activity(self, session_id=None):
         """Open the Activity window, or present the one open; with `session_id`, on that session's page. Returns

@@ -76,15 +76,18 @@ def facts(skill: dict, others: Iterable[dict] = (), asked: bool = False) -> list
 
 class SkillView(Gtk.Box):
     """See the module. `asking`, what `skills/get` is asked (`naming`); `others` and `asked` as `facts` takes them;
-    `call(work, then)` makes a call on a worker, `then(result, error)` on the main loop after it. `close` once it is
-    shown no longer: what is read after that is drawn nowhere."""
+    `call(work, then)` makes a call on a worker, `then(result, error)` on the main loop after it; `shown()` is told of
+    each skill read. `close` once it is shown no longer: what is read after that is drawn nowhere."""
 
-    def __init__(self, engine: Any, call: Callable, asking: dict, others: Iterable[dict] = (), asked: bool = False):
+    def __init__(self, engine: Any, call: Callable, asking: dict, others: Iterable[dict] = (), asked: bool = False,
+                 shown: Callable[[], Any] = lambda: None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         self.engine, self.call = engine, call
         self.asking, self.others, self.asked = dict(asking), list(others), asked
+        self.shown = shown
         self.closed = False
         self.skill: Optional[dict] = None
+        self._drawn: Optional[tuple] = None  # the skill drawn, with the others said of it
         self._reads = 0
         self.status = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=['dim-label'])
         self.again = Gtk.Button(label=_('Try Again'), halign=Gtk.Align.START, visible=False)
@@ -103,11 +106,13 @@ class SkillView(Gtk.Box):
             self.append(child)
         self.load()
 
-    def load(self) -> None:
-        """Read the skill again; the last asked wins."""
+    def load(self, quietly: bool = False) -> None:
+        """Read the skill again; the last asked wins. `quietly`, what is shown stays until the answer, and where that is
+        what is shown."""
         self._reads += 1
         asked, engine, asking = self._reads, self.engine, self.asking
-        self._say(_('Loading…'))
+        if not quietly or self.skill is None:
+            self._say(_('Loading…'))
 
         def read(skill, error):
             if self.closed or asked != self._reads:
@@ -116,8 +121,12 @@ class SkillView(Gtk.Box):
                 self._say(visible(str(error)) or _('Error occurred.'), failed=True)
             elif skill is None:
                 self._say(_('There is no such skill.'), failed=True)  # gone since it was listed
+            elif (skill, self.others) == self._drawn:
+                self._say('')
+                self.shown()
             else:
                 self.show_skill(skill)
+                self.shown()
         self.call(lambda: engine.get_skill(asking), read)
 
     def _say(self, words: str, failed: bool = False) -> None:
@@ -127,7 +136,7 @@ class SkillView(Gtk.Box):
 
     def show_skill(self, skill: dict) -> None:
         """Draw a skill as `skills/get` gives it."""
-        self.skill = skill
+        self.skill, self._drawn = skill, (skill, list(self.others))
         self._say('')
         self.list.remove_all()
         for title, value in facts(skill, [other for other in self.others if other['folder'] != skill['folder']],

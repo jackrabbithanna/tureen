@@ -5359,6 +5359,167 @@ msgstr "選択済みでここにないスキル"
 msgid "This folder"
 msgstr "このフォルダー"
 
+#: src/window.ui
+#: src/widgets/skill_manager.py
+#: src/widgets/skills_page.py
+msgid "Skill Manager"
+msgstr "スキルマネージャー"
+
+#: src/widgets/skills_page.py
+msgid "Every skill outside a project: switch it, look at it, or remove it."
+msgstr "プロジェクト外のすべてのスキル: オン・オフの切り替え、表示、削除ができます。"
+
+#: src/widgets/skill_manager.py
+msgid "From GitHub…"
+msgstr "GitHub から…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Zip…"
+msgstr "Zip から…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Folder…"
+msgstr "フォルダーから…"
+
+#: src/widgets/skill_manager.py
+msgid "Search SkillsMP…"
+msgstr "SkillsMP を検索…"
+
+#: src/widgets/skill_manager.py
+msgid "Not Read"
+msgstr "読み込めなかったもの"
+
+#: src/widgets/skill_manager.py
+msgid "Use This Skill"
+msgstr "このスキルを使用"
+
+#: src/widgets/skill_manager.py
+msgid "Off, no run is offered it."
+msgstr "オフの場合、どの実行にも提供されません。"
+
+#: src/widgets/skill_manager.py
+msgid "Scripts May Run"
+msgstr "スクリプトの実行を許可"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may run its scripts. A change to its files switches this off."
+msgstr "このスキルを読み込んだ実行は、そのスクリプトを実行できます。ファイルが変更されるとオフになります。"
+
+#: src/widgets/skill_manager.py
+msgid "Open Folder"
+msgstr "フォルダーを開く"
+
+#: src/widgets/skill_manager.py
+msgid "Remove…"
+msgstr "削除…"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} is another folder of this name in the same place, and is not used. The skill below is the one that is."
+msgstr "{0} は同じ場所にある同じ名前の別のフォルダーで、使用されていません。使用されているのは下のスキルです。"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Let the scripts of {0} run?"
+msgstr "{0} のスクリプトの実行を許可しますか?"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may then run its scripts. Each command is still asked about or contained as the run’s other commands are. A change to the skill’s files switches this off again."
+msgstr "このスキルを読み込んだ実行は、そのスクリプトを実行できるようになります。各コマンドは、引き続きその実行のほかのコマンドと同じように確認または隔離されます。スキルのファイルが変更されると、再びオフになります。"
+
+#: src/widgets/skill_manager.py
+msgid "Let Them Run"
+msgstr "実行を許可"
+
+#: src/widgets/skill_manager.py
+msgid "Its files changed since this page was read. Look at it again, then decide."
+msgstr "このページを読み込んだ後にファイルが変更されました。もう一度確認してから決めてください。"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Move {0} to the trash?"
+msgstr "{0} をゴミ箱に移動しますか?"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} leaves Tureen’s library, and no run is offered the skill."
+msgstr "フォルダー {0} は Tureen のライブラリからなくなり、このスキルはどの実行にも提供されなくなります。"
+
+#: src/widgets/skill_manager.py
+msgid "Move to Trash"
+msgstr "ゴミ箱に移動"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was removed."
+msgstr "{0} を削除しました。"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} could not be moved to the trash. Delete it for good?"
+msgstr "{0} をゴミ箱に移動できませんでした。完全に削除しますか?"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} is deleted with all it holds. This cannot be undone."
+msgstr "フォルダー {0} は中身ごと削除されます。この操作は元に戻せません。"
+
+#: src/skills/words.py
+msgid "This folder cannot be read."
+msgstr "このフォルダーは読み取れません。"
+
+#: src/skills/words.py
+msgid "This is not a full path, nor one that begins with ~."
+msgstr "完全なパスでも、~ で始まるパスでもありません。"
+
+#: src/engine/skills.py
+msgid "Tureen removes skills from its own library alone. This one is kept somewhere else."
+msgstr "Tureen が削除するのは自身のライブラリのスキルだけです。このスキルは別の場所にあります。"
+
+#: src/engine/skills.py
+msgid "This skill lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not remove it."
+msgstr "このスキルは Tureen のライブラリの直下ではなく、その中のフォルダーにあるため、Tureen は削除しません。"
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be moved to the trash: {0}"
+msgstr "このスキルをゴミ箱に移動できませんでした: {0}"
+
+#: src/engine/skills.py
+msgid "This skill’s folder holds too much for Tureen to delete. Delete it in your file manager."
+msgstr "このスキルのフォルダーは内容が多すぎるため、Tureen では削除できません。ファイルマネージャーで削除してください。"
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted: {0}"
+msgstr "このスキルを削除できませんでした: {0}"
+
+#. Translators: {0} is the system's words, {1} a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted whole: {0}. What is left of it is in {1}."
+msgstr "このスキルを完全には削除できませんでした: {0}。残っているものは {1} にあります。"
+
+#. Translators: {0} is a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen removes nothing from it."
+msgstr "Tureen のライブラリは、ほかのプログラムも使用する {0} にあるため、Tureen はそこから何も削除しません。"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The link {0} was removed. The folder it led to is as it was."
+msgstr "リンク {0} を削除しました。リンク先のフォルダーは元のままです。"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Another folder named {0} is the one in use, and it was switched."
+msgstr "使用されているのは {0} という名前の別のフォルダーで、そちらが切り替えられました。"
+
 #: src/widgets/skills_page.py
 msgid "Keep for This Folder"
 msgstr "このフォルダーに保存"

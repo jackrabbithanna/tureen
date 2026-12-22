@@ -13293,6 +13293,167 @@ msgstr ""
 msgid "This folder"
 msgstr ""
 
+#: src/window.ui
+#: src/widgets/skill_manager.py
+#: src/widgets/skills_page.py
+msgid "Skill Manager"
+msgstr ""
+
+#: src/widgets/skills_page.py
+msgid "Every skill outside a project: switch it, look at it, or remove it."
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "From GitHub…"
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "From a Zip…"
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "From a Folder…"
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "Search SkillsMP…"
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "Not Read"
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "Use This Skill"
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "Off, no run is offered it."
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "Scripts May Run"
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may run its scripts. A change to its files switches this off."
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "Open Folder"
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "Remove…"
+msgstr ""
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} is another folder of this name in the same place, and is not used. The skill below is the one that is."
+msgstr ""
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Let the scripts of {0} run?"
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may then run its scripts. Each command is still asked about or contained as the run’s other commands are. A change to the skill’s files switches this off again."
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "Let Them Run"
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "Its files changed since this page was read. Look at it again, then decide."
+msgstr ""
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Move {0} to the trash?"
+msgstr ""
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} leaves Tureen’s library, and no run is offered the skill."
+msgstr ""
+
+#: src/widgets/skill_manager.py
+msgid "Move to Trash"
+msgstr ""
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was removed."
+msgstr ""
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} could not be moved to the trash. Delete it for good?"
+msgstr ""
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} is deleted with all it holds. This cannot be undone."
+msgstr ""
+
+#: src/skills/words.py
+msgid "This folder cannot be read."
+msgstr ""
+
+#: src/skills/words.py
+msgid "This is not a full path, nor one that begins with ~."
+msgstr ""
+
+#: src/engine/skills.py
+msgid "Tureen removes skills from its own library alone. This one is kept somewhere else."
+msgstr ""
+
+#: src/engine/skills.py
+msgid "This skill lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not remove it."
+msgstr ""
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be moved to the trash: {0}"
+msgstr ""
+
+#: src/engine/skills.py
+msgid "This skill’s folder holds too much for Tureen to delete. Delete it in your file manager."
+msgstr ""
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted: {0}"
+msgstr ""
+
+#. Translators: {0} is the system's words, {1} a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted whole: {0}. What is left of it is in {1}."
+msgstr ""
+
+#. Translators: {0} is a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen removes nothing from it."
+msgstr ""
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The link {0} was removed. The folder it led to is as it was."
+msgstr ""
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Another folder named {0} is the one in use, and it was switched."
+msgstr ""
+
 #: src/widgets/skills_page.py
 msgid "Keep for This Folder"
 msgstr ""

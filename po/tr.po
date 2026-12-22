@@ -5504,6 +5504,167 @@ msgstr "Seçilen ama burada olmayanlar"
 msgid "This folder"
 msgstr "Bu klasör"
 
+#: src/window.ui
+#: src/widgets/skill_manager.py
+#: src/widgets/skills_page.py
+msgid "Skill Manager"
+msgstr "Beceri Yöneticisi"
+
+#: src/widgets/skills_page.py
+msgid "Every skill outside a project: switch it, look at it, or remove it."
+msgstr "Proje dışındaki her beceri: açın veya kapatın, inceleyin ya da kaldırın."
+
+#: src/widgets/skill_manager.py
+msgid "From GitHub…"
+msgstr "GitHub’dan…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Zip…"
+msgstr "Zip’ten…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Folder…"
+msgstr "Klasörden…"
+
+#: src/widgets/skill_manager.py
+msgid "Search SkillsMP…"
+msgstr "SkillsMP’de Ara…"
+
+#: src/widgets/skill_manager.py
+msgid "Not Read"
+msgstr "Okunamadı"
+
+#: src/widgets/skill_manager.py
+msgid "Use This Skill"
+msgstr "Bu Beceriyi Kullan"
+
+#: src/widgets/skill_manager.py
+msgid "Off, no run is offered it."
+msgstr "Kapalıyken hiçbir çalıştırmaya sunulmaz."
+
+#: src/widgets/skill_manager.py
+msgid "Scripts May Run"
+msgstr "Betikler Çalışabilir"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may run its scripts. A change to its files switches this off."
+msgstr "Bu beceriyi yüklemiş bir çalıştırma betiklerini çalıştırabilir. Dosyalarındaki bir değişiklik bunu kapatır."
+
+#: src/widgets/skill_manager.py
+msgid "Open Folder"
+msgstr "Klasörü Aç"
+
+#: src/widgets/skill_manager.py
+msgid "Remove…"
+msgstr "Kaldır…"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} is another folder of this name in the same place, and is not used. The skill below is the one that is."
+msgstr "{0}, aynı yerde bu adı taşıyan başka bir klasör ve kullanılmıyor. Kullanılan beceri aşağıdakidir."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Let the scripts of {0} run?"
+msgstr "{0} becerisinin betikleri çalışabilsin mi?"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may then run its scripts. Each command is still asked about or contained as the run’s other commands are. A change to the skill’s files switches this off again."
+msgstr "Bu beceriyi yüklemiş bir çalıştırma o zaman betiklerini çalıştırabilir. Her komut yine çalıştırmanın diğer komutları gibi sorulur veya yalıtılır. Becerinin dosyalarındaki bir değişiklik bunu yeniden kapatır."
+
+#: src/widgets/skill_manager.py
+msgid "Let Them Run"
+msgstr "Çalışmalarına İzin Ver"
+
+#: src/widgets/skill_manager.py
+msgid "Its files changed since this page was read. Look at it again, then decide."
+msgstr "Bu sayfa okunduğundan beri dosyaları değişti. Yeniden inceleyin, sonra karar verin."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Move {0} to the trash?"
+msgstr "{0} çöpe taşınsın mı?"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} leaves Tureen’s library, and no run is offered the skill."
+msgstr "{0} klasörü Tureen’in kitaplığından çıkar ve beceri hiçbir çalıştırmaya sunulmaz."
+
+#: src/widgets/skill_manager.py
+msgid "Move to Trash"
+msgstr "Çöpe Taşı"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was removed."
+msgstr "{0} kaldırıldı."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} could not be moved to the trash. Delete it for good?"
+msgstr "{0} çöpe taşınamadı. Kalıcı olarak silinsin mi?"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} is deleted with all it holds. This cannot be undone."
+msgstr "{0} klasörü içindeki her şeyle birlikte silinir. Bu geri alınamaz."
+
+#: src/skills/words.py
+msgid "This folder cannot be read."
+msgstr "Bu klasör okunamıyor."
+
+#: src/skills/words.py
+msgid "This is not a full path, nor one that begins with ~."
+msgstr "Bu tam bir yol değil, ~ ile başlayan bir yol da değil."
+
+#: src/engine/skills.py
+msgid "Tureen removes skills from its own library alone. This one is kept somewhere else."
+msgstr "Tureen yalnızca kendi kitaplığındaki becerileri kaldırır. Bu beceri başka bir yerde tutuluyor."
+
+#: src/engine/skills.py
+msgid "This skill lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not remove it."
+msgstr "Bu beceri Tureen’in kitaplığının kendisinde değil, içindeki bir klasörde bulunuyor; bu yüzden Tureen onu kaldırmaz."
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be moved to the trash: {0}"
+msgstr "Bu beceri çöpe taşınamadı: {0}"
+
+#: src/engine/skills.py
+msgid "This skill’s folder holds too much for Tureen to delete. Delete it in your file manager."
+msgstr "Bu becerinin klasörü Tureen’in silemeyeceği kadar çok şey içeriyor. Onu dosya yöneticinizde silin."
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted: {0}"
+msgstr "Bu beceri silinemedi: {0}"
+
+#. Translators: {0} is the system's words, {1} a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted whole: {0}. What is left of it is in {1}."
+msgstr "Bu beceri tümüyle silinemedi: {0}. Kalanlar {1} içinde."
+
+#. Translators: {0} is a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen removes nothing from it."
+msgstr "Tureen’in kitaplığı, diğer programların da kullandığı {0} içinde tutuluyor; bu yüzden Tureen oradan hiçbir şey kaldırmaz."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The link {0} was removed. The folder it led to is as it was."
+msgstr "{0} bağlantısı kaldırıldı. Götürdüğü klasör olduğu gibi duruyor."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Another folder named {0} is the one in use, and it was switched."
+msgstr "Kullanılan, {0} adlı başka bir klasör ve değiştirilen de o oldu."
+
 #: src/widgets/skills_page.py
 msgid "Keep for This Folder"
 msgstr "Bu Klasör için Sakla"

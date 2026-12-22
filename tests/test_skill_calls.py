@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -28,7 +29,7 @@ from src.engine.connection import Connection, hello
 from src.engine.errors import ClientNotPermittedError, InvalidParamsError, SkillNotFoundError, SkillRefusedError
 from src.engine.server import Server
 from src.settings_registry import SKILL_FOLDERS
-from src.skills import files, places, project, reading, state
+from src.skills import files, places, project, reading, state, trash
 from test_socket import Checker, Daemon
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,8 +84,14 @@ class SkillCase(test_engine.EngineCase):
                                           **{key: value for key, value in said.items() if value is not None}})['skill']
 
     def notices(self):
-        found = []
+        """The notices from now on. Over a socket one of a call made before may still be on its way: a notice of the
+        case's own is sent after it and waited for, and what came up to it is let go."""
+        found: list = []
         self.engine.listen_changes(found.append)
+        self.marks = getattr(self, 'marks', 30) + 1
+        self.db.settings.set('limits.max_turns', self.marks)
+        until(lambda: any(item['method'] == own.SETTINGS_CHANGED for item in found), WAIT)
+        del found[:]
         return found
 
 
@@ -458,7 +465,8 @@ class ProjectTests(SkillCase):
         os.symlink(os.path.join(self.theirs, 'theft', 'SKILL.md'),
                    self.skill(self.kept, 'half') / 'more.md')
         self.says('yes')
-        before, files_before, told = tables(self.db), everything(self.top), self.notices()
+        told = self.notices()  # first: it writes a setting of its own to know that it listens
+        before, files_before = tables(self.db), everything(self.top)
         outside = (self.outside, os.path.join(self.outside, 'sub'), os.path.join(self.work, 'out'),
                    os.path.join(self.work, '..', 'outside'), self.top, '/', self.work + '2', self.home,
                    os.path.join(self.work, 'none', '..', '..', 'outside'))
@@ -547,6 +555,282 @@ class ProjectTests(SkillCase):
         self.assertIsNone(self.one('mine', self.home))
 
 
+class RemoveTests(SkillCase):
+    """`skills/remove` (WP-306). Nothing here reaches a trash: the function that moves to one is the test's own, which
+    keeps what it is handed and renames it into a folder of the test's."""
+
+    def setUp(self):
+        super().setUp()
+        self.library = self.db.skills.library
+        self.bin = os.path.join(self.folder, 'bin')
+        os.mkdir(self.bin)
+        self.handed: list = []
+        named = patch.object(trash, 'to_trash', self.put_away)
+        named.start()
+        self.addCleanup(named.stop)
+
+    def put_away(self, entry):
+        self.handed.append((entry, [row['name'] for row in self.db.skills.rows()]))
+        os.rename(entry, os.path.join(self.bin, os.path.basename(entry)))
+
+    def remove(self, name, folder=None, place='library', **more):
+        return self.call('remove_skill', {'place': place, 'name': name,
+                                          'folder': str(folder or os.path.join(self.library, name)), **more})
+
+    def refused(self, *args, error=SkillRefusedError, **more):
+        with self.assertRaises(error) as raised:
+            self.remove(*args, **more)
+        return raised.exception
+
+    def test_a_library_s_skill_goes_to_the_trash_then_its_row_and_all_are_told_once(self):
+        folder = self.skill(self.library, 'sums')
+        self.skill(self.library, 'poems')
+        notices = self.notices()
+        for name in ('sums', 'poems'):
+            self.switch(on=True, scripts=False, place='library', name=name)
+
+        def told():
+            return [item for item in notices if item['method'] == own.SKILLS_CHANGED]
+        # The two switches' own notices are in before the removal is asked for: over a socket one may come late.
+        until(lambda: len(told()) == 2, WAIT)
+        self.assertEqual(self.remove('sums'), {'removed': True})
+        self.assertEqual(self.handed, [(os.path.realpath(folder), ['poems', 'sums'])])  # the row was still there
+        self.assertEqual([row['name'] for row in self.db.skills.rows()], ['poems'])
+        self.assertEqual(self.skills('name', 'on'), [('poems', True)])
+        self.db.settings.set('limits.max_turns', 9)
+        until(lambda: any(item['method'] == own.SETTINGS_CHANGED for item in notices), WAIT)
+        self.assertEqual(told(), [{'method': own.SKILLS_CHANGED, 'params': {}}] * 3)  # the removal's is one
+        # Put back, it is as a folder put there by hand: off.
+        os.rename(os.path.join(self.bin, 'sums'), folder)
+        self.assertEqual(self.skills('name', 'on'), [('poems', True), ('sums', False)])
+
+    def test_every_other_place_is_refused_in_words_and_nothing_of_it_goes(self):
+        further, work = os.path.join(self.home, 'mine'), os.path.join(self.folder, 'work')
+        self.db.settings.set(SKILL_FOLDERS, [further])
+        codex = os.path.join(self.home, '.codex', 'skills')
+        kept = {'agents': self.agents, 'claude': self.claude, 'codex': codex, 'system': self.system, 'folder': further,
+                'project': os.path.join(work, '.agents', 'skills')}
+        for parent in kept.values():
+            self.skill(parent, 'sums')
+        before = everything(self.folder)
+        # Nothing here rests on a check of the source: a folder that came this far would go nowhere.
+        with patch.object(places, 'BUILTIN_FOLDER', BUILT_IN), patch.object(trash, 'delete') as deleted:
+            for place, parent in (*kept.items(), ('builtin', BUILT_IN)):
+                name = 'tureen-tools' if place == 'builtin' else 'sums'
+                for more in ({}, {'delete': True}, {'path': further}):
+                    with self.subTest(place=place, more=more):
+                        error = self.refused(name, os.path.join(parent, name), place=place, **more)
+                        self.assertEqual((error.data, error.message), ({'reason': 'place'}, (
+                            'Tureen removes skills from its own library alone. This one is kept somewhere else.')))
+        # Nor by naming the library with another place's folder.
+        with patch.object(trash, 'delete', deleted):
+            for parent in kept.values():
+                self.refused('sums', os.path.join(parent, 'sums'), error=SkillNotFoundError, delete=True)
+        deleted.assert_not_called()
+        self.assertEqual({name: found for name, found in everything(self.folder).items() if 'tureen.db' not in name},
+                         {name: found for name, found in before.items() if 'tureen.db' not in name})
+        self.assertTrue(os.path.exists(os.path.join(BUILT_IN, 'tureen-tools', 'SKILL.md')))
+        self.assertEqual(self.handed, [])
+
+    def test_a_folder_is_compared_and_never_followed(self):
+        self.skill(self.library, 'sums')
+        deleted = self.enterContext(patch.object(trash, 'delete'))  # nothing rests on the call's own checks here
+        for folder in (self.library, os.path.join(self.library, '..', 'skills', 'sums'), 'sums', '', '/',
+                       os.path.join(self.library, 'sums') + '/', os.path.join(self.library, 'none')):
+            with self.subTest(folder=folder):
+                with self.assertRaises(SkillNotFoundError):
+                    self.engine.remove_skill({'place': 'library', 'name': 'sums', 'folder': folder, 'delete': True})
+        self.refused('none', os.path.join(self.library, 'sums'), error=SkillNotFoundError)
+        self.assertEqual((self.handed, self.skills('name')), ([], [('sums',)]))
+        deleted.assert_not_called()
+        for params in ({'place': 'library', 'name': 'sums'}, {'place': 'library', 'folder': self.library}, {}):
+            with self.subTest(params=params), self.assertRaises(InvalidParamsError):
+                self.engine.remove_skill(params)
+
+    def test_of_a_link_the_link_goes_and_what_it_points_to_stays(self):
+        real = self.skill(self.agents, 'sums')
+        os.mkdir(self.library)
+        for more in ({}, {'delete': True}):
+            with self.subTest(more=more):
+                os.symlink(real, os.path.join(self.library, 'sums'))
+                self.switch(on=True, place='library', name='sums')
+                self.assertEqual(self.remove('sums', **more), {'removed': True, 'link': True})
+                self.assertFalse(os.path.lexists(os.path.join(self.library, 'sums')))
+                self.assertTrue((real / 'SKILL.md').exists())
+                self.assertEqual(self.db.skills.rows(), [])
+        self.assertEqual(self.handed, [])  # no link is handed to the trash
+        # One that cannot be unlinked is as it was, its switch too.
+        os.symlink(real, os.path.join(self.library, 'sums'))
+        self.switch(on=True, place='library', name='sums')
+        rows = self.db.skills.rows()
+        with patch.object(trash, 'unlink', side_effect=PermissionError(13, 'Permission denied')):
+            error = self.refused('sums')
+        self.assertEqual((error.data, error.message),
+                         ({'reason': 'notDeleted'}, 'This skill could not be deleted: Permission denied'))
+        self.assertEqual(self.db.skills.rows(), rows)
+
+    def test_a_library_kept_in_another_place_s_folder_is_left_whole(self):
+        further = os.path.join(self.home, 'mine')
+        for real, said in ((self.agents, '~/.agents/skills'), (further, further),
+                           (os.path.join(self.claude, 'inner'), '~/.claude/skills'), (self.home, '~/.agents/skills')):
+            with self.subTest(real=real):
+                self.db.settings.set(SKILL_FOLDERS, [further] if real == further else [])
+                os.makedirs(self.agents, exist_ok=True)
+                kept = self.skill(real, 'sums')
+                os.symlink(real, self.library)
+                self.switch(on=True, place='library', name='sums')
+                rows = self.db.skills.rows()
+                with patch.object(trash, 'delete') as deleted, patch.object(trash, 'unlink') as unlinked:
+                    for more in ({}, {'delete': True}):
+                        error = self.refused('sums', **more)
+                        self.assertEqual((error.data, error.message), ({'reason': 'place'}, (
+                            f'Tureen’s library is kept in {said}, which other programs use too, so Tureen removes '
+                            'nothing from it.')))
+                deleted.assert_not_called()
+                unlinked.assert_not_called()
+                self.assertEqual((self.handed, self.db.skills.rows(), (kept / 'SKILL.md').exists()), ([], rows, True))
+                os.unlink(self.library)
+
+    def test_a_skill_deeper_in_the_library_or_behind_a_link_there_is_refused(self):
+        inner = self.skill(os.path.join(self.library, 'group'), 'sums')
+        self.skill(os.path.join(self.home, 'far'), 'poems')
+        os.symlink(os.path.join(self.home, 'far'), os.path.join(self.library, 'out'))
+        for name, folder in (('sums', inner), ('poems', os.path.join(self.library, 'out', 'poems'))):
+            self.switch(on=True, place='library', name=name)
+            rows = self.db.skills.rows()
+            for more in ({}, {'delete': True}):
+                with self.subTest(name=name, more=more), patch.object(trash, 'delete') as deleted:
+                    self.assertEqual(self.refused(name, folder, **more).data, {'reason': 'inside'})
+                    deleted.assert_not_called()
+                    self.assertEqual(self.db.skills.rows(), rows)
+        self.assertEqual((self.handed, len(self.skills('name'))), ([], 2))
+
+    def test_a_library_that_is_itself_a_link_gives_its_real_folder_s_entry(self):
+        real = os.path.join(self.folder, 'real')
+        self.skill(real, 'sums')
+        os.symlink(real, self.library)
+        self.remove('sums')
+        self.assertEqual([entry for entry, _rows in self.handed], [os.path.join(os.path.realpath(real), 'sums')])
+
+    def test_of_two_folders_of_a_name_the_one_named_goes_and_the_other_keeps_the_row_that_is_its_own(self):
+        one, two = (write_skill(self.library, folder, {'name': 'sums', 'description': folder}) for folder in ('one', 'two'))
+        self.switch(on=True, place='library', name='sums')
+        self.assertEqual(self.skills('description', 'on'), [('one', True), ('two', False)])
+        self.remove('sums', two)
+        self.assertEqual((one.exists(), two.exists()), (True, False))
+        self.assertEqual(self.skills('description', 'on'), [('one', True)])
+        os.rename(os.path.join(self.bin, 'two'), two)
+        # The one the row is of: the row goes with it, and the other is off.
+        self.remove('sums', one)
+        self.assertEqual((self.skills('description', 'on'), self.db.skills.rows()), ([('two', False)], []))
+
+    def test_a_row_whose_folder_went_by_hand_is_dropped_by_the_same_call(self):
+        folder = self.skill(self.library, 'sums')
+        self.switch(on=True, place='library', name='sums')
+        # Not while something is still at the folder: another skill, or one that cannot be read.
+        for text in ('---\nname: other\ndescription: x\n---\n', 'no header'):
+            (folder / 'SKILL.md').write_text(text)
+            self.refused('sums', error=SkillNotFoundError)
+        self.assertEqual(len(self.db.skills.rows()), 1)
+        shutil.rmtree(folder)
+        self.assertEqual(self.remove('sums'), {'removed': True})
+        self.assertEqual((self.handed, self.db.skills.rows()), ([], []))
+        self.refused('sums', error=SkillNotFoundError)
+
+    def test_where_the_trash_refuses_nothing_goes_until_it_is_said_for_good(self):
+        folder = self.skill(self.library, 'sums')
+        (folder / 'more').mkdir()
+        (folder / 'more' / 'x').write_text('x')
+        (folder / 'scripts').mkdir()
+        (folder / 'scripts' / 'say.sh').write_text('#!/bin/sh\n')
+        self.switch(on=True, scripts=True, place='library', name='sums')
+        rows = self.db.skills.rows()
+        self.assertEqual((rows[0]['is_on'], rows[0]['scripts']), (True, True))
+        before = everything(self.library)
+        with patch.object(trash, 'to_trash', side_effect=trash.NoTrash('no trash here')):
+            error = self.refused('sums')
+            self.assertEqual((error.data, error.message),
+                             ({'reason': 'noTrash'}, 'This skill could not be moved to the trash: no trash here'))
+            self.assertEqual((everything(self.library), self.db.skills.rows()), (before, rows))
+            self.assertEqual(self.remove('sums', delete=True), {'removed': True})
+        self.assertEqual((os.listdir(self.library), self.db.skills.rows()), ([], []))
+
+    def test_a_deletion_that_is_refused_or_fails_says_so_and_keeps_the_row(self):
+        self.skill(self.library, 'sums')
+        self.switch(on=True, place='library', name='sums')
+        rows = self.db.skills.rows()
+        for fault, code in ((trash.TooMuch(), 'tooMuch'), (trash.NotOwn(), 'notDeleted'),
+                            (PermissionError(13, 'Permission denied'), 'notDeleted')):
+            with self.subTest(fault=fault), patch.object(trash, 'delete', side_effect=fault):
+                error = self.refused('sums', delete=True)
+                self.assertEqual(error.data, {'reason': code})
+                self.assertEqual(self.db.skills.rows(), rows)  # nothing went: on, as it was
+        self.assertEqual(error.message, 'This skill could not be deleted: Permission denied')
+
+    def test_a_skill_is_off_before_it_goes_and_whatever_stops_it_there_leaves_it_off(self):
+        self.skill(self.library, 'sums')
+        self.switch(on=True, place='library', name='sums')
+        seen: list = []
+
+        def stopped(_entry):
+            seen.extend(row['is_on'] for row in self.db.skills.rows())
+            raise RuntimeError('nothing the call knows of, as a daemon that ends there')
+        with patch.object(trash, 'to_trash', stopped), self.assertRaises(Exception):
+            self.engine.remove_skill({'place': 'library', 'name': 'sums', 'folder': os.path.join(self.library, 'sums')})
+        self.assertEqual((seen, self.skills('on')), ([False], [(False,)]))
+
+    def test_a_deletion_that_ends_part_of_the_way_drops_the_row_and_says_what_is_left(self):
+        folder = self.skill(self.library, 'sums')
+        held = folder / 'held'
+        held.mkdir()
+        (held / 'x').write_text('x')
+        self.switch(on=True, place='library', name='sums')
+        held.chmod(0o555)
+        self.addCleanup(lambda: held.exists() and held.chmod(0o755))
+        notices = self.notices()
+        error = self.refused('sums', delete=True)
+        self.assertEqual((error.data, error.message), ({'reason': 'notDeleted'}, (
+            f'This skill could not be deleted whole: Permission denied. What is left of it is in {folder}.')))
+        self.assertEqual((self.db.skills.rows(), (held / 'x').exists()), ([], True))
+        until(lambda: notices, WAIT)
+        self.assertEqual([item['method'] for item in notices], [own.SKILLS_CHANGED])
+        # Asked again of what is left, it is never said to be removed, a row there or none.
+        if (folder / 'SKILL.md').exists():
+            (folder / 'SKILL.md').unlink()
+        self.refused('sums', error=SkillNotFoundError)
+        self.db.skills.say('library', 'sums', on=True)
+        self.refused('sums', error=SkillNotFoundError, delete=True)
+        self.assertEqual((len(self.db.skills.rows()), (held / 'x').exists()), (1, True))
+
+    def test_an_update_under_way_holds_a_removal_and_writes_no_row_after_it(self):
+        self.skill(self.library, 'sums')
+        hashing, go, real = threading.Event(), threading.Event(), state._look
+
+        def slow(*args, **more):
+            hashing.set()
+            self.assertTrue(go.wait(WAIT))
+            return real(*args, **more)
+        done: list = []
+        named = {'place': 'library', 'name': 'sums'}
+        update = threading.Thread(target=lambda: done.append(self.engine.update_skill({**named, 'on': True})))
+        removal = threading.Thread(target=lambda: done.append(self.engine.remove_skill(
+            {**named, 'folder': os.path.join(self.library, 'sums')})))
+        with patch.object(state, '_look', slow):
+            update.start()
+            try:
+                self.assertTrue(hashing.wait(WAIT))
+                removal.start()
+                removal.join(0.3)  # time enough to have gone, were nothing holding it
+                self.assertEqual((removal.is_alive(), self.handed), (True, []))
+            finally:
+                go.set()
+                for thread in (update, removal):
+                    if thread.ident is not None:
+                        thread.join(WAIT)
+        self.assertEqual((len(done), done[-1], len(self.handed)), (2, {'removed': True}, 1))
+        self.assertEqual(self.db.skills.rows(), [])
+
+
 EXCLUDED: dict = {}
 engine_modes.over_socket(globals(), SkillCase, EXCLUDED)
 
@@ -573,9 +857,16 @@ class SkillAccessTests(SkillCase):
         self.assertEqual(marked.get_skill(SUMS)['name'], 'sums')
         with self.assertRaises(ClientNotPermittedError):
             marked.update_skill({**SUMS, 'on': True})
+        kept = self.skill(self.db.skills.library, 'kept')
+        named = {'place': 'library', 'name': 'kept', 'folder': str(kept), 'delete': True}
+        with self.assertRaises(ClientNotPermittedError):
+            marked.remove_skill(named)
+        self.assertTrue(kept.exists())
         self.assertEqual(self.db.skills.rows(), [])
         command, checker = self.connect(False, 'command')
         self.assertTrue(command.update_skill({**SUMS, 'on': True})['skill']['on'])
+        self.assertEqual(command.remove_skill(named), {'removed': True})
+        self.assertFalse(kept.exists())
         watched.assertClean(self)
         checker.assertClean(self)
 

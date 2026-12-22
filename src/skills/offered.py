@@ -44,11 +44,16 @@ class Offered:
     absent: Mapping = field(default_factory=dict)
 
 
+def kept_in(settings: Any, store: Any) -> tuple:
+    """The places outside a project (`places.Place`), the further folders of the setting as it is now."""
+    folders = settings.resolve_global(SKILL_FOLDERS, 'tab').value
+    return places.outside(store.library, store.environ, folders, builtin=places.BUILTIN_FOLDER)
+
+
 def everything(settings: Any, store: Any, end: Optional[float] = None) -> places.Everything:
     """Every skill outside a project, read now: `settings` a `SettingsDatabase`, for the further folders, `store` a
     `SkillDatabase`, for Tureen's library and the home folder; no later than `end` (`places.find`)."""
-    folders = settings.resolve_global(SKILL_FOLDERS, 'tab').value
-    return places.find(places.outside(store.library, store.environ, folders, builtin=places.BUILTIN_FOLDER), end)
+    return places.find(kept_in(settings, store), end)
 
 
 def outside(settings: Any, store: Any) -> tuple:

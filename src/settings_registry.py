@@ -80,7 +80,7 @@ MCP_MAX_TOOLS = 'mcp_client.max_tools'
 SECRET_PATTERNS = 'agent.guarded_files'
 # The further folders skills are looked for in (step 13, WP-296), beside Tureen's library and other programs' folders:
 # paths, `~` the home folder, in the order a name is taken from. Read as skills are listed (`engine.skills`,
-# `skills.places`); a skill found in one is off until switched on.
+# `skills.places`); a skill found in one is off until switched on. Its row is the Skill Manager's, not one of Preferences.
 SKILL_FOLDERS = 'skills.folders'
 # The share of a model's context the list of skills may take in an agent's system prompt (step 13, WP-298), a percent.
 # Read from the run's settings as its list is taken, once, before its first request (`agent.skill_list`).

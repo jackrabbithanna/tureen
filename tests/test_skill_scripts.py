@@ -21,7 +21,7 @@ from src.agent.skill_scripts import (CHANGED, GONE, LATE, NO_SCRIPT, NOT_ALLOWED
                                      OFF, UNTOLD, WORDS, Scripts, standing)
 from src.engine import records as rec
 from src.settings_registry import COMMAND_SECONDS, COMMAND_SECONDS_MAX, HIDE_HOME, SKILL_FOLDERS
-from src.skills import files, places
+from src.skills import files, places, trash
 from src.tools import contain, host, os_shell, paths, portal, runner
 from test_contain_real import TEMPORARY, _why_not
 from test_tool_executor import call
@@ -133,6 +133,18 @@ class StandingTests(ScriptCase):
             LATE: head + 'whose files could not be checked in time, so its scripts may not run now.' + instead + '.',
             GONE: head + 'whose folder no longer holds that skill. Go on without it.',
             NOT_OFFERED: head + 'which is not offered to this run. Go on without it.'})
+
+    def test_a_library_s_skill_removed_while_a_run_has_it_loaded_is_gone_to_the_run(self):
+        folder = self.skill(where=self.db.skills.library, place=places.LIBRARY, allowed=True)
+
+        def removed(_context):
+            with patch.object(trash, 'to_trash', shutil.rmtree):
+                self.engine.remove_skill({'place': places.LIBRARY, 'name': 'sums', 'folder': str(folder)})
+        resource, command = self.after(
+            call(skill_tools.RESOURCE, {'skill': 'sums', 'path': 'SKILL.md'}), shell(f'{folder}/scripts/say.sh'), loads=['sums'], then=[removed])
+        self.assertIn('The folder of the skill sums no longer holds a skill, so it cannot be read. Go on without it.',
+                      resource.content)
+        self.assertEqual((command.content, self.started), (WORDS[GONE].format('sums'), []))
 
     def test_a_folder_that_is_a_link_is_the_skill_s_by_either_path_and_a_path_that_leaves_it_is_not(self):
         real = self.skill('sums', where=self.place('kept'), listed=False)

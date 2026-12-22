@@ -5565,6 +5565,167 @@ msgstr "Επιλεγμένες που δεν υπάρχουν εδώ"
 msgid "This folder"
 msgstr "Αυτός ο φάκελος"
 
+#: src/window.ui
+#: src/widgets/skill_manager.py
+#: src/widgets/skills_page.py
+msgid "Skill Manager"
+msgstr "Διαχείριση δεξιοτήτων"
+
+#: src/widgets/skills_page.py
+msgid "Every skill outside a project: switch it, look at it, or remove it."
+msgstr "Κάθε δεξιότητα εκτός έργου: ενεργοποιήστε ή απενεργοποιήστε την, δείτε την ή αφαιρέστε την."
+
+#: src/widgets/skill_manager.py
+msgid "From GitHub…"
+msgstr "Από το GitHub…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Zip…"
+msgstr "Από αρχείο Zip…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Folder…"
+msgstr "Από φάκελο…"
+
+#: src/widgets/skill_manager.py
+msgid "Search SkillsMP…"
+msgstr "Αναζήτηση στο SkillsMP…"
+
+#: src/widgets/skill_manager.py
+msgid "Not Read"
+msgstr "Δεν διαβάστηκαν"
+
+#: src/widgets/skill_manager.py
+msgid "Use This Skill"
+msgstr "Χρήση αυτής της δεξιότητας"
+
+#: src/widgets/skill_manager.py
+msgid "Off, no run is offered it."
+msgstr "Απενεργοποιημένη, δεν προσφέρεται σε καμία εκτέλεση."
+
+#: src/widgets/skill_manager.py
+msgid "Scripts May Run"
+msgstr "Επιτρέπεται η εκτέλεση σεναρίων"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may run its scripts. A change to its files switches this off."
+msgstr "Μια εκτέλεση που έχει φορτώσει αυτή τη δεξιότητα μπορεί να εκτελεί τα σενάριά της. Μια αλλαγή στα αρχεία της το απενεργοποιεί."
+
+#: src/widgets/skill_manager.py
+msgid "Open Folder"
+msgstr "Άνοιγμα φακέλου"
+
+#: src/widgets/skill_manager.py
+msgid "Remove…"
+msgstr "Αφαίρεση…"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} is another folder of this name in the same place, and is not used. The skill below is the one that is."
+msgstr "Ο φάκελος {0} είναι άλλος φάκελος με αυτό το όνομα στην ίδια θέση και δεν χρησιμοποιείται. Χρησιμοποιείται η παρακάτω δεξιότητα."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Let the scripts of {0} run?"
+msgstr "Να επιτραπεί η εκτέλεση των σεναρίων της {0};"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may then run its scripts. Each command is still asked about or contained as the run’s other commands are. A change to the skill’s files switches this off again."
+msgstr "Μια εκτέλεση που έχει φορτώσει αυτή τη δεξιότητα θα μπορεί τότε να εκτελεί τα σενάριά της. Για κάθε εντολή εξακολουθεί να ζητείται έγκριση ή να ισχύει περιορισμός, όπως και για τις άλλες εντολές της εκτέλεσης. Μια αλλαγή στα αρχεία της δεξιότητας το απενεργοποιεί ξανά."
+
+#: src/widgets/skill_manager.py
+msgid "Let Them Run"
+msgstr "Να επιτραπεί"
+
+#: src/widgets/skill_manager.py
+msgid "Its files changed since this page was read. Look at it again, then decide."
+msgstr "Τα αρχεία της άλλαξαν από τότε που διαβάστηκε αυτή η σελίδα. Δείτε την ξανά και μετά αποφασίστε."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Move {0} to the trash?"
+msgstr "Μετακίνηση της {0} στον κάδο;"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} leaves Tureen’s library, and no run is offered the skill."
+msgstr "Ο φάκελος {0} φεύγει από τη βιβλιοθήκη του Tureen και η δεξιότητα δεν προσφέρεται σε καμία εκτέλεση."
+
+#: src/widgets/skill_manager.py
+msgid "Move to Trash"
+msgstr "Μετακίνηση στον κάδο"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was removed."
+msgstr "Η {0} αφαιρέθηκε."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} could not be moved to the trash. Delete it for good?"
+msgstr "Η {0} δεν μπόρεσε να μετακινηθεί στον κάδο. Οριστική διαγραφή;"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} is deleted with all it holds. This cannot be undone."
+msgstr "Ο φάκελος {0} διαγράφεται με όλα όσα περιέχει. Αυτό δεν μπορεί να αναιρεθεί."
+
+#: src/skills/words.py
+msgid "This folder cannot be read."
+msgstr "Αυτός ο φάκελος δεν μπορεί να διαβαστεί."
+
+#: src/skills/words.py
+msgid "This is not a full path, nor one that begins with ~."
+msgstr "Αυτή δεν είναι πλήρης διαδρομή ούτε διαδρομή που αρχίζει με ~."
+
+#: src/engine/skills.py
+msgid "Tureen removes skills from its own library alone. This one is kept somewhere else."
+msgstr "Το Tureen αφαιρεί δεξιότητες μόνο από τη δική του βιβλιοθήκη. Αυτή βρίσκεται αλλού."
+
+#: src/engine/skills.py
+msgid "This skill lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not remove it."
+msgstr "Αυτή η δεξιότητα βρίσκεται σε φάκελο μέσα στη βιβλιοθήκη του Tureen και όχι στην ίδια τη βιβλιοθήκη, οπότε το Tureen δεν την αφαιρεί."
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be moved to the trash: {0}"
+msgstr "Αυτή η δεξιότητα δεν μπόρεσε να μετακινηθεί στον κάδο: {0}"
+
+#: src/engine/skills.py
+msgid "This skill’s folder holds too much for Tureen to delete. Delete it in your file manager."
+msgstr "Ο φάκελος αυτής της δεξιότητας περιέχει πάρα πολλά για να τον διαγράψει το Tureen. Διαγράψτε τον από τη διαχείριση αρχείων σας."
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted: {0}"
+msgstr "Αυτή η δεξιότητα δεν μπόρεσε να διαγραφεί: {0}"
+
+#. Translators: {0} is the system's words, {1} a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted whole: {0}. What is left of it is in {1}."
+msgstr "Αυτή η δεξιότητα δεν μπόρεσε να διαγραφεί ολόκληρη: {0}. Ό,τι απομένει βρίσκεται στο {1}."
+
+#. Translators: {0} is a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen removes nothing from it."
+msgstr "Η βιβλιοθήκη του Tureen βρίσκεται στο {0}, που το χρησιμοποιούν και άλλα προγράμματα, οπότε το Tureen δεν αφαιρεί τίποτα από αυτήν."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The link {0} was removed. The folder it led to is as it was."
+msgstr "Ο σύνδεσμος {0} αφαιρέθηκε. Ο φάκελος στον οποίο οδηγούσε έμεινε όπως ήταν."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Another folder named {0} is the one in use, and it was switched."
+msgstr "Χρησιμοποιείται άλλος φάκελος με το όνομα {0}, και αυτός άλλαξε κατάσταση."
+
 #: src/widgets/skills_page.py
 msgid "Keep for This Folder"
 msgstr "Διατήρηση για αυτόν τον φάκελο"
