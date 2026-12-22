@@ -1,11 +1,19 @@
 """Tureen's own calls that bring skills into its library from an archive (step 13, WP-307), as the engine makes them in
 process: `skills/unpack`, which unpacks one the client wrote as an artifact, checks each skill in it and holds them as a
-preview; `skills/preview`, one of those whole; `skills/install`, which puts those chosen in the library; and
+preview; `skills/fetch`, which begins the job that brings them from a public repository on GitHub instead; `skills/preview`,
+that preview again, or one of its skills whole; `skills/install`, which puts those chosen in the library; and
 `skills/discard`.
 
 **The archive is always a zip,** and an artifact: the engine opens no path a client names. A chosen folder is packed by the
 client (`skills.packing`). The artifact is let go once it was read, unless something took it. `_import_skills` is all of it
 below the call: it holds the preview first, and then asks for an open file of the daemon's own, wherever it came from.
+
+**From GitHub** (`_fetch_skills`, WP-308) the job's work is that file: `skills.github` fetches the files of the skills
+an address names, or the repository's archive, into one with no name in the scratch folder, so that it is gone with the
+work. Its result is the preview's id alone, since any client reads a job; the preview is of the connection that began
+it, and goes where the job does not complete. That connection's closing, and the preview's going, stop the fetch. What
+GitHub last said is left of the hour is kept in memory (`_github_hour`), and said with a preview and a failure. Where no
+skill is taken the job fails, with why of each.
 
 **Nothing of an archive is written anywhere but in the scratch folder** (`SCRATCH`, beside the database, so that an install
 is a rename), until the person installs; and nothing of it is ever run. `skills.unpacking` has the limits, `skills.check`
@@ -37,13 +45,13 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass, field
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Any, BinaryIO, Callable, Iterator, Optional
 
 from ..artifact_ids import ArtifactDamaged, ArtifactMissing
 from ..hidden_text import hidden_character, visible_line
 from ..skill_choice import usable_name
-from ..skills import check, files, installing, places, state, trash, unpacking
+from ..skills import check, files, github, github_address, installing, places, state, trash, unpacking
 from ..skills.reading import NoSkill, Skill, read_with_text
 from ..skills.words import fault_words
 from ..tools import paths
@@ -71,6 +79,9 @@ SCRATCH = 'skill-imports'
 NAMES_MOST = 50
 LEFT_MOST = unpacking.LEFT_MOST
 NAME_MOST = 255
+# The most fetches from GitHub at work at once, and the most skills whose reasons a failed one says.
+FETCHES_MOST = 2
+REASONS_MOST = 10
 
 
 @dataclass(frozen=True)
@@ -84,6 +95,7 @@ class _Unpacked:
     skill: Skill
     checked: check.Checked
     size: int
+    path: str  # its path in the repository, '' for its top and for a skill of no repository
 
 
 @dataclass(eq=False)
@@ -104,6 +116,13 @@ class _Import:
     at: float = field(default_factory=time.monotonic)
     busy: int = 0  # the calls at work on it, the last of which removes its folder where it has gone
     gone: bool = False
+    # Of a repository's: the folder that was named, as the parts of its path there, which the zip's one top folder stands for.
+    root: Optional[tuple] = None
+    fetching: Any = None  # what stops the fetch while it is under way: a `Gio.Cancellable`
+
+    def source_of(self, each: _Unpacked) -> dict:
+        """What is kept with a skill installed from it."""
+        return self.source if self.root is None else {**self.source, 'path': each.path}
 
 
 class _Stop:
@@ -136,6 +155,7 @@ class SkillImportCalls(own.Part):
     _forget_artifact: Any
     _library_shared: Any
     _skill_named: Any
+    start_job: Any
     _skills_found: Any
     _whole: Any
 
@@ -146,6 +166,7 @@ class SkillImportCalls(own.Part):
         self._skill_imports_size = 0  # the bytes on the disk of all that is held
         self._import_owners: dict = {}  # id -> each connection that is open and may hold a preview
         self._scratch: Optional[str] = None  # made when first needed
+        self._github_hour: Optional[dict] = None  # what GitHub last said is left: `remaining`, and `reset`, when it ends
         beside = self._downloads_folder()
         self._scratch_root = None if beside is None else os.path.join(os.path.dirname(beside), SCRATCH)
         if self._scratch_root is not None:
@@ -251,6 +272,9 @@ class SkillImportCalls(own.Part):
                 held.gone = True
                 del self._skill_imports[held.id]
             idle = [held for held in dropped if not held.busy]
+            fetching = [held.fetching for held in dropped if held.fetching is not None]
+        for cancel in fetching:
+            cancel.cancel()
         for held in idle:
             self._import_removed(held)
         return len(dropped)
@@ -290,7 +314,7 @@ class SkillImportCalls(own.Part):
             raise ArtifactNotFoundError('There is no such artifact', {'artifactId': artifact})
         try:
             name = os.path.basename(params['name'].rstrip('/'))[:NAME_MOST]
-            made = self._import_skills(lambda: self._archive_opened(artifact), name,
+            made = self._import_skills(lambda _held: self._archive_opened(artifact), name,
                                        {'kind': params.get('kind', 'zip'), 'name': name}, owner, end)
         finally:
             self._forget_artifact(artifact)
@@ -302,25 +326,126 @@ class SkillImportCalls(own.Part):
         except (KeyError, ArtifactMissing, ArtifactDamaged, OSError):
             raise _refused('notUnpacked', _('This archive cannot be read. Choose it again.')) from None
 
-    def _import_skills(self, opened: Callable[[], BinaryIO], name: str, source: dict, owner: Any, end: float,
+    def fetch_skills(self, params: Any) -> dict:
+        """`skills/fetch`: begin the job that fetches the skills an address on GitHub names and holds them for review; its id.
+        The job's result is the preview's (`skills/preview`). SkillRefusedError, in words, for an address that is not taken."""
+        return self._fetch_skills(params, None)
+
+    def _fetch_skills(self, params: Any, owner: Any) -> dict:
+        params = own.params('skills/fetch', self._in(params))
+        try:
+            address = github_address.parse(params['address'])
+        except unpacking.Refused as refused:
+            raise self._not_taken(refused.note) from None
+        begun: dict = {}  # the job, and the preview it made
+
+        def work(job: Any) -> dict:
+            begun['job'] = job
+            try:
+                made = self._import_skills(lambda held: self._repository_opened(held, address, job), address.repo,
+                                           {'kind': 'github'}, owner, None, job.cancel)
+                if not made['skills']:
+                    raise self._none_taken(made['refused'])
+            except SkillRefusedError as exc:
+                raise SkillRefusedError(str(exc), {**(exc.data or {}), **self._hour_said()}) from None
+            begun['id'] = made['id']
+            return {'id': made['id']}
+
+        def ended() -> None:
+            if 'id' in begun and begun['job'].state != 'completed':  # cancelled as it completed
+                self._drop_imports(lambda held: held.id == begun['id'])
+        # No name of the repository's: any client reads a job.
+        return self._out({'jobId': self.start_job('skillFetch', _('Skill from GitHub'), work, limit=FETCHES_MOST,
+                                                  ended=ended)})
+
+    def _hour_said(self) -> dict:
+        """What is left of GitHub's hour, as a member of what is told; nothing where it is not known or the hour is over."""
+        hour = self._github_hour
+        return {'github': hour} if hour is not None and hour['reset'] > time.time() else {}
+
+    def _repository_opened(self, held: _Import, address: github_address.Address, job: Any) -> BinaryIO:
+        """An open zip of the files of the skills an address names; the preview's `source` and what of them is not taken are
+        said in it."""
+        def told(hour: dict) -> None:
+            self._github_hour = hour
+        with self._skill_imports_guard:
+            if held.gone:
+                raise unpacking.Stopped()
+            held.fetching = job.cancel
+        file: Any = None
+        try:
+            job.progress(status=_('Asking GitHub…'))
+            with github.Client(job.cancel, told) as client:
+                place = client.place(address)
+                held.name, held.root = place.repo, place.path
+                held.source.update(owner=place.owner, repo=place.repo, ref=place.ref, refKind=place.kind, commit=place.commit,
+                                   at=time.time())
+                found = client.look(place, UNPACKED_MOST)
+                if found is not None:
+                    held.refused += [{'folder': check.shown(path), 'reason': _said(note)} for path, note in found.refused]
+                    held.more, held.more_left = found.more, max(0, len(found.left) - LEFT_MOST)
+                    held.left = [check.shown(path) for path in found.left[:LEFT_MOST]]
+                    if not found.files:
+                        raise self._none_taken(held.refused)
+                file = tempfile.TemporaryFile(dir=os.path.dirname(held.folder))
+                if found is None:
+                    job.progress(status=_('Fetching the whole repository…'))
+                    client.archive(place, file)
+                else:
+                    def fetched(done: int, every: int) -> None:
+                        job.progress(done, every, ngettext('Fetching {0} of {1} file…', 'Fetching {0} of {1} files…',
+                                                           every).format(done, every))
+                    fetched(0, len(found.files))
+                    client.files(place, found.files, file, fetched)
+            job.progress(status=_('Checking…'))
+            return file
+        except BaseException:
+            if file is not None:
+                file.close()
+            raise
+        finally:
+            with self._skill_imports_guard:
+                held.fetching = None
+
+    @staticmethod
+    def _none_taken(refused: list) -> SkillRefusedError:
+        """Why an import from GitHub has no skill to review: the one refused's own reason, or that of each."""
+        if len(refused) == 1:
+            reason = refused[0]['reason']
+            return _refused('archive', fault_words(reason['code'], reason['facts']), **reason, refused=refused)
+        named = [_('{0}: {1}').format(each['folder'] or '/', fault_words(each['reason']['code'], each['reason']['facts']))
+                 for each in refused[:REASONS_MOST]]
+        more = len(refused) - len(named)
+        return _refused('archive', '\n'.join([_('None of the skills found can be taken.'), *named,
+                                              *([_('and {0} more').format(more)] if more else [])]),
+                        code='none_taken', facts={}, refused=refused)
+
+    @staticmethod
+    def _not_taken(note: Any) -> SkillRefusedError:
+        said = _said(note)
+        return _refused('archive', fault_words(said['code'], said['facts']), **said)
+
+    def _import_skills(self, opened: Callable[[_Import], BinaryIO], name: str, source: dict, owner: Any, end: Optional[float],
                        stop: Any = None) -> dict:
-        """The preview of the archive in the file `opened` gives, which is asked once the preview is held, and closed here:
-        `name` is the archive's own, for words and for a skill at its top, `source` what is kept with each
-        skill installed from it. No later than `end`, a time of `time.monotonic()`, and until `stop`, asked `is_cancelled()`
+        """The preview of the archive in the file `opened` gives, which is asked once the preview is held, is given it, and may
+        say in it what it finds; closed here. `name` is the archive's own, for words and for a skill at its top, `source`
+        what is kept with each skill installed from it. No later than `end`, a time of `time.monotonic()`, or
+        `UNPACK_SECONDS` after the file is there with None, and until `stop`, asked `is_cancelled()`
         between files, says so; SkillRefusedError then, and for an archive not taken, with nothing left."""
         try:
             held = self._hold_import(owner, name, source)
         except OSError as exc:
             raise _refused('notUnpacked', _('This archive could not be unpacked: {0}.').format(exc.strerror)) from None
         try:
-            clock = unpacking.Clock(end, _Stop(held, stop))
             if self._no_room(held.folder):
                 raise _refused('noRoom', _('There is too little room on the disk to unpack this archive.'))
             full: Any = None
-            with opened() as file, unpacking.opened(file, clock, lambda size: self._import_room(held, size)) as archive:
-                for index, found in enumerate(archive.skills):
-                    full = self._unpack_one(held, archive, found, os.path.join(held.folder, str(index)), clock, full)
-                held.more = archive.more
+            with opened(held) as file:
+                clock = unpacking.Clock(time.monotonic() + UNPACK_SECONDS if end is None else end, _Stop(held, stop))
+                with unpacking.opened(file, clock, lambda size: self._import_room(held, size)) as archive:
+                    for index, found in enumerate(archive.skills):
+                        full = self._unpack_one(held, archive, found, os.path.join(held.folder, str(index)), clock, full)
+                    held.more += archive.more
             clock.check()
             made = self._import_record(held)
             if held.gone:
@@ -331,8 +456,7 @@ class SkillImportCalls(own.Part):
         except BaseException as exc:
             self._drop_imports(lambda each: each is held)
             if isinstance(exc, unpacking.Refused):
-                said = _said(exc.note)
-                raise _refused('archive', fault_words(said['code'], said['facts']), **said) from None
+                raise self._not_taken(exc.note) from None
             if isinstance(exc, unpacking.Late):
                 raise _refused('late', _('This archive took longer than a minute to unpack and look at.')) from None
             if isinstance(exc, unpacking.Stopped):
@@ -353,13 +477,21 @@ class SkillImportCalls(own.Part):
         return found.f_bavail * found.f_frsize < ROOM_LEAST
 
     @staticmethod
-    def _called(found: unpacking.Found, held: _Import) -> str:
+    def _path(held: _Import, archive: unpacking.Archive, parts: tuple) -> str:
+        """A path in the archive as it is said: its own, or in the repository the archive was made of."""
+        return '/'.join(parts if held.root is None else (*held.root, *parts[len(archive.base):]))
+
+    @staticmethod
+    def _called(found: unpacking.Found, held: _Import, path: str) -> str:
         """The path a skill's folder is read as, by which it is named where its header does not: its own in the archive;
-        for one at the top, the archive's name without its ending, where a skill may have it, or else the top folder's."""
+        for one at the top, the archive's name without its ending, where a skill may have it, or else the top folder's. One of
+        a repository goes by its path there, or by the repository's name, and never by the archive's folder."""
+        if held.root is not None:
+            return '/' + (path or held.name)
         if not found.top:
-            return '/' + found.path
+            return '/' + path
         stem = held.name
-        if held.source['kind'] != 'folder' and stem.lower().endswith(('.zip', '.skill')):
+        if held.source['kind'] == 'zip' and stem.lower().endswith(('.zip', '.skill')):
             stem = stem[:stem.rindex('.')]
         name = next((name for name in (stem, *found.parts[-1:]) if usable_name(name)), stem)
         # What no name may hold is shown by its code: it is no fault of a skill whose header names it.
@@ -370,10 +502,11 @@ class SkillImportCalls(own.Part):
                     clock: unpacking.Clock, full: Any) -> Any:
         """Unpack and check one skill into the preview, among its `refused` where it is not taken. `full` is the note of the
         bound of all that one before it passed, None for none; what it is for the next is given."""
-        before = held.size
+        before, path = held.size, self._path(held, archive, found.parts)
+        top = found.top if held.root is None else not path
 
         def refuse(note: Any) -> None:
-            held.refused.append({'folder': check.shown(found.path), 'reason': _said(note)})
+            held.refused.append({'folder': check.shown(path), 'reason': _said(note)})
             shutil.rmtree(into, ignore_errors=True)
             self._import_freed(held, held.size - before)
         if full is not None:
@@ -385,8 +518,9 @@ class SkillImportCalls(own.Part):
             refuse(refused.note)
             return refused.note if refused.note.code in ('unpacks_too_large', 'held_too_large') else None
         held.more_left += more + max(0, len(held.left) + len(left) - LEFT_MOST)
-        held.left += [check.shown(path) for path in left[:LEFT_MOST - len(held.left)]]
-        called = self._called(found, held)
+        held.left += [check.shown(self._path(held, archive, tuple(each.split('/'))))
+                      for each in left[:LEFT_MOST - len(held.left)]]
+        called = self._called(found, held, path)
         skill, _text = read_with_text(called, into)
         if isinstance(skill, NoSkill):
             return refuse(skill.reason)
@@ -398,8 +532,8 @@ class SkillImportCalls(own.Part):
         hash, whole = files.digest(looked)
         checked = check.check(into, [skill.name, os.path.basename(called)], skill.unused, clock.end)
         look = state.Look(files.has_scripts(looked), hash, looked.watched, whole, looked)
-        held.skills[skill.name] = _Unpacked(into, check.shown(found.path), called, look, self._read(skill, found.top),
-                                            checked, held.size - before)
+        held.skills[skill.name] = _Unpacked(into, check.shown(path), called, look, self._read(skill, top), checked,
+                                            held.size - before, '' if held.root is None else path)
         return None
 
     @staticmethod
@@ -414,9 +548,10 @@ class SkillImportCalls(own.Part):
     def _import_record(self, held: _Import) -> dict:
         found, rows, end = self._skills_found(), self.skill_store.rows(), time.monotonic() + COMPARE_SECONDS
         states = state.settled(found.skills, rows, end)[0]
-        made = [self._import_row(each, held.source, found, rows, states, end) for each in held.skills.values()]
+        made = [self._import_row(each, held.source_of(each), found, rows, states, end) for each in held.skills.values()]
         return _plain({'id': held.id, 'name': held.name, 'skills': made, 'refused': held.refused,
-                       'more': held.more, 'left': held.left, 'moreLeft': held.more_left})
+                       'more': held.more, 'left': held.left, 'moreLeft': held.more_left,
+                       **({} if held.root is None else self._hour_said())})
 
     def _stands(self, each: _Unpacked, replaces: Optional[dict]) -> state.State:
         """A skill of a preview as it will be once it is installed: on, unless the one it `replaces` is off."""
@@ -464,21 +599,23 @@ class SkillImportCalls(own.Part):
                 'more': sum(max(0, len(names) - NAMES_MOST) for names in changes)}
 
     def preview_skill(self, params: Any) -> dict:
-        """`skills/preview`: one skill of a preview by its name, whole, as `skills/get` gives one, with everything the check
-        found, the outside addresses it names and what it replaces. SkillNotFoundError where the preview or the skill in it
-        is gone."""
+        """`skills/preview`: a preview as `skills/unpack` gives one, or one skill of it by its name, whole, as `skills/get`
+        does, with everything the check found, the outside addresses it names and what it replaces. SkillNotFoundError where the
+        preview or the skill in it is gone."""
         return self._preview_skill(params, None)
 
     def _preview_skill(self, params: Any, owner: Any) -> dict:
         params = own.params('skills/preview', self._in(params))
         with self._import_held(params['id'], owner) as held:
+            if 'name' not in params:
+                return self._out(self._import_record(held))
             each = held.skills.get(params['name'])
             skill, text = (None, '') if each is None else read_with_text(each.called, each.folder)
             if each is None or not isinstance(skill, Skill):
                 raise self._not_held(params['name'])
             found, rows = self._skills_found(), self.skill_store.rows()
             end = time.monotonic() + COMPARE_SECONDS
-            shown = self._import_row(each, held.source, found, rows, state.settled(found.skills, rows, end)[0], end)
+            shown = self._import_row(each, held.source_of(each), found, rows, state.settled(found.skills, rows, end)[0], end)
             findings = [finding.record() for finding in each.checked.findings]
             return self._out(_plain({
                 **self._whole(self._stands(each, shown['replaces']), skill, text), **shown, 'description': skill.description,
@@ -595,7 +732,7 @@ class SkillImportCalls(own.Part):
         findings = _plain([finding.record() for finding in each.checked.findings])
         try:
             aside = installing.put(library, each.folder, name, old, lambda: self.write(lambda: self.skill_store.installed(
-                name, files=each.look.hash, scripts=scripts, source=_plain(held.source), findings=findings,
+                name, files=each.look.hash, scripts=scripts, source=_plain(held.source_of(each)), findings=findings,
                 check_version=check.CHECK_VERSION, replaced=old is not None)))
         except installing.Taken:
             raise _refused('taken', _('Tureen’s library has something else named {0}.').format(name)) from None

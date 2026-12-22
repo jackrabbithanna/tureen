@@ -41,7 +41,7 @@ import unicodedata
 import zipfile
 import zlib
 from dataclasses import dataclass
-from typing import Any, BinaryIO, Callable, Iterator, Optional
+from typing import Any, BinaryIO, Callable, Iterable, Iterator, Optional
 
 from ..tools.paths import SKILLS
 from .files import BYTES_MOST, FILES_MOST
@@ -105,8 +105,8 @@ class Clock:
 
 @dataclass(frozen=True)
 class _Entry:
-    """An entry of the archive, and its name as the parts of a path."""
-    info: zipfile.ZipInfo
+    """An entry of the archive, and its name as the parts of a path. `info` is the zip's, or of a list `find` is given."""
+    info: Any
     parts: tuple
 
 
@@ -172,7 +172,7 @@ def opened(file: BinaryIO, clock: Clock, room: Callable[[int], None] = lambda _s
         yield Archive(held, clock, room)
 
 
-def _name_fault(name: str) -> Optional[str]:
+def name_fault(name: str) -> Optional[str]:
     """Why no path is made of an entry's name."""
     if name.startswith('/') or _DRIVE.match(name):
         return 'entry_absolute'
@@ -192,7 +192,7 @@ def _entries(infos: list, clock: Clock) -> list:
         clock.check()
         # As written, and as the library reads it: it cuts a name at a NUL, and takes another from a further field.
         for name in (info.orig_filename, info.filename):
-            fault = _name_fault(name)
+            fault = name_fault(name)
             if fault is not None:
                 raise Refused(fault, name=name)
         if info.volume not in (0, 0xffff):
@@ -203,7 +203,7 @@ def _entries(infos: list, clock: Clock) -> list:
     return made
 
 
-def _left_out(parts: tuple) -> Optional[int]:
+def left_out(parts: tuple) -> Optional[int]:
     """How many of a path's parts lead to what is passed over; None for a path that is not."""
     return next((number for number, part in enumerate(parts, 1) if part in LEFT_OUT), None)
 
@@ -221,8 +221,8 @@ def _rank(folder: tuple) -> Optional[tuple]:
 
 
 def _find(entries: list, clock: Clock) -> tuple:
-    """(the skills' folders in their order, `SKILLS_MOST` at most; how many more there are)."""
-    kept = [entry for entry in entries if _left_out(entry.parts) is None]
+    """(the skills' folders in their order, `SKILLS_MOST` at most; how many more there are; the parts of the top's path)."""
+    kept = [entry for entry in entries if left_out(entry.parts) is None]
     tops = {entry.parts[0] for entry in kept}
     one = len(tops) == 1 and all(len(entry.parts) > 1 or entry.info.is_dir() for entry in kept)
     base = tuple(tops) if one else ()
@@ -244,18 +244,26 @@ def _find(entries: list, clock: Clock) -> tuple:
             if entry.parts[:length] in inside:
                 inside[entry.parts[:length]].append(_Entry(entry.info, entry.parts[length:]))
                 break
-    return tuple(Found(folder, folder == base, tuple(inside[folder])) for folder in offered), len(folders) - len(offered)
+    return tuple(Found(folder, folder == base, tuple(inside[folder])) for folder in offered), \
+        len(folders) - len(offered), base
+
+
+def find(files: Iterable[tuple], clock: Clock) -> tuple:
+    """The skills among `files`, looked for as in an archive that holds them: (each a `Found`, `SKILLS_MOST` at most; how
+    many more). Each file is (the parts of its path, what it is, with `is_dir()`)."""
+    return _find([_Entry(info, parts) for parts, info in files], clock)[:2]
 
 
 class Archive:
-    """An archive open to be unpacked: its `skills`, and how many `more` it has than are offered."""
+    """An archive open to be unpacked: its `skills`, how many `more` it has than are offered, and `base`, the parts of its
+    top's path: its one folder's, or none."""
 
     def __init__(self, held: zipfile.ZipFile, clock: Clock, room: Callable[[int], None]):
         self._zip, self._clock, self._room = held, clock, room
-        self.skills, self.more = _find(_entries(held.infolist(), clock), clock)
+        self.skills, self.more, self.base = _find(_entries(held.infolist(), clock), clock)
         if not self.skills:
             raise Refused('no_skill')
-        if all(any(_locked(entry.info) for entry in found.entries if _left_out(entry.parts) is None)
+        if all(any(_locked(entry.info) for entry in found.entries if left_out(entry.parts) is None)
                for found in self.skills):
             raise Refused('zip_locked')
 
@@ -293,7 +301,7 @@ class _Skill:
 
     def _take(self, entry: _Entry) -> None:
         info, parts = entry.info, entry.parts
-        left = _left_out(parts)
+        left = left_out(parts)
         if left is not None:
             if parts[:left] not in self.passed:
                 self.passed.add(parts[:left])

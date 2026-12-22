@@ -141,7 +141,8 @@ class ChooseTests(ImportCase):
             self.assertEqual((wrote.call_count, unpacked.call_count), (0, 0))
         self.assertEqual((self.chosen, manager.importing, self.toasted), (['open', 'select_folder'], None, []))
         self.over(manager)
-        self.assertFalse(manager.adding['add-github'].get_enabled() or manager.adding['search-skillsmp'].get_enabled())
+        self.assertTrue(manager.adding['add-github'].get_enabled())
+        self.assertFalse(manager.adding['search-skillsmp'].get_enabled())
 
     def test_a_zip_is_read_on_a_worker_and_no_further_than_its_bound(self):
         path = self.zipped(bytes(3000))
@@ -898,8 +899,8 @@ class EndingTests(ImportCase):
         self.assertEqual((len(calls), len(self.trashed)), (1, 1))
 
 
-class EndingOverSocketTests(EndingTests):
-    """The same over a socket, the previews a connection's own."""
+class OverSocket:
+    """A case whose manager makes its calls over a socket, the previews a connection's own."""
 
     def kind(self):
         return EngineClient
@@ -916,6 +917,10 @@ class EndingOverSocketTests(EndingTests):
         context = SimpleNamespace(engine=self.client, directory=self.context.directory)
         with patch.object(skill_manager, 'SkillManager', lambda _context, lane, made=skill_manager.SkillManager: made(context, lane)):
             return super().manager(window)
+
+
+class EndingOverSocketTests(OverSocket, EndingTests):
+    """The same over a socket."""
 
     def test_the_connection_closed(self):
         manager = self.manager()

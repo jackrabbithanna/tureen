@@ -1,10 +1,15 @@
 """Bringing skills into Tureen's library from the Skill Manager (step 13, WP-307): a zip or a folder is chosen, read here,
-sent to the engine as an artifact, and what it holds is reviewed and installed.
+sent to the engine as an artifact, and what it holds is reviewed and installed; or an address on GitHub is given, which the
+engine fetches from (WP-308).
 
 **Read on a worker** (`read_zip`, `read_folder`), never on the main loop, and on a thread of the imports' own (`ImportLane`):
 a disk that answers no more keeps none of the window's workers. A zip through `Gio.File`, one with no path too, its
 size asked first and its bytes counted; a folder packed by `skills.packing`. The engine opens no path and nothing chosen is
 run or opened by another program.
+
+**From GitHub** (`GitHubImport`) the first page is a field (`AddressPage`), and what brings the preview is the engine's job
+(`skills/fetch`), waited for on the same thread, its words shown as it goes. A failure is said under the field, whose address
+stays to be mended and fetched again. The window reaches no name itself.
 
 **One import** (`SkillImport`) holds it from the choice to its ending, on pages over the manager's list: `ReadingPage` while
 it is on its way, and where it was refused; then the review, `ListPage`, or `OfferPage` alone where there is one skill and
@@ -20,16 +25,19 @@ has now (`replaces.on`), which the new one keeps. What was installed is said bef
 engine's words. What the check found is said in `skills.words`' sentences, and no page says a skill may be relied on. All of
 an archive is another's text: no markup, every hidden character shown."""
 import threading
+import time
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, List, Optional
 
 from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
+from ..directory import ENDED, gone as job_gone
 from ..engine.artifacts import write_whole
-from ..engine.errors import SkillNotFoundError
+from ..engine.errors import SkillNotFoundError, SkillRefusedError
 from ..hidden_text import visible, visible_line
 from ..skills import packing
-from ..skills.words import fault_words, finding_words, named, offered_marks, place_words, where_words
+from ..skills.github_address import ADDRESS_MOST
+from ..skills.words import fault_words, finding_words, hour_words, named, offered_marks, place_words, where_words
 from .skill_view import BETWEEN, SkillView
 from .tool_switches import boxed
 
@@ -39,6 +47,9 @@ ARCHIVE_MOST = packing.BYTES_MOST
 PIECE = 1024 * 1024
 # The skills a question names.
 NAMED = 10
+# How long a fetch's news is waited for before the job is read all the same, and how long the end of one cancelled.
+NEWS_SECONDS = 1.0
+LAST_SECONDS = 10.0
 
 
 class NotTaken(Exception):
@@ -243,11 +254,16 @@ class SkillImport:
         self.more = 0
         self.left: List[str] = []
         self.more_left = 0
-        self.page: Any = ReadingPage(self)
+        self.hour: Optional[dict] = None  # what is left of GitHub's hour (`skills.words.hour_words`)
         self.open: Optional[OfferPage] = None  # a skill's page over the list of them
-        manager.lane.call(self._bring, self._brought)
+        self.page: Any = self._first_page()
 
-    def _bring(self) -> tuple:
+    def _first_page(self) -> '_Page':
+        """The page it begins with; what was chosen is on its way at once."""
+        self.manager.lane.call(self._bring, self._brought)
+        return ReadingPage(self)
+
+    def _made(self) -> tuple:
         """On a worker: the preview of what was chosen, and what was left out as it was packed."""
         data, left = self._read(self.cancel)
         if self.over:
@@ -256,7 +272,11 @@ class SkillImport:
         del data
         if self.over:
             raise _Ended()
-        made = self.engine.unpack_skills({'artifact': artifact, 'name': self.name, 'kind': self.kind})
+        return self.engine.unpack_skills({'artifact': artifact, 'name': self.name, 'kind': self.kind}), left
+
+    def _bring(self) -> tuple:
+        """On a worker: as `_made`, the preview held for as long as this import is."""
+        made, left = self._made()
         if made['skills']:  # else there is nothing the engine holds
             with self._guard:
                 ended = self.over
@@ -270,15 +290,19 @@ class SkillImport:
         if self.over:
             return
         if found is None:
-            self.page.fail(said(error))
+            self._failed(error)
         else:
             made, left = found
             self.offers = [Offer(row) for row in made['skills']]
             self.refused, self.more = made['refused'], made['more']
             self.left, self.more_left = [*left, *made['left']], made['moreLeft']
+            self.name, self.hour = made['name'], made.get('github')
             self.page = OfferPage(self, self.offers[0], True) if len(self.offers) == 1 and not self.refused \
                 and not self.more else ListPage(self)
             self.manager.put_over(self.page)
+
+    def _failed(self, error: Any) -> None:
+        self.page.fail(said(error))
 
     @property
     def preview(self) -> str:
@@ -320,9 +344,12 @@ class SkillImport:
         """Whether an error says the preview is held no longer; then that is said, and the review left."""
         if not isinstance(error, SkillNotFoundError) or 'id' not in (error.data or {}):
             return False
-        self.manager.toast(_('This review is out of date. Choose the file again.'))
+        self.manager.toast(self.out_of_date())
         self.leave()
         return True
+
+    def out_of_date(self) -> str:
+        return _('This review is out of date. Choose the file again.')
 
     # The review.
 
@@ -341,6 +368,10 @@ class SkillImport:
         more = len(self.left) - most + self.more_left
         # Translators: {0} is the names of files that were not taken from an archive, as .DS_Store.
         return _('Left out: {0}.').format(_('{0} and {1} more').format(names, more) if more > 0 else names)
+
+    def notes(self) -> str:
+        """What is said at the foot of the review."""
+        return '\n'.join(filter(None, (self.left_words(), hour_words(self.hour))))
 
     def _pages(self) -> list:
         return [page for page in (self.page, self.open) if page is not None]
@@ -446,6 +477,71 @@ class SkillImport:
                 page.say(said(unread))
 
 
+class GitHubImport(SkillImport):
+    """An import from an address on GitHub, which its first page asks for."""
+
+    def __init__(self, manager: Any) -> None:
+        self.address = ''
+        self._told = threading.Event()  # a job has news, or this import ended
+        super().__init__(manager, 'GitHub', 'github', lambda _cancel: (b'', []))
+        self._disconnect = self.directory.connect('jobs', lambda _params: self._told.set())
+
+    def _first_page(self) -> '_Page':
+        return AddressPage(self)
+
+    def fetch(self, address: str) -> None:
+        """Have the engine fetch what an address names; what comes of it is `_brought`."""
+        if not self.over and not self.manager.lane.busy:
+            self.address = address
+            self.page.wait()
+            self.manager.lane.call(self._bring, self._brought)
+
+    def _made(self) -> tuple:
+        """On a worker: the preview the job brings. A job whose import ended is cancelled and seen to its end, since one that
+        was done by then has a preview to let go."""
+        engine, cancelled = self.engine, None
+        job = engine.fetch_skills({'address': self.address})['jobId']
+        while True:
+            self._told.clear()
+            record = engine.get_job({'id': job})
+            if record is None:
+                raise NotTaken(job_gone())
+            if record['state'] in ENDED:
+                break
+            if not self.over:
+                GLib.idle_add(self._say, record.get('status', ''))
+            elif cancelled is None:
+                cancelled = time.monotonic()
+                engine.cancel_job({'id': job})
+            elif time.monotonic() - cancelled > LAST_SECONDS:
+                raise _Ended()
+            self._told.wait(NEWS_SECONDS)
+        if record['state'] != 'completed':
+            raise SkillRefusedError(record.get('error') or _('The fetch was cancelled.'), record.get('errorData'))
+        if self.over:
+            engine.discard_skills(record['result'])
+            raise _Ended()
+        return engine.preview_skill(record['result']), []
+
+    def _say(self, words: str) -> bool:
+        if not self.over and isinstance(self.page, AddressPage):
+            self.page.progress(words)
+        return False
+
+    def _failed(self, error: Any) -> None:
+        data = getattr(error, 'data', None) or {}
+        used_up = data.get('code') == 'github_hour'
+        self.page.fail(said(error), '' if used_up else hour_words(data.get('github')))
+
+    def end(self) -> None:
+        super().end()
+        self._disconnect()
+        self._told.set()
+
+    def out_of_date(self) -> str:
+        return _('This review is out of date. Fetch the skill again.')
+
+
 class _Page(Adw.NavigationPage):
     """A page of an import: a column that scrolls, over a foot of buttons."""
 
@@ -510,6 +606,61 @@ class ReadingPage(_Page):
         self.words.set_visible(False)
         self.cancel_button.set_label(_('Close'))
         self.say(words)
+
+
+class AddressPage(_Page):
+    """The address of a repository or of a folder of one, and how its fetch goes."""
+
+    def __init__(self, bringing: GitHubImport) -> None:
+        super().__init__(_('From GitHub'))
+        self.bringing = bringing
+        self.field = Adw.EntryRow(title=_('Address'), max_length=ADDRESS_MOST, input_purpose=Gtk.InputPurpose.URL)
+        self.field.connect('changed', lambda *_args: self._draw())
+        self.field.connect('entry-activated', lambda *_args: self.fetch())
+        self.content.prepend(label(_('A public repository’s address, or owner/repo. Tureen asks GitHub for it; nothing else is '
+                                     'sent.'), 'dim-label'))
+        self.content.prepend(_list_of(_('Address'), [self.field]))
+        self.hour = label('', 'dim-label', visible=False)
+        self.content.append(self.hour)
+        self.waiting = Gtk.Box(spacing=12, visible=False)
+        self.words = label('')
+        self.waiting.append(Adw.Spinner())
+        self.waiting.append(self.words)
+        self.content.append(self.waiting)
+        self.cancel_button = Gtk.Button(label=_('Cancel'))
+        self.cancel_button.connect('clicked', lambda *_args: bringing.leave())
+        self.fetch_button = Gtk.Button(label=_('Fetch'), css_classes=['suggested-action'])
+        self.fetch_button.connect('clicked', lambda *_args: self.fetch())
+        self.foot.append(self.cancel_button)
+        self.foot.append(self.fetch_button)
+        self.connect('shown', lambda *_args: self.field.grab_focus())
+        self._draw()
+
+    def _draw(self) -> None:
+        waits = self.waiting.get_visible()
+        self.field.set_editable(not waits)
+        self.fetch_button.set_sensitive(not waits and bool(self.field.get_text().strip()))
+
+    def _tell(self, error: str, hour: str, waits: bool) -> None:
+        self.say(error)
+        self.hour.set_text(hour)
+        self.hour.set_visible(bool(hour))
+        self.waiting.set_visible(waits)
+        self._draw()
+
+    def fetch(self) -> None:
+        if self.fetch_button.get_sensitive():
+            self.bringing.fetch(self.field.get_text().strip())
+
+    def wait(self) -> None:
+        self.words.set_text('')
+        self._tell('', '', True)
+
+    def progress(self, words: str) -> None:
+        self.words.set_text(visible_line(words))
+
+    def fail(self, words: str, hour: str = '') -> None:
+        self._tell(words, hour, False)
 
 
 class _Review(_Page):
@@ -599,7 +750,7 @@ class ListPage(_Review):
                                         '{0} more skills were found than Tureen offers at once.', bringing.more).format(
                                             bringing.more), 'dim-label'))
         self.fill(self.refused, *under)
-        left = bringing.left_words()
+        left = bringing.notes()
         self.content.append(label(left, 'dim-label', visible=bool(left)))
         self.draw()
 
@@ -655,7 +806,7 @@ class OfferPage(_Review):
         self.content.append(self.scripts_list)
         self.view = SkillView(bringing.engine, bringing.manager.call, {'name': offer.row['name']}, waiting=True)
         self.content.append(self.view)
-        left = bringing.left_words() if alone else ''
+        left = bringing.notes() if alone else ''
         self.content.append(label(left, 'dim-label', visible=bool(left)))
         self.draw()
         self.load()

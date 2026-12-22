@@ -5533,6 +5533,28 @@ msgid "This archive took longer than a minute to unpack and look at."
 msgstr "이 압축 파일을 풀고 살펴보는 데 1분이 넘게 걸렸습니다."
 
 #: src/engine/skill_imports.py
+msgid "Skill from GitHub"
+msgstr "GitHub의 스킬"
+
+#: src/engine/skill_imports.py
+msgid "Asking GitHub…"
+msgstr "GitHub에 묻는 중…"
+
+#: src/engine/skill_imports.py
+msgid "None of the skills found can be taken."
+msgstr "찾은 스킬 중 가져올 수 있는 것이 없습니다."
+
+#: src/engine/skill_imports.py
+msgid "Fetching the whole repository…"
+msgstr "저장소 전체를 가져오는 중…"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Fetching {0} of {1} file…"
+msgid_plural "Fetching {0} of {1} files…"
+msgstr[0] "파일 {1}개 중 {0}개를 가져오는 중…"
+
+#: src/engine/skill_imports.py
 msgid "There is too little room on the disk to unpack this archive."
 msgstr "디스크 공간이 부족하여 이 압축 파일을 풀 수 없습니다."
 
@@ -5747,6 +5769,154 @@ msgstr "이 폴더에 64단계보다 깊은 폴더가 있습니다: {0}."
 #: src/skills/words.py
 msgid "This folder holds more than 50 MiB."
 msgstr "이 폴더의 내용이 50 MiB를 넘습니다."
+
+#: src/skills/words.py
+msgid "GitHub answers about 60 questions an hour for one address with no key, and those are used up."
+msgstr "GitHub는 키가 없는 주소 하나에 시간당 약 60개의 질문에 답하며, 이를 모두 사용했습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It answers again at {0}."
+msgstr "{0}에 다시 답합니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub asks for a pause: try again in {0} second."
+msgid_plural "GitHub asks for a pause: try again in {0} seconds."
+msgstr[0] "GitHub가 잠시 기다리라고 합니다: {0}초 후에 다시 시도하세요."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "There is no skill in {0}: no folder there has a SKILL.md."
+msgstr "{0}에 스킬이 없습니다: 그곳에는 SKILL.md가 있는 폴더가 없습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The repository holds skills in: {0}."
+msgstr "저장소에서 스킬이 있는 곳: {0}."
+
+#: src/skills/words.py
+msgid "This is not the address of a repository on GitHub. Give one such as https://github.com/owner/repo, or owner/repo."
+msgstr "GitHub 저장소의 주소가 아닙니다. https://github.com/owner/repo 또는 owner/repo와 같이 입력하세요."
+
+#: src/skills/words.py
+msgid "This does not say which part is the repository. Give the full address, which begins with https://github.com/."
+msgstr "어느 부분이 저장소인지 알 수 없습니다. https://github.com/로 시작하는 전체 주소를 입력하세요."
+
+#: src/skills/words.py
+msgid "Tureen fetches over HTTPS: give the repository’s address on github.com."
+msgstr "Tureen은 HTTPS로 가져옵니다: github.com에 있는 저장소의 주소를 입력하세요."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Tureen fetches skills from GitHub alone in this version, and not from {0}."
+msgstr "이 버전에서 Tureen은 GitHub에서만 스킬을 가져오며, {0}에서는 가져오지 않습니다."
+
+#: src/skills/words.py
+msgid "This is a gist. Tureen fetches skills from repositories alone."
+msgstr "이것은 gist입니다. Tureen은 저장소에서만 스킬을 가져옵니다."
+
+#: src/skills/words.py
+msgid "This page of GitHub is no repository, no folder of one and no SKILL.md."
+msgstr "이 GitHub 페이지는 저장소도, 저장소의 폴더도, SKILL.md도 아닙니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub has no repository {0}, or it is private: Tureen reads public repositories alone."
+msgstr "GitHub에 {0} 저장소가 없거나 비공개입니다: Tureen은 공개 저장소만 읽습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} has no branch, tag or commit {1}."
+msgstr "{0}에 {1}(이)라는 브랜치, 태그 또는 커밋이 없습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "No branch or tag of {0} begins {1}."
+msgstr "{1}의 앞부분에 해당하는 브랜치나 태그가 {0}에 없습니다."
+
+#: src/skills/words.py
+msgid "This repository holds no skill: no folder in it has a SKILL.md."
+msgstr "이 저장소에는 스킬이 없습니다: SKILL.md가 있는 폴더가 없습니다."
+
+#: src/skills/words.py
+msgid "This repository holds too many files to list. Give the address of the skill’s own folder in it."
+msgstr "이 저장소에는 파일이 너무 많아 목록을 만들 수 없습니다. 저장소 안에 있는 스킬 폴더의 주소를 입력하세요."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds another repository, which Tureen does not fetch: {0}."
+msgstr "Tureen이 가져오지 않는 다른 저장소가 들어 있습니다: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent a file whose size is not what it said: {0}."
+msgstr "GitHub가 보낸 파일의 크기가 알려 준 것과 다릅니다: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub cannot be reached: {0} did not answer."
+msgstr "GitHub에 연결할 수 없습니다: {0}이(가) 응답하지 않았습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} could not prove that it is GitHub: its certificate is not trusted."
+msgstr "{0}이(가) GitHub임을 증명하지 못했습니다: 인증서를 신뢰할 수 없습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} leads to an address of this computer or its network, which is not GitHub’s."
+msgstr "{0}은(는) GitHub의 것이 아닌 이 컴퓨터나 네트워크의 주소로 연결됩니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub was too slow: {0} did not answer in time."
+msgstr "GitHub가 너무 느립니다: {0}이(가) 제시간에 응답하지 않았습니다."
+
+#: src/skills/words.py
+msgid "Fetching from GitHub took too long and was ended."
+msgstr "GitHub에서 가져오는 데 너무 오래 걸려 종료했습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent the request on to {0}, which is not one of GitHub’s names Tureen fetches from."
+msgstr "GitHub가 요청을 {0}(으)로 넘겼지만, Tureen이 가져오는 GitHub 이름이 아닙니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} refused the request, with the code {1}."
+msgstr "{0}이(가) 코드 {1}(으)로 요청을 거부했습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} gave an answer Tureen does not understand."
+msgstr "{0}이(가) Tureen이 이해하지 못하는 응답을 보냈습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub answers {0} more question before {1}."
+msgid_plural "GitHub answers {0} more questions before {1}."
+msgstr[0] "GitHub는 {1} 전에 질문 {0}개에 더 답합니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1}"
+msgstr "{0}, {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "tag {0}"
+msgstr "태그 {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "branch {0}"
+msgstr "브랜치 {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1} ({2})"
+msgstr "{0}, {1} ({2})"
 
 #: src/skills/words.py
 #, python-brace-format
@@ -14570,6 +14740,26 @@ msgstr "이 폴더는 이 컴퓨터에 경로가 없어 읽을 수 없습니다.
 #: src/widgets/skill_import.py
 msgid "This review is out of date. Choose the file again."
 msgstr "이 검토는 오래되었습니다. 파일을 다시 선택하세요."
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Fetch the skill again."
+msgstr "이 검토는 더 이상 최신이 아닙니다. 스킬을 다시 가져오세요."
+
+#: src/widgets/skill_import.py
+msgid "The fetch was cancelled."
+msgstr "가져오기가 취소되었습니다."
+
+#: src/widgets/skill_import.py
+msgid "From GitHub"
+msgstr "GitHub에서"
+
+#: src/widgets/skill_import.py
+msgid "A public repository’s address, or owner/repo. Tureen asks GitHub for it; nothing else is sent."
+msgstr "공개 저장소의 주소 또는 owner/repo. Tureen은 이를 GitHub에 요청하며, 그 밖에는 아무것도 보내지 않습니다."
+
+#: src/widgets/skill_import.py
+msgid "Fetch"
+msgstr "가져오기"
 
 #: src/widgets/skill_import.py
 #, python-brace-format

@@ -5658,6 +5658,29 @@ msgid "This archive took longer than a minute to unpack and look at."
 msgstr "इस आर्काइव को खोलने और देखने में एक मिनट से ज़्यादा लगा।"
 
 #: src/engine/skill_imports.py
+msgid "Skill from GitHub"
+msgstr "GitHub से स्किल"
+
+#: src/engine/skill_imports.py
+msgid "Asking GitHub…"
+msgstr "GitHub से पूछा जा रहा है…"
+
+#: src/engine/skill_imports.py
+msgid "None of the skills found can be taken."
+msgstr "मिले हुए स्किल में से कोई नहीं लिया जा सकता।"
+
+#: src/engine/skill_imports.py
+msgid "Fetching the whole repository…"
+msgstr "पूरी रिपॉज़िटरी लाई जा रही है…"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Fetching {0} of {1} file…"
+msgid_plural "Fetching {0} of {1} files…"
+msgstr[0] "{1} में से {0} फ़ाइल लाई जा रही है…"
+msgstr[1] "{1} में से {0} फ़ाइलें लाई जा रही हैं…"
+
+#: src/engine/skill_imports.py
 msgid "There is too little room on the disk to unpack this archive."
 msgstr "इस आर्काइव को खोलने के लिए डिस्क पर बहुत कम जगह है।"
 
@@ -5872,6 +5895,156 @@ msgstr "इस फ़ोल्डर में 64 स्तर से गहर�
 #: src/skills/words.py
 msgid "This folder holds more than 50 MiB."
 msgstr "इस फ़ोल्डर में 50 MiB से ज़्यादा सामग्री है।"
+
+#: src/skills/words.py
+msgid "GitHub answers about 60 questions an hour for one address with no key, and those are used up."
+msgstr "GitHub बिना कुंजी वाले एक पते के लिए एक घंटे में लगभग 60 प्रश्नों के उत्तर देता है, और वे पूरे हो चुके हैं।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It answers again at {0}."
+msgstr "यह {0} बजे फिर उत्तर देगा।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub asks for a pause: try again in {0} second."
+msgid_plural "GitHub asks for a pause: try again in {0} seconds."
+msgstr[0] "GitHub रुकने को कहता है: {0} सेकंड में फिर कोशिश करें।"
+msgstr[1] "GitHub रुकने को कहता है: {0} सेकंड में फिर कोशिश करें।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "There is no skill in {0}: no folder there has a SKILL.md."
+msgstr "{0} में कोई स्किल नहीं है: वहाँ किसी फ़ोल्डर में SKILL.md नहीं है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The repository holds skills in: {0}."
+msgstr "रिपॉज़िटरी में स्किल यहाँ हैं: {0}।"
+
+#: src/skills/words.py
+msgid "This is not the address of a repository on GitHub. Give one such as https://github.com/owner/repo, or owner/repo."
+msgstr "यह GitHub की किसी रिपॉज़िटरी का पता नहीं है। https://github.com/owner/repo या owner/repo जैसा पता दें।"
+
+#: src/skills/words.py
+msgid "This does not say which part is the repository. Give the full address, which begins with https://github.com/."
+msgstr "इससे पता नहीं चलता कि रिपॉज़िटरी कौन-सा भाग है। पूरा पता दें, जो https://github.com/ से शुरू होता है।"
+
+#: src/skills/words.py
+msgid "Tureen fetches over HTTPS: give the repository’s address on github.com."
+msgstr "Tureen HTTPS से लाता है: github.com पर रिपॉज़िटरी का पता दें।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Tureen fetches skills from GitHub alone in this version, and not from {0}."
+msgstr "इस संस्करण में Tureen स्किल केवल GitHub से लाता है, {0} से नहीं।"
+
+#: src/skills/words.py
+msgid "This is a gist. Tureen fetches skills from repositories alone."
+msgstr "यह एक gist है। Tureen स्किल केवल रिपॉज़िटरी से लाता है।"
+
+#: src/skills/words.py
+msgid "This page of GitHub is no repository, no folder of one and no SKILL.md."
+msgstr "GitHub का यह पेज न रिपॉज़िटरी है, न उसका फ़ोल्डर और न SKILL.md।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub has no repository {0}, or it is private: Tureen reads public repositories alone."
+msgstr "GitHub पर {0} रिपॉज़िटरी नहीं है, या वह निजी है: Tureen केवल सार्वजनिक रिपॉज़िटरी पढ़ता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} has no branch, tag or commit {1}."
+msgstr "{0} में {1} नाम की कोई ब्रांच, टैग या कमिट नहीं है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "No branch or tag of {0} begins {1}."
+msgstr "{0} की कोई ब्रांच या टैग {1} के आरंभ में नहीं है।"
+
+#: src/skills/words.py
+msgid "This repository holds no skill: no folder in it has a SKILL.md."
+msgstr "इस रिपॉज़िटरी में कोई स्किल नहीं है: इसके किसी फ़ोल्डर में SKILL.md नहीं है।"
+
+#: src/skills/words.py
+msgid "This repository holds too many files to list. Give the address of the skill’s own folder in it."
+msgstr "इस रिपॉज़िटरी में इतनी फ़ाइलें हैं कि सूची नहीं बन सकती। इसमें स्किल के अपने फ़ोल्डर का पता दें।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds another repository, which Tureen does not fetch: {0}."
+msgstr "इसमें एक और रिपॉज़िटरी है, जिसे Tureen नहीं लाता: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent a file whose size is not what it said: {0}."
+msgstr "GitHub ने ऐसी फ़ाइल भेजी जिसका आकार बताए गए आकार जैसा नहीं है: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub cannot be reached: {0} did not answer."
+msgstr "GitHub तक नहीं पहुँचा जा सका: {0} ने उत्तर नहीं दिया।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} could not prove that it is GitHub: its certificate is not trusted."
+msgstr "{0} साबित नहीं कर सका कि वह GitHub है: उसका प्रमाणपत्र विश्वसनीय नहीं है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} leads to an address of this computer or its network, which is not GitHub’s."
+msgstr "{0} इस कंप्यूटर या इसके नेटवर्क के पते पर ले जाता है, जो GitHub का नहीं है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub was too slow: {0} did not answer in time."
+msgstr "GitHub बहुत धीमा था: {0} ने समय पर उत्तर नहीं दिया।"
+
+#: src/skills/words.py
+msgid "Fetching from GitHub took too long and was ended."
+msgstr "GitHub से लाने में बहुत समय लगा, इसलिए उसे रोक दिया गया।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent the request on to {0}, which is not one of GitHub’s names Tureen fetches from."
+msgstr "GitHub ने अनुरोध {0} पर भेज दिया, जो GitHub के उन नामों में से नहीं है जिनसे Tureen लाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} refused the request, with the code {1}."
+msgstr "{0} ने कोड {1} के साथ अनुरोध अस्वीकार कर दिया।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} gave an answer Tureen does not understand."
+msgstr "{0} ने ऐसा उत्तर दिया जिसे Tureen नहीं समझता।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub answers {0} more question before {1}."
+msgid_plural "GitHub answers {0} more questions before {1}."
+msgstr[0] "GitHub {1} से पहले {0} और प्रश्न का उत्तर देगा।"
+msgstr[1] "GitHub {1} से पहले {0} और प्रश्नों के उत्तर देगा।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1}"
+msgstr "{0}, {1} पर"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "tag {0}"
+msgstr "टैग {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "branch {0}"
+msgstr "ब्रांच {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1} ({2})"
+msgstr "{0}, {1} पर ({2})"
 
 #: src/skills/words.py
 #, python-brace-format
@@ -14764,6 +14937,26 @@ msgstr "इस कंप्यूटर पर इस फ़ोल्डर क�
 #: src/widgets/skill_import.py
 msgid "This review is out of date. Choose the file again."
 msgstr "यह समीक्षा पुरानी हो चुकी है। फ़ाइल फिर से चुनें।"
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Fetch the skill again."
+msgstr "यह समीक्षा अब पुरानी है। स्किल फिर से लाएँ।"
+
+#: src/widgets/skill_import.py
+msgid "The fetch was cancelled."
+msgstr "लाना रद्द किया गया।"
+
+#: src/widgets/skill_import.py
+msgid "From GitHub"
+msgstr "GitHub से"
+
+#: src/widgets/skill_import.py
+msgid "A public repository’s address, or owner/repo. Tureen asks GitHub for it; nothing else is sent."
+msgstr "किसी सार्वजनिक रिपॉज़िटरी का पता, या owner/repo। Tureen उसे GitHub से माँगता है; और कुछ नहीं भेजा जाता।"
+
+#: src/widgets/skill_import.py
+msgid "Fetch"
+msgstr "लाएँ"
 
 #: src/widgets/skill_import.py
 #, python-brace-format

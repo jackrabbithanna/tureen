@@ -5676,6 +5676,29 @@ msgid "This archive took longer than a minute to unpack and look at."
 msgstr "Bu arşivi açıp bakmak bir dakikadan uzun sürdü."
 
 #: src/engine/skill_imports.py
+msgid "Skill from GitHub"
+msgstr "GitHub’dan beceri"
+
+#: src/engine/skill_imports.py
+msgid "Asking GitHub…"
+msgstr "GitHub’a soruluyor…"
+
+#: src/engine/skill_imports.py
+msgid "None of the skills found can be taken."
+msgstr "Bulunan becerilerin hiçbiri alınamıyor."
+
+#: src/engine/skill_imports.py
+msgid "Fetching the whole repository…"
+msgstr "Tüm depo getiriliyor…"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Fetching {0} of {1} file…"
+msgid_plural "Fetching {0} of {1} files…"
+msgstr[0] "{1} dosyadan {0} tanesi getiriliyor…"
+msgstr[1] "{1} dosyadan {0} tanesi getiriliyor…"
+
+#: src/engine/skill_imports.py
 msgid "There is too little room on the disk to unpack this archive."
 msgstr "Diskte bu arşivi açmak için çok az yer var."
 
@@ -5890,6 +5913,156 @@ msgstr "Bu klasör, 64 düzeyden derin klasörler içeriyor: {0}."
 #: src/skills/words.py
 msgid "This folder holds more than 50 MiB."
 msgstr "Bu klasör 50 MiB’tan fazlasını içeriyor."
+
+#: src/skills/words.py
+msgid "GitHub answers about 60 questions an hour for one address with no key, and those are used up."
+msgstr "GitHub, anahtarsız bir adresin saatte yaklaşık 60 sorusunu yanıtlar ve bunlar tükendi."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It answers again at {0}."
+msgstr "Saat {0} olduğunda yeniden yanıt verir."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub asks for a pause: try again in {0} second."
+msgid_plural "GitHub asks for a pause: try again in {0} seconds."
+msgstr[0] "GitHub ara verilmesini istiyor: {0} saniye sonra yeniden deneyin."
+msgstr[1] "GitHub ara verilmesini istiyor: {0} saniye sonra yeniden deneyin."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "There is no skill in {0}: no folder there has a SKILL.md."
+msgstr "{0} içinde beceri yok: oradaki hiçbir klasörde SKILL.md bulunmuyor."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The repository holds skills in: {0}."
+msgstr "Deponun beceri içeren yerleri: {0}."
+
+#: src/skills/words.py
+msgid "This is not the address of a repository on GitHub. Give one such as https://github.com/owner/repo, or owner/repo."
+msgstr "Bu, GitHub’daki bir deponun adresi değil. https://github.com/owner/repo veya owner/repo gibi bir adres girin."
+
+#: src/skills/words.py
+msgid "This does not say which part is the repository. Give the full address, which begins with https://github.com/."
+msgstr "Bu, hangi bölümün depo olduğunu söylemiyor. https://github.com/ ile başlayan tam adresi girin."
+
+#: src/skills/words.py
+msgid "Tureen fetches over HTTPS: give the repository’s address on github.com."
+msgstr "Tureen HTTPS üzerinden getirir: deponun github.com üzerindeki adresini girin."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Tureen fetches skills from GitHub alone in this version, and not from {0}."
+msgstr "Tureen bu sürümde becerileri yalnızca GitHub’dan getirir, {0} üzerinden getirmez."
+
+#: src/skills/words.py
+msgid "This is a gist. Tureen fetches skills from repositories alone."
+msgstr "Bu bir gist. Tureen becerileri yalnızca depolardan getirir."
+
+#: src/skills/words.py
+msgid "This page of GitHub is no repository, no folder of one and no SKILL.md."
+msgstr "Bu GitHub sayfası bir depo, bir deponun klasörü veya bir SKILL.md değil."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub has no repository {0}, or it is private: Tureen reads public repositories alone."
+msgstr "GitHub’da {0} deposu yok ya da özel: Tureen yalnızca herkese açık depoları okur."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} has no branch, tag or commit {1}."
+msgstr "{0} deposunda {1} adında bir dal, etiket veya commit yok."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "No branch or tag of {0} begins {1}."
+msgstr "{0} deposunun hiçbir dalı veya etiketi {1} ifadesinin başında yer almıyor."
+
+#: src/skills/words.py
+msgid "This repository holds no skill: no folder in it has a SKILL.md."
+msgstr "Bu depoda beceri yok: içindeki hiçbir klasörde SKILL.md bulunmuyor."
+
+#: src/skills/words.py
+msgid "This repository holds too many files to list. Give the address of the skill’s own folder in it."
+msgstr "Bu depo listelenemeyecek kadar çok dosya içeriyor. Becerinin içindeki kendi klasörünün adresini girin."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds another repository, which Tureen does not fetch: {0}."
+msgstr "Tureen’in getirmediği başka bir depo içeriyor: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent a file whose size is not what it said: {0}."
+msgstr "GitHub, boyutu bildirdiği gibi olmayan bir dosya gönderdi: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub cannot be reached: {0} did not answer."
+msgstr "GitHub’a ulaşılamıyor: {0} yanıt vermedi."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} could not prove that it is GitHub: its certificate is not trusted."
+msgstr "{0}, GitHub olduğunu kanıtlayamadı: sertifikasına güvenilmiyor."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} leads to an address of this computer or its network, which is not GitHub’s."
+msgstr "{0}, GitHub’a ait olmayan, bu bilgisayarın veya ağının bir adresine gidiyor."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub was too slow: {0} did not answer in time."
+msgstr "GitHub çok yavaştı: {0} zamanında yanıt vermedi."
+
+#: src/skills/words.py
+msgid "Fetching from GitHub took too long and was ended."
+msgstr "GitHub’dan getirme çok uzun sürdü ve sonlandırıldı."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent the request on to {0}, which is not one of GitHub’s names Tureen fetches from."
+msgstr "GitHub isteği {0} adresine yönlendirdi; bu, Tureen’in getirme yaptığı GitHub adlarından biri değil."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} refused the request, with the code {1}."
+msgstr "{0} isteği {1} koduyla reddetti."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} gave an answer Tureen does not understand."
+msgstr "{0}, Tureen’in anlamadığı bir yanıt verdi."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub answers {0} more question before {1}."
+msgid_plural "GitHub answers {0} more questions before {1}."
+msgstr[0] "GitHub {1} saatinden önce {0} soruyu daha yanıtlar."
+msgstr[1] "GitHub {1} saatinden önce {0} soruyu daha yanıtlar."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1}"
+msgstr "{0}, {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "tag {0}"
+msgstr "{0} etiketi"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "branch {0}"
+msgstr "{0} dalı"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1} ({2})"
+msgstr "{0}, {1} ({2})"
 
 #: src/skills/words.py
 #, python-brace-format
@@ -14782,6 +14955,26 @@ msgstr "Bu klasörün bu bilgisayarda bir yolu yok, bu yüzden okunamaz."
 #: src/widgets/skill_import.py
 msgid "This review is out of date. Choose the file again."
 msgstr "Bu inceleme güncelliğini yitirdi. Dosyayı yeniden seçin."
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Fetch the skill again."
+msgstr "Bu inceleme güncel değil. Beceriyi yeniden getirin."
+
+#: src/widgets/skill_import.py
+msgid "The fetch was cancelled."
+msgstr "Getirme iptal edildi."
+
+#: src/widgets/skill_import.py
+msgid "From GitHub"
+msgstr "GitHub’dan"
+
+#: src/widgets/skill_import.py
+msgid "A public repository’s address, or owner/repo. Tureen asks GitHub for it; nothing else is sent."
+msgstr "Herkese açık bir deponun adresi veya owner/repo. Tureen bunu GitHub’dan ister; başka hiçbir şey gönderilmez."
+
+#: src/widgets/skill_import.py
+msgid "Fetch"
+msgstr "Getir"
 
 #: src/widgets/skill_import.py
 #, python-brace-format

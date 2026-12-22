@@ -5737,6 +5737,29 @@ msgid "This archive took longer than a minute to unpack and look at."
 msgstr "Χρειάστηκε περισσότερο από ένα λεπτό για να αποσυμπιεστεί και να εξεταστεί αυτό το αρχείο."
 
 #: src/engine/skill_imports.py
+msgid "Skill from GitHub"
+msgstr "Δεξιότητα από το GitHub"
+
+#: src/engine/skill_imports.py
+msgid "Asking GitHub…"
+msgstr "Ερώτηση στο GitHub…"
+
+#: src/engine/skill_imports.py
+msgid "None of the skills found can be taken."
+msgstr "Καμία από τις δεξιότητες που βρέθηκαν δεν μπορεί να ληφθεί."
+
+#: src/engine/skill_imports.py
+msgid "Fetching the whole repository…"
+msgstr "Λήψη ολόκληρου του αποθετηρίου…"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Fetching {0} of {1} file…"
+msgid_plural "Fetching {0} of {1} files…"
+msgstr[0] "Λήψη {0} από {1} αρχείο…"
+msgstr[1] "Λήψη {0} από {1} αρχεία…"
+
+#: src/engine/skill_imports.py
 msgid "There is too little room on the disk to unpack this archive."
 msgstr "Ο χώρος στον δίσκο δεν αρκεί για την αποσυμπίεση αυτού του αρχείου."
 
@@ -5951,6 +5974,156 @@ msgstr "Αυτός ο φάκελος περιέχει φακέλους σε βά
 #: src/skills/words.py
 msgid "This folder holds more than 50 MiB."
 msgstr "Αυτός ο φάκελος περιέχει περισσότερα από 50 MiB."
+
+#: src/skills/words.py
+msgid "GitHub answers about 60 questions an hour for one address with no key, and those are used up."
+msgstr "Το GitHub απαντά σε περίπου 60 ερωτήσεις την ώρα για μία διεύθυνση χωρίς κλειδί, και αυτές εξαντλήθηκαν."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It answers again at {0}."
+msgstr "Θα απαντά ξανά στις {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub asks for a pause: try again in {0} second."
+msgid_plural "GitHub asks for a pause: try again in {0} seconds."
+msgstr[0] "Το GitHub ζητά παύση: δοκιμάστε ξανά σε {0} δευτερόλεπτο."
+msgstr[1] "Το GitHub ζητά παύση: δοκιμάστε ξανά σε {0} δευτερόλεπτα."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "There is no skill in {0}: no folder there has a SKILL.md."
+msgstr "Δεν υπάρχει δεξιότητα στο {0}: κανένας φάκελος εκεί δεν έχει SKILL.md."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The repository holds skills in: {0}."
+msgstr "Το αποθετήριο περιέχει δεξιότητες στα: {0}."
+
+#: src/skills/words.py
+msgid "This is not the address of a repository on GitHub. Give one such as https://github.com/owner/repo, or owner/repo."
+msgstr "Αυτή δεν είναι διεύθυνση αποθετηρίου στο GitHub. Δώστε μία όπως https://github.com/owner/repo ή owner/repo."
+
+#: src/skills/words.py
+msgid "This does not say which part is the repository. Give the full address, which begins with https://github.com/."
+msgstr "Αυτό δεν λέει ποιο μέρος είναι το αποθετήριο. Δώστε την πλήρη διεύθυνση, που αρχίζει με https://github.com/."
+
+#: src/skills/words.py
+msgid "Tureen fetches over HTTPS: give the repository’s address on github.com."
+msgstr "Το Tureen κάνει λήψη μέσω HTTPS: δώστε τη διεύθυνση του αποθετηρίου στο github.com."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Tureen fetches skills from GitHub alone in this version, and not from {0}."
+msgstr "Σε αυτή την έκδοση το Tureen λαμβάνει δεξιότητες μόνο από το GitHub και όχι από {0}."
+
+#: src/skills/words.py
+msgid "This is a gist. Tureen fetches skills from repositories alone."
+msgstr "Αυτό είναι gist. Το Tureen λαμβάνει δεξιότητες μόνο από αποθετήρια."
+
+#: src/skills/words.py
+msgid "This page of GitHub is no repository, no folder of one and no SKILL.md."
+msgstr "Αυτή η σελίδα του GitHub δεν είναι αποθετήριο, ούτε φάκελός του, ούτε SKILL.md."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub has no repository {0}, or it is private: Tureen reads public repositories alone."
+msgstr "Το GitHub δεν έχει αποθετήριο {0} ή είναι ιδιωτικό: το Tureen διαβάζει μόνο δημόσια αποθετήρια."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} has no branch, tag or commit {1}."
+msgstr "Το {0} δεν έχει κλάδο, ετικέτα ή υποβολή {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "No branch or tag of {0} begins {1}."
+msgstr "Κανένας κλάδος ή ετικέτα του {0} δεν βρίσκεται στην αρχή του {1}."
+
+#: src/skills/words.py
+msgid "This repository holds no skill: no folder in it has a SKILL.md."
+msgstr "Αυτό το αποθετήριο δεν περιέχει δεξιότητα: κανένας φάκελός του δεν έχει SKILL.md."
+
+#: src/skills/words.py
+msgid "This repository holds too many files to list. Give the address of the skill’s own folder in it."
+msgstr "Αυτό το αποθετήριο περιέχει πάρα πολλά αρχεία για να εμφανιστούν σε λίστα. Δώστε τη διεύθυνση του φακέλου της δεξιότητας μέσα σε αυτό."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds another repository, which Tureen does not fetch: {0}."
+msgstr "Περιέχει άλλο αποθετήριο, το οποίο το Tureen δεν λαμβάνει: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent a file whose size is not what it said: {0}."
+msgstr "Το GitHub έστειλε αρχείο με μέγεθος διαφορετικό από αυτό που δήλωσε: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub cannot be reached: {0} did not answer."
+msgstr "Δεν είναι δυνατή η σύνδεση με το GitHub: το {0} δεν απάντησε."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} could not prove that it is GitHub: its certificate is not trusted."
+msgstr "Το {0} δεν μπόρεσε να αποδείξει ότι είναι το GitHub: το πιστοποιητικό του δεν είναι αξιόπιστο."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} leads to an address of this computer or its network, which is not GitHub’s."
+msgstr "Το {0} οδηγεί σε διεύθυνση αυτού του υπολογιστή ή του δικτύου του, που δεν ανήκει στο GitHub."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub was too slow: {0} did not answer in time."
+msgstr "Το GitHub ήταν πολύ αργό: το {0} δεν απάντησε εγκαίρως."
+
+#: src/skills/words.py
+msgid "Fetching from GitHub took too long and was ended."
+msgstr "Η λήψη από το GitHub διήρκεσε πάρα πολύ και τερματίστηκε."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent the request on to {0}, which is not one of GitHub’s names Tureen fetches from."
+msgstr "Το GitHub προώθησε το αίτημα στο {0}, που δεν είναι από τα ονόματα του GitHub από τα οποία λαμβάνει το Tureen."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} refused the request, with the code {1}."
+msgstr "Το {0} απέρριψε το αίτημα με τον κωδικό {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} gave an answer Tureen does not understand."
+msgstr "Το {0} έδωσε απάντηση που το Tureen δεν καταλαβαίνει."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub answers {0} more question before {1}."
+msgid_plural "GitHub answers {0} more questions before {1}."
+msgstr[0] "Το GitHub απαντά σε {0} ακόμη ερώτηση πριν από τις {1}."
+msgstr[1] "Το GitHub απαντά σε {0} ακόμη ερωτήσεις πριν από τις {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1}"
+msgstr "{0}, στο {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "tag {0}"
+msgstr "ετικέτα {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "branch {0}"
+msgstr "κλάδος {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1} ({2})"
+msgstr "{0}, στο {1} ({2})"
 
 #: src/skills/words.py
 #, python-brace-format
@@ -14858,6 +15031,26 @@ msgstr "Αυτός ο φάκελος δεν έχει διαδρομή σε αυ�
 #: src/widgets/skill_import.py
 msgid "This review is out of date. Choose the file again."
 msgstr "Αυτή η επισκόπηση δεν ισχύει πια. Επιλέξτε ξανά το αρχείο."
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Fetch the skill again."
+msgstr "Αυτή η επισκόπηση δεν είναι πια ενημερωμένη. Κάντε ξανά λήψη της δεξιότητας."
+
+#: src/widgets/skill_import.py
+msgid "The fetch was cancelled."
+msgstr "Η λήψη ακυρώθηκε."
+
+#: src/widgets/skill_import.py
+msgid "From GitHub"
+msgstr "Από το GitHub"
+
+#: src/widgets/skill_import.py
+msgid "A public repository’s address, or owner/repo. Tureen asks GitHub for it; nothing else is sent."
+msgstr "Η διεύθυνση ενός δημόσιου αποθετηρίου ή owner/repo. Το Tureen τη ζητά από το GitHub· δεν στέλνεται τίποτε άλλο."
+
+#: src/widgets/skill_import.py
+msgid "Fetch"
+msgstr "Λήψη"
 
 #: src/widgets/skill_import.py
 #, python-brace-format

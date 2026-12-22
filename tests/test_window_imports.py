@@ -174,14 +174,20 @@ class WindowImportTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout.splitlines()[-1]), QUICK_ASK_LOADS)
 
     def test_what_packs_a_folder_and_what_checks_a_skill_load_nothing_of_the_daemon_s(self):
-        """`skills/packing.py`, which the window packs a chosen folder with, and `skills/check.py` (WP-307)."""
+        """`skills/packing.py`, which the window packs a chosen folder with, and `skills/check.py` (WP-307). And the address of
+        a skill on GitHub loads nothing that fetches (WP-308)."""
         script = 'import json, sys; import {0}; print(json.dumps(sorted(n for n in sys.modules if n.startswith("src"))))'
         for name, expected in (
                 ('src.skills.packing', ['src', 'src.skills', 'src.skills.packing']),
                 ('src.skills.check', ['src', 'src.flatpak', 'src.hidden_text', 'src.skill_choice', 'src.skills', 'src.skills.check',
                                       'src.skills.files', 'src.skills.places', 'src.skills.reading', 'src.structured',
                                       'src.tool_calling', 'src.tools', 'src.tools.paths', 'src.tools.registry',
-                                      'src.tools.types'])):
+                                      'src.tools.types']),
+                ('src.skills.github_address', ['src', 'src.flatpak', 'src.hidden_text', 'src.skill_choice', 'src.skills',
+                                               'src.skills.files', 'src.skills.github_address', 'src.skills.places',
+                                               'src.skills.reading', 'src.skills.unpacking', 'src.structured',
+                                               'src.tool_calling', 'src.tools', 'src.tools.paths', 'src.tools.registry',
+                                               'src.tools.types'])):
             result = subprocess.run([sys.executable, '-c', script.format(name)], cwd=ROOT, capture_output=True, text=True,
                                     timeout=60)
             self.assertEqual(result.returncode, 0, result.stderr)

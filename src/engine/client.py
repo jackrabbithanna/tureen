@@ -121,8 +121,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On saved agents.
             'list_agents', 'get_agent', 'put_agent', 'delete_agent', 'import_agent',
             # On skills outside a project.
-            'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'preview_skill', 'install_skills',
-            'discard_skills',
+            'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'fetch_skills', 'preview_skill',
+            'install_skills', 'discard_skills',
             # On outside MCP servers.
             'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server', 'test_server',
             'accept_server_tools', 'set_server_tool', 'server_log',
@@ -501,10 +501,13 @@ class EngineClient:
     def remove_skill(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('skills/remove', params, timeout)
 
-    # On bringing skills in from an archive (`engine.skill_imports`).
+    # On bringing skills in from an archive or from GitHub (`engine.skill_imports`).
 
     def unpack_skills(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('skills/unpack', params, timeout)
+
+    def fetch_skills(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/fetch', params, timeout)
 
     def preview_skill(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('skills/preview', params, timeout)

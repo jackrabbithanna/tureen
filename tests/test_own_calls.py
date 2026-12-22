@@ -80,6 +80,8 @@ SOME = {
     'skills/unpack': {'artifact': '00000000-0000-4000-8000-000000000000', 'name': 'x.zip'},
     'skills/preview': {'id': 'x', 'name': 'x'}, 'skills/install': {'id': 'x', 'skills': [{'name': 'x'}]},
     'skills/discard': {'id': 'x'},
+    # From GitHub (`test_skill_github` makes it work): an address that is not taken.
+    'skills/fetch': {'address': 'https://example.org/owner/repo'},
     # Outside MCP servers (`test_mcp_servers` makes them work): none of this id, and one no row could hold.
     'servers/list': {}, 'servers/get': {'id': 'x'}, 'servers/add': {'name': 'tureen', 'transport': 'stdio'},
     'servers/update': {'id': 'x', 'trust': 'ask'}, 'servers/remove': {'id': 'x'},
@@ -118,8 +120,8 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
           'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import', 'settings/import', 'agents/delete',
-          'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/preview', 'skills/install',
-          'skills/discard'}
+          'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/preview',
+          'skills/install', 'skills/discard'}
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
@@ -711,6 +713,8 @@ class AccessTests(test_engine.EngineCase):
         packed = write_whole(client, archive(*skill('two', 'two'), *skill('three', 'three')), 'application/zip')
         held = client.unpack_skills({'artifact': packed['artifactId'], 'name': 'x.zip'})
         client.preview_skill({'id': held['id'], 'name': 'two'})
+        client.preview_skill({'id': held['id']})
+        client.fetch_skills({'address': 'owner/repo'})  # its job fails: no test reaches GitHub (`skills.github.TESTS`)
         client.install_skills({'id': held['id'], 'skills': [{'name': 'two'}, {'name': 'none'}]})
         client.discard_skills({'id': held['id']})
         # A server with no secret: the keyring is not asked.

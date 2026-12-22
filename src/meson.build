@@ -382,6 +382,8 @@ tureen_skills_sources = [
   'skills/__init__.py',
   'skills/check.py',
   'skills/files.py',
+  'skills/github.py',
+  'skills/github_address.py',
   'skills/installing.py',
   'skills/offered.py',
   'skills/packing.py',

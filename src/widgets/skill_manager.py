@@ -19,9 +19,9 @@ which is asked first and sent with the hash of the files as the page shows them,
 and read again; a read that brings another hash while they may not run says so, and closes that question; and, for a skill of
 the library alone, Open Folder and Remove, which the engine does (`skills/remove`).
 
-**Add** brings skills into the library from a zip or a folder (`skill_import`), one import at a time: its two entries are not
-enabled while one is chosen, on its way or under review, nor until the worker of one let go of has ended, in this dialog or
-in one before it (`ImportLane`, the window's). The other two are there and not enabled. What was installed is found and
+**Add** brings skills into the library from GitHub, a zip or a folder (`skill_import`), one import at a time: its three
+entries are not enabled while one is chosen, on its way or under review, nor until the worker of one let go of has ended, in
+this dialog or in one before it (`ImportLane`, the window's). The fourth is there and not enabled. What was installed is found and
 scrolled to once the list is read again and shows.
 
 Names, descriptions and paths are another's text: no markup, every hidden
@@ -39,7 +39,8 @@ from ..settings_registry import SKILL_FOLDERS, default_registry
 from ..skills.words import doubled, kept_marks, marks, note_words, place_state_words, place_words, source_words
 from .feedback import ViewRequests
 from .setting_rows import SettingRow
-from .skill_import import ImportLane, SkillImport, check_words, choose_folder, choose_zip, fact, finding_rows, label, said
+from .skill_import import (GitHubImport, ImportLane, SkillImport, check_words, choose_folder, choose_zip, fact, finding_rows,
+                           label, said)
 from .skill_view import BETWEEN, SkillView, naming
 from .tool_switches import boxed
 
@@ -372,6 +373,7 @@ class SkillManager(Adw.Dialog):
         for name in ('add-github', 'add-zip', 'add-folder', 'search-skillsmp'):
             self.adding[name] = Gio.SimpleAction(name=name, enabled=False)
             group.add_action(self.adding[name])
+        self.adding['add-github'].connect('activate', lambda *_args: self.begin(GitHubImport(self)))
         self.adding['add-zip'].connect('activate', lambda *_args: choose_zip(self))
         self.adding['add-folder'].connect('activate', lambda *_args: choose_folder(self))
         self.offer_adding()
@@ -484,14 +486,19 @@ class SkillManager(Adw.Dialog):
     # Bringing skills in.
 
     def offer_adding(self) -> None:
-        for name in ('add-zip', 'add-folder'):
+        for name in ('add-github', 'add-zip', 'add-folder'):
             self.adding[name].set_enabled(self.importing is None and not self.choosing and not self.lane.busy)
 
     def bring_in(self, name: str, kind: str, read: Callable[[Gio.Cancellable], tuple]) -> None:
         """Begin the import of what was chosen, over the list."""
+        self.begin(SkillImport(self, name, kind, read))
+
+    def begin(self, bringing: SkillImport) -> None:
+        """Show an import's first page over the list; until it ends no other begins."""
         self._clear()
-        self.importing = SkillImport(self, name, kind, read)
-        self.navigation.push(self.importing.page)
+        self.importing = bringing
+        self.navigation.push(bringing.page)
+        self.offer_adding()
 
     def put_over(self, page: Adw.NavigationPage) -> None:
         """Show a page over the list in place of the one there."""

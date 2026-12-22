@@ -214,7 +214,7 @@ DEFS.update({
     'Usage': _object({'documents': COUNT, 'indexes': COUNT, 'vectors': COUNT, 'collections': COUNT}),
     'Job': _object({'id': ID, 'kind': ID, 'title': TEXT, 'state': {'enum': list(JOB_STATES)}, 'done': COUNT,
                     'total': COUNT, 'createdAt': TIME},
-                   {'status': TEXT, 'hostId': ID, 'model': ID, 'error': TEXT, 'result': {},
+                   {'status': TEXT, 'hostId': ID, 'model': ID, 'error': TEXT, 'errorData': {'type': 'object'}, 'result': {},
                     'about': _object({}, {'documentId': ID, 'indexId': ID, 'collectionId': ID})}),
     # Hosts.
     'hosts/list#params': _object({}),
@@ -574,7 +574,12 @@ FLAG_OR_NULL = {'type': ['boolean', 'null']}
 # Of a skill Tureen installed (WP-307): where it came from; how much the check found (`skills.check`), and each finding, whose
 # words `skills.words` has; and `changedSinceInstall`, whether its files are still those installed. Null for one put there
 # by hand, and where its files were not looked at.
-SKILL_SOURCE = _object({'kind': {'enum': ['zip', 'folder']}, 'name': TEXT})
+# Of one from GitHub (WP-308): the repository as GitHub named it, the ref as given or the default branch's name, what that is
+# (a tag and a commit stay what they are), the commit whose files were installed, the skill's folder there, '' for its top, and
+# when they were fetched, in seconds since 1970.
+SKILL_SOURCE = {'oneOf': [_object({'kind': {'enum': ['zip', 'folder']}, 'name': TEXT}), _object({
+    'kind': {'const': 'github'}, 'owner': ID, 'repo': ID, 'ref': ID, 'refKind': {'enum': ['branch', 'tag', 'commit']},
+    'commit': {'type': 'string', 'pattern': '^[0-9a-f]{40}$'}, 'path': TEXT, 'at': {'type': 'number'}})]}
 SKILL_COUNTS = _object({'warnings': COUNT, 'notes': COUNT})
 SKILL_FINDINGS = {'type': 'array', 'maxItems': 200, 'items': _object(
     {'code': ID, 'level': {'enum': ['warning', 'note']}, 'file': TEXT, 'facts': {'type': 'object'}}, {'line': COUNT})}
@@ -657,15 +662,25 @@ DEFS.update({
     # `more`, how many it holds past those offered; `left`, the paths passed over, and `moreLeft`, how many past those. The `id` holds nothing where no skill
     # stands.
     'skills/unpack#params': _object({'artifact': ID, 'name': ID}, {'kind': {'enum': ['zip', 'folder']}}),
-    'skills/unpack#result': _object({
+    # `github`, of one fetched from there: how many questions GitHub still answers this hour, and when that ends, in seconds since
+    # 1970, where it is known.
+    'SkillImport': _object({
         'id': ID, 'name': TEXT, 'skills': {'type': 'array', 'items': _object(SKILL_PREVIEW)},
         'refused': {'type': 'array', 'items': _object({'folder': TEXT, 'reason': SKILL_NOTE})}, 'more': COUNT,
-        'left': {'type': 'array', 'maxItems': 1000, 'items': TEXT}, 'moreLeft': COUNT}),
-    'skills/preview#params': _object({'id': ID, 'name': ID}),
+        'left': {'type': 'array', 'maxItems': 1000, 'items': TEXT}, 'moreLeft': COUNT},
+        {'github': _object({'remaining': COUNT, 'reset': COUNT})}),
+    'skills/unpack#result': _ref('SkillImport'),
+    # `address`: a public repository's, or a folder's of one, on GitHub (`skills.github_address`). The job, of the kind
+    # `skillFetch`, ends with `{id}`, the preview's; failed, its `errorData` is what SkillRefusedError's `data` would be,
+    # with `github` as above.
+    'skills/fetch#params': _object({'address': {'type': 'string', 'minLength': 1, 'maxLength': 8192}}),
+    'skills/fetch#result': _object({'jobId': ID}),
+    # Without `name`, the preview as `skills/unpack` gives it.
+    'skills/preview#params': _object({'id': ID}, {'name': ID}),
     # `moreFindings`: how many past those given.
-    'skills/preview#result': _object({**SKILL_PREVIEW, **SKILL_WHOLE, 'findings': SKILL_FINDINGS, 'moreFindings': COUNT,
-                                      'checkVersion': COUNT, 'addresses': {'type': 'array', 'maxItems': 100, 'items': _object(
-                                          {'address': TEXT, 'file': TEXT})}}),
+    'skills/preview#result': {'oneOf': [_ref('SkillImport'), _object({
+        **SKILL_PREVIEW, **SKILL_WHOLE, 'findings': SKILL_FINDINGS, 'moreFindings': COUNT, 'checkVersion': COUNT,
+        'addresses': {'type': 'array', 'maxItems': 100, 'items': _object({'address': TEXT, 'file': TEXT})}})]},
     # `scripts`: whether its scripts may run, no unless said; `replace`: that the library's skill of its name is replaced.
     'skills/install#params': _object({'id': ID, 'skills': {'type': 'array', 'minItems': 1, 'maxItems': 64, 'items': _object(
         {'name': ID}, {'scripts': FLAG, 'replace': FLAG})}}),
@@ -1040,7 +1055,8 @@ CALLS = {
     'agents/list': 'list_agents', 'agents/get': 'get_agent', 'agents/put': 'put_agent',
     'agents/delete': 'delete_agent', 'agents/import': 'import_agent',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
-    'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/preview': 'preview_skill',
+    'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
+    'skills/preview': 'preview_skill',
     'skills/install': 'install_skills', 'skills/discard': 'discard_skills',
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',

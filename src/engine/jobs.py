@@ -4,7 +4,8 @@ memory only, until the engine stops, which cancels the jobs still working.
 
 `start_job(kind, title, work)` begins one: `work(job)` reports with `job.progress(done, total, status)`, watches
 `job.cancel` (a `Gio.Cancellable`, for the transport), and returns the job's `result`; what it raises fails the job
-with its message, and a cancel it ends on cancels it. Every listener of `listen_changes` is told
+with its message (and, for skills not brought in, the error's `data`, as `errorData`), and a cancel it ends on
+cancels it. Every listener of `listen_changes` is told
 `notifications/jobs/list_changed` when a job begins and ends, and `notifications/jobs/progress` as it moves: no
 oftener than `PROGRESS_SECONDS`, but always for a new status and for its end. A client that attaches later reads
 `jobs/list` and follows the notices from there. A working or queued job keeps the engine from being idle.
@@ -28,7 +29,7 @@ from gi.repository import Gio
 from ..providers import RequestCancelled
 from . import own
 from . import records as rec
-from .errors import JobNotFoundError
+from .errors import JobNotFoundError, SkillRefusedError
 
 PROGRESS_SECONDS = 0.1
 QUEUED, WORKING, COMPLETED, FAILED, CANCELED = own.JOB_STATES
@@ -46,6 +47,7 @@ class Job:
         self.host_id, self.model = host_id, model
         self.state, self.done, self.total, self.status = QUEUED, 0, 0, ''
         self.error: Optional[str] = None
+        self.error_data: Optional[dict] = None  # why, where the work failed with an error of the engine's that says
         self.result: Any = None
         self.created_at = time.time()
         self.cancel = cancel if cancel is not None else Gio.Cancellable()
@@ -60,7 +62,7 @@ class Job:
             made = {'id': self.id, 'kind': self.kind, 'title': self.title, 'state': self.state, 'done': self.done,
                     'total': self.total, 'createdAt': rec.timestamp(self.created_at), 'status': self.status}
             for name, value in (('hostId', self.host_id), ('model', self.model), ('error', self.error),
-                                ('result', self.result), ('about', self.about)):
+                                ('errorData', self.error_data), ('result', self.result), ('about', self.about)):
                 if value is not None:
                     made[name] = value
         return made
@@ -87,9 +89,9 @@ class Job:
             made['error'] = self.error
         return made
 
-    def _end(self, state, error=None, result=None):
+    def _end(self, state, error=None, result=None, data=None):
         with self._lock:
-            self.state, self.error, self.result = state, error, result
+            self.state, self.error, self.error_data, self.result = state, error, data, result
             notice = self._notice()
         self.engine._changed(own.JOB_PROGRESS, notice)
         self.engine._changed(own.JOBS_CHANGED, {'id': self.id})
@@ -115,7 +117,8 @@ class Job:
             if self.cancel.is_cancelled():
                 self._end(CANCELED)
             else:
-                self._end(FAILED, str(exc) or _('Error occurred.'))
+                self._end(FAILED, str(exc) or _('Error occurred.'),
+                          data=exc.data if isinstance(exc, SkillRefusedError) else None)
         else:
             self._end(CANCELED if self.cancel.is_cancelled() else COMPLETED, result=result)
         finally:

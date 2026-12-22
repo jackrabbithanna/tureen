@@ -62,6 +62,14 @@ def pack(folder: str, stop: Any = None) -> Packed:
     return Packed(made.getvalue(), left)
 
 
+def entry_of(path: str, mode: int) -> zipfile.ZipInfo:
+    """What the zip says of a file or a folder: its path, its mode, and the one time all have."""
+    info = zipfile.ZipInfo(path, _TIME)
+    info.create_system, info.external_attr = 3, mode << 16
+    info.compress_type = zipfile.ZIP_DEFLATED
+    return info
+
+
 class _Packing:
     def __init__(self, writer: zipfile.ZipFile, made: io.BytesIO, stop: Any):
         self._writer, self._made, self._stop = writer, made, stop
@@ -80,7 +88,7 @@ class _Packing:
         except OSError as exc:
             raise NotPacked('pack_unreadable', file=path or '.', error=exc.strerror or '') from None
         if path and not names:
-            self._writer.writestr(self._entry(path + '/', stat.S_IFDIR | 0o755), b'')
+            self._writer.writestr(entry_of(path + '/', stat.S_IFDIR | 0o755), b'')
         for name in sorted(names, key=os.fsencode):
             if self._stop is not None and self._stop.is_cancelled():
                 raise NotPacked(STOPPED)
@@ -127,16 +135,9 @@ class _Packing:
         mode = os.fstat(fd).st_mode
         if not stat.S_ISREG(mode):  # another was put in its place
             raise NotPacked('pack_special', file=path)
-        with self._writer.open(self._entry(path, stat.S_IFREG | (0o755 if mode & 0o111 else 0o644)), 'w') as target:
+        with self._writer.open(entry_of(path, stat.S_IFREG | (0o755 if mode & 0o111 else 0o644)), 'w') as target:
             while piece := os.read(fd, _PIECE):
                 self._bytes += len(piece)
                 if self._bytes > BYTES_MOST or self._made.tell() > BYTES_MOST:
                     raise NotPacked('pack_too_large', file=path, most=BYTES_MOST)
                 target.write(piece)
-
-    @staticmethod
-    def _entry(path: str, mode: int) -> zipfile.ZipInfo:
-        info = zipfile.ZipInfo(path, _TIME)
-        info.create_system, info.external_attr = 3, mode << 16
-        info.compress_type = zipfile.ZIP_DEFLATED
-        return info

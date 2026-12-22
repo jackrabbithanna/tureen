@@ -11,10 +11,15 @@ would change with each skill written. A test that wants them says so: in its own
 and in a daemon of the tests' own by starting it with `BUILTIN_SKILLS` set to 1, which the two child scripts read
 (`skills_of_a_child`) and Tureen never does.
 
+**And nobody reaches GitHub** (`TESTS`, which `skills.github` reads): set for this process and all it starts, it makes that
+module refuse to connect at all but where a test has put a server of its own in GitHub's place (`github_kit`).
+
 A child of a test's own that makes a `Runtime` or an application (a script handed to `python3 -c`) calls
 `skills_of_a_child` too: it inherits the temporary `HOME` alone."""
 import os
 
+# `skills.github.TESTS`: in a process that has it, GitHub is a test's own server or nothing.
+TESTS = 'TUREEN_TESTS'
 # Set to 1 by a test that starts a daemon of the tests' own which is to have Tureen's built-in skills.
 BUILTIN_SKILLS = 'TUREEN_TEST_BUILTIN_SKILLS'
 
@@ -28,6 +33,7 @@ def take(folder: str) -> str:
     home = os.path.join(folder, 'home')
     os.mkdir(home, 0o700)
     os.environ['HOME'] = home
+    os.environ[TESTS] = '1'
     return home
 
 
@@ -44,7 +50,9 @@ def no_builtin_skills():
 
 
 def skills_of_a_child():
-    """Both, for a process a test starts; Tureen's own skills are kept where the test asked for them."""
+    """Both, for a process a test starts; Tureen's own skills are kept where the test asked for them. And no GitHub, whatever
+    environment the test gave it."""
+    os.environ[TESTS] = '1'
     no_system_skills()
     if os.environ.get(BUILTIN_SKILLS) != '1':
         no_builtin_skills()

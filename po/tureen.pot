@@ -13465,6 +13465,29 @@ msgid "This archive took longer than a minute to unpack and look at."
 msgstr ""
 
 #: src/engine/skill_imports.py
+msgid "Skill from GitHub"
+msgstr ""
+
+#: src/engine/skill_imports.py
+msgid "Asking GitHub…"
+msgstr ""
+
+#: src/engine/skill_imports.py
+msgid "None of the skills found can be taken."
+msgstr ""
+
+#: src/engine/skill_imports.py
+msgid "Fetching the whole repository…"
+msgstr ""
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Fetching {0} of {1} file…"
+msgid_plural "Fetching {0} of {1} files…"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/engine/skill_imports.py
 msgid "There is too little room on the disk to unpack this archive."
 msgstr ""
 
@@ -13678,6 +13701,156 @@ msgstr ""
 
 #: src/skills/words.py
 msgid "This folder holds more than 50 MiB."
+msgstr ""
+
+#: src/skills/words.py
+msgid "GitHub answers about 60 questions an hour for one address with no key, and those are used up."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It answers again at {0}."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub asks for a pause: try again in {0} second."
+msgid_plural "GitHub asks for a pause: try again in {0} seconds."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "There is no skill in {0}: no folder there has a SKILL.md."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The repository holds skills in: {0}."
+msgstr ""
+
+#: src/skills/words.py
+msgid "This is not the address of a repository on GitHub. Give one such as https://github.com/owner/repo, or owner/repo."
+msgstr ""
+
+#: src/skills/words.py
+msgid "This does not say which part is the repository. Give the full address, which begins with https://github.com/."
+msgstr ""
+
+#: src/skills/words.py
+msgid "Tureen fetches over HTTPS: give the repository’s address on github.com."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Tureen fetches skills from GitHub alone in this version, and not from {0}."
+msgstr ""
+
+#: src/skills/words.py
+msgid "This is a gist. Tureen fetches skills from repositories alone."
+msgstr ""
+
+#: src/skills/words.py
+msgid "This page of GitHub is no repository, no folder of one and no SKILL.md."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub has no repository {0}, or it is private: Tureen reads public repositories alone."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} has no branch, tag or commit {1}."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "No branch or tag of {0} begins {1}."
+msgstr ""
+
+#: src/skills/words.py
+msgid "This repository holds no skill: no folder in it has a SKILL.md."
+msgstr ""
+
+#: src/skills/words.py
+msgid "This repository holds too many files to list. Give the address of the skill’s own folder in it."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds another repository, which Tureen does not fetch: {0}."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent a file whose size is not what it said: {0}."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub cannot be reached: {0} did not answer."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} could not prove that it is GitHub: its certificate is not trusted."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} leads to an address of this computer or its network, which is not GitHub’s."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub was too slow: {0} did not answer in time."
+msgstr ""
+
+#: src/skills/words.py
+msgid "Fetching from GitHub took too long and was ended."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent the request on to {0}, which is not one of GitHub’s names Tureen fetches from."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} refused the request, with the code {1}."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} gave an answer Tureen does not understand."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub answers {0} more question before {1}."
+msgid_plural "GitHub answers {0} more questions before {1}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1}"
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "tag {0}"
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "branch {0}"
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1} ({2})"
 msgstr ""
 
 #: src/skills/words.py
@@ -16280,6 +16453,26 @@ msgstr ""
 
 #: src/widgets/skill_import.py
 msgid "This review is out of date. Choose the file again."
+msgstr ""
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Fetch the skill again."
+msgstr ""
+
+#: src/widgets/skill_import.py
+msgid "The fetch was cancelled."
+msgstr ""
+
+#: src/widgets/skill_import.py
+msgid "From GitHub"
+msgstr ""
+
+#: src/widgets/skill_import.py
+msgid "A public repository’s address, or owner/repo. Tureen asks GitHub for it; nothing else is sent."
+msgstr ""
+
+#: src/widgets/skill_import.py
+msgid "Fetch"
 msgstr ""
 
 #: src/widgets/skill_import.py

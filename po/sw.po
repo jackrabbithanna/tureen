@@ -5710,6 +5710,29 @@ msgid "This archive took longer than a minute to unpack and look at."
 msgstr "Kufungua na kuangalia kumbukumbu hii kulichukua zaidi ya dakika moja."
 
 #: src/engine/skill_imports.py
+msgid "Skill from GitHub"
+msgstr "Ujuzi kutoka GitHub"
+
+#: src/engine/skill_imports.py
+msgid "Asking GitHub…"
+msgstr "Inauliza GitHub…"
+
+#: src/engine/skill_imports.py
+msgid "None of the skills found can be taken."
+msgstr "Hakuna ujuzi uliopatikana unaoweza kuchukuliwa."
+
+#: src/engine/skill_imports.py
+msgid "Fetching the whole repository…"
+msgstr "Inaleta hazina nzima…"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Fetching {0} of {1} file…"
+msgid_plural "Fetching {0} of {1} files…"
+msgstr[0] "Inaleta faili {0} kati ya {1}…"
+msgstr[1] "Inaleta faili {0} kati ya {1}…"
+
+#: src/engine/skill_imports.py
 msgid "There is too little room on the disk to unpack this archive."
 msgstr "Nafasi kwenye diski ni ndogo mno kufungua kumbukumbu hii."
 
@@ -5924,6 +5947,156 @@ msgstr "Folda hii ina folda zenye kina cha zaidi ya 64: {0}."
 #: src/skills/words.py
 msgid "This folder holds more than 50 MiB."
 msgstr "Folda hii ina zaidi ya MiB 50."
+
+#: src/skills/words.py
+msgid "GitHub answers about 60 questions an hour for one address with no key, and those are used up."
+msgstr "GitHub hujibu takriban maswali 60 kwa saa kwa anwani moja isiyo na ufunguo, na hayo yamekwisha."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It answers again at {0}."
+msgstr "Itajibu tena saa {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub asks for a pause: try again in {0} second."
+msgid_plural "GitHub asks for a pause: try again in {0} seconds."
+msgstr[0] "GitHub inaomba usubiri: jaribu tena baada ya sekunde {0}."
+msgstr[1] "GitHub inaomba usubiri: jaribu tena baada ya sekunde {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "There is no skill in {0}: no folder there has a SKILL.md."
+msgstr "Hakuna ujuzi katika {0}: hakuna folda huko yenye SKILL.md."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The repository holds skills in: {0}."
+msgstr "Hazina ina ujuzi katika: {0}."
+
+#: src/skills/words.py
+msgid "This is not the address of a repository on GitHub. Give one such as https://github.com/owner/repo, or owner/repo."
+msgstr "Hii si anwani ya hazina kwenye GitHub. Toa anwani kama https://github.com/owner/repo, au owner/repo."
+
+#: src/skills/words.py
+msgid "This does not say which part is the repository. Give the full address, which begins with https://github.com/."
+msgstr "Hii haisemi ni sehemu gani iliyo hazina. Toa anwani kamili, inayoanza na https://github.com/."
+
+#: src/skills/words.py
+msgid "Tureen fetches over HTTPS: give the repository’s address on github.com."
+msgstr "Tureen huleta kupitia HTTPS: toa anwani ya hazina kwenye github.com."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Tureen fetches skills from GitHub alone in this version, and not from {0}."
+msgstr "Katika toleo hili Tureen huleta ujuzi kutoka GitHub pekee, si kutoka {0}."
+
+#: src/skills/words.py
+msgid "This is a gist. Tureen fetches skills from repositories alone."
+msgstr "Hii ni gist. Tureen huleta ujuzi kutoka hazina pekee."
+
+#: src/skills/words.py
+msgid "This page of GitHub is no repository, no folder of one and no SKILL.md."
+msgstr "Ukurasa huu wa GitHub si hazina, si folda ya hazina, wala si SKILL.md."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub has no repository {0}, or it is private: Tureen reads public repositories alone."
+msgstr "GitHub haina hazina {0}, au ni ya faragha: Tureen husoma hazina za umma pekee."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} has no branch, tag or commit {1}."
+msgstr "{0} haina tawi, lebo wala commit {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "No branch or tag of {0} begins {1}."
+msgstr "Hakuna tawi wala lebo ya {0} iliyo mwanzoni mwa {1}."
+
+#: src/skills/words.py
+msgid "This repository holds no skill: no folder in it has a SKILL.md."
+msgstr "Hazina hii haina ujuzi: hakuna folda ndani yake yenye SKILL.md."
+
+#: src/skills/words.py
+msgid "This repository holds too many files to list. Give the address of the skill’s own folder in it."
+msgstr "Hazina hii ina faili nyingi mno kuorodheshwa. Toa anwani ya folda ya ujuzi wenyewe ndani yake."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds another repository, which Tureen does not fetch: {0}."
+msgstr "Una hazina nyingine, ambayo Tureen haileti: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent a file whose size is not what it said: {0}."
+msgstr "GitHub ilituma faili ambayo ukubwa wake si ule iliosema: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub cannot be reached: {0} did not answer."
+msgstr "GitHub haifikiki: {0} haikujibu."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} could not prove that it is GitHub: its certificate is not trusted."
+msgstr "{0} haikuweza kuthibitisha kwamba ni GitHub: cheti chake hakiaminiki."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} leads to an address of this computer or its network, which is not GitHub’s."
+msgstr "{0} inaelekeza kwenye anwani ya kompyuta hii au mtandao wake, ambayo si ya GitHub."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub was too slow: {0} did not answer in time."
+msgstr "GitHub ilikuwa polepole mno: {0} haikujibu kwa wakati."
+
+#: src/skills/words.py
+msgid "Fetching from GitHub took too long and was ended."
+msgstr "Kuleta kutoka GitHub kulichukua muda mrefu mno na kukasitishwa."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent the request on to {0}, which is not one of GitHub’s names Tureen fetches from."
+msgstr "GitHub ilielekeza ombi kwa {0}, ambalo si mojawapo ya majina ya GitHub ambayo Tureen huleta kutoka kwayo."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} refused the request, with the code {1}."
+msgstr "{0} ilikataa ombi, kwa msimbo {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} gave an answer Tureen does not understand."
+msgstr "{0} ilitoa jibu ambalo Tureen haielewi."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub answers {0} more question before {1}."
+msgid_plural "GitHub answers {0} more questions before {1}."
+msgstr[0] "GitHub itajibu swali {0} zaidi kabla ya {1}."
+msgstr[1] "GitHub itajibu maswali {0} zaidi kabla ya {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1}"
+msgstr "{0}, kwenye {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "tag {0}"
+msgstr "lebo {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "branch {0}"
+msgstr "tawi {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1} ({2})"
+msgstr "{0}, kwenye {1} ({2})"
 
 #: src/skills/words.py
 #, python-brace-format
@@ -14821,6 +14994,26 @@ msgstr "Folda hii haina njia kwenye kompyuta hii, kwa hivyo haiwezi kusomwa."
 #: src/widgets/skill_import.py
 msgid "This review is out of date. Choose the file again."
 msgstr "Mapitio haya yamepitwa na wakati. Chagua faili tena."
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Fetch the skill again."
+msgstr "Ukaguzi huu umepitwa na wakati. Leta ujuzi tena."
+
+#: src/widgets/skill_import.py
+msgid "The fetch was cancelled."
+msgstr "Kuleta kulighairiwa."
+
+#: src/widgets/skill_import.py
+msgid "From GitHub"
+msgstr "Kutoka GitHub"
+
+#: src/widgets/skill_import.py
+msgid "A public repository’s address, or owner/repo. Tureen asks GitHub for it; nothing else is sent."
+msgstr "Anwani ya hazina ya umma, au owner/repo. Tureen huiomba kutoka GitHub; hakuna kingine kinachotumwa."
+
+#: src/widgets/skill_import.py
+msgid "Fetch"
+msgstr "Leta"
 
 #: src/widgets/skill_import.py
 #, python-brace-format

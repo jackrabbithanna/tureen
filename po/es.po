@@ -5728,6 +5728,29 @@ msgid "This archive took longer than a minute to unpack and look at."
 msgstr "Se tardó más de un minuto en descomprimir y mirar este archivo."
 
 #: src/engine/skill_imports.py
+msgid "Skill from GitHub"
+msgstr "Habilidad de GitHub"
+
+#: src/engine/skill_imports.py
+msgid "Asking GitHub…"
+msgstr "Preguntando a GitHub…"
+
+#: src/engine/skill_imports.py
+msgid "None of the skills found can be taken."
+msgstr "No se puede tomar ninguna de las habilidades encontradas."
+
+#: src/engine/skill_imports.py
+msgid "Fetching the whole repository…"
+msgstr "Obteniendo el repositorio completo…"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Fetching {0} of {1} file…"
+msgid_plural "Fetching {0} of {1} files…"
+msgstr[0] "Obteniendo {0} de {1} archivo…"
+msgstr[1] "Obteniendo {0} de {1} archivos…"
+
+#: src/engine/skill_imports.py
 msgid "There is too little room on the disk to unpack this archive."
 msgstr "No hay espacio suficiente en el disco para descomprimir este archivo."
 
@@ -5942,6 +5965,156 @@ msgstr "Esta carpeta contiene carpetas a más de 64 niveles de profundidad: {0}.
 #: src/skills/words.py
 msgid "This folder holds more than 50 MiB."
 msgstr "Esta carpeta contiene más de 50 MiB."
+
+#: src/skills/words.py
+msgid "GitHub answers about 60 questions an hour for one address with no key, and those are used up."
+msgstr "GitHub responde unas 60 preguntas por hora a una dirección sin clave, y ya se han agotado."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It answers again at {0}."
+msgstr "Volverá a responder a las {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub asks for a pause: try again in {0} second."
+msgid_plural "GitHub asks for a pause: try again in {0} seconds."
+msgstr[0] "GitHub pide una pausa: inténtelo de nuevo en {0} segundo."
+msgstr[1] "GitHub pide una pausa: inténtelo de nuevo en {0} segundos."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "There is no skill in {0}: no folder there has a SKILL.md."
+msgstr "No hay ninguna habilidad en {0}: ninguna carpeta de ahí tiene un SKILL.md."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The repository holds skills in: {0}."
+msgstr "El repositorio contiene habilidades en: {0}."
+
+#: src/skills/words.py
+msgid "This is not the address of a repository on GitHub. Give one such as https://github.com/owner/repo, or owner/repo."
+msgstr "Esta no es la dirección de un repositorio de GitHub. Indique una como https://github.com/owner/repo, o owner/repo."
+
+#: src/skills/words.py
+msgid "This does not say which part is the repository. Give the full address, which begins with https://github.com/."
+msgstr "Esto no dice qué parte es el repositorio. Indique la dirección completa, que empieza por https://github.com/."
+
+#: src/skills/words.py
+msgid "Tureen fetches over HTTPS: give the repository’s address on github.com."
+msgstr "Tureen obtiene los archivos por HTTPS: indique la dirección del repositorio en github.com."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Tureen fetches skills from GitHub alone in this version, and not from {0}."
+msgstr "En esta versión Tureen obtiene habilidades solo de GitHub, y no de {0}."
+
+#: src/skills/words.py
+msgid "This is a gist. Tureen fetches skills from repositories alone."
+msgstr "Esto es un gist. Tureen obtiene habilidades solo de repositorios."
+
+#: src/skills/words.py
+msgid "This page of GitHub is no repository, no folder of one and no SKILL.md."
+msgstr "Esta página de GitHub no es un repositorio, ni una carpeta de uno, ni un SKILL.md."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub has no repository {0}, or it is private: Tureen reads public repositories alone."
+msgstr "GitHub no tiene ningún repositorio {0}, o es privado: Tureen lee solo repositorios públicos."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} has no branch, tag or commit {1}."
+msgstr "{0} no tiene ninguna rama, etiqueta ni commit {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "No branch or tag of {0} begins {1}."
+msgstr "Ninguna rama ni etiqueta de {0} está al comienzo de {1}."
+
+#: src/skills/words.py
+msgid "This repository holds no skill: no folder in it has a SKILL.md."
+msgstr "Este repositorio no contiene ninguna habilidad: ninguna de sus carpetas tiene un SKILL.md."
+
+#: src/skills/words.py
+msgid "This repository holds too many files to list. Give the address of the skill’s own folder in it."
+msgstr "Este repositorio contiene demasiados archivos para enumerarlos. Indique la dirección de la carpeta de la habilidad dentro de él."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds another repository, which Tureen does not fetch: {0}."
+msgstr "Contiene otro repositorio, que Tureen no obtiene: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent a file whose size is not what it said: {0}."
+msgstr "GitHub envió un archivo cuyo tamaño no es el que indicó: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub cannot be reached: {0} did not answer."
+msgstr "No se puede acceder a GitHub: {0} no respondió."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} could not prove that it is GitHub: its certificate is not trusted."
+msgstr "{0} no pudo demostrar que es GitHub: su certificado no es de confianza."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} leads to an address of this computer or its network, which is not GitHub’s."
+msgstr "{0} lleva a una dirección de este equipo o de su red, que no es de GitHub."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub was too slow: {0} did not answer in time."
+msgstr "GitHub fue demasiado lento: {0} no respondió a tiempo."
+
+#: src/skills/words.py
+msgid "Fetching from GitHub took too long and was ended."
+msgstr "La obtención desde GitHub tardó demasiado y se detuvo."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent the request on to {0}, which is not one of GitHub’s names Tureen fetches from."
+msgstr "GitHub envió la solicitud a {0}, que no es uno de los nombres de GitHub de los que Tureen obtiene archivos."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} refused the request, with the code {1}."
+msgstr "{0} rechazó la solicitud con el código {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} gave an answer Tureen does not understand."
+msgstr "{0} dio una respuesta que Tureen no entiende."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub answers {0} more question before {1}."
+msgid_plural "GitHub answers {0} more questions before {1}."
+msgstr[0] "GitHub responde {0} pregunta más antes de las {1}."
+msgstr[1] "GitHub responde {0} preguntas más antes de las {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1}"
+msgstr "{0}, en {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "tag {0}"
+msgstr "etiqueta {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "branch {0}"
+msgstr "rama {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1} ({2})"
+msgstr "{0}, en {1} ({2})"
 
 #: src/skills/words.py
 #, python-brace-format
@@ -14835,6 +15008,26 @@ msgstr "Esta carpeta no tiene ruta en este equipo, así que no se puede leer."
 #: src/widgets/skill_import.py
 msgid "This review is out of date. Choose the file again."
 msgstr "Esta revisión ha caducado. Elija el archivo de nuevo."
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Fetch the skill again."
+msgstr "Esta revisión ya no está actualizada. Obtenga la habilidad de nuevo."
+
+#: src/widgets/skill_import.py
+msgid "The fetch was cancelled."
+msgstr "Se canceló la obtención."
+
+#: src/widgets/skill_import.py
+msgid "From GitHub"
+msgstr "Desde GitHub"
+
+#: src/widgets/skill_import.py
+msgid "A public repository’s address, or owner/repo. Tureen asks GitHub for it; nothing else is sent."
+msgstr "La dirección de un repositorio público, o owner/repo. Tureen se la pide a GitHub; no se envía nada más."
+
+#: src/widgets/skill_import.py
+msgid "Fetch"
+msgstr "Obtener"
 
 #: src/widgets/skill_import.py
 #, python-brace-format

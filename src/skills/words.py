@@ -2,11 +2,12 @@
 Skill Manager and `tureen skills show` (WP-296 on). The codes are English, and are what a test and a `--json` answer
 hold. The facts are given as the file had them: whoever shows the words in a widget makes them plain there. The places
 outside a project (`skills.places`) are named here too, for both, and a run's project (`places.PROJECT`); and how a skill
-stands (`state_words`, `marks`). And, for an import (WP-307), why an archive, a skill of one or a folder was not taken
-(`fault_words`), what the check of a skill found (`finding_words`, `where_words`), and what is said of a skill waiting for
-review and of one installed (`offered_marks`, `kept_marks`). No widgets."""
+stands (`state_words`, `marks`). And, for an import (WP-307), why an archive, a skill of one, a folder or what an address on
+GitHub names (WP-308) was not taken (`fault_words`), what the check of a skill found (`finding_words`, `where_words`), and
+what is said of a skill waiting for review and of one installed (`offered_marks`, `kept_marks`). No widgets."""
+import time
 from gettext import gettext as _, ngettext
-from typing import Callable, Iterable, Mapping
+from typing import Callable, Iterable, Mapping, Optional
 
 
 # The skills a question, the note at a run's head, and a list of a project's name.
@@ -127,8 +128,41 @@ def _again(facts: dict) -> str:
              '{1}.').format(facts['other'], facts.get('file', ''))
 
 
+def clock_words(seconds: float) -> str:
+    """A time of today, in seconds since 1970, by this computer's clock."""
+    return time.strftime('%H:%M', time.localtime(seconds))
+
+
+def _hour_over(facts: dict) -> str:
+    said = _('GitHub answers about 60 questions an hour for one address with no key, and those are used up.')
+    if facts.get('reset') is None:
+        return said
+    # Translators: {0} is a time of the day, such as 14:32.
+    return said + ' ' + _('It answers again at {0}.').format(clock_words(facts['reset']))
+
+
+def _pause(facts: dict) -> str:
+    seconds = facts.get('seconds', 0)
+    return ngettext('GitHub asks for a pause: try again in {0} second.', 'GitHub asks for a pause: try again in {0} seconds.',
+                    seconds).format(seconds)
+
+
+def _no_skill_there(facts: dict) -> str:
+    # Translators: {0} is the path of a folder in a repository.
+    said = _('There is no skill in {0}: no folder there has a SKILL.md.').format(facts.get('path', ''))
+    folders = facts.get('folders')
+    if not folders:
+        return said
+    there = ', '.join(folders)
+    if facts.get('more'):
+        there = _('{0} and {1} more').format(there, facts['more'])
+    # Translators: {0} is the paths of folders, with commas between them.
+    return said + ' ' + _('The repository holds skills in: {0}.').format(there)
+
+
 # Why an archive, or one skill of it, was not taken (`skills.unpacking`, and the names of what it holds), and why a folder
-# was not packed (`skills.packing`): each code, and its words from its facts.
+# was not packed (`skills.packing`), or a skill not fetched from GitHub (`skills.github`): each code, and its words from its
+# facts.
 FAULTS: dict[str, Callable[[dict], str]] = {
     # The archive.
     'not_zip': lambda facts: _('This is not a zip archive.'),
@@ -177,6 +211,50 @@ FAULTS: dict[str, Callable[[dict], str]] = {
     'pack_too_deep': lambda facts: _('This folder holds folders more than 64 deep: {0}.').format(facts.get('file', '')),
     'pack_too_large': lambda facts: _('This folder holds more than 50 MiB.'),
     'pack_unreadable': lambda facts: _('{0} cannot be read: {1}.').format(facts.get('file', ''), facts.get('error', '')),
+    # An address on GitHub, as it was given.
+    'github_form': lambda facts: _('This is not the address of a repository on GitHub. Give one such as '
+                                   'https://github.com/owner/repo, or owner/repo.'),
+    'github_path': lambda facts: _('This does not say which part is the repository. Give the full address, which begins with '
+                                   'https://github.com/.'),
+    'github_ssh': lambda facts: _('Tureen fetches over HTTPS: give the repository’s address on github.com.'),
+    'github_host': lambda facts: _('Tureen fetches skills from GitHub alone in this version, and not from {0}.').format(
+        facts.get('host', '')),
+    'github_gist': lambda facts: _('This is a gist. Tureen fetches skills from repositories alone.'),
+    'github_page': lambda facts: _('This page of GitHub is no repository, no folder of one and no SKILL.md.'),
+    # What GitHub said of it.
+    # Translators: {0} is a repository's name, as owner/repo.
+    'github_repository': lambda facts: _('GitHub has no repository {0}, or it is private: Tureen reads public repositories '
+                                         'alone.').format(facts.get('repository', '')),
+    # Translators: {0} is a repository's name, {1} a branch's, a tag's or a commit's.
+    'github_ref': lambda facts: _('{0} has no branch, tag or commit {1}.').format(
+        facts.get('repository', ''), facts.get('ref', '')),
+    # Translators: {0} is a repository's name, {1} the end of the address that was given.
+    'github_rest': lambda facts: _('No branch or tag of {0} begins {1}.').format(
+        facts.get('repository', ''), facts.get('rest', '')),
+    'github_no_skill': lambda facts: _('This repository holds no skill: no folder in it has a SKILL.md.'),
+    'github_path_no_skill': _no_skill_there,
+    'github_too_many': lambda facts: _('This repository holds too many files to list. Give the address of the skill’s own '
+                                       'folder in it.'),
+    'submodule': lambda facts: _('It holds another repository, which Tureen does not fetch: {0}.').format(
+        facts.get('file', '')),
+    'github_size': lambda facts: _('GitHub sent a file whose size is not what it said: {0}.').format(facts.get('file', '')),
+    # GitHub not answering, or not as it should.
+    'github_hour': _hour_over,
+    'github_pause': _pause,
+    # Translators: {0} is the name of a computer of GitHub's.
+    'github_unreached': lambda facts: _('GitHub cannot be reached: {0} did not answer.').format(facts.get('name', '')),
+    'github_certificate': lambda facts: _('{0} could not prove that it is GitHub: its certificate is not trusted.').format(
+        facts.get('name', '')),
+    'github_local': lambda facts: _('{0} leads to an address of this computer or its network, which is not GitHub’s.').format(
+        facts.get('name', '')),
+    'github_slow': lambda facts: _('GitHub was too slow: {0} did not answer in time.').format(facts.get('name', '')),
+    'github_late': lambda facts: _('Fetching from GitHub took too long and was ended.'),
+    'github_elsewhere': lambda facts: _('GitHub sent the request on to {0}, which is not one of GitHub’s names Tureen fetches '
+                                        'from.').format(facts.get('host', '')),
+    # Translators: {0} is the name of a computer of GitHub's, {1} a number such as 502.
+    'github_answered': lambda facts: _('{0} refused the request, with the code {1}.').format(
+        facts.get('name', ''), facts.get('status', '')),
+    'github_unclear': lambda facts: _('{0} gave an answer Tureen does not understand.').format(facts.get('name', '')),
 }
 
 
@@ -265,13 +343,37 @@ def where_words(finding: Mapping) -> str:
     return _('{0}, line {1}').format(finding['file'], finding['line'])
 
 
+def hour_words(hour: Optional[Mapping]) -> str:
+    """What is left of GitHub's hour (`github` of a preview or of a job's `errorData`), in words; '' where it is not known."""
+    if hour is None:
+        return ''
+    count = hour['remaining']
+    # Translators: {1} is a time of the day, such as 14:32.
+    return ngettext('GitHub answers {0} more question before {1}.', 'GitHub answers {0} more questions before {1}.',
+                    count).format(count, clock_words(hour['reset']))
+
+
 def source_words(source: Mapping) -> str:
     """Where an installed skill came from (`source` of `skills/get`), in words; its kind, for one these do not know."""
+    if source['kind'] == 'github':
+        place = ', '.join(filter(None, (repository(source), source['path'])))
+        if source['refKind'] == 'commit':
+            # Translators: {0} is a repository's address and a folder's path in it, {1} a commit.
+            return _('{0}, at {1}').format(place, source['commit'])
+        # Translators: a branch or a tag of a repository; {0} is its name.
+        kind = _('tag {0}') if source['refKind'] == 'tag' else _('branch {0}')
+        # Translators: {0} is a repository's address and a folder's path in it, {1} a commit, {2} the branch or tag it was.
+        return _('{0}, at {1} ({2})').format(place, source['commit'], kind.format(source['ref']))
     # Translators: {0} is the name of a zip file.
     said = {'zip': _('The zip {0}'),
             # Translators: {0} is the name of a folder.
             'folder': _('The folder {0}')}.get(source['kind'])
     return said.format(source.get('name', '')) if said is not None else source['kind']
+
+
+def repository(source: Mapping) -> str:
+    """The address of the repository a skill came from, of a `source` of GitHub's."""
+    return f'github.com/{source["owner"]}/{source["repo"]}'
 
 
 # The places other programs and an administrator keep skills in, which are their paths in every language.
@@ -345,8 +447,9 @@ def kept_marks(skill: Mapping) -> list:
     made = []
     if skill['source']:
         made.append(_('from a folder') if skill['source']['kind'] == 'folder'
-                    # Translators: {0} is the name of a zip file.
-                    else _('from {0}').format(skill['source']['name']))
+                    # Translators: {0} is the name of a zip file, or the address of a repository.
+                    else _('from {0}').format(repository(skill['source']) if skill['source']['kind'] == 'github'
+                                              else skill['source']['name']))
     if skill['changedSinceInstall']:
         made.append(_('changed since it was installed'))
     return made

@@ -5524,6 +5524,28 @@ msgid "This archive took longer than a minute to unpack and look at."
 msgstr "解压并查看此压缩包用了一分钟以上。"
 
 #: src/engine/skill_imports.py
+msgid "Skill from GitHub"
+msgstr "来自 GitHub 的技能"
+
+#: src/engine/skill_imports.py
+msgid "Asking GitHub…"
+msgstr "正在询问 GitHub…"
+
+#: src/engine/skill_imports.py
+msgid "None of the skills found can be taken."
+msgstr "找到的技能均无法采用。"
+
+#: src/engine/skill_imports.py
+msgid "Fetching the whole repository…"
+msgstr "正在获取整个仓库…"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Fetching {0} of {1} file…"
+msgid_plural "Fetching {0} of {1} files…"
+msgstr[0] "正在获取 {1} 个文件中的 {0} 个…"
+
+#: src/engine/skill_imports.py
 msgid "There is too little room on the disk to unpack this archive."
 msgstr "磁盘空间太少，无法解压此压缩包。"
 
@@ -5738,6 +5760,154 @@ msgstr "此文件夹包含深度超过 64 层的文件夹：{0}。"
 #: src/skills/words.py
 msgid "This folder holds more than 50 MiB."
 msgstr "此文件夹的内容超过 50 MiB。"
+
+#: src/skills/words.py
+msgid "GitHub answers about 60 questions an hour for one address with no key, and those are used up."
+msgstr "GitHub 对没有密钥的单个地址每小时约回答 60 次询问，现已用完。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It answers again at {0}."
+msgstr "它将在 {0} 恢复回答。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub asks for a pause: try again in {0} second."
+msgid_plural "GitHub asks for a pause: try again in {0} seconds."
+msgstr[0] "GitHub 要求暂停：请在 {0} 秒后重试。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "There is no skill in {0}: no folder there has a SKILL.md."
+msgstr "{0} 中没有技能：那里没有任何文件夹含有 SKILL.md。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The repository holds skills in: {0}."
+msgstr "该仓库的技能位于：{0}。"
+
+#: src/skills/words.py
+msgid "This is not the address of a repository on GitHub. Give one such as https://github.com/owner/repo, or owner/repo."
+msgstr "这不是 GitHub 仓库的地址。请输入类似 https://github.com/owner/repo 或 owner/repo 的地址。"
+
+#: src/skills/words.py
+msgid "This does not say which part is the repository. Give the full address, which begins with https://github.com/."
+msgstr "无法看出哪一部分是仓库。请输入以 https://github.com/ 开头的完整地址。"
+
+#: src/skills/words.py
+msgid "Tureen fetches over HTTPS: give the repository’s address on github.com."
+msgstr "Tureen 通过 HTTPS 获取：请输入仓库在 github.com 上的地址。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Tureen fetches skills from GitHub alone in this version, and not from {0}."
+msgstr "在此版本中，Tureen 仅从 GitHub 获取技能，不从 {0} 获取。"
+
+#: src/skills/words.py
+msgid "This is a gist. Tureen fetches skills from repositories alone."
+msgstr "这是一个 gist。Tureen 仅从仓库获取技能。"
+
+#: src/skills/words.py
+msgid "This page of GitHub is no repository, no folder of one and no SKILL.md."
+msgstr "这个 GitHub 页面不是仓库，不是仓库中的文件夹，也不是 SKILL.md。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub has no repository {0}, or it is private: Tureen reads public repositories alone."
+msgstr "GitHub 上没有仓库 {0}，或者它是私有的：Tureen 仅读取公开仓库。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} has no branch, tag or commit {1}."
+msgstr "{0} 没有名为 {1} 的分支、标签或提交。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "No branch or tag of {0} begins {1}."
+msgstr "{0} 没有任何分支或标签位于 {1} 的开头。"
+
+#: src/skills/words.py
+msgid "This repository holds no skill: no folder in it has a SKILL.md."
+msgstr "此仓库中没有技能：其中没有任何文件夹含有 SKILL.md。"
+
+#: src/skills/words.py
+msgid "This repository holds too many files to list. Give the address of the skill’s own folder in it."
+msgstr "此仓库中的文件过多，无法列出。请输入其中该技能自己文件夹的地址。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds another repository, which Tureen does not fetch: {0}."
+msgstr "它包含另一个仓库，Tureen 不会获取：{0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent a file whose size is not what it said: {0}."
+msgstr "GitHub 发送的文件大小与其所说的不符：{0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub cannot be reached: {0} did not answer."
+msgstr "无法连接 GitHub：{0} 没有回应。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} could not prove that it is GitHub: its certificate is not trusted."
+msgstr "{0} 无法证明自己是 GitHub：其证书不受信任。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} leads to an address of this computer or its network, which is not GitHub’s."
+msgstr "{0} 指向此计算机或其网络的地址，而不是 GitHub 的地址。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub was too slow: {0} did not answer in time."
+msgstr "GitHub 太慢：{0} 未及时回应。"
+
+#: src/skills/words.py
+msgid "Fetching from GitHub took too long and was ended."
+msgstr "从 GitHub 获取耗时过长，已终止。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent the request on to {0}, which is not one of GitHub’s names Tureen fetches from."
+msgstr "GitHub 将请求转到了 {0}，它不是 Tureen 从中获取的 GitHub 名称之一。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} refused the request, with the code {1}."
+msgstr "{0} 拒绝了请求，代码为 {1}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} gave an answer Tureen does not understand."
+msgstr "{0} 给出了 Tureen 无法理解的回答。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub answers {0} more question before {1}."
+msgid_plural "GitHub answers {0} more questions before {1}."
+msgstr[0] "在 {1} 之前，GitHub 还会回答 {0} 次询问。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1}"
+msgstr "{0}，位于 {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "tag {0}"
+msgstr "标签 {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "branch {0}"
+msgstr "分支 {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1} ({2})"
+msgstr "{0}，位于 {1}（{2}）"
 
 #: src/skills/words.py
 #, python-brace-format
@@ -14554,6 +14724,26 @@ msgstr "此文件夹在此计算机上没有路径，因此无法读取。"
 #: src/widgets/skill_import.py
 msgid "This review is out of date. Choose the file again."
 msgstr "此审阅已过期。请重新选择文件。"
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Fetch the skill again."
+msgstr "此审阅已过期。请重新获取该技能。"
+
+#: src/widgets/skill_import.py
+msgid "The fetch was cancelled."
+msgstr "获取已取消。"
+
+#: src/widgets/skill_import.py
+msgid "From GitHub"
+msgstr "来自 GitHub"
+
+#: src/widgets/skill_import.py
+msgid "A public repository’s address, or owner/repo. Tureen asks GitHub for it; nothing else is sent."
+msgstr "公开仓库的地址，或 owner/repo。Tureen 向 GitHub 请求它；不会发送其他任何内容。"
+
+#: src/widgets/skill_import.py
+msgid "Fetch"
+msgstr "获取"
 
 #: src/widgets/skill_import.py
 #, python-brace-format

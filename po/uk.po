@@ -5721,6 +5721,30 @@ msgid "This archive took longer than a minute to unpack and look at."
 msgstr "Розпакування й перегляд цього архіву тривали понад хвилину."
 
 #: src/engine/skill_imports.py
+msgid "Skill from GitHub"
+msgstr "Навичка з GitHub"
+
+#: src/engine/skill_imports.py
+msgid "Asking GitHub…"
+msgstr "Запит до GitHub…"
+
+#: src/engine/skill_imports.py
+msgid "None of the skills found can be taken."
+msgstr "Жодну зі знайдених навичок не можна взяти."
+
+#: src/engine/skill_imports.py
+msgid "Fetching the whole repository…"
+msgstr "Отримання всього сховища…"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Fetching {0} of {1} file…"
+msgid_plural "Fetching {0} of {1} files…"
+msgstr[0] "Отримання {0} з {1} файлу…"
+msgstr[1] "Отримання {0} з {1} файлів…"
+msgstr[2] "Отримання {0} з {1} файлів…"
+
+#: src/engine/skill_imports.py
 msgid "There is too little room on the disk to unpack this archive."
 msgstr "На диску замало місця, щоб розпакувати цей архів."
 
@@ -5935,6 +5959,158 @@ msgstr "Ця тека містить теки глибше ніж на 64 рів
 #: src/skills/words.py
 msgid "This folder holds more than 50 MiB."
 msgstr "Ця тека містить понад 50 МіБ."
+
+#: src/skills/words.py
+msgid "GitHub answers about 60 questions an hour for one address with no key, and those are used up."
+msgstr "GitHub відповідає приблизно на 60 запитів на годину для однієї адреси без ключа, і їх вичерпано."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It answers again at {0}."
+msgstr "Він знову відповідатиме о {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub asks for a pause: try again in {0} second."
+msgid_plural "GitHub asks for a pause: try again in {0} seconds."
+msgstr[0] "GitHub просить зачекати: спробуйте ще раз через {0} секунду."
+msgstr[1] "GitHub просить зачекати: спробуйте ще раз через {0} секунди."
+msgstr[2] "GitHub просить зачекати: спробуйте ще раз через {0} секунд."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "There is no skill in {0}: no folder there has a SKILL.md."
+msgstr "У {0} немає навички: у жодній теці там немає SKILL.md."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The repository holds skills in: {0}."
+msgstr "Сховище містить навички в: {0}."
+
+#: src/skills/words.py
+msgid "This is not the address of a repository on GitHub. Give one such as https://github.com/owner/repo, or owner/repo."
+msgstr "Це не адреса сховища на GitHub. Вкажіть адресу на зразок https://github.com/owner/repo або owner/repo."
+
+#: src/skills/words.py
+msgid "This does not say which part is the repository. Give the full address, which begins with https://github.com/."
+msgstr "Звідси не видно, яка частина є сховищем. Вкажіть повну адресу, що починається з https://github.com/."
+
+#: src/skills/words.py
+msgid "Tureen fetches over HTTPS: give the repository’s address on github.com."
+msgstr "Tureen отримує файли через HTTPS: вкажіть адресу сховища на github.com."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Tureen fetches skills from GitHub alone in this version, and not from {0}."
+msgstr "У цій версії Tureen отримує навички лише з GitHub, а не з {0}."
+
+#: src/skills/words.py
+msgid "This is a gist. Tureen fetches skills from repositories alone."
+msgstr "Це gist. Tureen отримує навички лише зі сховищ."
+
+#: src/skills/words.py
+msgid "This page of GitHub is no repository, no folder of one and no SKILL.md."
+msgstr "Ця сторінка GitHub не є ні сховищем, ні його текою, ні файлом SKILL.md."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub has no repository {0}, or it is private: Tureen reads public repositories alone."
+msgstr "На GitHub немає сховища {0}, або воно приватне: Tureen читає лише загальнодоступні сховища."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} has no branch, tag or commit {1}."
+msgstr "У {0} немає гілки, мітки або коміту {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "No branch or tag of {0} begins {1}."
+msgstr "Жодна гілка чи мітка {0} не стоїть на початку {1}."
+
+#: src/skills/words.py
+msgid "This repository holds no skill: no folder in it has a SKILL.md."
+msgstr "Це сховище не містить навичок: у жодній його теці немає SKILL.md."
+
+#: src/skills/words.py
+msgid "This repository holds too many files to list. Give the address of the skill’s own folder in it."
+msgstr "Це сховище містить забагато файлів, щоб скласти перелік. Вкажіть адресу теки самої навички в ньому."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds another repository, which Tureen does not fetch: {0}."
+msgstr "Вона містить інше сховище, яке Tureen не отримує: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent a file whose size is not what it said: {0}."
+msgstr "GitHub надіслав файл, розмір якого не такий, як було вказано: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub cannot be reached: {0} did not answer."
+msgstr "Не вдається зв’язатися з GitHub: {0} не відповідає."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} could not prove that it is GitHub: its certificate is not trusted."
+msgstr "{0} не може довести, що це GitHub: його сертифікат не є довіреним."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} leads to an address of this computer or its network, which is not GitHub’s."
+msgstr "{0} веде до адреси цього комп’ютера або його мережі, яка не належить GitHub."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub was too slow: {0} did not answer in time."
+msgstr "GitHub відповідав надто повільно: {0} не відповів вчасно."
+
+#: src/skills/words.py
+msgid "Fetching from GitHub took too long and was ended."
+msgstr "Отримання з GitHub тривало надто довго, і його припинено."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent the request on to {0}, which is not one of GitHub’s names Tureen fetches from."
+msgstr "GitHub переспрямував запит на {0}, а це не одне з імен GitHub, з яких отримує Tureen."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} refused the request, with the code {1}."
+msgstr "{0} відхилив запит із кодом {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} gave an answer Tureen does not understand."
+msgstr "{0} дав відповідь, якої Tureen не розуміє."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub answers {0} more question before {1}."
+msgid_plural "GitHub answers {0} more questions before {1}."
+msgstr[0] "GitHub відповість ще на {0} запит до {1}."
+msgstr[1] "GitHub відповість ще на {0} запити до {1}."
+msgstr[2] "GitHub відповість ще на {0} запитів до {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1}"
+msgstr "{0}, на {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "tag {0}"
+msgstr "мітка {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "branch {0}"
+msgstr "гілка {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1} ({2})"
+msgstr "{0}, на {1} ({2})"
 
 #: src/skills/words.py
 #, python-brace-format
@@ -14874,6 +15050,26 @@ msgstr "Ця тека не має шляху на цьому комп’ютер
 #: src/widgets/skill_import.py
 msgid "This review is out of date. Choose the file again."
 msgstr "Цей огляд застарів. Виберіть файл ще раз."
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Fetch the skill again."
+msgstr "Цей перегляд уже неактуальний. Отримайте навичку ще раз."
+
+#: src/widgets/skill_import.py
+msgid "The fetch was cancelled."
+msgstr "Отримання скасовано."
+
+#: src/widgets/skill_import.py
+msgid "From GitHub"
+msgstr "З GitHub"
+
+#: src/widgets/skill_import.py
+msgid "A public repository’s address, or owner/repo. Tureen asks GitHub for it; nothing else is sent."
+msgstr "Адреса загальнодоступного сховища або owner/repo. Tureen запитує його в GitHub; більше нічого не надсилається."
+
+#: src/widgets/skill_import.py
+msgid "Fetch"
+msgstr "Отримати"
 
 #: src/widgets/skill_import.py
 #, python-brace-format

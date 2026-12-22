@@ -219,6 +219,12 @@ class ShowTests(Case):
               '  It has scripts: run.sh.\n'), shown)
         (Path(self.db.skills.library) / 'sums' / 'run.sh').write_text('ls\n')
         self.assertIn('Its files have changed since it was installed.\n', self.said('show', 'sums', '--no-text'))
+        commit = 'c0ffee' + '0' * 34
+        self.db.skills.installed('sums', files='0' * 64, scripts=False, findings=[], check_version=1, replaced=True, source={
+            'kind': 'github', 'owner': 'owner', 'repo': 'repo', 'ref': 'main', 'refKind': 'branch', 'commit': commit,
+            'path': 'skills/sums', 'at': 1.5})
+        self.assertIn(f'\nInstalled from: github.com/owner/repo, skills/sums, at {commit} (branch main)\n',
+                      self.said('show', 'sums', '--no-text'))
 
     def test_of_several_the_one_offered_is_shown_else_the_first_and_the_others_named(self):
         self.three()

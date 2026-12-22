@@ -190,7 +190,7 @@ OWN_ACCESS = {
     # Skills outside a project (step 13): a command may switch one, as `tureen skills on` does, and a marked one not, so
     # that no agent's own command switches a skill on, lets its scripts run, removes one or brings one in.
     'skills/list': READ, 'skills/get': READ, 'skills/update': WRITE, 'skills/remove': WRITE,
-    'skills/unpack': WRITE, 'skills/preview': WRITE, 'skills/install': WRITE, 'skills/discard': WRITE,
+    'skills/unpack': WRITE, 'skills/fetch': WRITE, 'skills/preview': WRITE, 'skills/install': WRITE, 'skills/discard': WRITE,
     # Outside MCP servers: anyone may read the list; only the window may change it, as it does hosts.
     'servers/list': READ, 'servers/get': READ, 'servers/add': WINDOW, 'servers/update': WINDOW,
     'servers/remove': WINDOW, 'servers/accept': WINDOW, 'servers/setTool': WINDOW,
@@ -229,7 +229,7 @@ def own_methods(engine) -> list:
              'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,
              'recipes/check': engine.check_recipe, 'recipes/put': engine.put_recipe,
              'recipes/import': engine.import_recipe, 'skills/unpack': engine._unpack_skills,
-             'skills/preview': engine._preview_skill, 'skills/install': engine._install_skills,
+             'skills/fetch': engine._fetch_skills, 'skills/preview': engine._preview_skill, 'skills/install': engine._install_skills,
              'skills/discard': engine._discard_skills}
     made = [Method(method, OWN_ACCESS[method], _own(engine, name)) for method, name in own.CALLS.items()
             if method not in owned]

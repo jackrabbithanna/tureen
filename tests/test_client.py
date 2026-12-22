@@ -465,9 +465,9 @@ class DeadlineTests(ClientCase):
         for method in ('skills/unpack', 'skills/install'):
             self.assertEqual(found.pop(method), 120.0)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 97)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
+        self.assertEqual(len(found), 98)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
         # tools/list, models/resolve, the roles' 3, the allowed models' 2, the recipes' 6, the saved agents' 5, the
-        # skills' 3 beside their removal, a preview of an import and its letting go, the servers' 2 reads, and
+        # skills' 3 beside their removal, a fetch of one from GitHub (a job), a preview of an import and its letting go, the servers' 2 reads, and
         # their test (a job: the call returns at once), accept, setTool and log, the granted folders' 4, the workspace's
         # list, and the file changes' 2, and a model's own settings' 2, and the settings file's export, its import and
         # the list of imports that wait, and the session's plan (`sessions/plan`)

@@ -11,6 +11,8 @@ import unittest
 from unittest.mock import patch
 
 from archive_kit import Entry, archive, skill
+from engine_kind import WAIT, until
+from github_kit import GitHub, repository
 from script_kit import BY_RULE, CONTAINED, SAY, ScriptCase, hashed, ours, shell
 from skill_kit import BUILT_IN, write_skill
 from src.agent import project_skills, skill_tools
@@ -184,15 +186,16 @@ class RuleTests(ScriptCase):
         self.assertEqual((one.reserved, one.on, os.path.exists(folder)), (True, False, True))
 
     def test_rule_08_no_call_of_the_manager_runs_a_skill_s_script(self):
-        """Nor an import, a look at what one found, or an install."""
+        """Nor an import, from an archive or from GitHub (a scripted one), a look at what one found, or an install."""
         self.db.skills.environ = {'HOME': self.home}
         folder = self.skill(script='#!/bin/sh\necho ran > ' + os.path.join(self.root, 'ran') + '\n')
         self.assertEqual({name for name in own.CALLS if name.startswith('skills/')},
-                         {'skills/list', 'skills/get', 'skills/update', 'skills/remove', 'skills/unpack',
+                         {'skills/list', 'skills/get', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch',
                           'skills/preview', 'skills/install', 'skills/discard'})
         ran = '#!/bin/sh\necho ran > ' + os.path.join(self.root, 'ran') + '\n'
         entries = skill('sums', more={'scripts/run.sh': ran.encode(), 'conftest.py': ran.encode()})
         entries[1:] = [Entry(entry.name, entry.data, 0o100755) for entry in entries[1:]]
+        GitHub(self, sums=repository(*entries))
         with self.no_process():
             self.assertIn('sums', [one['name'] for one in self.engine.list_skills()['skills']])
             named = {'place': places.AGENTS, 'name': 'sums'}
@@ -209,6 +212,11 @@ class RuleTests(ScriptCase):
                     made = self.engine.install_skills({'id': held, 'skills': [{'name': 'sums', 'scripts': True, 'replace': replace}]})
                     self.assertEqual((made['failed'], made['installed'][0]['skill']['scriptsAllowed']), ([], True))
                 self.engine.discard_skills({'id': held})
+                job = self.engine.fetch_skills({'address': 'owner/sums'})['jobId']
+                until(lambda: self.engine.get_job({'id': job})['state'] == 'completed', WAIT)
+                held = self.engine.get_job({'id': job})['result']['id']
+                made = self.engine.install_skills({'id': held, 'skills': [{'name': 'sums', 'scripts': True, 'replace': True}]})
+                self.assertEqual((made['failed'], made['installed'][0]['skill']['scriptsAllowed']), ([], True))
         self.assertFalse(kept.exists())
         self.assertFalse(os.path.exists(os.path.join(self.root, 'ran')))
 
@@ -287,7 +295,8 @@ class RuleTests(ScriptCase):
         for method, params in (('skills/list', {}), ('skills/get', named),
                                ('skills/update', {**named, 'on': True, 'scripts': True}),
                                ('skills/remove', {**named, 'folder': os.path.join(self.skills, 'sums')}),
-                               ('skills/unpack', {'artifact': 'x', 'name': 'x'}), ('skills/preview', {'id': 'x', 'name': 'x'}),
+                               ('skills/unpack', {'artifact': 'x', 'name': 'x'}),
+                               ('skills/fetch', {'address': 'owner/repo'}), ('skills/preview', {'id': 'x', 'name': 'x'}),
                                ('skills/install', {'id': 'x', 'skills': [{'name': 'x'}]}), ('skills/discard', {'id': 'x'})):
             self.assertEqual(client.call(method, params)['error']['code'], -32601, method)
         self.assertEqual(self.db.skills.rows(), before)
