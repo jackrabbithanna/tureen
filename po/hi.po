@@ -11348,6 +11348,47 @@ msgstr "स्किल की फ़ाइल पढ़ें"
 msgid "Search Skills"
 msgstr "स्किल खोजें"
 
+#. Translators: {0} is the name of a skill, or the names of several with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Loaded the skill {0}."
+msgid_plural "Loaded the skills {0}."
+msgstr[0] "स्किल {0} लोड किया गया।"
+msgstr[1] "स्किल {0} लोड किए गए।"
+
+#: src/agent/skill_tools.py
+msgid "no room for its text"
+msgstr "इसके पाठ के लिए जगह नहीं"
+
+#: src/agent/skill_tools.py
+msgid "not offered to this run"
+msgstr "इस रन को नहीं दिया गया"
+
+#: src/agent/skill_tools.py
+msgid "switched off"
+msgstr "बंद है"
+
+#: src/agent/skill_tools.py
+msgid "no longer in its folder"
+msgstr "अब अपने फ़ोल्डर में नहीं है"
+
+#: src/agent/skill_tools.py
+msgid "the path of its folder is too long"
+msgstr "इसके फ़ोल्डर का पथ बहुत लंबा है"
+
+#. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Not loaded: {0}."
+msgstr "लोड नहीं हुए: {0}।"
+
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "{0} more was not loaded."
+msgid_plural "{0} more were not loaded."
+msgstr[0] "{0} और लोड नहीं हुआ।"
+msgstr[1] "{0} और लोड नहीं हुए।"
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Skill: {0}"

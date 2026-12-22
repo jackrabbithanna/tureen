@@ -23,7 +23,7 @@ from unittest.mock import patch
 import test_cli_chat
 import test_tool_run
 from engine_kind import until
-from skill_kit import write_skill
+from skill_kit import giving, write_skill
 from src import run_words
 from src.agent import loop, presets, subagents
 from src.agent import plan as plans
@@ -122,6 +122,21 @@ class AnswerTests(Case):
         _status, out, err = self.tureen('history', 'show', self.task_of()['contextId'])
         self.assertIn('Offered 1 skill.', out + err)
         self.assertNotIn('SKILL-TEXT', out + err)
+
+    def test_the_skills_tureen_loaded_for_the_run_are_a_line_at_its_head(self):
+        """WP-300: their names alone, never a skill's text; and in what `tureen history show` prints."""
+        write_skill(self.db.skills.library, 'sums', {'name': 'sums', 'description': 'Adds.'}, 'BODY-TEXT\n')
+        self.db.skills.say('library', 'sums', on=True, files='0' * 64)
+        self.replies([piece('All done.'), done()])
+        with giving('sums', 'late'):
+            status, out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'All done.\n'))
+        words = 'Loaded the skill sums. Not loaded: late (not offered to this run).'
+        self.assertEqual(err, f'tureen: Offered 1 skill.\ntureen: {words}\ntureen: Turn 1\n')
+        self.assertIn('BODY-TEXT', self.given(0)[1]['content'])
+        _status, out, err = self.tureen('history', 'show', self.task_of()['contextId'])
+        self.assertIn(words, out + err)
+        self.assertNotIn('BODY-TEXT', out + err)
 
     def test_a_skill_loaded_is_a_line_with_its_name_and_place_and_never_its_text(self):
         """WP-299: as the run goes, and in what `tureen history show` prints of its step."""

@@ -11401,6 +11401,55 @@ msgstr "قراءة ملف مهارة"
 msgid "Search Skills"
 msgstr "البحث في المهارات"
 
+#. Translators: {0} is the name of a skill, or the names of several with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Loaded the skill {0}."
+msgid_plural "Loaded the skills {0}."
+msgstr[0] "لم تُحمَّل أي مهارة ({0})."
+msgstr[1] "حُمّلت المهارة {0}."
+msgstr[2] "حُمّلت المهارتان {0}."
+msgstr[3] "حُمّلت المهارات {0}."
+msgstr[4] "حُمّلت المهارات {0}."
+msgstr[5] "حُمّلت المهارات {0}."
+
+#: src/agent/skill_tools.py
+msgid "no room for its text"
+msgstr "لا مكان لنصها"
+
+#: src/agent/skill_tools.py
+msgid "not offered to this run"
+msgstr "غير معروضة على هذا التشغيل"
+
+#: src/agent/skill_tools.py
+msgid "switched off"
+msgstr "موقوفة"
+
+#: src/agent/skill_tools.py
+msgid "no longer in its folder"
+msgstr "لم تعد في مجلدها"
+
+#: src/agent/skill_tools.py
+msgid "the path of its folder is too long"
+msgstr "مسار مجلدها طويل جدًا"
+
+#. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Not loaded: {0}."
+msgstr "لم تُحمَّل: {0}."
+
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "{0} more was not loaded."
+msgid_plural "{0} more were not loaded."
+msgstr[0] "لم تبقَ مهارات لم تُحمَّل ({0})."
+msgstr[1] "لم تُحمَّل مهارة أخرى ({0})."
+msgstr[2] "لم تُحمَّل مهارتان أخريان ({0})."
+msgstr[3] "لم تُحمَّل {0} مهارات أخرى."
+msgstr[4] "لم تُحمَّل {0} مهارة أخرى."
+msgstr[5] "لم تُحمَّل {0} مهارة أخرى."
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Skill: {0}"

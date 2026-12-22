@@ -19,7 +19,7 @@ from unittest.mock import patch
 
 import test_agent_subagents as children
 import test_chat_run
-from skill_kit import built_in, write_skill
+from skill_kit import built_in, rows_of, write_skill
 from src.agent import context as contexts
 from src.agent import loop, presets, skill_list, skill_tools
 from src.agent.skill_tools import LOAD, RESOURCE, SEARCH
@@ -57,12 +57,22 @@ def loading(name):
 
 class Log:
     """A run's log as the tools read it: the events of the calls made through it."""
+    task_id = 'run'
 
     def __init__(self):
         self.events = []
 
     def history(self):
         return list(enumerate(self.events, 1))
+
+    def context_details(self):
+        said = [{'uid': event['messageId'], 'run_id': 'run', 'position': number, 'role': 'tool',
+                 'tool_call_id': event['toolCallId'], 'content': event['content']}
+                for number, event in enumerate(self.events) if event['type'] == ev.TOOL_CALL_RESULT]
+        return {'messages': said, 'runs': {'run': rec.WORKING}, 'given': {}, 'events': rows_of(self.events)}
+
+    def loaded(self, owner=None):
+        return [load.name for load in skill_tools.loaded(self.context_details(), owner)]
 
     def add(self, name, result, owner=None, ending=None):
         call_id = f'c{len(self.events)}'
@@ -174,7 +184,7 @@ class ListTests(ToolCase):
                                          form == skill_list.NAMES)
                         self.assertEqual('The names are in the list of skills in your instructions' in words,
                                          form == skill_list.WHOLE)
-        self.assertEqual(skill_tools.loaded(event for _s, event in self.log.history()), set())
+        self.assertEqual(self.log.loaded(), [])
 
     def test_a_long_name_and_one_that_works_a_terminal_are_said_back_short_and_clean(self):
         self.skill()

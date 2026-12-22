@@ -11366,6 +11366,47 @@ msgstr "Beceri Dosyasını Oku"
 msgid "Search Skills"
 msgstr "Becerilerde Ara"
 
+#. Translators: {0} is the name of a skill, or the names of several with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Loaded the skill {0}."
+msgid_plural "Loaded the skills {0}."
+msgstr[0] "{0} becerisi yüklendi."
+msgstr[1] "{0} becerileri yüklendi."
+
+#: src/agent/skill_tools.py
+msgid "no room for its text"
+msgstr "metni için yer yok"
+
+#: src/agent/skill_tools.py
+msgid "not offered to this run"
+msgstr "bu çalıştırmaya sunulmadı"
+
+#: src/agent/skill_tools.py
+msgid "switched off"
+msgstr "kapalı"
+
+#: src/agent/skill_tools.py
+msgid "no longer in its folder"
+msgstr "artık klasöründe değil"
+
+#: src/agent/skill_tools.py
+msgid "the path of its folder is too long"
+msgstr "klasörünün yolu çok uzun"
+
+#. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Not loaded: {0}."
+msgstr "Yüklenmedi: {0}."
+
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "{0} more was not loaded."
+msgid_plural "{0} more were not loaded."
+msgstr[0] "{0} tane daha yüklenmedi."
+msgstr[1] "{0} tane daha yüklenmedi."
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Skill: {0}"

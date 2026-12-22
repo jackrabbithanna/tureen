@@ -836,7 +836,8 @@ class RunDatabase(Repository):
         `call_id`, `name`, `parent`, `code` (a closing error's), `value` (a carried part's `encryptedValue`), and
         `ours`: Tureen's metadata of a call's start, a result, a carried part or a closing event, and of a message's
         end what `END_KEYS` name, those it has; and each summary of an agent's earlier work (`CUSTOM` named
-        `events.SUMMARY`), each plan a run was given (`events.PLAN_GIVEN`) and each answer to a plan's question
+        `events.SUMMARY`), each plan a run was given (`events.PLAN_GIVEN`), the skills Tureen loaded for one
+        (`events.SKILLS_GIVEN`) and each answer to a plan's question
         (`events.PLAN_ANSWERED`), and each model a stretch was asked of where it is not the run's record's
         (`events.STRETCH_MODEL`, WP-289), its `value` as `ours` and its `name` as `name`. `given`: {message id: sequence} of the user's messages each
         stretch was given as it started (its `RUN_STARTED`), the first stretch to give one; nothing else is read of
@@ -875,10 +876,10 @@ class RunDatabase(Repository):
                       AND (e.type IN ('TEXT_MESSAGE_START', 'TEXT_MESSAGE_END', 'REASONING_MESSAGE_START',
                                       'REASONING_ENCRYPTED_VALUE', 'TOOL_CALL_START', 'TOOL_CALL_RESULT',
                                       'RUN_FINISHED', 'RUN_ERROR')
-                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name') IN (?, ?, ?, ?)))
+                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name') IN (?, ?, ?, ?, ?)))
                     ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id, events.SUMMARY,
-                                                       events.PLAN_GIVEN, events.PLAN_ANSWERED,
-                                                       events.STRETCH_MODEL)).fetchall()
+                                                       events.PLAN_GIVEN, events.SKILLS_GIVEN,
+                                                       events.PLAN_ANSWERED, events.STRETCH_MODEL)).fetchall()
                 given = {}
                 for row in conn.execute(f"""SELECT e.sequence, json_extract(e.event, '$.input.messages') AS given
                         FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal

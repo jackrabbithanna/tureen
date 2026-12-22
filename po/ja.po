@@ -11191,6 +11191,45 @@ msgstr "スキルのファイルを読む"
 msgid "Search Skills"
 msgstr "スキルを検索"
 
+#. Translators: {0} is the name of a skill, or the names of several with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Loaded the skill {0}."
+msgid_plural "Loaded the skills {0}."
+msgstr[0] "スキル {0} を読み込みました。"
+
+#: src/agent/skill_tools.py
+msgid "no room for its text"
+msgstr "本文を入れる余地がありません"
+
+#: src/agent/skill_tools.py
+msgid "not offered to this run"
+msgstr "この実行には提示されていません"
+
+#: src/agent/skill_tools.py
+msgid "switched off"
+msgstr "オフ"
+
+#: src/agent/skill_tools.py
+msgid "no longer in its folder"
+msgstr "フォルダーにもうありません"
+
+#: src/agent/skill_tools.py
+msgid "the path of its folder is too long"
+msgstr "フォルダーのパスが長すぎます"
+
+#. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Not loaded: {0}."
+msgstr "読み込まなかったスキル: {0}。"
+
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "{0} more was not loaded."
+msgid_plural "{0} more were not loaded."
+msgstr[0] "ほかに {0} 個を読み込みませんでした。"
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Skill: {0}"

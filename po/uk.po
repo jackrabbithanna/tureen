@@ -11419,6 +11419,49 @@ msgstr "Читати файл навички"
 msgid "Search Skills"
 msgstr "Шукати навички"
 
+#. Translators: {0} is the name of a skill, or the names of several with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Loaded the skill {0}."
+msgid_plural "Loaded the skills {0}."
+msgstr[0] "Завантажено навичку {0}."
+msgstr[1] "Завантажено навички {0}."
+msgstr[2] "Завантажено навички {0}."
+
+#: src/agent/skill_tools.py
+msgid "no room for its text"
+msgstr "немає місця для її тексту"
+
+#: src/agent/skill_tools.py
+msgid "not offered to this run"
+msgstr "не запропонована цьому запуску"
+
+#: src/agent/skill_tools.py
+msgid "switched off"
+msgstr "вимкнена"
+
+#: src/agent/skill_tools.py
+msgid "no longer in its folder"
+msgstr "її більше немає в її теці"
+
+#: src/agent/skill_tools.py
+msgid "the path of its folder is too long"
+msgstr "шлях до її теки задовгий"
+
+#. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Not loaded: {0}."
+msgstr "Не завантажено: {0}."
+
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "{0} more was not loaded."
+msgid_plural "{0} more were not loaded."
+msgstr[0] "Ще {0} не завантажено."
+msgstr[1] "Ще {0} не завантажено."
+msgstr[2] "Ще {0} не завантажено."
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Skill: {0}"

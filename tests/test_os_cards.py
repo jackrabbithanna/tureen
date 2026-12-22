@@ -605,6 +605,17 @@ class OutputTests(unittest.TestCase):
         self.assertEqual(styled(note, words), {'dim-label'})
         raw(self, note)
 
+    def test_the_note_of_the_skills_tureen_loaded_shows_its_words_and_no_skill_s(self):
+        """WP-300: the note where they were loaded, plain, its words alone."""
+        note = self.note()
+        words = 'Loaded the skill sums.'
+        note.bind(tl.Row('t/custom:g', tl.NOTE, 't', {'name': ev.SKILLS_GIVEN, 'value': {
+            'content': 'SKILL-TEXT', 'given': ['sums'], 'left': [], 'more': 0, 'text': words}}))
+        self.assertEqual((note.title.get_text(), note.content.get_text()), (_('Skills'), words))
+        self.assertFalse([label for label in find_labels(note) if 'SKILL-TEXT' in label.get_text()])
+        self.assertEqual(styled(note, words), {'dim-label'})
+        raw(self, note)
+
     def test_output_shows_marks_and_controls_as_code_points_and_keeps_tabs_and_newlines(self):
         note = self.note()
         note.bind(tl.Row('t/activity:c-1-progress', tl.NOTE, 't', self.progress('a\tb\u202ec\x1b[0m\r\nd\n')))

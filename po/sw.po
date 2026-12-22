@@ -11405,6 +11405,47 @@ msgstr "Soma Faili ya Ujuzi"
 msgid "Search Skills"
 msgstr "Tafuta Ujuzi"
 
+#. Translators: {0} is the name of a skill, or the names of several with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Loaded the skill {0}."
+msgid_plural "Loaded the skills {0}."
+msgstr[0] "Ujuzi {0} umepakiwa."
+msgstr[1] "Ujuzi {0} umepakiwa."
+
+#: src/agent/skill_tools.py
+msgid "no room for its text"
+msgstr "hakuna nafasi ya maandishi yake"
+
+#: src/agent/skill_tools.py
+msgid "not offered to this run"
+msgstr "haukutolewa kwa uendeshaji huu"
+
+#: src/agent/skill_tools.py
+msgid "switched off"
+msgstr "umezimwa"
+
+#: src/agent/skill_tools.py
+msgid "no longer in its folder"
+msgstr "haupo tena kwenye folda yake"
+
+#: src/agent/skill_tools.py
+msgid "the path of its folder is too long"
+msgstr "njia ya folda yake ni ndefu mno"
+
+#. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Not loaded: {0}."
+msgstr "Haikupakiwa: {0}."
+
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "{0} more was not loaded."
+msgid_plural "{0} more were not loaded."
+msgstr[0] "{0} zaidi haukupakiwa."
+msgstr[1] "{0} zaidi haukupakiwa."
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Skill: {0}"

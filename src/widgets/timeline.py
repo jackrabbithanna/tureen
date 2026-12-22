@@ -1162,8 +1162,10 @@ class NoteRow(RowWidget):
             self.title.set_text(_('Project Instructions'))
             self.content.set_text(visible(value['text']))
             return
-        if fields.get('name') == ev.SKILLS and isinstance(value, dict) and isinstance(value.get('text'), str):
-            # How many skills the run was offered (WP-298): the note's words alone, no skill's.
+        if fields.get('name') in (ev.SKILLS, ev.SKILLS_GIVEN) and isinstance(value, dict) \
+                and isinstance(value.get('text'), str):
+            # How many skills the run was offered (WP-298), and which Tureen loaded for it (WP-300): the note's words
+            # alone, no skill's.
             self.expander.set_visible(False)
             self.title.set_text(_('Skills'))
             self.content.set_text(visible(value['text']))

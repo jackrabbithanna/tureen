@@ -11193,6 +11193,45 @@ msgstr "스킬 파일 읽기"
 msgid "Search Skills"
 msgstr "스킬 검색"
 
+#. Translators: {0} is the name of a skill, or the names of several with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Loaded the skill {0}."
+msgid_plural "Loaded the skills {0}."
+msgstr[0] "스킬 {0}을(를) 불러왔습니다."
+
+#: src/agent/skill_tools.py
+msgid "no room for its text"
+msgstr "본문을 넣을 공간 없음"
+
+#: src/agent/skill_tools.py
+msgid "not offered to this run"
+msgstr "이 실행에 제공되지 않음"
+
+#: src/agent/skill_tools.py
+msgid "switched off"
+msgstr "꺼짐"
+
+#: src/agent/skill_tools.py
+msgid "no longer in its folder"
+msgstr "폴더에 더 이상 없음"
+
+#: src/agent/skill_tools.py
+msgid "the path of its folder is too long"
+msgstr "폴더 경로가 너무 김"
+
+#. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Not loaded: {0}."
+msgstr "불러오지 않음: {0}."
+
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "{0} more was not loaded."
+msgid_plural "{0} more were not loaded."
+msgstr[0] "그 밖에 {0}개를 불러오지 않았습니다."
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Skill: {0}"

@@ -18,7 +18,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from provider_fixture import provider_patch
-from skill_kit import write_skill
+from skill_kit import rows_of, write_skill
 from src.agent import ask_user as asks
 from src.agent import context as contexts
 from src.agent import plan as plans
@@ -1102,13 +1102,14 @@ class SkillRows(Rows):
     def stands(self, form=skill_list.WHOLE, more=(), folder=None):
         value = {'form': form, 'skills': [{'name': 'sums', 'description': 'Adds.', 'place': 'library',
                                            'folder': folder or self.at[0]}, *more]}
-        context = SimpleNamespace(history=lambda: self.log)
+        context = SimpleNamespace(task_id='run', context_details=lambda: {
+            'messages': [], 'runs': {}, 'given': {}, 'events': rows_of(self.log)})
         made = skill_tools.offering(ToolSet([], {}), value, context, self.db.skills)
         return [made.get(name) for name in made.names()]
 
     def loaded(self):
         ours = ev.tureen_metadata(ending=ev.ENDED_OK, facts={'skill': 'sums', skill_tools.LOADED: True})
-        return [(1, ev.tool_call_start('c1', skill_tools.LOAD)), (2, ev.tool_call_result('m1', 'c1', '', metadata=ours))]
+        return [ev.tool_call_start('c1', skill_tools.LOAD), ev.tool_call_result('m1', 'c1', '', metadata=ours)]
 
     def rows(self, name, args, part, twice=True, **given):
         for context in CONTEXTS:

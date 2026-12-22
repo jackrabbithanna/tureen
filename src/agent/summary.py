@@ -27,11 +27,16 @@ its own (`STEP`, no turn). Its `value`:
 - `planText`, with `plan`, where the session's plan was approved (WP-285): the approved plan's text as the session's
   mark held it as the summary was made, else as the earlier summary kept it, sent after the plan: whole where it fits
   what the model reads of one result, else the words that name its stored handle and how to read it, with
-  `planTextHeld` beside them (`agent.loop.HELD`).
+  `planTextHeld` beside them (`agent.loop.HELD`);
+- `skills`, where the part it took in, or the earlier summary, held the text of skills the agent had loaded (WP-300):
+  their text read again as the summary is made, whole, the newest load first, while all of it together is within what
+  the model reads of one result, and by name those it is not (`agent.skill_tools.again`). It is
+  `{content, given, left, more}`: the words sent after the plan, the names of those given whole, those not given, each
+  `{name, why}`, and how many more are in neither. A skill in `given` is loaded; one in `left` is not.
 
 Nothing is removed: the log, the timeline and exports stay whole. The messages a request is sent are built from the
 latest summary of the session's log onward (`latest`, `without`): the system prompt, the summary as a message of the
-user's role fenced as a record, the plan it keeps after it (`note`), then what is not summarised, word for word. So a later stretch, a restart and
+user's role fenced as a record, the plan and the skills it keeps after it (`note`), then what is not summarised, word for word. So a later stretch, a restart and
 a later run of the session read the same.
 
 **The cut** (`cut`), over the messages as a request sends them (`chat_run.context_of`): the run's own task, its first
@@ -52,7 +57,7 @@ import json
 import math
 from typing import Optional
 
-from ..chat_run import GIVEN, NOTE, context_of, message_order
+from ..chat_run import GIVEN, NOTE, SKILLS_GIVEN, context_of, message_order
 from ..engine import events as ev
 from . import context as contexts
 from . import owner as owners
@@ -135,6 +140,12 @@ class Summary:
         found = self.value.get('planText')
         return found if isinstance(found, str) and found and self.plan is not None else None
 
+    @property
+    def skills(self) -> Optional[dict]:
+        """The skills the summary gives again or names (`skills`, WP-300), or None."""
+        found = self.value.get('skills')
+        return found if isinstance(found, dict) and isinstance(found.get('content'), str) else None
+
 
 @dataclass(frozen=True)
 class Sent:
@@ -166,17 +177,25 @@ def latest(details, owner=None) -> Optional[Summary]:
     summary's; None when there is none."""
     found = None
     for event in details['events']:
-        if (event['type'] == ev.CUSTOM and owners.mine(event, owner) and isinstance(event.get('ours'), dict)
+        if (event['type'] == ev.CUSTOM and event.get('name') != ev.SKILLS_GIVEN and owners.mine(event, owner)
+                and isinstance(event.get('ours'), dict)
                 and isinstance(event['ours'].get('text'), str)):
             found = Summary(event['run_id'], event['sequence'], event['ours'])
     return found
+
+
+def gives_skills(event: dict, owner=None) -> bool:
+    """Whether a row of `context_details`' events is the skills Tureen loaded for the agent `owner` of a run
+    (`events.SKILLS_GIVEN`, WP-300)."""
+    return event['type'] == ev.CUSTOM and event.get('name') == ev.SKILLS_GIVEN and owners.mine(event, owner)
 
 
 def sequences(details, owner=None) -> dict:
     """The sequence of the event that made each message row (its uid): a message given to a stretch as it started,
     that start (`given`); a reply's or a message sent to the working run, its start; a result, its event; of the
     agent `owner`'s events. A row with none follows the row before it in its run, the run's first its first event.
-    The note of the session's plan a run was given (`chat_run.GIVEN` and the run's id), its event's."""
+    The note of the session's plan a run was given (`chat_run.GIVEN` and the run's id), its event's, and so a note of
+    skills Tureen loaded (`chat_run.SKILLS_GIVEN`)."""
     found: dict = dict(details.get('given') or {})
     for event in details['events']:
         if (event['type'] in (ev.TEXT_MESSAGE_START, ev.TOOL_CALL_RESULT) and event.get('message_id')
@@ -184,6 +203,8 @@ def sequences(details, owner=None) -> dict:
             found.setdefault(event['message_id'], event['sequence'])
         elif plans.is_given(event, owner):
             found.setdefault(GIVEN + event['run_id'], event['sequence'])
+        elif gives_skills(event, owner):
+            found[f'{SKILLS_GIVEN}{event["run_id"]}:{event["sequence"]}'] = event['sequence']
     last: dict = {}
     for row in message_order(details):
         if row['uid'] not in found:
@@ -206,23 +227,25 @@ def covers(value: dict, run_id: str, sequence: int) -> bool:
 
 
 def without(details, summary: Optional[Summary], owner=None):
-    """`details` without the message rows `summary` covers, and the plan a run was given where it covers its note:
-    what the model of the agent `owner` is sent after the summary."""
+    """`details` without the message rows `summary` covers, and the plan and the skills a run was given where it covers
+    their notes: what the model of the agent `owner` is sent after the summary."""
     if summary is None:
         return details
     known = sequences(details, owner=owner)
     return dict(details, messages=[row for row in details['messages']
                                    if not covers(summary.value, row['run_id'], known[row['uid']])],
                 events=[event for event in details['events'] if not (
-                    plans.is_given(event, owner) and covers(summary.value, event['run_id'], event['sequence']))])
+                    (plans.is_given(event, owner) or gives_skills(event, owner))
+                    and covers(summary.value, event['run_id'], event['sequence']))])
 
 
 def note(text: str, truncated: bool = False, joined: bool = False, plan: Optional[dict] = None,
-         plan_text: Optional[str] = None) -> dict:
+         plan_text: Optional[str] = None, skills: Optional[dict] = None) -> dict:
     """The summary as the model is sent it: a message in the user's role, the summary fenced between fixed marker lines
     (marker lines in its text made harmless) and said to be a record, not an instruction; then, where it keeps the
     agent's plan (`plan`, `Summary.plan`), a blank line, `PLAN` and the plan as compact JSON, word for word, and after
-    it, where the plan was approved, a blank line, `agent.plan.APPROVED` and its text (`plan_text`, WP-285). `joined`
+    it, where the plan was approved, a blank line, `agent.plan.APPROVED` and its text (`plan_text`, WP-285); then, where
+    it keeps skills (`skills`, `Summary.skills`), a blank line and their words as the record holds them. `joined`
     (`JOINED`) marks it as a note (`chat_run.NOTE`), to be joined to the user's message after it."""
     for marker in (BEGINS, ENDS):
         text = text.replace(marker, marker.replace('---', '[-]'))
@@ -234,6 +257,8 @@ def note(text: str, truncated: bool = False, joined: bool = False, plan: Optiona
         lines += ['', PLAN, json.dumps(plan, ensure_ascii=False, separators=(',', ':'))]
         if plan_text:
             lines += ['', plans.APPROVED, plan_text]
+    if skills is not None:
+        lines += ['', skills['content']]
     message: dict = {'role': 'user', 'content': '\n'.join(lines)}
     if joined:
         message[NOTE] = True
@@ -267,8 +292,11 @@ def sent(details, task_id: str, notes=None, given=None, owner=None) -> list:
         messages = given(messages)
     rows = {row['uid']: row for row in details['messages']}
     known = sequences(details, owner=owner)
+
+    def noted(uid):
+        return uid[len(GIVEN):] if uid.startswith(GIVEN) else uid[len(SKILLS_GIVEN):].rpartition(':')[0]
     return [Sent(message, rows[uid]['run_id'], rows[uid]['role'], known[uid]) if uid in rows else
-            Sent(message, uid[len(GIVEN):], 'user', known[uid]) for message, uid in zip(messages, origins)]
+            Sent(message, noted(uid), 'user', known[uid]) for message, uid in zip(messages, origins)]
 
 
 def _size(message: dict, scale: float, page_tokens: int = 0) -> int:
@@ -341,8 +369,8 @@ def older_size(made: Cut, summary: Optional[Summary], scale: float = 1.0, page_t
     """The tokens of the part summarised, an earlier summary among it, by estimate counted `scale` times; a PDF's
     page at `page_tokens`."""
     return (sum(_size(item.message, scale, page_tokens) for item in made.older)
-            + (_size(note(summary.text, summary.truncated, plan=summary.plan, plan_text=summary.plan_text), scale)
-               if summary else 0))
+            + (_size(note(summary.text, summary.truncated, plan=summary.plan, plan_text=summary.plan_text,
+                          skills=summary.skills), scale) if summary else 0))
 
 
 def worth(made: Cut, summary: Optional[Summary], size: int, scale: float = 1.0, page_tokens: int = 0) -> bool:
@@ -425,7 +453,7 @@ def request(previous: Optional[Summary], older: list, room: Optional[int], scale
 
 
 def value(text: str, truncated: bool, reason: str, made: Cut, figures: dict, fitted: dict, spent: dict,
-          plan: Optional[dict] = None, plan_text: Optional[str] = None) -> dict:
+          plan: Optional[dict] = None, plan_text: Optional[str] = None, skills: Optional[dict] = None) -> dict:
     """The summary event's value (see the module)."""
     found: dict = {'text': text, 'reason': reason, 'runs': list(made.runs)}
     if truncated:
@@ -434,6 +462,8 @@ def value(text: str, truncated: bool, reason: str, made: Cut, figures: dict, fit
         found['plan'] = plan
         if plan_text:
             found['planText'] = plan_text
+    if skills is not None:
+        found['skills'] = skills
     if made.task_id is not None and made.through is not None:
         found.update(taskId=made.task_id, through=made.through, **{'from': made.start})
     if made.covered is not None:
@@ -477,6 +507,7 @@ def unsendable() -> str:
 
 
 __all__ = ['ASK', 'BEGINS', 'CAP', 'CLOSING', 'Cut', 'ENDS', 'FULL', 'JOINED', 'KEPT', 'LENGTHS', 'OUTLINE', 'PLAN',
-           'PREFIX', 'REFUSED', 'STEP', 'Sent', 'Summary', 'TRUNCATED', 'WORTH', 'cap', 'covers', 'cut', 'failed', 'keep', 'latest',
+           'PREFIX', 'REFUSED', 'STEP', 'Sent', 'Summary', 'TRUNCATED', 'WORTH', 'cap', 'covers', 'cut', 'failed',
+           'gives_skills', 'keep', 'latest',
            'note', 'older_size', 'refused_again', 'refused_alone', 'request', 'sent', 'sequences', 'still_too_large',
            'unsendable', 'value', 'without', 'worth']

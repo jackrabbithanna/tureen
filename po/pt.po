@@ -11408,6 +11408,47 @@ msgstr "Ler ficheiro de competência"
 msgid "Search Skills"
 msgstr "Pesquisar competências"
 
+#. Translators: {0} is the name of a skill, or the names of several with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Loaded the skill {0}."
+msgid_plural "Loaded the skills {0}."
+msgstr[0] "Competência {0} carregada."
+msgstr[1] "Competências {0} carregadas."
+
+#: src/agent/skill_tools.py
+msgid "no room for its text"
+msgstr "sem espaço para o seu texto"
+
+#: src/agent/skill_tools.py
+msgid "not offered to this run"
+msgstr "não oferecida a esta execução"
+
+#: src/agent/skill_tools.py
+msgid "switched off"
+msgstr "desativada"
+
+#: src/agent/skill_tools.py
+msgid "no longer in its folder"
+msgstr "já não está na sua pasta"
+
+#: src/agent/skill_tools.py
+msgid "the path of its folder is too long"
+msgstr "o caminho da sua pasta é demasiado longo"
+
+#. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Not loaded: {0}."
+msgstr "Não carregadas: {0}."
+
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "{0} more was not loaded."
+msgid_plural "{0} more were not loaded."
+msgstr[0] "Mais {0} não foi carregada."
+msgstr[1] "Mais {0} não foram carregadas."
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Skill: {0}"

@@ -105,7 +105,9 @@ event `events.SKILLS`, and every request of the run's first agent sends it from 
 project's file (`_skills`): the same bytes in each. A recipe's run (`offers_skills`) and a sub-agent have none.
 Where the log has the list, the run's first agent has the tools that load and read those skills (WP-299,
 `agent.skill_tools`, `_with_skills`), from its first request on, and nobody else; a model known to call no tool is given no
-list.
+list. A summary that takes in the text of skills the agent had loaded reads them again and gives them after its plan
+(WP-300, `_kept_skills`), kept in its record; what Tureen itself loads for a run (`agent.skill_tools.give`) is kept in the
+log as a `CUSTOM` event `events.SKILLS_GIVEN`, sent after the person's message in every request as the plan's note is.
 
 Sub-agents (step 10, WP-257 to WP-259, `agent.subagents`): a run whose record switches on one of the tools of
 sub-agents has the loop's own of them in place of their placeholders, and its system prompt says when to delegate
@@ -1535,17 +1537,22 @@ class AgentKind(RunKind):
                 context.emit(ev.custom(ev.PLAN_GIVEN, value))
 
     @staticmethod
+    def result_bytes(context, stretch) -> int:
+        """The most the stretch's model reads of one result, in bytes, as its calls' results are measured (WP-278): what
+        a note of Tureen's may give of a text, the approved plan's or the skills' (`agent.skill_tools.give`)."""
+        settings = context.settings or {}
+        return contexts.RESULT_BYTES_PER_TOKEN * contexts.result_tokens(
+            settings.get(RESULT_SHARE), settings.get(MAX_RESULT), stretch.caller.context)
+
+    @staticmethod
     def _held_text(context, stretch, text: str) -> tuple:
         """The approved plan's text as a note gives it (WP-285): (`text` whole, None) where it is within what the
         stretch's model may read of one result (`types.result_bytes`, as its results are measured); else (the words
         that name its handle and how to read it (`types.how_to_read`), what to keep beside them in the event that gives
         them, `HELD`): the handle an earlier note of the run named for the same text where there is one, else the text
         stored now, once, as a text of the run."""
-        settings = context.settings or {}
-        most = contexts.RESULT_BYTES_PER_TOKEN * contexts.result_tokens(
-            settings.get(RESULT_SHARE), settings.get(MAX_RESULT), stretch.caller.context)
         data = text.encode('utf-8')
-        if len(data) <= most:
+        if len(data) <= AgentKind.result_bytes(context, stretch):
             return text, None
         digest = hashlib.sha256(data).hexdigest()
         for _s, event in reversed(context.history()):
@@ -1669,7 +1676,7 @@ class AgentKind(RunKind):
                           owner=owner)[0]
         if found is not None:
             said.insert(0, summaries.note(found.text, found.truncated, stretch.connection.kind in summaries.JOINED,
-                                          found.plan, found.plan_text))
+                                          found.plan, found.plan_text, found.skills))
         if stretch.window.limit is None and stretch.lists_running and not stretch.first and not stretch.asked_loaded:
             # The context learned after the run's first request: the cap is worked out again for it, and the wire
             # and the measure follow, before the request is estimated.
@@ -1774,11 +1781,19 @@ class AgentKind(RunKind):
             plan = self._kept_plan(context, details, made, found)
             kept_text, held = self._kept_text(context, stretch, found) if plan is not None else (None, None)
             older = summaries.older_size(made, found, scale, pages)
-            shown = math.ceil(contexts.estimate([summaries.note(text, truncated, plan=plan, plan_text=kept_text)])
-                              * scale)
+
+            def noted(skills=None):
+                return math.ceil(contexts.estimate([summaries.note(text, truncated, plan=plan, plan_text=kept_text,
+                                                                   skills=skills)]) * scale)
+            # What the request holds beside the note, and its reply: skills given again never make it too large.
+            rest = max(0, request.size.used - older) + stretch.output
+            skills = self._kept_skills(context, stretch, details, made, found,
+                                       lambda skills: rest + noted(skills) <= limit)
+            shown = noted(skills)
             figures = {'summarised': older, 'summary': shown, 'before': request.size.used,
                        'after': max(0, request.size.used - older + shown)}
-            value = summaries.value(text, truncated, reason, made, figures, fitted, spent, plan, kept_text)
+            value = summaries.value(text, truncated, reason, made, figures, fitted, spent, plan, kept_text,
+                                    skills)
             if held is not None:
                 value[HELD] = held
             with context.holding():
@@ -1821,6 +1836,23 @@ class AgentKind(RunKind):
         if isinstance(approval, dict) and isinstance(approval.get('text'), str) and approval['text']:
             return AgentKind._held_text(context, stretch, approval['text'])
         return (found.plan_text if found is not None else None), None
+
+    def _kept_skills(self, context, stretch, details, made, found, fits) -> Optional[dict]:
+        """The skills a summary keeps (WP-300): those the agent had loaded whose text the part it takes in holds, and
+        those the earlier summary (`found`) gave again, read again now (`agent.skill_tools.again`), and those that one
+        named for want of room and nobody loaded since, named again; None where there is none. `fits` says whether the
+        next request holds what is given."""
+        owner = owners.of(context)
+        taken = {'runs': list(made.runs), 'taskId': made.task_id, 'from': made.start, 'through': made.through}
+        every = skill_tools.loaded(details, owner)
+        names = [load.name for load in every
+                 if load.sequence is None or summaries.covers(taken, load.run_id, load.sequence)]
+        known = {load.name for load in every}
+        named = [name for name in skill_tools.unloaded(found.skills if found is not None else None) if name not in known]
+        if not names and not named:
+            return None
+        kept = skill_list.kept(event for _s, event in context.history())
+        return skill_tools.again(kept, context, self.skills, names, named, self.result_bytes(context, stretch), fits)
 
     def _ask_summary(self, context, stretch, cancel, messages, size):
         """The summary's request: the orchestrator's model on its host, `messages` (`agent.summary.request`), no
