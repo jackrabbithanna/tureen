@@ -5510,6 +5510,61 @@ msgstr[2] "{0} інструментів"
 msgid "Search tools"
 msgstr "Шукати інструменти"
 
+#: src/widgets/skills_page.py
+msgid "Off, a run is offered no skills and loads none."
+msgstr "Коли вимкнено, запуску не пропонуються навички, і він не завантажує жодної."
+
+#: src/widgets/skills_page.py
+msgid "Search skills"
+msgstr "Шукати навички"
+
+#: src/widgets/skills_page.py src/widgets/skill_view.py
+msgid "Try Again"
+msgstr "Спробувати знову"
+
+#: src/widgets/skills_page.py
+msgid "Not installed, or switched off in the library"
+msgstr "Не встановлено або вимкнено в бібліотеці"
+
+#: src/widgets/skills_page.py
+msgid "This folder’s skills are not read. Preferences has the folder’s switch."
+msgstr "Навички цієї теки не читаються. Перемикач теки є в Параметрах."
+
+#: src/widgets/skills_page.py
+msgid "The next run in this folder asks whether to read these."
+msgstr "Наступний запуск у цій теці спитає, чи читати їх."
+
+#. Translators: {0} is the heading of a group of skills: where they are kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Hidden by the skill of the same name under “{0}”."
+msgstr "Приховано навичкою з такою самою назвою в групі «{0}»."
+
+#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#: src/widgets/skills_page.py
+msgid "Chosen and Not Here"
+msgstr "Вибрані, яких тут немає"
+
+#: src/widgets/skills_page.py
+msgid "No skill holds these words."
+msgstr "Жодна навичка не містить цих слів."
+
+#: src/widgets/skills_page.py
+msgid "No skill is switched on."
+msgstr "Жодної навички не ввімкнено."
+
+#. Translators: at the end of a list of skills too long to draw; {0} is how many are not drawn.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "{0} more. Find one by its name."
+msgstr "Ще {0}. Знайдіть навичку за назвою."
+
+#. Translators: ends a list of a skill’s files; {0} is how many files are not named.
+#: src/widgets/skill_view.py
+#, python-brace-format
+msgid "and {0} more"
+msgstr "і ще {0}"
+
 #: src/widgets/agent_view.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
@@ -10933,28 +10988,28 @@ msgstr "Лише це місце: {0} або шлях до додаткової 
 msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
 msgstr "У {0} не зберігають навичок. Укажіть одне з цих місць або шлях до додаткової теки: {1}"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "name kept for Tureen’s built-in skills"
 msgstr "назву зарезервовано для вбудованих навичок Tureen"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "hidden by another folder of this name in the same place"
 msgstr "прихована іншою текою з цією назвою в тому самому місці"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "hidden by {0}"
 msgstr "прихована: {0}"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "changed"
 msgstr "змінена"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may run"
 msgstr "має скрипти, які можна виконувати"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may not run"
 msgstr "має скрипти, які не можна виконувати"
 

@@ -5322,6 +5322,61 @@ msgstr[0] "도구 {0}개"
 msgid "Search tools"
 msgstr "도구 검색"
 
+#: src/widgets/skills_page.py
+msgid "Off, a run is offered no skills and loads none."
+msgstr "끄면 실행에 스킬이 제공되지 않고 어떤 스킬도 불러오지 않습니다."
+
+#: src/widgets/skills_page.py
+msgid "Search skills"
+msgstr "스킬 검색"
+
+#: src/widgets/skills_page.py src/widgets/skill_view.py
+msgid "Try Again"
+msgstr "다시 시도"
+
+#: src/widgets/skills_page.py
+msgid "Not installed, or switched off in the library"
+msgstr "설치되지 않았거나 라이브러리에서 꺼져 있음"
+
+#: src/widgets/skills_page.py
+msgid "This folder’s skills are not read. Preferences has the folder’s switch."
+msgstr "이 폴더의 스킬은 읽지 않습니다. 폴더의 스위치는 기본 설정에 있습니다."
+
+#: src/widgets/skills_page.py
+msgid "The next run in this folder asks whether to read these."
+msgstr "이 폴더에서의 다음 실행은 이 스킬들을 읽을지 묻습니다."
+
+#. Translators: {0} is the heading of a group of skills: where they are kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Hidden by the skill of the same name under “{0}”."
+msgstr "“{0}”에 있는 같은 이름의 스킬에 가려졌습니다."
+
+#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#: src/widgets/skills_page.py
+msgid "Chosen and Not Here"
+msgstr "선택했지만 여기에 없음"
+
+#: src/widgets/skills_page.py
+msgid "No skill holds these words."
+msgstr "이 단어를 포함한 스킬이 없습니다."
+
+#: src/widgets/skills_page.py
+msgid "No skill is switched on."
+msgstr "켜져 있는 스킬이 없습니다."
+
+#. Translators: at the end of a list of skills too long to draw; {0} is how many are not drawn.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "{0} more. Find one by its name."
+msgstr "{0}개 더 있습니다. 이름으로 찾으세요."
+
+#. Translators: ends a list of a skill’s files; {0} is how many files are not named.
+#: src/widgets/skill_view.py
+#, python-brace-format
+msgid "and {0} more"
+msgstr "외 {0}개"
+
 #: src/widgets/agent_view.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
@@ -10713,28 +10768,28 @@ msgstr "이 위치만: {0} 또는 추가 폴더의 경로"
 msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
 msgstr "{0}에는 스킬이 보관되지 않습니다. 다음 위치 중 하나나 추가 폴더의 경로를 지정하세요: {1}"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "name kept for Tureen’s built-in skills"
 msgstr "Tureen의 기본 제공 스킬용으로 예약된 이름"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "hidden by another folder of this name in the same place"
 msgstr "같은 위치에 있는 같은 이름의 다른 폴더가 가림"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "hidden by {0}"
 msgstr "{0}의 스킬이 가림"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "changed"
 msgstr "변경됨"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may run"
 msgstr "스크립트 있음, 실행 가능"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may not run"
 msgstr "스크립트 있음, 실행 불가"
 

@@ -78,10 +78,11 @@ from .. import skill_choice
 from ..chat_run import not_asked_runs
 from ..cli.output import clean
 from ..engine import events as ev
+from ..hidden_text import hidden_character
 from ..knowledge import image_mime
 from ..skills.files import Files, Late, has_scripts, look
 from ..skills.places import PROJECT
-from ..skills.reading import FILE, MOST_BYTES, Skill, hidden_character, read_with_text
+from ..skills.reading import FILE, MOST_BYTES, Skill, read_with_text
 from ..skills.words import place_words
 from ..structured import schema_validator
 from ..tools import finding, paths

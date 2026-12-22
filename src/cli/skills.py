@@ -18,16 +18,17 @@ switch does, in Preferences.
 **What is not known is not said:** whether a skill changed or has scripts is null where the engine had no time to look
 at its files, and then no mark speaks of it.
 
-**A skill's text is another's:** every control character and direction mark of it is shown by its code point
-(`output.visible`), wherever it is printed; only `SKILL.md`'s own text goes to a pipe as it is on disk."""
+**A skill's text is another's:** every control, invisible and direction-changing character of it is shown by its code
+point (`hidden_text.visible`), wherever it is printed; only `SKILL.md`'s own text goes to a pipe as it is on disk."""
 import json
 import os
 from gettext import gettext as _
 from types import SimpleNamespace
 from typing import Any, Optional
 
+from ..hidden_text import visible, visible_line
 from . import statuses
-from .output import GAP, INDENT, NARROWEST, SHARE, cut, flat, pad, visible, visible_line, width_of, wrap
+from .output import GAP, INDENT, NARROWEST, SHARE, cut, flat, pad, width_of, wrap
 
 # The places' codes, in the order a name is taken from (`skills.places.CODES`), and the one whose path tells it apart.
 PLACES = ('library', 'agents', 'claude', 'codex', 'system', 'folder', 'builtin')
@@ -156,30 +157,16 @@ def shown(value: Any) -> str:
     return flat(visible(value))
 
 
-def doubled(skill: dict) -> bool:
-    """Whether a skill is a second folder of its name in its place, which is never on."""
-    return skill['hiddenBy'] is not None and key(skill['hiddenBy']) == key(skill)
-
-
 def marks(skill: dict) -> list:
-    """What there is to say of a skill beside on or off; nothing of what is null, which was not looked at."""
-    made = []
-    if skill['reserved']:
-        made.append(_('name kept for Tureen’s built-in skills'))
-    if skill['hiddenBy'] is not None:
-        made.append(_('hidden by another folder of this name in the same place') if doubled(skill)
-                    else _('hidden by {0}').format(place_said(skill['hiddenBy'])))
-    if skill['changed']:
-        made.append(_('changed'))
-    if skill['hasScripts']:
-        made.append(_('has scripts, which may run') if skill['scriptsAllowed']
-                    else _('has scripts, which may not run'))
-    return made
+    """What there is to say of a skill beside on or off (`skills.words.marks`)."""
+    from ..skills.words import marks as said
+    return [visible_line(words) for words in said(skill)]
 
 
 def state(skill: dict, asked: bool = False) -> str:
     """Whether a skill is on; `asked`, that it is a project's a run asks about first."""
-    return _('On') if skill['on'] else _('Ask') if asked else _('Off')
+    from ..skills.words import state_words
+    return state_words(skill, asked)
 
 
 def lines_of(skills: list, width: int, asked: bool = False) -> list:

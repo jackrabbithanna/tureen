@@ -5526,6 +5526,61 @@ msgstr[1] "{0} εργαλεία"
 msgid "Search tools"
 msgstr "Αναζήτηση εργαλείων"
 
+#: src/widgets/skills_page.py
+msgid "Off, a run is offered no skills and loads none."
+msgstr "Όταν είναι ανενεργό, σε μια εκτέλεση δεν προσφέρονται δεξιότητες και δεν φορτώνει καμία."
+
+#: src/widgets/skills_page.py
+msgid "Search skills"
+msgstr "Αναζήτηση δεξιοτήτων"
+
+#: src/widgets/skills_page.py src/widgets/skill_view.py
+msgid "Try Again"
+msgstr "Νέα προσπάθεια"
+
+#: src/widgets/skills_page.py
+msgid "Not installed, or switched off in the library"
+msgstr "Δεν είναι εγκατεστημένη ή είναι απενεργοποιημένη στη βιβλιοθήκη"
+
+#: src/widgets/skills_page.py
+msgid "This folder’s skills are not read. Preferences has the folder’s switch."
+msgstr "Οι δεξιότητες αυτού του φακέλου δεν διαβάζονται. Ο διακόπτης του φακέλου βρίσκεται στις Προτιμήσεις."
+
+#: src/widgets/skills_page.py
+msgid "The next run in this folder asks whether to read these."
+msgstr "Η επόμενη εκτέλεση σε αυτόν τον φάκελο ρωτά αν θα διαβάσει αυτές τις δεξιότητες."
+
+#. Translators: {0} is the heading of a group of skills: where they are kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Hidden by the skill of the same name under “{0}”."
+msgstr "Κρύβεται από τη δεξιότητα με το ίδιο όνομα στην ομάδα «{0}»."
+
+#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#: src/widgets/skills_page.py
+msgid "Chosen and Not Here"
+msgstr "Επιλεγμένες που δεν υπάρχουν εδώ"
+
+#: src/widgets/skills_page.py
+msgid "No skill holds these words."
+msgstr "Καμία δεξιότητα δεν περιέχει αυτές τις λέξεις."
+
+#: src/widgets/skills_page.py
+msgid "No skill is switched on."
+msgstr "Καμία δεξιότητα δεν είναι ενεργοποιημένη."
+
+#. Translators: at the end of a list of skills too long to draw; {0} is how many are not drawn.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "{0} more. Find one by its name."
+msgstr "{0} ακόμη. Βρείτε μια δεξιότητα με το όνομά της."
+
+#. Translators: ends a list of a skill’s files; {0} is how many files are not named.
+#: src/widgets/skill_view.py
+#, python-brace-format
+msgid "and {0} more"
+msgstr "και {0} ακόμη"
+
 #: src/widgets/agent_view.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
@@ -10959,28 +11014,28 @@ msgstr "Μόνο αυτή η θέση: {0}, ή η διαδρομή ενός επ
 msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
 msgstr "Δεν φυλάσσονται δεξιότητες στο {0}. Δώστε μία από αυτές τις θέσεις ή τη διαδρομή ενός επιπλέον φακέλου: {1}"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "name kept for Tureen’s built-in skills"
 msgstr "όνομα που προορίζεται για τις ενσωματωμένες δεξιότητες του Tureen"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "hidden by another folder of this name in the same place"
 msgstr "κρυμμένη από άλλον φάκελο με αυτό το όνομα στην ίδια θέση"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "hidden by {0}"
 msgstr "κρυμμένη από: {0}"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "changed"
 msgstr "αλλαγμένη"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may run"
 msgstr "έχει σενάρια, που μπορούν να εκτελεστούν"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may not run"
 msgstr "έχει σενάρια, που δεν μπορούν να εκτελεστούν"
 

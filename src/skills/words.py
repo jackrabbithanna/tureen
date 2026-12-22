@@ -1,7 +1,8 @@
 """A skill's reasons and warnings (`skills.reading`'s `Note`) in the words a person reads, one sentence each, for the
 Skill Manager and `tureen skills show` (WP-296 on). The codes are English, and are what a test and a `--json` answer
 hold. The facts are given as the file had them: whoever shows the words in a widget makes them plain there. The places
-outside a project (`skills.places`) are named here too, for both, and a run's project (`places.PROJECT`). No widgets."""
+outside a project (`skills.places`) are named here too, for both, and a run's project (`places.PROJECT`); and how a skill
+stands (`state_words`, `marks`). No widgets."""
 from gettext import gettext as _, ngettext
 from typing import Callable, Iterable, Mapping
 
@@ -22,7 +23,8 @@ def _listed(items) -> str:
     return ', '.join(str(item) for item in items or ())
 
 
-def _size(size) -> str:
+def size_words(size) -> str:
+    """A file's size; what is no number, as it is."""
     from ..cli.history import size_text
     return size_text(size) if isinstance(size, int) else str(size)
 
@@ -66,7 +68,7 @@ WORDS: dict[str, Callable[[dict], str]] = {
     'lowercase_file': lambda facts: _('The file is named skill.md, not SKILL.md.'),
     'not_utf8': lambda facts: _('SKILL.md holds bytes that are not UTF-8; they were replaced.'),
     'file_too_long': lambda facts: _('SKILL.md is {0}; only its first 256 KiB were read.').format(
-        _size(facts.get('size'))),
+        size_words(facts.get('size'))),
     'header_mended': lambda facts: _('The header is valid YAML only once a value that holds a colon is put in quotes, '
                                      'at line {0}.').format(_listed(facts.get('lines'))),
     'description_made_text': lambda facts: _('The description is a number, a date or a yes or no, not text; it is '
@@ -118,7 +120,6 @@ PATHS = {'agents': '~/.agents/skills', 'claude': '~/.claude/skills', 'codex': '~
 def left_out_words(project: Mapping) -> list:
     """What of a project's skills is not offered to a run and why, a sentence each: `hidden`, `reserved`, `above` and `cut`
     of what was found (`skills.project.Project`), as a run's list keeps them and `skills/list` gives them."""
-    from .project import SKILLS_MOST
     said = []
     if project['hidden']:
         # Translators: {0} is the names of skills, with commas between them.
@@ -132,6 +133,7 @@ def left_out_words(project: Mapping) -> list:
                              '{0} folders farther up were not looked in for skills.', project['above']).format(
                                  project['above']))
     if project['cut']:
+        from .project import SKILLS_MOST
         said.append(_('Some of the project’s skills were not read: there are more than {0}, or reading them took too '
                       'long.').format(SKILLS_MOST))
     return said
@@ -143,6 +145,34 @@ def switch_words(project: Mapping) -> str:
             'ask': _('A run in {0} asks first whether to read the skills of its project.'),
             'no': _('Runs in {0} do not read the skills of its project.')}[project['state']]
     return said.format(project['grant'])
+
+
+def doubled(skill: Mapping) -> bool:
+    """Whether a skill, a row of `skills/list`, is a second folder of its name in its place, which is never on."""
+    hidden = skill['hiddenBy']
+    return hidden is not None and (hidden['place'], hidden.get('path')) == (skill['place'], skill.get('path'))
+
+
+def marks(skill: Mapping) -> list:
+    """What there is to say of a skill, a row of `skills/list`, beside on or off; nothing of what is null, which was not
+    looked at."""
+    made = []
+    if skill['reserved']:
+        made.append(_('name kept for Tureen’s built-in skills'))
+    if skill['hiddenBy'] is not None:
+        made.append(_('hidden by another folder of this name in the same place') if doubled(skill)
+                    else _('hidden by {0}').format(place_words(skill['hiddenBy'])))
+    if skill['changed']:
+        made.append(_('changed'))
+    if skill['hasScripts']:
+        made.append(_('has scripts, which may run') if skill['scriptsAllowed']
+                    else _('has scripts, which may not run'))
+    return made
+
+
+def state_words(skill: Mapping, asked: bool = False) -> str:
+    """Whether a skill is on; `asked`, that it is a project's a run asks about first."""
+    return _('On') if skill['on'] else _('Ask') if asked else _('Off')
 
 
 def place_words(place: Mapping) -> str:

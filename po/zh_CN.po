@@ -5313,6 +5313,61 @@ msgstr[0] "{0} 个工具"
 msgid "Search tools"
 msgstr "搜索工具"
 
+#: src/widgets/skills_page.py
+msgid "Off, a run is offered no skills and loads none."
+msgstr "关闭后，不会向运行提供任何技能，运行也不会加载任何技能。"
+
+#: src/widgets/skills_page.py
+msgid "Search skills"
+msgstr "搜索技能"
+
+#: src/widgets/skills_page.py src/widgets/skill_view.py
+msgid "Try Again"
+msgstr "重试"
+
+#: src/widgets/skills_page.py
+msgid "Not installed, or switched off in the library"
+msgstr "未安装，或已在库中关闭"
+
+#: src/widgets/skills_page.py
+msgid "This folder’s skills are not read. Preferences has the folder’s switch."
+msgstr "不读取此文件夹的技能。该文件夹的开关在首选项中。"
+
+#: src/widgets/skills_page.py
+msgid "The next run in this folder asks whether to read these."
+msgstr "此文件夹中的下一次运行会询问是否读取这些技能。"
+
+#. Translators: {0} is the heading of a group of skills: where they are kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Hidden by the skill of the same name under “{0}”."
+msgstr "被“{0}”下的同名技能隐藏。"
+
+#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#: src/widgets/skills_page.py
+msgid "Chosen and Not Here"
+msgstr "已选择但不在此处"
+
+#: src/widgets/skills_page.py
+msgid "No skill holds these words."
+msgstr "没有技能包含这些词。"
+
+#: src/widgets/skills_page.py
+msgid "No skill is switched on."
+msgstr "没有开启的技能。"
+
+#. Translators: at the end of a list of skills too long to draw; {0} is how many are not drawn.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "{0} more. Find one by its name."
+msgstr "还有 {0} 项。请按名称查找。"
+
+#. Translators: ends a list of a skill’s files; {0} is how many files are not named.
+#: src/widgets/skill_view.py
+#, python-brace-format
+msgid "and {0} more"
+msgstr "及另外 {0} 项"
+
 #: src/widgets/agent_view.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
@@ -10697,28 +10752,28 @@ msgstr "仅此位置：{0}，或附加文件夹的路径"
 msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
 msgstr "{0} 中不存放技能。请给出以下位置之一，或附加文件夹的路径：{1}"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "name kept for Tureen’s built-in skills"
 msgstr "名称保留给 Tureen 的内置技能"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "hidden by another folder of this name in the same place"
 msgstr "被同一位置的另一个同名文件夹遮盖"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "hidden by {0}"
 msgstr "被 {0} 遮盖"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "changed"
 msgstr "已更改"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may run"
 msgstr "有脚本，允许运行"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may not run"
 msgstr "有脚本，不允许运行"
 

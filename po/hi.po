@@ -5447,6 +5447,61 @@ msgstr[1] "{0} टूल"
 msgid "Search tools"
 msgstr "टूल खोजें"
 
+#: src/widgets/skills_page.py
+msgid "Off, a run is offered no skills and loads none."
+msgstr "बंद होने पर, रन को कोई स्किल नहीं दिया जाता और वह कोई लोड नहीं करता।"
+
+#: src/widgets/skills_page.py
+msgid "Search skills"
+msgstr "स्किल खोजें"
+
+#: src/widgets/skills_page.py src/widgets/skill_view.py
+msgid "Try Again"
+msgstr "फिर से प्रयास करें"
+
+#: src/widgets/skills_page.py
+msgid "Not installed, or switched off in the library"
+msgstr "इंस्टॉल नहीं है, या लाइब्रेरी में बंद है"
+
+#: src/widgets/skills_page.py
+msgid "This folder’s skills are not read. Preferences has the folder’s switch."
+msgstr "इस फ़ोल्डर के स्किल नहीं पढ़े जाते। फ़ोल्डर का स्विच वरीयताओं में है।"
+
+#: src/widgets/skills_page.py
+msgid "The next run in this folder asks whether to read these."
+msgstr "इस फ़ोल्डर में अगला रन पूछता है कि इन्हें पढ़ना है या नहीं।"
+
+#. Translators: {0} is the heading of a group of skills: where they are kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Hidden by the skill of the same name under “{0}”."
+msgstr "“{0}” के अंतर्गत उसी नाम के स्किल ने इसे छिपाया है।"
+
+#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#: src/widgets/skills_page.py
+msgid "Chosen and Not Here"
+msgstr "चुने गए, पर यहाँ नहीं"
+
+#: src/widgets/skills_page.py
+msgid "No skill holds these words."
+msgstr "किसी स्किल में ये शब्द नहीं हैं।"
+
+#: src/widgets/skills_page.py
+msgid "No skill is switched on."
+msgstr "कोई स्किल चालू नहीं है।"
+
+#. Translators: at the end of a list of skills too long to draw; {0} is how many are not drawn.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "{0} more. Find one by its name."
+msgstr "{0} और। किसी को उसके नाम से खोजें।"
+
+#. Translators: ends a list of a skill’s files; {0} is how many files are not named.
+#: src/widgets/skill_view.py
+#, python-brace-format
+msgid "and {0} more"
+msgstr "और {0} अन्य"
+
 #: src/widgets/agent_view.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
@@ -10865,28 +10920,28 @@ msgstr "केवल यह स्थान: {0}, या किसी अति�
 msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
 msgstr "{0} में कोई स्किल नहीं रखे जाते। इनमें से कोई स्थान, या किसी अतिरिक्त फ़ोल्डर का पथ दें: {1}"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "name kept for Tureen’s built-in skills"
 msgstr "नाम Tureen के अंतर्निहित स्किल के लिए आरक्षित"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "hidden by another folder of this name in the same place"
 msgstr "उसी स्थान में इसी नाम के दूसरे फ़ोल्डर से छिपा"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "hidden by {0}"
 msgstr "{0} से छिपा"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "changed"
 msgstr "बदला हुआ"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may run"
 msgstr "इसमें स्क्रिप्ट हैं, जो चल सकती हैं"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may not run"
 msgstr "इसमें स्क्रिप्ट हैं, जो नहीं चल सकतीं"
 

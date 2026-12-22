@@ -5508,6 +5508,61 @@ msgstr[1] "{0} strumenti"
 msgid "Search tools"
 msgstr "Cerca strumenti"
 
+#: src/widgets/skills_page.py
+msgid "Off, a run is offered no skills and loads none."
+msgstr "Se disattivato, a un’esecuzione non viene offerta alcuna skill e non ne carica nessuna."
+
+#: src/widgets/skills_page.py
+msgid "Search skills"
+msgstr "Cerca skill"
+
+#: src/widgets/skills_page.py src/widgets/skill_view.py
+msgid "Try Again"
+msgstr "Riprova"
+
+#: src/widgets/skills_page.py
+msgid "Not installed, or switched off in the library"
+msgstr "Non installata, o disattivata nella libreria"
+
+#: src/widgets/skills_page.py
+msgid "This folder’s skills are not read. Preferences has the folder’s switch."
+msgstr "Le skill di questa cartella non vengono lette. L’interruttore della cartella è nelle Preferenze."
+
+#: src/widgets/skills_page.py
+msgid "The next run in this folder asks whether to read these."
+msgstr "La prossima esecuzione in questa cartella chiede se leggere queste skill."
+
+#. Translators: {0} is the heading of a group of skills: where they are kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Hidden by the skill of the same name under “{0}”."
+msgstr "Nascosta dalla skill con lo stesso nome in “{0}”."
+
+#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#: src/widgets/skills_page.py
+msgid "Chosen and Not Here"
+msgstr "Scelte e non presenti"
+
+#: src/widgets/skills_page.py
+msgid "No skill holds these words."
+msgstr "Nessuna skill contiene queste parole."
+
+#: src/widgets/skills_page.py
+msgid "No skill is switched on."
+msgstr "Nessuna skill è attiva."
+
+#. Translators: at the end of a list of skills too long to draw; {0} is how many are not drawn.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "{0} more. Find one by its name."
+msgstr "Altre {0}. Cercane una per nome."
+
+#. Translators: ends a list of a skill’s files; {0} is how many files are not named.
+#: src/widgets/skill_view.py
+#, python-brace-format
+msgid "and {0} more"
+msgstr "e altri {0}"
+
 #: src/widgets/agent_view.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
@@ -10930,28 +10985,28 @@ msgstr "Solo questo luogo: {0}, o il percorso di una cartella ulteriore"
 msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
 msgstr "Nessuna skill è tenuta in {0}. Indica uno di questi luoghi, o il percorso di una cartella ulteriore: {1}"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "name kept for Tureen’s built-in skills"
 msgstr "nome riservato alle skill integrate di Tureen"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "hidden by another folder of this name in the same place"
 msgstr "nascosta da un’altra cartella con questo nome nello stesso luogo"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "hidden by {0}"
 msgstr "nascosta da {0}"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "changed"
 msgstr "modificata"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may run"
 msgstr "ha script, che possono essere eseguiti"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may not run"
 msgstr "ha script, che non possono essere eseguiti"
 

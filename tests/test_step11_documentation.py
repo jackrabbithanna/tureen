@@ -39,7 +39,7 @@ QUOTED = {
         'New Agent', 'Agent', 'Toggle Bottom Panel', 'Server', 'Model', 'Thinking', 'More Actions', 'Save as Agent…',
         'Discard Draft', 'Save Run as Recipe…', 'Save Task as Recipe…', 'Revert All…',
         'Describe the task for the orchestrator.', 'Run', 'Stop',
-        'Folders', 'Tools', 'Sub-agents', 'Models', 'Asking', 'Instructions',
+        'Folders', 'Tools', 'Sub-agents', 'Skills', 'Model Chooses', 'Always Loaded', 'Search skills', 'Models', 'Asking', 'Instructions',
         'Working Folder', 'No folder chosen', 'Choose Folder…', 'Further Folders', 'Add Folder…', 'Workspace Files',
         'Search tools', 'Files and Commands', 'Tools: 16/17', 'Plan', 'Recipes sub-agents may run',
         'Roles', 'Allowed Models', 'Only These Models', 'This session may use only the models chosen here.',

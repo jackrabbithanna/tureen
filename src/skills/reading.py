@@ -25,8 +25,8 @@ whose plain value holds a colon is given quotes, with a warning. A metadata valu
 or no is made text with no warning, as the standard's own reader makes it; a list or a map there is a warning.
 
 **The description** is required, and given as one line: each run of white space made one space, and every control,
-invisible and direction-changing character (`hidden_character`) taken out, with a warning. **The name** that holds
-such a character, or an angle bracket, is refused, and the folder's own name is held to the same; a `name` valid by
+invisible and direction-changing character (`hidden_text.hidden_character`) taken out, with a warning. **The name** that
+holds such a character, or an angle bracket, is refused, and the folder's own name is held to the same; a `name` valid by
 the standard (`_standard_name`) is the skill's, else the folder's name stands in for it (`skill_choice.usable_name`),
 with a warning. **Every other field** is kept as text or as a plain JSON value (`_plain`), bounded (`VALUE_MOST`,
 `VALUES_MOST`). Nothing here acts on any field: `allowed-tools`, a hook, a model, a sub-agent are kept to be shown."""
@@ -44,6 +44,7 @@ from typing import Any, Optional, Union
 
 import yaml
 
+from ..hidden_text import hidden_character
 from ..skill_choice import NAME_MOST, usable_name
 from ..tools.paths import PathError, follow, open_checked, within
 
@@ -79,9 +80,6 @@ WARNINGS = ('lowercase_file', 'not_utf8', 'file_too_long', 'header_mended', 'des
             'name_not_folder', 'compatibility_not_text', 'compatibility_too_long', 'license_not_text',
             'metadata_not_map', 'metadata_not_text', 'unknown_fields', 'field_too_long')
 
-# Characters that show nothing and are no control or format character: Hangul fillers, the combining grapheme joiner,
-# Khmer's inherent vowels, Mongolian's variation selectors, the blank Braille pattern; and the variation selectors.
-_INVISIBLE = frozenset('\u115f\u1160\u3164\uffa0\u034f\u17b4\u17b5\u180b\u180c\u180d\u180f\u2800')
 _CLOSING = re.compile(r'^---[ \t]*$', re.M)
 _FIELD = re.compile(r'^([A-Za-z0-9_][A-Za-z0-9_.-]*):[ \t]+(\S.*?)[ \t]*$')
 _BREAKS = re.compile(r':(\s|$)')
@@ -413,13 +411,6 @@ def _kept(value: Any, room: list) -> tuple:
         made, long = TOO_LONG, True
     room[0] -= start - max(mine[0], 0)
     return made, long
-
-
-def hidden_character(character: str) -> bool:
-    """A control, an invisible or a direction-changing character (and their kin: zero-width, tag, soft hyphen,
-    variation selectors)."""
-    return (unicodedata.category(character) in ('Cc', 'Cf', 'Zl', 'Zp') or character in _INVISIBLE
-            or '\ufe00' <= character <= '\ufe0f' or '\U000e0100' <= character <= '\U000e01ef')
 
 
 def _point(character: str) -> str:

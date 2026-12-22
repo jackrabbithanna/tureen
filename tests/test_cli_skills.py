@@ -238,6 +238,11 @@ class ShowTests(Case):
         shown = self.said('show', 'sums')
         self.assertTrue(shown.endswith('Text \x1b[31mred\x07\n'))
         self.assertNotIn('\x1b', shown[:shown.index('\nSKILL.md:')])
+        # What no terminal acts on and no eye sees is shown too (WP-304), its lines and tabs as they are.
+        self.skill(self.agents, 'unseen', 'One\u200b\ttwo\u2060\nthree\ufeff\n', license='M\u00adIT')
+        text = self.on_a_terminal('show', 'unseen', columns=200)
+        self.assertIn('License: M⟨U+00AD⟩IT\n', text)
+        self.assertTrue(text.replace('\r\n', '\n').endswith('One⟨U+200B⟩\ttwo⟨U+2060⟩\nthree⟨U+FEFF⟩\n'), text)
         # A description, from a daemon that let one through.
         found = self.command_client.list_skills()
         found['skills'][0]['description'] = 'Adds \x1b[31mred'

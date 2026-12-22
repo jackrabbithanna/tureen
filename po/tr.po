@@ -5465,6 +5465,61 @@ msgstr[1] "{0} araç"
 msgid "Search tools"
 msgstr "Araçlarda ara"
 
+#: src/widgets/skills_page.py
+msgid "Off, a run is offered no skills and loads none."
+msgstr "Kapalıyken bir çalıştırmaya beceri sunulmaz ve hiçbiri yüklenmez."
+
+#: src/widgets/skills_page.py
+msgid "Search skills"
+msgstr "Becerilerde ara"
+
+#: src/widgets/skills_page.py src/widgets/skill_view.py
+msgid "Try Again"
+msgstr "Yeniden dene"
+
+#: src/widgets/skills_page.py
+msgid "Not installed, or switched off in the library"
+msgstr "Kurulu değil veya kitaplıkta kapalı"
+
+#: src/widgets/skills_page.py
+msgid "This folder’s skills are not read. Preferences has the folder’s switch."
+msgstr "Bu klasörün becerileri okunmuyor. Klasörün anahtarı Tercihler’dedir."
+
+#: src/widgets/skills_page.py
+msgid "The next run in this folder asks whether to read these."
+msgstr "Bu klasördeki bir sonraki çalıştırma bunların okunup okunmayacağını sorar."
+
+#. Translators: {0} is the heading of a group of skills: where they are kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Hidden by the skill of the same name under “{0}”."
+msgstr "“{0}” altındaki aynı adlı beceri tarafından gizlendi."
+
+#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#: src/widgets/skills_page.py
+msgid "Chosen and Not Here"
+msgstr "Seçilen ama burada olmayanlar"
+
+#: src/widgets/skills_page.py
+msgid "No skill holds these words."
+msgstr "Hiçbir beceri bu sözcükleri içermiyor."
+
+#: src/widgets/skills_page.py
+msgid "No skill is switched on."
+msgstr "Açık olan beceri yok."
+
+#. Translators: at the end of a list of skills too long to draw; {0} is how many are not drawn.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "{0} more. Find one by its name."
+msgstr "{0} tane daha. Birini adıyla bulun."
+
+#. Translators: ends a list of a skill’s files; {0} is how many files are not named.
+#: src/widgets/skill_view.py
+#, python-brace-format
+msgid "and {0} more"
+msgstr "ve {0} tane daha"
+
 #: src/widgets/agent_view.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
@@ -10883,28 +10938,28 @@ msgstr "Yalnızca bu yer: {0} ya da ek bir klasörün yolu"
 msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
 msgstr "{0} içinde beceri tutulmuyor. Bu yerlerden birini ya da ek bir klasörün yolunu verin: {1}"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "name kept for Tureen’s built-in skills"
 msgstr "ad Tureen’in yerleşik becerilerine ayrılmış"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "hidden by another folder of this name in the same place"
 msgstr "aynı yerdeki bu adlı başka bir klasör tarafından gizleniyor"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "hidden by {0}"
 msgstr "gizleyen: {0}"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "changed"
 msgstr "değişti"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may run"
 msgstr "betikleri var, çalışabilirler"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may not run"
 msgstr "betikleri var, çalışamazlar"
 

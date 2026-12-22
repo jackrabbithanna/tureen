@@ -5545,6 +5545,61 @@ msgstr[1] "{0} outils"
 msgid "Search tools"
 msgstr "Rechercher des outils"
 
+#: src/widgets/skills_page.py
+msgid "Off, a run is offered no skills and loads none."
+msgstr "Désactivé, aucune compétence n’est proposée à une exécution, et elle n’en charge aucune."
+
+#: src/widgets/skills_page.py
+msgid "Search skills"
+msgstr "Rechercher des compétences"
+
+#: src/widgets/skills_page.py src/widgets/skill_view.py
+msgid "Try Again"
+msgstr "Réessayer"
+
+#: src/widgets/skills_page.py
+msgid "Not installed, or switched off in the library"
+msgstr "Non installée, ou désactivée dans la bibliothèque"
+
+#: src/widgets/skills_page.py
+msgid "This folder’s skills are not read. Preferences has the folder’s switch."
+msgstr "Les compétences de ce dossier ne sont pas lues. L’interrupteur du dossier est dans les Préférences."
+
+#: src/widgets/skills_page.py
+msgid "The next run in this folder asks whether to read these."
+msgstr "La prochaine exécution dans ce dossier demande s’il faut lire celles-ci."
+
+#. Translators: {0} is the heading of a group of skills: where they are kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Hidden by the skill of the same name under “{0}”."
+msgstr "Masquée par la compétence du même nom sous « {0} »."
+
+#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#: src/widgets/skills_page.py
+msgid "Chosen and Not Here"
+msgstr "Choisies et absentes ici"
+
+#: src/widgets/skills_page.py
+msgid "No skill holds these words."
+msgstr "Aucune compétence ne contient ces mots."
+
+#: src/widgets/skills_page.py
+msgid "No skill is switched on."
+msgstr "Aucune compétence n’est activée."
+
+#. Translators: at the end of a list of skills too long to draw; {0} is how many are not drawn.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "{0} more. Find one by its name."
+msgstr "{0} de plus. Trouvez-en une par son nom."
+
+#. Translators: ends a list of a skill’s files; {0} is how many files are not named.
+#: src/widgets/skill_view.py
+#, python-brace-format
+msgid "and {0} more"
+msgstr "et {0} de plus"
+
 #: src/widgets/agent_view.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
@@ -10967,28 +11022,28 @@ msgstr "Cet emplacement seul : {0}, ou le chemin d’un dossier supplémentaire"
 msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
 msgstr "Aucune compétence n’est gardée dans {0}. Indiquez l’un de ces emplacements, ou le chemin d’un dossier supplémentaire : {1}"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "name kept for Tureen’s built-in skills"
 msgstr "nom réservé aux compétences intégrées de Tureen"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "hidden by another folder of this name in the same place"
 msgstr "masquée par un autre dossier de ce nom au même emplacement"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "hidden by {0}"
 msgstr "masquée par {0}"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "changed"
 msgstr "modifiée"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may run"
 msgstr "a des scripts, qui peuvent s’exécuter"
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may not run"
 msgstr "a des scripts, qui ne peuvent pas s’exécuter"
 

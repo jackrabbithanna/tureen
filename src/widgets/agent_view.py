@@ -31,10 +31,11 @@ Closing the tab stops a run that works, keeping what it said; one that waits kee
 The run's area and the editor are split by a handle the person drags (`RunSplit`, WP-237), each with half of the
 height to begin with. The editor holds the agent's row (the agent chosen, its host and model, thinking, and a menu of
 the draft's and the run's actions), the task with Run at its right and the line on why Run is off under it, then a
-switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders, Tools, Sub-agents, Models,
-Asking (with, at its head, the switch of the agent's question to the person, `ask_switch`, WP-290), Instructions, the orchestrator's own for this tab in place of the setting's (`_system`, the session's
-`request.system`), and Plan (`plan_page`, WP-283), the plan's switch over the session's plan as it stands and its
-sub-agents'. In recipe mode the form and the folder picker scroll together above Run, and the run's area has at
+switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders, Tools, Sub-agents, Skills
+(`skills_page`, WP-304: what a run would be offered and what the session chooses of each), Models, Asking (with, at its
+head, the switch of the agent's question to the person, `ask_switch`, WP-290), Instructions, the orchestrator's own for
+this tab in place of the setting's (`_system`, the session's `request.system`), and Plan (`plan_page`, WP-283), the
+plan's switch over the session's plan as it stands and its sub-agents'. In recipe mode the form and the folder picker scroll together above Run, and the run's area has at
 least half of the tab's height to begin with. Run stays in view in both, with the line on why it is off.
 
 Saved agents (step 11, WP-272): the agent's drop-down offers "Agent", the built-in, then each saved agent
@@ -45,6 +46,9 @@ session, or the draft, keeps which agent it took them from and when that agent w
 settings part `agent`). A mark after the drop-down says the tab differs from the agent as it is now, and the menu then
 offers Save Changes; Save as Agent… keeps the tab as a new one. Where the agent has changed since, or was deleted, a
 line over the pages says so; nothing of a later change reaches the tab unless Use Its New Settings is pressed.
+
+A message that begins with `/` is offered the names of the skills it may load as they are typed (`completion`, WP-304);
+it is sent as it was typed, and the engine takes the name off.
 
 A button at the start of the agent's row (in recipe mode, of Run's) folds the editor to that one line, which then says
 what the tab will run and holds Run or Stop, and opens it again to the height it had (WP-269, `fold`); a drag of the
@@ -89,6 +93,8 @@ from .answering import Answering, newest, paused
 from .agent_folders import FolderPicker, failed_words
 from .agent_list import SaveAgentDialog, refused_words
 from .plan_page import PlanPage
+from .skill_completion import SkillCompletion
+from .skills_page import SkillsPage
 from .approval_card import ApprovalRow, check_mark_words, tool_state
 from .chat_input import ChatInput
 from .chat_view import ChatReplyRow, ChatUserRow, find_sent
@@ -901,7 +907,7 @@ class AgentTab(Gtk.Box):
         # (`agents_on`).
         self._agent_recipes = None
         # What is chosen of skills (the request's `skills`, None: nothing): the session's or the saved agent's, kept as
-        # it came and shown nowhere here.
+        # it came until the person changes it on the Skills page.
         self._skill_choice = None
         self._recipes_asked = 0
         self._recipes_key = None
@@ -1101,6 +1107,10 @@ class AgentTab(Gtk.Box):
         self._plan_key = None
         self._plan_asked = 0
         self._plan_read = (None, None)
+        # What the session chooses of skills (WP-304), and their names as they are typed in the message.
+        self.skills_page = SkillsPage(engine, self._call, self._skills_chosen, self._skills_listed, self._present)
+        self.completion = None if recipe is not None else SkillCompletion(
+            self.chat_input.entry, self.skills_page.names, self.skills_page.need)
         # The session's guardrails: the roles' models, the models it may use, and when to ask.
         self.guards = GuardPanel(engine, context.directory, self._call, profile=AGENT_PROFILE)
         self.guards.connect('changed', lambda *args: (self.draft.changed(), self._show_agent()))
@@ -1144,6 +1154,8 @@ class AgentTab(Gtk.Box):
             self.add_page('folders', _('Folders'), self.folders)
         self.tools_page = self.add_page('tools', _('Tools'), tools)
         self.add_page('agents', _('Sub-agents'), self.agents_list)
+        if recipe is None:
+            self.add_page('skills', _('Skills'), self.skills_page)
         self.add_page('models', _('Models'), self.guards.models_page)
         self.add_page('asking', _('Asking'), self.guards.asking_page)
         self.plan_tab = None
@@ -1224,6 +1236,9 @@ class AgentTab(Gtk.Box):
         # The saved agents changed (one saved, renamed, deleted, by any client): the drop-down and the agent the tab
         # took its settings from are read again.
         self._agents_heard = directory.connect('agents', lambda *_args: self._read_agents())
+        # A skill switched, or a folder's switch for its project's: the Skills page's list is read again.
+        self._skills_heard = [directory.connect(signal, lambda *_args: self.skills_page.again())
+                              for signal in ('skills', 'folders')]
         if directory.tools is None:
             directory.reload_tools()
         self._read_default()
@@ -1523,6 +1538,7 @@ class AgentTab(Gtk.Box):
         finally:
             self._ask_restoring = False
         self.agent_switches.set_chosen(self._agent_recipes or [])
+        self.skills_page.set_value(self._skill_choice)
         self._label_tools()
         self._recipes_for()
 
@@ -1696,6 +1712,19 @@ class AgentTab(Gtk.Box):
         if self.strategy.chat_id:
             self._write_request()
         self._changed()
+
+    def _skills_chosen(self):
+        """The person chose on the Skills page: kept as every choice of the tab is."""
+        self._skill_choice = self.skills_page.value
+        self.draft.changed()
+        if self.strategy.chat_id:
+            self._write_request()
+        self._changed()
+
+    def _skills_listed(self):
+        """The skills were read: a name being typed is offered them."""
+        if self.completion is not None:
+            self.completion.refresh()
 
     def _thinking_switched(self, *args):
         if self._showing_thinking:
@@ -2259,6 +2288,7 @@ class AgentTab(Gtk.Box):
     def _show_folders(self):
         """The picker shows the folders chosen."""
         self.folders.set_values(self._folder, self._allowed)
+        self.skills_page.set_folder(self._folder)
 
     def _allowed_granted(self):
         """The further folders a run is sent: those still granted or in a granted folder, the working folder not among
@@ -2270,6 +2300,7 @@ class AgentTab(Gtk.Box):
         if self.recipe is not None:
             self._changed()  # a recipe's run is given its folders as it is sent; nothing keeps them
             return
+        self.skills_page.set_folder(self._folder)
         # Whether a run works in a folder follows the working folder: the recipes its sub-agents may run are read
         # again.
         self._recipes_for()
@@ -2327,6 +2358,9 @@ class AgentTab(Gtk.Box):
         # instructions as given, none leaving them to the session's and then to the setting.
         thinking = self.thinking_switch.get_active() if self.thinking_row.get_visible() else None
         system = self._system
+        # What is chosen of skills as the page shows it, nothing too: a session keeps its choice by a write of its own,
+        # which may be on its way as the run is sent. A new one is made with it (`carried`).
+        skills = (self._skill_choice or {}) if self.strategy.chat_id is not None else None
         self.draft.flush()
         session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
         # A new session's id is chosen here, so that a send whose answer is lost can be looked for in it.
@@ -2355,7 +2389,7 @@ class AgentTab(Gtk.Box):
                 sent.params = send_params(prompt, target, system=system, thinking=thinking, context_id=context,
                                           tools=tools, draft=(draft_id, revision),
                                           session_settings=carried or None, folder=folder,
-                                          allowed_folders=allowed, agent_recipes=chosen)
+                                          allowed_folders=allowed, agent_recipes=chosen, skills=skills)
                 sent.task = self.engine.send(sent.params)
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
@@ -2849,7 +2883,7 @@ class AgentTab(Gtk.Box):
                                         name=self.title if self.strategy.chat_id else '', prompt=data))
 
     def _present(self, dialog):
-        """A save dialog shown, and forgotten once it closes."""
+        """A dialog of the tab's shown, one that saves or one skill's, and forgotten once it closes."""
         self.save_dialog = dialog
         dialog.connect('closed', lambda closed: setattr(self, 'save_dialog', None)
                        if self.save_dialog is closed else None)
@@ -3312,6 +3346,10 @@ class AgentTab(Gtk.Box):
         if self._agents_heard is not None:
             self._agents_heard()
             self._agents_heard = None
+        for heard in self._skills_heard:
+            heard()
+        self._skills_heard = []
+        self.skills_page.close()
         self.guards.close()
         self.folders.close()
         self.answers.close()

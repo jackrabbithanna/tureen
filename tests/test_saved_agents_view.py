@@ -437,9 +437,9 @@ class SavedAgentsTests(AgentCase):
                    and not other.agent_mark.get_visible() and not other._agents_reading, timeout=WAIT)
         self.assertEqual(self.agent('Lone')['document']['agentRecipes'], ['Sum'])
 
-    def test_what_an_agent_chooses_of_skills_is_carried_unshown_compared_and_kept_by_save_changes(self):
-        """The member `skills` (WP-303), which no page shows: taken with the agent, kept through an edit, Save Changes, a
-        run and its session, another client's change of it said, and gone with the agent."""
+    def test_what_an_agent_chooses_of_skills_is_carried_compared_and_kept_by_save_changes(self):
+        """The member `skills` (WP-303), untouched on the Skills page: taken with the agent, kept through an edit, Save
+        Changes, a run and its session, another client's change of it said, and gone with the agent."""
         self.storage.db.folders.add(self.work, trust='ask')
         chosen = {'choices': {'sums': 'off', 'tidy': 'always'}}
         stored = self.put({'name': 'Skilled', 'skills': chosen})

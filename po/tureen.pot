@@ -4063,28 +4063,28 @@ msgstr ""
 msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
 msgstr ""
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "name kept for Tureen’s built-in skills"
 msgstr ""
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "hidden by another folder of this name in the same place"
 msgstr ""
 
-#: src/cli/skills.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "hidden by {0}"
 msgstr ""
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "changed"
 msgstr ""
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may run"
 msgstr ""
 
-#: src/cli/skills.py
+#: src/skills/words.py
 msgid "has scripts, which may not run"
 msgstr ""
 
@@ -13235,6 +13235,61 @@ msgstr[1] ""
 
 #: src/widgets/agent_view.py:871
 msgid "Search tools"
+msgstr ""
+
+#: src/widgets/skills_page.py
+msgid "Off, a run is offered no skills and loads none."
+msgstr ""
+
+#: src/widgets/skills_page.py
+msgid "Search skills"
+msgstr ""
+
+#: src/widgets/skills_page.py src/widgets/skill_view.py
+msgid "Try Again"
+msgstr ""
+
+#: src/widgets/skills_page.py
+msgid "Not installed, or switched off in the library"
+msgstr ""
+
+#: src/widgets/skills_page.py
+msgid "This folder’s skills are not read. Preferences has the folder’s switch."
+msgstr ""
+
+#: src/widgets/skills_page.py
+msgid "The next run in this folder asks whether to read these."
+msgstr ""
+
+#. Translators: {0} is the heading of a group of skills: where they are kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Hidden by the skill of the same name under “{0}”."
+msgstr ""
+
+#. Translators: the heading of the skills this session chose by name that are not on this computer, or are switched off.
+#: src/widgets/skills_page.py
+msgid "Chosen and Not Here"
+msgstr ""
+
+#: src/widgets/skills_page.py
+msgid "No skill holds these words."
+msgstr ""
+
+#: src/widgets/skills_page.py
+msgid "No skill is switched on."
+msgstr ""
+
+#. Translators: at the end of a list of skills too long to draw; {0} is how many are not drawn.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "{0} more. Find one by its name."
+msgstr ""
+
+#. Translators: ends a list of a skill’s files; {0} is how many files are not named.
+#: src/widgets/skill_view.py
+#, python-brace-format
+msgid "and {0} more"
 msgstr ""
 
 #: src/widgets/agent_view.py:711
