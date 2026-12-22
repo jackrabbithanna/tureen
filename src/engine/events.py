@@ -61,8 +61,9 @@ INSTRUCTIONS = TUREEN + ':instructions'
 # The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the list of the skills
 # it is offered (`agent.skill_list`, step 13, WP-298): its `value` names the list's `form`, holds the `content` every
 # request of the run sends in its system prompt, how many skills are offered (`count`) and how many more were not
-# (`left`), each offered skill (`skills`), and the words a person reads (`text`). Never a message to the model; a view
-# shows its words alone.
+# (`left`), each offered skill (`skills`), and the words a person reads (`text`); `project` too where its project's skills
+# were read (WP-302), how many are offered and what of them was left out. Never a message to the model; a view shows its
+# words alone.
 SKILLS = TUREEN + ':skills'
 # The name of the `CUSTOM` event by which an agent's run keeps the skills Tureen itself loaded for it before a request
 # (`agent.skill_tools.give`, step 13, WP-300), one event for the skills given together: its `value` holds the words every

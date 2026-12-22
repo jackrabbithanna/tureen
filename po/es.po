@@ -6809,6 +6809,14 @@ msgid "no, do not read it"
 msgstr "no, no leerlo"
 
 #: src/cli/approver.py
+msgid "yes, read them"
+msgstr "sí, leerlas"
+
+#: src/cli/approver.py
+msgid "no, do not read them"
+msgstr "no, no leerlas"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "continuar, con el presupuesto ampliado en ${0}"
 
@@ -11407,6 +11415,37 @@ msgid_plural "Offered {0} skills."
 msgstr[0] "Se ofreció {0} habilidad."
 msgstr[1] "Se ofrecieron {0} habilidades."
 
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} is the project’s."
+msgid_plural "{0} are the project’s."
+msgstr[0] "{0} es del proyecto."
+msgstr[1] "{0} son del proyecto."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Hidden by a skill of the same name nearer the working folder: {0}."
+msgstr "Ocultas por una habilidad con el mismo nombre más cercana a la carpeta de trabajo: {0}."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
+msgstr "Excluidas de las del proyecto, porque los nombres están reservados para las habilidades integradas de Tureen: {0}."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} folder farther up was not looked in for skills."
+msgid_plural "{0} folders farther up were not looked in for skills."
+msgstr[0] "No se buscaron habilidades en {0} carpeta superior."
+msgstr[1] "No se buscaron habilidades en {0} carpetas superiores."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
+msgstr "Algunas habilidades del proyecto no se leyeron: hay más de {0} o leerlas llevó demasiado tiempo."
+
 #: src/agent/skill_tools.py
 msgid "Load Skill"
 msgstr "Cargar habilidad"
@@ -11545,6 +11584,20 @@ msgstr "Leerlo"
 #: src/agent/instructions.py
 msgid "Do Not Read It"
 msgstr "No leerlo"
+
+#. Translators: {0} is a folder, {1} the names of skills with commas between them.
+#: src/agent/project_skills.py
+#, python-brace-format
+msgid "{0} has skills its project wrote for agents: {1}. An agent may follow what they say, and their scripts are files of the project, which run as its other commands do. Offer them to this run?"
+msgstr "{0} tiene habilidades que su proyecto escribió para agentes: {1}. Un agente puede seguir lo que dicen, y sus scripts son archivos del proyecto que se ejecutan como sus demás comandos. ¿Ofrecerlas a esta ejecución?"
+
+#: src/agent/project_skills.py
+msgid "Read Them"
+msgstr "Leerlas"
+
+#: src/agent/project_skills.py
+msgid "Do Not Read Them"
+msgstr "No leerlas"
 
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
@@ -12130,13 +12183,17 @@ msgstr "Permitir que los comandos lean archivos secretos"
 msgid "Project Instructions"
 msgstr "Instrucciones del proyecto"
 
-#: src/widgets/timeline.py
+#: src/widgets/agent_folders.py src/widgets/timeline.py
 msgid "Skills"
 msgstr "Habilidades"
 
 #: src/widgets/agent_folders.py
 msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
 msgstr "Si la ejecución de un agente en esta carpeta lee su archivo AGENTS.md."
+
+#: src/widgets/agent_folders.py
+msgid "Whether an agent’s run in this folder is offered the project’s skills."
+msgstr "Si a la ejecución de un agente en esta carpeta se le ofrecen las habilidades del proyecto."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -14007,3 +14064,7 @@ msgstr "El valor de {0} es demasiado largo para guardarlo y se omite."
 #: src/skills/words.py
 msgid "Tureen’s library"
 msgstr "Biblioteca de Tureen"
+
+#: src/skills/words.py
+msgid "The project"
+msgstr "El proyecto"

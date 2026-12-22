@@ -17,10 +17,17 @@ keeps or in that folder's real one, or its links followed lead there. Either is 
 truly ends in the real folder of a skill whose scripts may run is `free`. **But a path that ends inside the run's own
 folders is the run's matter** (`inside`), a file of its project whether a skill holds it or not, and is no skill's here.
 
+**A project's skill is judged by none of this** (WP-302): its scripts are the project's files, its trust the granted folder's
+switch, and the skills' table has no row for it. A command that names a path of one is as in a run with no list, never
+refused for it: one above the run's folders is asked about as any path outside them. A sandbox alone is told of it, below.
+
 **What a sandbox shows** (`Scripts.shown`): every loaded skill whose scripts may run, the first loaded first, looked at
 together in `SECONDS` of their own; one there was no time for is not shown. Tureen's own are left out: they are part of
 the installed program, seen where that is, and have no script. A command that names one that is not shown is refused, in
-the words of `UNSHOWN`.
+the words of `UNSHOWN`. A skill of the project is among them while its granted folder's switch says yes and its folder still
+ends where a project's skill may lie and holds it (`project_skills.Project.reach`), with no row and no hash asked for, so
+that one of a folder above the run's, whose scripts the project's commands run, is there for them; one in the run's folders
+is seen there already, and the tool hands no such one on (`tools.os_shell`).
 
 The executor hands `Scripts` to the tools (`ToolContext.skill_scripts`), whose modules know nothing of this one, and
 only in a run whose log has a list. A sub-agent has loaded nothing, so no script runs for it."""
@@ -149,13 +156,30 @@ def _built_in(top: str, end: Optional[float]) -> bool:
     return own is not None and top != own and paths.within(top, own)
 
 
+def _of_project(entry: dict, reach: Any, end: float) -> Optional[str]:
+    """The real path of the folder of a project's skill that still ends within `reach` (`skills.project.Reach`) and still
+    holds the skill; None for one that does not, or not in time."""
+    try:
+        folder = paths.seen(entry['folder'])
+        top = paths.follow(folder, strict=True, end=end)
+        if not reach.holds(top):
+            return None
+        skill = read_with_text(folder, top)[0]
+    except OSError:
+        return None
+    return paths.real(top) if isinstance(skill, Skill) and skill.name == entry['name'] else None
+
+
 class Scripts:
     """What a run's skills are to the commands of one agent of it: the list its log keeps (`value`), the agent's
-    `context` and the skills' table (`store`)."""
+    `context`, the skills' table (`store`) and the run's `project` (`agent.project_skills.Project`; None: none of a project
+    is shown). `entries` are the skills a command's paths are judged by, `ours` the project's."""
 
-    def __init__(self, value: dict, context: Any, store: Any):
-        self.entries = [entry for entry in value.get('skills') or () if isinstance(entry.get('folder'), str)]
-        self.context, self.store = context, store
+    def __init__(self, value: dict, context: Any, store: Any, project: Any = None):
+        kept = [entry for entry in value.get('skills') or () if isinstance(entry.get('folder'), str)]
+        self.entries = [entry for entry in kept if entry['place'] != places.PROJECT]
+        self.ours = {entry['name']: entry for entry in kept if entry['place'] == places.PROJECT}
+        self.context, self.store, self.project = context, store, project
 
     def __call__(self, named: Iterable[str], inside: Callable[[str], bool] = lambda real: False) -> list:
         """What each absolute path of `named` is: an `In` for one of a skill of the list, else None. `inside` says of a
@@ -169,12 +193,24 @@ class Scripts:
         return [self._one(path, real, late, folders, judge, inside) for path, real, late in ends]
 
     def shown(self) -> tuple:
-        """The loaded skills whose scripts may run, each (its name, its folder's real path), the first loaded first: what a
-        sandbox shows, Tureen's own left out (see the module)."""
-        judge = _Judge(self, time.monotonic() + SECONDS)
+        """The loaded skills whose scripts may run, the project's among them, each (its name, its folder's real path), the
+        first loaded first: what a sandbox shows, Tureen's own left out (see the module)."""
+        end = time.monotonic() + SECONDS
+        judge = _Judge(self, end)
         entries = {entry['name']: entry for entry in self.entries if entry['place'] != places.BUILTIN}
-        found = ((name, *judge(entries[name])) for name in judge.loaded() if name in entries)
-        return tuple((name, top) for name, why, top in found if why is None)
+        loaded = judge.loaded()
+        reach = self.project.reach() if self.project is not None and any(name in self.ours for name in loaded) else None
+        found = []
+        for name in loaded:
+            if name in entries:
+                why, top = judge(entries[name])
+                if why is None:
+                    found.append((name, top))
+            elif name in self.ours and reach is not None:
+                top = _of_project(self.ours[name], reach, end)
+                if top is not None:
+                    found.append((name, top))
+        return tuple(found)
 
     def unshown(self, why: str, name: str, most: int = 0) -> str:
         """The words that refuse a command which names a skill a sandbox does not show (`UNSHOWN`), `most` the skills it
@@ -313,9 +349,9 @@ def _file(top: str, real: str) -> tuple:
     return True, files.has_scripts(files.Files(top, (file,), False, True))
 
 
-def offered(value: Optional[dict], context: Any, store: Any) -> Optional[Scripts]:
+def offered(value: Optional[dict], context: Any, store: Any, project: Any = None) -> Optional[Scripts]:
     """What the executor hands the tools of a call: None in a run whose log has no list (`value`)."""
-    return Scripts(value, context, store) if value is not None and store is not None else None
+    return Scripts(value, context, store, project) if value is not None and store is not None else None
 
 
 __all__ = ['CHANGED', 'CHILD', 'GONE', 'In', 'KEPT', 'LATE', 'MANY', 'MANY_FLATPAK', 'NOT_ALLOWED', 'NOT_LOADED',

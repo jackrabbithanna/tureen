@@ -6739,6 +6739,14 @@ msgid "no, do not read it"
 msgstr "नहीं, इसे न पढ़ें"
 
 #: src/cli/approver.py
+msgid "yes, read them"
+msgstr "हाँ, इन्हें पढ़ें"
+
+#: src/cli/approver.py
+msgid "no, do not read them"
+msgstr "नहीं, इन्हें न पढ़ें"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "जारी रखें, बजट ${0} बढ़ाकर"
 
@@ -11336,6 +11344,37 @@ msgid_plural "Offered {0} skills."
 msgstr[0] "{0} स्किल दिया गया।"
 msgstr[1] "{0} स्किल दिए गए।"
 
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} is the project’s."
+msgid_plural "{0} are the project’s."
+msgstr[0] "{0} प्रोजेक्ट का है।"
+msgstr[1] "{0} प्रोजेक्ट के हैं।"
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Hidden by a skill of the same name nearer the working folder: {0}."
+msgstr "कार्य फ़ोल्डर के ज़्यादा पास मौजूद उसी नाम के स्किल ने इन्हें छिपाया: {0}।"
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
+msgstr "प्रोजेक्ट के स्किल में से छोड़े गए, क्योंकि ये नाम Tureen के अंतर्निहित स्किल के लिए सुरक्षित हैं: {0}।"
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} folder farther up was not looked in for skills."
+msgid_plural "{0} folders farther up were not looked in for skills."
+msgstr[0] "ऊपर के {0} फ़ोल्डर में स्किल नहीं खोजे गए।"
+msgstr[1] "ऊपर के {0} फ़ोल्डरों में स्किल नहीं खोजे गए।"
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
+msgstr "प्रोजेक्ट के कुछ स्किल नहीं पढ़े गए: वे {0} से ज़्यादा हैं, या उन्हें पढ़ने में बहुत समय लगा।"
+
 #: src/agent/skill_tools.py
 msgid "Load Skill"
 msgstr "स्किल लोड करें"
@@ -11474,6 +11513,20 @@ msgstr "इसे पढ़ें"
 #: src/agent/instructions.py
 msgid "Do Not Read It"
 msgstr "इसे न पढ़ें"
+
+#. Translators: {0} is a folder, {1} the names of skills with commas between them.
+#: src/agent/project_skills.py
+#, python-brace-format
+msgid "{0} has skills its project wrote for agents: {1}. An agent may follow what they say, and their scripts are files of the project, which run as its other commands do. Offer them to this run?"
+msgstr "{0} में इसके प्रोजेक्ट के एजेंटों के लिए लिखे स्किल हैं: {1}। एजेंट इनकी बातों का पालन कर सकता है, और इनकी स्क्रिप्ट प्रोजेक्ट की फ़ाइलें हैं, जो इसके बाकी कमांड की तरह चलती हैं। क्या इन्हें इस रन को दिया जाए?"
+
+#: src/agent/project_skills.py
+msgid "Read Them"
+msgstr "इन्हें पढ़ें"
+
+#: src/agent/project_skills.py
+msgid "Do Not Read Them"
+msgstr "इन्हें न पढ़ें"
 
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
@@ -12059,13 +12112,17 @@ msgstr "कमांड को गुप्त फ़ाइलें पढ़�
 msgid "Project Instructions"
 msgstr "प्रोजेक्ट के निर्देश"
 
-#: src/widgets/timeline.py
+#: src/widgets/agent_folders.py src/widgets/timeline.py
 msgid "Skills"
 msgstr "स्किल"
 
 #: src/widgets/agent_folders.py
 msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
 msgstr "क्या इस फ़ोल्डर में एजेंट का रन इसकी AGENTS.md फ़ाइल पढ़ता है।"
+
+#: src/widgets/agent_folders.py
+msgid "Whether an agent’s run in this folder is offered the project’s skills."
+msgstr "क्या इस फ़ोल्डर में एजेंट के रन को प्रोजेक्ट के स्किल दिए जाते हैं।"
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -13936,3 +13993,7 @@ msgstr "{0} का मान रखने के लिए बहुत लं�
 #: src/skills/words.py
 msgid "Tureen’s library"
 msgstr "Tureen की लाइब्रेरी"
+
+#: src/skills/words.py
+msgid "The project"
+msgstr "प्रोजेक्ट"

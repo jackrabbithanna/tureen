@@ -387,6 +387,41 @@ msgid_plural "Offered {0} skills."
 msgstr[0] ""
 msgstr[1] ""
 
+#: src/agent/skill_list.py:123
+#, python-brace-format
+msgid "{0} is the project’s."
+msgid_plural "{0} are the project’s."
+msgstr[0] ""
+msgstr[1] ""
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py:126
+#, python-brace-format
+msgid "Hidden by a skill of the same name nearer the working folder: {0}."
+msgstr ""
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py:129
+#, python-brace-format
+msgid ""
+"Left out of the project’s, as the names are kept for Tureen’s built-in "
+"skills: {0}."
+msgstr ""
+
+#: src/agent/skill_list.py:132
+#, python-brace-format
+msgid "{0} folder farther up was not looked in for skills."
+msgid_plural "{0} folders farther up were not looked in for skills."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/agent/skill_list.py:136
+#, python-brace-format
+msgid ""
+"Some of the project’s skills were not read: there are more than {0}, or "
+"reading them took too long."
+msgstr ""
+
 #: src/agent/skill_tools.py
 msgid "Load Skill"
 msgstr ""
@@ -524,6 +559,23 @@ msgstr ""
 
 #: src/agent/instructions.py:167
 msgid "Do Not Read It"
+msgstr ""
+
+#. Translators: {0} is a folder, {1} the names of skills with commas between them.
+#: src/agent/project_skills.py:155
+#, python-brace-format
+msgid ""
+"{0} has skills its project wrote for agents: {1}. An agent may follow what "
+"they say, and their scripts are files of the project, which run as its other "
+"commands do. Offer them to this run?"
+msgstr ""
+
+#: src/agent/project_skills.py:166
+msgid "Read Them"
+msgstr ""
+
+#: src/agent/project_skills.py:167
+msgid "Do Not Read Them"
 msgstr ""
 
 #: src/agent/loop.py:465
@@ -1900,6 +1952,14 @@ msgstr ""
 
 #: src/cli/approver.py:384
 msgid "no, do not read it"
+msgstr ""
+
+#: src/cli/approver.py:424
+msgid "yes, read them"
+msgstr ""
+
+#: src/cli/approver.py:426
+msgid "no, do not read them"
 msgstr ""
 
 #: src/cli/approver.py:380
@@ -8541,12 +8601,17 @@ msgstr ""
 msgid "Project Instructions"
 msgstr ""
 
+#: src/widgets/agent_folders.py:1030
 #: src/widgets/timeline.py
 msgid "Skills"
 msgstr ""
 
 #: src/widgets/agent_folders.py
 msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
+msgstr ""
+
+#: src/widgets/agent_folders.py:1031
+msgid "Whether an agent’s run in this folder is offered the project’s skills."
 msgstr ""
 
 #: src/widgets/agent_folders.py:89
@@ -15444,4 +15509,8 @@ msgstr ""
 
 #: src/skills/words.py
 msgid "Tureen’s library"
+msgstr ""
+
+#: src/skills/words.py:115
+msgid "The project"
 msgstr ""

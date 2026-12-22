@@ -10,6 +10,7 @@ src/agent/loop.py
 src/agent/plan.py
 src/agent/plan_first.py
 src/agent/player.py
+src/agent/project_skills.py
 src/agent/recipe.py
 src/agent/saved.py
 src/agent/saving.py

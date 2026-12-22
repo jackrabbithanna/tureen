@@ -36,9 +36,9 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
   secrets, which the sandbox otherwise covers (`showSecrets`, WP-191: turned on only after a question that says what
   they then read and where it goes, and off at once), whether an agent's run there reads its project's
   instructions file, `AGENTS.md` (`instructions`, WP-264: Ask, Read or Do Not Read, the run's question's answer kept
-  here too), its variables (a secret one typed into a password entry, kept
-  in the keyring and never shown again, only said to be kept and replaceable), the bind-backs Tureen suggests and the
-  user confirms (`suggestedBinds`, `binds`; C32), its repositories and what holds the git tool (`repositories`,
+  here too), whether it is offered the project's skills (`skills`, WP-302, the same three), its variables (a
+  secret one typed into a password entry, kept in the keyring and never shown again, only said to be kept and
+  replaceable), the bind-backs Tureen suggests and the user confirms (`suggestedBinds`, `binds`; C32), its repositories and what holds the git tool (`repositories`,
   `gitHeld`, with Look Again: `folders/update {repositories: "rescan"}`, asked first where something is held or a
   repository has remotes, whose question lists them as the engine's `remotes` gives them, WP-179), a line
   when it holds Tureen's own folders (`holdsOwn`), and Remove; and Add Folder, by the same grant. Turning
@@ -85,10 +85,12 @@ Chooser = Callable[[Gtk.Widget, Callable[[Optional[str]], None]], None]
 # Whether an agent's run in a folder reads its project's instructions file (WP-264, `agent_folders.INSTRUCTIONS`),
 # in the order the choice offers them.
 INSTRUCTIONS = ('ask', 'yes', 'no')
+# Whether it is offered its project's skills (WP-302, `agent_folders.SKILLS`), in the same order and words.
+SKILLS = ('ask', 'yes', 'no')
 
 
 def instructions_titles() -> list:
-    """The choice's words for `INSTRUCTIONS`, in order."""
+    """The choice's words for `INSTRUCTIONS`, and for `SKILLS`, in order."""
     return [_('Ask'), _('Read'), _('Do Not Read')]
 
 
@@ -1028,7 +1030,11 @@ class FolderEditor:
                                          model=Gtk.StringList.new(instructions_titles()), subtitle_lines=0,
                                          subtitle=_('Whether an agent’s run in this folder reads its AGENTS.md file.'))
         self._instructions_handler = self.instructions.connect('notify::selected', lambda *_args: self._instructed())
-        for widget in (self.path_row, self.own_row, self.trust, self.network, self.secrets, self.instructions):
+        self.skills = Adw.ComboRow(title=_('Skills'), model=Gtk.StringList.new(instructions_titles()), subtitle_lines=0,
+                                   subtitle=_('Whether an agent’s run in this folder is offered the project’s skills.'))
+        self._skills_handler = self.skills.connect('notify::selected', lambda *_args: self._skills_chosen())
+        for widget in (self.path_row, self.own_row, self.trust, self.network, self.secrets, self.instructions,
+                       self.skills):
             head.add(widget)
         content.add(head)
         variables = Adw.PreferencesGroup(
@@ -1120,6 +1126,9 @@ class FolderEditor:
         self.instructions.set_selected(INSTRUCTIONS.index(folder['instructions'])
                                        if folder.get('instructions') in INSTRUCTIONS else 0)
         self.instructions.handler_unblock(self._instructions_handler)
+        self.skills.handler_block(self._skills_handler)
+        self.skills.set_selected(SKILLS.index(folder['skills']) if folder.get('skills') in SKILLS else 0)
+        self.skills.handler_unblock(self._skills_handler)
         self._fill_variables()
         self._fill_binds()
         self._fill_repositories()
@@ -1254,6 +1263,13 @@ class FolderEditor:
         if chosen is None or chosen == self.folder.get('instructions') or self.question is not None:
             return
         self._update({'instructions': chosen})
+
+    def _skills_chosen(self) -> None:
+        index = self.skills.get_selected()
+        chosen = SKILLS[index] if index < len(SKILLS) else None
+        if chosen is None or chosen == self.folder.get('skills') or self.question is not None:
+            return
+        self._update({'skills': chosen})
 
     def _networked(self) -> None:
         on = self.network.get_active()

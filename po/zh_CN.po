@@ -6605,6 +6605,14 @@ msgid "no, do not read it"
 msgstr "否，不读取"
 
 #: src/cli/approver.py
+msgid "yes, read them"
+msgstr "是，全部读取"
+
+#: src/cli/approver.py
+msgid "no, do not read them"
+msgstr "否，全部不读取"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "继续，预算提高 ${0}"
 
@@ -11165,6 +11173,35 @@ msgid "Offered {0} skill."
 msgid_plural "Offered {0} skills."
 msgstr[0] "已提供 {0} 个技能。"
 
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} is the project’s."
+msgid_plural "{0} are the project’s."
+msgstr[0] "其中 {0} 个属于项目。"
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Hidden by a skill of the same name nearer the working folder: {0}."
+msgstr "被更靠近工作文件夹的同名技能隐藏：{0}。"
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
+msgstr "已从项目技能中排除，因为这些名称保留给 Tureen 的内置技能：{0}。"
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} folder farther up was not looked in for skills."
+msgid_plural "{0} folders farther up were not looked in for skills."
+msgstr[0] "未在更上层的 {0} 个文件夹中查找技能。"
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
+msgstr "项目的部分技能未读取：数量超过 {0} 个，或读取耗时过长。"
+
 #: src/agent/skill_tools.py
 msgid "Load Skill"
 msgstr "加载技能"
@@ -11297,6 +11334,20 @@ msgstr "读取"
 #: src/agent/instructions.py
 msgid "Do Not Read It"
 msgstr "不读取"
+
+#. Translators: {0} is a folder, {1} the names of skills with commas between them.
+#: src/agent/project_skills.py
+#, python-brace-format
+msgid "{0} has skills its project wrote for agents: {1}. An agent may follow what they say, and their scripts are files of the project, which run as its other commands do. Offer them to this run?"
+msgstr "{0} 中有其项目为智能体编写的技能：{1}。智能体可能会遵循其中的内容，其脚本是项目的文件，与项目的其他命令一样运行。要向此次运行提供这些技能吗？"
+
+#: src/agent/project_skills.py
+msgid "Read Them"
+msgstr "全部读取"
+
+#: src/agent/project_skills.py
+msgid "Do Not Read Them"
+msgstr "全部不读取"
 
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
@@ -11869,13 +11920,17 @@ msgstr "允许命令读取机密文件"
 msgid "Project Instructions"
 msgstr "项目说明"
 
-#: src/widgets/timeline.py
+#: src/widgets/agent_folders.py src/widgets/timeline.py
 msgid "Skills"
 msgstr "技能"
 
 #: src/widgets/agent_folders.py
 msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
 msgstr "智能体在此文件夹中的运行是否读取其 AGENTS.md 文件。"
+
+#: src/widgets/agent_folders.py
+msgid "Whether an agent’s run in this folder is offered the project’s skills."
+msgstr "是否向智能体在此文件夹中的运行提供项目的技能。"
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -13731,3 +13786,7 @@ msgstr "{0} 的值太长，无法保留，已略去。"
 #: src/skills/words.py
 msgid "Tureen’s library"
 msgstr "Tureen 的库"
+
+#: src/skills/words.py
+msgid "The project"
+msgstr "项目"

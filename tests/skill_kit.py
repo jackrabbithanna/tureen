@@ -47,6 +47,6 @@ def giving(*names):
 
     def taking(kind, context, stretch):
         taken = take(kind, context, stretch)
-        skill_tools.give(context, kind.skills, names, kind.result_bytes(context, stretch))
+        skill_tools.give(context, kind.skills, names, kind.result_bytes(context, stretch), kind.project(context))
         return taken
     return patch.object(loop.AgentKind, '_take_skills', taking)

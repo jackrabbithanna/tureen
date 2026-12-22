@@ -6612,6 +6612,14 @@ msgid "no, do not read it"
 msgstr "いいえ、読み込まない"
 
 #: src/cli/approver.py
+msgid "yes, read them"
+msgstr "はい、すべて読み込む"
+
+#: src/cli/approver.py
+msgid "no, do not read them"
+msgstr "いいえ、どれも読み込まない"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "続行 (予算を ${0} 引き上げる)"
 
@@ -11179,6 +11187,35 @@ msgid "Offered {0} skill."
 msgid_plural "Offered {0} skills."
 msgstr[0] "{0} 個のスキルを提示しました。"
 
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} is the project’s."
+msgid_plural "{0} are the project’s."
+msgstr[0] "うち {0} 個はプロジェクトのものです。"
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Hidden by a skill of the same name nearer the working folder: {0}."
+msgstr "作業フォルダーにより近い同名のスキルに隠されました: {0}。"
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
+msgstr "Tureen の組み込みスキル用に予約された名前のため、プロジェクトのスキルから除外しました: {0}。"
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} folder farther up was not looked in for skills."
+msgid_plural "{0} folders farther up were not looked in for skills."
+msgstr[0] "さらに上の {0} 個のフォルダーではスキルを探していません。"
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
+msgstr "プロジェクトのスキルの一部は読み込まれませんでした。{0} 個を超えているか、読み込みに時間がかかりすぎました。"
+
 #: src/agent/skill_tools.py
 msgid "Load Skill"
 msgstr "スキルを読み込む"
@@ -11311,6 +11348,20 @@ msgstr "読み込む"
 #: src/agent/instructions.py
 msgid "Do Not Read It"
 msgstr "読み込まない"
+
+#. Translators: {0} is a folder, {1} the names of skills with commas between them.
+#: src/agent/project_skills.py
+#, python-brace-format
+msgid "{0} has skills its project wrote for agents: {1}. An agent may follow what they say, and their scripts are files of the project, which run as its other commands do. Offer them to this run?"
+msgstr "{0} には、プロジェクトがエージェント向けに書いたスキルがあります: {1}。エージェントはその内容に従うことがあり、スクリプトはプロジェクトのファイルで、ほかのコマンドと同じように実行されます。この実行に提示しますか？"
+
+#: src/agent/project_skills.py
+msgid "Read Them"
+msgstr "すべて読み込む"
+
+#: src/agent/project_skills.py
+msgid "Do Not Read Them"
+msgstr "どれも読み込まない"
 
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
@@ -11883,13 +11934,17 @@ msgstr "コマンドに秘密のファイルの読み取りを許可"
 msgid "Project Instructions"
 msgstr "プロジェクトの指示"
 
-#: src/widgets/timeline.py
+#: src/widgets/agent_folders.py src/widgets/timeline.py
 msgid "Skills"
 msgstr "スキル"
 
 #: src/widgets/agent_folders.py
 msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
 msgstr "このフォルダーでのエージェントの実行が AGENTS.md ファイルを読み込むかどうか。"
+
+#: src/widgets/agent_folders.py
+msgid "Whether an agent’s run in this folder is offered the project’s skills."
+msgstr "このフォルダーでのエージェントの実行にプロジェクトのスキルを提示するかどうか。"
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -13745,3 +13800,7 @@ msgstr "{0} の値は長すぎて保持できないため、省きます。"
 #: src/skills/words.py
 msgid "Tureen’s library"
 msgstr "Tureen のライブラリ"
+
+#: src/skills/words.py
+msgid "The project"
+msgstr "プロジェクト"

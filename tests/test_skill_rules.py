@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from script_kit import BY_RULE, CONTAINED, SAY, ScriptCase, hashed, ours, shell
 from skill_kit import BUILT_IN, write_skill
-from src.agent import skill_tools
+from src.agent import project_skills, skill_tools
 from src.agent.skill_scripts import CHANGED, NOT_ALLOWED, NOT_WATCHED, WORDS
 from src.agent.skill_tools import LOAD, RESOURCE, SEARCH
 from src.engine import own
@@ -121,7 +121,7 @@ class RuleTests(ScriptCase):
                 self.assertEqual(lines[begin + 1:].count(skill_tools.begins('greedy')), 0)
 
     def test_rule_05_no_skill_is_offered_that_the_person_has_not_switched_on(self):
-        """A project's skills, before its folder's switch says yes: WP-302."""
+        """Nor a project's skill before its folder's switch says yes, whatever the skills' table says of its name."""
         for name in ('silent', 'off', 'on'):
             self.skill(name)
         self.say('off', on=False)
@@ -130,6 +130,13 @@ class RuleTests(ScriptCase):
         found = places.find([places.Place(places.AGENTS, self.skills), places.Place(places.BUILTIN, str(built_in))])
         self.assertEqual([one.skill.name for one in offered.offered(found.skills, self.db.skills.rows()).skills],
                          ['on', 'tureen-x'])
+        write_skill(os.path.join(self.work, '.agents', 'skills'), 'sums', {'name': 'sums', 'description': 'Theirs.'})
+        self.db.skills.say(places.AGENTS, 'sums', on=True, scripts=True, files='0' * 64)
+        of = project_skills.Project({'folder': self.work}, self.db.folders, tuple)
+        for value, read in (('ask', None), ('no', None), ('yes', ['sums'])):
+            self.db.folders.update(self.folder_id, {'skills': value})
+            found = of.read([])
+            self.assertEqual(found and [one.skill.name for one in found.skills], read, value)
 
     def test_rule_06_no_run_writes_a_skill_unasked(self):
         """In the sandbox a folder of skills in the run's folders is read-only too, and the `.agents` that holds it cannot be
@@ -259,7 +266,8 @@ class RuleTests(ScriptCase):
         self.assertEqual(self.db.skills.rows(), before)
 
     def test_rule_12_no_script_runs_until_its_skill_s_are_allowed_and_a_change_takes_that_away(self):
-        """In the sandbox a command is shown the skill only while its scripts may run. A project's skill: WP-302."""
+        """In the sandbox a command is shown the skill only while its scripts may run. A project's skill is judged by no such
+        word but by its folder's switch, and one above the run's folders shown by it alone (`test_project_skills`)."""
         folder = self.skill(allowed=False)
         line = f'{folder}/scripts/say.sh'
         refused, = self.after(shell(line), loads=['sums'])

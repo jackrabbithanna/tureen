@@ -141,12 +141,19 @@ def question_words(folder: str, granted: Optional[str]) -> str:
     granted folder and every folder in it, as a yes there reads the file of a run in any of them unasked."""
     said = _('{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?').format(
         folder)
-    if granted is not None and same_folder(granted, folder):
-        said += ' ' + _('The answer is kept for this folder, and can be changed in Preferences, on the Folders page.')
-    elif granted is not None:
-        said += ' ' + _('The answer is kept for the granted folder {0} and every folder in it, and can be changed in '
-                        'Preferences, on the Folders page.').format(granted)
-    return said
+    kept_there = kept_words(folder, granted)
+    return f'{said} {kept_there}' if kept_there else said
+
+
+def kept_words(folder: str, granted: Optional[str]) -> str:
+    """Where an answer about the project in `folder` is kept, by the grant whose row at `granted` keeps it; empty for a
+    run's own grant, which keeps nothing (said of the project's skills too, `agent.project_skills`)."""
+    if granted is None:
+        return ''
+    if same_folder(granted, folder):
+        return _('The answer is kept for this folder, and can be changed in Preferences, on the Folders page.')
+    return _('The answer is kept for the granted folder {0} and every folder in it, and can be changed in '
+             'Preferences, on the Folders page.').format(granted)
 
 
 def same_folder(one: str, other: str) -> bool:
@@ -277,5 +284,5 @@ def decide(context, store, folders: paths.Folders) -> Optional[Any]:
 
 
 __all__ = ['ASK', 'INSTRUCTIONS_BYTES', 'KEY', 'NAME', 'NO', 'PROJECT', 'PROJECT_BEGINS', 'PROJECT_CUT', 'PROJECT_ENDS',
-           'READ', 'SKIP', 'YES', 'answered', 'asked_before', 'asks', 'block', 'decide', 'kept', 'note_words',
+           'READ', 'SKIP', 'YES', 'answered', 'asked_before', 'asks', 'block', 'decide', 'kept', 'kept_words', 'note_words',
            'question', 'question_words', 'read', 'same_folder']

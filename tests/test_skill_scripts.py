@@ -646,6 +646,27 @@ class RealTests(ScriptCase):
                 self.assertEqual(after.content.splitlines()[-1], '0', after.content)
 
 
+    def test_a_project_s_skill_above_the_run_s_folder_runs_and_cannot_be_changed(self):
+        """Under the home folder, which is hidden: of the repository, the working folder and the skill alone are seen."""
+        root = self.place('home/repo')
+        self.place('home/repo/.git')
+        self.write('kept.txt', 'kept\n', root)
+        deep = self.place('home/repo/a/b')
+        self.db.folders.update(self.db.folders.add(root)['id'], {'skills': 'yes'})
+        folder = self.skill('root', where=os.path.join(root, '.agents', 'skills'), place=places.PROJECT)
+        script = f'{folder}/scripts/say.sh'
+        ran, listed, *wrote = self.after(shell(script), shell(f'ls -A {root}'), shell(f'cp /etc/passwd {script}'),
+                                         shell(f'touch {folder}/new'), loads=['root'],
+                                         record={'kind': 'agent', 'folder': deep})
+        self.assertEqual((ran.ending, ran.content.splitlines()[-1]), ('ok', 'ran'), ran.content)
+        self.assertEqual(set(listed.content.splitlines()[-2:]), {'.agents', 'a'}, listed.content)
+        self.assertNotIn('kept.txt', listed.content)
+        for one in wrote:
+            self.assertIn('Read-only file system', one.content)
+        self.assertEqual((folder / 'scripts' / 'say.sh').read_text(), SAY)
+        self.assertFalse((folder / 'new').exists())
+
+
 class KeptTests(ScriptCase):
     def tools(self):
         return self.runtime.context.tools.tool_set(['shell', 'command', 'read_result'])

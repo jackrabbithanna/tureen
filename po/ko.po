@@ -6614,6 +6614,14 @@ msgid "no, do not read it"
 msgstr "아니요, 읽지 않기"
 
 #: src/cli/approver.py
+msgid "yes, read them"
+msgstr "예, 모두 읽기"
+
+#: src/cli/approver.py
+msgid "no, do not read them"
+msgstr "아니요, 모두 읽지 않기"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "계속, 예산을 ${0} 늘림"
 
@@ -11181,6 +11189,35 @@ msgid "Offered {0} skill."
 msgid_plural "Offered {0} skills."
 msgstr[0] "스킬 {0}개를 제공했습니다."
 
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} is the project’s."
+msgid_plural "{0} are the project’s."
+msgstr[0] "그중 {0}개는 프로젝트의 스킬입니다."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Hidden by a skill of the same name nearer the working folder: {0}."
+msgstr "작업 폴더에 더 가까운 같은 이름의 스킬에 가려짐: {0}."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
+msgstr "Tureen의 기본 제공 스킬용으로 예약된 이름이라 프로젝트의 스킬에서 제외됨: {0}."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} folder farther up was not looked in for skills."
+msgid_plural "{0} folders farther up were not looked in for skills."
+msgstr[0] "더 위에 있는 폴더 {0}개에서는 스킬을 찾지 않았습니다."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
+msgstr "프로젝트의 스킬 일부를 읽지 않았습니다. {0}개보다 많거나 읽는 데 너무 오래 걸렸습니다."
+
 #: src/agent/skill_tools.py
 msgid "Load Skill"
 msgstr "스킬 불러오기"
@@ -11313,6 +11350,20 @@ msgstr "읽기"
 #: src/agent/instructions.py
 msgid "Do Not Read It"
 msgstr "읽지 않기"
+
+#. Translators: {0} is a folder, {1} the names of skills with commas between them.
+#: src/agent/project_skills.py
+#, python-brace-format
+msgid "{0} has skills its project wrote for agents: {1}. An agent may follow what they say, and their scripts are files of the project, which run as its other commands do. Offer them to this run?"
+msgstr "{0}에 프로젝트가 에이전트용으로 작성한 스킬이 있습니다: {1}. 에이전트는 스킬의 내용을 따를 수 있으며, 스킬의 스크립트는 프로젝트의 파일로서 다른 명령과 똑같이 실행됩니다. 이 실행에 제공할까요?"
+
+#: src/agent/project_skills.py
+msgid "Read Them"
+msgstr "모두 읽기"
+
+#: src/agent/project_skills.py
+msgid "Do Not Read Them"
+msgstr "모두 읽지 않기"
 
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
@@ -11885,13 +11936,17 @@ msgstr "명령이 비밀 파일을 읽도록 허용"
 msgid "Project Instructions"
 msgstr "프로젝트 지침"
 
-#: src/widgets/timeline.py
+#: src/widgets/agent_folders.py src/widgets/timeline.py
 msgid "Skills"
 msgstr "스킬"
 
 #: src/widgets/agent_folders.py
 msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
 msgstr "이 폴더에서 에이전트 실행이 AGENTS.md 파일을 읽는지 여부입니다."
+
+#: src/widgets/agent_folders.py
+msgid "Whether an agent’s run in this folder is offered the project’s skills."
+msgstr "이 폴더에서 에이전트 실행에 프로젝트의 스킬을 제공하는지 여부입니다."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -13747,3 +13802,7 @@ msgstr "{0}의 값이 너무 길어 보관하지 않고 제외합니다."
 #: src/skills/words.py
 msgid "Tureen’s library"
 msgstr "Tureen의 라이브러리"
+
+#: src/skills/words.py
+msgid "The project"
+msgstr "프로젝트"

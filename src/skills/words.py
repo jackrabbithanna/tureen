@@ -1,7 +1,7 @@
 """A skill's reasons and warnings (`skills.reading`'s `Note`) in the words a person reads, one sentence each, for the
 Skill Manager and `tureen skills show` (WP-296 on). The codes are English, and are what a test and a `--json` answer
 hold. The facts are given as the file had them: whoever shows the words in a widget makes them plain there. The places
-outside a project (`skills.places`) are named here too, for both. No widgets."""
+outside a project (`skills.places`) are named here too, for both, and a run's project (`places.PROJECT`). No widgets."""
 from gettext import gettext as _
 from typing import Callable, Mapping
 
@@ -111,4 +111,6 @@ def place_words(place: Mapping) -> str:
         return _('Tureen’s library')
     if code == 'builtin':
         return _('Built in')
+    if code == 'project':
+        return _('The project')
     return str(place.get('path') or code) if code == 'folder' else PATHS.get(code, code)

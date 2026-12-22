@@ -98,8 +98,13 @@ whether `AGENTS.md` at the top of its working folder is read: by the grant's swi
 stretch. Read, it is kept as a `CUSTOM` event `events.INSTRUCTIONS` before the run's first request, and every request
 of the run, every agent's, sends it from the log in its system prompt, after the folder's rules (`_project`).
 
+A project's skills (step 13, WP-302, `agent.project_skills`): decided at the same place, for a run that is offered skills
+and whose model calls tools: by the grant's switch, or a question. A run that asks about both stops once, with both, and a
+stretch that answers either is `fresh`; the list below is taken only in a stretch that does not stop.
+
 The list of skills (step 13, WP-298, `agent.skill_list`): an agent's run, by its first agent, is offered the skills that
-are on outside a project, taken once before the run's first request, last of what precedes it but the session's plan, so
+are on outside a project and those of its project where they are read, taken once before the run's first request, last
+of what precedes it but the session's plan, so
 that it is fitted to the model that request asks (the planner's where the run plans first). It is kept as a `CUSTOM`
 event `events.SKILLS`, and every request of the run's first agent sends it from the log in its system prompt, after the
 project's file (`_skills`): the same bytes in each. A recipe's run (`offers_skills`) and a sub-agent have none.
@@ -182,6 +187,7 @@ from . import owner as owners
 from . import plan as plans
 from . import plan_first
 from . import presets
+from . import project_skills
 from . import questions
 from . import recipe as recipes
 from . import skill_list
@@ -857,6 +863,11 @@ class _Request:
     given: Any  # what the host is given of what the replies carried (`carried_for`), for the cut to measure the same
 
 
+def _calls_tools(connection, details) -> bool:
+    """Whether a model may call tools, as far as is known."""
+    return bool(connection.model_capabilities(details).tools) and supports(details, 'tools') is not False
+
+
 class AgentKind(RunKind):
     """An agent's run: the orchestrator, named by the record's `target` or bound to the role `orchestrator`,
     asked with the run's tools until it answers (see the module). A message sent while it works is taken, and a
@@ -1178,9 +1189,15 @@ class AgentKind(RunKind):
         """The skills the run is offered, found once, before its first request, and fitted to the context of the model
         that request asks (`agent.skill_list.take`): whether a list was kept now. The run's own thread looks through the
         places (`skills.places`), with no hold and nothing of the store's writer taken."""
-        return skill_list.take(
-            context, lambda: offered.offered(offered.everything(self.settings, self.skills).skills, self.skills.rows()),
-            (context.settings or {}).get(LIST_SHARE), stretch.caller.context)
+        def find():
+            read = self.project(context).read(event for _s, event in context.history()) \
+                if presets.works_in_folders(context.request) else None
+            return offered.offered(offered.everything(self.settings, self.skills).skills, self.skills.rows(), read)
+        return skill_list.take(context, find, (context.settings or {}).get(LIST_SHARE), stretch.caller.context)
+
+    def project(self, context) -> project_skills.Project:
+        """The project whose skills the run may read (`agent.project_skills`)."""
+        return self.app.executor.project(context)
 
     def _with_skills(self, context, tools):
         """`tools` with the tools of skills (`agent.skill_tools`, WP-299), for the run's first agent, where the log has a
@@ -1188,7 +1205,7 @@ class AgentKind(RunKind):
         if not self.offers_skills or owners.of(context) is not None:
             return tools
         kept = skill_list.kept(event for _s, event in context.history())
-        return skill_tools.offering(tools, kept, context, self.skills)
+        return skill_tools.offering(tools, kept, context, self.skills, self.project(context))
 
     def _instructions(self, context) -> Optional[Ask]:
         """For a run with the OS tools, the decision on its project's instructions file, before its first request
@@ -1255,8 +1272,10 @@ class AgentKind(RunKind):
         # on its first stretch, and on one that answers a start's question, which has not asked the host either
         # (`tools.starting`).
         question = starting.answered(context)
-        # A stretch that answers whether to read the project's instructions file has not asked the host either.
-        fresh = context.first or question is not None or (owner is None and instructions.answered(context) is not None)
+        # A stretch that answers whether to read the project's instructions file, or its skills, has not asked the host
+        # either.
+        fresh = context.first or question is not None or (owner is None and (
+            instructions.answered(context) is not None or project_skills.answered(context)))
         if context.first:
             context.spent(None, ev.tureen_metadata(asked=False))  # a stop before the host is asked says so
             self._uncommitted(context)
@@ -1306,8 +1325,12 @@ class AgentKind(RunKind):
                 # The project's instructions file, decided once before the run's first request (WP-264): asked, or
                 # kept in the log, from which every request's system prompt reads it.
                 asked = self._instructions(context)
-                if asked is not None:
-                    return asked
+                # And whether its skills are read (WP-302), asked in the same stop.
+                skills = project_skills.decide(context, self.project(context)) \
+                    if self.offers_skills and _calls_tools(connection, details) else None
+                if asked is not None or skills is not None:
+                    return context.ask([*(asked.interrupts if asked is not None else ()),
+                                        *([skills] if skills is not None else ())])
                 wire = replace(wire, system=self._wire(context, tools, form).system)
             # The run's other checks passed: the servers its tools need are started, and those left out go from
             # what the host is offered.
@@ -1337,8 +1360,8 @@ class AgentKind(RunKind):
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
                            details)
         # A model known to call no tool is given no list: it could load nothing of it, and its host may refuse the tools.
-        calls = connection.model_capabilities(details).tools and supports(details, 'tools') is not False
-        if fresh and owner is None and self.offers_skills and calls and self._take_skills(context, stretch):
+        if fresh and owner is None and self.offers_skills and _calls_tools(connection, details) \
+                and self._take_skills(context, stretch):
             # The list is kept: its tools are the run's from here, as in every later stretch.
             plain = self._with_skills(context, plain)
             tools = _formed(finding.offering(finding.searching(plain, search), context.history(), owner), form)
@@ -1852,7 +1875,8 @@ class AgentKind(RunKind):
         if not names and not named:
             return None
         kept = skill_list.kept(event for _s, event in context.history())
-        return skill_tools.again(kept, context, self.skills, names, named, self.result_bytes(context, stretch), fits)
+        return skill_tools.again(kept, context, self.skills, names, named, self.result_bytes(context, stretch), fits,
+                                 self.project(context))
 
     def _ask_summary(self, context, stretch, cancel, messages, size):
         """The summary's request: the orchestrator's model on its host, `messages` (`agent.summary.request`), no

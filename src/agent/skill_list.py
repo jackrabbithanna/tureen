@@ -12,7 +12,10 @@ leaves the run without a list (`take`).
 not, past `skills.offered.MOST`; `text`, what a person reads at the run's head (`note_words`); and `skills`, each
 offered skill's name, description, place (with a further folder's `path`) and folder, in the list's order. Every
 request, a later stretch's and a new daemon's alike, sends `content`, never the skills found again. A run with no skill
-to offer writes nothing.
+to offer writes nothing. Where its project's skills were read (WP-302, `agent.project_skills`), `project` too: how many
+of the offered are the project's (`count`), the names hidden by a nearer one (`hidden`) and those kept for Tureen's own
+(`reserved`), how many folders were not looked in (`above`) and whether skills were not read (`cut`); no `project` where
+there is none of these. Nothing of it is in `content`: a project's skill is one line as any.
 
 **The forms** (`made`), the first that fits: every skill's name and description (`WHOLE`); the descriptions cut to
 `SHORT_MOST` characters (`SHORT`); the names alone (`NAMES`); how many there are (`COUNT`), which is sent whatever its
@@ -24,13 +27,14 @@ first request: a list is not fitted again.
 **Its end:** each skill is on one line that begins `- NAME`, its description being one line (`skills.reading`), so none
 can be read as the block's last line."""
 import logging
-from gettext import ngettext
+from gettext import gettext as _, ngettext
 from typing import Any, Callable, Iterable, Optional
 
 from ..engine import events as ev
 from ..settings_registry import DEFAULT_LIST_SHARE
 from ..skills.offered import Offered
-from ..skills.places import FOLDER, Found
+from ..skills.places import FOLDER, PROJECT, Found
+from ..skills.project import SKILLS_MOST, Project
 from ..skills.reading import DESCRIPTION_MOST
 from . import context as contexts
 from . import owner as owners
@@ -95,8 +99,8 @@ def fits(content: str, share: Any, window: Optional[int]) -> bool:
     return len(content.encode('utf-8')) <= contexts.RESULT_BYTES_PER_TOKEN * tokens
 
 
-def note_words(form: str, count: int, left: int = 0) -> str:
-    """What the head of the run says of its list, in a person's words."""
+def note_words(form: str, count: int, left: int = 0, project: Optional[dict] = None) -> str:
+    """What the head of the run says of its list, in a person's words; `project` as the event keeps it."""
     if form == COUNT:
         said = ngettext('Told of {0} skill, which is too long to list for this model.',
                         'Told of {0} skills, which are too many to list for this model.', count)
@@ -108,7 +112,41 @@ def note_words(form: str, count: int, left: int = 0) -> str:
     said = said.format(count)
     if left:
         said += ' ' + ngettext('{0} more was left out.', '{0} more were left out.', left).format(left)
+    return ' '.join([said, *_project_words(project)]) if project else said
+
+
+def _project_words(project: dict) -> list:
+    """The note's sentences on the project's skills: how many are offered, and what was left out and why."""
+    from .project_skills import named  # which imports this module
+    said = []
+    if project['count']:
+        said.append(ngettext('{0} is the project’s.', '{0} are the project’s.', project['count']).format(project['count']))
+    if project['hidden']:
+        # Translators: {0} is the names of skills, with commas between them.
+        said.append(_('Hidden by a skill of the same name nearer the working folder: {0}.').format(named(project['hidden'])))
+    if project['reserved']:
+        # Translators: {0} is the names of skills, with commas between them.
+        said.append(_('Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}.').format(
+            named(project['reserved'])))
+    if project['above']:
+        said.append(ngettext('{0} folder farther up was not looked in for skills.',
+                             '{0} folders farther up were not looked in for skills.', project['above']).format(
+                                 project['above']))
+    if project['cut']:
+        said.append(_('Some of the project’s skills were not read: there are more than {0}, or reading them took too '
+                      'long.').format(SKILLS_MOST))
     return said
+
+
+def _project(offered: Offered) -> Optional[dict]:
+    """What the event keeps of the project's skills; None where they were not read, or there is nothing to say."""
+    found: Optional[Project] = offered.project
+    if found is None:
+        return None
+    count = sum(each.place.code == PROJECT for each in offered.skills)
+    kept_ = {'count': count, 'hidden': list(found.hidden), 'reserved': list(found.reserved), 'above': found.above,
+             'cut': found.cut}
+    return kept_ if any(kept_.values()) else None
 
 
 def _entry(found: Found) -> dict:
@@ -128,8 +166,10 @@ def made(offered: Offered, share: Any, window: Optional[int]) -> Optional[dict]:
         content = written(skills, form)
         if fits(content, share, window):
             break
+    project = _project(offered)
     return {'form': form, 'content': content, 'count': len(skills), 'left': offered.left,
-            'text': note_words(form, len(skills), offered.left), 'skills': skills}
+            'text': note_words(form, len(skills), offered.left, project), 'skills': skills,
+            **({'project': project} if project else {})}
 
 
 def take(context, find: Callable[[], Offered], share: Any, window: Optional[int]) -> bool:

@@ -691,6 +691,8 @@ FOLDER_PATH = {'type': 'string', 'minLength': 1, 'pattern': '^/'}
 FOLDER_BINDS = {'type': 'array', 'items': FOLDER_PATH, 'uniqueItems': True}
 # Whether an agent's run in the folder reads its project's instructions file (WP-264): asked, read, not read.
 FOLDER_INSTRUCTIONS = ('ask', 'yes', 'no')
+# Whether an agent's run in the folder is offered its project's skills (WP-302): asked, read, not read.
+FOLDER_SKILLS = ('ask', 'yes', 'no')
 FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                 'environment': SERVER_VALUES_IN, 'binds': FOLDER_BINDS, 'showSecrets': FLAG}
 # `showSecrets`: whether contained commands in the folder may read its files that may hold secrets, which are
@@ -715,7 +717,8 @@ FOLDER_REMOTES = {'type': 'array', 'items': _object({'repository': FOLDER_PATH,
 DEFS.update({
     'Folder': _object({'id': ID, 'path': FOLDER_PATH, 'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                        'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'showSecrets': FLAG,
-                       'instructions': {'enum': list(FOLDER_INSTRUCTIONS)}, 'addedBy': {'enum': list(ADDED_BY)},
+                       'instructions': {'enum': list(FOLDER_INSTRUCTIONS)}, 'skills': {'enum': list(FOLDER_SKILLS)},
+                       'addedBy': {'enum': list(ADDED_BY)},
                        'addedRef': NULL_TEXT, 'addedAt': TIME,
                        'repositories': {'type': ['array', 'null'], 'items': FOLDER_PATH},
                        'gitHeld': {'type': 'array', 'items': TEXT}, 'suggestedBinds': FOLDER_BINDS,
@@ -743,7 +746,8 @@ DEFS.update({
                                                           'shown': FOLDER_PATH}),
     'folders/add#result': _ref('Folder'),
     'folders/update#params': {**_object({'id': ID}, {**FOLDER_GIVEN, 'repositories': {'enum': ['rescan']},
-                                                       'instructions': {'enum': list(FOLDER_INSTRUCTIONS)}}),
+                                                       'instructions': {'enum': list(FOLDER_INSTRUCTIONS)},
+                                                       'skills': {'enum': list(FOLDER_SKILLS)}}),
                               'minProperties': 2},
     'folders/update#result': _ref('Folder'),
     'folders/remove#params': _object({'id': ID}),

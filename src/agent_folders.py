@@ -42,6 +42,10 @@ mapped. Callers write on the writer thread.
 grant holds reads its `AGENTS.md` (`agent.instructions`): `ask` (the first such run asks, and its answer is kept here),
 `yes` or `no`. Every folder starts at `ask`, one granted before version 36 and one a settings file brings alike: a file
 never answers the question for the person (`settings_file` leaves it out).
+
+**A project's skills** (step 13, WP-302, version 42): `skills`, whether an agent's run whose working folder this grant holds
+is offered the skills its project has (`agent.project_skills`): the same three, from `ask`, kept and left out of a settings
+file alike.
 """
 import json
 import os
@@ -62,9 +66,11 @@ from .tools.paths import (BIND_FORM, BIND_HOME, BIND_OWN, TRUST, Folders, Grant,
 SECRET = {'secret': True}
 ENVIRONMENT_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 # What a caller may change of a folder; its path stays.
-FIELDS = ('trust', 'network', 'environment', 'binds', 'show_secrets', 'instructions')
+FIELDS = ('trust', 'network', 'environment', 'binds', 'show_secrets', 'instructions', 'skills')
 # Whether a run reads the project's instructions file in the folder (WP-264): asked, read, not read.
 INSTRUCTIONS = ('ask', 'yes', 'no')
+# Whether a run is offered the project's skills (WP-302): asked, read, not read.
+SKILLS = ('ask', 'yes', 'no')
 # Why a folder is refused, as `FolderRefused.reason` gives it.
 NOT_ABSOLUTE, MISSING, ROOT, OWN, HOME, TAKEN, UNFIT = 'notAbsolute', 'missing', 'root', 'own', 'home', 'taken', 'unfit'
 MOVED = 'moved'  # the path resolves elsewhere than the folder the person was shown (WP-183)
@@ -187,6 +193,8 @@ def check(changes: dict, environ: Optional[Mapping[str, str]] = None, data: Opti
             raise FolderRefused(f'{flag} is true or false', UNFIT, flag)
     if 'instructions' in made and made['instructions'] not in INSTRUCTIONS:
         raise FolderRefused('instructions is one of ask, yes and no', UNFIT, 'instructions')
+    if 'skills' in made and made['skills'] not in SKILLS:
+        raise FolderRefused('skills is one of ask, yes and no', UNFIT, 'skills')
     if 'environment' in made:
         made['environment'] = _environment(made['environment'])
     if 'binds' in made:
@@ -242,6 +250,13 @@ def migrate_folder_instructions(conn, progress=None):
                  "CHECK(instructions IN ('ask', 'yes', 'no'))")
 
 
+def migrate_folder_skills(conn, progress=None):
+    """Version 42: whether an agent's run in each granted folder is offered its project's skills (WP-302); every folder
+    granted before is asked about, as a folder granted now is."""
+    conn.execute("ALTER TABLE agent_folders ADD COLUMN skills TEXT NOT NULL DEFAULT 'ask' "
+                 "CHECK(skills IN ('ask', 'yes', 'no'))")
+
+
 def _text(value) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
 
@@ -255,8 +270,8 @@ class AgentFolderDatabase(Repository):
         self.data = data
         self.environ: Optional[Mapping[str, str]] = None
         # Told, on the writer, when a run has changed a folder: a check after a command has kept what it found with it
-        # (`hold_git`), or a run kept the answer about its instructions file (`keep_instructions`); the engine tells
-        # its clients the folders changed.
+        # (`hold_git`), or a run kept the answer about its instructions file (`keep_instructions`) or its project's
+        # skills (`keep_skills`); the engine tells its clients the folders changed.
         self.changed: Callable[[], None] = lambda: None
 
     # Reading.
@@ -414,6 +429,15 @@ class AgentFolderDatabase(Repository):
         None for an id no folder has."""
         try:
             row = self.update(folder_id, {'instructions': value})
+        except FolderNotFound:
+            return None
+        self.changed()
+        return row
+
+    def keep_skills(self, folder_id: int, value: str) -> Optional[dict]:
+        """Keep a run's answer about the project's skills in a folder (`SKILLS`, WP-302), as `keep_instructions`."""
+        try:
+            row = self.update(folder_id, {'skills': value})
         except FolderNotFound:
             return None
         self.changed()

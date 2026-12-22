@@ -20,7 +20,12 @@ quick one leaves the later ones more. The built-in skills are read before all of
 (`BUILTIN_SECONDS`), and stay last in the order: nothing in another's folder can hide them.
 
 Each folder found is read (`reading.read_skill`): a skill, or none with its reason. What is kept of a skill here has no
-body, no metadata and no unused fields: a place may hold thousands."""
+body, no metadata and no unused fields: a place may hold thousands.
+
+**A project's folder of skills** (`PROJECT`, `skills.project`, WP-302) is walked and read here as a place is
+(`read_place`), with a bound on where its links lead (`inside`): each link is followed within a bound
+(`tools.paths.follow`) before anything of its end is looked into, and one that ends elsewhere is as if it were not
+there; what is looked into and read is the end so found. It is no place of `CODES`: `find` never looks for one."""
 import dataclasses
 import os
 import stat
@@ -29,13 +34,15 @@ from collections import deque
 from dataclasses import dataclass
 from itertools import chain
 from pathlib import Path
-from typing import Iterable, Mapping, Optional
+from typing import Callable, Iterable, Mapping, Optional
 
-from ..tools.paths import SKILLS, SYSTEM_SKILLS, home_folder, within
-from .reading import FILE, LOWER_FILE, NoSkill, Note, Skill, read_skill
+from ..tools.paths import SKILLS, SYSTEM_SKILLS, follow, home_folder, within
+from .reading import FILE, LOWER_FILE, NoSkill, Note, Skill, read_skill, read_with_text
 
 LIBRARY, AGENTS, CLAUDE, CODEX, SYSTEM_PLACE, FOLDER, BUILTIN = CODES = (
     'library', 'agents', 'claude', 'codex', 'system', 'folder', 'builtin')
+# A folder of skills in a project (`skills.project`), whose skills are no place's of the store.
+PROJECT = 'project'
 # The home folder's, by code; the names are kept beside what asks about a write into one (`paths.in_skills`).
 HOME = dict(zip((AGENTS, CLAUDE, CODEX), SKILLS))
 # Read as it is asked for: the tests' entry points name a folder of their own here (`tests/skill_kit.py`).
@@ -168,9 +175,10 @@ def _holds(folder: str) -> bool:
     return False
 
 
-def _folders(path: str, most: int) -> tuple:
+def _folders(path: str, most: int, links: bool = False) -> tuple:
     """The folders in a folder, links to folders among them, by name, as (name, whether a link); how many names were
-    read, and whether there are more than `most`."""
+    read, and whether there are more than `most`. With `links`, every link is given, whatever it leads to, and none is
+    followed."""
     found: list = []
     count = 0
     with os.scandir(path) as entries:
@@ -179,19 +187,40 @@ def _folders(path: str, most: int) -> tuple:
                 return sorted(found), count, True
             count += 1
             try:
-                if not entry.name.startswith('.') and entry.is_dir():
+                if not entry.name.startswith('.') and (links and entry.is_symlink() or entry.is_dir()):
                     found.append((entry.name, entry.is_symlink()))
             except OSError:
                 continue
     return sorted(found), count, False
 
 
-def _walk(place: Place, state: str, end: float) -> tuple:
+def _ended(path: str, end: float, inside: Callable[[str], bool]) -> Optional[str]:
+    """The folder a path ends at where that is `inside`, else None; TimeoutError where it was not found in time."""
+    try:
+        real = follow(path, strict=True, end=end)
+        return real if inside(real) and stat.S_ISDIR(os.lstat(real).st_mode) else None
+    except TimeoutError:
+        raise
+    except OSError:
+        return None
+
+
+def _walk(place: Place, state: str, end: float, inside: Optional[Callable[[str], bool]] = None) -> tuple:
     """A place looked through until `end` (`time.monotonic()`): what it is, the folders that hold a skill's file as
-    (path, real path), and the folders that could not be read, as `NoSkill`."""
+    (path, real path), and the folders that could not be read, as `NoSkill`. With `inside`, the place and each folder of
+    it must end where that says (see the module)."""
     if state != READ:
         return Looked(place, state), [], []
-    top = os.path.realpath(place.path)
+    if inside is None:
+        top = os.path.realpath(place.path)
+    else:
+        try:
+            ended = _ended(place.path, end, inside)
+        except TimeoutError:
+            return Looked(place, READ, True), [], []
+        if ended is None:
+            return Looked(place, MISSING), [], []
+        top = ended
     seen, waiting = {top}, deque([(place.path, top, 1)])
     holding: list = []
     unread: list = []
@@ -200,44 +229,56 @@ def _walk(place: Place, state: str, end: float) -> tuple:
     while waiting and not cut:
         path, real, level = waiting.popleft()
         try:
-            inside, count, cut = _folders(path, ENTRIES_MOST - names)
+            held, count, cut = _folders(path if inside is None else real, ENTRIES_MOST - names, inside is not None)
         except OSError as error:
             if level == 1:
                 return Looked(place, UNREADABLE), [], []
             unread.append(NoSkill(path, '', Note('unreadable', {'error': error.strerror or str(error)}), ()))
             continue
         names += count
-        for name, link in inside:
+        for name, link in held:
             if folders >= FOLDERS_MOST or time.monotonic() > end:
                 cut = True
                 break
             folders += 1
             child = os.path.join(path, name)
-            child_real = os.path.realpath(child) if link else os.path.join(real, name)
+            if inside is None:
+                child_real = os.path.realpath(child) if link else os.path.join(real, name)
+            else:
+                try:
+                    ended = _ended(os.path.join(real, name), end, inside)
+                except TimeoutError:
+                    cut = True
+                    break
+                if ended is None:
+                    continue
+                child_real = ended
             if child_real in seen or link and (within(real, child_real) or within(top, child_real)):
                 continue
             seen.add(child_real)
-            if _holds(child):
+            if _holds(child if inside is None else child_real):
                 holding.append((child, child_real))
             elif level < LEVELS:
                 waiting.append((child, child_real, level + 1))
     return Looked(place, READ, cut), holding, unread
 
 
-def _read(place: Place, state: str, end: float, taken: set) -> tuple:
+def read_place(place: Place, state: str, end: float, taken: set, inside: Optional[Callable[[str], bool]] = None,
+               most: Optional[int] = None) -> tuple:
     """A place walked and its skills read until `end`: (what it is, the skills, the folders that are none). A real
-    folder in `taken` is passed over, and each one read is added to it."""
-    made, holding, faults = _walk(place, state, end)
+    folder in `taken` is passed over, and each one read is added to it. `inside` as `_walk`'s; `most` the skills read at
+    most, past which the place is cut."""
+    made, holding, faults = _walk(place, state, end, inside)
     skills: list = []
     unread = [Unread(place, fault) for fault in faults]
     for path, real in holding:
         if real in taken:
             continue
-        if time.monotonic() > end:
+        if time.monotonic() > end or most is not None and len(skills) >= most:
             made = dataclasses.replace(made, cut=True)
             break
         taken.add(real)
-        read = read_skill(path)
+        read = read_skill(path) if inside is None else read_with_text(path, real)[0]
         if isinstance(read, NoSkill):
             unread.append(Unread(place, read))
         else:
@@ -249,7 +290,7 @@ def find(places: Iterable[Place]) -> Everything:
     """Every skill in `places`, read, in their order."""
     places = list(places)
     # In a time and with folders of their own: nothing before them can take either.
-    made = {index: _read(place, _state(place), time.monotonic() + BUILTIN_SECONDS, set())
+    made = {index: read_place(place, _state(place), time.monotonic() + BUILTIN_SECONDS, set())
             for index, place in enumerate(places) if place.code == BUILTIN}
     end = time.monotonic() + SECONDS_MOST
     states = {index: _state(place) for index, place in enumerate(places) if index not in made}
@@ -257,7 +298,7 @@ def find(places: Iterable[Place]) -> Everything:
     taken: set = set()
     for index, state in states.items():
         now = time.monotonic()
-        made[index] = _read(places[index], state, now + (end - now) / max(left, 1), taken)
+        made[index] = read_place(places[index], state, now + (end - now) / max(left, 1), taken)
         left -= state == READ
     looked, skills, unread = zip(*(made[index] for index in range(len(places)))) if places else ((), (), ())
     return Everything(tuple(looked), tuple(chain.from_iterable(skills)), tuple(chain.from_iterable(unread)))

@@ -25,7 +25,8 @@ prompt's last line is always the program's own, at the start of a line. The keys
 ASCII letters, never translated (a script's answers and a keyboard without the letter would not survive a translated
 key), and only those of options the interrupt offers are shown: **y** `allow_once`, **a** `allow_run` (the rest of
 this run), **n** `reject_once`; the limit's **c** `limit_raise` and **f** `limit_finish`; whether a run reads its
-project's instructions file (WP-264), **y** read it and **n** not; the plan's question of a run that plans first
+project's instructions file (WP-264), **y** read it and **n** not; whether it reads its project's skills (WP-302), the
+same two, every name the question gives shown; the plan's question of a run that plans first
 (WP-285), **y** approve it, **e** send it back with words, a line of them read next, and **n** stop the run, where
 Enter alone is asked again and the end of input leaves it unanswered (never Stop, nor Approve). The agent's questions
 (`ask_user`, WP-290) are asked one after another, each with its options numbered and the recommended marked: the answer
@@ -111,15 +112,20 @@ LIMIT_RAISE, LIMIT_FINISH = 'limit_raise', 'limit_finish'
 # Whether a run reads its project's instructions file (`agent.instructions.READ`, `SKIP`, WP-264), named here so that
 # a command loads none of the agent: answered as any other question, never a rule.
 READ_INSTRUCTIONS, SKIP_INSTRUCTIONS = 'read_instructions', 'skip_instructions'
+# Whether it is offered its project's skills (`agent.project_skills`, WP-302): that question's member and options, and how
+# long its message is shown, whose names of skills the run has bounded.
+SKILLS_KEY = 'skills'
+READ_SKILLS, SKIP_SKILLS = 'read_skills', 'skip_skills'
+SKILLS_WIDTH = 4000
 # The plan's question of a run that plans first (`agent.plan_first`, WP-285), its member and its options.
 PLAN_KEY = 'planApproval'
 PLAN_APPROVE, PLAN_REVISE, PLAN_STOP = 'plan_approve', 'plan_revise', 'plan_stop'
 # The most characters of an answer in words of the person's own (`agent.ask_user.WORDS_CHARS`).
 WORDS_CHARS = 2000
 KEYS = {ALLOW_ONCE: 'y', ALLOW_RUN: 'a', REJECT_ONCE: 'n', LIMIT_RAISE: 'c', LIMIT_FINISH: 'f', READ_INSTRUCTIONS: 'y',
-        SKIP_INSTRUCTIONS: 'n', PLAN_APPROVE: 'y', PLAN_REVISE: 'e', PLAN_STOP: 'n'}
+        SKIP_INSTRUCTIONS: 'n', READ_SKILLS: 'y', SKIP_SKILLS: 'n', PLAN_APPROVE: 'y', PLAN_REVISE: 'e', PLAN_STOP: 'n'}
 # The options that say no: the answer to Enter alone, to the end of input and to what is never understood.
-SAYS_NO = (REJECT_ONCE, LIMIT_FINISH, SKIP_INSTRUCTIONS)
+SAYS_NO = (REJECT_ONCE, LIMIT_FINISH, SKIP_INSTRUCTIONS, SKIP_SKILLS)
 # A server's question's keys (`tureen:elicitation`), by action, in the order shown.
 FORM_KEYS = {questions.ACCEPT: 'a', questions.DECLINE: 'd', questions.CANCEL: 'c'}
 # How many times an answer not understood is asked for again.
@@ -262,7 +268,7 @@ class Window:
 
     def answer(self, asked) -> Optional[list]:
         for interrupt in asked.interrupts:
-            message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
+            message = one_line(interrupt.get('message') or '', _message_width(interrupt))
             if message:
                 self.output.say(message)
         until = waits_until(asked.interrupts)
@@ -384,6 +390,11 @@ def _facts(interrupt) -> dict:
     return (interrupt.get('metadata') or {}).get(ev.TUREEN) or {}
 
 
+def _message_width(interrupt) -> int:
+    """The characters a question's message is shown in: more for the one that names a project's skills."""
+    return SKILLS_WIDTH if isinstance(_facts(interrupt).get(SKILLS_KEY), dict) else MESSAGE_WIDTH
+
+
 def choices(interrupt) -> list:
     """The answers the terminal offers for `interrupt`: (key, option id, words), for the options it offers that the
     terminal knows, in the order of `KEYS`."""
@@ -409,6 +420,10 @@ def _option_words(option: str, facts: dict) -> str:
         return _('yes, read it')
     if option == SKIP_INSTRUCTIONS:
         return _('no, do not read it')
+    if option == READ_SKILLS:
+        return _('yes, read them')
+    if option == SKIP_SKILLS:
+        return _('no, do not read them')
     if option == PLAN_APPROVE:
         return _('approve the plan')
     if option == PLAN_REVISE:
@@ -716,7 +731,7 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
     if interrupt.get('reason') != ev.LIMIT and _is_os(facts):
         return _os_question(interrupt, call, number, total, width, height, colour)
     words, notes = notes_of(interrupt) if interrupt.get('reason') == ev.APPROVAL else (interrupt.get('message'), [])
-    message = one_line(words or '', MESSAGE_WIDTH)
+    message = one_line(words or '', _message_width(interrupt))
     lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
     items = [(f'{PROGRAM}: ', lead)]
     if interrupt.get('reason') != ev.LIMIT:

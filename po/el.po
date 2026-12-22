@@ -6818,6 +6818,14 @@ msgid "no, do not read it"
 msgstr "όχι, να μη διαβαστεί"
 
 #: src/cli/approver.py
+msgid "yes, read them"
+msgstr "ναι, να διαβαστούν"
+
+#: src/cli/approver.py
+msgid "no, do not read them"
+msgstr "όχι, να μη διαβαστούν"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "συνέχεια, με τον προϋπολογισμό αυξημένο κατά ${0}"
 
@@ -11430,6 +11438,37 @@ msgid_plural "Offered {0} skills."
 msgstr[0] "Προσφέρθηκε {0} δεξιότητα."
 msgstr[1] "Προσφέρθηκαν {0} δεξιότητες."
 
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} is the project’s."
+msgid_plural "{0} are the project’s."
+msgstr[0] "{0} είναι του έργου."
+msgstr[1] "{0} είναι του έργου."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Hidden by a skill of the same name nearer the working folder: {0}."
+msgstr "Κρύφτηκαν από δεξιότητα με το ίδιο όνομα πιο κοντά στον φάκελο εργασίας: {0}."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
+msgstr "Παραλείφθηκαν από τις δεξιότητες του έργου, καθώς τα ονόματα είναι δεσμευμένα για τις ενσωματωμένες δεξιότητες του Tureen: {0}."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} folder farther up was not looked in for skills."
+msgid_plural "{0} folders farther up were not looked in for skills."
+msgstr[0] "Δεν έγινε αναζήτηση δεξιοτήτων σε {0} φάκελο πιο πάνω."
+msgstr[1] "Δεν έγινε αναζήτηση δεξιοτήτων σε {0} φακέλους πιο πάνω."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
+msgstr "Ορισμένες δεξιότητες του έργου δεν διαβάστηκαν: είναι περισσότερες από {0} ή η ανάγνωσή τους πήρε πολύ χρόνο."
+
 #: src/agent/skill_tools.py
 msgid "Load Skill"
 msgstr "Φόρτωση δεξιότητας"
@@ -11568,6 +11607,20 @@ msgstr "Να διαβαστεί"
 #: src/agent/instructions.py
 msgid "Do Not Read It"
 msgstr "Να μη διαβαστεί"
+
+#. Translators: {0} is a folder, {1} the names of skills with commas between them.
+#: src/agent/project_skills.py
+#, python-brace-format
+msgid "{0} has skills its project wrote for agents: {1}. An agent may follow what they say, and their scripts are files of the project, which run as its other commands do. Offer them to this run?"
+msgstr "Ο φάκελος {0} έχει δεξιότητες που έγραψε το έργο του για πράκτορες: {1}. Ένας πράκτορας μπορεί να ακολουθήσει όσα λένε, και τα σενάριά τους είναι αρχεία του έργου που εκτελούνται όπως οι άλλες εντολές του. Να προσφερθούν σε αυτή την εκτέλεση;"
+
+#: src/agent/project_skills.py
+msgid "Read Them"
+msgstr "Να διαβαστούν"
+
+#: src/agent/project_skills.py
+msgid "Do Not Read Them"
+msgstr "Να μη διαβαστούν"
 
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
@@ -12153,13 +12206,17 @@ msgstr "Ανάγνωση μυστικών αρχείων από εντολές"
 msgid "Project Instructions"
 msgstr "Οδηγίες έργου"
 
-#: src/widgets/timeline.py
+#: src/widgets/agent_folders.py src/widgets/timeline.py
 msgid "Skills"
 msgstr "Δεξιότητες"
 
 #: src/widgets/agent_folders.py
 msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
 msgstr "Αν η εκτέλεση ενός πράκτορα σε αυτόν τον φάκελο διαβάζει το αρχείο του AGENTS.md."
+
+#: src/widgets/agent_folders.py
+msgid "Whether an agent’s run in this folder is offered the project’s skills."
+msgstr "Αν στην εκτέλεση ενός πράκτορα σε αυτόν τον φάκελο προσφέρονται οι δεξιότητες του έργου."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -14030,3 +14087,7 @@ msgstr "Η τιμή του {0} είναι πολύ μεγάλη για να κρ
 #: src/skills/words.py
 msgid "Tureen’s library"
 msgstr "Βιβλιοθήκη του Tureen"
+
+#: src/skills/words.py
+msgid "The project"
+msgstr "Το έργο"

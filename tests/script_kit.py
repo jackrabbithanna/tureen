@@ -75,7 +75,7 @@ class ScriptCase(ShellCase):
 
     def tools_of(self, context):
         value = skill_list.kept(event for _s, event in context.history())
-        return skill_tools.offering(self.tools(), value, context, self.db.skills)
+        return skill_tools.offering(self.tools(), value, context, self.db.skills, self.executor.project(context))
 
     def calling(self, calls, parent=None):
         def action(context):

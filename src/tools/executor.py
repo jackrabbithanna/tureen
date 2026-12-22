@@ -1735,7 +1735,7 @@ class Executor:
                                    result_bytes=kept if kept is not None else self._result_bytes(context, caller),
                                    context_known=known if kept is not None else _known(caller),
                                    skill_scripts=self._skill_scripts(context, found))
-        tool_context = replace(tool_context, skill_places=lambda outside=False: self._skill_places(
+        tool_context = replace(tool_context, skill_places=lambda outside=False: self.skill_places(
             None if outside else tool_context.folders))
         # Whether the run reads a stored result with `read_result`, for every note that names one (`how_to_read`).
         tool_context = replace(tool_context, reads_results=READ_RESULT in tools and not tools.is_off(READ_RESULT)
@@ -3027,9 +3027,15 @@ class Executor:
         if found.skills is None:
             return None
         from ..agent import skill_scripts
-        return skill_scripts.offered(found.skills, context, self.skills)
+        return skill_scripts.offered(found.skills, context, self.skills, self.project(context))
 
-    def _skill_places(self, folders: Optional[paths.Folders]) -> tuple:
+    def project(self, context):
+        """The project whose skills the run of `context` may read (`agent.project_skills.Project`, WP-302), those of a place
+        skills are kept in outside a project never among them."""
+        from ..agent import project_skills
+        return project_skills.Project(context.request, self.folders, lambda: self.skill_places(None))
+
+    def skill_places(self, folders: Optional[paths.Folders]) -> tuple:
         """The folders skills are kept in, as given and as each ends (`ToolContext.skill_places`), so that one that is a
         link is known by its real path too: the home folder's, the administrator's, the further ones of the setting as it
         is now, and those of each granted folder of the run (`paths.SKILLS` at its top; none with no `folders`). Tureen's library is its own

@@ -6757,6 +6757,14 @@ msgid "no, do not read it"
 msgstr "hayır, okuma"
 
 #: src/cli/approver.py
+msgid "yes, read them"
+msgstr "evet, bunları oku"
+
+#: src/cli/approver.py
+msgid "no, do not read them"
+msgstr "hayır, bunları okuma"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "devam et, bütçe ${0} artırılarak"
 
@@ -11354,6 +11362,37 @@ msgid_plural "Offered {0} skills."
 msgstr[0] "{0} beceri sunuldu."
 msgstr[1] "{0} beceri sunuldu."
 
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} is the project’s."
+msgid_plural "{0} are the project’s."
+msgstr[0] "{0} tanesi projenin."
+msgstr[1] "{0} tanesi projenin."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Hidden by a skill of the same name nearer the working folder: {0}."
+msgstr "Çalışma klasörüne daha yakın, aynı adlı bir beceri tarafından gizlendi: {0}."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
+msgstr "Adlar Tureen’in yerleşik becerilerine ayrıldığı için projeninkilerin dışında bırakıldı: {0}."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} folder farther up was not looked in for skills."
+msgid_plural "{0} folders farther up were not looked in for skills."
+msgstr[0] "Daha yukarıdaki {0} klasörde beceri aranmadı."
+msgstr[1] "Daha yukarıdaki {0} klasörde beceri aranmadı."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
+msgstr "Projenin bazı becerileri okunmadı: {0} taneden fazlalar veya okunmaları çok uzun sürdü."
+
 #: src/agent/skill_tools.py
 msgid "Load Skill"
 msgstr "Beceri Yükle"
@@ -11492,6 +11531,20 @@ msgstr "Oku"
 #: src/agent/instructions.py
 msgid "Do Not Read It"
 msgstr "Okuma"
+
+#. Translators: {0} is a folder, {1} the names of skills with commas between them.
+#: src/agent/project_skills.py
+#, python-brace-format
+msgid "{0} has skills its project wrote for agents: {1}. An agent may follow what they say, and their scripts are files of the project, which run as its other commands do. Offer them to this run?"
+msgstr "{0} klasöründe projesinin ajanlar için yazdığı beceriler var: {1}. Bir ajan bunların söylediklerine uyabilir; betikleri de projenin diğer komutları gibi çalışan proje dosyalarıdır. Bu çalıştırmaya sunulsun mu?"
+
+#: src/agent/project_skills.py
+msgid "Read Them"
+msgstr "Bunları Oku"
+
+#: src/agent/project_skills.py
+msgid "Do Not Read Them"
+msgstr "Bunları Okuma"
 
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
@@ -12077,13 +12130,17 @@ msgstr "Komutların Gizli Dosyaları Okumasına İzin Ver"
 msgid "Project Instructions"
 msgstr "Proje Yönergeleri"
 
-#: src/widgets/timeline.py
+#: src/widgets/agent_folders.py src/widgets/timeline.py
 msgid "Skills"
 msgstr "Beceriler"
 
 #: src/widgets/agent_folders.py
 msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
 msgstr "Bu klasördeki bir ajan çalıştırmasının AGENTS.md dosyasını okuyup okumayacağı."
+
+#: src/widgets/agent_folders.py
+msgid "Whether an agent’s run in this folder is offered the project’s skills."
+msgstr "Bu klasördeki bir ajan çalıştırmasına projenin becerilerinin sunulup sunulmayacağı."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -13954,3 +14011,7 @@ msgstr "{0} değeri tutulamayacak kadar uzun ve dışarıda bırakılıyor."
 #: src/skills/words.py
 msgid "Tureen’s library"
 msgstr "Tureen’in kitaplığı"
+
+#: src/skills/words.py
+msgid "The project"
+msgstr "Proje"

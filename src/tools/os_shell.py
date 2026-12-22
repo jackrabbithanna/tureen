@@ -73,8 +73,8 @@ shell or a program makes: from a variable, a glob, a substitution or a file's te
 mark (`if=/x`). What a sandbox shows a command is what holds it.
 **In a sandbox** (`_shown`), of whatever form, a command sees of the skills kept outside the project only those the run's
 agent has loaded and whose scripts may run, read-only, asked anew as it starts: `contain.MOST_SKILLS` at most in this
-computer's, in the Flatpak's as many as its ten folders leave room for, the first loaded first. One that lies in the run's
-folders is seen there. A command that names one that is not shown is refused in words. A folder of the run that is or lies
+computer's, in the Flatpak's as many as its ten folders leave room for, the first loaded first. A loaded skill of the run's
+project is one of them where it lies above the run's folders (WP-302). One that lies in the run's folders is seen there. A command that names one that is not shown is refused in words. A folder of the run that is or lies
 in a folder of skills (`paths.in_skills`) is read-only to a command, and so is every such folder in a writable one
 (`contain.scan`); in the Flatpak's own sandbox the whole `.agents`, `.claude` or `.codex` that holds one is, so that it
 costs one of the ten folders and cannot be moved aside. The result names what was read-only for that. The `command` tool needs nothing of this: it starts no

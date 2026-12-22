@@ -516,6 +516,29 @@ class EditorTests(FoldersPageCase):
         pump_until(lambda: editor.folder['instructions'] == 'yes' and row.get_selected() == 1, timeout=WAIT)
         self.assertEqual(self.stored(folder['id'])['instructions'], 'yes')
 
+    def test_the_skills_choice_writes_and_reads_back(self):
+        """WP-302: as the project instructions' choice, beside it and apart from it."""
+        folder = self.granted(self.work)
+        self.page.refresh()
+        editor = self.editor(folder)
+        row = editor.skills
+        model = row.get_model()
+        self.assertEqual((row.get_title(), row.get_subtitle(), row.get_selected()),
+                         ('Skills', 'Whether an agent’s run in this folder is offered the project’s skills.', 0))
+        self.assertEqual([model.get_string(index) for index in range(model.get_n_items())],
+                         ['Ask', 'Read', 'Do Not Read'])
+        self.assertEqual(self.stored(folder['id'])['skills'], 'ask')
+        for index, value in ((1, 'yes'), (2, 'no')):
+            row.set_selected(index)
+            pump_until(lambda value=value: self.stored(folder['id'])['skills'] == value and not editor.busy
+                       and editor.folder['skills'] == value, timeout=WAIT)
+            self.assertIsNone(editor.question)
+        # A run keeps an answer: read again, and shown.
+        self.written(self.store.keep_skills, int(folder['id']), 'yes')
+        pump_until(lambda: editor.folder['skills'] == 'yes' and row.get_selected() == 1, timeout=WAIT)
+        self.assertEqual((self.stored(folder['id'])['skills'], self.stored(folder['id'])['instructions']), ('yes', 'ask'))
+        self.assertEqual(editor.instructions.get_selected(), 0)
+
     def save(self, editor, name, value, secret=False):
         editor.name_row.set_text(name)
         editor.secret_switch.set_active(secret)

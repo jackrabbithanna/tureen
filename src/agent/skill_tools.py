@@ -8,7 +8,9 @@ definitions are made from the event alone, so every request of a run sends the s
 
 **What they reach:** the skills of the event and no other, each found by its exact name and read from the folder the
 event keeps. No place is walked, and nothing of the store is asked but whether the person has switched that skill off
-since (`_Skills.off`). They write nothing but their call's result: no rule, setting, row or answer.
+since (`_Skills.off`): for a skill of the run's project, whether its granted folder's switch still says yes, and its
+folder must still end inside that granted folder (WP-302, `project_skills.Project`). They write nothing but their call's
+result: no rule, setting, row or answer.
 
 **Never asked about** (`Risk.unasked`), and counted, limited and refused by a deny rule as any call.
 
@@ -45,7 +47,8 @@ kept of it is `{content, given, left, more}` (`agent.summary`). Two make it:
 is a link put elsewhere meanwhile changes none of them.
 
 **Its scripts** (WP-301): the last of a load's words says that they are not to be run (`MAY_NOT_RUN`) where the skill has
-some and they may not (`agent.skill_scripts.standing`) as it is loaded, or where that could not be told in time.
+some and they may not (`agent.skill_scripts.standing`) as it is loaded, or where that could not be told in time. Never of a
+project's skill, whose script is a file of the project.
 
 **A path** (`ReadSkillResource._target`) is taken from the skill's folder. An absolute one and one with `..` are
 refused; then it is followed through every link, 40 at most (`paths.follow`), and refused where it ends outside the real folder, in the same words
@@ -66,6 +69,7 @@ from ..cli.output import clean
 from ..engine import events as ev
 from ..knowledge import image_mime
 from ..skills.files import Files, Late, has_scripts, look
+from ..skills.places import PROJECT
 from ..skills.reading import FILE, MOST_BYTES, Skill, hidden_character, read_with_text
 from ..skills.words import place_words
 from ..structured import schema_validator
@@ -76,6 +80,7 @@ from ..tools.types import READ, Risk, Tool, ToolContext, ToolResult, reading_byt
 from . import owner as owners
 from . import presets, skill_scripts
 from . import summary as summaries
+from .project_skills import Project
 from .skill_list import COUNT, NAMES, WHOLE, kept
 
 SOURCE = 'skills'
@@ -327,12 +332,13 @@ _NO_LIST = {'form': WHOLE, 'skills': []}
 
 class _Skills:
     """What the tools of one stretch share: the list kept in the log (`value`), the run's `context`, whose log says
-    what is loaded, and the store of what the person said of each skill."""
+    what is loaded, the store of what the person said of each skill, and the run's `project` (None: the list's skills of
+    one, if any, are off)."""
 
-    def __init__(self, value: dict, context: Any, store: Any):
+    def __init__(self, value: dict, context: Any, store: Any, project: Optional[Project] = None):
         self.entries = {entry['name']: entry for entry in value['skills']}
         self.searches = value['form'] in (NAMES, COUNT)
-        self.context, self.store = context, store
+        self.context, self.store, self.project = context, store, project
         # Held by a load from its check to its end: two of one skill in one reply give it once, and one that fails is
         # none. `given` are those this stretch loaded, by name with the call's id, until the call's result is in the log:
         # from then on the log says, so that a summary made meanwhile is reckoned with.
@@ -358,8 +364,15 @@ class _Skills:
         return skill_scripts.key(entry)
 
     def off(self) -> set:
-        """The skills (`key`) the person's word is, now, that they are off. One with no word is as the run began."""
-        return {(row['place'], row['path'], row['name']) for row in self.store.rows() if not row['is_on']}
+        """The skills (`key`) the person's word is, now, that they are off. One with no word is as the run began; the
+        project's are all off where its folder's switch no longer says yes."""
+        found = {(row['place'], row['path'], row['name']) for row in self.store.rows() if not row['is_on']}
+        ours = {self.key(entry) for entry in self.entries.values() if entry['place'] == PROJECT}
+        return found | ours if ours and (self.project is None or self.project.off()) else found
+
+    def holds(self, path: str) -> bool:
+        """Whether a skill of the project may be read at the real folder `path`."""
+        return self.project is not None and self.project.holds(path)
 
     def loaded(self, name: str) -> Optional[Load]:
         """How the skill `name` is loaded, by the log or by a call of this stretch whose result is not in it yet; None
@@ -385,13 +398,18 @@ class _Skills:
         return load is not None and (self.own(load) or text in load.text)
 
 
-def _read(entry: dict) -> tuple:
+def _read(entry: dict, holds: Callable[[str], bool]) -> tuple:
     """A skill of the list read now: the skill, the whole text of its `SKILL.md` as it is given, and its folder's real
-    path, found once: what the rest of the call goes by."""
+    path as it is opened, found once: what the rest of the call goes by. `holds` says whether a skill of the run's project
+    may be at a real folder."""
     name = entry['name']
     try:
-        top = paths.follow(entry['folder'], strict=True)
-        skill, text = read_with_text(entry['folder'], top)
+        folder = paths.seen(entry['folder'])
+        top = paths.follow(folder, strict=True)
+        if entry['place'] == PROJECT and not holds(top):
+            raise _Refused(f'The folder of the skill {name} is no longer one the project\'s skills are read from, so it '
+                           'is not read. Go on without it.', GONE)
+        skill, text = read_with_text(folder, top)
     except OSError:
         top, skill, text = '', None, ''
     if not isinstance(skill, Skill):
@@ -427,17 +445,17 @@ class _SkillTool(Tool):
         raise NotImplementedError
 
 
-def _text(entry: dict, most: int, rows: Callable[[], list]) -> tuple:
+def _text(entry: dict, most: int, rows: Callable[[], list], holds: Callable[[str], bool] = lambda path: False) -> tuple:
     """(what a load of a skill of the list gives, within `most` bytes; whether its text is whole in it). `rows` gives what
-    the person said of the skills, read for one that has a script."""
+    the person said of the skills, read for one that has a script; `holds` as `_read`'s."""
     name = entry['name']
-    skill, text, top = _read(entry)
+    skill, text, top = _read(entry, holds)
     begin = len(text) - len(clean(skill.body))
     until = time.monotonic() + LOOK_SECONDS
     found, scripts = _beside(top, until)
-    refused = scripts is not False and skill_scripts.standing(
+    refused = scripts is not False and entry['place'] != PROJECT and skill_scripts.standing(
         entry, rows(), until)[0] not in (None, skill_scripts.NO_SCRIPT)
-    head = WORDS.format(name, _outside(top)) + (MAY_NOT_RUN if refused else MAY_RUN)
+    head = WORDS.format(name, _outside(paths.real(top))) + (MAY_NOT_RUN if refused else MAY_RUN)
 
     def note(offset):
         return (f'\n[Its text goes on: call {RESOURCE} with skill "{name}", path "{FILE}" and offset {offset} to read '
@@ -477,7 +495,7 @@ class LoadSkill(_SkillTool):
         with self.skills.lock:
             load = self.skills.loaded(name)
             text = '' if self.skills.own(load) else _text(entry, reading_bytes(ctx, READ_BYTES, twice=True),
-                                                               self.skills.store.rows)[0]
+                                                               self.skills.store.rows, self.skills.holds)[0]
             if self.skills.stands(load, text):
                 return ToolResult(summary=f'The skill {name} is loaded already: its text is not given again.',
                                   facts={**_where(entry), ALREADY: True})
@@ -512,7 +530,7 @@ class ReadSkillResource(_SkillTool):
         with self.skills.lock:  # a load of the same reply that has begun is waited for
             if not self.skills.has(name):
                 raise _Refused(f'The skill {name} is not loaded. Load it first, with {LOAD}.')
-        skill, text, top = _read(entry)
+        skill, text, top = _read(entry, self.skills.holds)
         most = reading_bytes(ctx, READ_BYTES, twice=True)
         path = self._inside(args['path'])
         shown = _said(path)
@@ -732,7 +750,8 @@ def _together(skills: _Skills, names: Iterable[str], named: list, most: int, wor
             if left:
                 left.append(name)
                 continue
-            text, whole = _text(entry, 2 * most, skills.store.rows)  # as a load gives it, whose measure is twice a result's
+            # As a load gives it, whose measure is twice a result's.
+            text, whole = _text(entry, 2 * most, skills.store.rows, skills.holds)
         except _Refused as why:
             refused.append((_said(name), str(why), why.why))
             continue
@@ -755,11 +774,11 @@ def _together(skills: _Skills, names: Iterable[str], named: list, most: int, wor
 
 
 def again(value: Optional[dict], context: Any, store: Any, names: list, named: list, most: int,
-          fits: Callable[[dict], bool]) -> Optional[dict]:
+          fits: Callable[[dict], bool], project: Optional[Project] = None) -> Optional[dict]:
     """What a summary's record keeps of the skills `names` the agent had loaded, the newest first, and of `named`, those
     the record before only named (`_together`). `value` is the run's list (`skill_list.kept`), `most` the bytes the model
-    reads of one result. None where nothing of them is to be said."""
-    skills = _Skills(value or _NO_LIST, context, store)
+    reads of one result, `project` the run's. None where nothing of them is to be said."""
+    skills = _Skills(value or _NO_LIST, context, store, project)
     off = skills.off()
     named = [name for name in named if name in skills.entries and skills.key(skills.entries[name]) not in off]
     return _together(skills, names, named, most, (AGAIN, AGAIN_LEFT), fits)
@@ -784,13 +803,13 @@ def note_words(value: dict) -> str:
     return ' '.join(said)
 
 
-def give(context: Any, store: Any, names: Iterable[str], most: int) -> Optional[dict]:
+def give(context: Any, store: Any, names: Iterable[str], most: int, project: Optional[Project] = None) -> Optional[dict]:
     """Load the skills `names` of the run's list for its agent, before a request, as Tureen's own act: kept as one event
     `events.SKILLS_GIVEN` (see the module), whose value is given back, `text` its words for a person. None, and nothing
     written, where there is no name or each is loaded already. One that cannot be given is named with why, and the run
     goes on. `most` is the bytes the model reads of one result (`agent.loop.AgentKind.result_bytes`); `store` the skills'
-    table, as `offering`'s."""
-    skills = _Skills(kept(event for _s, event in context.history()) or _NO_LIST, context, store)
+    table and `project` the run's, as `offering`'s."""
+    skills = _Skills(kept(event for _s, event in context.history()) or _NO_LIST, context, store, project)
     held = {load.name: load for load in loaded(context.context_details(), owners.of(context))}
     made = _together(skills, dict.fromkeys(names), [], most, (FOR_YOU, FOR_YOU_LEFT),
                      skip=lambda name, text: skills.stands(held.get(name), text))
@@ -802,13 +821,13 @@ def give(context: Any, store: Any, names: Iterable[str], most: int) -> Optional[
     return made
 
 
-def offering(tools: ToolSet, value: Optional[dict], context: Any, store: Any) -> ToolSet:
+def offering(tools: ToolSet, value: Optional[dict], context: Any, store: Any, project: Optional[Project] = None) -> ToolSet:
     """`tools` with the tools of skills for the run's first agent, whose list kept in the log is `value`
     (`skill_list.kept`): as they are where it has none. `context` is the agent's, `store` the skills' table
-    (`skill_store.SkillDatabase`)."""
+    (`skill_store.SkillDatabase`), `project` the run's."""
     if value is None:
         return tools
-    skills = _Skills(value, context, store)
+    skills = _Skills(value, context, store, project)
     made = [LoadSkill(skills), ReadSkillResource(skills), *([SearchSkills(skills)] if skills.searches else [])]
     validators = {tool.name: schema_validator(tool.input_schema) for tool in made}
     # A name the list does not have is answered in `load_skill`'s own words: the enumeration, which may be long, is
