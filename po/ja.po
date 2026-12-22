@@ -10060,6 +10060,10 @@ msgid "The scripts of a built-in skill may always run."
 msgstr "組み込みスキルのスクリプトは常に実行できます。"
 
 #: src/engine/skills.py
+msgid "A project’s skills are switched together, by the switch of their folder: in Preferences, on the Folders page."
+msgstr "プロジェクトのスキルは、フォルダーの設定でまとめて切り替えます。設定の「フォルダー」ページにあります。"
+
+#: src/engine/skills.py
 msgid "This skill has no scripts."
 msgstr "このスキルにはスクリプトがありません。"
 
@@ -10645,8 +10649,8 @@ msgid "List the skills"
 msgstr "スキルを一覧表示"
 
 #: src/cli/skills.py
-msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
-msgstr "プロジェクトの外にあるすべてのスキルを、置かれている場所ごとに一覧表示します。名前、オンかどうか、ほかのスキルに隠されているかどうか、説明を示します。"
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description. With --folder, those of the project there too."
+msgstr "プロジェクトの外にあるすべてのスキルを、置かれている場所ごとに一覧表示します。名前、オンかどうか、ほかのスキルに隠されているかどうか、説明を示します。--folder を指定すると、そこのプロジェクトのスキルも示します。"
 
 #: src/cli/skills.py
 msgid "Show a skill"
@@ -10659,6 +10663,19 @@ msgstr "スキルを 1 つ表示します。場所、オンかどうか、ファ
 #: src/cli/skills.py
 msgid "Leave out the text of SKILL.md"
 msgstr "SKILL.md のテキストを省く"
+
+#: src/cli/skills.py
+msgid "Also the skills of the project in this folder, one a granted folder holds"
+msgstr "このフォルダーのプロジェクトのスキルも含める。許可されたフォルダーの中にあること"
+
+#: src/cli/skills.py
+msgid "--place project needs --folder: a folder of the project."
+msgstr "--place project には --folder でプロジェクトのフォルダーが必要です。"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No granted folder holds {0}, so no project’s skills are looked for there."
+msgstr "{0} を含む許可されたフォルダーがないため、そこではプロジェクトのスキルを探しません。"
 
 #: src/cli/skills.py
 msgid "Switch a skill on"
@@ -11209,24 +11226,24 @@ msgid_plural "{0} are the project’s."
 msgstr[0] "うち {0} 個はプロジェクトのものです。"
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Hidden by a skill of the same name nearer the working folder: {0}."
 msgstr "作業フォルダーにより近い同名のスキルに隠されました: {0}。"
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
 msgstr "Tureen の組み込みスキル用に予約された名前のため、プロジェクトのスキルから除外しました: {0}。"
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "{0} folder farther up was not looked in for skills."
 msgid_plural "{0} folders farther up were not looked in for skills."
 msgstr[0] "さらに上の {0} 個のフォルダーではスキルを探していません。"
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
 msgstr "プロジェクトのスキルの一部は読み込まれませんでした。{0} 個を超えているか、読み込みに時間がかかりすぎました。"
@@ -11301,9 +11318,35 @@ msgstr "ここでオンになっていないスキルを指定しており、そ
 msgid "Give the run no skills, whatever is switched on"
 msgstr "何がオンになっていても、実行にスキルを与えない"
 
+#: src/cli/run.py
+msgid "A skill to load for this run before it begins, by its name; may be given more than once"
+msgstr "この実行の開始前に読み込むスキルの名前。複数回指定できます"
+
+#: src/cli/run.py
+msgid "--skill cannot be given with --no-skills."
+msgstr "--skill は --no-skills と一緒には指定できません。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--skill takes at most {0} skills for one run."
+msgstr "--skill で指定できるスキルは 1 回の実行につき {0} 個までです。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "There is no skill named {0} that is on. tureen skills list gives the skills."
+msgstr "{0} という名前のオンのスキルはありません。tureen skills list でスキルがわかります。"
+
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"
 msgstr "フォルダーのパスが長すぎます"
+
+#: src/agent/skill_tools.py
+msgid "skills are off for this session"
+msgstr "このセッションではスキルがオフです"
+
+#: src/agent/skill_tools.py
+msgid "this model cannot call tools"
+msgstr "このモデルはツールを呼び出せません"
 
 #. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
 #: src/agent/skill_tools.py
@@ -13854,3 +13897,18 @@ msgstr "Tureen のライブラリ"
 #: src/skills/words.py
 msgid "The project"
 msgstr "プロジェクト"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} are offered the skills of its project."
+msgstr "{0} での実行には、そのプロジェクトのスキルが提示されます。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A run in {0} asks first whether to read the skills of its project."
+msgstr "{0} での実行は、そのプロジェクトのスキルを読むかどうかを最初に確認します。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} do not read the skills of its project."
+msgstr "{0} での実行は、そのプロジェクトのスキルを読みません。"

@@ -72,7 +72,7 @@ SOME = {
     'agents/list': {}, 'agents/get': {'id': 'x'}, 'agents/put': {'document': {}}, 'agents/delete': {'id': 'x'},
     'agents/import': {'document': {}},
     # Skills outside a project (`test_skill_calls` makes them work): none of this name in the run's own home folder.
-    'skills/list': {}, 'skills/get': {'place': 'agents', 'name': 'x'},
+    'skills/list': {'folder': '/nowhere'}, 'skills/get': {'place': 'agents', 'name': 'x'},
     'skills/update': {'place': 'agents', 'name': 'x', 'on': True},
     # Outside MCP servers (`test_mcp_servers` makes them work): none of this id, and one no row could hold.
     'servers/list': {}, 'servers/get': {'id': 'x'}, 'servers/add': {'name': 'tureen', 'transport': 'stdio'},

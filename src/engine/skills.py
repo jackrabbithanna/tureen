@@ -1,5 +1,6 @@
-"""Tureen's own calls on skills outside a project (step 13, WP-296), as the engine makes them in process: listing every
-skill found, giving one whole, and switching one or letting its scripts run.
+"""Tureen's own calls on skills (step 13, WP-296), as the engine makes them in process: listing every skill found outside a
+project, giving one whole, and switching one or letting its scripts run; and, given a folder, listing and giving the
+skills of the project there (WP-304).
 
 Each call looks through the places again (`skills.places`): the folders are the skills, and other programs change
 them. What the person said of each is the store's (`skill_store`), and `skills.state` puts the two together. Listing and
@@ -7,12 +8,21 @@ reading are the Read class and write nothing; `skills/update` writes one row, an
 writer's, a command's among them, and not a marked connection's: an agent's own command switches no skill on. Each
 change is told to every listener of `listen_changes` as `notifications/skills/list_changed`.
 
+**A project's** (`_project`) are found as a run in that folder finds them (`skills.project`), in the granted folder that
+holds it and nowhere else: a caller's `folder` only says which grant and where in it to begin, and a name is looked for
+among what that walk found, never made a path. Where no grant holds the folder there is no project; where the grant's
+switch is `no`, nothing is looked for. A project's skill has no row and no switch of its own, so `skills/update` refuses
+one. Neither reading call asks the person anything or keeps that it looked.
+
 A reason and a warning are given as codes with their facts; `skills.words` has the words."""
+import os
+import time
 from gettext import gettext as _
 from typing import Any, Iterable, Optional
 
-from ..skills import files, offered, places, state
+from ..skills import files, offered, places, project, state
 from ..skills.reading import DESCRIPTION_MOST, NoSkill, Note, read_with_text
+from ..tools import paths
 from . import own
 from .errors import SkillNotFoundError, SkillRefusedError
 
@@ -47,6 +57,31 @@ def row(found: state.State) -> dict:
             'license': skill.license, 'warnings': [_note(note) for note in skill.warnings]}
 
 
+def _looked(found: places.Found, reach: project.Reach, hashed: bool, end: Optional[float] = None) -> tuple:
+    """(what the files of a project's skill say, its folder's real path): its folder followed once and looked at through
+    a descriptor only where it still ends in `reach`. None and no path where it does not, or cannot be looked at, or not
+    in time."""
+    try:
+        top = paths.follow(paths.seen(found.skill.folder), strict=True)
+        if not reach.holds(top):
+            return None, ''
+        fd = paths.open_checked(top, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            looked = files.look(f'/proc/self/fd/{fd}', None if hashed else files.SCRIPT_NAMES_MOST, end)
+            hash, whole = files.digest(looked, end) if hashed else ('', False)
+            return state.Look(files.has_scripts(looked, end), hash, looked.watched, whole, looked), top
+        finally:
+            os.close(fd)
+    except (OSError, ValueError, files.Late):
+        return None, ''
+
+
+def _of_project(found: places.Found, on: bool, look: Optional[state.Look]) -> state.State:
+    """A project's skill as a row has it: on where the folder's switch reads the project's; its scripts are files of the
+    project, which run as its other commands do."""
+    return state.State(found, on, False, None, False, None if look is None else look.scripts, True, look)
+
+
 class SkillCalls(own.Part):
     """The engine's calls on skills (`Engine` is made of this)."""
 
@@ -67,46 +102,99 @@ class SkillCalls(own.Part):
         key = (params['place'], params.get('path', ''), params['name'])
         return state.named(found.skills, self.skill_store.rows(), key, before)
 
+    def _project(self, folder: str) -> Any:
+        """(the working folder and the grant that holds it, `agent.project_skills.Held`; what its project has, None where
+        the grant's switch is `no`), looked for now; None where no granted folder holds `folder`."""
+        from ..agent import project_skills
+        held = project_skills.Project({'folder': folder}, self.folder_store,
+                                      lambda: offered.outside(self.settings_store, self.skill_store)).held()
+        if held is None or held.row is None:
+            return None
+        return held, None if held.row['skills'] == project_skills.NO else project.find(held.working, held.reach)
+
+    def _project_listed(self, folder: str) -> Optional[dict]:
+        """`skills/list`'s `project`. The files of its skills are looked at in `state.SECONDS_MOST` at most, all told: of
+        one not reached then, whether it has scripts is not known."""
+        made = self._project(folder)
+        if made is None:
+            return None
+        held, found = made
+        found = project.Project() if found is None else found
+        end = time.monotonic() + state.SECONDS_MOST
+        on = held.row['skills'] == 'yes'
+        return {'state': held.row['skills'], 'grant': held.row['path'],
+                'skills': [row(_of_project(each, on, _looked(each, held.reach, False, end)[0])) for each in found.skills],
+                'hidden': list(found.hidden), 'reserved': list(found.reserved), 'above': found.above, 'cut': found.cut}
+
+    def _project_skill(self, folder: str, name: str) -> Optional[dict]:
+        """`skills/get` of the project's skill `name`; None for none."""
+        made = self._project(folder)
+        if made is None or made[1] is None:
+            return None
+        held, found = made
+        each = next((each for each in found.skills if each.skill.name == name), None)
+        if each is None:
+            return None
+        look, top = _looked(each, held.reach, True)
+        if look is None:
+            return None
+        skill, text = read_with_text(each.skill.folder, top)
+        return None if isinstance(skill, NoSkill) else \
+            self._whole(_of_project(each, held.row['skills'] == 'yes', look), skill, text)
+
     def list_skills(self, params: Any = None) -> dict:
         """`skills/list`: every skill found outside a project, in the order a name is taken from; the folders that hold
         a skill's file and are none, each with its reason; and every place, with what it is and whether its walk was
-        cut."""
-        own.params('skills/list', self._in(params or {}))
+        cut. With `folder`, `project` too: the skills of the project there, None where no granted folder holds it (see the
+        module)."""
+        params = own.params('skills/list', self._in(params or {}))
         found = self._skills_found()
         made = {'skills': [row(each) for each in state.states(found.skills, self.skill_store.rows())],
                 'unread': [{**_place(each.place), 'folder': each.folder.folder, 'reason': _note(each.folder.reason),
                             'warnings': [_note(note) for note in each.folder.warnings]} for each in found.unread],
                 'places': [{'place': each.place.code, 'path': each.place.path, 'state': each.state, 'cut': each.cut}
-                           for each in found.places]}
+                           for each in found.places],
+                **({'project': self._project_listed(params['folder'])} if 'folder' in params else {})}
         return self._out(_plain(made))
 
     def get_skill(self, params: Any) -> Optional[dict]:
         """`skills/get`: one skill by its place and name (and a further folder's path), with its header's other fields,
-        its files and `SKILL.md`'s text; null where there is none."""
+        its files and `SKILL.md`'s text; null where there is none. One of place `project` is found by its name in the project
+        of `folder` (see the module)."""
         params = own.params('skills/get', self._in(params))
+        if params['place'] == places.PROJECT:
+            return self._out(_plain(self._project_skill(params['folder'], params['name'])))
         found = self._skill_named(self._skills_found(), params)
         # Read after its files were hashed: a text newer than the hash is refused by `skills/update`, an older one
         # would be approved unseen.
         skill, text = (None, '') if found is None else read_with_text(found.found.skill.folder)
         if found is None or found.look is None or skill is None or isinstance(skill, NoSkill):
             return self._out(None)
-        look, looked, builtin = found.look, found.look.files, found.found.place.code == places.BUILTIN
-        assert looked is not None  # a skill asked about by name keeps them
-        made = {**row(found), 'description': skill.description, 'compatibility': skill.compatibility,
+        return self._out(_plain(self._whole(found, skill, text)))
+
+    @staticmethod
+    def _whole(found: state.State, skill: Any, text: str) -> dict:
+        """A skill as `skills/get` gives it, its files looked at and its `SKILL.md` read."""
+        look, builtin = found.look, found.found.place.code == places.BUILTIN
+        assert look is not None and look.files is not None  # a skill asked about by name keeps them
+        looked = look.files
+        return {**row(found), 'description': skill.description, 'compatibility': skill.compatibility,
                 'metadata': skill.metadata, 'unused': skill.unused, 'file': skill.file, 'size': skill.size,
                 'longer': skill.longer, 'bodySize': len(skill.body.encode('utf-8', 'replace')),
                 'text': text,
                 'files': [{'name': file.name, 'size': file.size} for file in looked.files[:files.FILES_MOST]],
                 'fileCount': len(looked.files), 'moreFiles': looked.more,
                 'hash': look.hash, 'watched': builtin or look.watched, 'watchedWhole': builtin or look.whole}
-        return self._out(_plain(made))
 
     def update_skill(self, params: Any) -> dict:
         """`skills/update`: switch a skill on or off, let its scripts run or not, or both, for its files as they are
         now; `{skill}` as it then is. SkillNotFoundError where there is none; SkillRefusedError, in words, for a name
-        kept for Tureen's own skills, for a built-in skill's scripts, for files that are not those `hash` is of, and
+        kept for Tureen's own skills, for a built-in skill's scripts, for a project's skill, for files that are not those `hash` is of, and
         for scripts of a skill that has none or that cannot be watched."""
         params = own.params('skills/update', self._in(params))
+        if params['place'] == places.PROJECT:
+            raise SkillRefusedError(_('A project’s skills are switched together, by the switch of their folder: in '
+                                      'Preferences, on the Folders page.'), {'reason': 'project'})
         everything = self._skills_found()
         found = self._skill_named(everything, params)
         if found is None or found.look is None:

@@ -115,7 +115,9 @@ leaves a skill out of the list or has Tureen load it before the run's first requ
 none (`offers_skills`). A sub-agent has the list and the tools beside what its spawn narrowed it to, never what the
 session always loads: Tureen loads for it, before its first request, what its spawn named. Its loads are its own. A
 summary that takes in the text of skills the agent had loaded reads them again and gives them after its plan (WP-300,
-`_kept_skills`), kept in its record; what Tureen itself loads for a run (`agent.skill_tools.give`) is kept in the log as
+`_kept_skills`), kept in its record. A skill named for the run alone, by `/NAME` at the head of the message that starts
+it (`begin`, `agent.by_name`, WP-304) or by its record's `loadSkills`, is loaded in the same call before those, one at
+`off` for the session too. What Tureen itself loads for a run (`agent.skill_tools.give`) is kept in the log as
 a `CUSTOM` event `events.SKILLS_GIVEN`, sent after the person's message in every request as the plan's note is.
 
 Sub-agents (step 10, WP-257 to WP-259, `agent.subagents`): a run whose record switches on one of the tools of
@@ -184,7 +186,7 @@ from ..tools.executor import can_ask, released, spent_by
 from ..tools.policy import EDIT_TOOL
 from ..tools.types import READ_RESULT, Caller, ToolContext, how_to_read
 from . import ask_user as asks
-from . import blocks
+from . import blocks, by_name
 from . import context as contexts
 from . import instructions
 from . import owner as owners
@@ -912,6 +914,9 @@ class AgentKind(RunKind):
         chosen = record.get('agentRecipes') or []
         if len(set(chosen)) != len(chosen):
             raise rec.InvalidRequest('agentRecipes: a recipe is named more than once', ('agentRecipes',))
+        if len(skill_choice.loads(record)) > skill_choice.MOST_LOADS:
+            raise rec.InvalidRequest(f'loadSkills: at most {skill_choice.MOST_LOADS} skills are loaded by name for a run',
+                                     ('loadSkills',))
 
     def fill(self, record, session):
         """The run's tools, system prompt, thinking, folders, the recipes its sub-agents may run (`agentRecipes`) and
@@ -944,6 +949,11 @@ class AgentKind(RunKind):
         if 'skills' not in filled and 'skills' in given:
             filled['skills'] = given['skills']
         return filled
+
+    def begin(self, record, message, profile):
+        """A skill named at the message's head, `/NAME the task`, taken off it and loaded for this run
+        (`agent.by_name`, WP-304); any other message as it was typed."""
+        return by_name.begun(record, message, self.settings, self.skills, self.app.executor)
 
     def refuse(self, record, settings):
         """Why the run cannot start, in words; None when it can. Its tools are those an agent's run may name
@@ -1215,13 +1225,20 @@ class AgentKind(RunKind):
 
     def _give_skills(self, context, stretch) -> None:
         """The skills Tureen loads for the agent as it begins (`agent.skill_tools.give`, WP-303), once, before its first
-        request: for the run's first agent those the record always loads; for a sub-agent those its spawn named, which
-        its own record holds in the same form (`agent.subagents`)."""
-        names = skill_choice.always(context.request.get('skills'))
-        owner = owners.of(context)
-        if names and self.offers_skills(context.request) and not any(
-                event['type'] == ev.CUSTOM and event.get('name') == ev.SKILLS_GIVEN and owners.mine(event, owner)
-                for _s, event in context.history()):
+        request: for the run's first agent those named for this run alone (`skill_choice.loads`, WP-304), then those the
+        record always loads; for a sub-agent those its spawn named, which its own record holds in the same form
+        (`agent.subagents`). Where some are named for the run and it has no skills, or its model calls no tool, none is
+        loaded and the run's head says why (`skill_tools.not_given`)."""
+        record = context.request
+        owner, on = owners.of(context), self.offers_skills(record)
+        named = skill_choice.loads(record)
+        names = list(dict.fromkeys([*named, *(skill_choice.always(record.get('skills')) if on else ())]))
+        if not names or any(event['type'] == ev.CUSTOM and event.get('name') == ev.SKILLS_GIVEN
+                            and owners.mine(event, owner) for _s, event in context.history()):
+            return
+        if named and not (on and _calls_tools(stretch.connection, stretch.details)):
+            skill_tools.not_given(context, names, skill_tools.NO_TOOLS if on else skill_tools.NO_SKILLS)
+        else:
             skill_tools.give(context, self.skills, names, self.result_bytes(context, stretch), self.project(context))
 
     def project(self, context) -> project_skills.Project:
@@ -1238,6 +1255,15 @@ class AgentKind(RunKind):
         if kept is None or owners.of(context) is not None and not self._target_calls_tools(context, target):
             return tools
         return skill_tools.offering(tools, kept, context, self.skills, self.project(context))
+
+    def _skilled(self, context, stretch, plain, search, form):
+        """The run's tools `plain` with those of skills, by its log as it is now, and `stretch` asking with them."""
+        plain = self._with_skills(context, plain, stretch.target)
+        tools = _formed(finding.offering(finding.searching(plain, search), context.history(), owners.of(context)), form)
+        stretch.tools = tools
+        stretch.wire = replace(stretch.wire, system=self._wire(context, tools, form).system,
+                               tools=tools.wire_tools() or None)
+        return plain
 
     def _target_calls_tools(self, context, target) -> bool:
         """Whether the model `target` may call tools, as far as is known before it is checked (`_checked_target`, whose
@@ -1408,20 +1434,22 @@ class AgentKind(RunKind):
             self._stretch_model(context, target)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
                            details)
+        listed = None
         # A model known to call no tool is given no list: it could load nothing of it, and its host may refuse the tools.
         if fresh and owner is None and self.offers_skills(context.request) and _calls_tools(connection, details) \
                 and self._take_skills(context, stretch):
             # The list is kept: its tools are the run's from here, as in every later stretch, and a spawn may name its
             # skills.
-            plain = self._with_skills(context, plain if agents is None else plain.putting(agents.tools()), target)
-            tools = _formed(finding.offering(finding.searching(plain, search), context.history(), owner), form)
-            stretch.tools = tools
-            stretch.wire = replace(stretch.wire, system=self._wire(context, tools, form).system,
-                                   tools=tools.wire_tools() or None)
+            listed = plain if agents is None else plain.putting(agents.tools())
+            plain = self._skilled(context, stretch, listed, search, form)
         if fresh and give:
             self._give_plan(context, stretch)
         if fresh or owner is not None:
             self._give_skills(context, stretch)
+            if listed is not None and skill_choice.loads(context.request):
+                # Where every skill of the list is off for the run, whether it has the tools of skills goes by whether one
+                # was loaded by its name, which the log says now, and in every later stretch.
+                plain = self._skilled(context, stretch, listed, search, form)
         # Whether this agent has not asked its host yet: the run's first stretch, or a sub-agent with no turn of its own
         # (its `context.first` is False, as it has none of the run's first-stretch duties), so that what the host has
         # loaded is asked after its first request, not before it (WP-257).

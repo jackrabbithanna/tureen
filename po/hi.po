@@ -10214,6 +10214,10 @@ msgid "The scripts of a built-in skill may always run."
 msgstr "अंतर्निहित स्किल की स्क्रिप्ट हमेशा चल सकती हैं।"
 
 #: src/engine/skills.py
+msgid "A project’s skills are switched together, by the switch of their folder: in Preferences, on the Folders page."
+msgstr "प्रोजेक्ट के स्किल एक साथ चालू या बंद होते हैं, उनके फ़ोल्डर की सेटिंग से: वरीयताएँ में, फ़ोल्डर पेज पर।"
+
+#: src/engine/skills.py
 msgid "This skill has no scripts."
 msgstr "इस स्किल में कोई स्क्रिप्ट नहीं है।"
 
@@ -10799,8 +10803,8 @@ msgid "List the skills"
 msgstr "स्किल सूचीबद्ध करें"
 
 #: src/cli/skills.py
-msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
-msgstr "प्रोजेक्ट के बाहर का हर स्किल उसके स्थान के अनुसार सूचीबद्ध करें: उसका नाम, वह चालू है या नहीं, कोई दूसरा उसे छिपाता है या नहीं, और उसका विवरण।"
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description. With --folder, those of the project there too."
+msgstr "प्रोजेक्ट के बाहर का हर स्किल उसके स्थान के अनुसार सूचीबद्ध करें: उसका नाम, वह चालू है या नहीं, कोई दूसरा उसे छिपाता है या नहीं, और उसका विवरण। --folder के साथ, वहाँ के प्रोजेक्ट के स्किल भी।"
 
 #: src/cli/skills.py
 msgid "Show a skill"
@@ -10813,6 +10817,19 @@ msgstr "एक स्किल दिखाएँ: वह कहाँ है, �
 #: src/cli/skills.py
 msgid "Leave out the text of SKILL.md"
 msgstr "SKILL.md का टेक्स्ट छोड़ दें"
+
+#: src/cli/skills.py
+msgid "Also the skills of the project in this folder, one a granted folder holds"
+msgstr "इस फ़ोल्डर के प्रोजेक्ट के स्किल भी, जो किसी दिए गए फ़ोल्डर में हो"
+
+#: src/cli/skills.py
+msgid "--place project needs --folder: a folder of the project."
+msgstr "--place project को --folder चाहिए: प्रोजेक्ट का एक फ़ोल्डर।"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No granted folder holds {0}, so no project’s skills are looked for there."
+msgstr "कोई दिया गया फ़ोल्डर {0} को नहीं रखता, इसलिए वहाँ प्रोजेक्ट के स्किल नहीं खोजे जाते।"
 
 #: src/cli/skills.py
 msgid "Switch a skill on"
@@ -11367,25 +11384,25 @@ msgstr[0] "{0} प्रोजेक्ट का है।"
 msgstr[1] "{0} प्रोजेक्ट के हैं।"
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Hidden by a skill of the same name nearer the working folder: {0}."
 msgstr "कार्य फ़ोल्डर के ज़्यादा पास मौजूद उसी नाम के स्किल ने इन्हें छिपाया: {0}।"
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
 msgstr "प्रोजेक्ट के स्किल में से छोड़े गए, क्योंकि ये नाम Tureen के अंतर्निहित स्किल के लिए सुरक्षित हैं: {0}।"
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "{0} folder farther up was not looked in for skills."
 msgid_plural "{0} folders farther up were not looked in for skills."
 msgstr[0] "ऊपर के {0} फ़ोल्डर में स्किल नहीं खोजे गए।"
 msgstr[1] "ऊपर के {0} फ़ोल्डरों में स्किल नहीं खोजे गए।"
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
 msgstr "प्रोजेक्ट के कुछ स्किल नहीं पढ़े गए: वे {0} से ज़्यादा हैं, या उन्हें पढ़ने में बहुत समय लगा।"
@@ -11461,9 +11478,35 @@ msgstr "ऐसे स्किल के नाम देता है जो �
 msgid "Give the run no skills, whatever is switched on"
 msgstr "रन को कोई स्किल न दें, चाहे जो भी चालू हो"
 
+#: src/cli/run.py
+msgid "A skill to load for this run before it begins, by its name; may be given more than once"
+msgstr "इस रन के शुरू होने से पहले लोड किया जाने वाला स्किल, उसके नाम से; एक से अधिक बार दिया जा सकता है"
+
+#: src/cli/run.py
+msgid "--skill cannot be given with --no-skills."
+msgstr "--skill को --no-skills के साथ नहीं दिया जा सकता।"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--skill takes at most {0} skills for one run."
+msgstr "--skill एक रन के लिए अधिकतम {0} स्किल लेता है।"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "There is no skill named {0} that is on. tureen skills list gives the skills."
+msgstr "{0} नाम का कोई चालू स्किल नहीं है। tureen skills list स्किल देता है।"
+
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"
 msgstr "इसके फ़ोल्डर का पथ बहुत लंबा है"
+
+#: src/agent/skill_tools.py
+msgid "skills are off for this session"
+msgstr "इस सत्र के लिए स्किल बंद हैं"
+
+#: src/agent/skill_tools.py
+msgid "this model cannot call tools"
+msgstr "यह मॉडल टूल कॉल नहीं कर सकता"
 
 #. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
 #: src/agent/skill_tools.py
@@ -14047,3 +14090,18 @@ msgstr "Tureen की लाइब्रेरी"
 #: src/skills/words.py
 msgid "The project"
 msgstr "प्रोजेक्ट"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} are offered the skills of its project."
+msgstr "{0} में रन को उसके प्रोजेक्ट के स्किल दिए जाते हैं।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A run in {0} asks first whether to read the skills of its project."
+msgstr "{0} में रन पहले पूछता है कि उसके प्रोजेक्ट के स्किल पढ़ने हैं या नहीं।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} do not read the skills of its project."
+msgstr "{0} में रन उसके प्रोजेक्ट के स्किल नहीं पढ़ते।"

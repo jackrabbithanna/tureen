@@ -10271,6 +10271,10 @@ msgid "The scripts of a built-in skill may always run."
 msgstr "Hati za ujuzi uliojengewa ndani zinaweza kuendeshwa kila wakati."
 
 #: src/engine/skills.py
+msgid "A project’s skills are switched together, by the switch of their folder: in Preferences, on the Folders page."
+msgstr "Ujuzi wa mradi huwashwa au kuzimwa pamoja, kwa mpangilio wa folda yake: katika Mapendeleo, kwenye ukurasa wa Folda."
+
+#: src/engine/skills.py
 msgid "This skill has no scripts."
 msgstr "Ujuzi huu hauna hati."
 
@@ -10856,8 +10860,8 @@ msgid "List the skills"
 msgstr "Orodhesha ujuzi"
 
 #: src/cli/skills.py
-msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
-msgstr "Orodhesha kila ujuzi ulio nje ya mradi, kwa mahali unapowekwa: jina lake, kama umewashwa, kama mwingine unauficha, na maelezo yake."
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description. With --folder, those of the project there too."
+msgstr "Orodhesha kila ujuzi ulio nje ya mradi, kwa mahali unapowekwa: jina lake, kama umewashwa, kama mwingine unauficha, na maelezo yake. Kwa --folder, pia ule wa mradi ulio hapo."
 
 #: src/cli/skills.py
 msgid "Show a skill"
@@ -10870,6 +10874,19 @@ msgstr "Onyesha ujuzi mmoja: ulipo, kama umewashwa, faili zake, kile Tureen inac
 #: src/cli/skills.py
 msgid "Leave out the text of SKILL.md"
 msgstr "Acha maandishi ya SKILL.md"
+
+#: src/cli/skills.py
+msgid "Also the skills of the project in this folder, one a granted folder holds"
+msgstr "Pia ujuzi wa mradi katika folda hii, iliyo ndani ya folda iliyotolewa"
+
+#: src/cli/skills.py
+msgid "--place project needs --folder: a folder of the project."
+msgstr "--place project inahitaji --folder: folda ya mradi."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No granted folder holds {0}, so no project’s skills are looked for there."
+msgstr "Hakuna folda iliyotolewa yenye {0}, kwa hivyo ujuzi wa mradi hautafutwi hapo."
 
 #: src/cli/skills.py
 msgid "Switch a skill on"
@@ -11424,25 +11441,25 @@ msgstr[0] "{0} ni wa mradi."
 msgstr[1] "{0} ni wa mradi."
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Hidden by a skill of the same name nearer the working folder: {0}."
 msgstr "Umefichwa na ujuzi wa jina lilelile ulio karibu zaidi na folda ya kazi: {0}."
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
 msgstr "Umeachwa nje ya ule wa mradi, kwa kuwa majina yametengwa kwa ujuzi uliojengwa ndani ya Tureen: {0}."
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "{0} folder farther up was not looked in for skills."
 msgid_plural "{0} folders farther up were not looked in for skills."
 msgstr[0] "Ujuzi haukutafutwa katika folda {0} iliyo juu zaidi."
 msgstr[1] "Ujuzi haukutafutwa katika folda {0} zilizo juu zaidi."
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
 msgstr "Baadhi ya ujuzi wa mradi haukusomwa: ni zaidi ya {0}, au kuusoma kulichukua muda mrefu mno."
@@ -11518,9 +11535,35 @@ msgstr "Inataja ujuzi ambao haujawashwa hapa, na huendeshwa bila huo: {0}."
 msgid "Give the run no skills, whatever is switched on"
 msgstr "Usipe uendeshaji ujuzi wowote, chochote kilichowashwa"
 
+#: src/cli/run.py
+msgid "A skill to load for this run before it begins, by its name; may be given more than once"
+msgstr "Ujuzi wa kupakia kwa uendeshaji huu kabla haujaanza, kwa jina lake; unaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/run.py
+msgid "--skill cannot be given with --no-skills."
+msgstr "--skill haiwezi kutolewa pamoja na --no-skills."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--skill takes at most {0} skills for one run."
+msgstr "--skill huchukua ujuzi {0} kwa wingi zaidi kwa uendeshaji mmoja."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "There is no skill named {0} that is on. tureen skills list gives the skills."
+msgstr "Hakuna ujuzi uliowashwa unaoitwa {0}. tureen skills list hutoa ujuzi."
+
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"
 msgstr "njia ya folda yake ni ndefu mno"
+
+#: src/agent/skill_tools.py
+msgid "skills are off for this session"
+msgstr "ujuzi umezimwa kwa kipindi hiki"
+
+#: src/agent/skill_tools.py
+msgid "this model cannot call tools"
+msgstr "modeli hii haiwezi kuita zana"
 
 #. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
 #: src/agent/skill_tools.py
@@ -14104,3 +14147,18 @@ msgstr "Maktaba ya Tureen"
 #: src/skills/words.py
 msgid "The project"
 msgstr "Mradi"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} are offered the skills of its project."
+msgstr "Uendeshaji katika {0} hupewa ujuzi wa mradi wake."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A run in {0} asks first whether to read the skills of its project."
+msgstr "Uendeshaji katika {0} huuliza kwanza kama usome ujuzi wa mradi wake."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} do not read the skills of its project."
+msgstr "Uendeshaji katika {0} hausomi ujuzi wa mradi wake."

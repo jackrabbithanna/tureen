@@ -26,6 +26,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen collections list`, `create`, `add`, `build`, `delete` | Manages the knowledge library's collections |
 | `tureen settings list`, `settings get KEY`, `settings export`, `settings import FILE` | Reads the settings; writes and reads [the settings file](settings-file.md) |
 | `tureen rules list` | Lists the answers to approvals Tureen remembers |
+| `tureen skills list`, `show NAME`, `on NAME`, `off NAME` | Lists and shows skills, and switches them on and off |
 | `tureen mcp` | Serves Tureen's tools to an MCP client over standard input and output: see [MCP server](mcp-server.md) |
 | `tureen quick-ask` | Opens quick ask, a small window for a question, starting Tureen if it is not running; takes no arguments and prints nothing: see [Quick ask](desktop.md#quick-ask) |
 
@@ -120,6 +121,7 @@ tureen run --tools list_models,generate_text "Which of my models can see images?
 - A [question with options](planning.md#questions-with-options) the agent asks is put on the terminal one question at a time, its options numbered and the one recommended marked: a number picks an option, any other line is your own answer, and Enter alone takes the one recommended; the end of input leaves it unanswered. With no terminal (and no `--ask-window`) nobody is asked, and the model takes the option it recommended and says so.
 - `--plan-first` switches [Plan first](planning.md#plan-first) on for the run, and in a session whose plan was approved, it plans again. While it plans, the model bound to the role `planner` is asked where one is bound; from the approval on, the run's own model goes on. The terminal asks **Approve the plan?** with the plan and the answer: `y` approves it, `e` sends it back with a line of words read next, `n` stops the run; Enter alone is asked again, and the end of input leaves it unanswered. With no terminal (and no `--ask-window`), the run ends with the plan as its answer, the status is 3, and the command says: **--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window.**
 - `--no-skills` gives the run no skills, whatever is switched on, and whatever the agent of `--agent` says of them.
+- `--skill NAME` loads a skill for this run before it begins, whatever the agent of `--agent` says of it, and keeps nothing for the next run. It may be given up to eight times. The name is one of a skill that is on, or of one of the project in `--folder`, where a granted folder holds it and its **Skills** switch reads them or asks. Any other is bad arguments, said before anything is sent: **There is no skill named … that is on. tureen skills list gives the skills.** It cannot be given with `--no-skills`. A prompt that begins with a skill's name after a slash does the same, `tureen run "/tureen-tools List the files."`: the name is taken off, and the model is given the rest. Where no skill that is on has that name, the prompt is sent as you wrote it.
 - It takes the run options, but not `--no-log`: a run is always kept, so that what it did can be looked at. It is kept in the activity, or with `--save` in the history, where the window's **Agents** section lists it. `tureen history show ID` and `export ID` show it as any session.
 
 **A saved agent's run.** `--agent NAME` starts the run from a saved agent's settings (see [Saved agents](agents.md#saved-agents)), the agent found by its name whatever its case. A name no agent has is bad arguments: **There is no agent named …. tureen agents list gives the agents.** The command's own options are laid over the agent's:
@@ -284,6 +286,22 @@ tureen agents delete reviewer
 - `agents delete NAME` deletes an agent; sessions made from it keep their settings. On a terminal it asks first, **Delete the agent “…”? This cannot be undone.**, and the agent's name must be typed again, in capitals or not: anything else, or Enter alone, deletes nothing, **Nothing was deleted.**, with status 1. Without a terminal it needs `--yes-delete`, which asks nothing (status 2 without it).
 
 A name is found whatever its case; a name no agent has is bad arguments (status 2). An agent made on another computer that names a model, a role's model or allowed models is refused there unless its hosts' ids are the same: see [Saved agents](agents.md#export-and-import).
+
+### skills
+
+A skill is a folder of instructions an agent reads when a task calls for them. `skills` lists, shows and switches those outside a project: Tureen's library, the folders other programs keep theirs in, each folder of the setting `skills.folders`, and the built-in ones.
+
+```sh
+tureen skills list
+tureen skills list --folder ~/projects/site
+tureen skills show sums --place agents
+tureen skills on sums --place agents
+```
+
+- `skills list` prints each skill under its place: its name, whether it is on, what else there is to say of it, and its description. `--place` gives one place alone. `--json` prints the call's result.
+- `--folder PATH` adds the skills of the project in that folder, last, as an agent's run there would find them, with what the switch of the granted folder says: whether runs there are offered them, ask first, or do not read them. Where no granted folder holds the path, standard error says so. `--place project` lists them alone.
+- `skills show NAME` prints one skill: where it is, whether it is on, its files, what Tureen warns of, and the text of its `SKILL.md`, which `--no-text` leaves out. `--place project --folder PATH` shows one of a project.
+- `skills on NAME` and `skills off NAME` switch one. A name in several places is bad arguments without `--place`. A project's skills are switched together, by their folder's switch in Preferences, so a command is refused that (status 3).
 
 ### search
 

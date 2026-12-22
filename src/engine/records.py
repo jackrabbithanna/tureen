@@ -16,6 +16,7 @@ from typing import Any, Callable, Iterable, NamedTuple, Optional
 from ..settings_descriptors import LAYERS, PROFILES
 from ..settings_policy import SKIPPABLE
 from ..skill_choice import reads as reads_skills
+from ..skill_choice import reads_loads
 from . import events as ev
 from .schema import SchemaViolation, validate
 
@@ -681,10 +682,12 @@ KINDS: dict = {
     # the run's record and never in the store (`tools.paths.with_run_grants`). `agentRecipes` (WP-261): the ids of
     # the saved prompt recipes its sub-agents may run (`spawn_agent`'s `recipe`), filled from the session as the tools
     # are, each checked as the run starts (`agent.loop.AgentKind.refuse`). `skills` (WP-303): whether the run has skills
-    # and what is chosen for each by name (`skill_choice`), filled from the session too.
+    # and what is chosen for each by name (`skill_choice`), filled from the session too. `loadSkills` (WP-304): the
+    # skills loaded for this run alone, by name, the one `/name` at the message's head names among them, which the engine
+    # adds; no session keeps it and none fills it, and no sub-agent's record has it.
     'agent': ({'target': _is_target, 'system': CHAT['system'], 'thinking': CHAT['thinking'], 'tools': _strings,
                'preset': _is_text, 'folder': _is_text, 'allowedFolders': _strings, 'runGrants': _is_run_grants,
-               'agentRecipes': _strings, 'skills': reads_skills,
+               'agentRecipes': _strings, 'skills': reads_skills, 'loadSkills': reads_loads,
                'environment': lambda v: isinstance(v, dict) and all(isinstance(i, str) for i in v.values())}, ()),
     # A recipe's run (`agent.player`): a stored recipe by its `recipeId` or its `recipeName`, or a `document` carried
     # whole, exactly one of the three, and its variables' `values` (a file variable's, `attachment#k`: the k-th file

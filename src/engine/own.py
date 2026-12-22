@@ -552,24 +552,30 @@ DEFS.update({
     AGENTS_CHANGED: _object({'agentIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
-# Skills outside a project (`engine.skills`, step 13): one is named by its place, its name and, in a further folder the
+# Skills (`engine.skills`, step 13). Outside a project, one is named by its place, its name and, in a further folder the
 # person named, that folder's `path`. The places and what each is are `skills.places`' (`CODES`, `STATES`), written out:
 # the window's process loads this module and none of that one; a test holds the two together. A reason or a warning is a
 # code with its facts (`skills.reading`), and `skills.words` has the words. `hiddenBy` is the place of the skill that is on
 # under the same name, or the skill's own place for a second folder of its name there, which is never on; `changed`, that
 # its files are not those the person switched on; `scriptsAllowed`, whether its scripts may run now. `changed` and
-# `hasScripts` are null, and `scriptsAllowed` false, for a skill whose files there was no time to look at.
+# `hasScripts` are null, and `scriptsAllowed` false, for a skill whose files there was no time to look at. One of a project (WP-304) has the
+# place `project`, is named with a `folder` of it, and is in the same form: on where the folder's switch reads the
+# project's, never hidden, reserved or changed, and its scripts allowed, as they are files of the project.
 SKILL_PLACES = ('library', 'agents', 'claude', 'codex', 'system', 'folder', 'builtin')
 SKILL_PLACE_STATES = ('read', 'missing', 'not_a_folder', 'unreadable', 'not_absolute')
 SKILL_NOTE = _object({'code': ID, 'facts': {'type': 'object'}})
 SKILL_NOTES = {'type': 'array', 'items': SKILL_NOTE}
 SKILL_PLACE = {'place': {'enum': list(SKILL_PLACES)}}
 SKILL_PATH = {'path': ID}
+SKILL_FOLDER = {'folder': {'type': 'string', 'pattern': '^/'}}
+SKILL_OR_PROJECT = {'place': {'enum': [*SKILL_PLACES, 'project']}}
 SKILL_HASH = {'type': 'string', 'pattern': '^([0-9a-f]{64})?$'}
 FLAG_OR_NULL = {'type': ['boolean', 'null']}
 # A further folder's path is given for a further folder alone.
 PATH_OF_FOLDER = {'if': {'properties': {'place': {'const': 'folder'}}, 'required': ['place']},
                   'then': {'required': ['path']}, 'else': {'properties': {'path': False}}}
+PROJECT_FOLDER = {'if': {'properties': {'place': {'const': 'project'}}, 'required': ['place']},
+                  'then': {}, 'else': {'properties': {'folder': False}}}
 SKILL_ROW = {**SKILL_PLACE, 'name': ID, 'description': TEXT, 'folder': TEXT, 'on': FLAG, 'reserved': FLAG,
              'hiddenBy': {'oneOf': [{'type': 'null'}, {**_object(SKILL_PLACE, SKILL_PATH), **PATH_OF_FOLDER}]},
              'changed': FLAG_OR_NULL, 'hasScripts': FLAG_OR_NULL, 'scriptsAllowed': FLAG, 'version': TEXT, 'license': TEXT,
@@ -581,27 +587,39 @@ DEFS.update({
     # `moreFiles` that there are more than were counted. `hash` is of the files as they are now, empty for a built-in
     # skill; `watched`, that no change of them can go unseen, without which no script may run; `watchedWhole`, that every
     # file's content is in the hash.
-    'Skill': {**_object({**SKILL_ROW, 'compatibility': TEXT,
+    'Skill': {**_object({**SKILL_ROW, **SKILL_OR_PROJECT, 'compatibility': TEXT,
                          'metadata': {'type': 'object', 'additionalProperties': TEXT}, 'unused': {'type': 'object'},
                          'file': TEXT, 'size': COUNT, 'longer': FLAG, 'bodySize': COUNT, 'text': TEXT,
                          'files': {'type': 'array', 'items': _object({'name': TEXT, 'size': COUNT}), 'maxItems': 256},
                          'fileCount': COUNT, 'moreFiles': FLAG, 'hash': SKILL_HASH,
                          'watched': FLAG, 'watchedWhole': FLAG}, SKILL_PATH), **PATH_OF_FOLDER},
-    'skills/list#params': _object({}),
+    # `folder`: also the skills of the project there, as an agent's run working in it would find them.
+    'skills/list#params': _object({}, SKILL_FOLDER),
     # `unread`: the folders that hold a skill's file and are no skill, or cannot be looked into, each with its reason.
-    # A place's `path` is its folder; `cut`: its walk ended at a bound, and there may be more in it.
+    # A place's `path` is its folder; `cut`: its walk ended at a bound, and there may be more in it. `project` is there
+    # where a `folder` was asked about, null where no granted folder holds it: `state`, that grant's switch for its
+    # project's skills (`skills` of `folders/list`), and `grant`, its path; the skills found, the nearest to `folder` first,
+    # none at `no`, where nothing is looked for; the names `hidden` by a nearer one and those `reserved` for Tureen's
+    # built-in ones; how many folders `above` were not looked in; and `cut`, that some were not read.
     'skills/list#result': _object({
         'skills': {'type': 'array', 'items': _ref('SkillRow')},
         'unread': {'type': 'array', 'items': {**_object({**SKILL_PLACE, 'folder': TEXT, 'reason': SKILL_NOTE,
                                                          'warnings': SKILL_NOTES}, SKILL_PATH), **PATH_OF_FOLDER}},
         'places': {'type': 'array', 'items': _object({**SKILL_PLACE, 'path': TEXT,
-                                                      'state': {'enum': list(SKILL_PLACE_STATES)}, 'cut': FLAG})}}),
-    'skills/get#params': {**_object({**SKILL_PLACE, 'name': ID}, SKILL_PATH), **PATH_OF_FOLDER},
+                                                      'state': {'enum': list(SKILL_PLACE_STATES)}, 'cut': FLAG})}},
+        {'project': {'oneOf': [{'type': 'null'}, _object({
+            'state': {'enum': ['ask', 'yes', 'no']}, 'grant': TEXT,
+            'skills': {'type': 'array', 'items': _object({**SKILL_ROW, 'place': {'const': 'project'}})},
+            'hidden': {'type': 'array', 'items': TEXT}, 'reserved': {'type': 'array', 'items': TEXT}, 'above': COUNT,
+            'cut': FLAG})]}}),
+    'skills/get#params': {**_object({**SKILL_OR_PROJECT, 'name': ID}, {**SKILL_PATH, **SKILL_FOLDER}), **PATH_OF_FOLDER,
+                          'allOf': [{**PROJECT_FOLDER, 'then': {'required': ['folder']}}]},
     'skills/get#result': {'oneOf': [{'type': 'null'}, _ref('Skill')]},
     # `hash`: what `skills/get` gave when the person looked; with files that have changed since, nothing is written.
-    'skills/update#params': {**_object({**SKILL_PLACE, 'name': ID},
-                                       {**SKILL_PATH, 'on': FLAG, 'scripts': FLAG, 'hash': SKILL_HASH}),
-                             **PATH_OF_FOLDER, 'anyOf': [{'required': ['on']}, {'required': ['scripts']}]},
+    # One of a project is refused in words: its folder's switch is the one it goes by.
+    'skills/update#params': {**_object({**SKILL_OR_PROJECT, 'name': ID},
+                                       {**SKILL_PATH, **SKILL_FOLDER, 'on': FLAG, 'scripts': FLAG, 'hash': SKILL_HASH}),
+                             **PATH_OF_FOLDER, 'allOf': [PROJECT_FOLDER], 'anyOf': [{'required': ['on']}, {'required': ['scripts']}]},
     'skills/update#result': _object({'skill': _ref('SkillRow')}),
     SKILLS_CHANGED: _object({}),
 })

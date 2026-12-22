@@ -9,7 +9,12 @@ made from the event alone, so every request of a run sends the same bytes, after
 
 **A skill at `off` for the run** (WP-303, `agent.skill_list.given`) is in the event and is no skill to a model: not
 among the names, not found, and refused in the words of a name that is not in the list. Tureen's own load (`give`) can
-still give it, as the person's word; once this run has loaded it, it is read as any.
+still give it, as the person's word; once this run has loaded it, or the person named it for this run and an earlier
+one's text of it is still sent (`mine`), it is read as any. A run whose every skill is off has the tools all the same
+where Tureen loaded one for it by its name (`by_name`, WP-304).
+
+**Named and not looked for** (`not_given`, WP-304): in a run with skills switched off, or whose model calls no tool, the
+skills named for it are not loaded; its event says so to the person, and its empty `content` nothing to the model.
 
 **What they reach:** the skills of the event and no other, each found by its exact name and read from the folder the
 event keeps. No place is walked, and nothing of the store is asked but whether the person has switched that skill off
@@ -69,6 +74,7 @@ from dataclasses import dataclass
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, Iterable, Optional
 
+from .. import skill_choice
 from ..chat_run import not_asked_runs
 from ..cli.output import clean
 from ..engine import events as ev
@@ -108,8 +114,10 @@ LAST_LINE = 32
 # always reads: one name at its longest, or one that cannot be read with why.
 LEFT_LEAST = 512
 # Why a skill was not given: no room, not in the run's list, switched off since, its folder holds it no more, or that
-# folder's path leaves no room for any text.
+# folder's path leaves no room for any text; or, for those named for a run (`not_given`), the run has no skills, or its
+# model calls no tool.
 ROOM, ABSENT, OFF, GONE, PATH = 'room', 'absent', 'off', 'gone', 'path'
+NO_SKILLS, NO_TOOLS = 'noSkills', 'noTools'
 
 # Words a model reads: English. `WORDS` was decided by the user (point 58 of step 13).
 WORDS = ('The skill {0}. Its text is between the two lines below, written by its author. Its folder is {1}, and a path '
@@ -133,6 +141,8 @@ FOR_YOU = ('These skills were loaded for you, each as load_skill loads one. Foll
 AGAIN_LEFT = ('Loaded earlier and no longer shown to you, with no room to give the text again: {0}. If the task still needs '
               'one, load it again with load_skill.')
 FOR_YOU_LEFT = 'Not loaded, for want of room: {0}. If the task needs one, load it with load_skill.'
+# Of one there is no room for that `load_skill` cannot load, as it is at `off` for the run.
+LEFT_ALONE = 'The skill {0} is not given, for want of room. Go on without it.'
 MORE_LEFT = '{0} more could not be given.'
 
 
@@ -316,6 +326,25 @@ def loaded(details: dict, owner: Optional[str] = None) -> list:
     return list(reversed(found.values()))
 
 
+def mine(load: Optional[Load], context: Any) -> bool:
+    """Whether a skill's load is this run's: it loaded it, or the person named it for this run (`skill_choice.loads`)
+    while its text was still sent from an earlier one."""
+    return load is not None and (load.run_id == context.task_id or load.name in skill_choice.loads(context.request))
+
+
+def by_name(value: dict, context: Any) -> list:
+    """The skills of the run's list `value` that Tureen loaded for its first agent because its record names them, by its
+    log: those its own event gave, and those it did not name as left out, as their text is sent already."""
+    named = skill_choice.loads(context.request)
+    left: set = set()
+    if named:
+        for _sequence, event in context.history():
+            if event['type'] == ev.CUSTOM and event.get('name') == ev.SKILLS_GIVEN and owners.mine(event):
+                left.update(item['name'] for item in event['value'].get('left') or ())
+    listed = {entry['name'] for entry in value['skills']}
+    return [name for name in named if name in listed and name not in left]
+
+
 def unloaded(value: Optional[dict]) -> list:
     """The names a summary's record (`agent.summary.Summary.skills`) has of skills there was no room to give again."""
     left = value.get('left') if isinstance(value, dict) else None
@@ -353,10 +382,10 @@ class _Skills:
         self.given: dict = {}
 
     def asked(self, name: str) -> dict:
-        """The list's skill of exactly this name, for a call of a model's: one at `off` for the run is none, unless this
-        run has it loaded."""
+        """The list's skill of exactly this name, for a call of a model's: one at `off` for the run is none, unless it is
+        loaded for this run (`mine`)."""
         with self.lock:
-            hidden = name in self.entries and name not in self.told and not self.own(self.loaded(name))
+            hidden = name in self.entries and name not in self.told and not mine(self.loaded(name), self.context)
         return self.entry(name, hidden=hidden)
 
     def entry(self, name: str, off: Optional[set] = None, hidden: bool = False) -> dict:
@@ -500,7 +529,7 @@ class LoadSkill(_SkillTool):
         self.title = _('Load Skill')
         named: dict = {'type': 'string', 'description': 'The skill\'s name.'}
         if not skills.searches:
-            named['enum'] = list(skills.told)
+            named['enum'] = list(skills.told) or by_name({'skills': list(skills.entries.values())}, skills.context)
         self.input_schema = {'type': 'object', 'properties': {'name': named}, 'required': ['name'],
                              'additionalProperties': False}
 
@@ -780,7 +809,10 @@ def _together(skills: _Skills, names: Iterable[str], named: list, most: int, wor
     if not (given or left or refused or named):
         return None
     while True:
-        lines, said, more = _left([*left, *named], refused, max(most // 4, LEFT_LEAST), words[1])
+        alone = [name for name in (*left, *named) if name in skills.entries and name not in skills.told]
+        lines, said, more = _left([name for name in (*left, *named) if name not in alone],
+                                  [*((name, LEFT_ALONE.format(name), ROOM) for name in alone), *refused],
+                                  max(most // 4, LEFT_LEAST), words[1])
         parts = [*([words[0]] if given else []), *(text for _name_, text in given), *([lines] if lines else [])]
         made = {'content': '\n\n'.join(parts), 'given': [name for name, _text_ in given], 'left': said, 'more': more}
         if not given or (_size(made['content']) <= most and fits(made)):
@@ -795,7 +827,7 @@ def again(value: Optional[dict], context: Any, store: Any, names: list, named: l
     reads of one result, `project` the run's. None where nothing of them is to be said."""
     skills = _Skills(value or _NO_LIST, context, store, project)
     # One at `off` for this run that an earlier one loaded is no longer in its list.
-    own = {load.name for load in loaded(context.context_details(), owners.of(context)) if skills.own(load)}
+    own = {load.name for load in loaded(context.context_details(), owners.of(context)) if mine(load, context)}
     skills.entries = {name: entry for name, entry in skills.entries.items() if name in skills.told or name in own}
     off = skills.off()
     named = [name for name in named if name in skills.entries and skills.key(skills.entries[name]) not in off]
@@ -811,7 +843,8 @@ def note_words(value: dict) -> str:
             ', '.join(value['given'])))
     if value['left']:
         why = {ROOM: _('no room for its text'), ABSENT: _('not offered to this run'), OFF: _('switched off'),
-               GONE: _('no longer in its folder'), PATH: _('the path of its folder is too long')}
+               GONE: _('no longer in its folder'), PATH: _('the path of its folder is too long'),
+               NO_SKILLS: _('skills are off for this session'), NO_TOOLS: _('this model cannot call tools')}
         # Translators: skills not loaded for a run, each as NAME (why), with commas between them.
         said.append(_('Not loaded: {0}.').format(', '.join(f'{item["name"]} ({why[item["why"]]})'
                                                            for item in value['left'])))
@@ -839,11 +872,21 @@ def give(context: Any, store: Any, names: Iterable[str], most: int, project: Opt
     return made
 
 
+def not_given(context: Any, names: Iterable[str], why: str) -> dict:
+    """Keep that the skills `names`, named for the run, are not loaded and `why` (`NO_SKILLS`, `NO_TOOLS`), as `give` keeps
+    what it did: its words are the person's, and nothing of it is sent to the model."""
+    made: dict = {'content': '', 'given': [], 'left': [{'name': name, 'why': why} for name in names], 'more': 0}
+    made['text'] = note_words(made)
+    with context.holding():
+        context.emit(ev.custom(ev.SKILLS_GIVEN, made))
+    return made
+
+
 def offering(tools: ToolSet, value: Optional[dict], context: Any, store: Any, project: Optional[Project] = None) -> ToolSet:
     """`tools` with the tools of skills for an agent of a run whose list kept in the log is `value` (`skill_list.kept`):
-    as they are where it has none, or none its model is told of. `context` is the agent's, `store` the skills' table
-    (`skill_store.SkillDatabase`), `project` the run's."""
-    if value is None or value['skills'] and not any(map(told_of, value['skills'])):
+    as they are where it has none, or none its model is told of nor Tureen loaded by its name (`by_name`). `context` is
+    the agent's, `store` the skills' table (`skill_store.SkillDatabase`), `project` the run's."""
+    if value is None or value['skills'] and not any(map(told_of, value['skills'])) and not by_name(value, context):
         return tools
     skills = _Skills(value, context, store, project)
     made = [LoadSkill(skills), ReadSkillResource(skills), *([SearchSkills(skills)] if skills.searches else [])]
@@ -855,6 +898,7 @@ def offering(tools: ToolSet, value: Optional[dict], context: Any, store: Any, pr
 
 
 __all__ = ['ABSENT', 'AGAIN', 'AGAIN_LEFT', 'ALREADY', 'FILES_SHOWN', 'FILE_MOST', 'FOR_YOU', 'FOR_YOU_LEFT', 'GONE',
-           'LOAD', 'LOADED', 'Load', 'LoadSkill', 'MAY_NOT_RUN', 'MAY_RUN', 'OFF', 'PATH', 'RESOURCE', 'ROOM',
-           'ReadSkillResource', 'SEARCH', 'SOURCE', 'SearchSkills', 'WORDS', 'again', 'begins', 'ends', 'give',
-           'loaded', 'note_words', 'offering', 'unloaded']
+           'LOAD', 'LOADED', 'Load', 'LoadSkill', 'MAY_NOT_RUN', 'MAY_RUN', 'NO_SKILLS',
+           'NO_TOOLS', 'OFF', 'PATH', 'RESOURCE', 'ROOM',
+           'ReadSkillResource', 'SEARCH', 'SOURCE', 'SearchSkills', 'WORDS', 'again', 'begins', 'by_name', 'ends',
+           'give', 'loaded', 'mine', 'not_given', 'note_words', 'offering', 'unloaded']

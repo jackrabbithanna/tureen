@@ -10316,6 +10316,10 @@ msgid "The scripts of a built-in skill may always run."
 msgstr "Les scripts d’une compétence intégrée peuvent toujours être exécutés."
 
 #: src/engine/skills.py
+msgid "A project’s skills are switched together, by the switch of their folder: in Preferences, on the Folders page."
+msgstr "Les compétences d’un projet s’activent ensemble, par le réglage de leur dossier : dans les Préférences, à la page Dossiers."
+
+#: src/engine/skills.py
 msgid "This skill has no scripts."
 msgstr "Cette compétence n’a pas de scripts."
 
@@ -10901,8 +10905,8 @@ msgid "List the skills"
 msgstr "Lister les compétences"
 
 #: src/cli/skills.py
-msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
-msgstr "Lister toutes les compétences hors d’un projet, par emplacement : le nom de chacune, si elle est activée, si une autre la masque, et sa description."
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description. With --folder, those of the project there too."
+msgstr "Lister toutes les compétences hors d’un projet, par emplacement : le nom de chacune, si elle est activée, si une autre la masque, et sa description. Avec --folder, aussi celles du projet qui s’y trouve."
 
 #: src/cli/skills.py
 msgid "Show a skill"
@@ -10915,6 +10919,19 @@ msgstr "Afficher une compétence : où elle se trouve, si elle est activée, ses
 #: src/cli/skills.py
 msgid "Leave out the text of SKILL.md"
 msgstr "Omettre le texte de SKILL.md"
+
+#: src/cli/skills.py
+msgid "Also the skills of the project in this folder, one a granted folder holds"
+msgstr "Aussi les compétences du projet dans ce dossier, contenu dans un dossier accordé"
+
+#: src/cli/skills.py
+msgid "--place project needs --folder: a folder of the project."
+msgstr "--place project demande --folder : un dossier du projet."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No granted folder holds {0}, so no project’s skills are looked for there."
+msgstr "Aucun dossier accordé ne contient {0}, donc aucune compétence de projet n’y est cherchée."
 
 #: src/cli/skills.py
 msgid "Switch a skill on"
@@ -11469,25 +11486,25 @@ msgstr[0] "{0} vient du projet."
 msgstr[1] "{0} viennent du projet."
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Hidden by a skill of the same name nearer the working folder: {0}."
 msgstr "Masquées par une compétence du même nom plus proche du dossier de travail : {0}."
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
 msgstr "Écartées de celles du projet, car les noms sont réservés aux compétences intégrées de Tureen : {0}."
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "{0} folder farther up was not looked in for skills."
 msgid_plural "{0} folders farther up were not looked in for skills."
 msgstr[0] "Aucune compétence n’a été cherchée dans {0} dossier situé plus haut."
 msgstr[1] "Aucune compétence n’a été cherchée dans {0} dossiers situés plus haut."
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
 msgstr "Certaines compétences du projet n’ont pas été lues : il y en a plus de {0}, ou leur lecture a pris trop de temps."
@@ -11563,9 +11580,35 @@ msgstr "Nomme des compétences qui ne sont pas activées ici et s’exécute san
 msgid "Give the run no skills, whatever is switched on"
 msgstr "Ne donner aucune compétence à l’exécution, quelles que soient celles activées"
 
+#: src/cli/run.py
+msgid "A skill to load for this run before it begins, by its name; may be given more than once"
+msgstr "Une compétence à charger pour cette exécution avant qu’elle commence, par son nom ; peut être donné plusieurs fois"
+
+#: src/cli/run.py
+msgid "--skill cannot be given with --no-skills."
+msgstr "--skill ne peut pas être donné avec --no-skills."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--skill takes at most {0} skills for one run."
+msgstr "--skill accepte au plus {0} compétences pour une exécution."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "There is no skill named {0} that is on. tureen skills list gives the skills."
+msgstr "Il n’y a pas de compétence activée nommée {0}. tureen skills list donne les compétences."
+
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"
 msgstr "le chemin de son dossier est trop long"
+
+#: src/agent/skill_tools.py
+msgid "skills are off for this session"
+msgstr "les compétences sont désactivées pour cette session"
+
+#: src/agent/skill_tools.py
+msgid "this model cannot call tools"
+msgstr "ce modèle ne peut pas appeler d’outils"
 
 #. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
 #: src/agent/skill_tools.py
@@ -14149,3 +14192,18 @@ msgstr "Bibliothèque de Tureen"
 #: src/skills/words.py
 msgid "The project"
 msgstr "Le projet"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} are offered the skills of its project."
+msgstr "Les compétences du projet sont proposées aux exécutions dans {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A run in {0} asks first whether to read the skills of its project."
+msgstr "Une exécution dans {0} demande d’abord s’il faut lire les compétences du projet."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} do not read the skills of its project."
+msgstr "Les exécutions dans {0} ne lisent pas les compétences du projet."

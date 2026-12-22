@@ -93,9 +93,11 @@ def folders(working: str, granted: str, end: float) -> tuple:
     return tuple(passed[:1]), 0, False
 
 
-def find(working: str, reach: Reach) -> Project:
-    """The skills of the project a run works in, `working` its working folder, resolved."""
+def find(working: str, reach: Reach, last: Optional[float] = None) -> Project:
+    """The skills of the project a run works in, `working` its working folder, resolved; read no later than `last`, a time
+    of `time.monotonic()`, where one is given."""
     end = time.monotonic() + SECONDS
+    end = end if last is None else min(end, last)
     looked, above, cut = folders(working, reach.granted, end)
     read: list = []
     taken: set = set()

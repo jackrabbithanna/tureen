@@ -10062,6 +10062,10 @@ msgid "The scripts of a built-in skill may always run."
 msgstr "기본 제공 스킬의 스크립트는 항상 실행할 수 있습니다."
 
 #: src/engine/skills.py
+msgid "A project’s skills are switched together, by the switch of their folder: in Preferences, on the Folders page."
+msgstr "프로젝트의 스킬은 폴더의 설정으로 함께 켜고 끕니다. 기본 설정의 폴더 페이지에 있습니다."
+
+#: src/engine/skills.py
 msgid "This skill has no scripts."
 msgstr "이 스킬에는 스크립트가 없습니다."
 
@@ -10647,8 +10651,8 @@ msgid "List the skills"
 msgstr "스킬 나열"
 
 #: src/cli/skills.py
-msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
-msgstr "프로젝트 밖의 모든 스킬을 보관된 위치별로 나열합니다. 이름, 켜져 있는지, 다른 스킬이 가리는지, 설명을 보여 줍니다."
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description. With --folder, those of the project there too."
+msgstr "프로젝트 밖의 모든 스킬을 보관된 위치별로 나열합니다. 이름, 켜져 있는지, 다른 스킬이 가리는지, 설명을 보여 줍니다. --folder를 주면 그곳 프로젝트의 스킬도 보여 줍니다."
 
 #: src/cli/skills.py
 msgid "Show a skill"
@@ -10661,6 +10665,19 @@ msgstr "스킬 하나를 표시합니다. 위치, 켜져 있는지, 파일, Ture
 #: src/cli/skills.py
 msgid "Leave out the text of SKILL.md"
 msgstr "SKILL.md의 텍스트 생략"
+
+#: src/cli/skills.py
+msgid "Also the skills of the project in this folder, one a granted folder holds"
+msgstr "이 폴더에 있는 프로젝트의 스킬도 포함. 허용된 폴더 안에 있어야 합니다"
+
+#: src/cli/skills.py
+msgid "--place project needs --folder: a folder of the project."
+msgstr "--place project에는 --folder로 프로젝트의 폴더가 필요합니다."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No granted folder holds {0}, so no project’s skills are looked for there."
+msgstr "{0}을(를) 포함하는 허용된 폴더가 없어 그곳에서는 프로젝트의 스킬을 찾지 않습니다."
 
 #: src/cli/skills.py
 msgid "Switch a skill on"
@@ -11211,24 +11228,24 @@ msgid_plural "{0} are the project’s."
 msgstr[0] "그중 {0}개는 프로젝트의 스킬입니다."
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Hidden by a skill of the same name nearer the working folder: {0}."
 msgstr "작업 폴더에 더 가까운 같은 이름의 스킬에 가려짐: {0}."
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
 msgstr "Tureen의 기본 제공 스킬용으로 예약된 이름이라 프로젝트의 스킬에서 제외됨: {0}."
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "{0} folder farther up was not looked in for skills."
 msgid_plural "{0} folders farther up were not looked in for skills."
 msgstr[0] "더 위에 있는 폴더 {0}개에서는 스킬을 찾지 않았습니다."
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
 msgstr "프로젝트의 스킬 일부를 읽지 않았습니다. {0}개보다 많거나 읽는 데 너무 오래 걸렸습니다."
@@ -11303,9 +11320,35 @@ msgstr "여기에서 켜져 있지 않은 스킬을 지정하며, 그 스킬 없
 msgid "Give the run no skills, whatever is switched on"
 msgstr "무엇이 켜져 있든 실행에 스킬을 주지 않습니다"
 
+#: src/cli/run.py
+msgid "A skill to load for this run before it begins, by its name; may be given more than once"
+msgstr "이 실행이 시작되기 전에 불러올 스킬의 이름. 여러 번 줄 수 있습니다"
+
+#: src/cli/run.py
+msgid "--skill cannot be given with --no-skills."
+msgstr "--skill은 --no-skills와 함께 지정할 수 없습니다."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--skill takes at most {0} skills for one run."
+msgstr "--skill은 한 번의 실행에 스킬을 최대 {0}개까지 받습니다."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "There is no skill named {0} that is on. tureen skills list gives the skills."
+msgstr "{0}라는 이름의 켜진 스킬이 없습니다. tureen skills list가 스킬을 보여 줍니다."
+
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"
 msgstr "폴더 경로가 너무 김"
+
+#: src/agent/skill_tools.py
+msgid "skills are off for this session"
+msgstr "이 세션에서는 스킬이 꺼져 있음"
+
+#: src/agent/skill_tools.py
+msgid "this model cannot call tools"
+msgstr "이 모델은 도구를 호출할 수 없음"
 
 #. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
 #: src/agent/skill_tools.py
@@ -13856,3 +13899,18 @@ msgstr "Tureen의 라이브러리"
 #: src/skills/words.py
 msgid "The project"
 msgstr "프로젝트"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} are offered the skills of its project."
+msgstr "{0}에서의 실행에는 해당 프로젝트의 스킬이 제공됩니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A run in {0} asks first whether to read the skills of its project."
+msgstr "{0}에서의 실행은 해당 프로젝트의 스킬을 읽을지 먼저 묻습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} do not read the skills of its project."
+msgstr "{0}에서의 실행은 해당 프로젝트의 스킬을 읽지 않습니다."

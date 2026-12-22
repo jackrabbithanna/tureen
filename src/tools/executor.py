@@ -292,7 +292,7 @@ from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from ..cli.output import MARK, clean
 from ..engine import events as ev
 from ..model_summary import amount as _amount
-from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE, SKILL_FOLDERS
+from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
 from .types import (ARTIFACT_KINDS, NAMED, NETWORK, READ, READ_RESULT, RISKS, SENT, WRITE, Asking, Caller, Preview,
@@ -3030,24 +3030,24 @@ class Executor:
         return skill_scripts.offered(found.skills, context, self.skills, self.project(context))
 
     def project(self, context):
-        """The project whose skills the run of `context` may read (`agent.project_skills.Project`, WP-302), those of a place
+        """The project whose skills the run of `context` may read (`project_of`)."""
+        return self.project_of(context.request)
+
+    def project_of(self, record: dict):
+        """The project whose skills a run of `record` may read (`agent.project_skills.Project`, WP-302), those of a place
         skills are kept in outside a project never among them."""
         from ..agent import project_skills
-        return project_skills.Project(context.request, self.folders, lambda: self.skill_places(None))
+        return project_skills.Project(record, self.folders, lambda: self.skill_places(None))
 
     def skill_places(self, folders: Optional[paths.Folders]) -> tuple:
         """The folders skills are kept in, as given and as each ends (`ToolContext.skill_places`), so that one that is a
         link is known by its real path too: the home folder's, the administrator's, the further ones of the setting as it
         is now, and those of each granted folder of the run (`paths.SKILLS` at its top; none with no `folders`). Tureen's library is its own
         folder, whose write is refused before anything is asked."""
-        from ..skills import places
-        further = self.settings.resolve_global(SKILL_FOLDERS, 'tab').value
-        kept: dict = {}
-        found = [place.path for place in places.outside(
-            '', self.skills.environ if self.skills is not None else None, further or ()) if place.code != places.LIBRARY]
-        found += [os.path.join(grant.path, *parts) for grant in (folders.granted if folders is not None else ())
-                  for parts in paths.SKILLS]
-        for path in found:
+        from ..skills import offered
+        kept = dict.fromkeys(offered.outside(self.settings, self.skills))
+        for path in (os.path.join(grant.path, *parts) for grant in (folders.granted if folders is not None else ())
+                     for parts in paths.SKILLS):
             if os.path.isabs(path):
                 kept[path] = None
                 try:

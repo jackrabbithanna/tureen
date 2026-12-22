@@ -292,12 +292,12 @@ class _Judge:
 
     def loaded(self) -> dict:
         """The names of the skills the agent has loaded, the first loaded first; one at `off` for the run where this run
-        loaded it alone."""
-        from .skill_tools import loaded  # which imports this module
+        loaded it alone, or the person named it for this run (`skill_tools.mine`)."""
+        from .skill_tools import loaded, mine  # which imports this module
         if self.names is None:
             self.names = dict.fromkeys(
                 load.name for load in reversed(loaded(self.context.context_details(), self.owner))
-                if load.name not in self.hidden or load.run_id == self.context.task_id)
+                if load.name not in self.hidden or mine(load, self.context))
         return self.names
 
     def __call__(self, entry: dict) -> tuple:

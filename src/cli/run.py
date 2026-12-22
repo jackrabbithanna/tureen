@@ -17,6 +17,10 @@ the plan and the tools of sub-agents, and with a folder the tools for files and 
 The model is offered the tools named; a call to another is refused as switched off, in words the model reads. A
 model that cannot call tools (`models/get`) is refused before sending when the run would offer some.
 
+**The skills** (`--skill`, WP-304): each loaded for this run alone before it begins, as `/NAME` at the head of the prompt
+has one loaded (`agent.by_name`), which the daemon reads and nothing here. Each name is looked for before anything is
+sent (`skills/list`, with the run's folder), and one that no skill on here has is bad arguments.
+
 **`--system`** is the editable part of the system prompt, in place of the setting `agent.system_prompt`; the part
 Tureen writes is always sent. **`--max-turns N`** lowers the limit of turns for this run, sent as the request's own
 layer of settings (`overrides`), which may only tighten: a value above what the `cli` profile has
@@ -109,6 +113,8 @@ def add(commands):
                             'plan was approved, plan again'))
     run.add_argument('--no-skills', dest='no_skills', action='store_true',
                      help=_('Give the run no skills, whatever is switched on'))
+    run.add_argument('--skill', dest='skill', action='append', default=[], metavar=_('NAME'),
+                     help=_('A skill to load for this run before it begins, by its name; may be given more than once'))
     folders.add(run, _('Work in this folder, with the tools for files and commands; without it the run has none of '
                        'them. A folder no grant holds is asked about on the terminal, for this run only'),
                 _('A further folder the run may use; may be given more than once. Needs --folder'))
@@ -156,6 +162,33 @@ def tools_of(given: Optional[str], listed: list, output, files: tuple = ()) -> t
             output.say(_('There is no tool named {0}. tureen tools list gives the tools.').format(name))
             return False, None
     return True, list(dict.fromkeys(names))
+
+
+def skills_of(arguments, output) -> Optional[list]:
+    """The names `--skill` gives, each once; None once what is wrong has been said: an empty name, more than
+    `skill_choice.MOST_LOADS`, or `--no-skills` beside them."""
+    from ..skill_choice import MOST_LOADS
+    names = list(dict.fromkeys(getattr(arguments, 'skill', None) or ()))
+    if any(not name.strip() for name in names):
+        output.say(_('{0} cannot be empty.').format('--skill'))
+        return None
+    if names and getattr(arguments, 'no_skills', False):
+        output.say(_('--skill cannot be given with --no-skills.'))
+        return None
+    if len(names) > MOST_LOADS:
+        output.say(_('--skill takes at most {0} skills for one run.').format(MOST_LOADS))
+        return None
+    return names
+
+
+def skill_not_on(service, names: list, folder: Optional[str]) -> Optional[str]:
+    """The first of `names` that no skill a run working in `folder` could load has: one that is on outside a project,
+    or one of the folder's project where its switch reads those or a run asks; None where each is there."""
+    found = service.call(lambda engine: engine.list_skills({'folder': folder} if folder is not None else None))
+    there = {skill['name'] for skill in found['skills']
+             if skill['on'] and not skill['reserved'] and skill['hiddenBy'] is None}
+    there.update(skill['name'] for skill in (found.get('project') or {}).get('skills') or ())
+    return next((name for name in names if name not in there), None)
 
 
 def turns_allowed(service) -> Optional[int]:
@@ -208,8 +241,17 @@ def run_agent(arguments, service) -> int:
     if arguments.max_minutes is not None and arguments.max_minutes < 1:
         output.say(_('--max-minutes is a whole number, 1 or more.'))
         return statuses.USAGE
+    loads = skills_of(arguments, output)
+    if loads is None:
+        return statuses.USAGE
     where = folders.read(arguments, output, service, run=True)
     if where is None:
+        return statuses.USAGE
+    missing = skill_not_on(service, loads, where.working) if loads else None
+    if missing is not None:
+        from .output import visible_line
+        output.say(_('There is no skill named {0} that is on. tureen skills list gives the skills.').format(
+            visible_line(missing)))
         return statuses.USAGE
     model = model_options.read(arguments, service, default=False)
     if model is None:
@@ -305,14 +347,14 @@ def run_agent(arguments, service) -> int:
         session = {**lay.session, **({'request': part} if part is not None else {})}
     return start(service, chosen, prompt, target=target, system=system, tools=tools, overrides=layer or None,
                  titles=titles, where=where, grants=grants, thinking=thinking, agent_recipes=recipes,
-                 session_settings=session, skills=skills)
+                 session_settings=session, skills=skills, load_skills=loads)
 
 
 def start(service, chosen, prompt: str, target: Optional[dict] = None, system: Optional[str] = None,
           tools: Optional[list] = None, overrides: Optional[dict] = None, titles: Optional[dict] = None,
           where: Optional[folders.Chosen] = None, grants: Optional[list] = None, thinking: Optional[bool] = None,
           agent_recipes: Optional[list] = None, session_settings: Optional[dict] = None,
-          skills: Optional[dict] = None) -> int:
+          skills: Optional[dict] = None, load_skills: Optional[list] = None) -> int:
     """Run an agent on `prompt` and print it (`follow`); the exit status. `chosen` are the run options
     (`options.read`); `target` the orchestrator (`{hostId, model}`), or None for the role's; `system` the editable
     part of the system prompt, or None for the setting's; `tools` the names switched on, or None for the default;
@@ -322,7 +364,8 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
     `runGrants`); a refusal of one as the home folder asks the second question (`folders.confirm_home`) and sends the
     run again. A saved agent's run (`--agent`) gives its Thinking (`thinking`, None for the run's default), the ids of
     the recipes its sub-agents may run (`agent_recipes`), and the new session's own settings (`session_settings`, the
-    starting message's `sessionSettings`). `skills`, what is chosen of skills, None for nothing."""
+    starting message's `sessionSettings`). `skills`, what is chosen of skills, None for nothing; `load_skills`,
+    the names of those loaded for this run alone."""
     from ..engine import records as rec
     working = where.working if where is not None else None
     try:
@@ -332,7 +375,7 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
                                     allowed_folders=list(where.allowed) if where is not None and where.allowed
                                     else None,
                                     run_grants=grants or None, thinking=thinking, agent_recipes=agent_recipes,
-                                    skills=skills)
+                                    skills=skills, load_skills=load_skills or None)
     except rec.InvalidRecord as error:
         output = service.output
         output.say(_('The run cannot be asked: {0}').format(error))

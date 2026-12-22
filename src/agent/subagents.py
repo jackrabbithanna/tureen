@@ -287,6 +287,9 @@ RECIPES = ('Recipes: in place of a task, spawn_agent can start a sub-agent that 
            'name, and variables, an object of its variables\' values; a file is a path in your folders, or a handle '
            'such as text#1. A recipe has its own instructions, tools and model, and where it has a schema its answer is '
            'JSON that fits it. The recipes you may start:')
+# What a child's record never has of its parent's as it stands: a preset a run of before kept, what the run chooses of
+# skills, and the skills loaded for the run's first agent by name (WP-304).
+OWN = ('preset', 'skills', 'loadSkills')
 # What a run's record keeps of its folders: a recipe that works in no folder, run as a sub-agent, is given none
 # (`agent.player`).
 FOLDERS = ('folder', 'allowedFolders', 'runGrants')
@@ -991,10 +994,10 @@ class Agents:
                 child.told = True
 
     def _record(self, ours: dict) -> dict:
-        """A child's record: the parent's (but a preset a run of before kept, and what the run chooses of skills), with
+        """A child's record: the parent's (but `OWN`), with
         the child's target and tools, and the skills its spawn named, as ones always loaded (`skill_choice`); a recipe's
         as `_recipe_record` makes it. A child works in its parent's folders, where the parent has one."""
-        made = {**{key: value for key, value in self.context.request.items() if key not in ('preset', 'skills')},
+        made = {**{key: value for key, value in self.context.request.items() if key not in OWN},
                 'target': ours.get('target'), 'tools': list(ours.get('tools') or ())}
         if ours.get('skills'):
             made['skills'] = {'choices': dict.fromkeys(ours['skills'], ALWAYS)}

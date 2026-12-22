@@ -10282,6 +10282,10 @@ msgid "The scripts of a built-in skill may always run."
 msgstr "Скрипти вбудованої навички завжди можна виконувати."
 
 #: src/engine/skills.py
+msgid "A project’s skills are switched together, by the switch of their folder: in Preferences, on the Folders page."
+msgstr "Навички проєкту вмикаються разом, перемикачем їхньої теки: у Параметрах, на сторінці «Теки»."
+
+#: src/engine/skills.py
 msgid "This skill has no scripts."
 msgstr "Ця навичка не має скриптів."
 
@@ -10867,8 +10871,8 @@ msgid "List the skills"
 msgstr "Перелічити навички"
 
 #: src/cli/skills.py
-msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
-msgstr "Перелічити кожну навичку поза проєктом за місцем, де вона зберігається: її назву, чи вона ввімкнена, чи приховує її інша, та її опис."
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description. With --folder, those of the project there too."
+msgstr "Перелічити кожну навичку поза проєктом за місцем, де вона зберігається: її назву, чи вона ввімкнена, чи приховує її інша, та її опис. З --folder також навички тамтешнього проєкту."
 
 #: src/cli/skills.py
 msgid "Show a skill"
@@ -10881,6 +10885,19 @@ msgstr "Показати одну навичку: де вона, чи ввімк
 #: src/cli/skills.py
 msgid "Leave out the text of SKILL.md"
 msgstr "Не показувати текст SKILL.md"
+
+#: src/cli/skills.py
+msgid "Also the skills of the project in this folder, one a granted folder holds"
+msgstr "Також навички проєкту в цій теці, що міститься в наданій теці"
+
+#: src/cli/skills.py
+msgid "--place project needs --folder: a folder of the project."
+msgstr "--place project потребує --folder: теки проєкту."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No granted folder holds {0}, so no project’s skills are looked for there."
+msgstr "Жодна надана тека не містить {0}, тому навички проєкту там не шукаються."
 
 #: src/cli/skills.py
 msgid "Switch a skill on"
@@ -11439,18 +11456,18 @@ msgstr[1] "{0} належать проєкту."
 msgstr[2] "{0} належать проєкту."
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Hidden by a skill of the same name nearer the working folder: {0}."
 msgstr "Приховано навичкою з такою самою назвою, ближчою до робочої теки: {0}."
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
 msgstr "Пропущено серед навичок проєкту, бо назви зарезервовано для вбудованих навичок Tureen: {0}."
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "{0} folder farther up was not looked in for skills."
 msgid_plural "{0} folders farther up were not looked in for skills."
@@ -11458,7 +11475,7 @@ msgstr[0] "Навички не шукали в {0} теці вище."
 msgstr[1] "Навички не шукали в {0} теках вище."
 msgstr[2] "Навички не шукали в {0} теках вище."
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
 msgstr "Деякі навички проєкту не прочитано: їх більше ніж {0} або читання тривало надто довго."
@@ -11535,9 +11552,35 @@ msgstr "Називає навички, які тут не ввімкнено, і
 msgid "Give the run no skills, whatever is switched on"
 msgstr "Не давати запуску навичок, хоч би що було ввімкнено"
 
+#: src/cli/run.py
+msgid "A skill to load for this run before it begins, by its name; may be given more than once"
+msgstr "Навичка, яку завантажити для цього запуску перед його початком, за назвою; можна вказати кілька разів"
+
+#: src/cli/run.py
+msgid "--skill cannot be given with --no-skills."
+msgstr "--skill не можна вказувати разом із --no-skills."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--skill takes at most {0} skills for one run."
+msgstr "--skill приймає щонайбільше {0} навичок для одного запуску."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "There is no skill named {0} that is on. tureen skills list gives the skills."
+msgstr "Немає ввімкненої навички з назвою {0}. tureen skills list дає навички."
+
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"
 msgstr "шлях до її теки задовгий"
+
+#: src/agent/skill_tools.py
+msgid "skills are off for this session"
+msgstr "навички вимкнено для цього сеансу"
+
+#: src/agent/skill_tools.py
+msgid "this model cannot call tools"
+msgstr "ця модель не може викликати інструменти"
 
 #. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
 #: src/agent/skill_tools.py
@@ -14154,3 +14197,18 @@ msgstr "Бібліотека Tureen"
 #: src/skills/words.py
 msgid "The project"
 msgstr "Проєкт"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} are offered the skills of its project."
+msgstr "Запускам у {0} пропонуються навички його проєкту."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A run in {0} asks first whether to read the skills of its project."
+msgstr "Запуск у {0} спершу питає, чи читати навички його проєкту."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} do not read the skills of its project."
+msgstr "Запуски в {0} не читають навичок його проєкту."

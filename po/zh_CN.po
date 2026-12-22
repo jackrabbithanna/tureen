@@ -10046,6 +10046,10 @@ msgid "The scripts of a built-in skill may always run."
 msgstr "内置技能的脚本始终可以运行。"
 
 #: src/engine/skills.py
+msgid "A project’s skills are switched together, by the switch of their folder: in Preferences, on the Folders page."
+msgstr "项目的技能通过其文件夹的设置一起开关：在首选项的“文件夹”页面中。"
+
+#: src/engine/skills.py
 msgid "This skill has no scripts."
 msgstr "此技能没有脚本。"
 
@@ -10631,8 +10635,8 @@ msgid "List the skills"
 msgstr "列出技能"
 
 #: src/cli/skills.py
-msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
-msgstr "按所在位置列出项目之外的每个技能：名称、是否开启、是否被其他技能遮盖，以及说明。"
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description. With --folder, those of the project there too."
+msgstr "按所在位置列出项目之外的每个技能：名称、是否开启、是否被其他技能遮盖，以及说明。使用 --folder 时，还列出该处项目的技能。"
 
 #: src/cli/skills.py
 msgid "Show a skill"
@@ -10645,6 +10649,19 @@ msgstr "显示一个技能：所在位置、是否开启、文件、Tureen 的�
 #: src/cli/skills.py
 msgid "Leave out the text of SKILL.md"
 msgstr "省略 SKILL.md 的文本"
+
+#: src/cli/skills.py
+msgid "Also the skills of the project in this folder, one a granted folder holds"
+msgstr "还包括此文件夹中项目的技能，该文件夹须位于已授予的文件夹内"
+
+#: src/cli/skills.py
+msgid "--place project needs --folder: a folder of the project."
+msgstr "--place project 需要 --folder：项目的一个文件夹。"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No granted folder holds {0}, so no project’s skills are looked for there."
+msgstr "没有已授予的文件夹包含 {0}，因此不会在那里查找项目的技能。"
 
 #: src/cli/skills.py
 msgid "Switch a skill on"
@@ -11195,24 +11212,24 @@ msgid_plural "{0} are the project’s."
 msgstr[0] "其中 {0} 个属于项目。"
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Hidden by a skill of the same name nearer the working folder: {0}."
 msgstr "被更靠近工作文件夹的同名技能隐藏：{0}。"
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
 msgstr "已从项目技能中排除，因为这些名称保留给 Tureen 的内置技能：{0}。"
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "{0} folder farther up was not looked in for skills."
 msgid_plural "{0} folders farther up were not looked in for skills."
 msgstr[0] "未在更上层的 {0} 个文件夹中查找技能。"
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
 msgstr "项目的部分技能未读取：数量超过 {0} 个，或读取耗时过长。"
@@ -11287,9 +11304,35 @@ msgstr "指定了此处未开启的技能，将在没有它们的情况下运行
 msgid "Give the run no skills, whatever is switched on"
 msgstr "无论开启了什么，都不为此次运行提供技能"
 
+#: src/cli/run.py
+msgid "A skill to load for this run before it begins, by its name; may be given more than once"
+msgstr "在此次运行开始前为其加载的技能的名称；可多次给出"
+
+#: src/cli/run.py
+msgid "--skill cannot be given with --no-skills."
+msgstr "--skill 不能与 --no-skills 一起使用。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--skill takes at most {0} skills for one run."
+msgstr "--skill 一次运行最多接受 {0} 个技能。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "There is no skill named {0} that is on. tureen skills list gives the skills."
+msgstr "没有名为 {0} 的已开启技能。tureen skills list 会列出技能。"
+
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"
 msgstr "其文件夹的路径过长"
+
+#: src/agent/skill_tools.py
+msgid "skills are off for this session"
+msgstr "此会话已关闭技能"
+
+#: src/agent/skill_tools.py
+msgid "this model cannot call tools"
+msgstr "此模型无法调用工具"
 
 #. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
 #: src/agent/skill_tools.py
@@ -13840,3 +13883,18 @@ msgstr "Tureen 的库"
 #: src/skills/words.py
 msgid "The project"
 msgstr "项目"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} are offered the skills of its project."
+msgstr "在 {0} 中的运行会获得其项目的技能。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A run in {0} asks first whether to read the skills of its project."
+msgstr "在 {0} 中的运行会先询问是否读取其项目的技能。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} do not read the skills of its project."
+msgstr "在 {0} 中的运行不读取其项目的技能。"

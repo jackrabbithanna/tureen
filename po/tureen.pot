@@ -395,27 +395,27 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py:126
+#: src/skills/words.py
 #, python-brace-format
 msgid "Hidden by a skill of the same name nearer the working folder: {0}."
 msgstr ""
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py:129
+#: src/skills/words.py
 #, python-brace-format
 msgid ""
 "Left out of the project’s, as the names are kept for Tureen’s built-in "
 "skills: {0}."
 msgstr ""
 
-#: src/agent/skill_list.py:132
+#: src/skills/words.py
 #, python-brace-format
 msgid "{0} folder farther up was not looked in for skills."
 msgid_plural "{0} folders farther up were not looked in for skills."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/agent/skill_list.py:136
+#: src/skills/words.py
 #, python-brace-format
 msgid ""
 "Some of the project’s skills were not read: there are more than {0}, or "
@@ -493,8 +493,34 @@ msgstr ""
 msgid "Give the run no skills, whatever is switched on"
 msgstr ""
 
+#: src/cli/run.py
+msgid "A skill to load for this run before it begins, by its name; may be given more than once"
+msgstr ""
+
+#: src/cli/run.py
+msgid "--skill cannot be given with --no-skills."
+msgstr ""
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--skill takes at most {0} skills for one run."
+msgstr ""
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "There is no skill named {0} that is on. tureen skills list gives the skills."
+msgstr ""
+
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"
+msgstr ""
+
+#: src/agent/skill_tools.py
+msgid "skills are off for this session"
+msgstr ""
+
+#: src/agent/skill_tools.py
+msgid "this model cannot call tools"
 msgstr ""
 
 #. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
@@ -3975,7 +4001,7 @@ msgid "List the skills"
 msgstr ""
 
 #: src/cli/skills.py
-msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description. With --folder, those of the project there too."
 msgstr ""
 
 #: src/cli/skills.py
@@ -3988,6 +4014,19 @@ msgstr ""
 
 #: src/cli/skills.py
 msgid "Leave out the text of SKILL.md"
+msgstr ""
+
+#: src/cli/skills.py
+msgid "Also the skills of the project in this folder, one a granted folder holds"
+msgstr ""
+
+#: src/cli/skills.py
+msgid "--place project needs --folder: a folder of the project."
+msgstr ""
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No granted folder holds {0}, so no project’s skills are looked for there."
 msgstr ""
 
 #: src/cli/skills.py
@@ -5760,6 +5799,10 @@ msgstr ""
 
 #: src/engine/skills.py
 msgid "The scripts of a built-in skill may always run."
+msgstr ""
+
+#: src/engine/skills.py
+msgid "A project’s skills are switched together, by the switch of their folder: in Preferences, on the Folders page."
 msgstr ""
 
 #: src/engine/skills.py
@@ -15563,4 +15606,19 @@ msgstr ""
 
 #: src/skills/words.py:115
 msgid "The project"
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} are offered the skills of its project."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A run in {0} asks first whether to read the skills of its project."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} do not read the skills of its project."
 msgstr ""

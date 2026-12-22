@@ -230,8 +230,8 @@ class SkillNotFoundError(EngineError):
 class SkillRefusedError(EngineError):
     """Tureen: a skill not switched, or its scripts not let run, as asked; the message says why, in words, and
     `data.reason` is `reserved` (its name is kept for Tureen's built-in skills), `builtin` (a built-in skill's scripts
-    always may), `changed` (its files are not those the caller's `hash` is of), `noScripts` or `notWatched` (a change
-    to one of its files could go unseen)."""
+    always may), `changed` (its files are not those the caller's `hash` is of), `noScripts`, `notWatched` (a change
+    to one of its files could go unseen) or `project` (a project's skills go by their folder's switch)."""
     code, name = -32077, 'SkillRefusedError'
 
 

@@ -8,6 +8,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -24,6 +25,8 @@ from src.skills import places
 from src.skills.words import place_words
 from test_cli_chat import VERSION, Piped, setUpModule, tearDownModule  # noqa: F401
 from test_cli_run import Terminal
+from test_chat_run import done, piece
+from test_cli_agent import MODEL
 
 GIVES = 'tureen skills list gives the skills.'
 
@@ -241,6 +244,129 @@ class ShowTests(Case):
         with patch.object(self.command_client, 'list_skills', lambda: found):
             self.assertIn('Adds ⟨U+001B⟩[31mred\n', self.on_a_terminal('list'))
             self.assertEqual(self.cells()[0][-1], 'Adds ⟨U+001B⟩[31mred')
+
+
+class ProjectTests(Case):
+    """A project's skills (WP-304), with `--folder`."""
+
+    def setUp(self):
+        super().setUp()
+        temp = tempfile.TemporaryDirectory(prefix='tureen-cli-project-')
+        self.addCleanup(temp.cleanup)
+        self.work = os.path.join(os.path.realpath(temp.name), 'work')
+        self.inner = os.path.join(self.work, 'inner')
+        os.makedirs(self.inner)
+        os.mkdir(os.path.join(self.work, '.git'))
+        self.db.folders.environ = {'HOME': self.home}
+        self.db.folders.add(self.work, trust='ask')
+        self.kept = os.path.join(self.work, '.agents', 'skills')
+        (self.skill(self.kept, 'lint') / 'run.sh').write_text('echo 1\n')
+        self.skill(self.kept, 'sums')
+        self.skill(os.path.join(self.inner, '.claude', 'skills'), 'sums', body='The nearer one.\n')
+
+    def says(self, value):
+        self.runtime.engine.update_folder({'id': str(self.db.folders.folders()[0]['id']), 'skills': value})
+
+    def test_they_are_listed_last_with_what_the_folder_s_switch_says(self):
+        self.skill(self.library, 'poems')
+        poems = ['Tureen’s library', 'poems', 'Off', '', 'What poems does.']
+        hidden = 'tureen: Hidden by a skill of the same name nearer the working folder: sums.\n'
+        for value, state, said in (('ask', 'Ask', f'A run in {self.work} asks first whether to read the skills of its project.'),
+                                   ('yes', 'On', f'Runs in {self.work} are offered the skills of its project.')):
+            with self.subTest(switch=value):
+                self.says(value)
+                self.assertEqual(self.cells('--folder', self.inner, err=f'tureen: {said}\n{hidden}'), [
+                    poems, ['The project', 'sums', state, '', 'What sums does.'],
+                    ['The project', 'lint', state, 'has scripts, which may run', 'What lint does.']])
+                text = self.on_a_terminal('list', '--folder', self.inner, columns=200)
+                self.assertTrue(text.endswith(f'\n\nThe project ({self.work})\n  {said}\n'
+                                              f'  sums  {state.ljust(3)}  What sums does.\n'
+                                              f'  lint  {state.ljust(3)}  has scripts, which may run  What lint does.\n'), text)
+        self.says('no')
+        said = f'tureen: Runs in {self.work} do not read the skills of its project.\n'
+        self.assertEqual(self.cells('--folder', self.inner, err=said), [poems])
+        self.said('list', '--place', 'project', '--folder', self.work, err=said)
+        self.says('yes')
+        self.assertEqual([row[1] for row in self.cells('--place', 'library', '--folder', self.work)], ['poems'])
+        made = json.loads(self.said('list', '--place', 'project', '--folder', self.work, '--json'))
+        self.assertEqual((made['skills'], [row['name'] for row in made['project']['skills']]), ([], ['lint', 'sums']))
+
+    def test_a_folder_no_grant_holds_is_said_and_a_place_with_no_folder_is_refused(self):
+        outside = os.path.dirname(self.work)
+        said = f'tureen: No granted folder holds {outside}, so no project’s skills are looked for there.\n'
+        self.skill(self.library, 'poems')
+        self.assertEqual(len(self.cells('--folder', outside, err=said)), 1)
+        for argv in (('list',), ('show', 'sums')):
+            self.said(*argv, '--place', 'project', status=statuses.USAGE,
+                      err='tureen: --place project needs --folder: a folder of the project.\n')
+            self.said(*argv, '--folder', '', status=statuses.USAGE, err='tureen: A folder is a path that is not empty.\n')
+
+    def test_one_is_shown_and_none_is_switched(self):
+        text = self.said('show', 'sums', '--place', 'project', '--folder', self.inner)
+        self.assertIn('Place: The project\n', text)
+        self.assertIn('State: Ask\n', text)
+        self.assertTrue(text.endswith('The nearer one.\n'))
+        self.skill(self.library, 'sums')
+        self.said('on', 'sums')
+        self.says('yes')
+        text = self.said('show', 'sums', '--folder', self.inner)
+        self.assertIn('Place: The project\n', text)
+        self.assertIn('Also in: Tureen’s library (On)\n', text)
+        self.said('show', 'poems', '--place', 'project', '--folder', self.work, status=statuses.USAGE,
+                  err=f'tureen: There is no skill named poems in project. {GIVES}\n')
+        rows = self.db.skills.rows()
+        for command in ('on', 'off'):
+            self.said(command, 'lint', '--place', 'project', status=statuses.REFUSED, err='tureen: A project’s skills are '
+                      'switched together, by the switch of their folder: in Preferences, on the Folders page.\n')
+        self.assertEqual(self.db.skills.rows(), rows)
+
+    def test_a_run_in_the_folder_loads_one_by_its_name_where_the_switch_lets_it(self):
+        self.replies([piece('Done.'), done()])
+        self.says('yes')
+        argv = (*MODEL, '--tools', 'none', '--folder', self.inner, '--skill', 'lint', 'Do it.')
+        status, _out, err = self.ask(*argv)
+        self.assertEqual((status, self.request()['loadSkills']), (statuses.OK, ['lint']), err)
+        self.assertIn('Loaded the skill lint.', err)
+        self.says('no')
+        self.assertEqual(self.ask(*argv)[0], statuses.USAGE)
+        self.assertEqual(self.ask(*MODEL, '--skill', 'lint', 'Do it.')[0], statuses.USAGE)
+        self.assertEqual(len(self.calls), 1)
+
+
+class RunTests(Case):
+    """`tureen run --skill` (WP-304): what `/NAME` does, its names looked for before anything is sent."""
+
+    def setUp(self):
+        super().setUp()
+        self.skill(self.library, 'sums', body='BODY-OF-sums\n')
+        self.skill(self.library, 'more', body='BODY-OF-more\n')
+        self.skill(self.library, 'quiet')
+        for name in ('sums', 'more'):
+            self.db.skills.say(places.LIBRARY, name, on=True, files='0' * 64)
+
+    def test_it_loads_each_as_a_name_at_the_prompt_s_head_does(self):
+        self.replies(*[[piece('Done.'), done()]] * 2)
+        for argv in (('--skill', 'sums', '--skill', 'more', '--skill', 'sums', 'Do it.'),
+                     ('--skill', 'more', '/sums Do it.')):
+            with self.subTest(argv=argv):
+                status, out, err = self.ask(*MODEL, *argv)
+                self.assertEqual((status, out), (statuses.OK, 'Done.\n'), err)
+                self.assertIn('Loaded the skills sums, more.', err)
+                self.assertEqual(self.request()['loadSkills'], ['sums', 'more'])
+                self.assertIn('BODY-OF-more', json.dumps(self.calls[-1]['messages']))
+        first, second = (call['messages'][1:] for call in self.calls)
+        self.assertEqual(first, second)
+
+    def test_what_is_refused_before_anything_is_sent(self):
+        nine = [part for n in range(9) for part in ('--skill', f'a{n}')]
+        unknown = f'There is no skill named {{0}} that is on. {GIVES}'
+        for argv, said in ((('--skill', 'quiet'), unknown.format('quiet')), (('--skill', 'none'), unknown.format('none')),
+                           (('--skill', 'Sums'), unknown.format('Sums')), (('--skill', ''), '--skill cannot be empty.'),
+                           (('--skill', 'sums', '--no-skills'), '--skill cannot be given with --no-skills.'),
+                           (nine, '--skill takes at most 8 skills for one run.')):
+            with self.subTest(argv=argv):
+                self.assertEqual(self.ask(*MODEL, *argv, 'Do it.'), (statuses.USAGE, '', f'tureen: {said}\n'))
+        self.assertEqual(self.calls, [])
 
 
 class SwitchTests(Case):

@@ -2,8 +2,20 @@
 Skill Manager and `tureen skills show` (WP-296 on). The codes are English, and are what a test and a `--json` answer
 hold. The facts are given as the file had them: whoever shows the words in a widget makes them plain there. The places
 outside a project (`skills.places`) are named here too, for both, and a run's project (`places.PROJECT`). No widgets."""
-from gettext import gettext as _
-from typing import Callable, Mapping
+from gettext import gettext as _, ngettext
+from typing import Callable, Iterable, Mapping
+
+
+# The skills a question, the note at a run's head, and a list of a project's name.
+NAMED = 20
+
+
+def named(names: Iterable[str]) -> str:
+    """Skills by name, in a person's words: the first `NAMED` in their order, and how many more."""
+    from ..cli.output import clean
+    names = [clean(name) for name in names]
+    said = ', '.join(names[:NAMED])
+    return _('{0} and {1} more').format(said, len(names) - NAMED) if len(names) > NAMED else said
 
 
 def _listed(items) -> str:
@@ -101,6 +113,36 @@ def note_words(note) -> str:
 # The places other programs and an administrator keep skills in, which are their paths in every language.
 PATHS = {'agents': '~/.agents/skills', 'claude': '~/.claude/skills', 'codex': '~/.codex/skills',
          'system': '/etc/codex/skills'}
+
+
+def left_out_words(project: Mapping) -> list:
+    """What of a project's skills is not offered to a run and why, a sentence each: `hidden`, `reserved`, `above` and `cut`
+    of what was found (`skills.project.Project`), as a run's list keeps them and `skills/list` gives them."""
+    from .project import SKILLS_MOST
+    said = []
+    if project['hidden']:
+        # Translators: {0} is the names of skills, with commas between them.
+        said.append(_('Hidden by a skill of the same name nearer the working folder: {0}.').format(named(project['hidden'])))
+    if project['reserved']:
+        # Translators: {0} is the names of skills, with commas between them.
+        said.append(_('Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}.').format(
+            named(project['reserved'])))
+    if project['above']:
+        said.append(ngettext('{0} folder farther up was not looked in for skills.',
+                             '{0} folders farther up were not looked in for skills.', project['above']).format(
+                                 project['above']))
+    if project['cut']:
+        said.append(_('Some of the project’s skills were not read: there are more than {0}, or reading them took too '
+                      'long.').format(SKILLS_MOST))
+    return said
+
+
+def switch_words(project: Mapping) -> str:
+    """What the switch of a project's folder says of its skills, from `skills/list`'s `project`."""
+    said = {'yes': _('Runs in {0} are offered the skills of its project.'),
+            'ask': _('A run in {0} asks first whether to read the skills of its project.'),
+            'no': _('Runs in {0} do not read the skills of its project.')}[project['state']]
+    return said.format(project['grant'])
 
 
 def place_words(place: Mapping) -> str:

@@ -10308,6 +10308,10 @@ msgid "The scripts of a built-in skill may always run."
 msgstr "Τα σενάρια μιας ενσωματωμένης δεξιότητας επιτρέπεται πάντα να εκτελούνται."
 
 #: src/engine/skills.py
+msgid "A project’s skills are switched together, by the switch of their folder: in Preferences, on the Folders page."
+msgstr "Οι δεξιότητες ενός έργου ενεργοποιούνται μαζί, με τη ρύθμιση του φακέλου τους: στις Προτιμήσεις, στη σελίδα Φάκελοι."
+
+#: src/engine/skills.py
 msgid "This skill has no scripts."
 msgstr "Αυτή η δεξιότητα δεν έχει σενάρια."
 
@@ -10893,8 +10897,8 @@ msgid "List the skills"
 msgstr "Λίστα των δεξιοτήτων"
 
 #: src/cli/skills.py
-msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description."
-msgstr "Λίστα κάθε δεξιότητας εκτός έργου, κατά τη θέση όπου βρίσκεται: το όνομά της, αν είναι ενεργή, αν την κρύβει άλλη, και η περιγραφή της."
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description. With --folder, those of the project there too."
+msgstr "Λίστα κάθε δεξιότητας εκτός έργου, κατά τη θέση όπου βρίσκεται: το όνομά της, αν είναι ενεργή, αν την κρύβει άλλη, και η περιγραφή της. Με --folder, και εκείνες του έργου που βρίσκεται εκεί."
 
 #: src/cli/skills.py
 msgid "Show a skill"
@@ -10907,6 +10911,19 @@ msgstr "Εμφάνιση μιας δεξιότητας: πού βρίσκετα�
 #: src/cli/skills.py
 msgid "Leave out the text of SKILL.md"
 msgstr "Παράλειψη του κειμένου του SKILL.md"
+
+#: src/cli/skills.py
+msgid "Also the skills of the project in this folder, one a granted folder holds"
+msgstr "Και οι δεξιότητες του έργου σε αυτόν τον φάκελο, που βρίσκεται σε παραχωρημένο φάκελο"
+
+#: src/cli/skills.py
+msgid "--place project needs --folder: a folder of the project."
+msgstr "Το --place project χρειάζεται το --folder: έναν φάκελο του έργου."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No granted folder holds {0}, so no project’s skills are looked for there."
+msgstr "Κανένας παραχωρημένος φάκελος δεν περιέχει το {0}, οπότε δεν αναζητούνται εκεί δεξιότητες έργου."
 
 #: src/cli/skills.py
 msgid "Switch a skill on"
@@ -11461,25 +11478,25 @@ msgstr[0] "{0} είναι του έργου."
 msgstr[1] "{0} είναι του έργου."
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Hidden by a skill of the same name nearer the working folder: {0}."
 msgstr "Κρύφτηκαν από δεξιότητα με το ίδιο όνομα πιο κοντά στον φάκελο εργασίας: {0}."
 
 #. Translators: {0} is the names of skills, with commas between them.
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
 msgstr "Παραλείφθηκαν από τις δεξιότητες του έργου, καθώς τα ονόματα είναι δεσμευμένα για τις ενσωματωμένες δεξιότητες του Tureen: {0}."
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "{0} folder farther up was not looked in for skills."
 msgid_plural "{0} folders farther up were not looked in for skills."
 msgstr[0] "Δεν έγινε αναζήτηση δεξιοτήτων σε {0} φάκελο πιο πάνω."
 msgstr[1] "Δεν έγινε αναζήτηση δεξιοτήτων σε {0} φακέλους πιο πάνω."
 
-#: src/agent/skill_list.py
+#: src/skills/words.py
 #, python-brace-format
 msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
 msgstr "Ορισμένες δεξιότητες του έργου δεν διαβάστηκαν: είναι περισσότερες από {0} ή η ανάγνωσή τους πήρε πολύ χρόνο."
@@ -11555,9 +11572,35 @@ msgstr "Αναφέρει δεξιότητες που δεν είναι ενερ�
 msgid "Give the run no skills, whatever is switched on"
 msgstr "Να μη δοθούν δεξιότητες στην εκτέλεση, ό,τι κι αν είναι ενεργοποιημένο"
 
+#: src/cli/run.py
+msgid "A skill to load for this run before it begins, by its name; may be given more than once"
+msgstr "Μια δεξιότητα που θα φορτωθεί για αυτή την εκτέλεση πριν αρχίσει, με το όνομά της· μπορεί να δοθεί πολλές φορές"
+
+#: src/cli/run.py
+msgid "--skill cannot be given with --no-skills."
+msgstr "Το --skill δεν μπορεί να δοθεί μαζί με --no-skills."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--skill takes at most {0} skills for one run."
+msgstr "Το --skill δέχεται το πολύ {0} δεξιότητες για μία εκτέλεση."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "There is no skill named {0} that is on. tureen skills list gives the skills."
+msgstr "Δεν υπάρχει ενεργή δεξιότητα με όνομα {0}. Το tureen skills list δίνει τις δεξιότητες."
+
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"
 msgstr "η διαδρομή του φακέλου της είναι πολύ μεγάλη"
+
+#: src/agent/skill_tools.py
+msgid "skills are off for this session"
+msgstr "οι δεξιότητες είναι ανενεργές για αυτή τη συνεδρία"
+
+#: src/agent/skill_tools.py
+msgid "this model cannot call tools"
+msgstr "αυτό το μοντέλο δεν μπορεί να καλέσει εργαλεία"
 
 #. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
 #: src/agent/skill_tools.py
@@ -14141,3 +14184,18 @@ msgstr "Βιβλιοθήκη του Tureen"
 #: src/skills/words.py
 msgid "The project"
 msgstr "Το έργο"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} are offered the skills of its project."
+msgstr "Στις εκτελέσεις στο {0} προσφέρονται οι δεξιότητες του έργου του."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A run in {0} asks first whether to read the skills of its project."
+msgstr "Μια εκτέλεση στο {0} ρωτά πρώτα αν θα διαβάσει τις δεξιότητες του έργου του."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} do not read the skills of its project."
+msgstr "Οι εκτελέσεις στο {0} δεν διαβάζουν τις δεξιότητες του έργου του."

@@ -44,8 +44,9 @@ from ..skill_choice import CHOOSE, OFF, choice
 from ..skills.offered import NOT_INSTALLED, RESERVED, UNTOLD, Offered
 from ..skills.offered import OFF as SWITCHED_OFF
 from ..skills.places import FOLDER, PROJECT, Found
-from ..skills.project import SKILLS_MOST, Project
+from ..skills.project import Project
 from ..skills.reading import DESCRIPTION_MOST
+from ..skills.words import left_out_words
 from . import context as contexts
 from . import owner as owners
 
@@ -140,25 +141,10 @@ def note_words(form: str, count: int, left: int = 0, project: Optional[dict] = N
 
 def _project_words(project: dict) -> list:
     """The note's sentences on the project's skills: how many are offered, and what was left out and why."""
-    from .project_skills import named  # which imports this module
     said = []
     if project['count']:
         said.append(ngettext('{0} is the project’s.', '{0} are the project’s.', project['count']).format(project['count']))
-    if project['hidden']:
-        # Translators: {0} is the names of skills, with commas between them.
-        said.append(_('Hidden by a skill of the same name nearer the working folder: {0}.').format(named(project['hidden'])))
-    if project['reserved']:
-        # Translators: {0} is the names of skills, with commas between them.
-        said.append(_('Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}.').format(
-            named(project['reserved'])))
-    if project['above']:
-        said.append(ngettext('{0} folder farther up was not looked in for skills.',
-                             '{0} folders farther up were not looked in for skills.', project['above']).format(
-                                 project['above']))
-    if project['cut']:
-        said.append(_('Some of the project’s skills were not read: there are more than {0}, or reading them took too '
-                      'long.').format(SKILLS_MOST))
-    return said
+    return said + left_out_words(project)
 
 
 def _project(offered: Offered, entries: list) -> Optional[dict]:

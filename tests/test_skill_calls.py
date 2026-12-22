@@ -28,7 +28,7 @@ from src.engine.connection import Connection, hello
 from src.engine.errors import ClientNotPermittedError, InvalidParamsError, SkillNotFoundError, SkillRefusedError
 from src.engine.server import Server
 from src.settings_registry import SKILL_FOLDERS
-from src.skills import files, places, reading, state
+from src.skills import files, places, project, reading, state
 from test_socket import Checker, Daemon
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -416,6 +416,135 @@ class SkillCallTests(SkillCase):
     def exported(self) -> dict:
         made = json.loads(read_whole(self.engine, self.engine.export_settings()['artifactId'])[0])
         return {name: value for name, value in made.items() if isinstance(value, list)}
+
+
+class ProjectTests(SkillCase):
+    """`skills/list` and `skills/get` with a folder (WP-304): the skills of the project of a granted folder, found by the
+    walk of that folder and nothing else. No path a caller gives is read, and neither call changes or asks anything."""
+
+    def setUp(self):
+        super().setUp()
+        temp = tempfile.TemporaryDirectory(prefix='tureen-skill-project-')
+        self.addCleanup(temp.cleanup)
+        self.top = os.path.realpath(temp.name)
+        self.home = os.path.join(self.top, 'person')
+        self.agents = os.path.join(self.home, '.agents', 'skills')
+        os.mkdir(self.home)
+        self.db.skills.environ = {'HOME': self.home}
+        self.work, self.outside = os.path.join(self.top, 'work'), os.path.join(self.top, 'outside')
+        self.inner = os.path.join(self.work, 'a', 'b')
+        os.makedirs(self.inner)
+        os.makedirs(os.path.join(self.outside, 'sub'))
+        self.db.folders.environ = {'HOME': self.home}
+        self.db.folders.add(self.work, trust='ask')
+        os.mkdir(os.path.join(self.work, '.git'))
+        self.kept = os.path.join(self.work, '.agents', 'skills')
+        self.theirs = os.path.join(self.outside, '.agents', 'skills')
+        self.skill(self.kept, 'sums')
+        self.skill(self.theirs, 'theft')
+
+    def says(self, value):
+        self.engine.update_folder({'id': str(self.db.folders.folders()[0]['id']), 'skills': value})
+
+    def group(self, folder):
+        return self.call('list_skills', {'folder': folder})['project']
+
+    def one(self, name, folder=None):
+        return self.call('get_skill', {'place': 'project', 'name': name, 'folder': folder or self.work})
+
+    def test_no_path_a_caller_gives_is_read_and_nothing_is_changed_or_asked(self):
+        os.symlink(self.outside, os.path.join(self.work, 'out'))
+        os.symlink(os.path.join(self.theirs, 'theft'), os.path.join(self.kept, 'theft'))
+        os.symlink(os.path.join(self.theirs, 'theft', 'SKILL.md'),
+                   self.skill(self.kept, 'half') / 'more.md')
+        self.says('yes')
+        before, files_before, told = tables(self.db), everything(self.top), self.notices()
+        outside = (self.outside, os.path.join(self.outside, 'sub'), os.path.join(self.work, 'out'),
+                   os.path.join(self.work, '..', 'outside'), self.top, '/', self.work + '2', self.home,
+                   os.path.join(self.work, 'none', '..', '..', 'outside'))
+        for folder in outside:
+            with self.subTest(folder=folder):
+                self.assertIsNone(self.group(folder))
+                for name in ('sums', 'theft'):
+                    self.assertIsNone(self.one(name, folder))
+        for name in ('theft', '../../../outside/.agents/skills/theft', os.path.join(self.theirs, 'theft'), 'sums/../sums',
+                     '.', '..', 'sums/', 'none'):
+            with self.subTest(name=name):
+                self.assertIsNone(self.one(name))
+        self.assertEqual([each['name'] for each in self.group(self.inner)['skills']], ['half', 'sums'])
+        self.assertNotIn('theft', json.dumps(self.group(self.work)))
+        self.assertNotIn('What theft does', json.dumps(self.one('half')))
+        for params in ({'folder': 'work'}, {'folder': ''}, {'folder': None}, {'folder': [self.work]}, {'path': self.work}):
+            with self.subTest(params=params), self.assertRaises(InvalidParamsError):
+                self.engine.list_skills(params)
+        for params in ({'place': 'project', 'name': 'sums'}, {'place': 'agents', 'name': 'sums', 'folder': self.work},
+                       {'place': 'project', 'name': 'sums', 'folder': 'work'},
+                       {'place': 'project', 'name': 'sums', 'folder': self.work, 'path': self.theirs}):
+            with self.subTest(params=params), self.assertRaises(InvalidParamsError):
+                self.engine.get_skill(params)
+        self.assertEqual((tables(self.db), everything(self.top), told), (before, files_before, []))
+
+    def test_the_group_goes_by_the_folder_s_switch(self):
+        (self.skill(self.kept, 'tools') / 'run.sh').write_text('echo 1\n')
+        self.skill(self.kept, 'tureen-mine')
+        nearer = os.path.join(self.inner, '.claude', 'skills')
+        self.skill(nearer, 'sums', description='The nearer one.')
+        self.assertNotIn('project', self.call('list_skills'))
+        for value, on in (('ask', False), ('yes', True)):
+            with self.subTest(switch=value):
+                self.says(value)
+                group = self.group(self.inner)
+                self.assertEqual((group['state'], group['grant'], group['hidden'], group['reserved'], group['above'],
+                                  group['cut']), (value, self.work, ['sums'], ['tureen-mine'], 0, False))
+                sums, tools = group['skills']
+                self.assertEqual(sums, {
+                    'place': 'project', 'name': 'sums', 'description': 'The nearer one.', 'folder': f'{nearer}/sums',
+                    'on': on, 'reserved': False, 'hiddenBy': None, 'changed': False, 'hasScripts': False,
+                    'scriptsAllowed': True, 'version': '', 'license': '', 'warnings': []})
+                self.assertEqual((tools['name'], tools['on'], tools['hasScripts']), ('tools', on, True))
+                self.assertEqual(self.one('sums', self.inner)['on'], on)
+        self.says('no')
+        with patch('src.engine.skills.project.find') as walked:
+            self.assertEqual(self.group(self.inner), {'state': 'no', 'grant': self.work, 'skills': [], 'hidden': [],
+                                                      'reserved': [], 'above': 0, 'cut': False})
+            self.assertIsNone(self.one('sums'))
+        walked.assert_not_called()
+
+    def test_a_project_s_skill_is_given_whole_and_switched_by_its_folder_alone(self):
+        folder = self.skill(self.kept, 'tools', body='Use it.\n', license='MIT', compatibility='Needs sh.')
+        (folder / 'run.sh').write_text('echo 1\n')
+        found = self.one('tools', self.inner)
+        self.assertEqual({key: found[key] for key in ('place', 'name', 'folder', 'license', 'compatibility', 'text',
+                                                      'fileCount', 'hasScripts', 'scriptsAllowed', 'reserved')}, {
+            'place': 'project', 'name': 'tools', 'folder': str(folder), 'license': 'MIT', 'compatibility': 'Needs sh.',
+            'text': (folder / 'SKILL.md').read_text(), 'fileCount': 2, 'hasScripts': True, 'scriptsAllowed': True,
+            'reserved': False})
+        self.assertEqual([file['name'] for file in found['files']], ['SKILL.md', 'run.sh'])
+        before = tables(self.db)
+        for said in ({'on': True}, {'scripts': True}, {'on': False, 'folder': self.work}):
+            with self.subTest(said=said), self.assertRaises(SkillRefusedError) as raised:
+                self.engine.update_skill({'place': 'project', 'name': 'tools', **said})
+            self.assertEqual((str(raised.exception), raised.exception.data), (
+                'A project’s skills are switched together, by the switch of their folder: in Preferences, on the Folders '
+                'page.', {'reason': 'project'}))
+        self.assertEqual(tables(self.db), before)
+
+    def test_a_folder_moved_out_since_it_was_found_is_not_looked_at(self):
+        find = project.find
+
+        def moved(*given):
+            found = find(*given)
+            os.rename(os.path.join(self.kept, 'sums'), os.path.join(self.kept, 'was'))
+            os.symlink(os.path.join(self.theirs, 'theft'), os.path.join(self.kept, 'sums'))
+            return found
+        with patch('src.engine.skills.project.find', moved):
+            self.assertIsNone(self.one('sums'))
+
+    def test_the_home_folder_granted_whole_gives_none_of_the_places_skills_are_kept_in(self):
+        self.db.folders.add(self.home, trust='ask', home_confirmed=True)
+        self.skill(self.agents, 'mine')
+        self.assertEqual(self.group(self.home)['skills'], [])
+        self.assertIsNone(self.one('mine', self.home))
 
 
 EXCLUDED: dict = {}

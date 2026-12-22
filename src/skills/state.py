@@ -102,11 +102,12 @@ def _stand(skills: list, said: Mapping, looks: Mapping) -> list:
     return made
 
 
-def settled(skills: Iterable[Found], rows: Iterable[dict]) -> tuple:
+def settled(skills: Iterable[Found], rows: Iterable[dict], end: Optional[float] = None) -> tuple:
     """(each skill's state, in the order given; the keys (`Found.key`) nothing could be told of in time), for what a
     run is offered. Whether a skill is on and what hides it need no file, so `changed` and `has_scripts` are not known.
     Files are looked at only where a name that is on and not hidden is several folders' of one place and its row keeps
-    a hash: those folders' alone, until one has it, in at most `SECONDS_MOST` for all such names. Of a name not told in
+    a hash: those folders' alone, until one has it, in at most `SECONDS_MOST` for all such names, and no later than
+    the caller's `end`, a time of `time.monotonic()`. Of a name not told in
     time, the first folder stands as the one with the row."""
     skills, said = list(skills), _said(rows)
     made = _stand(skills, said, {})
@@ -119,13 +120,14 @@ def settled(skills: Iterable[Found], rows: Iterable[dict]) -> tuple:
         return made, frozenset()
     looks: dict = {}
     late: set = set()
-    end = time.monotonic() + SECONDS_MOST
+    until = time.monotonic() + SECONDS_MOST
+    until = until if end is None else min(until, end)
     for indexes in several:
         key = skills[indexes[0]].key
         kept = _kept(skills[indexes[0]], said)
         try:
             for index in indexes:
-                look = _look(skills[index], True, end=end)
+                look = _look(skills[index], True, end=until)
                 if look.hash == kept:
                     looks[index] = dataclasses.replace(look, files=None)
                     break

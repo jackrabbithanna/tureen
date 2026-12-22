@@ -15,10 +15,12 @@ are not on here (`not_on`): neither switches one on.
 **Left out, and logged:** a skill whose folder's path is no UTF-8, which no log can keep; and folders of one name in one
 place where that time was over before it was known which of them the person switched on."""
 import logging
+import os
 from dataclasses import dataclass, field
 from typing import Any, Collection, Iterable, Mapping, Optional
 
 from ..settings_registry import SKILL_FOLDERS
+from ..tools import paths
 from . import places, state
 from .project import Project
 
@@ -42,11 +44,26 @@ class Offered:
     absent: Mapping = field(default_factory=dict)
 
 
-def everything(settings: Any, store: Any) -> places.Everything:
+def everything(settings: Any, store: Any, end: Optional[float] = None) -> places.Everything:
     """Every skill outside a project, read now: `settings` a `SettingsDatabase`, for the further folders, `store` a
-    `SkillDatabase`, for Tureen's library and the home folder."""
+    `SkillDatabase`, for Tureen's library and the home folder; no later than `end` (`places.find`)."""
     folders = settings.resolve_global(SKILL_FOLDERS, 'tab').value
-    return places.find(places.outside(store.library, store.environ, folders, builtin=places.BUILTIN_FOLDER))
+    return places.find(places.outside(store.library, store.environ, folders, builtin=places.BUILTIN_FOLDER), end)
+
+
+def outside(settings: Any, store: Any) -> tuple:
+    """The folders skills are kept in outside a project, Tureen's library and its own aside, as given and as each ends, so
+    that one that is a link is known by its real path too; the further folders of the setting as it is now."""
+    further = settings.resolve_global(SKILL_FOLDERS, 'tab').value
+    kept: dict = {}
+    for place in places.outside('', store.environ if store is not None else None, further or ()):
+        if place.code != places.LIBRARY and os.path.isabs(place.path):
+            kept[place.path] = None
+            try:
+                kept[paths.resolve(place.path)] = None
+            except ValueError:  # no path a file system can have
+                pass
+    return tuple(kept)
 
 
 def _kept(path: str) -> bool:
@@ -76,10 +93,10 @@ def not_on(names: Iterable[str], settings: Any, store: Any) -> list:
 
 
 def offered(skills: Iterable[places.Found], rows: Iterable[dict], project: Optional[Project] = None,
-            only: Optional[Collection[str]] = None) -> Offered:
+            only: Optional[Collection[str]] = None, end: Optional[float] = None) -> Offered:
     """What a run is offered of the `skills` found outside a project, in the order a name is taken from, by what the
     person said of each (`rows`, the store's), and of its `project`'s, before them; `only` those of these names, where
-    it is given."""
+    it is given. No file is looked at past `end`, a time of `time.monotonic()`, where one is given."""
     made = []
     for found in project.skills if project is not None else ():
         if _kept(found.skill.folder):
@@ -87,7 +104,7 @@ def offered(skills: Iterable[places.Found], rows: Iterable[dict], project: Optio
         else:
             log.warning('The skill %s of the project is offered to no run: its folder’s path is no UTF-8', found.skill.name)
     taken = {found.skill.name for found in made}
-    stand, late = state.settled(skills, rows)
+    stand, late = state.settled(skills, rows, end)
     for each in stand:
         if not each.on or each.reserved or each.hidden_by is not None or each.found.skill.name in taken:
             continue

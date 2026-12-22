@@ -27,6 +27,7 @@ body, no metadata and no unused fields: a place may hold thousands.
 (`tools.paths.follow`) before anything of its end is looked into, and one that ends elsewhere is as if it were not
 there; what is looked into and read is the end so found. It is no place of `CODES`: `find` never looks for one."""
 import dataclasses
+import math
 import os
 import stat
 import time
@@ -286,13 +287,15 @@ def read_place(place: Place, state: str, end: float, taken: set, inside: Optiona
     return made, skills, unread
 
 
-def find(places: Iterable[Place]) -> Everything:
-    """Every skill in `places`, read, in their order."""
+def find(places: Iterable[Place], end: Optional[float] = None) -> Everything:
+    """Every skill in `places`, read, in their order; no later than `end`, a time of `time.monotonic()`, where one is
+    given: what was not reached then is not read, its place `cut`."""
     places = list(places)
+    last = math.inf if end is None else end
     # In a time and with folders of their own: nothing before them can take either.
-    made = {index: read_place(place, _state(place), time.monotonic() + BUILTIN_SECONDS, set())
+    made = {index: read_place(place, _state(place), min(time.monotonic() + BUILTIN_SECONDS, last), set())
             for index, place in enumerate(places) if place.code == BUILTIN}
-    end = time.monotonic() + SECONDS_MOST
+    end = min(time.monotonic() + SECONDS_MOST, last)
     states = {index: _state(place) for index, place in enumerate(places) if index not in made}
     left = sum(state == READ for state in states.values())
     taken: set = set()

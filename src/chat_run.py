@@ -604,7 +604,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     message before it: the same bytes in every request that sends the run, its own and a later run's, the earlier
     runs' messages before it as they were. Its origin is `GIVEN` and the run's id. The skills Tureen loaded for a run
     (`events.SKILLS_GIVEN`, `agent.skill_tools.give`, WP-300) are such a note too, one for each event, after the run's
-    last message from the user before the event, and after the plan's note where both follow one message.
+    last message from the user before the event, and after the plan's note where both follow one message; one whose words are empty
+    is none.
 
     The person's answer to a plan's question (`events.PLAN_ANSWERED`, `agent.plan_first`, WP-285) follows the reply
     that ended planning, as what the model was told after it (`notes`) is, after any such words: approved, or sent
@@ -638,7 +639,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str):
                 planned.setdefault(event['run_id'], event['ours']['content'])
         elif kind == ev.CUSTOM and event.get('name') == ev.SKILLS_GIVEN:
-            if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str):
+            if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str) \
+                    and event['ours']['content']:  # empty where Tureen loaded none and says so to the person alone
                 skilled.append((event['run_id'], event['sequence'], event['ours']['content']))
         elif kind == ev.CUSTOM and event.get('name') == ev.PLAN_ANSWERED:
             ours = event.get('ours') if isinstance(event.get('ours'), dict) else {}

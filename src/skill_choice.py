@@ -12,13 +12,20 @@ most `MOST`. Absent, or `{}`, skills are on and nothing is chosen.
 
 **It only filters and marks what a run is offered** (`skills.offered`): a name is looked for among the skills that are
 on in the library, or that the project's folder gives, and switches nothing on. So a name is checked for its form
-alone."""
+alone.
+
+**A run's own loads** (`loadSkills`, WP-304) are a member of its own beside it: the names of the skills Tureen loads for
+this run alone, whatever `choices` says of them, `MOST_LOADS` of a client's at most and one more, first, that the engine
+takes off the head of the message (`agent.by_name`). No session, saved agent or recipe keeps it, and no sub-agent is
+given it."""
 from typing import Any, Mapping, Optional
 
 NAME_MOST = 64
 # The most names one member may choose for.
 MOST = 500
 OFF, CHOOSE, ALWAYS = CHOICES = 'off', 'choose', 'always'
+# The most names a client may load for one run.
+MOST_LOADS = 8
 FIELDS = ('on', 'choices')
 
 
@@ -37,6 +44,17 @@ def reads(value: Any) -> bool:
     chosen = value.get('choices', {})
     return isinstance(chosen, dict) and len(chosen) <= MOST and all(
         usable_name(name) and isinstance(choice, str) and choice in CHOICES for name, choice in chosen.items())
+
+
+def reads_loads(value: Any) -> bool:
+    """Whether a value is a run's `loadSkills` (see the module): names, each once. The engine's own is counted in."""
+    return (isinstance(value, list) and len(value) <= MOST_LOADS + 1 and all(map(usable_name, value))
+            and len(set(value)) == len(value))
+
+
+def loads(record: Mapping) -> list:
+    """The names Tureen loads for the run of a request record alone; none for one that names none."""
+    return list(record.get('loadSkills') or ())
 
 
 def is_on(value: Any) -> bool:

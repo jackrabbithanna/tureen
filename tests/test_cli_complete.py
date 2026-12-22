@@ -469,13 +469,20 @@ class BashTests(unittest.TestCase):
                                        ['tureen', 'skills', 'on', '--place', 'claude', ''],
                                        ['tureen', 'skills', 'on', '--place', ''],
                                        ['tureen', 'skills', 'list', '--place', 'c'], ['tureen', 'skills', 'show', '--'],
-                                       ['tureen', 'skills', 'list', ''], ['tureen', 'skills', 'on', 'sums', ''])
+                                       ['tureen', 'skills', 'list', ''], ['tureen', 'skills', 'on', 'sums', ''],
+                                       ['tureen', 'skills', 'show', '--place', ''],
+                                       ['tureen', 'skills', 'list', '--place', 'p'], ['tureen', 'skills', 'list', '--'],
+                                       ['tureen', 'run', '--skill', 'summ'], ['tureen', 'run', '--skill', '=', ''])
         self.assertEqual(replies[0], ['list', 'show', 'on', 'off'])
         self.assertEqual(replies[1:5], [['sums', 'summary']] * 4)
         self.assertEqual(replies[5:7], [list(skills.PLACES), ['claude', 'codex']])
-        self.assertEqual(replies[7], ['--help', '--place', '--no-text', '--json'])
-        self.assertEqual(replies[8:], [[], []])
-        self.assertEqual(asked, ['complete skills ', 'complete skills s', 'complete skills ', 'complete skills '])
+        self.assertEqual(replies[7], ['--help', '--place', '--folder', '--no-text', '--json'])
+        self.assertEqual(replies[8:10], [[], []])
+        self.assertEqual(replies[10:13], [[*skills.PLACES, skills.PROJECT], ['project'],
+                                          ['--help', '--place', '--folder', '--json']])
+        self.assertEqual(replies[13:], [['sums', 'summary']] * 2)  # the stand-in gives every name
+        self.assertEqual(asked, ['complete skills ', 'complete skills s', 'complete skills ', 'complete skills ',
+                                 'complete skills summ', 'complete skills '])
 
     def test_files_where_an_option_takes_a_file(self):
         replies, asked = self.complete(['tureen', 'chat', '--image', 'dri'],

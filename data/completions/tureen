@@ -7,7 +7,7 @@
 # Each name is inserted quoted as one word (printf %q).
 
 # The options that take a value, in every command that has them; but --file of `recipe run` takes none.
-_tureen_valued='--agent --allow-folder --args --budget --continue --count --criteria --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --place --profile --query --question --role --schema --state --system --tool --tools --var --yes'
+_tureen_valued='--agent --allow-folder --args --budget --continue --count --criteria --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --place --profile --query --question --role --schema --skill --state --system --tool --tools --var --yes'
 # The commands that hold commands of their own.
 _tureen_groups='agents collections history hosts recipe rules settings skills tools'
 
@@ -66,7 +66,7 @@ _tureen_options()
         'recipe export') echo '-h --help -o --output' ;;
         'rules') echo '-h --help' ;;
         'rules list') echo '-h --help --json' ;;
-        'run') echo "-h --help --agent --tools --system --max-turns --max-minutes --plan-first --no-skills --folder --allow-folder --host --model --role $run" ;;
+        'run') echo "-h --help --agent --tools --system --max-turns --max-minutes --plan-first --no-skills --skill --folder --allow-folder --host --model --role $run" ;;
         'search') echo "-h --help --count --budget $run" ;;
         'settings') echo '-h --help' ;;
         'settings list') echo '-h --help --profile --json' ;;
@@ -74,8 +74,8 @@ _tureen_options()
         'settings export') echo '-h --help -o --output' ;;
         'settings import') echo '-h --help --json' ;;
         'skills') echo '-h --help' ;;
-        'skills list') echo '-h --help --place --json' ;;
-        'skills show') echo '-h --help --place --no-text --json' ;;
+        'skills list') echo '-h --help --place --folder --json' ;;
+        'skills show') echo '-h --help --place --folder --no-text --json' ;;
         'skills on') echo '-h --help --place --json' ;;
         'skills off') echo '-h --help --place --json' ;;
         'tools') echo '-h --help' ;;
@@ -147,12 +147,15 @@ _tureen_value()
         --tools) _tureen_tool_set ;;
         --continue) _tureen_names sessions ;;
         --agent) _tureen_names agents ;;
+        --skill) _tureen_names skills ;;
         --var) [[ $1 == 'recipe run' ]] && _tureen_variables ;;
         --image|--document|--file|--schema|-o|--output) _tureen_files '' ;;
         --folder|--allow-folder) _tureen_folders ;;
         --args) [[ $cur == @* ]] && _tureen_files @ ;;
         --yes) _tureen_words 'paid read write network' ;;
-        --place) _tureen_words 'library agents claude codex system folder builtin' ;;
+        --place)
+            _tureen_words 'library agents claude codex system folder builtin'
+            case $1 in 'skills list'|'skills show') COMPREPLY+=($(compgen -W 'project' -- "$cur")) ;; esac ;;
         --profile) _tureen_words 'tab cli mcp agent' ;;
         --format) _tureen_words 'markdown json' ;;
         --kind)

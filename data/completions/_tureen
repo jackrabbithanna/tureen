@@ -394,6 +394,7 @@ _tureen__run() {
     '--max-minutes=[the most minutes of work, no more than the setting]:number: ' \
     '--plan-first[plan first, and wait for the plan to be approved]' \
     '--no-skills[give the run no skills]' \
+    '*--skill=[a skill to load for this run]:skill:_tureen_names skills' \
     '--folder=[work in this folder, with the tools for files and commands]:folder:_files -/' \
     '*--allow-folder=[a further folder the run may use]:folder:_files -/' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
@@ -459,7 +460,8 @@ _tureen__skills_list() {
   _arguments \
     '(- : *)-h[show this help and exit]' \
     '(- : *)--help[show this help and exit]' \
-    '--place=[only this place]:place:(library agents claude codex system folder builtin)' \
+    '--place=[only this place]:place:(library agents claude codex system folder builtin project)' \
+    '--folder=[also the skills of the project in this folder]:folder:_files -/' \
     '--json[print the result as JSON]'
 }
 
@@ -467,7 +469,8 @@ _tureen__skills_show() {
   _arguments \
     '(- : *)-h[show this help and exit]' \
     '(- : *)--help[show this help and exit]' \
-    '--place=[only this place]:place:(library agents claude codex system folder builtin)' \
+    '--place=[only this place]:place:(library agents claude codex system folder builtin project)' \
+    '--folder=[also the skills of the project in this folder]:folder:_files -/' \
     '--no-text[leave out the text of SKILL.md]' \
     '--json[print the result as JSON]' \
     '1:skill:_tureen_names skills'

@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 import walkthroughs as walks
+from src import skill_choice
 from src.agent import request as agent_request
 from src.artifact_ids import artifact_url, parse_artifact_url
 from src.database import DatabaseManager
@@ -683,6 +684,23 @@ class RecordTests(unittest.TestCase):
         for kind in ({'kind': 'recipe', 'recipeName': 'x'}, {'kind': 'chat', 'target': walks.TARGET}):
             with self.subTest(kind=kind['kind']), self.assertRaises(rec.InvalidRequest):
                 rec.check_request({**kind, 'agentRecipes': ['r1']})
+
+    def test_the_skills_an_agent_s_request_loads_for_its_run_alone(self):
+        # `loadSkills` (WP-304): names, each once; one more than a client may name, which the engine adds.
+        names = [f's{n}' for n in range(skill_choice.MOST_LOADS + 1)]
+        for value in (['a.b-c_1'], names):
+            with self.subTest(loadSkills=value):
+                self.assertEqual(rec.request_record('agent', load_skills=value)['loadSkills'], value)
+                self.assertEqual(agent_request.send_params('Go.', load_skills=value)['metadata'][rec.EXT]['loadSkills'],
+                                 value)
+        self.assertNotIn('loadSkills', agent_request.request_record(load_skills=[]))
+        self.assertEqual((skill_choice.loads({}), skill_choice.loads({'loadSkills': ['a']})), ([], ['a']))
+        for value in ('a', None, {'a': True}, [1], [''], ['a b'], ['.a'], ['a/b'], ['a', 'a'], ['x' * 65], [*names, 'z']):
+            with self.subTest(loadSkills=value), self.assertRaisesRegex(
+                    rec.InvalidRequest, '^loadSkills: .* is not what a agent request takes'):
+                rec.check_request({'kind': 'agent', 'loadSkills': value})
+        with self.assertRaises(rec.InvalidRequest):
+            rec.check_request({'kind': 'recipe', 'recipeName': 'x', 'loadSkills': ['a']})
 
     def test_what_an_agent_s_request_chooses_of_skills(self):
         # `skills` (WP-303, `skill_choice`): an agent's alone; `{}` says something, None nothing.

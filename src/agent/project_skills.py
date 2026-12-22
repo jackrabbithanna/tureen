@@ -36,6 +36,7 @@ from typing import Any, Callable, Iterable, Optional
 from ..cli.output import clean
 from ..engine import events as ev
 from ..skills import project
+from ..skills.words import NAMED, named
 from ..tools import paths
 from . import instructions, skill_list
 
@@ -46,8 +47,6 @@ ASK, YES, NO = 'ask', 'yes', 'no'
 # Tureen's member on the question, and its two options.
 KEY = 'skills'
 READ, SKIP = 'read_skills', 'skip_skills'
-# The skills a question, or the note at the run's head, names.
-NAMED = 20
 
 
 @dataclass(frozen=True)
@@ -150,13 +149,6 @@ def answer_of(history: Iterable[dict]) -> Optional[str]:
 def answered(context) -> bool:
     """Whether this stretch answers the question, or was left without an answer to it."""
     return any(isinstance(_ours(item).get(KEY), dict) for item in context.asked())
-
-
-def named(names: Iterable[str]) -> str:
-    """Skills by name, in a person's words: the first `NAMED` in their order, and how many more."""
-    names = [clean(name) for name in names]
-    said = ', '.join(names[:NAMED])
-    return _('{0} and {1} more').format(said, len(names) - NAMED) if len(names) > NAMED else said
 
 
 def question_words(folder: str, names: list, granted: Optional[str]) -> str:

@@ -577,6 +577,21 @@ Give the run no skills, whatever is switched on, and whatever the agent of
 .B \-\-agent
 says of them.
 .TP
+.BI \-\-skill " NAME"
+Load this skill for the run before it begins, for this run alone, whatever the agent of
+.B \-\-agent
+says of it.
+It may be given up to eight times.
+The name is one of a skill that is on, or of one of the project in the folder of
+.B \-\-folder
+where that folder is granted and its switch lets a run read them; any other is bad arguments, said before anything is
+sent.
+A prompt that begins with a skill's name after a slash,
+.BR "tureen run \(dq/NAME the task\(dq" ,
+loads it too, and the name is taken off the prompt; where no such skill is on, the prompt is sent as it is.
+It cannot be given with
+.BR \-\-no\-skills .
+.TP
 .BI \-\-folder " PATH"
 Work in this folder, with the tools that list, search, read, write and edit files and run commands, and git.
 The path is taken against the current directory and resolved, and that is the folder shown and used.
@@ -712,6 +727,16 @@ Only the skills of this place:
 (every further folder) or
 .BR builtin ,
 or the path of a further folder.
+With
+.BR \-\-folder ,
+.B project
+gives the project's alone.
+.TP
+.BI \-\-folder " PATH"
+Also the skills of the project in this folder, last, as an agent's run there would find them, with what the switch of
+the granted folder that holds it says of them.
+Where no granted folder holds it, that is said on standard error.
+No command switches them: the folder's switch, in Preferences, is for all of them.
 .PP
 .BR \-\-json .
 .SS "tureen skills show NAME"
@@ -722,7 +747,13 @@ Of several skills with the name, it is the one that is on and hidden by no other
 others are named.
 .TP
 .BI \-\-place " PLACE"
-The skill of this place.
+The skill of this place;
+.B project
+needs
+.BR \-\-folder .
+.TP
+.BI \-\-folder " PATH"
+Look among the skills of the project in this folder too, one a granted folder holds.
 .TP
 .B \-\-no\-text
 Leave out the text of
