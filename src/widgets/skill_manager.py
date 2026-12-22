@@ -17,7 +17,13 @@ there or were not looked through whole; then the further folders' setting, by th
 **A skill's page** (`SkillPage`) is `SkillView` under what the manager alone has: the switch; whether its scripts may run,
 which is asked first and sent with the hash of the files as the page shows them, so that files changed since are refused
 and read again; a read that brings another hash while they may not run says so, and closes that question; and, for a skill of
-the library alone, Open Folder and Remove, which the engine does (`skills/remove`).
+the library alone, Open Folder and Remove, which the engine does (`skills/remove`); and, for one from GitHub, what is known of
+an update.
+
+**Updates** (WP-310, `skill_update`) are looked for as the person asks, by Check for Updates in the header's menu More or on a
+skill's page, and at no other time. The check waits for the import on its way and an import for the check, as both are the one
+thread's (`ImportLane`); its words are a line over the list, with Cancel, and what it found a toast and the rows' marks. Update,
+on the page of a skill that has one, begins an import of it. The dialog's closing ends either.
 
 **Add** brings skills into the library from GitHub, a zip or a folder (`skill_import`), one import at a time: its three
 entries are not enabled while one is chosen, on its way or under review, nor until the worker of one let go of has ended, in
@@ -37,11 +43,13 @@ from gi.repository import Adw, Gio, GLib, Gtk, Pango
 from ..drafts import Lane
 from ..hidden_text import visible, visible_line
 from ..settings_registry import SKILL_FOLDERS, default_registry
-from ..skills.words import doubled, kept_marks, marks, note_words, place_state_words, place_words, source_words
+from ..skills.words import (doubled, kept_marks, marks, note_words, place_state_words, place_words, source_words,
+                            update_words)
 from .feedback import ViewRequests
 from .setting_rows import SettingRow
 from .skill_import import (GitHubImport, ImportLane, SkillImport, check_words, choose_folder, choose_zip, fact, finding_rows,
                            label, said)
+from .skill_update import UpdateCheck, UpdateImport
 from .skill_view import BETWEEN, SkillView, naming
 from .skillsmp_page import SkillsMPPage
 from .tool_switches import boxed
@@ -156,10 +164,17 @@ class SkillPage(Adw.NavigationPage):
         self.origin = boxed(_('Installed from'))
         self.origin.set_visible(False)
         self._origin: Optional[tuple] = None  # what it says
+        self.check_button = Gtk.Button(label=_('Check for Updates'))
+        self.check_button.connect('clicked', lambda *_args: self.manager.check_updates(self.skill['name']))
+        self.update_button = Gtk.Button(label=_('Update…'), css_classes=['suggested-action'])
+        self.update_button.connect('clicked', lambda *_args: self.manager.update_skill(self.skill['name']))
+        self.updating = Gtk.Box(spacing=12, visible=False)
+        self.updating.append(self.check_button)
+        self.updating.append(self.update_button)
         self.view = SkillView(manager.engine, manager.call, naming(skill), others, shown=self._read)
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12, margin_bottom=12,
                           margin_start=12, margin_end=12)
-        for child in (self.second, self.words, self.controls, self.buttons, self.origin, self.view):
+        for child in (self.second, self.words, self.controls, self.buttons, self.origin, self.updating, self.view):
             content.append(child)
         page = Adw.ToolbarView()
         page.add_top_bar(Adw.HeaderBar())
@@ -202,14 +217,15 @@ class SkillPage(Adw.NavigationPage):
 
     def _show_origin(self, whole: dict) -> None:
         """Where a skill Tureen installed came from, when, and what the check found then; nothing for any other."""
-        said_of = (whole['source'], whole['installedAt'], whole['findings'])
+        said_of = (whole['source'], whole['installedAt'], whole['findings'], whole['update'])
         if said_of == self._origin:
             return
         self._origin = said_of
         self.origin.remove_all()
-        source, at, findings = said_of
+        source, at, findings, _update = said_of
         if source is not None:
-            self.origin.append(fact(_('Installed from'), source_words(source)))
+            self.origin.append(fact(_('Installed from'), source_words(source, short=True)))
+            self.origin.append(fact(_('Updates'), update_words(whole)))
             if at is not None:
                 self.origin.append(fact(_('Installed on'), time.strftime('%Y-%m-%d %H:%M', time.localtime(at))))
         if findings is not None:
@@ -238,6 +254,16 @@ class SkillPage(Adw.NavigationPage):
         self.scripts.set_sensitive(not (self.busy or self.gone) and switchable(skill)
                                    and self._whole() is not None)
         self.buttons.set_sensitive(not self.busy)
+        self.offer_updating()
+
+    def offer_updating(self) -> None:
+        """Check for Updates for a skill from a branch on GitHub, and Update where one was found, while nothing is on its way."""
+        whole = self._whole()
+        source = whole['source'] if whole is not None else None
+        found = source is not None and source.get('refKind') == 'branch' and not self.gone
+        self.updating.set_visible(found)
+        self.update_button.set_visible(found and whole is not None and (whole['update'] or {}).get('state') == 'update')
+        self.updating.set_sensitive(not self.busy and self.manager.can_import())
 
     def _wait(self, busy: bool) -> None:
         self.busy = busy
@@ -345,6 +371,7 @@ class SkillManager(Adw.Dialog):
         self.lane = lane
         self.importing: Optional[SkillImport] = None
         self.searching: Optional[SkillsMPPage] = None
+        self.checking: Optional[UpdateCheck] = None
         self.choosing = False  # the desktop's dialog is asked for a file
         self._reveal: Optional[str] = None  # the skill just installed, to be scrolled to once the list shows
         self.typed = ''
@@ -370,7 +397,7 @@ class SkillManager(Adw.Dialog):
     # Its parts.
 
     def _add_actions(self) -> None:
-        """Add's entries, each enabled by what builds it."""
+        """Add's entries, each enabled by what builds it, and More's."""
         group = Gio.SimpleActionGroup()
         self.adding: Dict[str, Gio.SimpleAction] = {}
         for name in ('add-github', 'add-zip', 'add-folder', 'search-skillsmp'):
@@ -380,6 +407,12 @@ class SkillManager(Adw.Dialog):
         self.adding['add-zip'].connect('activate', lambda *_args: choose_zip(self))
         self.adding['add-folder'].connect('activate', lambda *_args: choose_folder(self))
         self.adding['search-skillsmp'].connect('activate', lambda *_args: self.search_skillsmp())
+        self.check_action = Gio.SimpleAction(name='check-updates', enabled=False)
+        self.check_action.connect('activate', lambda *_args: self.check_updates())
+        self.refresh_action = Gio.SimpleAction(name='refresh')
+        self.refresh_action.connect('activate', lambda *_args: self.read())
+        group.add_action(self.check_action)
+        group.add_action(self.refresh_action)
         self.offer_adding()
         self.insert_action_group('skills', group)
 
@@ -389,11 +422,13 @@ class SkillManager(Adw.Dialog):
                             (_('From a Folder…'), 'add-folder'), (_('Search SkillsMP…'), 'search-skillsmp')):
             menu.append(entry, 'skills.' + name)
         self.add_button = Gtk.MenuButton(icon_name='list-add-symbolic', tooltip_text=_('Add'), menu_model=menu)
-        self.refresh_button = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text=_('Refresh'))
-        self.refresh_button.connect('clicked', lambda *_args: self.read())
+        more = Gio.Menu()
+        more.append(_('Check for Updates'), 'skills.check-updates')
+        more.append(_('Refresh'), 'skills.refresh')
+        self.more_button = Gtk.MenuButton(icon_name='view-more-symbolic', tooltip_text=_('More Actions'), menu_model=more)
         header = Adw.HeaderBar()
         header.pack_start(self.add_button)
-        header.pack_end(self.refresh_button)
+        header.pack_end(self.more_button)
         self.search = Gtk.SearchEntry(placeholder_text=_('Search skills'), hexpand=True)
         self.search.update_property([Gtk.AccessibleProperty.LABEL], [_('Search skills')])
         self.search.connect('search-changed', lambda entry: self.filter(entry.get_text()))
@@ -401,6 +436,12 @@ class SkillManager(Adw.Dialog):
         finding = Gtk.Box(spacing=12)
         finding.append(self.search)
         finding.append(self.loading)
+        self.check_line = Gtk.Box(spacing=12, visible=False)
+        self.check_words = label('', hexpand=True)
+        self.check_cancel = Gtk.Button(label=_('Cancel'), valign=Gtk.Align.CENTER)
+        self.check_cancel.connect('clicked', lambda *_args: self.checking.cancel() if self.checking is not None else None)
+        for part in (Adw.Spinner(valign=Gtk.Align.CENTER), self.check_words, self.check_cancel):
+            self.check_line.append(part)
         self.failed = Gtk.Box(spacing=12, visible=False)
         self.failed_words = label('', 'error', hexpand=True)
         self.try_again = Gtk.Button(label=_('Try Again'), valign=Gtk.Align.CENTER)
@@ -428,7 +469,7 @@ class SkillManager(Adw.Dialog):
         further.append(listed)
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=12, margin_bottom=12,
                           margin_start=12, margin_end=12)
-        for child in (finding, self.failed, self.nothing, self.groups, self.more, self.faults, further):
+        for child in (finding, self.check_line, self.failed, self.nothing, self.groups, self.more, self.faults, further):
             content.append(child)
         page = Adw.ToolbarView()
         page.add_top_bar(header)
@@ -486,6 +527,8 @@ class SkillManager(Adw.Dialog):
             self.importing.end()
         if self.searching is not None:
             self.searching.close()
+        if self.checking is not None:
+            self.checking.cancel()
         if self.question is not None:
             self.question.force_close()
 
@@ -500,6 +543,27 @@ class SkillManager(Adw.Dialog):
         self.adding['search-skillsmp'].set_enabled(self.importing is None and not self.choosing and self.searching is None)
         if self.searching is not None:
             self.searching.offer()
+        self.check_action.set_enabled(self.can_import())
+        if self.page is not None:
+            self.page.offer_updating()
+
+    def check_updates(self, name: Optional[str] = None) -> None:
+        """Ask GitHub whether the library's skills from there have an update, or the one of this name."""
+        if self.can_import():
+            self.checking = UpdateCheck(self, name)
+            self.check_words.set_text('')
+            self.check_cancel.set_sensitive(True)
+            self.check_line.set_visible(True)
+            self.offer_adding()
+
+    def check_over(self) -> None:
+        self.checking = None
+        self.check_line.set_visible(False)
+
+    def update_skill(self, name: str) -> None:
+        """Fetch a skill of the library again from its branch and show what taking it would change."""
+        if self.can_import():
+            self.begin(UpdateImport(self, name))
 
     def search_skillsmp(self) -> None:
         """Show the search of SkillsMP over the list. Nothing is sent until the person searches."""

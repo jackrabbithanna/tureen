@@ -5529,6 +5529,211 @@ msgstr "من مجلد…"
 msgid "Search SkillsMP…"
 msgstr "البحث في SkillsMP…"
 
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Tureen’s library has no skill named {0}."
+msgstr "لا توجد في مكتبة Tureen مهارة باسم {0}."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} did not come from GitHub, so Tureen cannot look for an update of it."
+msgstr "لم تأتِ {0} من GitHub، لذا لا يستطيع Tureen البحث عن تحديث لها."
+
+#: src/engine/skill_updates.py
+msgid "Tureen is checking for updates already. Wait for that to end, or cancel it."
+msgstr "يتحقق Tureen من التحديثات بالفعل. انتظر حتى ينتهي ذلك أو ألغِه."
+
+#: src/engine/skill_updates.py
+msgid "Checking skills for updates"
+msgstr "التحقق من تحديثات المهارات"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Asking GitHub about {0} of {1}…"
+msgstr "سؤال GitHub عن {0} من {1}…"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} skill was not checked."
+msgid_plural "{0} skills were not checked."
+msgstr[0] "لم يُتحقق من أي مهارة ({0})."
+msgstr[1] "لم يُتحقق من مهارة واحدة ({0})."
+msgstr[2] "لم يُتحقق من مهارتين ({0})."
+msgstr[3] "لم يُتحقق من {0} مهارات."
+msgstr[4] "لم يُتحقق من {0} مهارة."
+msgstr[5] "لم يُتحقق من {0} مهارة."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "GitHub’s hour of questions is used up: {0} skill was not asked about."
+msgid_plural "GitHub’s hour of questions is used up: {0} skills were not asked about."
+msgstr[0] "نفدت أسئلة GitHub لهذه الساعة: لم يُسأل عن أي مهارة ({0})."
+msgstr[1] "نفدت أسئلة GitHub لهذه الساعة: لم يُسأل عن مهارة واحدة ({0})."
+msgstr[2] "نفدت أسئلة GitHub لهذه الساعة: لم يُسأل عن مهارتين ({0})."
+msgstr[3] "نفدت أسئلة GitHub لهذه الساعة: لم يُسأل عن {0} مهارات."
+msgstr[4] "نفدت أسئلة GitHub لهذه الساعة: لم يُسأل عن {0} مهارة."
+msgstr[5] "نفدت أسئلة GitHub لهذه الساعة: لم يُسأل عن {0} مهارة."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "The folder {0} was installed from now holds a skill of another name, {1}. To have that one, add it from its address."
+msgstr "المجلد الذي ثُبّتت منه {0} يحوي الآن مهارة باسم آخر، {1}. للحصول عليها أضفها من عنوانها."
+
+#. Translators: {0} is the name of a skill, {1} a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} is pinned at {1}. To move it, add it again from its address."
+msgstr "{0} مثبّتة عند {1}. لنقلها أضفها من جديد من عنوانها."
+
+#. Translators: {0} is the name of a zip file or of a folder.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Installed from {0}. To update it, add the new file or folder: Tureen asks before it replaces."
+msgstr "ثُبّتت من {0}. لتحديثها أضف الملف أو المجلد الجديد: يسأل Tureen قبل أن يستبدل."
+
+#: src/skills/words.py
+msgid "Not checked for an update yet."
+msgstr "لم يُتحقق من وجود تحديث بعد."
+
+#: src/skills/words.py
+msgid "No update was found."
+msgstr "لم يُعثر على تحديث."
+
+#: src/skills/words.py
+msgid "It is no longer found on GitHub: the repository, the branch or the folder is not there."
+msgstr "لم تعد موجودة على GitHub: المستودع أو الفرع أو المجلد غير موجود."
+
+#. Translators: {0} is a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "An update was found, at {0}."
+msgstr "عُثر على تحديث، عند {0}."
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Last checked: {0}."
+msgstr "آخر تحقق: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} update found."
+msgid_plural "{0} updates found."
+msgstr[0] "لم يُعثر على أي تحديث ({0})."
+msgstr[1] "عُثر على تحديث واحد ({0})."
+msgstr[2] "عُثر على تحديثين ({0})."
+msgstr[3] "عُثر على {0} تحديثات."
+msgstr[4] "عُثر على {0} تحديثًا."
+msgstr[5] "عُثر على {0} تحديث."
+
+#: src/skills/words.py
+msgid "No updates found."
+msgstr "لم يُعثر على تحديثات."
+
+#. Translators: {0} is a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "pinned at {0}"
+msgstr "مثبّتة عند {0}"
+
+#: src/skills/words.py
+msgid "update available"
+msgstr "يتوفر تحديث"
+
+#: src/skills/words.py
+msgid "no longer on GitHub"
+msgstr "لم تعد على GitHub"
+
+#: src/widgets/skill_import.py
+msgid "New"
+msgstr "جديد"
+
+#: src/widgets/skill_import.py
+msgid "The texts are too long to compare line by line. The whole of the new one is below."
+msgstr "النصان أطول من أن يُقارنا سطرًا بسطر. النص الجديد كاملًا أدناه."
+
+#: src/widgets/skill_import.py
+msgid "No line of it differs."
+msgstr "لا يختلف أي سطر منه."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "⋯ {0} line that is the same"
+msgid_plural "⋯ {0} lines that are the same"
+msgstr[0] "⋯ لا أسطر متطابقة ({0})"
+msgstr[1] "⋯ سطر واحد متطابق ({0})"
+msgstr[2] "⋯ سطران متطابقان ({0})"
+msgstr[3] "⋯ {0} أسطر متطابقة"
+msgstr[4] "⋯ {0} سطرًا متطابقًا"
+msgstr[5] "⋯ {0} سطر متطابق"
+
+#: src/widgets/skill_import.py
+msgid "SKILL.md, Line by Line"
+msgstr "SKILL.md سطرًا بسطر"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more line is not shown here."
+msgid_plural "{0} more lines are not shown here."
+msgstr[0] "لا أسطر أخرى غير معروضة هنا ({0})."
+msgstr[1] "سطر آخر غير معروض هنا ({0})."
+msgstr[2] "سطران آخران غير معروضين هنا ({0})."
+msgstr[3] "{0} أسطر أخرى غير معروضة هنا."
+msgstr[4] "{0} سطرًا آخر غير معروض هنا."
+msgstr[5] "{0} سطر آخر غير معروض هنا."
+
+#: src/widgets/skill_import.py
+msgid "Changed on this computer"
+msgstr "غُيّرت على هذا الحاسوب"
+
+#: src/widgets/skill_import.py
+msgid "You changed this skill on this computer since it was installed. An update replaces your changes; the one there is moved to the trash."
+msgstr "غيّرت هذه المهارة على هذا الحاسوب منذ تثبيتها. يحل التحديث محل تغييراتك، وتُنقل الموجودة إلى المهملات."
+
+#. Translators: {0} is the name of a skill, {1} and {2} are commits.
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "An update of {0}, from {1} to {2}"
+msgstr "تحديث {0}، من {1} إلى {2}"
+
+#: src/widgets/skill_import.py
+msgid "Its scripts were allowed. An update switches that off unless you tick the box."
+msgstr "كان تشغيل نصوصها البرمجية مسموحًا. يوقف التحديث ذلك ما لم تؤشّر المربع."
+
+#: src/widgets/skill_import.py
+msgid "Update Anyway"
+msgstr "التحديث على أي حال"
+
+#: src/widgets/skill_update.py
+msgid "The check was cancelled."
+msgstr "أُلغي التحقق."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_update.py
+#, python-brace-format
+msgid "Update of {0}"
+msgstr "تحديث {0}"
+
+#: src/widgets/skill_update.py
+msgid "This review is out of date. Begin the update again."
+msgstr "هذه المراجعة لم تعد حديثة. ابدأ التحديث من جديد."
+
+#: src/widgets/skill_manager.py
+msgid "Check for Updates"
+msgstr "التحقق من التحديثات"
+
+#: src/widgets/skill_manager.py
+msgid "Update…"
+msgstr "تحديث…"
+
+#: src/cli/skills.py src/widgets/skill_manager.py
+msgid "Updates"
+msgstr "التحديثات"
+
+#: src/widgets/skill_import.py
+msgid "Update"
+msgstr "تحديث"
+
 #: src/engine/skillsmp.py
 msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
 msgstr "تعذّر الوصول إلى أي حلقة مفاتيح، ولا يحفظ Tureen أي رمز مميز في مكان آخر."

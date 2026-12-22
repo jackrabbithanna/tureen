@@ -503,7 +503,7 @@ class InstallTests(SearchCase):
             self.assertTrue(words.source_words(source).endswith(f'. Listed by SkillsMP: {page}'))
         skill, = [each for each in self.call('list_skills')['skills'] if each['place'] == 'library']
         self.assertEqual(skill['source'], source)
-        self.assertEqual(words.kept_marks(skill), ['from github.com/owner/several'])
+        self.assertEqual(words.kept_marks(skill), ['from github.com/owner/several', f'pinned at {COMMIT[:7]}'])
 
     def test_a_page_that_is_not_skillsmp_s_is_not_kept(self):
         for page in ('https://evil.example/', 'http://skillsmp.com/x', 'https://skillsmp.com/' + 'x' * 300):

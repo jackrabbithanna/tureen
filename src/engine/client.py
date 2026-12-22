@@ -124,8 +124,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On saved agents.
             'list_agents', 'get_agent', 'put_agent', 'delete_agent', 'import_agent',
             # On skills outside a project.
-            'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'fetch_skills', 'preview_skill',
-            'install_skills', 'discard_skills',
+            'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'fetch_skills', 'check_skills',
+            'preview_skill', 'install_skills', 'discard_skills',
             # On SkillsMP.
             'skillsmp_status', 'set_skillsmp_token', 'search_skillsmp',
             # On outside MCP servers.
@@ -513,6 +513,9 @@ class EngineClient:
 
     def fetch_skills(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('skills/fetch', params, timeout)
+
+    def check_skills(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/check', params or {}, timeout)
 
     def preview_skill(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('skills/preview', params, timeout)

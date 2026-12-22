@@ -576,13 +576,19 @@ FLAG_OR_NULL = {'type': ['boolean', 'null']}
 # by hand, and where its files were not looked at.
 # Of one from GitHub (WP-308): the repository as GitHub named it, the ref as given or the default branch's name, what that is
 # (a tag and a commit stay what they are), the commit whose files were installed, the skill's folder there, '' for its top, and
-# when they were fetched, in seconds since 1970; and `via`, where the address was a result of a search of SkillsMP (WP-309), with
-# its page there.
+# when they were fetched, in seconds since 1970; `pathCommit` (WP-310), the commit that last changed that folder,
+# where it is known, by which a check for an update tells whether there is anything newer; and `via`, where the address was a
+# result of a search of SkillsMP (WP-309), with its page there.
 SKILL_VIA = _object({'kind': {'const': 'skillsmp'}}, {'page': TEXT})
+SKILL_COMMIT = {'type': 'string', 'pattern': '^[0-9a-f]{40}$'}
 SKILL_SOURCE = {'oneOf': [_object({'kind': {'enum': ['zip', 'folder']}, 'name': TEXT}), _object({
     'kind': {'const': 'github'}, 'owner': ID, 'repo': ID, 'ref': ID, 'refKind': {'enum': ['branch', 'tag', 'commit']},
-    'commit': {'type': 'string', 'pattern': '^[0-9a-f]{40}$'}, 'path': TEXT, 'at': {'type': 'number'}},
-    {'via': SKILL_VIA})]}
+    'commit': SKILL_COMMIT, 'path': TEXT, 'at': {'type': 'number'}}, {'via': SKILL_VIA, 'pathCommit': SKILL_COMMIT})]}
+# What the last check for an update found of a skill (WP-310), null for one never checked since it was installed: nothing newer
+# on its branch, something newer with its `commit`, the repository, the branch or the folder no longer there, or that it was
+# taken at a tag or a commit and stays there, for which nothing is asked. `checked`, when, in seconds since 1970.
+SKILL_UPDATE = _object({'state': {'enum': ['current', 'update', 'gone', 'pinned']}, 'checked': {'type': 'number'}},
+                       {'commit': SKILL_COMMIT})
 SKILL_COUNTS = _object({'warnings': COUNT, 'notes': COUNT})
 SKILL_FINDINGS = {'type': 'array', 'maxItems': 200, 'items': _object(
     {'code': ID, 'level': {'enum': ['warning', 'note']}, 'file': TEXT, 'facts': {'type': 'object'}}, {'line': COUNT})}
@@ -595,7 +601,8 @@ SKILL_ROW = {**SKILL_PLACE, 'name': ID, 'description': TEXT, 'folder': TEXT, 'on
              'hiddenBy': {'oneOf': [{'type': 'null'}, {**_object(SKILL_PLACE, SKILL_PATH), **PATH_OF_FOLDER}]},
              'changed': FLAG_OR_NULL, 'hasScripts': FLAG_OR_NULL, 'scriptsAllowed': FLAG, 'version': TEXT, 'license': TEXT,
              'warnings': SKILL_NOTES, 'source': {'oneOf': [{'type': 'null'}, SKILL_SOURCE]},
-             'findings': {'oneOf': [{'type': 'null'}, SKILL_COUNTS]}, 'changedSinceInstall': FLAG_OR_NULL}
+             'findings': {'oneOf': [{'type': 'null'}, SKILL_COUNTS]}, 'changedSinceInstall': FLAG_OR_NULL,
+             'update': {'oneOf': [{'type': 'null'}, SKILL_UPDATE]}}
 # A skill of a preview (WP-307), which is not in the library yet: its `folder` is its path in the archive, '' for its top;
 # `on`, as it will be once installed. `replaces`: the library's skill of its name, whether that one is `on` now, which the
 # new one keeps, and what installing it would change of it, by the names of files, 50 of each kind and how many `more`;
@@ -608,6 +615,16 @@ SKILL_PREVIEW = {**SKILL_ROW, 'place': {'const': 'library'}, 'source': SKILL_SOU
                      'folder': TEXT, 'on': FLAG, 'compared': FLAG, 'changedSinceInstall': FLAG_OR_NULL,
                      **{kind: {'type': 'array', 'items': TEXT, 'maxItems': 50} for kind in ('added', 'removed', 'changed')},
                      'more': COUNT})]}}
+# What an update would change, beside `replaces`, in the preview of its one skill whole (WP-310): `from`, the commit the skill
+# there was installed at; `lines`, the lines of `SKILL.md` that differ with three round each, every hidden character shown and
+# each cut at 500 characters, `skipped` being how many lines that are the same were passed over before one, and null where the
+# texts are too long to be compared line by line; `more`, how many lines past those given; `findingsBefore`, what the check
+# found of the one there as it was installed; `changedHere`, `changedSinceInstall` of it; and `scriptsAllowed`, whether its
+# scripts may run now, which the update's may not unless that is said again.
+SKILL_UPDATES = _object({
+    'from': SKILL_COMMIT, 'more': COUNT, 'findingsBefore': SKILL_FINDINGS, 'changedHere': FLAG_OR_NULL, 'scriptsAllowed': FLAG,
+    'lines': {'oneOf': [{'type': 'null'}, {'type': 'array', 'maxItems': 400, 'items': _object(
+        {'kind': {'enum': ['same', 'added', 'removed']}, 'text': TEXT}, {'skipped': COUNT})}]}})
 # A skill whole, its place, `findings` and what is kept with it aside.
 SKILL_WHOLE = {'compatibility': TEXT,
                'metadata': {'type': 'object', 'additionalProperties': TEXT}, 'unused': {'type': 'object'},
@@ -671,20 +688,31 @@ DEFS.update({
         'id': ID, 'name': TEXT, 'skills': {'type': 'array', 'items': _object(SKILL_PREVIEW)},
         'refused': {'type': 'array', 'items': _object({'folder': TEXT, 'reason': SKILL_NOTE})}, 'more': COUNT,
         'left': {'type': 'array', 'maxItems': 1000, 'items': TEXT}, 'moreLeft': COUNT},
-        {'github': _object({'remaining': COUNT, 'reset': COUNT})}),
+        # `update`: it is of `skills/fetch`'s `update`, and its one skill is that skill's.
+        {'github': _object({'remaining': COUNT, 'reset': COUNT}), 'update': {'const': True}}),
     'skills/unpack#result': _ref('SkillImport'),
     # `address`: a public repository's, or a folder's of one, on GitHub (`skills.github_address`). The job, of the kind
     # `skillFetch`, ends with `{id}`, the preview's; failed, its `errorData` is what SkillRefusedError's `data` would be,
     # with `github` as above.
     # `via`: that the address is a result of SkillsMP's, kept with each skill installed; its `page` where that is SkillsMP's.
-    'skills/fetch#params': _object({'address': {'type': 'string', 'minLength': 1, 'maxLength': 8192}}, {'via': SKILL_VIA}),
+    # `update`, in place of an address: the name of a skill of the library that came from a branch on GitHub, fetched again from
+    # there; what it was `via` is kept.
+    'skills/fetch#params': {**_object({}, {'address': {'type': 'string', 'minLength': 1, 'maxLength': 8192}, 'via': SKILL_VIA,
+                                           'update': ID}),
+                            'oneOf': [{'required': ['address']}, {'required': ['update'], 'properties': {'via': False}}]},
     'skills/fetch#result': _object({'jobId': ID}),
-    # Without `name`, the preview as `skills/unpack` gives it.
+    # Whether the library's skills from GitHub have an update: those of `names`, or every one. The job, of the kind `skillCheck`,
+    # ends with `{checked, updates, current, gone, pinned, notAsked}`, each a count, `checked` being those GitHub was asked
+    # about and said something of; with `github` as above, and `message`, in words, where some were not asked about.
+    'skills/check#params': _object({}, {'names': {'type': 'array', 'minItems': 1, 'maxItems': 1000, 'items': ID}}),
+    'skills/check#result': _object({'jobId': ID}),
+    # Without `name`, the preview as `skills/unpack` gives it. `updates` is an update's.
     'skills/preview#params': _object({'id': ID}, {'name': ID}),
     # `moreFindings`: how many past those given.
     'skills/preview#result': {'oneOf': [_ref('SkillImport'), _object({
         **SKILL_PREVIEW, **SKILL_WHOLE, 'findings': SKILL_FINDINGS, 'moreFindings': COUNT, 'checkVersion': COUNT,
-        'addresses': {'type': 'array', 'maxItems': 100, 'items': _object({'address': TEXT, 'file': TEXT})}})]},
+        'addresses': {'type': 'array', 'maxItems': 100, 'items': _object({'address': TEXT, 'file': TEXT})}},
+        {'updates': SKILL_UPDATES})]},
     # `scripts`: whether its scripts may run, no unless said; `replace`: that the library's skill of its name is replaced.
     'skills/install#params': _object({'id': ID, 'skills': {'type': 'array', 'minItems': 1, 'maxItems': 64, 'items': _object(
         {'name': ID}, {'scripts': FLAG, 'replace': FLAG})}}),
@@ -1083,7 +1111,7 @@ CALLS = {
     'agents/delete': 'delete_agent', 'agents/import': 'import_agent',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
     'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
-    'skills/preview': 'preview_skill',
+    'skills/check': 'check_skills', 'skills/preview': 'preview_skill',
     'skills/install': 'install_skills', 'skills/discard': 'discard_skills',
     'skillsmp/status': 'skillsmp_status', 'skillsmp/setToken': 'set_skillsmp_token', 'skillsmp/search': 'search_skillsmp',
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',

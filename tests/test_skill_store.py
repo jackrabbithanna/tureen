@@ -28,8 +28,9 @@ class StoreTests(unittest.TestCase):
         with self.db._get_conn() as conn:
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE name='skills'").fetchone()[0]
             self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], len(MIGRATIONS) + 1)
-        # Version 41's text, and version 44's two columns in it.
-        self.assertEqual(re.sub(', installed_hash .*, installed_at REAL', '', sql), skill_store.TABLE)
+        # Version 41's text, and version 44's two columns and version 45's one in it.
+        self.assertEqual(re.sub(', installed_hash .*, installed_at REAL, update_state .*json_valid.update_state..', '', sql),
+                         skill_store.TABLE)
         self.assertEqual(self.store.rows(), [])
         # The library is in the store's own folder, and is not made by looking for it.
         self.assertEqual(self.store.library, os.path.join(self.folder, 'skills'))
@@ -47,7 +48,7 @@ class StoreTests(unittest.TestCase):
         made = self.store.say('agents', 'sums', on=True, files=OLD, at=10.0)
         self.assertEqual(made, {'place': 'agents', 'path': '', 'name': 'sums', 'is_on': True, 'switched_at': 10.0,
                                 'scripts': False, 'hash': OLD, 'source': {}, 'findings': [], 'check_version': 0,
-                                'installed_hash': '', 'installed_at': None})
+                                'installed_hash': '', 'installed_at': None, 'update_state': None})
         made = self.store.say('agents', 'sums', scripts=True, files=OLD, at=20.0)
         self.assertEqual((made['is_on'], made['switched_at'], made['scripts']), (True, 10.0, True))
         made = self.store.say('agents', 'sums', on=False, files=OLD, at=30.0)
@@ -75,7 +76,8 @@ class StoreTests(unittest.TestCase):
         kept = dict(source={'kind': 'zip', 'name': 'a.zip'}, findings=[finding], check_version=1)
         made = self.store.installed('sums', files=OLD, scripts=True, replaced=False, at=10.0, **kept)
         self.assertEqual(made, {'place': 'library', 'path': '', 'name': 'sums', 'is_on': True, 'switched_at': 10.0,
-                                'scripts': True, 'hash': OLD, 'installed_hash': OLD, 'installed_at': 10.0, **kept})
+                                'scripts': True, 'hash': OLD, 'installed_hash': OLD, 'installed_at': 10.0,
+                                'update_state': None, **kept})
         # What is said after changes none of what it was as installed.
         made = self.store.say('library', 'sums', on=False, scripts=True, files=NEW, at=20.0)
         self.assertEqual((made['hash'], made['installed_hash'], made['installed_at'], made['findings']), (NEW, OLD, 10.0, [finding]))
@@ -83,7 +85,7 @@ class StoreTests(unittest.TestCase):
                                     check_version=2)
         self.assertEqual(made, {'place': 'library', 'path': '', 'name': 'sums', 'is_on': False, 'switched_at': 20.0,
                                 'scripts': False, 'hash': NEW, 'installed_hash': NEW, 'installed_at': 30.0, 'source': {},
-                                'findings': [], 'check_version': 2})
+                                'findings': [], 'check_version': 2, 'update_state': None})
         # A row left by a folder that is gone says nothing of a new one; one replaced that had none was off, and the new one is.
         self.assertTrue(self.store.installed('sums', files=OLD, scripts=False, replaced=False, **kept)['is_on'])
         made = self.store.installed('poems', files=OLD, scripts=False, replaced=True, **kept)
@@ -92,6 +94,21 @@ class StoreTests(unittest.TestCase):
         self.assertFalse(self.store.installed('poems', files=NEW, scripts=False, replaced=True, **kept)['is_on'])
         self.store.say('library', 'poems', on=True, files=NEW)
         self.assertTrue(self.store.installed('poems', files=OLD, scripts=False, replaced=True, **kept)['is_on'])
+
+    def test_what_a_check_found_is_kept_where_the_source_is_the_one_asked_about(self):
+        source, found = {'kind': 'github', 'commit': 'c'}, {'state': 'current', 'checked': 5.0}
+        self.assertIsNone(self.store.checked('sums', source, found))
+        kept = {'files': OLD, 'scripts': False, 'findings': [], 'check_version': 1}
+        self.store.installed('sums', source=source, replaced=False, **kept)
+        self.assertEqual(self.store.checked('sums', source, path_commit='p')['source'], {**source, 'pathCommit': 'p'})
+        self.assertIsNone(self.store.checked('sums', source, found))
+        source['pathCommit'] = 'p'
+        self.assertEqual(self.store.checked('sums', source, found)['update_state'], found)
+        self.assertEqual(self.store.say('library', 'sums', on=False)['update_state'], found)
+        self.assertIsNone(self.store.installed('sums', source=source, replaced=True, **kept)['update_state'])
+        self.store.checked('sums', source, found)
+        self.store.forget('library', 'sums')
+        self.assertIsNone(self.store.say('library', 'sums', on=True, files=OLD)['update_state'])
 
     def test_what_was_said_of_a_removed_skill_is_dropped_and_of_no_other(self):
         for place, path in (('library', ''), ('agents', ''), ('folder', '/one'), ('folder', '/two')):

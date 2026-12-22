@@ -26,7 +26,7 @@ from .rule_store import RuleDatabase, migrate_rules
 from .run_store import (CONDUCTOR_MARKS, RunDatabase, migrate_artifact_pages, migrate_plan_approval, migrate_quick_origin,
                         migrate_runs)
 from .settings_store import SettingsDatabase, migrate_planner, migrate_refusal_fallback, migrate_roles, migrate_settings
-from .skill_store import SkillDatabase, migrate_skills, migrate_skills_installed
+from .skill_store import SkillDatabase, migrate_skills, migrate_skills_installed, migrate_skills_updates
 from .vectors import load_extension, migrate_vectors, preflight_legacy_vectors
 from .web_store import MIGRATION as WEB_MIGRATION
 
@@ -131,6 +131,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_folder_skill_choices,
     # Version 44: what each skill Tureen installed was as it was installed (WP-307); nothing for every row.
     migrate_skills_installed,
+    # Version 45: what the last check for an update of each skill found (WP-310); nothing for every row.
+    migrate_skills_updates,
 ]
 # The migrations that make again a table other tables' foreign keys name: run with foreign keys off, so that dropping
 # the old table deletes nothing that names it. Each checks the keys that name it before it commits.

@@ -351,7 +351,7 @@ class PreviewTests(ImportCase):
             'reserved': False, 'hiddenBy': None, 'changed': False, 'hasScripts': True, 'scriptsAllowed': False, 'version': '2',
             'license': 'MIT', 'warnings': [{'code': 'unknown_fields', 'facts': {'fields': ['hooks']}}],
             'source': {'kind': 'zip', 'name': 'repo.zip'}, 'findings': {'warnings': 1, 'notes': 3},
-            'changedSinceInstall': None, 'fileCount': 3, 'replaces': None, 'hides': []})
+            'changedSinceInstall': None, 'update': None, 'fileCount': 3, 'replaces': None, 'hides': []})
         whole = self.call('preview_skill', {'id': made['id'], 'name': 'sums'})
         self.assertEqual([(finding['level'], finding['code'], finding['file']) for finding in whole['findings']], [
             ('warning', 'html_comment', 'notes.md'), ('note', 'addresses', ''), ('note', 'unused_fields', 'SKILL.md'),
@@ -477,7 +477,8 @@ class InstallTests(ImportCase):
         self.assertGreaterEqual(row.pop('switched_at'), begun)
         self.assertEqual([finding['code'] for finding in row.pop('findings')], ['has_scripts'])
         self.assertEqual(row, {'place': 'library', 'path': '', 'name': 'two', 'is_on': True, 'scripts': True, 'hash': hash,
-                               'source': {'kind': 'zip', 'name': 'x.skill'}, 'check_version': 1, 'installed_hash': hash})
+                               'source': {'kind': 'zip', 'name': 'x.skill'}, 'check_version': 1, 'installed_hash': hash,
+                               'update_state': None})
 
     def test_what_a_list_and_a_page_say_of_an_installed_skill(self):
         begun = time.time()

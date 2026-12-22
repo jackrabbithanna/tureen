@@ -83,6 +83,8 @@ SOME = {
     'skills/discard': {'id': 'x'},
     # From GitHub (`test_skill_github` makes it work): an address that is not taken.
     'skills/fetch': {'address': 'https://example.org/owner/repo'},
+    # Whether one of the library has something newer (`test_skill_updates` makes it work): none of this name.
+    'skills/check': {'names': ['x']},
     # On SkillsMP (`test_skillsmp` makes them work): no words, and what is no token. The keys are in memory.
     'skillsmp/status': {}, 'skillsmp/setToken': {'token': 'not one'}, 'skillsmp/search': {'q': ' '},
     # Outside MCP servers (`test_mcp_servers` makes them work): none of this id, and one no row could hold.
@@ -123,7 +125,7 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
           'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import', 'settings/import', 'agents/delete',
-          'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/preview',
+          'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview',
           'skills/install', 'skills/discard', 'skillsmp/search'}
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
@@ -725,6 +727,7 @@ class AccessTests(test_engine.EngineCase):
         client.preview_skill({'id': held['id']})
         client.fetch_skills({'address': 'owner/repo'})  # its job fails: no test reaches GitHub (`skills.github.TESTS`)
         client.install_skills({'id': held['id'], 'skills': [{'name': 'two'}, {'name': 'none'}]})
+        client.check_skills()  # none of the library came from GitHub: nothing is asked
         client.discard_skills({'id': held['id']})
         client.skillsmp_status()
         client.set_skillsmp_token({'token': 'made-up'})

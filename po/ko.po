@@ -5387,6 +5387,186 @@ msgstr "폴더에서…"
 msgid "Search SkillsMP…"
 msgstr "SkillsMP 검색…"
 
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Tureen’s library has no skill named {0}."
+msgstr "Tureen의 라이브러리에 {0}(이)라는 스킬이 없습니다."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} did not come from GitHub, so Tureen cannot look for an update of it."
+msgstr "{0}은(는) GitHub에서 온 것이 아니므로 Tureen이 업데이트를 찾을 수 없습니다."
+
+#: src/engine/skill_updates.py
+msgid "Tureen is checking for updates already. Wait for that to end, or cancel it."
+msgstr "Tureen이 이미 업데이트를 확인하고 있습니다. 끝날 때까지 기다리거나 취소하세요."
+
+#: src/engine/skill_updates.py
+msgid "Checking skills for updates"
+msgstr "스킬 업데이트 확인 중"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Asking GitHub about {0} of {1}…"
+msgstr "GitHub에 묻는 중: {1}개 중 {0}번째…"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} skill was not checked."
+msgid_plural "{0} skills were not checked."
+msgstr[0] "스킬 {0}개를 확인하지 못했습니다."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "GitHub’s hour of questions is used up: {0} skill was not asked about."
+msgid_plural "GitHub’s hour of questions is used up: {0} skills were not asked about."
+msgstr[0] "GitHub의 시간당 질문을 모두 썼습니다: 스킬 {0}개에 대해서는 묻지 못했습니다."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "The folder {0} was installed from now holds a skill of another name, {1}. To have that one, add it from its address."
+msgstr "{0}을(를) 설치했던 폴더에 이제 다른 이름의 스킬 {1}이(가) 있습니다. 그 스킬을 원하면 주소로 추가하세요."
+
+#. Translators: {0} is the name of a skill, {1} a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} is pinned at {1}. To move it, add it again from its address."
+msgstr "{0}은(는) {1}에 고정되어 있습니다. 옮기려면 주소로 다시 추가하세요."
+
+#. Translators: {0} is the name of a zip file or of a folder.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Installed from {0}. To update it, add the new file or folder: Tureen asks before it replaces."
+msgstr "{0}에서 설치했습니다. 업데이트하려면 새 파일이나 폴더를 추가하세요. Tureen은 바꾸기 전에 묻습니다."
+
+#: src/skills/words.py
+msgid "Not checked for an update yet."
+msgstr "아직 업데이트를 확인하지 않았습니다."
+
+#: src/skills/words.py
+msgid "No update was found."
+msgstr "업데이트를 찾지 못했습니다."
+
+#: src/skills/words.py
+msgid "It is no longer found on GitHub: the repository, the branch or the folder is not there."
+msgstr "GitHub에서 더 이상 찾을 수 없습니다: 저장소, 브랜치 또는 폴더가 없습니다."
+
+#. Translators: {0} is a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "An update was found, at {0}."
+msgstr "{0}에서 업데이트를 찾았습니다."
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Last checked: {0}."
+msgstr "마지막 확인: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} update found."
+msgid_plural "{0} updates found."
+msgstr[0] "업데이트 {0}개를 찾았습니다."
+
+#: src/skills/words.py
+msgid "No updates found."
+msgstr "업데이트가 없습니다."
+
+#. Translators: {0} is a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "pinned at {0}"
+msgstr "{0}에 고정됨"
+
+#: src/skills/words.py
+msgid "update available"
+msgstr "업데이트 있음"
+
+#: src/skills/words.py
+msgid "no longer on GitHub"
+msgstr "GitHub에 더 이상 없음"
+
+#: src/widgets/skill_import.py
+msgid "New"
+msgstr "새 항목"
+
+#: src/widgets/skill_import.py
+msgid "The texts are too long to compare line by line. The whole of the new one is below."
+msgstr "텍스트가 너무 길어 줄별로 비교할 수 없습니다. 새 텍스트 전체는 아래에 있습니다."
+
+#: src/widgets/skill_import.py
+msgid "No line of it differs."
+msgstr "다른 줄이 없습니다."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "⋯ {0} line that is the same"
+msgid_plural "⋯ {0} lines that are the same"
+msgstr[0] "⋯ 같은 줄 {0}개"
+
+#: src/widgets/skill_import.py
+msgid "SKILL.md, Line by Line"
+msgstr "SKILL.md, 줄별"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more line is not shown here."
+msgid_plural "{0} more lines are not shown here."
+msgstr[0] "{0}줄이 더 있으며 여기에 표시되지 않습니다."
+
+#: src/widgets/skill_import.py
+msgid "Changed on this computer"
+msgstr "이 컴퓨터에서 변경됨"
+
+#: src/widgets/skill_import.py
+msgid "You changed this skill on this computer since it was installed. An update replaces your changes; the one there is moved to the trash."
+msgstr "설치한 뒤 이 컴퓨터에서 이 스킬을 변경했습니다. 업데이트하면 변경한 내용이 대체되고, 지금 있는 스킬은 휴지통으로 옮겨집니다."
+
+#. Translators: {0} is the name of a skill, {1} and {2} are commits.
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "An update of {0}, from {1} to {2}"
+msgstr "{0} 업데이트, {1}에서 {2}(으)로"
+
+#: src/widgets/skill_import.py
+msgid "Its scripts were allowed. An update switches that off unless you tick the box."
+msgstr "스크립트가 허용되어 있었습니다. 상자를 선택하지 않으면 업데이트가 이를 끕니다."
+
+#: src/widgets/skill_import.py
+msgid "Update Anyway"
+msgstr "그래도 업데이트"
+
+#: src/widgets/skill_update.py
+msgid "The check was cancelled."
+msgstr "확인이 취소되었습니다."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_update.py
+#, python-brace-format
+msgid "Update of {0}"
+msgstr "{0} 업데이트"
+
+#: src/widgets/skill_update.py
+msgid "This review is out of date. Begin the update again."
+msgstr "이 검토는 더 이상 최신이 아닙니다. 업데이트를 다시 시작하세요."
+
+#: src/widgets/skill_manager.py
+msgid "Check for Updates"
+msgstr "업데이트 확인"
+
+#: src/widgets/skill_manager.py
+msgid "Update…"
+msgstr "업데이트…"
+
+#: src/cli/skills.py src/widgets/skill_manager.py
+msgid "Updates"
+msgstr "업데이트"
+
+#: src/widgets/skill_import.py
+msgid "Update"
+msgstr "업데이트하기"
+
 #: src/engine/skillsmp.py
 msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
 msgstr "키링에 연결할 수 없으며, Tureen은 토큰을 다른 곳에 보관하지 않습니다."

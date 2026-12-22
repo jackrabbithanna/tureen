@@ -75,6 +75,7 @@ from dataclasses import dataclass
 from gettext import gettext as _
 from typing import Any, Callable, Optional
 
+from .. import line_diff
 from ..cli.output import MARK, clean
 from ..knowledge import image_mime
 from . import files, paths
@@ -456,8 +457,7 @@ def _changed(before: Optional[bytes], after: bytes, shown: str, links: int, said
         added, removed = _counts(old_lines, new_lines)
     else:
         named = shown if named is None else named
-        diff = list(difflib.unified_diff(old_lines, new_lines, f'a/{named}' if before is not None else '/dev/null',
-                                         f'b/{named}', n=3, lineterm=''))
+        diff = line_diff.unified(old_lines, new_lines, f'a/{named}' if before is not None else '/dev/null', f'b/{named}')
         added, removed = diff_counts(diff)
     if hidden == SECRET:
         said.append('Its name matches a pattern of files that hold secrets, so no line of it is shown or kept.')

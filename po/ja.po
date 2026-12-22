@@ -5385,6 +5385,186 @@ msgstr "フォルダーから…"
 msgid "Search SkillsMP…"
 msgstr "SkillsMP を検索…"
 
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Tureen’s library has no skill named {0}."
+msgstr "Tureen のライブラリに {0} という名前のスキルはありません。"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} did not come from GitHub, so Tureen cannot look for an update of it."
+msgstr "{0} は GitHub から取得したものではないため、Tureen は更新を確認できません。"
+
+#: src/engine/skill_updates.py
+msgid "Tureen is checking for updates already. Wait for that to end, or cancel it."
+msgstr "Tureen はすでに更新を確認しています。終わるまで待つか、キャンセルしてください。"
+
+#: src/engine/skill_updates.py
+msgid "Checking skills for updates"
+msgstr "スキルの更新を確認中"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Asking GitHub about {0} of {1}…"
+msgstr "GitHub に問い合わせ中: {1} 件中 {0} 件目…"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} skill was not checked."
+msgid_plural "{0} skills were not checked."
+msgstr[0] "{0} 個のスキルは確認されませんでした。"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "GitHub’s hour of questions is used up: {0} skill was not asked about."
+msgid_plural "GitHub’s hour of questions is used up: {0} skills were not asked about."
+msgstr[0] "GitHub の 1 時間あたりの問い合わせ回数を使い切りました: {0} 個のスキルについては問い合わせませんでした。"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "The folder {0} was installed from now holds a skill of another name, {1}. To have that one, add it from its address."
+msgstr "{0} のインストール元のフォルダーには、現在、別の名前のスキル {1} があります。それを使うには、アドレスから追加してください。"
+
+#. Translators: {0} is the name of a skill, {1} a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} is pinned at {1}. To move it, add it again from its address."
+msgstr "{0} は {1} に固定されています。変更するには、アドレスからもう一度追加してください。"
+
+#. Translators: {0} is the name of a zip file or of a folder.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Installed from {0}. To update it, add the new file or folder: Tureen asks before it replaces."
+msgstr "{0} からインストールしました。更新するには、新しいファイルまたはフォルダーを追加してください。置き換える前に Tureen が確認します。"
+
+#: src/skills/words.py
+msgid "Not checked for an update yet."
+msgstr "まだ更新を確認していません。"
+
+#: src/skills/words.py
+msgid "No update was found."
+msgstr "更新は見つかりませんでした。"
+
+#: src/skills/words.py
+msgid "It is no longer found on GitHub: the repository, the branch or the folder is not there."
+msgstr "GitHub に見つからなくなりました: リポジトリ、ブランチ、またはフォルダーがありません。"
+
+#. Translators: {0} is a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "An update was found, at {0}."
+msgstr "{0} に更新が見つかりました。"
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Last checked: {0}."
+msgstr "最終確認: {0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} update found."
+msgid_plural "{0} updates found."
+msgstr[0] "{0} 件の更新が見つかりました。"
+
+#: src/skills/words.py
+msgid "No updates found."
+msgstr "更新はありませんでした。"
+
+#. Translators: {0} is a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "pinned at {0}"
+msgstr "{0} に固定"
+
+#: src/skills/words.py
+msgid "update available"
+msgstr "更新あり"
+
+#: src/skills/words.py
+msgid "no longer on GitHub"
+msgstr "GitHub にはもうない"
+
+#: src/widgets/skill_import.py
+msgid "New"
+msgstr "新規"
+
+#: src/widgets/skill_import.py
+msgid "The texts are too long to compare line by line. The whole of the new one is below."
+msgstr "テキストが長すぎるため、行ごとに比較できません。新しいテキストの全文は下にあります。"
+
+#: src/widgets/skill_import.py
+msgid "No line of it differs."
+msgstr "異なる行はありません。"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "⋯ {0} line that is the same"
+msgid_plural "⋯ {0} lines that are the same"
+msgstr[0] "⋯ 同じ行 {0} 行"
+
+#: src/widgets/skill_import.py
+msgid "SKILL.md, Line by Line"
+msgstr "SKILL.md（行ごと）"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more line is not shown here."
+msgid_plural "{0} more lines are not shown here."
+msgstr[0] "ほかに {0} 行あり、ここには表示されていません。"
+
+#: src/widgets/skill_import.py
+msgid "Changed on this computer"
+msgstr "このコンピューターで変更済み"
+
+#: src/widgets/skill_import.py
+msgid "You changed this skill on this computer since it was installed. An update replaces your changes; the one there is moved to the trash."
+msgstr "このスキルは、インストール後にこのコンピューターで変更されています。更新するとその変更は置き換えられ、今あるものはゴミ箱に移動されます。"
+
+#. Translators: {0} is the name of a skill, {1} and {2} are commits.
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "An update of {0}, from {1} to {2}"
+msgstr "{0} の更新、{1} から {2} へ"
+
+#: src/widgets/skill_import.py
+msgid "Its scripts were allowed. An update switches that off unless you tick the box."
+msgstr "スクリプトの実行が許可されていました。チェックを入れない限り、更新するとオフになります。"
+
+#: src/widgets/skill_import.py
+msgid "Update Anyway"
+msgstr "それでも更新"
+
+#: src/widgets/skill_update.py
+msgid "The check was cancelled."
+msgstr "確認はキャンセルされました。"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_update.py
+#, python-brace-format
+msgid "Update of {0}"
+msgstr "{0} の更新"
+
+#: src/widgets/skill_update.py
+msgid "This review is out of date. Begin the update again."
+msgstr "この確認画面は最新ではありません。更新をもう一度始めてください。"
+
+#: src/widgets/skill_manager.py
+msgid "Check for Updates"
+msgstr "更新を確認"
+
+#: src/widgets/skill_manager.py
+msgid "Update…"
+msgstr "更新…"
+
+#: src/cli/skills.py src/widgets/skill_manager.py
+msgid "Updates"
+msgstr "更新"
+
+#: src/widgets/skill_import.py
+msgid "Update"
+msgstr "更新する"
+
 #: src/engine/skillsmp.py
 msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
 msgstr "キーリングに接続できませんでした。Tureen はトークンをほかの場所には保存しません。"

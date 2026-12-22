@@ -4,7 +4,8 @@ hold. The facts are given as the file had them: whoever shows the words in a wid
 outside a project (`skills.places`) are named here too, for both, and a run's project (`places.PROJECT`); and how a skill
 stands (`state_words`, `marks`). And, for an import (WP-307), why an archive, a skill of one, a folder or what an address on
 GitHub names (WP-308) was not taken (`fault_words`), what the check of a skill found (`finding_words`, `where_words`), and
-what is said of a skill waiting for review and of one installed (`offered_marks`, `kept_marks`). And what is said of SkillsMP
+what is said of a skill waiting for review and of one installed (`offered_marks`, `kept_marks`), and of its update (WP-310:
+`update_words`, `pinned_words`). And what is said of SkillsMP
 (WP-309) and of a result of a search there: none is ever called safe, verified, popular or recommended. No widgets."""
 import time
 from gettext import gettext as _, ngettext
@@ -134,12 +135,17 @@ def clock_words(seconds: float) -> str:
     return time.strftime('%H:%M', time.localtime(seconds))
 
 
+def again_words(facts: Mapping) -> str:
+    """When GitHub's hour of questions ends; '' where it did not say."""
+    if facts.get('reset') is None:
+        return ''
+    # Translators: {0} is a time of the day, such as 14:32.
+    return _('It answers again at {0}.').format(clock_words(facts['reset']))
+
+
 def _hour_over(facts: dict) -> str:
     said = _('GitHub answers about 60 questions an hour for one address with no key, and those are used up.')
-    if facts.get('reset') is None:
-        return said
-    # Translators: {0} is a time of the day, such as 14:32.
-    return said + ' ' + _('It answers again at {0}.').format(clock_words(facts['reset']))
+    return ' '.join(filter(None, (said, again_words(facts))))
 
 
 def _skillsmp(facts: dict, words: str) -> str:
@@ -429,11 +435,17 @@ def result_words(result: Mapping) -> str:
     return ' · '.join(said)
 
 
-def source_words(source: Mapping) -> str:
-    """Where an installed skill came from (`source` of `skills/get`), in words; its kind, for one these do not know."""
+def short_commit(commit: str) -> str:
+    """A commit as GitHub's own pages name it."""
+    return commit[:7]
+
+
+def source_words(source: Mapping, short: bool = False) -> str:
+    """Where an installed skill came from (`source` of `skills/get`), in words; its kind, for one these do not know. `short`, a
+    commit by its first characters, after the branch or the tag."""
     via = source.get('via')
     if via is not None:
-        origin = source_words({key: value for key, value in source.items() if key != 'via'})
+        origin = source_words({key: value for key, value in source.items() if key != 'via'}, short)
         # Translators: {0} is where a skill came from; {1} is the address of the page that listed it.
         return _('{0}. Listed by SkillsMP: {1}').format(origin, via['page']) if 'page' in via else \
             _('{0}. Listed by SkillsMP.').format(origin)
@@ -441,9 +453,11 @@ def source_words(source: Mapping) -> str:
         place = ', '.join(filter(None, (repository(source), source['path'])))
         if source['refKind'] == 'commit':
             # Translators: {0} is a repository's address and a folder's path in it, {1} a commit.
-            return _('{0}, at {1}').format(place, source['commit'])
+            return _('{0}, at {1}').format(place, short_commit(source['commit']) if short else source['commit'])
         # Translators: a branch or a tag of a repository; {0} is its name.
         kind = _('tag {0}') if source['refKind'] == 'tag' else _('branch {0}')
+        if short:
+            return _('{0}, at {1}').format(f'{place}, {kind.format(source["ref"])}', short_commit(source['commit']))
         # Translators: {0} is a repository's address and a folder's path in it, {1} a commit, {2} the branch or tag it was.
         return _('{0}, at {1} ({2})').format(place, source['commit'], kind.format(source['ref']))
     # Translators: {0} is the name of a zip file.
@@ -451,6 +465,51 @@ def source_words(source: Mapping) -> str:
             # Translators: {0} is the name of a folder.
             'folder': _('The folder {0}')}.get(source['kind'])
     return said.format(source.get('name', '')) if said is not None else source['kind']
+
+
+def pinned(source: Optional[Mapping]) -> bool:
+    """Whether a skill was taken at a tag or a commit, and stays there."""
+    return source is not None and source.get('refKind') in ('tag', 'commit')
+
+
+def _pin(source: Mapping) -> str:
+    return short_commit(source['commit']) if source['refKind'] == 'commit' else source['ref']
+
+
+def pinned_words(name: str, source: Mapping) -> str:
+    """Why a skill taken at a tag or a commit is not checked for an update, nor updated."""
+    # Translators: {0} is the name of a skill, {1} a tag or a commit.
+    return _('{0} is pinned at {1}. To move it, add it again from its address.').format(name, _pin(source))
+
+
+def update_words(skill: Mapping) -> str:
+    """What is known of an update of a skill Tureen installed (`skills/get`), in words, with when that was looked for; '' for
+    one it did not install."""
+    source, update = skill['source'], skill.get('update')
+    if not source:
+        return ''
+    if source['kind'] != 'github':
+        # Translators: {0} is the name of a zip file or of a folder.
+        return _('Installed from {0}. To update it, add the new file or folder: Tureen asks before it replaces.').format(
+            source.get('name', ''))
+    if pinned(source):
+        return pinned_words(skill['name'], source)
+    if update is None:
+        return _('Not checked for an update yet.')
+    said = {'current': _('No update was found.'),
+            'gone': _('It is no longer found on GitHub: the repository, the branch or the folder is not there.')}.get(update['state'])
+    if said is None:
+        # Translators: {0} is a commit.
+        said = _('An update was found, at {0}.').format(short_commit(update.get('commit', '')))
+    # Translators: {0} is a time, such as 14:32, or a date and a time.
+    return said + ' ' + _('Last checked: {0}.').format(moment_words(update['checked']))
+
+
+def checked_words(result: Mapping) -> str:
+    """What a check for updates found (the result of its job), in words, with why some skills were not asked about."""
+    count = result['updates']
+    said = ngettext('{0} update found.', '{0} updates found.', count).format(count) if count else _('No updates found.')
+    return ' '.join(filter(None, (said, result.get('message'))))
 
 
 def repository(source: Mapping) -> str:
@@ -524,14 +583,20 @@ def marks(skill: Mapping) -> list:
 
 
 def kept_marks(skill: Mapping) -> list:
-    """What there is to say of a skill Tureen installed, a row of `skills/list`, beside `marks`: where it came from, and that
-    its files are no longer those installed."""
+    """What there is to say of a skill Tureen installed, a row of `skills/list`, beside `marks`: where it came from, that it
+    has an update, is pinned or is on GitHub no longer, and that its files are no longer those installed."""
     made = []
     if skill['source']:
         made.append(_('from a folder') if skill['source']['kind'] == 'folder'
                     # Translators: {0} is the name of a zip file, or the address of a repository.
                     else _('from {0}').format(repository(skill['source']) if skill['source']['kind'] == 'github'
                                               else skill['source']['name']))
+    if pinned(skill['source']):
+        # Translators: {0} is a tag or a commit.
+        made.append(_('pinned at {0}').format(_pin(skill['source'])))
+    else:
+        made += {'update': [_('update available')], 'gone': [_('no longer on GitHub')]}.get(
+            (skill.get('update') or {}).get('state', ''), [])
     if skill['changedSinceInstall']:
         made.append(_('changed since it was installed'))
     return made

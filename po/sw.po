@@ -5564,6 +5564,191 @@ msgstr "Kutoka Folda…"
 msgid "Search SkillsMP…"
 msgstr "Tafuta SkillsMP…"
 
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Tureen’s library has no skill named {0}."
+msgstr "Maktaba ya Tureen haina ujuzi unaoitwa {0}."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} did not come from GitHub, so Tureen cannot look for an update of it."
+msgstr "{0} haukutoka GitHub, kwa hiyo Tureen haiwezi kutafuta sasisho lake."
+
+#: src/engine/skill_updates.py
+msgid "Tureen is checking for updates already. Wait for that to end, or cancel it."
+msgstr "Tureen tayari inakagua masasisho. Subiri iishe, au ighairi."
+
+#: src/engine/skill_updates.py
+msgid "Checking skills for updates"
+msgstr "Inakagua masasisho ya ujuzi"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Asking GitHub about {0} of {1}…"
+msgstr "Inaiuliza GitHub kuhusu {0} kati ya {1}…"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} skill was not checked."
+msgid_plural "{0} skills were not checked."
+msgstr[0] "Ujuzi {0} haukukaguliwa."
+msgstr[1] "Ujuzi {0} haukukaguliwa."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "GitHub’s hour of questions is used up: {0} skill was not asked about."
+msgid_plural "GitHub’s hour of questions is used up: {0} skills were not asked about."
+msgstr[0] "Maswali ya saa hii kwa GitHub yamekwisha: haikuulizwa kuhusu ujuzi {0}."
+msgstr[1] "Maswali ya saa hii kwa GitHub yamekwisha: haikuulizwa kuhusu ujuzi {0}."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "The folder {0} was installed from now holds a skill of another name, {1}. To have that one, add it from its address."
+msgstr "Folda ambayo {0} ulisakinishwa kutoka kwake sasa ina ujuzi wa jina lingine, {1}. Ili kuupata, uongeze kutoka anwani yake."
+
+#. Translators: {0} is the name of a skill, {1} a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} is pinned at {1}. To move it, add it again from its address."
+msgstr "{0} umebanwa kwenye {1}. Ili kuuhamisha, uongeze tena kutoka anwani yake."
+
+#. Translators: {0} is the name of a zip file or of a folder.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Installed from {0}. To update it, add the new file or folder: Tureen asks before it replaces."
+msgstr "Umesakinishwa kutoka {0}. Ili kuusasisha, ongeza faili au folda mpya: Tureen huuliza kabla ya kubadilisha."
+
+#: src/skills/words.py
+msgid "Not checked for an update yet."
+msgstr "Bado haujakaguliwa kwa sasisho."
+
+#: src/skills/words.py
+msgid "No update was found."
+msgstr "Hakuna sasisho lililopatikana."
+
+#: src/skills/words.py
+msgid "It is no longer found on GitHub: the repository, the branch or the folder is not there."
+msgstr "Haupatikani tena kwenye GitHub: hazina, tawi au folda haipo."
+
+#. Translators: {0} is a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "An update was found, at {0}."
+msgstr "Sasisho limepatikana, kwenye {0}."
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Last checked: {0}."
+msgstr "Ulikaguliwa mwisho: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} update found."
+msgid_plural "{0} updates found."
+msgstr[0] "Sasisho {0} limepatikana."
+msgstr[1] "Masasisho {0} yamepatikana."
+
+#: src/skills/words.py
+msgid "No updates found."
+msgstr "Hakuna masasisho yaliyopatikana."
+
+#. Translators: {0} is a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "pinned at {0}"
+msgstr "umebanwa kwenye {0}"
+
+#: src/skills/words.py
+msgid "update available"
+msgstr "kuna sasisho"
+
+#: src/skills/words.py
+msgid "no longer on GitHub"
+msgstr "haupo tena kwenye GitHub"
+
+#: src/widgets/skill_import.py
+msgid "New"
+msgstr "Mpya"
+
+#: src/widgets/skill_import.py
+msgid "The texts are too long to compare line by line. The whole of the new one is below."
+msgstr "Maandishi ni marefu mno kulinganishwa mstari kwa mstari. Maandishi mapya yote yako hapa chini."
+
+#: src/widgets/skill_import.py
+msgid "No line of it differs."
+msgstr "Hakuna mstari unaotofautiana."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "⋯ {0} line that is the same"
+msgid_plural "⋯ {0} lines that are the same"
+msgstr[0] "⋯ mstari {0} ulio sawa"
+msgstr[1] "⋯ mistari {0} iliyo sawa"
+
+#: src/widgets/skill_import.py
+msgid "SKILL.md, Line by Line"
+msgstr "SKILL.md, Mstari kwa Mstari"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more line is not shown here."
+msgid_plural "{0} more lines are not shown here."
+msgstr[0] "Mstari {0} zaidi hauonyeshwi hapa."
+msgstr[1] "Mistari {0} zaidi haionyeshwi hapa."
+
+#: src/widgets/skill_import.py
+msgid "Changed on this computer"
+msgstr "Umebadilishwa kwenye kompyuta hii"
+
+#: src/widgets/skill_import.py
+msgid "You changed this skill on this computer since it was installed. An update replaces your changes; the one there is moved to the trash."
+msgstr "Umebadilisha ujuzi huu kwenye kompyuta hii tangu uliposakinishwa. Sasisho huchukua nafasi ya mabadiliko yako; ule uliopo unahamishiwa kwenye taka."
+
+#. Translators: {0} is the name of a skill, {1} and {2} are commits.
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "An update of {0}, from {1} to {2}"
+msgstr "Sasisho la {0}, kutoka {1} hadi {2}"
+
+#: src/widgets/skill_import.py
+msgid "Its scripts were allowed. An update switches that off unless you tick the box."
+msgstr "Hati zake ziliruhusiwa. Sasisho huzima hilo isipokuwa uweke alama kwenye kisanduku."
+
+#: src/widgets/skill_import.py
+msgid "Update Anyway"
+msgstr "Sasisha Hata Hivyo"
+
+#: src/widgets/skill_update.py
+msgid "The check was cancelled."
+msgstr "Ukaguzi ulighairiwa."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_update.py
+#, python-brace-format
+msgid "Update of {0}"
+msgstr "Sasisho la {0}"
+
+#: src/widgets/skill_update.py
+msgid "This review is out of date. Begin the update again."
+msgstr "Ukaguzi huu umepitwa na wakati. Anza sasisho tena."
+
+#: src/widgets/skill_manager.py
+msgid "Check for Updates"
+msgstr "Kagua Masasisho"
+
+#: src/widgets/skill_manager.py
+msgid "Update…"
+msgstr "Sasisha…"
+
+#: src/cli/skills.py src/widgets/skill_manager.py
+msgid "Updates"
+msgstr "Masasisho"
+
+#: src/widgets/skill_import.py
+msgid "Update"
+msgstr "Sasisha"
+
 #: src/engine/skillsmp.py
 msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
 msgstr "Hakuna hifadhi ya funguo iliyofikiwa, na Tureen haiweki tokeni mahali pengine popote."

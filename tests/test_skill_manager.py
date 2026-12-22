@@ -244,7 +244,7 @@ class ListTests(ManagerCase):
         self.assertIn(('~/.agents/skills', _('This folder does not exist.')), faults)
         os.rename(os.path.join(self.library, 'poems'), os.path.join(self.bin, 'poems'))
         shutil.rmtree(broken)
-        manager.refresh_button.emit('clicked')
+        manager.refresh_action.activate(None)
         self.ready(manager)
         self.assertNotIn('library', [key[0] for key in manager.rows])
         self.assertNotIn(broken, [row.get_title() for row in manager.fault_list])

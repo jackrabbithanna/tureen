@@ -12,7 +12,7 @@ that writes a ref whole (`refs/heads/main`, as GitHub's own raw addresses do) sa
 gist, any other page, a folder after `OWNER/REPO` with no address, and a name that is not of GitHub's form."""
 import re
 from dataclasses import dataclass
-from typing import Optional
+from typing import Mapping, Optional
 from urllib.parse import unquote, urlsplit
 
 from ..hidden_text import hidden_character
@@ -62,6 +62,12 @@ def parse(given: str) -> Address:
 
 def _hidden(character: str) -> bool:
     return character < ' ' or hidden_character(character)
+
+
+def kept(source: Mapping) -> Address:
+    """Where a skill came from, by its `source` in the store: its folder on its branch, as that is now."""
+    return Address(source['owner'], source['repo'], rest=(*source['ref'].split('/'), *filter(None, source['path'].split('/'))),
+                   kind=BRANCH)
 
 
 def named(owner: str, repo: str) -> tuple:

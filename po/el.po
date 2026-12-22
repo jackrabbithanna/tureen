@@ -5591,6 +5591,191 @@ msgstr "Από φάκελο…"
 msgid "Search SkillsMP…"
 msgstr "Αναζήτηση στο SkillsMP…"
 
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Tureen’s library has no skill named {0}."
+msgstr "Η βιβλιοθήκη του Tureen δεν έχει δεξιότητα με το όνομα {0}."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} did not come from GitHub, so Tureen cannot look for an update of it."
+msgstr "Η {0} δεν προήλθε από το GitHub, οπότε το Tureen δεν μπορεί να αναζητήσει ενημέρωσή της."
+
+#: src/engine/skill_updates.py
+msgid "Tureen is checking for updates already. Wait for that to end, or cancel it."
+msgstr "Το Tureen ελέγχει ήδη για ενημερώσεις. Περιμένετε να τελειώσει ή ακυρώστε το."
+
+#: src/engine/skill_updates.py
+msgid "Checking skills for updates"
+msgstr "Έλεγχος δεξιοτήτων για ενημερώσεις"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Asking GitHub about {0} of {1}…"
+msgstr "Ερώτηση στο GitHub για {0} από {1}…"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} skill was not checked."
+msgid_plural "{0} skills were not checked."
+msgstr[0] "Δεν ελέγχθηκε {0} δεξιότητα."
+msgstr[1] "Δεν ελέγχθηκαν {0} δεξιότητες."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "GitHub’s hour of questions is used up: {0} skill was not asked about."
+msgid_plural "GitHub’s hour of questions is used up: {0} skills were not asked about."
+msgstr[0] "Οι ερωτήσεις της ώρας προς το GitHub εξαντλήθηκαν: δεν έγινε ερώτηση για {0} δεξιότητα."
+msgstr[1] "Οι ερωτήσεις της ώρας προς το GitHub εξαντλήθηκαν: δεν έγινε ερώτηση για {0} δεξιότητες."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "The folder {0} was installed from now holds a skill of another name, {1}. To have that one, add it from its address."
+msgstr "Ο φάκελος από τον οποίο εγκαταστάθηκε η {0} περιέχει τώρα δεξιότητα με άλλο όνομα, {1}. Για να αποκτήσετε εκείνη, προσθέστε την από τη διεύθυνσή της."
+
+#. Translators: {0} is the name of a skill, {1} a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} is pinned at {1}. To move it, add it again from its address."
+msgstr "Η {0} είναι καρφιτσωμένη στο {1}. Για να τη μετακινήσετε, προσθέστε την ξανά από τη διεύθυνσή της."
+
+#. Translators: {0} is the name of a zip file or of a folder.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Installed from {0}. To update it, add the new file or folder: Tureen asks before it replaces."
+msgstr "Εγκαταστάθηκε από {0}. Για να την ενημερώσετε, προσθέστε το νέο αρχείο ή φάκελο: το Tureen ρωτά πριν την αντικαταστήσει."
+
+#: src/skills/words.py
+msgid "Not checked for an update yet."
+msgstr "Δεν έχει ελεγχθεί ακόμη για ενημέρωση."
+
+#: src/skills/words.py
+msgid "No update was found."
+msgstr "Δεν βρέθηκε ενημέρωση."
+
+#: src/skills/words.py
+msgid "It is no longer found on GitHub: the repository, the branch or the folder is not there."
+msgstr "Δεν βρίσκεται πια στο GitHub: το αποθετήριο, ο κλάδος ή ο φάκελος δεν υπάρχει."
+
+#. Translators: {0} is a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "An update was found, at {0}."
+msgstr "Βρέθηκε ενημέρωση, στο {0}."
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Last checked: {0}."
+msgstr "Τελευταίος έλεγχος: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} update found."
+msgid_plural "{0} updates found."
+msgstr[0] "Βρέθηκε {0} ενημέρωση."
+msgstr[1] "Βρέθηκαν {0} ενημερώσεις."
+
+#: src/skills/words.py
+msgid "No updates found."
+msgstr "Δεν βρέθηκαν ενημερώσεις."
+
+#. Translators: {0} is a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "pinned at {0}"
+msgstr "καρφιτσωμένη στο {0}"
+
+#: src/skills/words.py
+msgid "update available"
+msgstr "διαθέσιμη ενημέρωση"
+
+#: src/skills/words.py
+msgid "no longer on GitHub"
+msgstr "δεν είναι πια στο GitHub"
+
+#: src/widgets/skill_import.py
+msgid "New"
+msgstr "Νέο"
+
+#: src/widgets/skill_import.py
+msgid "The texts are too long to compare line by line. The whole of the new one is below."
+msgstr "Τα κείμενα είναι πολύ μεγάλα για σύγκριση γραμμή προς γραμμή. Ολόκληρο το νέο βρίσκεται παρακάτω."
+
+#: src/widgets/skill_import.py
+msgid "No line of it differs."
+msgstr "Καμία γραμμή του δεν διαφέρει."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "⋯ {0} line that is the same"
+msgid_plural "⋯ {0} lines that are the same"
+msgstr[0] "⋯ {0} ίδια γραμμή"
+msgstr[1] "⋯ {0} ίδιες γραμμές"
+
+#: src/widgets/skill_import.py
+msgid "SKILL.md, Line by Line"
+msgstr "SKILL.md, γραμμή προς γραμμή"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more line is not shown here."
+msgid_plural "{0} more lines are not shown here."
+msgstr[0] "{0} ακόμη γραμμή δεν εμφανίζεται εδώ."
+msgstr[1] "{0} ακόμη γραμμές δεν εμφανίζονται εδώ."
+
+#: src/widgets/skill_import.py
+msgid "Changed on this computer"
+msgstr "Άλλαξε σε αυτόν τον υπολογιστή"
+
+#: src/widgets/skill_import.py
+msgid "You changed this skill on this computer since it was installed. An update replaces your changes; the one there is moved to the trash."
+msgstr "Αλλάξατε αυτή τη δεξιότητα σε αυτόν τον υπολογιστή από τότε που εγκαταστάθηκε. Μια ενημέρωση αντικαθιστά τις αλλαγές σας· η υπάρχουσα μετακινείται στον κάδο."
+
+#. Translators: {0} is the name of a skill, {1} and {2} are commits.
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "An update of {0}, from {1} to {2}"
+msgstr "Ενημέρωση της {0}, από {1} σε {2}"
+
+#: src/widgets/skill_import.py
+msgid "Its scripts were allowed. An update switches that off unless you tick the box."
+msgstr "Τα σενάριά της επιτρέπονταν. Μια ενημέρωση το απενεργοποιεί, εκτός αν επιλέξετε το πλαίσιο."
+
+#: src/widgets/skill_import.py
+msgid "Update Anyway"
+msgstr "Ενημέρωση παρόλα αυτά"
+
+#: src/widgets/skill_update.py
+msgid "The check was cancelled."
+msgstr "Ο έλεγχος ακυρώθηκε."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_update.py
+#, python-brace-format
+msgid "Update of {0}"
+msgstr "Ενημέρωση της {0}"
+
+#: src/widgets/skill_update.py
+msgid "This review is out of date. Begin the update again."
+msgstr "Αυτή η επισκόπηση δεν είναι πια ενημερωμένη. Ξεκινήστε ξανά την ενημέρωση."
+
+#: src/widgets/skill_manager.py
+msgid "Check for Updates"
+msgstr "Έλεγχος για ενημερώσεις"
+
+#: src/widgets/skill_manager.py
+msgid "Update…"
+msgstr "Ενημέρωση…"
+
+#: src/cli/skills.py src/widgets/skill_manager.py
+msgid "Updates"
+msgstr "Ενημερώσεις"
+
+#: src/widgets/skill_import.py
+msgid "Update"
+msgstr "Ενημέρωση"
+
 #: src/engine/skillsmp.py
 msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
 msgstr "Δεν ήταν δυνατή η πρόσβαση σε καμία κλειδοθήκη, και το Tureen δεν φυλάσσει διακριτικό πουθενά αλλού."

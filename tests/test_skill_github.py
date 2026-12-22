@@ -199,8 +199,10 @@ class PlaceTests(GitHubCase):
                 asked = self.asked()
                 self.assertEqual(asked[:len(questions) + 1], [*questions, LIST])
                 found = asked[len(questions) + 1:]
-                if made['skills'][0]['folder'] == 'skills/sums' and len(made['skills']) == 1:
-                    self.assertEqual(sorted(found), files)
+                alone = len(made['skills']) == 1
+                if alone:  # and the commit that last changed it, for a check of what is newer (WP-310)
+                    self.assertEqual((found[0], sorted(found[1:])),
+                                     (f'{REPO}/commits?sha={COMMIT}&path=skills/sums&per_page=1', files))
                 else:
                     self.assertEqual((set(self.names(made)), len(found)), ({'sums', 'other', 'third'}, 5))
                 before = time.time()
@@ -208,7 +210,7 @@ class PlaceTests(GitHubCase):
                 source = installed['skill']['source']
                 self.assertLess(abs(before - source.pop('at')), WAIT)
                 self.assertEqual(source, {'kind': 'github', 'owner': 'owner', 'repo': 'several', 'ref': ref, 'refKind': kind,
-                                          'commit': COMMIT, 'path': 'skills/sums'})
+                                          'commit': COMMIT, 'path': 'skills/sums', **({'pathCommit': COMMIT} if alone else {})})
                 self.call('discard_skills', {'id': made['id']})
                 self.assertEqual(self.unpacked(), [])
         whole = self.call('get_skill', {'place': 'library', 'name': 'sums'})
@@ -514,8 +516,8 @@ class EndingTests(GitHubCase):
         inner = getattr(self.engine, 'inner', self.engine)
         real, asked = inner._import_skills, []
 
-        def late(*args):
-            made = real(*args)
+        def late(*args, **more):
+            made = real(*args, **more)
             args[-1].cancel()  # the job's, once all was done
             asked.append(made)
             return made

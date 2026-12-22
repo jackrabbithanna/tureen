@@ -237,7 +237,9 @@ class SkillRefusedError(EngineError):
     went, and it is as it was; or a part is left, and its row is dropped: the message says which). Or skills not brought in
     (WP-307): `archive` (it is not taken: `data.code` and `data.facts` are `skills.words.FAULTS`'), `notUnpacked`, `late`,
     `stopped`, `tooMany` (previews held) and `place`; and, as the reason of one skill that failed in `skills/install`,
-    `exists`, `several`, `inside`, `taken`, `changed`, `noScripts` or `notInstalled`. Or a search of SkillsMP
+    `exists`, `several`, `inside`, `taken`, `changed`, `noScripts` or `notInstalled`. Or one not updated or checked for an
+    update (WP-310): `pinned`, `notGitHub`, `renamed` (its folder there now holds a skill of another name) or `checking` (another
+    check is on its way). Or a search of SkillsMP
     with no answer to give (WP-309): `search`, `data.code` and `data.facts` being `skills.words.FAULTS`' (`facts.said` is what
     SkillsMP said), or `stopped`."""
     code, name = -32077, 'SkillRefusedError'

@@ -63,14 +63,14 @@ def _place(place: places.Place) -> dict:
 
 def kept(found: state.State, said: Optional[dict]) -> dict:
     """What is kept of a skill Tureen installed, by its row in the store `said`: where it came from, how much the check
-    found, and whether its files are still those installed, null where there was no time to look; null for each of a skill
-    put there by hand, and for a second folder of its name, whose row is the other's."""
+    found, whether its files are still those installed, null where there was no time to look, and what the last check for an
+    update found; null for each of a skill put there by hand, and for a second folder of its name, whose row is the other's."""
     if said is None or found.hidden_by == found.found.place:
         said = {}
     before, now = said.get('installed_hash'), found.look.hash if found.look is not None else ''
     return {'source': said.get('source') or None,
             'findings': counted(said['findings']) if said.get('check_version') else None,
-            'changedSinceInstall': before != now if before and now else None}
+            'changedSinceInstall': before != now if before and now else None, 'update': said.get('update_state')}
 
 
 def counted(findings: Iterable[dict]) -> dict:

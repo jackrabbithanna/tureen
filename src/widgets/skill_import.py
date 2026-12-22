@@ -10,7 +10,10 @@ run or opened by another program.
 **From GitHub** (`GitHubImport`) the first page is a field (`AddressPage`), and what brings the preview is the engine's job
 (`skills/fetch`), waited for on the same thread, its words shown as it goes. A failure is said under the field, whose address
 stays to be mended and fetched again. The window reaches no name itself. A result of SkillsMP's (`skillsmp_page`) is brought in
-the same way: its address is in the field and fetched at once, and that SkillsMP listed it goes with it (`via`).
+the same way: its address is in the field and fetched at once, and that SkillsMP listed it goes with it (`via`). An update of a
+skill of the library is one more such import (`skill_update.UpdateImport`), with no field; its review is `OfferPage` with what an
+update has beside, first: from which commit to which, that the person changed the skill on this computer, the files that would
+change, and the lines of `SKILL.md` that differ, each with its sign; and each finding that was not there before says so.
 
 **One import** (`SkillImport`) holds it from the choice to its ending, on pages over the manager's list: `ReadingPage` while
 it is on its way, and where it was refused; then the review, `ListPage`, or `OfferPage` alone where there is one skill and
@@ -25,6 +28,7 @@ nothing ends it but the window's own closing: the dialog stays.
 has now (`replaces.on`), which the new one keeps. What was installed is said before anything else. What failed stays, with the
 engine's words. What the check found is said in `skills.words`' sentences, and no page says a skill may be relied on. All of
 an archive is another's text: no markup, every hidden character shown."""
+import json
 import threading
 import time
 from gettext import gettext as _, ngettext
@@ -38,7 +42,9 @@ from ..engine.errors import SkillNotFoundError, SkillRefusedError
 from ..hidden_text import visible, visible_line
 from ..skills import packing
 from ..skills.github_address import ADDRESS_MOST
-from ..skills.words import fault_words, finding_words, hour_words, named, offered_marks, place_words, where_words
+from ..skills.words import (fault_words, finding_words, hour_words, named, offered_marks, place_words, short_commit,
+                            where_words)
+from .json_view import lines_view
 from .skill_view import BETWEEN, SkillView
 from .tool_switches import boxed
 
@@ -51,6 +57,8 @@ NAMED = 10
 # How long a fetch's news is waited for before the job is read all the same, and how long the end of one cancelled.
 NEWS_SECONDS = 1.0
 LAST_SECONDS = 10.0
+# What a line that was added, taken away or is the same begins with, so that no colour says it alone.
+SIGNS = {'added': '+', 'removed': '-', 'same': ' '}
 
 
 class NotTaken(Exception):
@@ -118,13 +126,21 @@ def check_words() -> str:
              'skill is safe.')
 
 
-def finding_rows(findings: List[dict], more: int = 0) -> list:
-    """A row for each thing the check found, the warnings first: its sentence, its level, and its file and line."""
+def _told_by(finding: dict) -> tuple:
+    """What tells a finding from another of a skill's earlier files, in which it may have been at another line."""
+    return finding['code'], finding['file'], json.dumps(finding['facts'], sort_keys=True)
+
+
+def finding_rows(findings: List[dict], more: int = 0, before: Optional[List[dict]] = None) -> list:
+    """A row for each thing the check found, the warnings first: its sentence, its level, and its file and line. With `before`,
+    what it found of the skill as it was, each that is not among those is marked."""
     made = []
+    known = None if before is None else set(map(_told_by, before))
     for finding in sorted(findings, key=lambda each: each['level'] != 'warning'):
         warns = finding['level'] == 'warning'
         row = fact(finding_words(finding), BETWEEN.join(filter(None, (
-            _('Warning') if warns else _('Note'), where_words(finding)))))
+            _('Warning') if warns else _('Note'), _('New') if known is not None and _told_by(finding) not in known else '',
+            where_words(finding)))))
         row.add_prefix(Gtk.Image(icon_name='dialog-warning-symbolic' if warns else 'dialog-information-symbolic',
                                  css_classes=['warning'] if warns else ['dim-label'],
                                  accessible_role=Gtk.AccessibleRole.PRESENTATION))
@@ -132,6 +148,26 @@ def finding_rows(findings: List[dict], more: int = 0) -> list:
     if more:
         made.append(fact(_('and {0} more').format(more)))
     return made or [fact(_('The check found none of the signs it looks for.'))]
+
+
+def lines_that_differ(updates: dict) -> list:
+    """What an update changes of `SKILL.md` (`updates` of `skills/preview`), as the widgets that show it."""
+    if updates['lines'] is None:
+        return [label(_('The texts are too long to compare line by line. The whole of the new one is below.'))]
+    if not updates['lines']:
+        return [label(_('No line of it differs.'))]
+    shown: List[tuple] = []
+    for line in updates['lines']:
+        if 'skipped' in line:
+            shown.append(('hunk', ngettext('⋯ {0} line that is the same', '⋯ {0} lines that are the same',
+                                           line['skipped']).format(line['skipped'])))
+        shown.append((line['kind'], SIGNS[line['kind']] + line['text']))
+    made: list = [lines_view([words for _kind, words in shown], _('SKILL.md, Line by Line'), lambda _line, at: shown[at][0],
+                             kind='unified-diff')]
+    if updates['more']:
+        made.append(label(ngettext('{0} more line is not shown here.', '{0} more lines are not shown here.',
+                                   updates['more']).format(updates['more']), 'dim-label'))
+    return made
 
 
 # Choosing and reading.
@@ -240,8 +276,32 @@ class Offer:
         self.row = {**self.row, **{key: whole[key] for key in ('on', 'replaces', 'hides', 'hasScripts')}}
 
 
+def job_ended(engine: Any, job: str, told: threading.Event, over: Callable[[], bool], say: Callable[[str], Any]) -> dict:
+    """On a worker: the record of a job of the engine's once it has ended, `say(words)` made on the main loop as it goes. `told`
+    is set where jobs have news. Once `over()`, it is cancelled and its end waited for, and that no longer than
+    `LAST_SECONDS`."""
+    cancelled: Optional[float] = None
+    while True:
+        told.clear()
+        record = engine.get_job({'id': job})
+        if record is None:
+            raise NotTaken(job_gone())
+        if record['state'] in ENDED:
+            return record
+        if not over():
+            GLib.idle_add(say, record.get('status', ''))
+        elif cancelled is None:
+            cancelled = time.monotonic()
+            engine.cancel_job({'id': job})
+        elif time.monotonic() - cancelled > LAST_SECONDS:
+            raise _Ended()
+        told.wait(NEWS_SECONDS)
+
+
 class SkillImport:
     """See the module. `read(cancel)` gives the zip's bytes and what was left out of it, on a worker."""
+
+    updating = False  # whether it is an update of a skill of the library
 
     def __init__(self, manager: Any, name: str, kind: str, read: Callable[[Gio.Cancellable], tuple]) -> None:
         self.manager, self.engine, self.directory = manager, manager.engine, manager.directory
@@ -501,24 +561,8 @@ class GitHubImport(SkillImport):
     def _made(self) -> tuple:
         """On a worker: the preview the job brings. A job whose import ended is cancelled and seen to its end, since one that
         was done by then has a preview to let go."""
-        engine, cancelled = self.engine, None
-        listed = self.via is not None and self.address == self.given  # not one mended by hand
-        job = engine.fetch_skills({'address': self.address, **({'via': self.via} if listed else {})})['jobId']
-        while True:
-            self._told.clear()
-            record = engine.get_job({'id': job})
-            if record is None:
-                raise NotTaken(job_gone())
-            if record['state'] in ENDED:
-                break
-            if not self.over:
-                GLib.idle_add(self._say, record.get('status', ''))
-            elif cancelled is None:
-                cancelled = time.monotonic()
-                engine.cancel_job({'id': job})
-            elif time.monotonic() - cancelled > LAST_SECONDS:
-                raise _Ended()
-            self._told.wait(NEWS_SECONDS)
+        engine = self.engine
+        record = job_ended(engine, engine.fetch_skills(self._asks())['jobId'], self._told, lambda: self.over, self._say)
         if record['state'] != 'completed':
             raise SkillRefusedError(record.get('error') or _('The fetch was cancelled.'), record.get('errorData'))
         if self.over:
@@ -526,8 +570,13 @@ class GitHubImport(SkillImport):
             raise _Ended()
         return engine.preview_skill(record['result']), []
 
+    def _asks(self) -> dict:
+        """What `skills/fetch` is asked."""
+        listed = self.via is not None and self.address == self.given  # not one mended by hand
+        return {'address': self.address, **({'via': self.via} if listed else {})}
+
     def _say(self, words: str) -> bool:
-        if not self.over and isinstance(self.page, AddressPage):
+        if not self.over and isinstance(self.page, (AddressPage, ReadingPage)):
             self.page.progress(words)
         return False
 
@@ -593,10 +642,10 @@ def _list_of(name: str, rows: list) -> Gtk.ListBox:
 class ReadingPage(_Page):
     """While what was chosen is read, sent and unpacked, and where it was not taken."""
 
-    def __init__(self, bringing: SkillImport) -> None:
-        super().__init__(visible_line(bringing.name))
+    def __init__(self, bringing: SkillImport, title: str = '', words: str = '') -> None:
+        super().__init__(title or visible_line(bringing.name))
         self.spinner = Adw.Spinner(height_request=32, halign=Gtk.Align.CENTER, margin_top=24)
-        self.words = label(_('Reading {0}…').format(visible_line(bringing.name)), justify=Gtk.Justification.CENTER,
+        self.words = label(words or _('Reading {0}…').format(visible_line(bringing.name)), justify=Gtk.Justification.CENTER,
                            halign=Gtk.Align.CENTER)
         self.content.append(self.spinner)
         self.content.append(self.words)
@@ -604,11 +653,15 @@ class ReadingPage(_Page):
         self.cancel_button.connect('clicked', lambda *_args: bringing.leave())
         self.foot.append(self.cancel_button)
 
-    def fail(self, words: str) -> None:
+    def progress(self, words: str) -> None:
+        if words:  # a job that has said nothing yet leaves what the page began with
+            self.words.set_text(visible_line(words))
+
+    def fail(self, words: str, hour: str = '') -> None:
         self.spinner.set_visible(False)
         self.words.set_visible(False)
         self.cancel_button.set_label(_('Close'))
-        self.say(words)
+        self.say('\n'.join(filter(None, (words, hour))))
 
 
 class AddressPage(_Page):
@@ -686,10 +739,10 @@ class _Review(_Page):
     def install(self) -> None:
         raise NotImplementedError
 
-    def draw_foot(self, words: str, offers: List[Offer], ready: bool = True) -> None:
-        """The button for these: `words`, or Install Anyway where the check has a warning for one."""
+    def draw_foot(self, words: str, offers: List[Offer], ready: bool = True, anyway: str = '') -> None:
+        """The button for these: `words`, or `anyway`, Install Anyway unless given, where the check has a warning for one."""
         warns = any(offer.warns for offer in offers)
-        self.install_button.set_label(_('Install Anyway') if warns else words)
+        self.install_button.set_label((anyway or _('Install Anyway')) if warns else words)
         for name, on in (('destructive-action', warns), ('suggested-action', not warns)):
             (self.install_button.add_css_class if on else self.install_button.remove_css_class)(name)
         self.install_button.set_sensitive(bool(offers) and ready and not self.bringing.installing)
@@ -796,9 +849,18 @@ class OfferPage(_Review):
         self.try_again = Gtk.Button(label=_('Try Again'), halign=Gtk.Align.START, visible=False)
         self.try_again.connect('clicked', lambda *_args: self.load())
         self.content.append(self.try_again)
+        if bringing.updating:  # what is to be known first of an update
+            self.about = label('', 'heading', visible=False)
+            self.content.append(self.about)
+            self.changed_here = _list_of(_('Changed on this computer'), [self._changed_here()])
+            self.changed_here.set_visible(False)
+            self.content.append(self.changed_here)
+            self.changes = self.section(_('What Would Change'))
+            self.lines = self.section(_('SKILL.md, Line by Line'))
         self.findings = self.section(_('What the Check Found'))
         self.addresses = self.section(_('Addresses It Names'))
-        self.changes = self.section(_('What Would Change'))
+        if not bringing.updating:
+            self.changes = self.section(_('What Would Change'))
         self.box = Gtk.CheckButton(valign=Gtk.Align.CENTER, active=offer.scripts)
         self.box.connect('toggled', self._box_toggled)
         self.scripts = Adw.ActionRow(title=_('Its Scripts May Run'), title_lines=0, subtitle_lines=0, activatable_widget=self.box,
@@ -847,9 +909,30 @@ class OfferPage(_Review):
             self.draw()
         bringing.manager.call(lambda: engine.preview_skill(params), read)
 
+    @staticmethod
+    def _changed_here() -> Adw.ActionRow:
+        row = fact(_('You changed this skill on this computer since it was installed. An update replaces your changes; the one '
+                     'there is moved to the trash.'))
+        row.add_prefix(Gtk.Image(icon_name='dialog-warning-symbolic', css_classes=['warning'],
+                                 accessible_role=Gtk.AccessibleRole.PRESENTATION))
+        return row
+
+    def _show_update(self, whole: dict, updates: dict) -> None:
+        # Translators: {0} is the name of a skill, {1} and {2} are commits.
+        self.about.set_text(_('An update of {0}, from {1} to {2}').format(
+            visible_line(whole['name']), short_commit(updates['from']), short_commit(whole['source']['commit'])))
+        self.about.set_visible(True)
+        self.changed_here.set_visible(bool(updates['changedHere']))
+        self.fill(self.lines, *lines_that_differ(updates))
+        if updates['scriptsAllowed']:
+            self.scripts.set_subtitle(_('Its scripts were allowed. An update switches that off unless you tick the box.'))
+
     def _show(self, whole: dict) -> None:
-        self.fill(self.findings, label(check_words(), 'dim-label'),
-                  _list_of(_('What the Check Found'), finding_rows(whole['findings'], whole['moreFindings'])))
+        updates = whole.get('updates')
+        if updates is not None:
+            self._show_update(whole, updates)
+        self.fill(self.findings, label(check_words(), 'dim-label'), _list_of(_('What the Check Found'), finding_rows(
+            whole['findings'], whole['moreFindings'], None if updates is None else updates['findingsBefore'])))
         addresses = [fact(each['file'], each['address']) for each in whole['addresses']]
         self.fill(self.addresses, *([_list_of(_('Addresses It Names'), addresses)] if addresses else []))
         self.fill(self.changes, *self._changes(whole))
@@ -864,9 +947,10 @@ class OfferPage(_Review):
         old = whole['replaces']
         if old is None:
             return made
-        made.append(label(_('It replaces the one in your library.')))
-        if old['changedSinceInstall']:
-            made.append(label(_('The one in your library was changed since it was installed.')))
+        if 'updates' not in whole:  # an update's page says both itself
+            made.append(label(_('It replaces the one in your library.')))
+            if old['changedSinceInstall']:
+                made.append(label(_('The one in your library was changed since it was installed.')))
         if not old['compared']:
             made.append(label(_('Not every file of the two could be compared.')))
         rows = [fact(title, *old[kind]) for title, kind in (
@@ -881,7 +965,9 @@ class OfferPage(_Review):
 
     def draw(self) -> None:
         self.scripts.set_sensitive(not self.bringing.installing)
-        self.draw_foot(_('Install'), [self.offer], self.whole is not None)
+        updating = self.bringing.updating
+        self.draw_foot(_('Update') if updating else _('Install'), [self.offer], self.whole is not None,
+                       _('Update Anyway') if updating else '')
 
     def cancelled(self) -> None:
         if self.alone:

@@ -73,7 +73,7 @@ class PageTests(GitHubCase):
         self.assertIsInstance(review, OfferPage)
         source = f'github.com/owner/several, skills/sums, at {COMMIT} (branch main)'
         self.assertIn(source, words_of(review.view))
-        self.assertIn('57', words_of(review))  # what is left of the hour
+        self.assertIn('56', words_of(review))  # what is left of the hour
         self.assertFalse(review.box.get_active())
         review.install_button.emit('clicked')
         self.over(manager)

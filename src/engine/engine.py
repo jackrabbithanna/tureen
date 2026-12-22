@@ -66,6 +66,7 @@ from .sessions import SessionCalls, quick_refusal
 from .settings import SettingCalls
 from .settings_import import SettingImportCalls
 from .skill_imports import SkillImportCalls
+from .skill_updates import SkillUpdateCalls
 from .skillsmp import SkillsMPCalls
 from .skills import SkillCalls
 from .tools import ToolCalls
@@ -1128,14 +1129,14 @@ class _Timers:
 
 
 class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
-             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, SkillCalls, SkillImportCalls, SkillsMPCalls,
-             ServerCalls, FolderCalls, ChangeCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
+             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, SkillCalls, SkillImportCalls, SkillUpdateCalls,
+             SkillsMPCalls, ServerCalls, FolderCalls, ChangeCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
     Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, saved agents,
     skills, outside MCP servers, granted folders, file changes, tools, the knowledge library and the store itself are
     its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `settings_import`, `rules`, `roles`,
-    `recipes`, `agents`, `skills`, `skill_imports`, `skillsmp`, `servers`, `folders`, `changes`, `tools`,
+    `recipes`, `agents`, `skills`, `skill_imports`, `skill_updates`, `skillsmp`, `servers`, `folders`, `changes`, `tools`,
     `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
@@ -1203,6 +1204,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._init_setting_imports()
         self._init_imports()
         self._init_skill_imports()
+        self._init_skill_updates()
         self._init_skillsmp()
         self._init_servers()
         self._init_upkeep()

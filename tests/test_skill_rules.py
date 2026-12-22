@@ -186,13 +186,13 @@ class RuleTests(ScriptCase):
         self.assertEqual((one.reserved, one.on, os.path.exists(folder)), (True, False, True))
 
     def test_rule_08_no_call_of_the_manager_runs_a_skill_s_script(self):
-        """Nor an import, from an archive or from GitHub (a scripted one), a look at what one found, or an install."""
+        """Nor an import, from an archive or from GitHub (a scripted one), a look at what one found, an install, or an update."""
         self.db.skills.environ = {'HOME': self.home}
         folder = self.skill(script='#!/bin/sh\necho ran > ' + os.path.join(self.root, 'ran') + '\n')
         # SkillsMP's calls (`skillsmp/*`, WP-309) are not among them: a search gives texts and brings no skill, and a result is
         # brought by `skills/fetch`. The set is as it was.
         self.assertEqual({name for name in own.CALLS if name.startswith('skills/')},
-                         {'skills/list', 'skills/get', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch',
+                         {'skills/list', 'skills/get', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check',
                           'skills/preview', 'skills/install', 'skills/discard'})
         ran = '#!/bin/sh\necho ran > ' + os.path.join(self.root, 'ran') + '\n'
         entries = skill('sums', more={'scripts/run.sh': ran.encode(), 'conftest.py': ran.encode()})
@@ -219,6 +219,14 @@ class RuleTests(ScriptCase):
                 held = self.engine.get_job({'id': job})['result']['id']
                 made = self.engine.install_skills({'id': held, 'skills': [{'name': 'sums', 'scripts': True, 'replace': True}]})
                 self.assertEqual((made['failed'], made['installed'][0]['skill']['scriptsAllowed']), ([], True))
+                # A check for an update and an update (WP-310), whose scripts may not run until that is said again.
+                for begin in (lambda: self.engine.check_skills(), lambda: self.engine.fetch_skills({'update': 'sums'})):
+                    job = begin()['jobId']
+                    until(lambda: self.engine.get_job({'id': job})['state'] == 'completed', WAIT)
+                held = self.engine.get_job({'id': job})['result']['id']
+                self.assertIn('updates', self.engine.preview_skill({'id': held, 'name': 'sums'}))
+                made = self.engine.install_skills({'id': held, 'skills': [{'name': 'sums', 'replace': True}]})
+                self.assertEqual((made['failed'], made['installed'][0]['skill']['scriptsAllowed']), ([], False))
         self.assertFalse(kept.exists())
         self.assertFalse(os.path.exists(os.path.join(self.root, 'ran')))
 

@@ -5378,6 +5378,186 @@ msgstr "从文件夹…"
 msgid "Search SkillsMP…"
 msgstr "搜索 SkillsMP…"
 
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Tureen’s library has no skill named {0}."
+msgstr "Tureen 的库中没有名为 {0} 的技能。"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} did not come from GitHub, so Tureen cannot look for an update of it."
+msgstr "{0} 不是来自 GitHub，因此 Tureen 无法查找其更新。"
+
+#: src/engine/skill_updates.py
+msgid "Tureen is checking for updates already. Wait for that to end, or cancel it."
+msgstr "Tureen 已在检查更新。请等待其结束，或将其取消。"
+
+#: src/engine/skill_updates.py
+msgid "Checking skills for updates"
+msgstr "正在检查技能更新"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Asking GitHub about {0} of {1}…"
+msgstr "正在向 GitHub 询问第 {0} 个，共 {1} 个…"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} skill was not checked."
+msgid_plural "{0} skills were not checked."
+msgstr[0] "有 {0} 个技能未检查。"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "GitHub’s hour of questions is used up: {0} skill was not asked about."
+msgid_plural "GitHub’s hour of questions is used up: {0} skills were not asked about."
+msgstr[0] "GitHub 本小时的询问次数已用完：有 {0} 个技能未询问。"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "The folder {0} was installed from now holds a skill of another name, {1}. To have that one, add it from its address."
+msgstr "安装 {0} 的文件夹现在存放的是另一个名称的技能 {1}。如需该技能，请从其地址添加。"
+
+#. Translators: {0} is the name of a skill, {1} a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} is pinned at {1}. To move it, add it again from its address."
+msgstr "{0} 固定在 {1}。如需更改，请从其地址重新添加。"
+
+#. Translators: {0} is the name of a zip file or of a folder.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Installed from {0}. To update it, add the new file or folder: Tureen asks before it replaces."
+msgstr "安装自 {0}。如需更新，请添加新的文件或文件夹：Tureen 会在替换前询问。"
+
+#: src/skills/words.py
+msgid "Not checked for an update yet."
+msgstr "尚未检查更新。"
+
+#: src/skills/words.py
+msgid "No update was found."
+msgstr "未找到更新。"
+
+#: src/skills/words.py
+msgid "It is no longer found on GitHub: the repository, the branch or the folder is not there."
+msgstr "在 GitHub 上已找不到：仓库、分支或文件夹不存在。"
+
+#. Translators: {0} is a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "An update was found, at {0}."
+msgstr "找到更新，位于 {0}。"
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Last checked: {0}."
+msgstr "上次检查：{0}。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} update found."
+msgid_plural "{0} updates found."
+msgstr[0] "找到 {0} 个更新。"
+
+#: src/skills/words.py
+msgid "No updates found."
+msgstr "没有找到更新。"
+
+#. Translators: {0} is a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "pinned at {0}"
+msgstr "固定在 {0}"
+
+#: src/skills/words.py
+msgid "update available"
+msgstr "有可用更新"
+
+#: src/skills/words.py
+msgid "no longer on GitHub"
+msgstr "已不在 GitHub 上"
+
+#: src/widgets/skill_import.py
+msgid "New"
+msgstr "新"
+
+#: src/widgets/skill_import.py
+msgid "The texts are too long to compare line by line. The whole of the new one is below."
+msgstr "文本过长，无法逐行比较。新文本的全文见下方。"
+
+#: src/widgets/skill_import.py
+msgid "No line of it differs."
+msgstr "没有不同的行。"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "⋯ {0} line that is the same"
+msgid_plural "⋯ {0} lines that are the same"
+msgstr[0] "⋯ {0} 行相同"
+
+#: src/widgets/skill_import.py
+msgid "SKILL.md, Line by Line"
+msgstr "SKILL.md，逐行"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more line is not shown here."
+msgid_plural "{0} more lines are not shown here."
+msgstr[0] "还有 {0} 行未在此显示。"
+
+#: src/widgets/skill_import.py
+msgid "Changed on this computer"
+msgstr "已在此计算机上更改"
+
+#: src/widgets/skill_import.py
+msgid "You changed this skill on this computer since it was installed. An update replaces your changes; the one there is moved to the trash."
+msgstr "自安装以来，您在此计算机上更改过此技能。更新会替换您的更改；现有的技能将移到回收站。"
+
+#. Translators: {0} is the name of a skill, {1} and {2} are commits.
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "An update of {0}, from {1} to {2}"
+msgstr "{0} 的更新，从 {1} 到 {2}"
+
+#: src/widgets/skill_import.py
+msgid "Its scripts were allowed. An update switches that off unless you tick the box."
+msgstr "其脚本曾被允许。除非您勾选此框，否则更新会将其关闭。"
+
+#: src/widgets/skill_import.py
+msgid "Update Anyway"
+msgstr "仍然更新"
+
+#: src/widgets/skill_update.py
+msgid "The check was cancelled."
+msgstr "检查已取消。"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_update.py
+#, python-brace-format
+msgid "Update of {0}"
+msgstr "{0} 的更新"
+
+#: src/widgets/skill_update.py
+msgid "This review is out of date. Begin the update again."
+msgstr "此审阅已过期。请重新开始更新。"
+
+#: src/widgets/skill_manager.py
+msgid "Check for Updates"
+msgstr "检查更新"
+
+#: src/widgets/skill_manager.py
+msgid "Update…"
+msgstr "更新…"
+
+#: src/cli/skills.py src/widgets/skill_manager.py
+msgid "Updates"
+msgstr "更新"
+
+#: src/widgets/skill_import.py
+msgid "Update"
+msgstr "更新此技能"
+
 #: src/engine/skillsmp.py
 msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
 msgstr "无法连接到任何密钥环，而 Tureen 不会在其他地方保存令牌。"

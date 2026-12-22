@@ -13,7 +13,12 @@ an address names, or the repository's archive, into one with no name in the scra
 work. Its result is the preview's id alone, since any client reads a job; the preview is of the connection that began
 it, and goes where the job does not complete. That connection's closing, and the preview's going, stop the fetch. What
 GitHub last said is left of the hour is kept in memory (`_github_hour`), and said with a preview and a failure. Where no
-skill is taken the job fails, with why of each.
+skill is taken the job fails, with why of each. Of a skill that is the only one fetched, the commit that last changed its
+folder is asked for too, one question, and kept with it, for a check of what is newer (`engine.skill_updates`); of several it
+is asked as the first check is made, since a question each could use up the hour.
+
+**An update** (`skills/fetch`'s `update`, WP-310) is such a fetch from where the library's skill came from, of its branch as it
+is now. Its preview is an update's (`_Import.update`): it holds that skill alone, or none.
 
 **Nothing of an archive is written anywhere but in the scratch folder** (`SCRATCH`, beside the database, so that an install
 is a rename), until the person installs; and nothing of it is ever run. `skills.unpacking` has the limits, `skills.check`
@@ -119,10 +124,15 @@ class _Import:
     # Of a repository's: the folder that was named, as the parts of its path there, which the zip's one top folder stands for.
     root: Optional[tuple] = None
     fetching: Any = None  # what stops the fetch while it is under way: a `Gio.Cancellable`
+    update: Optional[tuple] = None  # of an update: the skill's name, and the `source` the one in the library has
+    path_commits: dict = field(default_factory=dict)  # a skill's path in the repository -> the commit that last changed it
 
     def source_of(self, each: _Unpacked) -> dict:
         """What is kept with a skill installed from it."""
-        return self.source if self.root is None else {**self.source, 'path': each.path}
+        if self.root is None:
+            return self.source
+        changed = self.path_commits.get(each.path) if each.path else self.source['commit']
+        return {**self.source, 'path': each.path, **({'pathCommit': changed} if changed is not None else {})}
 
 
 class _Stop:
@@ -158,6 +168,10 @@ class SkillImportCalls(own.Part):
     start_job: Any
     _skills_found: Any
     _whole: Any
+    _from_there: Any
+    _is_the_same: Any
+    _update_failed: Any
+    _updates: Any
 
     def _init_skill_imports(self) -> None:
         self._skill_imports: dict = {}  # id -> _Import
@@ -329,16 +343,23 @@ class SkillImportCalls(own.Part):
     def fetch_skills(self, params: Any) -> dict:
         """`skills/fetch`: begin the job that fetches the skills an address on GitHub names and holds them for review; its id.
         The job's result is the preview's (`skills/preview`). `via`, that SkillsMP listed it, is kept with each
-        skill installed. SkillRefusedError, in words, for an address that is not taken."""
+        skill installed. With `update`, a skill of the library's name in place of an address, from where that one came from.
+        SkillRefusedError, in words, for an address that is not taken and a skill that cannot be updated."""
         return self._fetch_skills(params, None)
 
     def _fetch_skills(self, params: Any, owner: Any) -> dict:
         params = own.params('skills/fetch', self._in(params))
-        try:
-            address = github_address.parse(params['address'])
-        except unpacking.Refused as refused:
-            raise self._not_taken(refused.note) from None
         source: dict = {'kind': 'github'}
+        update = None
+        if 'update' in params:
+            before = self._from_there(params['update'])
+            update, address = (params['update'], before), github_address.kept(before)
+            source.update({'via': before['via']} if 'via' in before else {})
+        else:
+            try:
+                address = github_address.parse(params['address'])
+            except unpacking.Refused as refused:
+                raise self._not_taken(refused.note) from None
         if 'via' in params:
             page = skillsmp.page_of(params['via'].get('page'))
             source['via'] = {'kind': params['via']['kind'], **({'page': page} if page is not None else {})}
@@ -348,10 +369,11 @@ class SkillImportCalls(own.Part):
             begun['job'] = job
             try:
                 made = self._import_skills(lambda held: self._repository_opened(held, address, job), address.repo,
-                                           source, owner, None, job.cancel)
+                                           source, owner, None, job.cancel, update=update)
                 if not made['skills']:
                     raise self._none_taken(made['refused'])
             except SkillRefusedError as exc:
+                self._update_failed(update, exc.data or {})
                 raise SkillRefusedError(str(exc), {**(exc.data or {}), **self._hour_said()}) from None
             begun['id'] = made['id']
             return {'id': made['id']}
@@ -381,7 +403,7 @@ class SkillImportCalls(own.Part):
         try:
             job.progress(status=_('Asking GitHub…'))
             with github.Client(job.cancel, told) as client:
-                place = client.place(address)
+                place = self._branch_place(client, held, address)
                 held.name, held.root = place.repo, place.path
                 held.source.update(owner=place.owner, repo=place.repo, ref=place.ref, refKind=place.kind, commit=place.commit,
                                    at=time.time())
@@ -392,6 +414,8 @@ class SkillImportCalls(own.Part):
                     held.left = [check.shown(path) for path in found.left[:LEFT_MOST]]
                     if not found.files:
                         raise self._none_taken(held.refused)
+                    if len(found.taken) == 1 and found.taken[0]:
+                        held.path_commits = self._last_changed(client, place, found.taken[0])
                 file = tempfile.TemporaryFile(dir=os.path.dirname(held.folder))
                 if found is None:
                     job.progress(status=_('Fetching the whole repository…'))
@@ -413,6 +437,31 @@ class SkillImportCalls(own.Part):
                 held.fetching = None
 
     @staticmethod
+    def _branch_place(client: github.Client, held: _Import, address: github_address.Address) -> github.Place:
+        """What the address names; of an update, on the branch the skill there came from and on no other."""
+        if held.update is None:
+            return client.place(address)
+        ref = held.update[1]['ref']
+        gone = unpacking.Refused('github_ref', repository=f'{address.owner}/{address.repo}', ref=ref)
+        try:
+            place = client.place(address)
+        except unpacking.Refused as refused:
+            raise (gone if refused.note.code == 'github_rest' else refused) from None
+        if place.ref != ref:
+            raise gone
+        return place
+
+    @staticmethod
+    def _last_changed(client: github.Client, place: github.Place, path: str) -> dict:
+        """The commit that last changed a skill's folder, by its path; nothing where GitHub does not say, as with its hour
+        used up: the skill is brought in all the same, and the first check for an update asks."""
+        try:
+            commit = client.newest(place.owner, place.repo, place.commit, path)
+        except unpacking.Refused:
+            return {}
+        return {} if commit is None else {path: commit}
+
+    @staticmethod
     def _none_taken(refused: list) -> SkillRefusedError:
         """Why an import from GitHub has no skill to review: the one refused's own reason, or that of each."""
         if len(refused) == 1:
@@ -431,14 +480,16 @@ class SkillImportCalls(own.Part):
         return _refused('archive', fault_words(said['code'], said['facts']), **said)
 
     def _import_skills(self, opened: Callable[[_Import], BinaryIO], name: str, source: dict, owner: Any, end: Optional[float],
-                       stop: Any = None) -> dict:
+                       stop: Any = None, update: Optional[tuple] = None) -> dict:
         """The preview of the archive in the file `opened` gives, which is asked once the preview is held, is given it, and may
         say in it what it finds; closed here. `name` is the archive's own, for words and for a skill at its top, `source`
         what is kept with each skill installed from it. No later than `end`, a time of `time.monotonic()`, or
         `UNPACK_SECONDS` after the file is there with None, and until `stop`, asked `is_cancelled()`
-        between files, says so; SkillRefusedError then, and for an archive not taken, with nothing left."""
+        between files, says so; SkillRefusedError then, and for an archive not taken, with nothing left. `update`: it is one
+        (`_Import.update`), whose skill has to be in it."""
         try:
             held = self._hold_import(owner, name, source)
+            held.update = update
         except OSError as exc:
             raise _refused('notUnpacked', _('This archive could not be unpacked: {0}.').format(exc.strerror)) from None
         try:
@@ -452,6 +503,7 @@ class SkillImportCalls(own.Part):
                         full = self._unpack_one(held, archive, found, os.path.join(held.folder, str(index)), clock, full)
                     held.more += archive.more
             clock.check()
+            self._is_the_same(held)
             made = self._import_record(held)
             if held.gone:
                 raise unpacking.Stopped()
@@ -556,7 +608,7 @@ class SkillImportCalls(own.Part):
         made = [self._import_row(each, held.source_of(each), found, rows, states, end) for each in held.skills.values()]
         return _plain({'id': held.id, 'name': held.name, 'skills': made, 'refused': held.refused,
                        'more': held.more, 'left': held.left, 'moreLeft': held.more_left,
-                       **({} if held.root is None else self._hour_said())})
+                       **({} if held.root is None else self._hour_said()), **({'update': True} if held.update else {})})
 
     def _stands(self, each: _Unpacked, replaces: Optional[dict]) -> state.State:
         """A skill of a preview as it will be once it is installed: on, unless the one it `replaces` is off."""
@@ -626,7 +678,8 @@ class SkillImportCalls(own.Part):
                 **self._whole(self._stands(each, shown['replaces']), skill, text), **shown, 'description': skill.description,
                 'findings': findings, 'moreFindings': each.checked.more, 'checkVersion': check.CHECK_VERSION,
                 'addresses': next((finding['facts']['addresses'] for finding in findings if finding['code'] == 'addresses'),
-                                  [])}))
+                                  []),
+                **self._updates(held, text, shown['replaces'], found, rows)}))
 
     @staticmethod
     def _not_held(name: str) -> SkillNotFoundError:

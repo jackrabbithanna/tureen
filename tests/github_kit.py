@@ -13,7 +13,7 @@ import stat
 import time
 from dataclasses import dataclass, field
 from typing import Optional
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote
 
 import outside_kit
 from archive_kit import Entry, archive, skill
@@ -35,7 +35,8 @@ def aim(option: str) -> None:
 @dataclass
 class Repository:
     """What the scripted GitHub has of one: `files`, of each commit, as `archive_kit.Entry`s (a mode of a link or a script
-    kept); `submodules`, paths; `cut`, that its whole list is cut short."""
+    kept); `submodules`, paths; `cut`, that its whole list is cut short; `changes`, for each commit the commits it is reached
+    from, itself first, each with the paths it changed: with none given a commit changed everything in it."""
     files: dict
     branches: dict = field(default_factory=lambda: {'main': COMMIT})
     tags: dict = field(default_factory=dict)
@@ -44,6 +45,7 @@ class Repository:
     submodules: tuple = ()
     cut: bool = False
     top: str = 'repo-c0ffee0'
+    changes: dict = field(default_factory=dict)
 
 
 def repository(*entries, **more) -> Repository:
@@ -100,6 +102,8 @@ class GitHub(Scripted):
             return 200, {'Content-Type': 'application/zip'}, archive(*files)
         if not rest:
             return self.json({'full_name': '/'.join(parts[:2]), 'private': False, 'default_branch': found.default})
+        if rest == ['commits']:
+            return self.changed(found, {key: value for key, (value,) in parse_qs(query, strict_parsing=True).items()}) or none
         if rest[0] == 'commits':
             ref = '/'.join(rest[1:])
             sha = found.branches.get(ref) or found.tags.get(ref) or next(
@@ -114,6 +118,16 @@ class GitHub(Scripted):
         if rest[:2] == ['git', 'trees']:
             return self.tree(found, rest[2], query == 'recursive=1') or none
         return none
+
+    def changed(self, found, asked) -> Optional[tuple]:
+        """The commits that changed a path, the newest first: at most one is ever asked for."""
+        assert set(asked) <= {'sha', 'path', 'per_page'} and asked['per_page'] == '1', asked
+        sha, path = found.branches.get(asked['sha'], asked['sha']), asked.get('path')
+        if sha not in found.files:
+            return None
+        made = found.changes.get(sha) or [(sha, [entry.name for entry in found.files[sha]])]
+        return self.json([{'sha': each} for each, paths in made
+                          if path is None or any(f'{one}/'.startswith(f'{path}/') for one in paths)][:1])
 
     @staticmethod
     def json(value) -> tuple:

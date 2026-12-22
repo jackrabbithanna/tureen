@@ -138,6 +138,7 @@ class EngineCallTests(DoorCase):
                 ('skills/remove', {'place': 'library', 'name': 'sums', 'folder': '/nowhere/sums'}),
                 ('skills/unpack', {'artifact': '00000000-0000-4000-8000-000000000000', 'name': 'x.zip'}),
                 ('skills/fetch', {'address': 'owner/repo'}),
+                ('skills/check', {}),
                 ('skills/preview', {'id': 'x', 'name': 'sums'}),
                 ('skills/install', {'id': 'x', 'skills': [{'name': 'sums', 'scripts': True}]}),
                 ('skills/discard', {'id': 'x'}),

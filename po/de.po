@@ -5604,6 +5604,191 @@ msgstr "Aus einem Ordner…"
 msgid "Search SkillsMP…"
 msgstr "SkillsMP durchsuchen…"
 
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Tureen’s library has no skill named {0}."
+msgstr "In der Bibliothek von Tureen gibt es keinen Skill namens {0}."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} did not come from GitHub, so Tureen cannot look for an update of it."
+msgstr "{0} stammt nicht von GitHub, daher kann Tureen nicht nach einer Aktualisierung dafür suchen."
+
+#: src/engine/skill_updates.py
+msgid "Tureen is checking for updates already. Wait for that to end, or cancel it."
+msgstr "Tureen sucht bereits nach Aktualisierungen. Warten Sie, bis das beendet ist, oder brechen Sie es ab."
+
+#: src/engine/skill_updates.py
+msgid "Checking skills for updates"
+msgstr "Skills werden auf Aktualisierungen geprüft"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Asking GitHub about {0} of {1}…"
+msgstr "GitHub wird nach {0} von {1} gefragt …"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} skill was not checked."
+msgid_plural "{0} skills were not checked."
+msgstr[0] "{0} Skill wurde nicht geprüft."
+msgstr[1] "{0} Skills wurden nicht geprüft."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "GitHub’s hour of questions is used up: {0} skill was not asked about."
+msgid_plural "GitHub’s hour of questions is used up: {0} skills were not asked about."
+msgstr[0] "Die stündlichen Anfragen an GitHub sind aufgebraucht: Nach {0} Skill wurde nicht gefragt."
+msgstr[1] "Die stündlichen Anfragen an GitHub sind aufgebraucht: Nach {0} Skills wurde nicht gefragt."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "The folder {0} was installed from now holds a skill of another name, {1}. To have that one, add it from its address."
+msgstr "Der Ordner, aus dem {0} installiert wurde, enthält jetzt einen Skill mit einem anderen Namen, {1}. Um diesen zu erhalten, fügen Sie ihn über seine Adresse hinzu."
+
+#. Translators: {0} is the name of a skill, {1} a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} is pinned at {1}. To move it, add it again from its address."
+msgstr "{0} ist auf {1} festgelegt. Um das zu ändern, fügen Sie den Skill erneut über seine Adresse hinzu."
+
+#. Translators: {0} is the name of a zip file or of a folder.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Installed from {0}. To update it, add the new file or folder: Tureen asks before it replaces."
+msgstr "Installiert aus {0}. Zum Aktualisieren fügen Sie die neue Datei oder den neuen Ordner hinzu: Tureen fragt, bevor es ersetzt."
+
+#: src/skills/words.py
+msgid "Not checked for an update yet."
+msgstr "Noch nicht auf eine Aktualisierung geprüft."
+
+#: src/skills/words.py
+msgid "No update was found."
+msgstr "Keine Aktualisierung gefunden."
+
+#: src/skills/words.py
+msgid "It is no longer found on GitHub: the repository, the branch or the folder is not there."
+msgstr "Er ist auf GitHub nicht mehr zu finden: Das Repository, der Branch oder der Ordner ist nicht vorhanden."
+
+#. Translators: {0} is a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "An update was found, at {0}."
+msgstr "Eine Aktualisierung wurde gefunden, bei {0}."
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Last checked: {0}."
+msgstr "Zuletzt geprüft: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} update found."
+msgid_plural "{0} updates found."
+msgstr[0] "{0} Aktualisierung gefunden."
+msgstr[1] "{0} Aktualisierungen gefunden."
+
+#: src/skills/words.py
+msgid "No updates found."
+msgstr "Keine Aktualisierungen gefunden."
+
+#. Translators: {0} is a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "pinned at {0}"
+msgstr "festgelegt auf {0}"
+
+#: src/skills/words.py
+msgid "update available"
+msgstr "Aktualisierung verfügbar"
+
+#: src/skills/words.py
+msgid "no longer on GitHub"
+msgstr "nicht mehr auf GitHub"
+
+#: src/widgets/skill_import.py
+msgid "New"
+msgstr "Neu"
+
+#: src/widgets/skill_import.py
+msgid "The texts are too long to compare line by line. The whole of the new one is below."
+msgstr "Die Texte sind zu lang, um sie zeilenweise zu vergleichen. Der ganze neue Text steht unten."
+
+#: src/widgets/skill_import.py
+msgid "No line of it differs."
+msgstr "Keine Zeile unterscheidet sich."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "⋯ {0} line that is the same"
+msgid_plural "⋯ {0} lines that are the same"
+msgstr[0] "⋯ {0} gleiche Zeile"
+msgstr[1] "⋯ {0} gleiche Zeilen"
+
+#: src/widgets/skill_import.py
+msgid "SKILL.md, Line by Line"
+msgstr "SKILL.md, Zeile für Zeile"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more line is not shown here."
+msgid_plural "{0} more lines are not shown here."
+msgstr[0] "{0} weitere Zeile wird hier nicht gezeigt."
+msgstr[1] "{0} weitere Zeilen werden hier nicht gezeigt."
+
+#: src/widgets/skill_import.py
+msgid "Changed on this computer"
+msgstr "Auf diesem Computer geändert"
+
+#: src/widgets/skill_import.py
+msgid "You changed this skill on this computer since it was installed. An update replaces your changes; the one there is moved to the trash."
+msgstr "Sie haben diesen Skill seit der Installation auf diesem Computer geändert. Eine Aktualisierung ersetzt Ihre Änderungen; der vorhandene wird in den Papierkorb verschoben."
+
+#. Translators: {0} is the name of a skill, {1} and {2} are commits.
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "An update of {0}, from {1} to {2}"
+msgstr "Eine Aktualisierung von {0}, von {1} auf {2}"
+
+#: src/widgets/skill_import.py
+msgid "Its scripts were allowed. An update switches that off unless you tick the box."
+msgstr "Seine Skripte waren erlaubt. Eine Aktualisierung schaltet das aus, wenn Sie das Kästchen nicht ankreuzen."
+
+#: src/widgets/skill_import.py
+msgid "Update Anyway"
+msgstr "Trotzdem aktualisieren"
+
+#: src/widgets/skill_update.py
+msgid "The check was cancelled."
+msgstr "Die Prüfung wurde abgebrochen."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_update.py
+#, python-brace-format
+msgid "Update of {0}"
+msgstr "Aktualisierung von {0}"
+
+#: src/widgets/skill_update.py
+msgid "This review is out of date. Begin the update again."
+msgstr "Diese Prüfansicht ist nicht mehr aktuell. Beginnen Sie die Aktualisierung erneut."
+
+#: src/widgets/skill_manager.py
+msgid "Check for Updates"
+msgstr "Nach Aktualisierungen suchen"
+
+#: src/widgets/skill_manager.py
+msgid "Update…"
+msgstr "Aktualisieren …"
+
+#: src/cli/skills.py src/widgets/skill_manager.py
+msgid "Updates"
+msgstr "Aktualisierungen"
+
+#: src/widgets/skill_import.py
+msgid "Update"
+msgstr "Aktualisieren"
+
 #: src/engine/skillsmp.py
 msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
 msgstr "Es war kein Schlüsselbund erreichbar, und Tureen bewahrt ein Token nirgendwo sonst auf."

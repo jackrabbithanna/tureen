@@ -17,6 +17,10 @@ is asked for; then the skills' files alone are fetched (`Client.files`), `AT_ONC
 (`Client.archive`) only where GitHub cut the list short and no folder was named. In a named folder whose repository's list is
 cut or larger than `ANSWER_MOST`, the folder is found one level at a time, a question each, and then listed.
 
+**Whether there is anything newer** (`Client.newest`, WP-310) is one question: the newest commit of a branch, or of a commit's
+own past, that changed a path. It is asked of the commit as a skill is fetched and of the branch as the person checks for
+updates, and the two answers are compared; the branch's own head says nothing, which moves as anything in it does.
+
 **Bounds:** `REQUEST_SECONDS` for a request, `SECONDS` for them all and `ARCHIVE_SECONDS` with an archive, whose own request has
 to begin to be answered within the first; `ANSWER_MOST`, `files`' and `unpacking`'s sizes.
 
@@ -26,14 +30,18 @@ given as it is.
 **Of GitHub's interface,** the addresses and headers are the table below. It was written from knowledge of the documented
 interface and proved against the tests' own server alone. Taken for granted beyond it: a list of matching refs is
 whole in one answer; `git/trees/` takes a folder's own sha as it does a commit's, and without `recursive` gives one level; a
-commit's short sha is answered as a ref is."""
+commit's short sha is answered as a ref is. Of the list of commits (`CHANGES`): the first is the newest reachable from `sha` that
+changed `path`, a file below it too; one that took the path away is such a commit, so that a folder no longer there has a newer
+commit and not an empty list; the list is empty where none ever touched the path; 404 is for a repository or a branch that is
+gone or private, 409 for a repository with no commit; of a branch and a tag of one name the branch is meant; and a repository
+renamed since is answered by a redirect, as its other questions are."""
 import json
 import re
 import stat
 import threading
 import time
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, BinaryIO, Callable, Iterable, List, Optional
 from urllib.parse import quote, urljoin, urlsplit
 
@@ -52,6 +60,7 @@ NAMES = frozenset((API, ARCHIVES, FILES))
 # Each address, its parts filled in quoted.
 REPOSITORY = f'https://{API}/repos/{{0}}/{{1}}'
 COMMIT_OF = REPOSITORY + '/commits/{2}'
+CHANGES = REPOSITORY + '/commits?sha={2}{3}&per_page=1'  # {3}: `&path=`, or nothing for the top
 MATCHING = REPOSITORY + '/git/matching-refs/{2}/{3}'
 TREE = REPOSITORY + '/git/trees/{2}'
 WHOLE = '?recursive=1'
@@ -137,6 +146,7 @@ class Looked:
     refused: List[tuple]
     left: List[str]
     more: int
+    taken: List[str] = field(default_factory=list)  # the paths of those that are taken
 
 
 @dataclass(frozen=True)
@@ -406,6 +416,21 @@ class Client:
                         return '/'.join(rest[:length]), kind, rest[length:]
         raise Refused('github_rest', repository=f'{address.owner}/{address.repo}', rest='/'.join(rest))
 
+    def newest(self, owner: str, repo: str, ref: str, path: str) -> Optional[str]:
+        """The newest commit reachable from `ref` that changed `path`, '' for the repository's top; None where the repository,
+        the ref or anything of the path is not there. One question."""
+        found = self._asked(CHANGES.format(quote(owner), quote(repo), quote(ref),
+                                           f'&path={quote(path)}' if path else ''), none=(404, 409))
+        if not found and (found is None or isinstance(found, list)):
+            return None
+        try:
+            sha = found[0]['sha']
+            if not _SHA.fullmatch(sha):
+                raise ValueError
+            return sha
+        except (KeyError, IndexError, TypeError, ValueError):
+            raise Refused('github_unclear', name=API) from None
+
     # What the commit holds.
 
     def _listed(self, place: Place, sha: str, whole: bool = True) -> tuple:
@@ -495,6 +520,7 @@ class Client:
                 made.refused.append((path, refused.note))
                 continue
             total += size
+            made.taken.append(path)
             made.files += [Wanted((*below, *parts), each.size, each.mode.endswith('755')) for parts, each in files]
             made.left += ['/'.join(filter(None, (path, *parts))) for parts in left]
         return made

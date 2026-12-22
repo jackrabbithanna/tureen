@@ -194,7 +194,7 @@ def lines_of(skills: list, width: int, asked: bool = False) -> list:
 def about(skill: dict, others: list, text: bool, asked: bool = False) -> list:
     """The lines `show` prints of a skill (`skills/get`), but its `SKILL.md`; `others` are the rows of its name
     elsewhere, `text` whether its text follows, `asked` that a run asks first about its project's."""
-    from ..skills.words import finding_words, note_words, source_words, where_words
+    from ..skills.words import finding_words, note_words, source_words, update_words, where_words
     from .history import size_text
 
     def line(label: str, value: str) -> str:
@@ -207,6 +207,7 @@ def about(skill: dict, others: list, text: bool, asked: bool = False) -> list:
         (_('Compatibility'), skill['compatibility'])) if value]
     if skill['source']:
         made.append(line(_('Installed from'), shown(source_words(skill['source']))))
+        made.append(line(_('Updates'), shown(update_words(skill))))
     if skill['changedSinceInstall']:
         made.append(_('Its files have changed since it was installed.'))
     for other in others:

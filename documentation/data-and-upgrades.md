@@ -21,13 +21,13 @@ Tureen does not read data from Gnollama, its former name. Gnollama's database an
 
 ## Database upgrades
 
-The current release uses database schema version 44.
+The current release uses database schema version 45.
 
 **Upgrading from 0.21.0 or earlier.** This version keeps sessions in a new way, and sessions from earlier versions are not carried over: chats, comparisons, model conversations, decisions, images, and unsent drafts. Hosts, the knowledge library (documents, embeddings, and collections), and API keys are kept. On the first start after the upgrade, Tureen says so once and names the backup file, which still holds the earlier sessions. Tureen keeps that file until you remove it. Older versions of Tureen cannot open the upgraded database.
 
 Upgrades run automatically on startup, with progress and a recoverable error screen. If you close Tureen during an upgrade, it waits for the database operation to finish.
 
-- **Backups.** Before upgrading an existing database, Tureen saves a consistent, timestamped backup beside it, named like `tureen.db.pre-v44-<timestamp>.bak`, and reports its location. Keep that file until you have verified the upgrade; then it can be archived or removed.
+- **Backups.** Before upgrading an existing database, Tureen saves a consistent, timestamped backup beside it, named like `tureen.db.pre-v45-<timestamp>.bak`, and reports its location. Keep that file until you have verified the upgrade; then it can be archived or removed.
 - **Safety.** Failed migrations roll back, and incompatible or damaged vectors are never silently discarded.
 - **Versions.** Databases from newer app versions are refused. Don't open an upgraded database with an older app version.
 - **Size.** SQLite reuses pages freed by a migration, so the database file may not shrink right away.
@@ -72,5 +72,6 @@ Upgrades run automatically on startup, with progress and a recoverable error scr
 | 42 | Adds each granted folder's choice of whether an agent's run in it is offered the skills of its project, Ask for every folder kept before |
 | 43 | Adds what each granted folder keeps of skills by name, Off or Always Loaded, for an agent's runs in it; nothing for every folder kept before |
 | 44 | Adds what each skill Tureen installed was as it was installed, so that a change made since can be told; nothing for every skill kept before |
+| 45 | Adds what the last check for an update of each skill found; nothing for every skill kept before, as none was checked |
 
 Versions 15 and 16 don't change existing chats or documents. In a benchmark with 50,000 vectors, the one-time version 7 migration and backup took about 68 seconds.

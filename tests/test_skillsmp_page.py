@@ -326,7 +326,7 @@ class InstallTests(SkillsMPCase):
         self.over(manager)
         self.listed(manager, 'sums')
         shown = self.page(manager, 'sums')
-        self.assertIn(f'github.com/owner/several, skills/sums, at {COMMIT} (branch main). Listed by SkillsMP: '
+        self.assertIn(f'github.com/owner/several, skills/sums, branch main, at {COMMIT[:7]}. Listed by SkillsMP: '
                       'https://skillsmp.com/skills/sums', words_of(shown))
 
     def test_a_fetch_that_fails_or_is_left_goes_back_to_the_search(self):

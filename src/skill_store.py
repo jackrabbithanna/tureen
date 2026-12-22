@@ -4,7 +4,8 @@ its name and, for one in a further folder the person named, that folder's path. 
 when the person last said so; whether its scripts may run; the hash of its files as they were when the person last said
 yes to them (`skills.files`), which a skill changed since no longer has. Of a skill Tureen installed (WP-307) it keeps
 where it came from, what the check found and the check's version, and, by columns version 44 adds, the hash of its files as
-they were installed and when: `hash` moves on with each yes, and that one stays. A skill with no row is on or off by its
+they were installed and when: `hash` moves on with each yes, and that one stays. And by one version 45 adds (WP-310), what
+the last check for an update found of it, which goes with an install, a replacement or a removal. A skill with no row is on or off by its
 place's rule: a listing writes nothing here.
 
 Callers write on the writer thread."""
@@ -43,9 +44,18 @@ def migrate_skills_installed(conn, progress=None):
     conn.execute('ALTER TABLE skills ADD COLUMN installed_at REAL')
 
 
+def migrate_skills_updates(conn, progress=None):
+    """Version 45: what the last check for an update of a skill found; nothing, for never checked, for every row kept
+    before."""
+    conn.execute('ALTER TABLE skills ADD COLUMN update_state TEXT CHECK(update_state IS NULL OR json_valid(update_state))')
+
+
 def _row(row) -> dict:
-    return {**dict(row), 'is_on': bool(row['is_on']), 'scripts': bool(row['scripts']),
+    made = {**dict(row), 'is_on': bool(row['is_on']), 'scripts': bool(row['scripts']),
             'source': json.loads(row['source']), 'findings': json.loads(row['findings'])}
+    if made.get('update_state') is not None:
+        made['update_state'] = json.loads(made['update_state'])
+    return made
 
 
 class SkillDatabase(Repository):
@@ -93,7 +103,8 @@ class SkillDatabase(Repository):
         """Keep a skill just put in the library, in one transaction: the hash of its `files`, whether the person let its
         scripts run, where it came from and what the check found. It is on; one that `replaced` another keeps the switch
         that one's row had, and one that replaced a folder with no row is off and was never switched, as that one: a folder
-        put there by hand is off until the person switches it on. Nothing else of a row that was there stays."""
+        put there by hand is off until the person switches it on. Nothing else of a row that was there stays, what a check
+        for an update found least of all."""
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
@@ -105,6 +116,28 @@ class SkillDatabase(Repository):
                             VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
                          (*key, is_on, switched_at, int(scripts), files, json.dumps(dict(source)),
                           json.dumps(list(findings)), check_version, files, at))
+            made = conn.execute('SELECT * FROM skills WHERE place=? AND path=? AND name=?', key).fetchone()
+            conn.commit()
+        return _row(made)
+
+    def checked(self, name: str, source: Mapping, update: Optional[Mapping] = None,
+                path_commit: Optional[str] = None) -> Optional[dict]:
+        """Keep what was asked of GitHub about a skill of the library: what a check found (`update`: `state`, `checked` and
+        the newer `commit`), and `pathCommit` in its source where that was not known. `source` is what was asked about:
+        where the row has another by now, or is gone, nothing is written and None is given."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            key = ('library', '', name)
+            row = conn.execute('SELECT * FROM skills WHERE place=? AND path=? AND name=?', key).fetchone()
+            if row is None or json.loads(row['source']) != dict(source):
+                conn.rollback()
+                return None
+            if path_commit is not None:
+                conn.execute('UPDATE skills SET source=? WHERE place=? AND path=? AND name=?',
+                             (json.dumps({**source, 'pathCommit': path_commit}), *key))
+            if update is not None:
+                conn.execute('UPDATE skills SET update_state=? WHERE place=? AND path=? AND name=?',
+                             (json.dumps(dict(update)), *key))
             made = conn.execute('SELECT * FROM skills WHERE place=? AND path=? AND name=?', key).fetchone()
             conn.commit()
         return _row(made)

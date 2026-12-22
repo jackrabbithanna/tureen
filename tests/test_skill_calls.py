@@ -115,7 +115,7 @@ class SkillCallTests(SkillCase):
             'place': 'agents', 'name': 'in-agents', 'description': 'What in-agents does.',
             'folder': os.path.join(self.agents, 'in-agents'), 'on': False, 'reserved': False, 'hiddenBy': None,
             'changed': False, 'hasScripts': False, 'scriptsAllowed': False, 'version': '1.2', 'license': 'MIT',
-            'warnings': [], 'source': None, 'findings': None, 'changedSinceInstall': None})
+            'warnings': [], 'source': None, 'findings': None, 'changedSinceInstall': None, 'update': None})
         self.assertEqual((last['path'], last['folder']), (further, str(folder)))
         self.assertEqual(last['warnings'], [{'code': 'unknown_fields', 'facts': {'fields': ['hooks']}}])
         self.assertEqual(found['unread'], [{'place': 'claude', 'folder': os.path.join(self.claude, 'mute'),
@@ -510,7 +510,7 @@ class ProjectTests(SkillCase):
                     'place': 'project', 'name': 'sums', 'description': 'The nearer one.', 'folder': f'{nearer}/sums',
                     'on': on, 'reserved': False, 'hiddenBy': None, 'changed': False, 'hasScripts': False,
                     'scriptsAllowed': True, 'version': '', 'license': '', 'warnings': [], 'source': None,
-                    'findings': None, 'changedSinceInstall': None})
+                    'findings': None, 'changedSinceInstall': None, 'update': None})
                 self.assertEqual((tools['name'], tools['on'], tools['hasScripts']), ('tools', on, True))
                 self.assertEqual(self.one('sums', self.inner)['on'], on)
         self.says('no')
