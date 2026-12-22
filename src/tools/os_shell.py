@@ -57,6 +57,22 @@ there before is said in the result, in English, and kept with the granted folder
 `submit`), and the git tool refuses the folder until the user has had it looked at again. A folder that could not be
 checked is said and nothing is held; an error in the check is logged and leaves the result as it was.
 
+**A skill's files** (step 13, WP-301): in a run that has a list of skills (`ToolContext.skill_scripts`), a command that
+names a path of a skill whose scripts may not run (not loaded, not allowed by the person, changed since …) is refused in
+words that say which and what to do instead (`_skills`), contained or not, typed or not, before any rule, when it is
+checked and again as it starts; reading a file of it is refused alike, and the words name the tool that reads one. A path
+that ends inside the run's own folders is the run's matter, a skill's or not, and none is refused. Where a skill's
+scripts may run, nothing else changes: its path is one outside the run's folders and is asked about as any. The question,
+the result and the card say whose file it is (`Risk.script`), the question offers no answer that lasts (`policy`), and
+it keeps the file's text as it is then (`_script_facts`), never read again for an answered one. **This goes by the
+command's words and is no boundary:** each word of each command the line runs is looked at, the program's too, those given to `sh -c`, `eval` and `find -exec` with
+them, an option's value after `=`, and, of a line the parser does not take apart, the words as well as they are made
+out, a heredoc's body among them (text that only mentions a skill's path is refused). Not found is a path a
+shell or a program makes: from a variable, a glob, a substitution or a file's text
+(`sh -c "$(cat x)"`), after a `cd` to a folder above, in an assignment, joined to an option (`-f/x`) or after another
+mark (`if=/x`). What a sandbox shows a command is what holds it. The `command` tool needs nothing of this: it starts no
+command, and what it waits for, reads, stops or sends input to was checked as `shell` started it.
+
 **In the Flatpak** (WP-185), contained means the Flatpak's own sandbox (`contain.Check.kind`, `tools.portal`): the
 command is started through the Flatpak portal, in the workspace or a folder Tureen sees through a filesystem
 permission (WP-186, `flatpak.place`); a working folder chosen in the file dialog, which that sandbox cannot be given,
@@ -98,6 +114,7 @@ its folder is; not contained, asked about every time, since its input is no comm
 judge and the program that reads it may do with it whatever a command could.
 
 Words a model reads are English and not translated; a question's words are."""
+import codecs
 import logging
 import os
 import posixpath
@@ -109,12 +126,13 @@ from typing import Any, Callable, Iterable, Optional
 
 from .. import flatpak
 from ..cli.output import clean
+from ..knowledge import image_mime
 from ..settings_registry import HIDE_HOME, NETWORK_PORTS
 from . import commands, contain, host, paths, portal, runner, running
 from . import git as git_tool
 from . import os as reading
-from .types import (EXECUTE, INFO, READ, SENT, WAITING, WHERE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult,
-                    note)
+from .types import (EXECUTE, INFO, READ, SENT, WAITING, WHERE, Preview, Risk, Script, Tool, ToolContext, ToolError,
+                    ToolResult, note)
 
 log = logging.getLogger(__name__)
 
@@ -126,6 +144,8 @@ OUTSIDE, PROTECTED, SECRET, UNSURE = 'outside', 'protected', 'secret', 'unsure'
 # What the result says of a command that was not contained (decision 3).
 NOT_STOPPABLE = ('It was not contained: a command outside the sandbox may not be fully stoppable, and programs it '
                  'starts can outlive it.')
+# How much of a skill's script its question keeps, in bytes (WP-301).
+SCRIPT_BYTES = 32 * 1024
 # How many of the files and folders covered for holding secrets the model is told by name (WP-191).
 COVERED_NAMED = 5
 # A result's code where the network rules could not be put on and nothing ran (WP-192).
@@ -215,6 +235,84 @@ def _named(command: str, ctx: ToolContext) -> Optional[tuple]:
     return None
 
 
+def _skills(command: str, ctx: ToolContext) -> Optional[Script]:
+    """What a command names of the run's skills whose scripts may run, None for nothing; ToolError, in words, where it
+    names a path of one whose scripts may not (see the module). Nothing is looked at in a run with no list."""
+    if ctx.skill_scripts is None:
+        return None
+    folders = ctx.folders if ctx.folders is not None else paths.Folders()
+    working = folders.working or '/'
+    home = paths.home_folder()
+    named: dict = {}  # each word that may be a path, by the path it is from the working folder
+    for word, first, literal in commands.words(commands.parse(command)):
+        if first and '/' not in word or not literal and any(mark in word for mark in '$`*?[{'):
+            continue
+        path, _unsure = _operand(word, home)
+        try:
+            if path is None or b'\0' in os.fsencode(path):
+                continue
+        except UnicodeEncodeError:
+            continue
+        whole = posixpath.join(working, path)
+        # A word that is no path (`hello`) names nothing, wherever the command works.
+        if '/' in path or os.path.lexists(paths.seen(whole)):
+            named.setdefault(whole, path)
+    if not named:
+        return None
+    found = [(path, one) for path, one in zip(named.values(), ctx.skill_scripts(
+        list(named), lambda real: folders.where(real).inside)) if one is not None]
+    for _path, one in found:
+        if one.why is not None:
+            raise ToolError(one.words)
+    free = [(path, one) for path, one in found if one.free]
+    if not free:
+        return None
+    path, one = min(free, key=lambda item: (not item[1].script, not item[1].file))
+    others = {other.real for _path, other in free if other.file} - {one.real}
+    return Script(one.skill, clean(path), one.real if one.file else None, one.script, len(others))
+
+
+def _script_facts(script: Optional[Script], ctx: ToolContext) -> dict:
+    """The text of the skill's file a question is about, as it is now: `scriptText`, its first `SCRIPT_BYTES` cleaned as `read`
+    cleans, and `scriptMore`, how many more bytes it has. Nothing for a file that is not text, is guarded as one that may
+    hold secrets, or cannot be opened as what was checked."""
+    if script is None or script.file is None or reading.secret(script.file, reading._added(ctx)):
+        return {}
+    try:
+        fd = paths.open_checked(script.file, os.O_RDONLY | os.O_NONBLOCK)
+        try:
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode):
+                return {}
+            data = b''
+            while len(data) <= SCRIPT_BYTES:
+                piece = os.read(fd, SCRIPT_BYTES + 1 - len(data))
+                if not piece:
+                    break
+                data += piece
+        finally:
+            os.close(fd)
+    except (OSError, paths.PathError):
+        return {}
+    if image_mime(data[:reading.SNIFF]) or reading._binary(data[:reading.SNIFF]):
+        return {}
+    kept = data[:SCRIPT_BYTES]
+    if len(data) > SCRIPT_BYTES:  # not within a character
+        decoder = codecs.getincrementaldecoder('utf-8')('replace')
+        decoder.decode(kept)
+        kept = kept[:len(kept) - len(decoder.getstate()[0])]
+    text = kept.decode('utf-8', 'replace').removeprefix('\ufeff')
+    return {'scriptText': clean(text.replace('\r\n', '\n').replace('\r', '\n')),
+            'scriptMore': max(0, max(info.st_size, len(data)) - len(kept))}
+
+
+def _marked(result: ToolResult, script: Optional[Script]) -> ToolResult:
+    """The result of a command that names a skill's script, its facts saying so; one that never ran has none."""
+    if script is not None and result.facts is not None:
+        result.facts.update(script.facts())
+    return result
+
+
 class Shell(Tool):
     """`shell`: one command line, run in the working folder (see the module). `containment` gives the mode the daemon
     decided (`Engine.containment`, None for none); `folders` is the store of granted folders (`agent_folders`), for
@@ -271,6 +369,7 @@ class Shell(Tool):
             raise ToolError('stdin keeps a command\'s input open for the command tool, which this run does not have, so '
                             'the command was not run. Run it without stdin.')
         _git(command)
+        script = _skills(command, ctx)
         folders, working = _working(ctx)
         mode = self._mode()
         unready = _unready(mode)
@@ -292,7 +391,8 @@ class Shell(Tool):
         # Contained, the folder's switch; not contained, nothing holds the network back.
         network = where.grant.network if contained else True
         every = not contained and _named(command, ctx) is not None
-        return Risk(EXECUTE, where=where, command=command, contained=contained, network=network, ask_every=every)
+        return Risk(EXECUTE, where=where, command=command, contained=contained, network=network, ask_every=every,
+                    script=script)
 
     def preview(self, args, ctx, risk):
         if risk.command is None:
@@ -365,7 +465,8 @@ class Shell(Tool):
                 else:
                     words.append(_('It names {0}, which Tureen cannot check.').format(shown))
         return Preview({'where': where, 'stoppable': risk.contained,
-                        'seconds': runner.limit(ctx.settings, args.get('timeout'))}, tuple(words))
+                        'seconds': runner.limit(ctx.settings, args.get('timeout')),
+                        **_script_facts(risk.script, ctx)}, tuple(words))
 
     def _covered(self, ctx: ToolContext, risk: Risk) -> int:
         """How many files and folders that may hold secrets the command would have covered, by a walk made for the
@@ -431,9 +532,13 @@ class Shell(Tool):
         try:
             risk = ctx.risk if ctx.risk is not None and ctx.risk.command is not None else self.risk(args, ctx)
             _git(risk.command)
+            _skills(risk.command, ctx)
             folders, working = _working(ctx)
         except ToolError as exc:
             return ToolResult(error=str(exc))
+        return _marked(self._start(args, ctx, cancel, risk, folders, working), risk.script)
+
+    def _start(self, args, ctx: ToolContext, cancel: Any, risk: Risk, folders: paths.Folders, working: str) -> ToolResult:
         mode = self._mode()
         unready = _unready(mode)
         if unready is not None:
@@ -472,7 +577,7 @@ class Shell(Tool):
             return _result(ran, contained, risk.network, held, notes, found, working, ctx)
         try:
             variables, hidden = runner.environment(row, self.secrets())
-            ran = runner.run(risk.command, working, cwd=working, form=form,
+            ran = runner.run(risk.command or '', working, cwd=working, form=form,
                              seconds=runner.limit(ctx.settings, args.get('timeout')), variables=variables,
                              hidden=hidden, cancel=cancel, progress=ctx.progress, store=ctx.store_artifact,
                              started=watch.take if watch is not None else None,
@@ -637,7 +742,7 @@ class Command(Tool):
         # Input never writes a rule nor is covered by one: asked every time, offered once or no, unless the command
         # runs contained with its network off, where it is decided as a contained command is (it can do no more).
         return Risk(EXECUTE, where=found.where, command=found.command, contained=found.contained,
-                    network=found.network, ask_every=not found.contained or found.network)
+                    network=found.network, ask_every=not found.contained or found.network, script=found.script)
 
     def preview(self, args, ctx, risk):
         if risk.command is None:
@@ -721,7 +826,8 @@ def _held(ctx: ToolContext, handle: Any) -> running.Kept:
 def _facts(kept: running.Kept, **more) -> dict:
     risk = kept.risk
     return {'where': kept.where, 'contained': risk.contained, 'network': risk.network, 'stoppable': risk.contained,
-            'running': not kept.ended, running.FACT: kept.handle, **more}
+            'running': not kept.ended, running.FACT: kept.handle,
+            **(risk.script.facts() if risk.script is not None else {}), **more}
 
 
 def _unreported(kept: running.Kept) -> ToolResult:
@@ -757,7 +863,7 @@ def _reported(ctx: ToolContext, kept: running.Kept) -> ToolResult:
             return ToolResult(error=running.GONE.format(handle=kept.handle))
         kept.checked.wait(running.CHECK_SECONDS)
         ran = runner.ended(kept.running, kept.command, kept.folder, kept.where, 0.0, ctx.store_artifact)
-        result = kept.report(ran)
+        result = _marked(kept.report(ran), kept.risk.script)
         kept.reported = True
     if ctx.commands is not None:
         ctx.commands.forget(kept)
@@ -937,4 +1043,4 @@ def shell_tools(containment: Optional[Callable[[], Any]] = None, folders: Any = 
 
 
 __all__ = ['ACTIONS', 'COVERED_NAMED', 'Command', 'INPUT_SHOWN', 'NOT_KEPT_WHILE_PLANNING', 'NOT_STOPPABLE', 'NO_RULES',
-           'OUTSIDE', 'PROTECTED', 'READ_ONLY_WHILE_PLANNING', 'SECRET', 'SOURCE', 'STOP_SECONDS', 'Shell', 'UNSURE', 'covered_words', 'shell_tools']
+           'OUTSIDE', 'PROTECTED', 'READ_ONLY_WHILE_PLANNING', 'SCRIPT_BYTES', 'SECRET', 'SOURCE', 'STOP_SECONDS', 'Shell', 'UNSURE', 'covered_words', 'shell_tools']

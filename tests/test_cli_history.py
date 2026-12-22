@@ -691,6 +691,13 @@ class StepWordsTests(unittest.TestCase):
                          '/w/a⟨U+000A⟩b: 3 lines added, 1 line removed')
         self.assertEqual(ran_words('shell', json.dumps({'command': 'make\x1b[2J check'}),
                                    {'exitCode': 2, 'where': 'here'}), 'make⟨U+001B⟩[2J check · Exit code 2')
+        self.assertEqual(ran_words('shell', {'command': 'x/say.sh'}, {
+            'exitCode': 0, 'skill': 'su\nms', 'script': 'x/say.sh', 'isScript': True, 'moreFiles': 0}),
+                         'x/say.sh · Runs a script of the skill su⟨U+000A⟩ms · Exit code 0')
+        self.assertEqual(ran_words('command', {'handle': 'c1', 'action': 'wait'}, {
+            'running': True, 'skill': 'sums', 'isScript': False, 'moreFiles': 2}),
+                         'Names a file of the skill sums · and 2 more files of skills')
+        self.assertIsNone(ran_words('command', {'handle': 'c1', 'action': 'wait'}, {'running': True}))
         self.assertEqual(ran_words('shell', {'command': 'sleep 9'}, {'timedOut': True, 'signal': 9}),
                          'sleep 9 · Stopped at its time limit. · Ended by signal 9')
         self.assertEqual(ran_words('git', '{}', {'operation': 'commit', 'exitCode': 0}),

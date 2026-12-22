@@ -11455,6 +11455,50 @@ msgstr[5] "لم تُحمَّل {0} مهارة أخرى."
 msgid "Skill: {0}"
 msgstr "المهارة: {0}"
 
+#: src/tools/os_write.py
+msgid "It is inside a folder of skills, which a later run may read as instructions."
+msgstr "إنه داخل مجلد مهارات، وقد يقرؤه تشغيل لاحق على أنه تعليمات."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Runs a script of the skill {0}"
+msgstr "يشغّل نصًا برمجيًا من المهارة {0}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Names a file of the skill {0}"
+msgstr "يسمّي ملفًا من المهارة {0}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "and {0} more file of skills"
+msgid_plural "and {0} more files of skills"
+msgstr[0] "ولا ملف إضافي من ملفات المهارات ({0})"
+msgstr[1] "وملف واحد إضافي من ملفات المهارات ({0})"
+msgstr[2] "وملفان إضافيان من ملفات المهارات ({0})"
+msgstr[3] "و{0} ملفات إضافية من ملفات المهارات"
+msgstr[4] "و{0} ملفًا إضافيًا من ملفات المهارات"
+msgstr[5] "و{0} ملف إضافي من ملفات المهارات"
+
+#: src/widgets/approval_card.py
+msgid "Text of the script"
+msgstr "محتوى النص البرمجي"
+
+#: src/widgets/approval_card.py
+msgid "Text of the file"
+msgstr "محتوى الملف"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "and {0} more byte"
+msgid_plural "and {0} more bytes"
+msgstr[0] "ولا بايت إضافي ({0})"
+msgstr[1] "وبايت واحد إضافي ({0})"
+msgstr[2] "وبايتان إضافيان ({0})"
+msgstr[3] "و{0} بايتات إضافية"
+msgstr[4] "و{0} بايتًا إضافيًا"
+msgstr[5] "و{0} بايت إضافي"
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Kept in: {0}"

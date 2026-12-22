@@ -35,7 +35,7 @@ from gi.repository import GLib, Gtk, Pango
 
 from ..engine import events as ev
 from ..engine import reader as rd
-from ..rule_words import covers_folder, covers_folder_words, risk_words
+from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
 from . import timeline as tl
 from .json_view import diff_view, lines_view
 from .ask_question import AskQuestionCard, ask_question
@@ -337,7 +337,8 @@ def change_parts(fields: dict, arguments: dict) -> List[Gtk.Widget]:
 def command_parts(fields: dict) -> List[Gtk.Widget]:
     """What a command's question shows of it: the command line whole, in a fixed-width font, wrapped, selectable,
     scrolled when it is long, never cut, every character that could change how it reads shown as its code point
-    (`timeline.visible`: a newline is a line break, a tab a tab); how many lines it has when more than one."""
+    (`timeline.visible`: a newline is a line break, a tab a tab); how many lines it has when more than one; and for the
+    script of a skill, whose it is and its text (`script_parts`)."""
     command = (fields.get('metadata') or {}).get('command')
     text = command if isinstance(command, str) else ''
     label = tl._label(label=tl.visible(text), css_classes=['monospace'])
@@ -349,7 +350,37 @@ def command_parts(fields: dict) -> List[Gtk.Widget]:
     count = len(tl.visible(text).rstrip('\n').split('\n'))
     if count > 1:
         made.append(_line(ngettext('{0} line', '{0} lines', count).format(count), 'warning'))
-    return made + [scrolled]
+    return made + [scrolled, *script_parts(fields.get('metadata') or {})]
+
+
+def script_parts(ours: dict) -> List[Gtk.Widget]:
+    """What a command's question shows of the skill whose file it names (WP-301): the skill, the file as named, how many
+    more such files the command names, and behind a row that opens, closed at first, its text as it was when the question was asked, kept in the question, so
+    that an answered one shows the same whatever the file holds now."""
+    said = skill_file_words(ours, tl.visible_line)
+    if not said or not isinstance(ours.get('script'), str):
+        return []
+    said.insert(1, _('File: {0}').format(tl.visible_line(ours['script'])))
+    made: List[Gtk.Widget] = [_line(words) for words in said]
+    text, more = ours.get('scriptText'), ours.get('scriptMore')
+    if not isinstance(text, str) or not text:
+        return made
+    title = _('Text of the script') if ours.get('isScript') else _('Text of the file')
+    expander = Gtk.Expander(label=title)
+
+    def opened(*_args):
+        if not expander.get_expanded() or expander.get_child() is not None:
+            return
+        shown, left = bounded(text)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        if left > 0:
+            box.append(more_line(left))
+        box.append(lines_view(shown, title))
+        if isinstance(more, int) and more > 0:
+            box.append(_line(ngettext('and {0} more byte', 'and {0} more bytes', more).format(more), 'warning'))
+        expander.set_child(box)
+    expander.connect('notify::expanded', opened)
+    return [*made, expander]
 
 
 def git_parts(fields: dict) -> List[Gtk.Widget]:

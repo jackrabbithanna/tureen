@@ -11235,6 +11235,40 @@ msgstr[0] "ほかに {0} 個を読み込みませんでした。"
 msgid "Skill: {0}"
 msgstr "スキル: {0}"
 
+#: src/tools/os_write.py
+msgid "It is inside a folder of skills, which a later run may read as instructions."
+msgstr "スキルのフォルダーの中にあり、後の実行が指示として読む可能性があります。"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Runs a script of the skill {0}"
+msgstr "スキル {0} のスクリプトを実行します"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Names a file of the skill {0}"
+msgstr "スキル {0} のファイルを指定しています"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "and {0} more file of skills"
+msgid_plural "and {0} more files of skills"
+msgstr[0] "ほかにスキルのファイル {0} 件"
+
+#: src/widgets/approval_card.py
+msgid "Text of the script"
+msgstr "スクリプトの本文"
+
+#: src/widgets/approval_card.py
+msgid "Text of the file"
+msgstr "ファイルの本文"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "and {0} more byte"
+msgid_plural "and {0} more bytes"
+msgstr[0] "ほか {0} バイト"
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Kept in: {0}"

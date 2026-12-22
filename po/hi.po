@@ -11394,6 +11394,42 @@ msgstr[1] "{0} और लोड नहीं हुए।"
 msgid "Skill: {0}"
 msgstr "स्किल: {0}"
 
+#: src/tools/os_write.py
+msgid "It is inside a folder of skills, which a later run may read as instructions."
+msgstr "यह स्किल के एक फ़ोल्डर के अंदर है, जिसे बाद का कोई रन निर्देशों के रूप में पढ़ सकता है।"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Runs a script of the skill {0}"
+msgstr "स्किल {0} की एक स्क्रिप्ट चलाता है"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Names a file of the skill {0}"
+msgstr "स्किल {0} की एक फ़ाइल का नाम लेता है"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "and {0} more file of skills"
+msgid_plural "and {0} more files of skills"
+msgstr[0] "और स्किल की {0} और फ़ाइल"
+msgstr[1] "और स्किल की {0} और फ़ाइलें"
+
+#: src/widgets/approval_card.py
+msgid "Text of the script"
+msgstr "स्क्रिप्ट का पाठ"
+
+#: src/widgets/approval_card.py
+msgid "Text of the file"
+msgstr "फ़ाइल का पाठ"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "and {0} more byte"
+msgid_plural "and {0} more bytes"
+msgstr[0] "और {0} बाइट"
+msgstr[1] "और {0} बाइट"
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Kept in: {0}"

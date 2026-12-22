@@ -11221,6 +11221,40 @@ msgstr[0] "另有 {0} 个未加载。"
 msgid "Skill: {0}"
 msgstr "技能：{0}"
 
+#: src/tools/os_write.py
+msgid "It is inside a folder of skills, which a later run may read as instructions."
+msgstr "它位于技能文件夹中，之后的运行可能会将其作为指令读取。"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Runs a script of the skill {0}"
+msgstr "运行技能 {0} 的脚本"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Names a file of the skill {0}"
+msgstr "指定了技能 {0} 的文件"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "and {0} more file of skills"
+msgid_plural "and {0} more files of skills"
+msgstr[0] "另有 {0} 个技能文件"
+
+#: src/widgets/approval_card.py
+msgid "Text of the script"
+msgstr "脚本文本"
+
+#: src/widgets/approval_card.py
+msgid "Text of the file"
+msgstr "文件文本"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "and {0} more byte"
+msgid_plural "and {0} more bytes"
+msgstr[0] "另有 {0} 字节"
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Kept in: {0}"

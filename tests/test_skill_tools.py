@@ -629,6 +629,40 @@ class LoadTests(ToolCase):
             'Files of this skill:\n- a.md\n- references/b.md'))
         self.assertEqual(result.facts, {'skill': 'sums', 'where': 'Tureen’s library', 'loaded': True})
 
+    def test_a_load_says_whether_the_skill_s_scripts_may_run_as_its_last_words(self):
+        """WP-301: the decided sentence for a skill with no script and for one whose scripts may run."""
+        may = 'Run a script of it only with the shell tool, if you have one.'
+        may_not = ('The user has not allowed this skill\'s scripts to run: do not run them. Do by hand what the skill says '
+                   'a script does, or tell the user what you could not do.')
+
+        def words():
+            return self.call(LOAD, tools=self.set(), name='sums').summary.split('\n')[0].partition(
+                'read_skill_resource. ')[2]
+        folder = self.skill()
+        self.assertEqual(words(), may)
+        (folder / 'scripts').mkdir()
+        (folder / 'scripts' / 'add.py').write_text('print(1)\n')
+        self.log.events.clear()
+        self.assertEqual(words(), may_not)
+        row = {'place': places.LIBRARY, 'path': '', 'name': 'sums', 'is_on': True, 'scripts': True,
+               'hash': files.digest(files.look(str(folder))).hash}
+        self.said = [row]
+        self.log.events.clear()
+        self.assertEqual(words(), may)
+        with patch.object(skill_tools, 'LOOK_SECONDS', -1):  # not told in time
+            self.log.events.clear()
+            self.assertEqual(words(), may_not)
+        (folder / 'scripts' / 'add.py').write_text('print(2)\n')
+        self.log.events.clear()
+        self.assertEqual(words(), may_not)
+
+    def test_a_load_gives_the_folder_s_real_path(self):
+        folder = self.skill()
+        moved = os.path.join(self.root, 'moved')
+        os.rename(folder, moved)
+        os.symlink(moved, folder)
+        self.assertIn(f'Its folder is {moved}, and a path', self.load())
+
     def test_a_skill_alone_with_no_needs_has_neither_line(self):
         self.skill()
         text = self.load()

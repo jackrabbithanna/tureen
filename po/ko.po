@@ -11237,6 +11237,40 @@ msgstr[0] "그 밖에 {0}개를 불러오지 않았습니다."
 msgid "Skill: {0}"
 msgstr "스킬: {0}"
 
+#: src/tools/os_write.py
+msgid "It is inside a folder of skills, which a later run may read as instructions."
+msgstr "스킬 폴더 안에 있으며, 이후 실행이 이를 지침으로 읽을 수 있습니다."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Runs a script of the skill {0}"
+msgstr "스킬 {0}의 스크립트를 실행합니다"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Names a file of the skill {0}"
+msgstr "스킬 {0}의 파일을 지정합니다"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "and {0} more file of skills"
+msgid_plural "and {0} more files of skills"
+msgstr[0] "외 스킬 파일 {0}개"
+
+#: src/widgets/approval_card.py
+msgid "Text of the script"
+msgstr "스크립트 본문"
+
+#: src/widgets/approval_card.py
+msgid "Text of the file"
+msgstr "파일 본문"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "and {0} more byte"
+msgid_plural "and {0} more bytes"
+msgstr[0] "외 {0}바이트"
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Kept in: {0}"

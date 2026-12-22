@@ -18,6 +18,23 @@ ROLE = {'type': 'string', 'description': 'Role whose bound model does this, such
 
 
 @dataclass(frozen=True)
+class Script:
+    """What a command names of the run's loaded skills whose scripts may run (`Risk.script`, step 13, WP-301): the skill
+    and the path as named that mark the call (`skill`, `path`: the first named that is a script, else the first file,
+    else the first path); that file's real path, None where it is no regular file; whether it is a script; and how many
+    more files of such skills the command names."""
+    skill: str
+    path: str
+    file: Optional[str] = None
+    is_script: bool = False
+    more: int = 0
+
+    def facts(self) -> dict:
+        """What the call's question and its result keep of it."""
+        return {'skill': self.skill, 'script': self.path, 'isScript': self.is_script, 'moreFiles': self.more}
+
+
+@dataclass(frozen=True)
 class Risk:
     """A call's risk with what the policy needs beside its class. `always_ask` marks a call no setting, rule or
     answer in the run may let through unasked (a private address); `site` is the host name a call reaches, kept in
@@ -59,6 +76,10 @@ class Risk:
     while the run plans first (`policy.PLANNING`) and reads it nowhere else; it is in no log, interrupt or rule, and it
     takes no part in comparing two risks.
 
+    `script` is what a command names of a loaded skill whose scripts may run (`Script`): the call's question, its
+    result and its card say so. It changes no verdict of the policy, which reads it only to offer no answer that lasts
+    where it asks, and it takes no part in comparing two risks.
+
     `named` is the name a call gave its model where the model it will ask is another, the one near name its host lists
     (`tools.tureen`, WP-276): `model` is the model asked, which the policy, the rules and the question go by. The
     question says the name given, and the result keeps it (`namedModel`); it is in no rule, and it takes no part in
@@ -80,6 +101,7 @@ class Risk:
     carried: Any = field(default=None, compare=False, repr=False)
     named: Optional[str] = field(default=None, compare=False)
     changes: bool = field(default=False, compare=False)
+    script: Optional[Script] = field(default=None, compare=False, repr=False)
 
     def __post_init__(self):
         if self.risk_class not in RISKS:
@@ -116,6 +138,8 @@ class Risk:
                 raise ValueError('Only a command runs contained or with the network')
         elif not isinstance(self.command, str) or not self.command.strip() or self.risk_class != EXECUTE:
             raise ValueError('A command is a line of text, run by a call of the class execute')
+        if self.script is not None and (self.command is None or not isinstance(self.script, Script)):
+            raise ValueError('Only a command names the script of a skill')
 
 
 def as_risk(value: Union[str, Risk]) -> Risk:
@@ -325,7 +349,13 @@ class ToolContext:
     (`agent.context.result_tokens`, WP-278); None where the run has no calling model: `RESULT_BYTES` then
     (`result_bytes`). `context_known` says that the figure was worked out from a context the calling model is known to
     be loaded with, not the fixed figure for a context not known: the file tools follow the one, and keep their own caps
-    for the other (`reading_bytes`, WP-279)."""
+    for the other (`reading_bytes`, WP-279).
+
+    `skill_scripts(paths, inside)`, in a run whose log has a list of skills alone (step 13, WP-301) and None in any other, says of
+    each absolute path whether it lies in a skill of that list (none that ends where `inside(real)` says), and of one that does whether the skill's scripts may run
+    now, from the run's log, the store and the skill's files (`agent.skill_scripts.Scripts`): an `In` for each, or None.
+    `skill_places()` gives the folders, beside those told by their name (`paths.SKILLS`), where skills are kept outside
+    a project: what asks about a write into one (`tools.os_write`)."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -356,6 +386,8 @@ class ToolContext:
     # `{'asked': the interrupt, or None where nobody could be asked; 'entry': its resume entry, or None}`; None the
     # first time the call runs
     reply: Optional[dict] = None
+    skill_scripts: Optional[Callable] = None  # what a path is of the run's skills (`agent.skill_scripts`)
+    skill_places: Optional[Callable[[], tuple]] = None  # the places skills are kept in besides, real paths
 
 
 def result_bytes(ctx: Optional[ToolContext]) -> int:

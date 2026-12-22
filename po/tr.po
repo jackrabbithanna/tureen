@@ -11412,6 +11412,42 @@ msgstr[1] "{0} tane daha yüklenmedi."
 msgid "Skill: {0}"
 msgstr "Beceri: {0}"
 
+#: src/tools/os_write.py
+msgid "It is inside a folder of skills, which a later run may read as instructions."
+msgstr "Sonraki bir çalıştırmanın yönerge olarak okuyabileceği bir beceri klasörünün içinde."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Runs a script of the skill {0}"
+msgstr "{0} becerisinin bir betiğini çalıştırır"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Names a file of the skill {0}"
+msgstr "{0} becerisinin bir dosyasını adlandırır"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "and {0} more file of skills"
+msgid_plural "and {0} more files of skills"
+msgstr[0] "ve becerilere ait {0} dosya daha"
+msgstr[1] "ve becerilere ait {0} dosya daha"
+
+#: src/widgets/approval_card.py
+msgid "Text of the script"
+msgstr "Betiğin metni"
+
+#: src/widgets/approval_card.py
+msgid "Text of the file"
+msgstr "Dosyanın metni"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "and {0} more byte"
+msgid_plural "and {0} more bytes"
+msgstr[0] "ve {0} bayt daha"
+msgstr[1] "ve {0} bayt daha"
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Kept in: {0}"

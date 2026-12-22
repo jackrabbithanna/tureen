@@ -46,7 +46,8 @@ besides: a `trusted` folder lets it through only as `approval.network` would, `-
 runs when each of its pieces is covered by an `allow` rule of its words or by the unasked list, one rule at least
 covers one, and no piece a rule covers is fed by a pipe (`echo x | make check -f -` asks; `make check | tail` does
 not) (`by` `rule`); then `approval.execute` and the run's answers; else it asks, offering "always" and "never"
-only where the line has a prefix to remember (`commands.prefix`, in `Ask.prefix`). A `tool` rule's allow is not read
+only where the line has a prefix to remember (`commands.prefix`, in `Ask.prefix`), and never where it names a file of a
+skill (`Risk.script`, WP-301), offered once or no: the rule would outlive the check of whose scripts may run. A `tool` rule's allow is not read
 for a command: no rule allows every command. Not contained, it is the same from the unasked list on, but in a folder
 made `read_only`: a command run there that is not on the unasked list is asked about every time, offered once or no,
 whatever the rules, `approval.execute` or earlier answers say (typed, it runs). Contained, the sandbox holds that
@@ -389,12 +390,13 @@ def edit_limit(failures: Mapping[str, int], raised: Mapping[str, float]) -> Opti
 def _ask(call: Call, risk: Risk, every: bool = False, line: Optional[commands.Line] = None) -> Verdict:
     """Ask, or refuse with nobody to ask. `every`: the call is asked every time, as an always-ask call is, offered
     once or no (a path outside the folders, or `Risk.ask_every`). `line`: the command the call runs, offered "always"
-    and "never" for its prefix alone, and not at all without one."""
+    and "never" for its prefix alone, and not at all without one; one that names a file of a skill (`Risk.script`) is
+    offered once or no, as whether that skill's scripts may run is asked again at each command."""
     name = call.tool.name
     if not call.can_ask:
         return Refuse(NOBODY, f'The call to {name} needs approval, and nobody is there to approve it.')
     found = commands.prefix(line) if line is not None else None
-    if risk.always_ask or every:
+    if risk.always_ask or every or risk.script is not None:
         options: tuple = (ALLOW_ONCE, REJECT_ONCE)
     elif call.profile == 'cli':
         options = TERMINAL_OPTIONS

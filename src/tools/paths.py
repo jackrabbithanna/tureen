@@ -53,6 +53,9 @@ from .. import flatpak
 TRUST = ('read_only', 'ask', 'trusted')
 GIT = 'git'
 TUREEN = 'tureen'
+# The folders programs keep skills in, in a project and in the home folder alike, each as the parts of its path (step
+# 13): `skills.places` takes them from here, the agents', Claude's and Codex's in this order.
+SKILLS = (('.agents', 'skills'), ('.claude', 'skills'), ('.codex', 'skills'))
 # Tureen's own folders under each base: XDG's variable, and its default under the home folder.
 BASES = (('XDG_DATA_HOME', ('.local', 'share')), ('XDG_CONFIG_HOME', ('.config',)),
          ('XDG_STATE_HOME', ('.local', 'state')), ('XDG_CACHE_HOME', ('.cache',)))
@@ -191,6 +194,14 @@ def follow(path: str, strict: bool = False, end: Optional[float] = None) -> str:
 def is_git(path: str) -> bool:
     """Whether a resolved path is `.git` or under one, at any depth (case aside, for a file system that ignores it)."""
     return any(part.casefold() == '.git' for part in path.split('/'))
+
+
+def in_skills(path: str, places: Iterable[str] = ()) -> bool:
+    """Whether an absolute, normalised path is a folder of skills or in one: two of its parts are one of `SKILLS`, one
+    after the other, at any depth (case aside, on every file system, as `is_git`), or it is or lies in one of `places`,
+    where skills are kept besides."""
+    parts = [part.casefold() for part in path.split('/')]
+    return any(pair in SKILLS for pair in zip(parts, parts[1:])) or any(within(path, place) for place in places)
 
 
 def home_folder(environ: Optional[Mapping[str, str]] = None) -> str:

@@ -11488,6 +11488,42 @@ msgstr[1] "{0} ακόμη δεν φορτώθηκαν."
 msgid "Skill: {0}"
 msgstr "Δεξιότητα: {0}"
 
+#: src/tools/os_write.py
+msgid "It is inside a folder of skills, which a later run may read as instructions."
+msgstr "Βρίσκεται μέσα σε φάκελο δεξιοτήτων, τον οποίο μια επόμενη εκτέλεση μπορεί να διαβάσει ως οδηγίες."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Runs a script of the skill {0}"
+msgstr "Εκτελεί ένα σενάριο της δεξιότητας {0}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Names a file of the skill {0}"
+msgstr "Αναφέρει ένα αρχείο της δεξιότητας {0}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "and {0} more file of skills"
+msgid_plural "and {0} more files of skills"
+msgstr[0] "και {0} ακόμη αρχείο δεξιοτήτων"
+msgstr[1] "και {0} ακόμη αρχεία δεξιοτήτων"
+
+#: src/widgets/approval_card.py
+msgid "Text of the script"
+msgstr "Κείμενο του σεναρίου"
+
+#: src/widgets/approval_card.py
+msgid "Text of the file"
+msgstr "Κείμενο του αρχείου"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "and {0} more byte"
+msgid_plural "and {0} more bytes"
+msgstr[0] "και {0} byte ακόμη"
+msgstr[1] "και {0} byte ακόμη"
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Kept in: {0}"

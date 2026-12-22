@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -248,6 +249,20 @@ class SkillCallTests(SkillCase):
             self.assertEqual(looked, ['sums'])
             self.switch(on=True, scripts=True)
             self.assertEqual(looked, ['sums'] * 2)
+
+    def test_a_skill_slower_than_a_list_s_time_is_given_and_switched_all_the_same(self):
+        folder = self.skill(self.agents, 'sums')
+        (folder / 'run.sh').write_text('#!/bin/sh\n')
+        digest, ends = files.digest, []
+
+        def slow(looked, end=None):
+            ends.append(end)
+            time.sleep(0.1)
+            return digest(looked, end)
+        with patch.object(files, 'digest', slow), patch.object(state, 'SECONDS_MOST', 0.01):
+            self.assertEqual(self.call('get_skill', dict(SUMS))['hash'], digest(files.look(str(folder)))[0])
+            self.assertEqual(self.switch(on=True, scripts=True)['scriptsAllowed'], True)
+        self.assertEqual(ends, [None, None])
 
     def test_a_skill_there_was_no_time_to_look_at_is_listed_and_said_to_be(self):
         self.skill(self.agents, 'sums')

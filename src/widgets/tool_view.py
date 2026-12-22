@@ -10,6 +10,7 @@ from ..agent.presets import SKILL_TOOLS
 from ..artifact_ids import parse_artifact_url
 from ..engine import events as ev
 from ..model_summary import amount
+from ..rule_words import skill_file_words
 from . import timeline as tl
 from .decision_images import Bounded, load
 from .json_view import TextEditor, code_view, diff_view
@@ -433,13 +434,14 @@ def ran_words(facts) -> list:
 
 
 def ran_result(fields, read, submit, host_name=lambda host_id: None):
-    """A `shell` or `git` call as its step shows it: the git operation, how it ended (`ran_words`), then what the
-    model read (the end of the output, in a fixed-width font), and the whole output behind Open Whole Output."""
+    """A `shell` or `git` call as its step shows it: the git operation, the skill whose file it named, how it
+    ended (`ran_words`), then what the model read (the end of the output, in a fixed-width font), and the whole output behind Open Whole Output."""
     facts = _facts(fields)
     lines = []
     if isinstance(facts.get('operation'), str):
         lines.append(tl._label(label=_('Operation: git {0}').format(tl.plain(facts['operation'])),
                                css_classes=['heading']))
+    lines += _skill_lines(facts)
     for words, warning in ran_words(facts):
         lines.append(tl._label(label=words, css_classes=['warning' if warning else 'dim-label']))
     text = tl.visible(_result_text(fields))
@@ -447,6 +449,18 @@ def ran_result(fields, read, submit, host_name=lambda host_id: None):
     if shown is not None:
         (shown.preview if isinstance(shown, tl.LongText) else shown).add_css_class('monospace')
     return _box(*lines, shown, whole_button(fields, _('Open Whole Output'), _('Output'), read, submit))
+
+
+def _skill_lines(facts):
+    return [tl._label(label=words) for words in skill_file_words(facts, tl.visible_line)]
+
+
+def command_result(fields, host_name=lambda host_id: None):
+    """A call of `command` (WP-266): what the model read, after the skill whose file the command it works with names
+    (WP-301), where it names one."""
+    lines = _skill_lines(_facts(fields))
+    made = tl.default_result(fields)
+    return _box(*lines, made) if lines else made
 
 
 def _behind(text):
@@ -506,4 +520,5 @@ def tool_renderers(read, submit, host_name=lambda host_id: None):
         return ran_result(fields, read, submit, host_name)
     return {'view_image': images, 'generate_image': images, 'search_collection': passages_result,
             'fetch_url': page_result, 'web_search': search_result, 'generate_text': text, 'decide': text, 'list_models': text,
-            'write': changed, 'edit': changed, 'shell': ran, 'git': ran, **dict.fromkeys(SKILL_TOOLS, skill_result)}
+            'write': changed, 'edit': changed, 'shell': ran, 'git': ran, 'command': command_result,
+            **dict.fromkeys(SKILL_TOOLS, skill_result)}

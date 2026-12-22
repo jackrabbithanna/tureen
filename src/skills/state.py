@@ -150,10 +150,12 @@ def states(skills: Iterable[Found], rows: Iterable[dict]) -> list:
     return _stand(skills, said, looks)
 
 
-def named(skills: Iterable[Found], rows: Iterable[dict], key: tuple, before: Optional[State] = None) -> Optional[State]:
+def named(skills: Iterable[Found], rows: Iterable[dict], key: tuple, before: Optional[State] = None,
+          end: Optional[float] = None) -> Optional[State]:
     """The state of the one skill `key` (`Found.key`) names, None for none. Its files alone are looked at, and those of
     the others of its name in its place until one has the row's hash; none where `before` is given, what this gave
-    earlier for the same `skills`."""
+    earlier for the same `skills`. No other of its name is begun past `SECONDS_MOST`. Past the caller's `end`, a time of
+    `time.monotonic()`, it raises `files.Late`; with none, one skill's files take the time they need."""
     skills, said = list(skills), _said(rows)
     same = [index for index, found in enumerate(skills) if found.key == key]
     if not same:
@@ -162,11 +164,12 @@ def named(skills: Iterable[Found], rows: Iterable[dict], key: tuple, before: Opt
     if before is not None:
         looks = {index: before.look for index in same if skills[index] is before.found}
     else:
-        kept, end = _kept(skills[same[0]], said), time.monotonic() + SECONDS_MOST
+        kept, until = _kept(skills[same[0]], said), time.monotonic() + SECONDS_MOST
+        until = until if end is None else min(until, end)
         for index in same if kept else same[:1]:
-            if looks and time.monotonic() > end:
+            if looks and time.monotonic() > until:
                 break
-            look = _look(skills[index], skills[index].place.code != BUILTIN)
+            look = _look(skills[index], skills[index].place.code != BUILTIN, end=end)
             if look.hash == kept or not looks:
                 looks = {index: look}
             if look.hash == kept:

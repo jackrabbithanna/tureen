@@ -11467,6 +11467,44 @@ msgstr[2] "Ще {0} не завантажено."
 msgid "Skill: {0}"
 msgstr "Навичка: {0}"
 
+#: src/tools/os_write.py
+msgid "It is inside a folder of skills, which a later run may read as instructions."
+msgstr "Він у теці навичок, яку пізніший запуск може прочитати як вказівки."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Runs a script of the skill {0}"
+msgstr "Запускає скрипт навички {0}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Names a file of the skill {0}"
+msgstr "Називає файл навички {0}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "and {0} more file of skills"
+msgid_plural "and {0} more files of skills"
+msgstr[0] "і ще {0} файл навичок"
+msgstr[1] "і ще {0} файли навичок"
+msgstr[2] "і ще {0} файлів навичок"
+
+#: src/widgets/approval_card.py
+msgid "Text of the script"
+msgstr "Текст скрипта"
+
+#: src/widgets/approval_card.py
+msgid "Text of the file"
+msgstr "Текст файлу"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "and {0} more byte"
+msgid_plural "and {0} more bytes"
+msgstr[0] "і ще {0} байт"
+msgstr[1] "і ще {0} байти"
+msgstr[2] "і ще {0} байтів"
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Kept in: {0}"

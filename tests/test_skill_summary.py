@@ -156,7 +156,8 @@ class GiveTests(TogetherCase):
         folder = self.skill('alpha')
         (folder / 'a.md').write_text('FILE-TEXT')
         self.skill('beta')
-        text = {name: skill_tools._text(self.listed[at_], 400000)[0] for at_, name in enumerate(('alpha', 'beta'))}
+        text = {name: skill_tools._text(self.listed[at_], 400000, list)[0]
+                for at_, name in enumerate(('alpha', 'beta'))}
         made = self.give('beta', 'alpha', 'beta')
         self.assertEqual(made, {'content': f'{FOR_YOU}\n\n{text["beta"]}\n\n{text["alpha"]}', 'given': ['beta', 'alpha'],
                                 'left': [], 'more': 0, 'text': 'Loaded the skills beta, alpha.'})

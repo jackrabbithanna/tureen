@@ -606,6 +606,18 @@ def unwrapped(line: Line) -> tuple:
     return tuple(found)
 
 
+def words(line: Line) -> Iterator:
+    """Every word of the commands a line runs, as well as they are made out (`Line.guessed`), those of a line given to a
+    shell's `-c`, `env -S` or `eval` and of `find -exec` among them: (the word, whether it is its command's first,
+    whether it is surely the word sh reads: False in a line not plain and in a line given, where a `$` or a `*` may stand
+    for something else)."""
+    for piece in line.guessed:
+        for number, (command, own) in enumerate(_through(piece, 0)):
+            if own and isinstance(command, tuple):
+                for index, word in enumerate(command):
+                    yield word, index == 0, number == 0 and not line.unknown
+
+
 # The unasked list.
 
 @dataclass(frozen=True)
@@ -901,4 +913,4 @@ __all__ = ['BARE_TARGETS', 'BLOCKED', 'DEVICE', 'FIND_REFUSED', 'FORK', 'FORK_BO
            'NO_PREFIX_SUBCOMMANDS', 'READS', 'REFUSED_LONG', 'Reads', 'SHELLS', 'SUBCOMMANDS', 'WRAPPERS', 'blocked',
            'blocked_text', 'GIT_BRANCH_LISTS', 'GIT_GLOBAL_REFUSED', 'GIT_GREP_REFUSED', 'GIT_READ_REFUSED',
            'GIT_READS', 'GIT_TAKES', 'GIT_UNOFFERED', 'GIT_UNREAD', 'git_refused', 'parse',
-           'prefix', 'reads', 'through', 'unasked', 'unwrapped']
+           'prefix', 'reads', 'through', 'unasked', 'unwrapped', 'words']

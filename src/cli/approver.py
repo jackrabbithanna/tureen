@@ -98,7 +98,7 @@ from typing import Optional
 
 from ..engine import events as ev
 from ..engine import names
-from ..rule_words import covers_folder, covers_folder_words, risk_words
+from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
 from ..tools import questions
 from . import form, statuses
 from .output import INDENT, MARK, PROGRAM, clean, visible, visible_line, width_of, wrap
@@ -598,6 +598,11 @@ def os_lines(facts: dict, call: Optional[dict], width: int = WIDTH, room: Option
         if count > 1:
             item(WARN, ngettext('{0} line', '{0} lines', count).format(count))
         body = _Block(command.rstrip('\n').split('\n'), width, None).rows
+        said = skill_file_words(facts, visible_line)  # a skill's file (WP-301)
+        if said and isinstance(facts.get('script'), str):
+            said.insert(1, _('File: {0}').format(visible_line(facts['script'])))
+        for words in said:
+            tail.extend(fitted(INDENT, words, width))
         prefix = facts.get('prefix')
         if isinstance(prefix, list) and prefix and all(isinstance(word, str) for word in prefix):
             tail.extend(fitted(INDENT, _('A rule would cover every command that starts with:'), width))

@@ -31,13 +31,13 @@ from itertools import chain
 from pathlib import Path
 from typing import Iterable, Mapping, Optional
 
-from ..tools.paths import home_folder, within
+from ..tools.paths import SKILLS, home_folder, within
 from .reading import FILE, LOWER_FILE, NoSkill, Note, Skill, read_skill
 
 LIBRARY, AGENTS, CLAUDE, CODEX, SYSTEM_PLACE, FOLDER, BUILTIN = CODES = (
     'library', 'agents', 'claude', 'codex', 'system', 'folder', 'builtin')
-# The home folder's, by code.
-HOME = {AGENTS: ('.agents', 'skills'), CLAUDE: ('.claude', 'skills'), CODEX: ('.codex', 'skills')}
+# The home folder's, by code; the names are kept beside what asks about a write into one (`paths.in_skills`).
+HOME = dict(zip((AGENTS, CLAUDE, CODEX), SKILLS))
 # Read as it is asked for: the tests' entry points name a folder of their own here (`tests/skill_kit.py`).
 SYSTEM = '/etc/codex/skills'
 LEVELS = 4

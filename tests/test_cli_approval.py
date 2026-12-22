@@ -1447,6 +1447,15 @@ class OsCardTests(unittest.TestCase):
         self.assertNotIn('new-secret', text)
         self.assertNotIn('Text to Replace', text)
 
+    def test_a_command_that_names_a_skill_s_script_says_whose_it_is_and_its_path_and_not_its_text(self):
+        facts = {'command': 'sh x/say.sh', 'contained': False, 'network': True, 'path': '/w', 'seconds': 120}
+        plain = approver.question_lines(os_question(tool='shell', risk='execute', **facts), None, width=1000)
+        lines = approver.question_lines(os_question(
+            tool='shell', risk='execute', **facts, skill='su\x1bms', script='x/sa\ny.sh', scriptText='echo hidden\n',
+            scriptMore=0, isScript=True, moreFiles=1), None, width=1000)
+        self.assertEqual([line for line in lines if line not in plain],
+                         ['  Runs a script of the skill su⟨U+001B⟩ms', '  File: x/sa⟨U+000A⟩y.sh', '  and 1 more file of skills'])
+
     def test_a_command_whole_its_folder_time_limit_prefix_and_notes_by_kind(self):
         for kind, words in (('where', 'It would run in a sandbox, with no network.'),
                             ('where', 'It would run on this computer and not in a sandbox.'),

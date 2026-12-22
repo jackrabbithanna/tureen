@@ -343,7 +343,7 @@ def step_lead(name) -> str:
 
 
 # The OS tools whose steps say what they changed or ran (`ran_words`), named here so that a command loads none of them.
-FILE_TOOLS, SHELL_TOOL, GIT_TOOL = ('write', 'edit'), 'shell', 'git'
+FILE_TOOLS, SHELL_TOOL, GIT_TOOL, COMMAND_TOOL = ('write', 'edit'), 'shell', 'git', 'command'
 # The tools of skills (`agent.presets.SKILL_TOOLS`, WP-299), whose steps say the skill, the file or the search.
 SKILL_TOOLS = ('load_skill', 'read_skill_resource', 'search_skills')
 # The most characters of a command a step's line shows (its head and tail, `approver.middle_cut`).
@@ -381,15 +381,17 @@ def skill_words(facts: dict) -> Optional[str]:
 
 def ran_words(name, arguments, facts) -> Optional[str]:
     """An OS tool's step on one line, as a run's steps and `tureen history` say it (step 7, WP-184): a file's
-    change, its path and its counts; a command, and how it ended; a git operation, and how it ended; and a call of a tool
-    of skills (`skill_words`). `arguments` are
-    the call's (JSON text, or a dict), `facts` its result's (`ToolResult.facts`). None for any other call, or one whose
+    change, its path and its counts; a command, the skill whose file it names and how it ended; a git operation, and how
+    it ended; and a call of a tool of skills (`skill_words`). `arguments` are the call's (JSON text, or a dict), `facts` its result's (`ToolResult.facts`). None for any other call, or one whose
     result says nothing of it (it failed before it ran). What came from the run is shown on one line, every mark and
     control as its code point (`output.visible_line`)."""
+    from ..rule_words import skill_file_words
     from .approver import counts_words, middle_cut
     facts = facts if isinstance(facts, dict) else {}
     if name in SKILL_TOOLS:
         return skill_words(facts)
+    if name == COMMAND_TOOL:  # only what the command it works with names of a skill (WP-301)
+        return ' · '.join(skill_file_words(facts, visible_line)) or None
     if name in FILE_TOOLS:
         path, added, removed = facts.get('path'), facts.get('added'), facts.get('removed')
         if not isinstance(path, str) or not isinstance(added, int) or not isinstance(removed, int):
@@ -400,6 +402,7 @@ def ran_words(name, arguments, facts) -> Optional[str]:
         if not isinstance(command, str) or not facts:
             return None
         said = [middle_cut(visible_line(command), COMMAND_CHARS)]
+        said += skill_file_words(facts, visible_line)
     elif name == GIT_TOOL and isinstance(facts.get('operation'), str):
         said = [_('Operation: git {0}').format(visible_line(facts['operation']))]
     else:

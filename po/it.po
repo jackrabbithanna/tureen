@@ -11459,6 +11459,42 @@ msgstr[1] "{0} altre non sono state caricate."
 msgid "Skill: {0}"
 msgstr "Skill: {0}"
 
+#: src/tools/os_write.py
+msgid "It is inside a folder of skills, which a later run may read as instructions."
+msgstr "Si trova in una cartella di skill, che un’esecuzione successiva può leggere come istruzioni."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Runs a script of the skill {0}"
+msgstr "Esegue uno script della skill {0}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Names a file of the skill {0}"
+msgstr "Nomina un file della skill {0}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "and {0} more file of skills"
+msgid_plural "and {0} more files of skills"
+msgstr[0] "e {0} altro file di skill"
+msgstr[1] "e altri {0} file di skill"
+
+#: src/widgets/approval_card.py
+msgid "Text of the script"
+msgstr "Testo dello script"
+
+#: src/widgets/approval_card.py
+msgid "Text of the file"
+msgstr "Testo del file"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "and {0} more byte"
+msgid_plural "and {0} more bytes"
+msgstr[0] "e {0} altro byte"
+msgstr[1] "e altri {0} byte"
+
 #: src/widgets/tool_view.py
 #, python-brace-format
 msgid "Kept in: {0}"

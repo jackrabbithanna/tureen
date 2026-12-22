@@ -41,8 +41,11 @@ kept of it is `{content, given, left, more}` (`agent.summary`). Two make it:
   request sends after the person's message (`chat_run.context_of`). It asks nobody, and writes that event alone.
 
 **The skill's folder** is made real once in a call (`_read`), and everything of the call goes by that one path: its
-`SKILL.md`, read once, the names listed and the bound no path may leave. A folder that is a link put elsewhere
-meanwhile changes none of them.
+`SKILL.md`, read once, the names listed, the bound no path may leave and the path a load gives the model. A folder that
+is a link put elsewhere meanwhile changes none of them.
+
+**Its scripts** (WP-301): the last of a load's words says that they are not to be run (`MAY_NOT_RUN`) where the skill has
+some and they may not (`agent.skill_scripts.standing`) as it is loaded, or where that could not be told in time.
 
 **A path** (`ReadSkillResource._target`) is taken from the skill's folder. An absolute one and one with `..` are
 refused; then it is followed through every link, 40 at most (`paths.follow`), and refused where it ends outside the real folder, in the same words
@@ -62,8 +65,7 @@ from ..chat_run import not_asked_runs
 from ..cli.output import clean
 from ..engine import events as ev
 from ..knowledge import image_mime
-from ..skills.files import Files, Late, look
-from ..skills.places import FOLDER
+from ..skills.files import Files, Late, has_scripts, look
 from ..skills.reading import FILE, MOST_BYTES, Skill, hidden_character, read_with_text
 from ..skills.words import place_words
 from ..structured import schema_validator
@@ -72,7 +74,7 @@ from ..tools.os import READ_BYTES, SNIFF, _added, _binary, _kind, _name, secret
 from ..tools.registry import ToolSet
 from ..tools.types import READ, Risk, Tool, ToolContext, ToolResult, reading_bytes, result_bytes
 from . import owner as owners
-from . import presets
+from . import presets, skill_scripts
 from . import summary as summaries
 from .skill_list import COUNT, NAMES, WHOLE, kept
 
@@ -100,8 +102,11 @@ ROOM, ABSENT, OFF, GONE, PATH = 'room', 'absent', 'off', 'gone', 'path'
 
 # Words a model reads: English. `WORDS` was decided by the user (point 58 of step 13).
 WORDS = ('The skill {0}. Its text is between the two lines below, written by its author. Its folder is {1}, and a path '
-         'it names is inside that folder. Read a file of it with read_skill_resource. Run a script of it only with the '
-         'shell tool, if you have one.')
+         'it names is inside that folder. Read a file of it with read_skill_resource. ')
+# The last of them: where a skill has no script or its scripts may run, and where it has one that may not.
+MAY_RUN = 'Run a script of it only with the shell tool, if you have one.'
+MAY_NOT_RUN = ('The user has not allowed this skill\'s scripts to run: do not run them. Do by hand what the skill says a '
+               'script does, or tell the user what you could not do.')
 NEEDS = 'Its author says of what it needs: {0}'
 FILES = 'Files of this skill:'
 LONG_PATH = ('The skill {0} cannot be loaded: the path of its folder is so long that no room is left for its text. Go on '
@@ -210,26 +215,36 @@ def _listed(names: list, more: bool, room: int) -> str:
     return '\n'.join(lines)
 
 
-def _looked(fd: int) -> Files:
+def _looked(fd: int, end: Optional[float] = None) -> Files:
     """The files under a folder that is open: through its descriptor, so that the one listed is the one checked."""
-    return look(f'/proc/self/fd/{fd}', end=time.monotonic() + LOOK_SECONDS)
+    return look(f'/proc/self/fd/{fd}', end=time.monotonic() + LOOK_SECONDS if end is None else end)
 
 
-def _files(top: str, beside: str, room: int) -> str:
-    """The files under the real folder `top` by name, but `beside`, after a line that says so and within `room` bytes
-    with it; empty for none. None of them is read."""
-    head = f'\n{FILES}\n'
+def _beside(top: str, end: float) -> tuple:
+    """(the files under the real folder `top`, or the words of why they could not be listed; whether one is a script,
+    None where that could not be told), until `end`. Of a file, its first two bytes at most are read."""
     try:
         fd = paths.open_checked(top, os.O_RDONLY | os.O_DIRECTORY)
         try:
-            found = _looked(fd)
+            found = _looked(fd, end)
+            try:
+                return found, has_scripts(found, end)
+            except Late:
+                return found, None
         finally:
             os.close(fd)
-        said = _listed([file.name for file in found.files if file.name != beside], found.more, room - _size(head))
     except Late:
-        said = 'They could not be listed in time.'
+        return 'They could not be listed in time.', None
     except (OSError, paths.PathError):
-        said = 'They could not be listed.'
+        return 'They could not be listed.', None
+
+
+def _files(found: Any, beside: str, room: int) -> str:
+    """The files `_beside` gave by name, but `beside`, after a line that says so and within `room` bytes with it; empty
+    for none."""
+    head = f'\n{FILES}\n'
+    said = found if isinstance(found, str) else _listed(
+        [file.name for file in found.files if file.name != beside], found.more, room - _size(head))
     return head + said if said and _size(head + said) <= room else ''
 
 
@@ -339,8 +354,8 @@ class _Skills:
 
     @staticmethod
     def key(entry: dict) -> tuple:
-        """What the store finds a skill's row by (`places.Found.key`)."""
-        return entry['place'], entry.get('path', '') if entry['place'] == FOLDER else '', entry['name']
+        """What the store finds a skill's row by."""
+        return skill_scripts.key(entry)
 
     def off(self) -> set:
         """The skills (`key`) the person's word is, now, that they are off. One with no word is as the run began."""
@@ -412,12 +427,17 @@ class _SkillTool(Tool):
         raise NotImplementedError
 
 
-def _text(entry: dict, most: int) -> tuple:
-    """(what a load of a skill of the list gives, within `most` bytes; whether its text is whole in it)."""
+def _text(entry: dict, most: int, rows: Callable[[], list]) -> tuple:
+    """(what a load of a skill of the list gives, within `most` bytes; whether its text is whole in it). `rows` gives what
+    the person said of the skills, read for one that has a script."""
     name = entry['name']
     skill, text, top = _read(entry)
     begin = len(text) - len(clean(skill.body))
-    head = WORDS.format(name, _outside(entry['folder']))
+    until = time.monotonic() + LOOK_SECONDS
+    found, scripts = _beside(top, until)
+    refused = scripts is not False and skill_scripts.standing(
+        entry, rows(), until)[0] not in (None, skill_scripts.NO_SCRIPT)
+    head = WORDS.format(name, _outside(top)) + (MAY_NOT_RUN if refused else MAY_RUN)
 
     def note(offset):
         return (f'\n[Its text goes on: call {RESOURCE} with skill "{name}", path "{FILE}" and offset {offset} to read '
@@ -429,7 +449,7 @@ def _text(entry: dict, most: int) -> tuple:
     # What the author says it needs and the files' names have a share each of what the words and the path leave.
     needs = _needs(skill.compatibility, min(most // 8, (room - PAGE_LEAST) // 3))
     room -= _size(needs)
-    after = _files(top, os.path.basename(skill.file), min(most // 4, (room - PAGE_LEAST) // 2))
+    after = _files(found, os.path.basename(skill.file), min(most // 4, (room - PAGE_LEAST) // 2))
     shown, end = _fitted(text, begin, room - _size(after), name)
     said = note(end) if end < len(text) else longer
     return f'{head}{needs}\n{_fenced(shown, name)}{said}{after}', end >= len(text)
@@ -456,7 +476,8 @@ class LoadSkill(_SkillTool):
         name = entry['name']
         with self.skills.lock:
             load = self.skills.loaded(name)
-            text = '' if self.skills.own(load) else _text(entry, reading_bytes(ctx, READ_BYTES, twice=True))[0]
+            text = '' if self.skills.own(load) else _text(entry, reading_bytes(ctx, READ_BYTES, twice=True),
+                                                               self.skills.store.rows)[0]
             if self.skills.stands(load, text):
                 return ToolResult(summary=f'The skill {name} is loaded already: its text is not given again.',
                                   facts={**_where(entry), ALREADY: True})
@@ -711,7 +732,7 @@ def _together(skills: _Skills, names: Iterable[str], named: list, most: int, wor
             if left:
                 left.append(name)
                 continue
-            text, whole = _text(entry, 2 * most)  # as a load gives it, whose measure is twice a result's
+            text, whole = _text(entry, 2 * most, skills.store.rows)  # as a load gives it, whose measure is twice a result's
         except _Refused as why:
             refused.append((_said(name), str(why), why.why))
             continue
@@ -797,6 +818,6 @@ def offering(tools: ToolSet, value: Optional[dict], context: Any, store: Any) ->
 
 
 __all__ = ['ABSENT', 'AGAIN', 'AGAIN_LEFT', 'ALREADY', 'FILES_SHOWN', 'FILE_MOST', 'FOR_YOU', 'FOR_YOU_LEFT', 'GONE',
-           'LOAD', 'LOADED', 'Load', 'LoadSkill', 'OFF', 'PATH', 'RESOURCE', 'ROOM', 'ReadSkillResource', 'SEARCH',
-           'SOURCE', 'SearchSkills', 'WORDS', 'again', 'begins', 'ends', 'give', 'loaded', 'note_words', 'offering',
-           'unloaded']
+           'LOAD', 'LOADED', 'Load', 'LoadSkill', 'MAY_NOT_RUN', 'MAY_RUN', 'OFF', 'PATH', 'RESOURCE', 'ROOM',
+           'ReadSkillResource', 'SEARCH', 'SOURCE', 'SearchSkills', 'WORDS', 'again', 'begins', 'ends', 'give',
+           'loaded', 'note_words', 'offering', 'unloaded']

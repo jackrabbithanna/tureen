@@ -48,8 +48,9 @@ def outside(path=OUTSIDE, protected=None):
     return Where(path, None, protected)
 
 
-def path_call(risk_class, where, kind='agent', profile='tab', can_ask=True, values=None, source='os', **facts):
-    return Call(TOOLS[risk_class], Risk(risk_class, where=where), {'path': where.path}, kind, profile,
+def path_call(risk_class, where, kind='agent', profile='tab', can_ask=True, values=None, source='os', every=False,
+              **facts):
+    return Call(TOOLS[risk_class], Risk(risk_class, where=where, ask_every=every), {'path': where.path}, kind, profile,
                 settings(read=NEVER) if values is None else values, can_ask=can_ask, source=source, **facts)
 
 
@@ -101,6 +102,23 @@ def rows():
         ('outside: nobody to ask refuses', path_call(READ, outside(), can_ask=False), ('refuse', NOBODY)),
         ('outside: a deny rule refuses', path_call(READ, outside(), rules=(
             {'id': 2, 'kind': 'tool', 'effect': 'deny', 'profile': ''},)), ('refuse', DENY)),
+        # Marked asked every time (a file that may hold secrets; a folder of skills, WP-301): under every setting, in a
+        # trusted folder, with a rule, an earlier yes and `--yes` alike; a typed one runs, and the refusals stand.
+        *((f'every time: a write in a {trust} folder under {asking}', path_call(
+            WRITE, inside(trust), values=settings(write=asking), every=True), ('ask', WRITE, EVERY))
+          for trust in ('ask', 'trusted') for asking in ASKING),
+        ('every time: a rule does not let it through', path_call(WRITE, inside('trusted'), every=True, rules=(
+            {'id': 5, 'kind': 'tool', 'effect': 'allow', 'profile': ''},)), ('ask', WRITE, EVERY)),
+        ('every time: an answer for this run does not cover it', path_call(WRITE, inside('ask'), every=True, answers=(
+            answer(ALLOW_RUN),)), ('ask', WRITE, EVERY)),
+        ('every time: yes does not cover it', path_call(WRITE, inside('trusted'), every=True, profile='cli',
+                                                         yes=frozenset({WRITE})), ('ask', WRITE, EVERY)),
+        ('every time: nobody to ask refuses', path_call(WRITE, inside('trusted'), every=True, can_ask=False),
+         ('refuse', NOBODY)),
+        ('every time: a typed one runs', path_call(WRITE, inside('ask'), every=True, can_ask=False, **TYPED),
+         ('allow', BY_TYPED)),
+        ('every time: a read_only folder still refuses', path_call(WRITE, inside('read_only'), every=True),
+         ('refuse', READ_ONLY)),
         # Protected: a write is refused, inside a folder or in Tureen's own; a read of .git runs, of Tureen's asks.
         ('a write to .git is refused', path_call(WRITE, git, values=settings(write=NEVER)), ('refuse', PROTECTED)),
         ('a typed write to .git is refused', path_call(WRITE, git, **TYPED), ('refuse', PROTECTED)),

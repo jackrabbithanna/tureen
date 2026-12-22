@@ -249,5 +249,19 @@ class OpenTests(PathCase):
                 paths.open_parent(given)
 
 
+class SkillFolderTests(unittest.TestCase):
+    def test_a_folder_of_skills_is_told_by_two_parts_one_after_the_other_or_by_its_place(self):
+        from src.skills import places
+        self.assertEqual(paths.SKILLS, tuple(places.HOME.values()))
+        for path in ('/w/.agents/skills', '/w/.agents/skills/a/SKILL.md', '/w/x/.claude/skills/a', '/.codex/skills',
+                     '/w/.Agents/SKILLS/a', '/etc/codex/skills/a', '/etc/codex/skills'):
+            with self.subTest(path=path):
+                self.assertTrue(paths.in_skills(path, ('/etc/codex/skills',)))
+        for path in ('/w/agents/skills/a', '/w/.agents/a/skills', '/w/.agents', '/w/.agentsx/skills', '/w/skills',
+                     '/w/.agents/skillsx', '/etc/codex/skillsx', '/etc/codex', '/'):
+            with self.subTest(path=path):
+                self.assertFalse(paths.in_skills(path, ('/etc/codex/skills',)))
+
+
 if __name__ == '__main__':
     unittest.main()

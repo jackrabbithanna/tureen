@@ -299,6 +299,34 @@ class CommandCardTests(unittest.TestCase):
         card = self.card(command_question(notes=(where,), contained=False, network=True))
         self.assertIn('warning', styled(card.details, where))
 
+    def test_a_skill_s_script_is_named_and_its_text_is_behind_a_row_closed_at_first(self):
+        """WP-301: the text as the question keeps it, whatever the file holds by now."""
+        fields = command_question(command='sh x/say.sh', notes=())
+        fields['metadata'].update(skill='sums', script='x/sa\ny.sh', scriptText='#!/bin/sh\necho \u202eran', scriptMore=7,
+                                  isScript=True, moreFiles=2)
+        card = self.card(fields)
+        seen = texts(card.details)
+        self.assertIn(_('Runs a script of the skill {0}').format('sums'), seen)
+        self.assertIn(_('File: {0}').format('x/sa⟨U+000A⟩y.sh'), seen)
+        self.assertIn(ngettext('and {0} more file of skills', 'and {0} more files of skills', 2).format(2), seen)
+        row, = [widget for widget in all_widgets(card.details) if isinstance(widget, Gtk.Expander)]
+        self.assertEqual((row.get_expanded(), row.get_child()), (False, None))
+        row.set_expanded(True)
+        opened = texts(row.get_child())
+        self.assertEqual(opened, ['#!/bin/sh', 'echo ⟨U+202E⟩ran',
+                                  ngettext('and {0} more byte', 'and {0} more bytes', 7).format(7)])
+        raw(self, card.details)
+        fields['metadata'].update(isScript=False, moreFiles=0)  # a file that is no script
+        other = self.card(fields)
+        self.assertIn(_('Names a file of the skill {0}').format('sums'), texts(other.details))
+        row, = [widget for widget in all_widgets(other.details) if isinstance(widget, Gtk.Expander)]
+        self.assertEqual(row.get_label(), _('Text of the file'))
+        for gone in ('scriptText', 'skill'):  # a file that is no text; a command that names no skill
+            del fields['metadata'][gone]
+            other = self.card(fields)
+            self.assertFalse([widget for widget in all_widgets(other.details) if isinstance(widget, Gtk.Expander)])
+        self.assertNotIn(_('Names a file of the skill {0}').format('sums'), texts(other.details))
+
     def test_the_rule_choices_name_the_prefix_they_cover(self):
         card = self.card(command_question(command='git log --oneline -n 5', prefix=['git', 'log']))
         labels = [button.get_label() for button in card.buttons]
@@ -701,6 +729,15 @@ class StepResultTests(unittest.TestCase):
         self.assertIn(ngettext('It took {0} second.', 'It took {0} seconds.', 3).format(3), shown_texts)
         self.assertIn('warning', styled(made, _('Exit code {0}').format(2)))
         self.open_whole(made, _('Open Whole Output'))
+
+    def test_a_command_that_ran_a_skill_s_script_says_whose_it_is(self):
+        facts = {'where': 'here', 'contained': True, 'network': False, 'exitCode': 0, 'skill': 'su\u202ems',
+                 'script': 'say.sh', 'isScript': True, 'moreFiles': 0}
+        words = _('Runs a script of the skill {0}').format('su⟨U+202E⟩ms')
+        for tool in ('shell', 'command'):
+            self.assertIn(words, texts(self.draw(result_fields(tool, 'Exit code 0.', facts))))
+            plain = texts(self.draw(result_fields(tool, 'Exit code 0.', {'contained': True, 'exitCode': 0})))
+            self.assertFalse([text for text in plain if 'su' in text])
 
     def test_a_command_stopped_at_its_limit_not_contained_that_left_processes_says_each(self):
         facts = {'where': 'on this computer', 'contained': False, 'network': True, 'exitCode': None, 'signal': 15,
