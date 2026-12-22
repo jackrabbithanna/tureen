@@ -9,7 +9,8 @@ run or opened by another program.
 
 **From GitHub** (`GitHubImport`) the first page is a field (`AddressPage`), and what brings the preview is the engine's job
 (`skills/fetch`), waited for on the same thread, its words shown as it goes. A failure is said under the field, whose address
-stays to be mended and fetched again. The window reaches no name itself.
+stays to be mended and fetched again. The window reaches no name itself. A result of SkillsMP's (`skillsmp_page`) is brought in
+the same way: its address is in the field and fetched at once, and that SkillsMP listed it goes with it (`via`).
 
 **One import** (`SkillImport`) holds it from the choice to its ending, on pages over the manager's list: `ReadingPage` while
 it is on its way, and where it was refused; then the review, `ListPage`, or `OfferPage` alone where there is one skill and
@@ -327,9 +328,9 @@ class SkillImport:
         self.manager.import_over(self)
 
     def leave(self) -> None:
-        """End it and go back to the manager's list."""
+        """End it and go back to the page it was begun over."""
         self.end()
-        self.manager.navigation.pop_to_tag('list')
+        self.manager.go_back()
 
     def left_page(self, page: Adw.NavigationPage) -> None:
         """A page was popped."""
@@ -478,10 +479,11 @@ class SkillImport:
 
 
 class GitHubImport(SkillImport):
-    """An import from an address on GitHub, which its first page asks for."""
+    """An import from an address on GitHub, which its first page asks for; or `given`, one another site listed, with what is
+    kept of that (`via` of `skills/fetch`)."""
 
-    def __init__(self, manager: Any) -> None:
-        self.address = ''
+    def __init__(self, manager: Any, given: str = '', via: Optional[dict] = None) -> None:
+        self.address, self.given, self.via = '', given, via
         self._told = threading.Event()  # a job has news, or this import ended
         super().__init__(manager, 'GitHub', 'github', lambda _cancel: (b'', []))
         self._disconnect = self.directory.connect('jobs', lambda _params: self._told.set())
@@ -500,7 +502,8 @@ class GitHubImport(SkillImport):
         """On a worker: the preview the job brings. A job whose import ended is cancelled and seen to its end, since one that
         was done by then has a preview to let go."""
         engine, cancelled = self.engine, None
-        job = engine.fetch_skills({'address': self.address})['jobId']
+        listed = self.via is not None and self.address == self.given  # not one mended by hand
+        job = engine.fetch_skills({'address': self.address, **({'via': self.via} if listed else {})})['jobId']
         while True:
             self._told.clear()
             record = engine.get_job({'id': job})
@@ -614,7 +617,8 @@ class AddressPage(_Page):
     def __init__(self, bringing: GitHubImport) -> None:
         super().__init__(_('From GitHub'))
         self.bringing = bringing
-        self.field = Adw.EntryRow(title=_('Address'), max_length=ADDRESS_MOST, input_purpose=Gtk.InputPurpose.URL)
+        self.field = Adw.EntryRow(title=_('Address'), max_length=ADDRESS_MOST, input_purpose=Gtk.InputPurpose.URL,
+                                  text=bringing.given)
         self.field.connect('changed', lambda *_args: self._draw())
         self.field.connect('entry-activated', lambda *_args: self.fetch())
         self.content.prepend(label(_('A public repository’s address, or owner/repo. Tureen asks GitHub for it; nothing else is '

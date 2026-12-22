@@ -4,9 +4,7 @@ daemon alone loads this: the window has no HTTP client. Nothing fetched is run, 
 zip is a file the caller opened.
 
 **Three names are ever connected to** (`NAMES`), checked before every request and at each redirect, which is followed by hand,
-`REDIRECTS_MOST` at most, over HTTPS alone; one to any other name ends the import. A name is looked up once, every address
-of it has to be a public one, and those alone are connected to, with no proxy and against the system's certificates
-(`tools.web`'s `resolve` and `pinned`).
+`REDIRECTS_MOST` at most, over HTTPS alone; one to any other name ends the import. How a name is reached is `skills.reaching`'s.
 
 **What is sent:** the request, `Host`, `Connection`, `User-Agent: Tureen`, and to the API two headers more (`_ASKED`). No key,
 no cookie, no referrer, nothing of the person or the computer. No answer is asked for or taken compressed, so its bytes are
@@ -30,7 +28,6 @@ interface and proved against the tests' own server alone. Taken for granted beyo
 whole in one answer; `git/trees/` takes a folder's own sha as it does a commit's, and without `recursive` gives one level; a
 commit's short sha is answered as a ref is."""
 import json
-import os
 import re
 import stat
 import threading
@@ -40,12 +37,12 @@ from dataclasses import dataclass
 from typing import Any, BinaryIO, Callable, Iterable, List, Optional
 from urllib.parse import quote, urljoin, urlsplit
 
-from ..tools.types import ToolError
-from ..tools.web import local_address, pinned, resolve
+from ..tools.web import pinned, resolve
 from ..web_import import REDIRECTS
-from . import packing
+from . import packing, reaching
 from .files import BYTES_MOST, FILES_MOST
 from .github_address import BRANCH, COMMIT, TAG, Address, named
+from .reaching import PIECE, TESTS, NoReach, Request  # noqa: F401 (what says and holds that no test reaches GitHub)
 from .unpacking import (ARCHIVE_MOST, DEEPEST, FILE_MOST, Clock, Found, Late, Refused, Stopped, find, left_out, name_fault)
 
 from gi.repository import Gio, GLib, Soup  # Soup 3, as `web_import` requires it
@@ -60,7 +57,6 @@ TREE = REPOSITORY + '/git/trees/{2}'
 WHOLE = '?recursive=1'
 FILE_AT = f'https://{FILES}/{{0}}/{{1}}/{{2}}/{{3}}'
 ARCHIVE_AT = f'https://{ARCHIVES}/{{0}}/{{1}}/zip/{{2}}'
-USER_AGENT = 'Tureen'
 JSON, SHA = 'application/vnd.github+json', 'application/vnd.github.sha'
 _ASKED = {'X-GitHub-Api-Version': '2022-11-28'}  # and `Accept`
 LEFT, ENDS, PAUSE = 'x-ratelimit-remaining', 'x-ratelimit-reset', 'retry-after'
@@ -74,7 +70,6 @@ AT_ONCE = 4
 # The most folders named where an address's own holds no skill.
 NAMED_MOST = 10
 
-_PIECE = 64 * 1024
 _SHA = re.compile('[0-9a-f]{40}')
 _SHORT = re.compile('[0-9a-f]{7,40}')
 _LINK = '120000'
@@ -82,38 +77,20 @@ _SPACES = ((BRANCH, 'heads'), (TAG, 'tags'))
 # The one folder everything lies in, in the zip made here and in a list looked through, as GitHub's own archive has one.
 _TOP = 'repository'
 
-# Set by every entry point of the tests, in each process of theirs: then nothing is connected to but what a test put in
-# place of GitHub (`REACH`).
-TESTS = 'TUREEN_TESTS'
 
-
-class NoReach(RuntimeError):
-    """A test asked for GitHub itself."""
-
-
-class Reach:
-    """How the three names are reached: looked up, connected to, and their certificates checked. The tests alone make another,
-    whose every address is their own server's."""
-    port = 443
-    trust: Any = None  # the system's
+class Reach(reaching.Reach):
+    """How the three names are reached."""
 
     def lookup(self, name: str) -> tuple:
         return resolve(name)
 
-    def dial(self, address: str) -> str:
-        return address
+
+REACH: Optional[reaching.Reach] = None
 
 
-REACH: Optional[Reach] = None
-
-
-def reach() -> Reach:
+def reach() -> reaching.Reach:
     """How GitHub is reached; `NoReach` in a process of the tests where none was put in its place."""
-    if REACH is not None:
-        return REACH
-    if os.environ.get(TESTS):
-        raise NoReach('A test reaches GitHub at a server of its own alone (tests/github_kit.py)')
-    return Reach()
+    return reaching.placed(REACH, 'GitHub', 'tests/github_kit.py') or Reach()
 
 
 @dataclass(frozen=True)
@@ -180,34 +157,6 @@ class _Clock(Clock):
             raise Refused('github_late') from None
 
 
-class _Request:
-    """The time a request may take, and what stops it: `cancel`, once `stop` is cancelled or its time is over (`late`)."""
-
-    def __init__(self, stop: Gio.Cancellable, seconds: float):
-        self.cancel, self.late = Gio.Cancellable(), False
-        self._stop = stop
-        self._handler = stop.connect(lambda *_args: self.cancel.cancel())
-        self._timer: Any = None
-        self.within(seconds)
-
-    def within(self, seconds: float) -> None:
-        """It has this long from now."""
-        if self._timer is not None:
-            self._timer.cancel()
-        self._timer = threading.Timer(max(0.0, seconds), self._over)
-        self._timer.daemon = True
-        self._timer.start()
-
-    def _over(self) -> None:
-        self.late = True
-        self.cancel.cancel()
-
-    def close(self) -> None:
-        self._timer.cancel()
-        if self._handler:
-            self._stop.disconnect(self._handler)
-
-
 class _Line:
     """One thread's connections, one session a name: a session is its thread's."""
 
@@ -217,13 +166,7 @@ class _Line:
     def session(self, name: str) -> Any:
         if name not in self._sessions:
             port, trust, addresses = self._client.addresses(name)
-            options: dict = dict(remote_connectable=pinned(name, port, addresses), proxy_resolver=None,
-                                 timeout=int(REQUEST_SECONDS), user_agent=USER_AGENT)
-            if trust is not None:
-                options['tls_database'] = trust
-            made = Soup.Session(**options)
-            made.remove_feature_by_type(Soup.ContentDecoder)
-            self._sessions[name] = made
+            self._sessions[name] = reaching.session(pinned(name, port, addresses), trust, REQUEST_SECONDS)
         return self._sessions[name]
 
     def close(self) -> None:
@@ -247,10 +190,6 @@ def _known(url: str) -> str:
 
 def _quoted(parts: Iterable[str]) -> str:
     return '/'.join(quote(part, safe='') for part in parts)
-
-
-def _number(value: Any) -> Optional[int]:
-    return int(value) if isinstance(value, str) and re.fullmatch('[0-9]{1,12}', value) else None
 
 
 class Client:
@@ -284,12 +223,9 @@ class Client:
         """(the port, the certificates trusted, the addresses a name is connected to at), looked up once."""
         if name not in self._addresses:
             try:
-                found = self._reach.lookup(name)
-            except ToolError:
-                raise Refused('github_unreached', name=name) from None
-            if any(map(local_address, found)):
-                raise Refused('github_local', name=name)
-            self._addresses[name] = tuple(map(self._reach.dial, found))
+                self._addresses[name] = reaching.addresses(self._reach, name)
+            except reaching.NotReached as exc:
+                raise Refused(f'github_{exc}', name=name) from None
         return self._reach.port, self._reach.trust, self._addresses[name]
 
     def _get(self, line: _Line, url: str, most: int, accept: Optional[str] = None,
@@ -317,7 +253,7 @@ class Client:
         if name == API:
             for header, value in {'Accept': accept or JSON, **_ASKED}.items():
                 message.get_request_headers().replace(header, value)
-        request = _Request(self._stop, min(REQUEST_SECONDS, self._end - time.monotonic()))
+        request = Request(self._stop, min(REQUEST_SECONDS, self._end - time.monotonic()))
         stream, read = None, False
         try:
             stream = session.send(message, request.cancel)
@@ -333,7 +269,7 @@ class Client:
                 request.within(self._end - time.monotonic())
             pieces: list = []
             size = 0
-            while piece := stream.read_bytes(_PIECE, request.cancel).get_data():
+            while piece := stream.read_bytes(PIECE, request.cancel).get_data():
                 size += len(piece)
                 if size > most:
                     if not good:
@@ -346,28 +282,17 @@ class Client:
         except GLib.Error as exc:
             raise self._fault(exc, name, request) from None
         finally:
-            request.close()
-            if stream is not None:
-                if not read:
-                    request.cancel.cancel()  # else closing it could wait for the rest
-                try:
-                    stream.close(request.cancel)
-                except GLib.Error:
-                    pass
+            request.close(stream, read)
 
-    def _fault(self, exc: GLib.Error, name: str, request: _Request) -> Exception:
+    def _fault(self, exc: GLib.Error, name: str, request: Request) -> Exception:
         if self._stop.is_cancelled():
             return Stopped()
         if time.monotonic() >= self._end:
             return Refused('github_late')
-        if request.late or exc.matches(Gio.io_error_quark(), Gio.IOErrorEnum.TIMED_OUT):
-            return Refused('github_slow', name=name)
-        if exc.domain == GLib.quark_to_string(Gio.tls_error_quark()):
-            return Refused('github_certificate', name=name)
-        return Refused('github_unreached', name=name)
+        return Refused(f'github_{request.fault(exc)}', name=name)
 
     def _hour(self, headers: dict) -> None:
-        left, ends = _number(headers[LEFT]), _number(headers[ENDS])
+        left, ends = reaching.number(headers[LEFT]), reaching.number(headers[ENDS])
         if left is not None and ends is not None:
             self._told({'remaining': left, 'reset': ends})
 
@@ -376,8 +301,8 @@ class Client:
         """What an answer that is none of those looked for says."""
         if answer.status in (403, 429):
             if answer.headers[LEFT] == '0':
-                return Refused('github_hour', reset=_number(answer.headers[ENDS]))
-            seconds = _number(answer.headers[PAUSE])
+                return Refused('github_hour', reset=reaching.number(answer.headers[ENDS]))
+            seconds = reaching.number(answer.headers[PAUSE])
             if seconds is not None:
                 return Refused('github_pause', seconds=seconds)
         return Refused('github_answered', name=answer.name, status=answer.status)

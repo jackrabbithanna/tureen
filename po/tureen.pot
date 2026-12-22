@@ -13319,6 +13319,215 @@ msgstr ""
 msgid "Search SkillsMP…"
 msgstr ""
 
+#: src/engine/skillsmp.py
+msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
+msgstr ""
+
+#: src/engine/skillsmp.py
+msgid "The keyring did not take the change. Unlock it and try again."
+msgstr ""
+
+#: src/engine/skillsmp.py
+msgid "The search was stopped."
+msgstr ""
+
+#. Translators: {0} is a sentence of Tureen's, {1} what the site SkillsMP answered, in its own words.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} SkillsMP says: {1}"
+msgstr ""
+
+#: src/skills/words.py
+msgid "SkillsMP takes no more searches for now: its limit is reached."
+msgstr ""
+
+#: src/skills/words.py
+msgid "SkillsMP does not say when it ends."
+msgstr ""
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It ends at {0}."
+msgstr ""
+
+#: src/skills/words.py
+msgid "Type the words to search for."
+msgstr ""
+
+#: src/skills/words.py
+msgid "SkillsMP takes 200 characters of words at most."
+msgstr ""
+
+#: src/skills/words.py
+msgid "SkillsMP did not take these words."
+msgstr ""
+
+#: src/skills/words.py
+msgid "SkillsMP refused the token."
+msgstr ""
+
+#: src/skills/words.py
+msgid "SkillsMP asks for a token for this."
+msgstr ""
+
+#: src/skills/words.py
+msgid "SkillsMP’s search has moved; this version of Tureen does not know its new place."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP is not answering now (code {0})."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP refused the search, with the code {0}."
+msgstr ""
+
+#: src/skills/words.py
+msgid "SkillsMP sent the request elsewhere, which Tureen does not follow."
+msgstr ""
+
+#: src/skills/words.py
+msgid "SkillsMP answered in a form Tureen does not know."
+msgstr ""
+
+#: src/skills/words.py
+msgid "SkillsMP sent more than Tureen takes for one page of results."
+msgstr ""
+
+#: src/skills/words.py
+msgid "SkillsMP cannot be reached: skillsmp.com did not answer."
+msgstr ""
+
+#: src/skills/words.py
+msgid "SkillsMP was too slow: skillsmp.com did not answer in time."
+msgstr ""
+
+#: src/skills/words.py
+msgid "skillsmp.com could not prove that it is SkillsMP: its certificate is not trusted."
+msgstr ""
+
+#: src/skills/words.py
+msgid "skillsmp.com leads to an address of this computer or its network, which is not SkillsMP’s."
+msgstr ""
+
+#: src/skills/words.py
+msgid "Your search words are sent to skillsmp.com. SkillsMP lists skills it found on GitHub and verifies none of them; Tureen checks what it can read before you install one."
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} search left today"
+msgid_plural "{0} searches left today"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} result was left out: it has no name."
+msgid_plural "{0} results were left out: they have no name."
+msgstr[0] ""
+msgstr[1] ""
+
+#. Translators: {0} is a person's or an organization's name.
+#: src/skills/words.py
+#, python-brace-format
+msgid "by {0}"
+msgstr ""
+
+#. Translators: the stars people gave a repository on GitHub.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} star"
+msgid_plural "{0} stars"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Translators: {0} is a date, such as 2026-11-02.
+#: src/skills/words.py
+#, python-brace-format
+msgid "updated {0}"
+msgstr ""
+
+#. Translators: {0} is where a skill came from; {1} is the address of the page that listed it.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP: {1}"
+msgstr ""
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP."
+msgstr ""
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skillsmp_page.py
+#, python-brace-format
+msgid "Install {0}"
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "It has no address on GitHub that Tureen can fetch from."
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "Search SkillsMP"
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP token (optional)"
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "A token is kept in the keyring. It is never shown again."
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "Words to search for"
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Stars"
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Recent"
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "Order"
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "The stars are the repository’s stars on GitHub."
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "Searching…"
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "Clear the Token"
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: a search goes without the token until it is unlocked."
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "No keyring could be reached: a token cannot be saved. The search works without one."
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: this search went without the token."
+msgstr ""
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP found nothing for these words."
+msgstr ""
+
 #: src/widgets/skill_manager.py
 msgid "Not Read"
 msgstr ""

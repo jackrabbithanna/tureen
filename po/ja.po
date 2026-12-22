@@ -5385,6 +5385,212 @@ msgstr "フォルダーから…"
 msgid "Search SkillsMP…"
 msgstr "SkillsMP を検索…"
 
+#: src/engine/skillsmp.py
+msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
+msgstr "キーリングに接続できませんでした。Tureen はトークンをほかの場所には保存しません。"
+
+#: src/engine/skillsmp.py
+msgid "The keyring did not take the change. Unlock it and try again."
+msgstr "キーリングが変更を受け付けませんでした。ロックを解除して、もう一度お試しください。"
+
+#: src/engine/skillsmp.py
+msgid "The search was stopped."
+msgstr "検索を停止しました。"
+
+#. Translators: {0} is a sentence of Tureen's, {1} what the site SkillsMP answered, in its own words.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} SkillsMP says: {1}"
+msgstr "{0} SkillsMP からのメッセージ: {1}"
+
+#: src/skills/words.py
+msgid "SkillsMP takes no more searches for now: its limit is reached."
+msgstr "SkillsMP は現在これ以上検索を受け付けません: 上限に達しました。"
+
+#: src/skills/words.py
+msgid "SkillsMP does not say when it ends."
+msgstr "SkillsMP はいつ解除されるかを示していません。"
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It ends at {0}."
+msgstr "{0} に解除されます。"
+
+#: src/skills/words.py
+msgid "Type the words to search for."
+msgstr "検索する語句を入力してください。"
+
+#: src/skills/words.py
+msgid "SkillsMP takes 200 characters of words at most."
+msgstr "SkillsMP が受け付ける語句は最大 200 文字です。"
+
+#: src/skills/words.py
+msgid "SkillsMP did not take these words."
+msgstr "SkillsMP はこの語句を受け付けませんでした。"
+
+#: src/skills/words.py
+msgid "SkillsMP refused the token."
+msgstr "SkillsMP がトークンを拒否しました。"
+
+#: src/skills/words.py
+msgid "SkillsMP asks for a token for this."
+msgstr "SkillsMP はこの操作にトークンを求めています。"
+
+#: src/skills/words.py
+msgid "SkillsMP’s search has moved; this version of Tureen does not know its new place."
+msgstr "SkillsMP の検索は移動しました。このバージョンの Tureen は新しい場所を知りません。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP is not answering now (code {0})."
+msgstr "SkillsMP は現在応答していません (コード {0})。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP refused the search, with the code {0}."
+msgstr "SkillsMP がコード {0} で検索を拒否しました。"
+
+#: src/skills/words.py
+msgid "SkillsMP sent the request elsewhere, which Tureen does not follow."
+msgstr "SkillsMP がリクエストを別の場所に転送しましたが、Tureen はそれに従いません。"
+
+#: src/skills/words.py
+msgid "SkillsMP answered in a form Tureen does not know."
+msgstr "SkillsMP の応答は Tureen の知らない形式でした。"
+
+#: src/skills/words.py
+msgid "SkillsMP sent more than Tureen takes for one page of results."
+msgstr "SkillsMP が送信した内容は、Tureen が 1 ページの結果として受け付ける量を超えています。"
+
+#: src/skills/words.py
+msgid "SkillsMP cannot be reached: skillsmp.com did not answer."
+msgstr "SkillsMP に接続できません: skillsmp.com が応答しませんでした。"
+
+#: src/skills/words.py
+msgid "SkillsMP was too slow: skillsmp.com did not answer in time."
+msgstr "SkillsMP の応答が遅すぎます: skillsmp.com が時間内に応答しませんでした。"
+
+#: src/skills/words.py
+msgid "skillsmp.com could not prove that it is SkillsMP: its certificate is not trusted."
+msgstr "skillsmp.com は SkillsMP であることを証明できませんでした: 証明書が信頼されていません。"
+
+#: src/skills/words.py
+msgid "skillsmp.com leads to an address of this computer or its network, which is not SkillsMP’s."
+msgstr "skillsmp.com はこのコンピューターまたはそのネットワークのアドレスにつながり、SkillsMP のものではありません。"
+
+#: src/skills/words.py
+msgid "Your search words are sent to skillsmp.com. SkillsMP lists skills it found on GitHub and verifies none of them; Tureen checks what it can read before you install one."
+msgstr "検索語句は skillsmp.com に送信されます。SkillsMP は GitHub で見つけたスキルを一覧にしているだけで、どれも検証していません。インストールの前に、Tureen が読み取れる範囲を確認します。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} search left today"
+msgid_plural "{0} searches left today"
+msgstr[0] "今日の残り検索回数: {0} 回"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} result was left out: it has no name."
+msgid_plural "{0} results were left out: they have no name."
+msgstr[0] "{0} 件の結果を除外しました: 名前がありません。"
+
+#. Translators: {0} is a person's or an organization's name.
+#: src/skills/words.py
+#, python-brace-format
+msgid "by {0}"
+msgstr "作成者: {0}"
+
+#. Translators: the stars people gave a repository on GitHub.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} star"
+msgid_plural "{0} stars"
+msgstr[0] "スター {0} 個"
+
+#. Translators: {0} is a date, such as 2026-11-02.
+#: src/skills/words.py
+#, python-brace-format
+msgid "updated {0}"
+msgstr "{0} 更新"
+
+#. Translators: {0} is where a skill came from; {1} is the address of the page that listed it.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP: {1}"
+msgstr "{0}。SkillsMP に掲載: {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP."
+msgstr "{0}。SkillsMP に掲載。"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skillsmp_page.py
+#, python-brace-format
+msgid "Install {0}"
+msgstr "{0} をインストール"
+
+#: src/widgets/skillsmp_page.py
+msgid "It has no address on GitHub that Tureen can fetch from."
+msgstr "Tureen が取得できる GitHub のアドレスがありません。"
+
+#: src/widgets/skillsmp_page.py
+msgid "Search SkillsMP"
+msgstr "SkillsMP を検索"
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP token (optional)"
+msgstr "SkillsMP のトークン (省略可)"
+
+#: src/widgets/skillsmp_page.py
+msgid "A token is kept in the keyring. It is never shown again."
+msgstr "トークンはキーリングに保存されています。再び表示されることはありません。"
+
+#: src/widgets/skillsmp_page.py
+msgid "Words to search for"
+msgstr "検索する語句"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Stars"
+msgstr "スターの多い順"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Recent"
+msgstr "新しい順"
+
+#: src/widgets/skillsmp_page.py
+msgid "Order"
+msgstr "並び順"
+
+#: src/widgets/skillsmp_page.py
+msgid "The stars are the repository’s stars on GitHub."
+msgstr "スターは GitHub のリポジトリのスターです。"
+
+#: src/widgets/skillsmp_page.py
+msgid "Searching…"
+msgstr "検索中…"
+
+#: src/widgets/skillsmp_page.py
+msgid "Clear the Token"
+msgstr "トークンを消去"
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: a search goes without the token until it is unlocked."
+msgstr "キーリングがロックされています: ロックが解除されるまで、検索はトークンなしで行われます。"
+
+#: src/widgets/skillsmp_page.py
+msgid "No keyring could be reached: a token cannot be saved. The search works without one."
+msgstr "キーリングに接続できませんでした: トークンは保存できません。検索はトークンなしでも使えます。"
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: this search went without the token."
+msgstr "キーリングがロックされています: この検索はトークンなしで行われました。"
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP found nothing for these words."
+msgstr "この語句に一致するものは SkillsMP で見つかりませんでした。"
+
 #: src/widgets/skill_manager.py
 msgid "Not Read"
 msgstr "読み込めなかったもの"

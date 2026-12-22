@@ -5387,6 +5387,212 @@ msgstr "폴더에서…"
 msgid "Search SkillsMP…"
 msgstr "SkillsMP 검색…"
 
+#: src/engine/skillsmp.py
+msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
+msgstr "키링에 연결할 수 없으며, Tureen은 토큰을 다른 곳에 보관하지 않습니다."
+
+#: src/engine/skillsmp.py
+msgid "The keyring did not take the change. Unlock it and try again."
+msgstr "키링이 변경을 받아들이지 않았습니다. 잠금을 해제하고 다시 시도하세요."
+
+#: src/engine/skillsmp.py
+msgid "The search was stopped."
+msgstr "검색이 중지되었습니다."
+
+#. Translators: {0} is a sentence of Tureen's, {1} what the site SkillsMP answered, in its own words.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} SkillsMP says: {1}"
+msgstr "{0} SkillsMP의 메시지: {1}"
+
+#: src/skills/words.py
+msgid "SkillsMP takes no more searches for now: its limit is reached."
+msgstr "SkillsMP가 지금은 검색을 더 받지 않습니다: 한도에 도달했습니다."
+
+#: src/skills/words.py
+msgid "SkillsMP does not say when it ends."
+msgstr "SkillsMP는 한도가 언제 끝나는지 알려 주지 않습니다."
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It ends at {0}."
+msgstr "{0}에 끝납니다."
+
+#: src/skills/words.py
+msgid "Type the words to search for."
+msgstr "검색할 단어를 입력하세요."
+
+#: src/skills/words.py
+msgid "SkillsMP takes 200 characters of words at most."
+msgstr "SkillsMP는 단어를 최대 200자까지 받습니다."
+
+#: src/skills/words.py
+msgid "SkillsMP did not take these words."
+msgstr "SkillsMP가 이 단어를 받아들이지 않았습니다."
+
+#: src/skills/words.py
+msgid "SkillsMP refused the token."
+msgstr "SkillsMP가 토큰을 거부했습니다."
+
+#: src/skills/words.py
+msgid "SkillsMP asks for a token for this."
+msgstr "SkillsMP가 이 작업에 토큰을 요구합니다."
+
+#: src/skills/words.py
+msgid "SkillsMP’s search has moved; this version of Tureen does not know its new place."
+msgstr "SkillsMP의 검색 위치가 바뀌었습니다. 이 버전의 Tureen은 새 위치를 알지 못합니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP is not answering now (code {0})."
+msgstr "SkillsMP가 지금 응답하지 않습니다(코드 {0})."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP refused the search, with the code {0}."
+msgstr "SkillsMP가 코드 {0}(으)로 검색을 거부했습니다."
+
+#: src/skills/words.py
+msgid "SkillsMP sent the request elsewhere, which Tureen does not follow."
+msgstr "SkillsMP가 요청을 다른 곳으로 보냈으며, Tureen은 이를 따라가지 않습니다."
+
+#: src/skills/words.py
+msgid "SkillsMP answered in a form Tureen does not know."
+msgstr "SkillsMP가 Tureen이 알지 못하는 형식으로 응답했습니다."
+
+#: src/skills/words.py
+msgid "SkillsMP sent more than Tureen takes for one page of results."
+msgstr "SkillsMP가 Tureen이 결과 한 페이지에 받는 것보다 많이 보냈습니다."
+
+#: src/skills/words.py
+msgid "SkillsMP cannot be reached: skillsmp.com did not answer."
+msgstr "SkillsMP에 연결할 수 없습니다: skillsmp.com이 응답하지 않았습니다."
+
+#: src/skills/words.py
+msgid "SkillsMP was too slow: skillsmp.com did not answer in time."
+msgstr "SkillsMP가 너무 느립니다: skillsmp.com이 제시간에 응답하지 않았습니다."
+
+#: src/skills/words.py
+msgid "skillsmp.com could not prove that it is SkillsMP: its certificate is not trusted."
+msgstr "skillsmp.com이 SkillsMP임을 증명하지 못했습니다: 인증서를 신뢰할 수 없습니다."
+
+#: src/skills/words.py
+msgid "skillsmp.com leads to an address of this computer or its network, which is not SkillsMP’s."
+msgstr "skillsmp.com은 SkillsMP의 것이 아닌 이 컴퓨터나 네트워크의 주소로 연결됩니다."
+
+#: src/skills/words.py
+msgid "Your search words are sent to skillsmp.com. SkillsMP lists skills it found on GitHub and verifies none of them; Tureen checks what it can read before you install one."
+msgstr "검색어는 skillsmp.com으로 전송됩니다. SkillsMP는 GitHub에서 찾은 스킬을 나열할 뿐 어느 것도 검증하지 않습니다. 설치하기 전에 Tureen이 읽을 수 있는 내용을 검사합니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} search left today"
+msgid_plural "{0} searches left today"
+msgstr[0] "오늘 남은 검색 {0}회"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} result was left out: it has no name."
+msgid_plural "{0} results were left out: they have no name."
+msgstr[0] "결과 {0}개를 제외했습니다: 이름이 없습니다."
+
+#. Translators: {0} is a person's or an organization's name.
+#: src/skills/words.py
+#, python-brace-format
+msgid "by {0}"
+msgstr "제작: {0}"
+
+#. Translators: the stars people gave a repository on GitHub.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} star"
+msgid_plural "{0} stars"
+msgstr[0] "별 {0}개"
+
+#. Translators: {0} is a date, such as 2026-11-02.
+#: src/skills/words.py
+#, python-brace-format
+msgid "updated {0}"
+msgstr "{0} 업데이트됨"
+
+#. Translators: {0} is where a skill came from; {1} is the address of the page that listed it.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP: {1}"
+msgstr "{0}. SkillsMP에 등재됨: {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP."
+msgstr "{0}. SkillsMP에 등재됨."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skillsmp_page.py
+#, python-brace-format
+msgid "Install {0}"
+msgstr "{0} 설치"
+
+#: src/widgets/skillsmp_page.py
+msgid "It has no address on GitHub that Tureen can fetch from."
+msgstr "Tureen이 가져올 수 있는 GitHub 주소가 없습니다."
+
+#: src/widgets/skillsmp_page.py
+msgid "Search SkillsMP"
+msgstr "SkillsMP 검색"
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP token (optional)"
+msgstr "SkillsMP 토큰(선택 사항)"
+
+#: src/widgets/skillsmp_page.py
+msgid "A token is kept in the keyring. It is never shown again."
+msgstr "토큰이 키링에 보관되어 있습니다. 다시 표시되지 않습니다."
+
+#: src/widgets/skillsmp_page.py
+msgid "Words to search for"
+msgstr "검색할 단어"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Stars"
+msgstr "별 많은 순"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Recent"
+msgstr "최신순"
+
+#: src/widgets/skillsmp_page.py
+msgid "Order"
+msgstr "순서"
+
+#: src/widgets/skillsmp_page.py
+msgid "The stars are the repository’s stars on GitHub."
+msgstr "별은 GitHub 저장소의 별입니다."
+
+#: src/widgets/skillsmp_page.py
+msgid "Searching…"
+msgstr "검색 중…"
+
+#: src/widgets/skillsmp_page.py
+msgid "Clear the Token"
+msgstr "토큰 지우기"
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: a search goes without the token until it is unlocked."
+msgstr "키링이 잠겨 있습니다: 잠금이 해제될 때까지 검색은 토큰 없이 이루어집니다."
+
+#: src/widgets/skillsmp_page.py
+msgid "No keyring could be reached: a token cannot be saved. The search works without one."
+msgstr "키링에 연결할 수 없습니다: 토큰을 저장할 수 없습니다. 검색은 토큰 없이도 됩니다."
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: this search went without the token."
+msgstr "키링이 잠겨 있습니다: 이 검색은 토큰 없이 이루어졌습니다."
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP found nothing for these words."
+msgstr "SkillsMP에서 이 단어로 찾은 것이 없습니다."
+
 #: src/widgets/skill_manager.py
 msgid "Not Read"
 msgstr "읽지 못함"

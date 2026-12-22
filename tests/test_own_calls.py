@@ -35,6 +35,7 @@ from src.engine.errors import (ArtifactDamagedError, ArtifactMissingError, Artif
 from src.engine.server import READ, WINDOW, Server
 from src.export import export_json, export_markdown
 from archive_kit import archive, skill
+from host_kit import MemoryKeys
 from skill_kit import write_skill
 from test_socket import Checker
 from tool_kit import kit_tools
@@ -82,6 +83,8 @@ SOME = {
     'skills/discard': {'id': 'x'},
     # From GitHub (`test_skill_github` makes it work): an address that is not taken.
     'skills/fetch': {'address': 'https://example.org/owner/repo'},
+    # On SkillsMP (`test_skillsmp` makes them work): no words, and what is no token. The keys are in memory.
+    'skillsmp/status': {}, 'skillsmp/setToken': {'token': 'not one'}, 'skillsmp/search': {'q': ' '},
     # Outside MCP servers (`test_mcp_servers` makes them work): none of this id, and one no row could hold.
     'servers/list': {}, 'servers/get': {'id': 'x'}, 'servers/add': {'name': 'tureen', 'transport': 'stdio'},
     'servers/update': {'id': 'x', 'trust': 'ask'}, 'servers/remove': {'id': 'x'},
@@ -121,12 +124,13 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
           'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import', 'settings/import', 'agents/delete',
           'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/preview',
-          'skills/install', 'skills/discard'}
+          'skills/install', 'skills/discard', 'skillsmp/search'}
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
                 'servers/log', 'folders/add', 'folders/update', 'folders/remove', 'changes/revert', 'modelSettings/set',
-                'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put'}
+                'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
+                'skillsmp/setToken'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
 WINDOW_UNLESS_OWN = {'roles/set', 'roles/clear', 'allowedModels/set'}
 
@@ -606,6 +610,11 @@ engine_modes.over_socket(globals(), OwnCase, EXCLUDED)
 class AccessTests(test_engine.EngineCase):
     """Over the socket alone: who may make each call, and every message checked."""
 
+    def open(self):
+        runtime = super().open()
+        runtime.context.storage.credentials = MemoryKeys()  # SkillsMP's calls ask the keyring
+        return runtime
+
     def connect(self, marked, kind='window'):
         folder = tempfile.mkdtemp(prefix='tc')
         self.addCleanup(shutil.rmtree, folder, True)
@@ -717,6 +726,11 @@ class AccessTests(test_engine.EngineCase):
         client.fetch_skills({'address': 'owner/repo'})  # its job fails: no test reaches GitHub (`skills.github.TESTS`)
         client.install_skills({'id': held['id'], 'skills': [{'name': 'two'}, {'name': 'none'}]})
         client.discard_skills({'id': held['id']})
+        client.skillsmp_status()
+        client.set_skillsmp_token({'token': 'made-up'})
+        client.set_skillsmp_token({'clear': True})
+        with self.assertRaises(EngineError):  # no test reaches SkillsMP (`skills.reaching.TESTS`)
+            client.search_skillsmp({'q': 'sums'})
         # A server with no secret: the keyring is not asked.
         server = client.add_server({'name': 'notes', 'transport': 'stdio', 'command': 'notes-server'})
         client.list_servers()

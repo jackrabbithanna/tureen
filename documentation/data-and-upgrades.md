@@ -7,7 +7,7 @@ Tureen keeps conversations, drafts, decision and image sessions, host records, a
 - Flatpak: `~/.var/app/io.github.jackrabbithanna.Tureen/data/tureen/tureen.db`
 - Native install: `~/.local/share/tureen/tureen.db`
 
-API keys are not in the database; they are in the desktop keyring (see [API keys](hosts-and-providers.md#api-keys)). Knowledge imports keep extracted text, not copies of the original files.
+API keys are not in the database; they are in the desktop keyring, as are the other secrets and tokens you save (see [API keys](hosts-and-providers.md#api-keys)). Knowledge imports keep extracted text, not copies of the original files.
 
 Desktop search reads this database read-only and never writes to it (see [Desktop search](desktop.md#desktop-search)).
 

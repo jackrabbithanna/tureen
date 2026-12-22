@@ -4,7 +4,8 @@ hold. The facts are given as the file had them: whoever shows the words in a wid
 outside a project (`skills.places`) are named here too, for both, and a run's project (`places.PROJECT`); and how a skill
 stands (`state_words`, `marks`). And, for an import (WP-307), why an archive, a skill of one, a folder or what an address on
 GitHub names (WP-308) was not taken (`fault_words`), what the check of a skill found (`finding_words`, `where_words`), and
-what is said of a skill waiting for review and of one installed (`offered_marks`, `kept_marks`). No widgets."""
+what is said of a skill waiting for review and of one installed (`offered_marks`, `kept_marks`). And what is said of SkillsMP
+(WP-309) and of a result of a search there: none is ever called safe, verified, popular or recommended. No widgets."""
 import time
 from gettext import gettext as _, ngettext
 from typing import Callable, Iterable, Mapping, Optional
@@ -141,6 +142,27 @@ def _hour_over(facts: dict) -> str:
     return said + ' ' + _('It answers again at {0}.').format(clock_words(facts['reset']))
 
 
+def _skillsmp(facts: dict, words: str) -> str:
+    # Translators: {0} is a sentence of Tureen's, {1} what the site SkillsMP answered, in its own words.
+    return _('{0} SkillsMP says: {1}').format(words, facts['said']) if facts.get('said') else words
+
+
+def moment_words(seconds: float) -> str:
+    """A time that may not be today, in seconds since 1970, by this computer's clock: the date is said where it is not."""
+    then = time.localtime(seconds)
+    return clock_words(seconds) if then[:3] == time.localtime()[:3] else time.strftime('%Y-%m-%d %H:%M', then)
+
+
+def _limit(facts: dict) -> str:
+    said = _('SkillsMP takes no more searches for now: its limit is reached.')
+    if facts.get('ends') is None:
+        said += ' ' + _('SkillsMP does not say when it ends.')
+    else:
+        # Translators: {0} is a time, such as 14:32, or a date and a time.
+        said += ' ' + _('It ends at {0}.').format(moment_words(facts['ends']))
+    return _skillsmp(facts, said)
+
+
 def _pause(facts: dict) -> str:
     seconds = facts.get('seconds', 0)
     return ngettext('GitHub asks for a pause: try again in {0} second.', 'GitHub asks for a pause: try again in {0} seconds.',
@@ -254,6 +276,26 @@ FAULTS: dict[str, Callable[[dict], str]] = {
     # Translators: {0} is the name of a computer of GitHub's, {1} a number such as 502.
     'github_answered': lambda facts: _('{0} refused the request, with the code {1}.').format(
         facts.get('name', ''), facts.get('status', '')),
+    # A search of SkillsMP (`skills.skillsmp`), each with what SkillsMP said after it where it said anything.
+    'skillsmp_empty': lambda facts: _('Type the words to search for.'),
+    'skillsmp_long': lambda facts: _('SkillsMP takes 200 characters of words at most.'),
+    'skillsmp_words': lambda facts: _skillsmp(facts, _('SkillsMP did not take these words.')),
+    'skillsmp_token': lambda facts: _skillsmp(facts, _('SkillsMP refused the token.')),
+    'skillsmp_asks': lambda facts: _skillsmp(facts, _('SkillsMP asks for a token for this.')),
+    'skillsmp_moved': lambda facts: _skillsmp(facts, _('SkillsMP’s search has moved; this version of Tureen does not know its '
+                                                       'new place.')),
+    'skillsmp_limit': _limit,
+    'skillsmp_down': lambda facts: _skillsmp(facts, _('SkillsMP is not answering now (code {0}).').format(facts.get('status'))),
+    'skillsmp_answered': lambda facts: _skillsmp(facts, _('SkillsMP refused the search, with the code {0}.').format(
+        facts.get('status'))),
+    'skillsmp_elsewhere': lambda facts: _('SkillsMP sent the request elsewhere, which Tureen does not follow.'),
+    'skillsmp_form': lambda facts: _('SkillsMP answered in a form Tureen does not know.'),
+    'skillsmp_large': lambda facts: _('SkillsMP sent more than Tureen takes for one page of results.'),
+    'skillsmp_unreached': lambda facts: _('SkillsMP cannot be reached: skillsmp.com did not answer.'),
+    'skillsmp_slow': lambda facts: _('SkillsMP was too slow: skillsmp.com did not answer in time.'),
+    'skillsmp_certificate': lambda facts: _('skillsmp.com could not prove that it is SkillsMP: its certificate is not trusted.'),
+    'skillsmp_local': lambda facts: _('skillsmp.com leads to an address of this computer or its network, which is not '
+                                      'SkillsMP’s.'),
     'github_unclear': lambda facts: _('{0} gave an answer Tureen does not understand.').format(facts.get('name', '')),
 }
 
@@ -353,8 +395,48 @@ def hour_words(hour: Optional[Mapping]) -> str:
                     count).format(count, clock_words(hour['reset']))
 
 
+def sent_words() -> str:
+    """What is said before SkillsMP is searched, always."""
+    return _('Your search words are sent to skillsmp.com. SkillsMP lists skills it found on GitHub and verifies none of them; '
+             'Tureen checks what it can read before you install one.')
+
+
+def left_words(left: Optional[Mapping]) -> str:
+    """How many searches SkillsMP says are left (`left` of `skillsmp/search` and `skillsmp/status`); '' where it did not."""
+    if left is None:
+        return ''
+    return ngettext('{0} search left today', '{0} searches left today', left['remaining']).format(left['remaining'])
+
+
+def dropped_words(count: int) -> str:
+    """How many results had no name to show; '' for none."""
+    return ngettext('{0} result was left out: it has no name.', '{0} results were left out: they have no name.',
+                    count).format(count) if count else ''
+
+
+def result_words(result: Mapping) -> str:
+    """Who made a result of SkillsMP's, how many stars its repository has and when it was changed, of what was said."""
+    said = []
+    if 'author' in result:
+        # Translators: {0} is a person's or an organization's name.
+        said.append(_('by {0}').format(result['author']))
+    if 'stars' in result:
+        # Translators: the stars people gave a repository on GitHub.
+        said.append(ngettext('{0} star', '{0} stars', result['stars']).format(result['stars']))
+    if 'updated' in result:
+        # Translators: {0} is a date, such as 2026-11-02.
+        said.append(_('updated {0}').format(result['updated']))
+    return ' · '.join(said)
+
+
 def source_words(source: Mapping) -> str:
     """Where an installed skill came from (`source` of `skills/get`), in words; its kind, for one these do not know."""
+    via = source.get('via')
+    if via is not None:
+        origin = source_words({key: value for key, value in source.items() if key != 'via'})
+        # Translators: {0} is where a skill came from; {1} is the address of the page that listed it.
+        return _('{0}. Listed by SkillsMP: {1}').format(origin, via['page']) if 'page' in via else \
+            _('{0}. Listed by SkillsMP.').format(origin)
     if source['kind'] == 'github':
         place = ', '.join(filter(None, (repository(source), source['path'])))
         if source['refKind'] == 'commit':

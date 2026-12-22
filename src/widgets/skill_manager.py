@@ -21,8 +21,9 @@ the library alone, Open Folder and Remove, which the engine does (`skills/remove
 
 **Add** brings skills into the library from GitHub, a zip or a folder (`skill_import`), one import at a time: its three
 entries are not enabled while one is chosen, on its way or under review, nor until the worker of one let go of has ended, in
-this dialog or in one before it (`ImportLane`, the window's). The fourth is there and not enabled. What was installed is found and
-scrolled to once the list is read again and shows.
+this dialog or in one before it (`ImportLane`, the window's). The fourth opens the search of SkillsMP (`skillsmp_page`), a page
+over the list, whose results are imported from GitHub over it (`install_found`) and which an import goes back to. What was
+installed is found and scrolled to once the list is read again and shows.
 
 Names, descriptions and paths are another's text: no markup, every hidden
 character shown by its code point."""
@@ -42,6 +43,7 @@ from .setting_rows import SettingRow
 from .skill_import import (GitHubImport, ImportLane, SkillImport, check_words, choose_folder, choose_zip, fact, finding_rows,
                            label, said)
 from .skill_view import BETWEEN, SkillView, naming
+from .skillsmp_page import SkillsMPPage
 from .tool_switches import boxed
 
 LIBRARY, BUILTIN = 'library', 'builtin'
@@ -342,6 +344,7 @@ class SkillManager(Adw.Dialog):
         self.reading = self._again = False
         self.lane = lane
         self.importing: Optional[SkillImport] = None
+        self.searching: Optional[SkillsMPPage] = None
         self.choosing = False  # the desktop's dialog is asked for a file
         self._reveal: Optional[str] = None  # the skill just installed, to be scrolled to once the list shows
         self.typed = ''
@@ -376,6 +379,7 @@ class SkillManager(Adw.Dialog):
         self.adding['add-github'].connect('activate', lambda *_args: self.begin(GitHubImport(self)))
         self.adding['add-zip'].connect('activate', lambda *_args: choose_zip(self))
         self.adding['add-folder'].connect('activate', lambda *_args: choose_folder(self))
+        self.adding['search-skillsmp'].connect('activate', lambda *_args: self.search_skillsmp())
         self.offer_adding()
         self.insert_action_group('skills', group)
 
@@ -480,14 +484,37 @@ class SkillManager(Adw.Dialog):
             self.page.close()
         if self.importing is not None:
             self.importing.end()
+        if self.searching is not None:
+            self.searching.close()
         if self.question is not None:
             self.question.force_close()
 
     # Bringing skills in.
 
+    def can_import(self) -> bool:
+        return self.importing is None and not self.choosing and not self.lane.busy
+
     def offer_adding(self) -> None:
         for name in ('add-github', 'add-zip', 'add-folder'):
-            self.adding[name].set_enabled(self.importing is None and not self.choosing and not self.lane.busy)
+            self.adding[name].set_enabled(self.can_import())
+        self.adding['search-skillsmp'].set_enabled(self.importing is None and not self.choosing and self.searching is None)
+        if self.searching is not None:
+            self.searching.offer()
+
+    def search_skillsmp(self) -> None:
+        """Show the search of SkillsMP over the list. Nothing is sent until the person searches."""
+        self._clear()
+        self.searching = SkillsMPPage(self)
+        self.navigation.push(self.searching)
+        self.offer_adding()
+
+    def install_found(self, result: dict) -> None:
+        """Fetch a result of SkillsMP's from GitHub, over the search; its review is any import's."""
+        if self.can_import():
+            via = {'kind': 'skillsmp', **({'page': result['page']} if 'page' in result else {})}
+            bringing = GitHubImport(self, result['address'], via)
+            self.begin(bringing)
+            bringing.fetch(result['address'])
 
     def bring_in(self, name: str, kind: str, read: Callable[[Gio.Cancellable], tuple]) -> None:
         """Begin the import of what was chosen, over the list."""
@@ -501,8 +528,12 @@ class SkillManager(Adw.Dialog):
         self.offer_adding()
 
     def put_over(self, page: Adw.NavigationPage) -> None:
-        """Show a page over the list in place of the one there."""
-        self.navigation.replace([self.list_page, page])
+        """Show an import's page over the list, or the search it was begun from, in place of the one there."""
+        self.navigation.replace([self.list_page, *([self.searching] if self.searching is not None else []), page])
+
+    def go_back(self) -> None:
+        """Show the page an import was begun over."""
+        self.navigation.pop_to_page(self.searching if self.searching is not None else self.list_page)
 
     def import_over(self, bringing: SkillImport) -> None:
         if self.importing is bringing:
@@ -752,7 +783,7 @@ class SkillManager(Adw.Dialog):
                 if row['name'] == skill['name'] and row['folder'] != skill['folder']]
 
     def _activated(self, _list: Gtk.ListBox, row: ManagedRow) -> None:
-        if self.page is None and self.importing is None:  # else a page is on its way over the list
+        if self.page is None and self.importing is None and self.searching is None:  # else a page is on its way over the list
             self.open_skill(row.skill)
 
     def open_skill(self, skill: dict) -> SkillPage:
@@ -777,5 +808,9 @@ class SkillManager(Adw.Dialog):
         if page is self.page:
             self.page.close()
             self.page = None
+        elif page is self.searching:
+            self.searching.close()
+            self.searching = None
+            self.offer_adding()
         elif self.importing is not None:
             self.importing.left_page(page)

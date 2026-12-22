@@ -1,7 +1,5 @@
-"""A scripted GitHub for the tests of a skill's import from there (step 13, WP-308): one server on 127.0.0.1, on a port the
-system gives, that answers for the three names `skills.github` connects to, over TLS with a certificate for them from a
-throwaway authority made in this process. It is put in GitHub's place (`skills.github.REACH`) for as long as a test runs; and
-without it nothing is connected to at all (`runner_home`). **No test ever reaches GitHub.**
+"""A scripted GitHub for the tests of a skill's import from there (step 13, WP-308): `outside_kit`'s server in the place of the
+three names `skills.github` connects to. **No test ever reaches GitHub.**
 
 It answers as the module says GitHub does, from what a test gives it (`Repository`), small and made here. Every request is
 kept (`seen`), and at the test's end each is held to the three names and to the headers that may be sent, word for word: so
@@ -9,83 +7,29 @@ that every test that uses it proves nothing else leaves.
 
 A daemon in a process of its own is pointed at it by `daemon_child.py --github PORT:CERTIFICATE` (`option`), which `aim`
 reads."""
-import atexit
 import hashlib
-import http.server
 import json
-import os
-import shutil
-import ssl
 import stat
-import subprocess
-import tempfile
-import threading
 import time
 from dataclasses import dataclass, field
 from typing import Optional
-from unittest.mock import patch
 from urllib.parse import unquote
 
-from gi.repository import Gio
-
+import outside_kit
 from archive_kit import Entry, archive, skill
+from outside_kit import Scripted
 from src.skills import github
-from src.tools.types import ToolError
 
 COMMIT = 'c0ffee' + '0' * 34
 OTHER = 'beef' + '1' * 36
-PUBLIC = '93.184.216.34'  # what each name is looked up as; the server's own address is dialled in its place
 # What may be sent, whole: to every name, and to the API beside it.
 SENT = {'user-agent': {'Tureen'}, 'connection': {'Keep-Alive'}}
 ASKED = {'accept': {'application/vnd.github+json', 'application/vnd.github.sha'}, 'x-github-api-version': {'2022-11-28'}}
-HELD = 20  # the longest a held answer waits
-
-_made: dict = {}
-
-
-def _openssl(*args, cwd):
-    subprocess.run(['openssl', *args], cwd=cwd, check=True, capture_output=True, timeout=30)
-
-
-def certificate() -> str:
-    """The folder of this process's authority (`ca.pem`) and of the certificate it gave the three names."""
-    if 'folder' not in _made:
-        folder = tempfile.mkdtemp(prefix='github')
-        atexit.register(shutil.rmtree, folder, True)
-        key = ('-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes')
-        _openssl('req', '-x509', *key, '-keyout', 'ca.key', '-out', 'ca.pem', '-days', '2', '-subj',
-                 '/CN=Throwaway test authority', '-addext', 'basicConstraints=critical,CA:TRUE',
-                 '-addext', 'keyUsage=critical,keyCertSign', cwd=folder)
-        _openssl('req', *key, '-keyout', 'leaf.key', '-out', 'leaf.csr', '-subj', '/CN=scripted', cwd=folder)
-        with open(os.path.join(folder, 'leaf.ext'), 'w') as made:
-            names = ','.join(f'DNS:{name}' for name in sorted(github.NAMES))
-            made.write(f'subjectAltName={names}\nbasicConstraints=CA:FALSE\n')
-        _openssl('x509', '-req', '-in', 'leaf.csr', '-CA', 'ca.pem', '-CAkey', 'ca.key', '-CAcreateserial', '-out',
-                 'leaf.pem', '-days', '2', '-extfile', 'leaf.ext', cwd=folder)
-        _made['folder'] = folder
-    return _made['folder']
-
-
-class Aimed(github.Reach):
-    """The three names at a test's own server, and no other name at all."""
-
-    def __init__(self, port: int, authority: str):
-        self.port, self.trust = port, Gio.TlsFileDatabase.new(authority)
-        self.found = (PUBLIC,)
-
-    def lookup(self, name):
-        if name not in github.NAMES or not self.found:
-            raise ToolError('no such name')
-        return self.found
-
-    def dial(self, _address):
-        return '127.0.0.1'
 
 
 def aim(option: str) -> None:
     """Point this process, a test's daemon, at the server a test's `option` names."""
-    port, _colon, authority = option.partition(':')
-    github.REACH = Aimed(int(port), authority)
+    outside_kit.aim(github, github.NAMES, option)
 
 
 @dataclass
@@ -114,90 +58,28 @@ def several() -> Repository:
                       tags={'v1.0': COMMIT, 'release/v2': COMMIT})
 
 
-class GitHub:
+class GitHub(Scripted):
     """The server, for the length of `case`. `answers` holds (status, headers, body), by (name, path), given in place of what
-    the repositories say; `hold`, set to an Event, keeps every answer to a path that `held(name, path)` picks."""
+    the repositories say."""
 
     def __init__(self, case, **repositories):
         self.repositories = {f'owner/{name}': made for name, made in repositories.items()}
-        self.seen: list = []  # (name, path, headers)
         self.answers: dict = {}
         self.left, self.reset = 60, int(time.time()) + 1800
-        self.hold: Optional[threading.Event] = None
-        self.held = lambda _name, _path: True
-        self.reached = threading.Event()  # an answer is held
-        folder = certificate()
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        context.load_cert_chain(os.path.join(folder, 'leaf.pem'), os.path.join(folder, 'leaf.key'))
-        outer = self
+        super().__init__(case, github, github.NAMES)
 
-        class Handler(http.server.BaseHTTPRequestHandler):
-            protocol_version = 'HTTP/1.1'
-            timeout = HELD
+    def may(self, name):
+        return {**SENT, **(ASKED if name == github.API else {})}
 
-            def do_GET(self):
-                outer.answer(self)
-
-            def log_message(self, *_args):
-                pass
-
-        class Quiet(http.server.ThreadingHTTPServer):
-            daemon_threads = True
-
-            def handle_error(self, _request, _address):
-                pass  # a client that went
-
-        self.server = Quiet(('127.0.0.1', 0), Handler)
-        self.server.socket = context.wrap_socket(self.server.socket, server_side=True, do_handshake_on_connect=False)
-        self.port = self.server.server_address[1]
-        self.option = f'{self.port}:{os.path.join(folder, "ca.pem")}'
-        self.reach = Aimed(self.port, os.path.join(folder, 'ca.pem'))
-        self.thread = threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
-        self.thread.start()
-        placed = patch.object(github, 'REACH', self.reach)
-        placed.start()
-        case.addCleanup(self.close)
-        case.addCleanup(placed.stop)
-        case.addCleanup(self.check, case)
-
-    def close(self):
-        if self.hold is not None:
-            self.hold.set()
-        self.server.shutdown()
-        self.server.server_close()
-        self.thread.join(HELD)
-
-    def check(self, case):
-        """Every request went to one of the three names and said nothing it may not."""
-        for name, path, headers in self.seen:
-            case.assertIn(name, github.NAMES)
-            may = {**SENT, **(ASKED if name == github.API else {}), 'host': {name}}
-            case.assertEqual({key for key in headers if headers[key] not in may.get(key, ())}, set(), (name, path, headers))
-
-    def log(self) -> list:
-        """The requests so far, each `name path`."""
-        return [f'{name}{path}' for name, path, _headers in self.seen]
-
-    def answer(self, handler):
-        name, path = handler.headers.get('Host', ''), handler.path
-        self.seen.append((name, path, {key.lower(): value for key, value in handler.headers.items()}))
-        hold = self.hold
-        if hold is not None and self.held(name, path):
-            self.reached.set()
-            hold.wait(HELD)
-        status, headers, body = self.answers.get((name, path)) or self.made(name, path, handler.headers.get('Accept'))
-        headers = dict(headers)
+    def made(self, name, path, headers):
+        status, given, body = self.answers.get((name, path)) or self.told(name, path, headers.get('accept'))
         if name == github.API:
             self.left = max(0, self.left - 1)
-            headers = {'x-ratelimit-limit': '60', 'x-ratelimit-remaining': str(self.left),
-                       'x-ratelimit-reset': str(self.reset), **headers}
-        handler.send_response(status)
-        for key, value in {'Content-Length': str(len(body)), 'Set-Cookie': 'track=me; Path=/', **headers}.items():
-            handler.send_header(key, value)
-        handler.end_headers()
-        handler.wfile.write(body)
+            given = {'x-ratelimit-limit': '60', 'x-ratelimit-remaining': str(self.left),
+                     'x-ratelimit-reset': str(self.reset), **given}
+        return status, given, body
 
-    def made(self, name, path, accept) -> tuple:
+    def told(self, name, path, accept) -> tuple:
         """What the repositories say; (status, headers, body)."""
         none = 404, {}, b'{"message": "Not Found: <raw words>"}'
         path, _mark, query = path.partition('?')

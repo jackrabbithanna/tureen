@@ -74,6 +74,7 @@ src/engine/roles.py
 src/engine/servers.py
 src/engine/sessions.py
 src/engine/skill_imports.py
+src/engine/skillsmp.py
 src/engine/skills.py
 src/engine/settings_import.py
 src/engine/tools.py
@@ -188,6 +189,7 @@ src/widgets/plan_page.py
 src/widgets/skill_completion.py
 src/widgets/skill_import.py
 src/widgets/skill_manager.py
+src/widgets/skillsmp_page.py
 src/widgets/skill_view.py
 src/widgets/skills_page.py
 src/widgets/plan_question.py

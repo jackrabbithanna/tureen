@@ -5564,6 +5564,215 @@ msgstr "Kutoka Folda…"
 msgid "Search SkillsMP…"
 msgstr "Tafuta SkillsMP…"
 
+#: src/engine/skillsmp.py
+msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
+msgstr "Hakuna hifadhi ya funguo iliyofikiwa, na Tureen haiweki tokeni mahali pengine popote."
+
+#: src/engine/skillsmp.py
+msgid "The keyring did not take the change. Unlock it and try again."
+msgstr "Hifadhi ya funguo haikukubali badiliko. Ifungue na ujaribu tena."
+
+#: src/engine/skillsmp.py
+msgid "The search was stopped."
+msgstr "Utafutaji ulisimamishwa."
+
+#. Translators: {0} is a sentence of Tureen's, {1} what the site SkillsMP answered, in its own words.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} SkillsMP says: {1}"
+msgstr "{0} SkillsMP inasema: {1}"
+
+#: src/skills/words.py
+msgid "SkillsMP takes no more searches for now: its limit is reached."
+msgstr "SkillsMP haipokei utafutaji zaidi kwa sasa: kikomo chake kimefikiwa."
+
+#: src/skills/words.py
+msgid "SkillsMP does not say when it ends."
+msgstr "SkillsMP haisemi kitaisha lini."
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It ends at {0}."
+msgstr "Kitaisha saa {0}."
+
+#: src/skills/words.py
+msgid "Type the words to search for."
+msgstr "Andika maneno ya kutafuta."
+
+#: src/skills/words.py
+msgid "SkillsMP takes 200 characters of words at most."
+msgstr "SkillsMP hupokea herufi 200 za maneno zaidi."
+
+#: src/skills/words.py
+msgid "SkillsMP did not take these words."
+msgstr "SkillsMP haikukubali maneno haya."
+
+#: src/skills/words.py
+msgid "SkillsMP refused the token."
+msgstr "SkillsMP ilikataa tokeni."
+
+#: src/skills/words.py
+msgid "SkillsMP asks for a token for this."
+msgstr "SkillsMP inaomba tokeni kwa hili."
+
+#: src/skills/words.py
+msgid "SkillsMP’s search has moved; this version of Tureen does not know its new place."
+msgstr "Utafutaji wa SkillsMP umehama; toleo hili la Tureen halijui mahali pake papya."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP is not answering now (code {0})."
+msgstr "SkillsMP haijibu kwa sasa (msimbo {0})."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP refused the search, with the code {0}."
+msgstr "SkillsMP ilikataa utafutaji, kwa msimbo {0}."
+
+#: src/skills/words.py
+msgid "SkillsMP sent the request elsewhere, which Tureen does not follow."
+msgstr "SkillsMP ilituma ombi mahali pengine, jambo ambalo Tureen haifuati."
+
+#: src/skills/words.py
+msgid "SkillsMP answered in a form Tureen does not know."
+msgstr "SkillsMP ilijibu kwa muundo ambao Tureen haijui."
+
+#: src/skills/words.py
+msgid "SkillsMP sent more than Tureen takes for one page of results."
+msgstr "SkillsMP ilituma zaidi ya kile Tureen inachopokea kwa ukurasa mmoja wa matokeo."
+
+#: src/skills/words.py
+msgid "SkillsMP cannot be reached: skillsmp.com did not answer."
+msgstr "SkillsMP haifikiki: skillsmp.com haikujibu."
+
+#: src/skills/words.py
+msgid "SkillsMP was too slow: skillsmp.com did not answer in time."
+msgstr "SkillsMP ilikuwa polepole mno: skillsmp.com haikujibu kwa wakati."
+
+#: src/skills/words.py
+msgid "skillsmp.com could not prove that it is SkillsMP: its certificate is not trusted."
+msgstr "skillsmp.com haikuweza kuthibitisha kwamba ni SkillsMP: cheti chake hakiaminiki."
+
+#: src/skills/words.py
+msgid "skillsmp.com leads to an address of this computer or its network, which is not SkillsMP’s."
+msgstr "skillsmp.com inaelekeza kwenye anwani ya kompyuta hii au mtandao wake, ambayo si ya SkillsMP."
+
+#: src/skills/words.py
+msgid "Your search words are sent to skillsmp.com. SkillsMP lists skills it found on GitHub and verifies none of them; Tureen checks what it can read before you install one."
+msgstr "Maneno yako ya utafutaji yanatumwa kwa skillsmp.com. SkillsMP huorodhesha ujuzi iliopata kwenye GitHub na haithibitishi wowote; Tureen hukagua inachoweza kusoma kabla hujasakinisha mmoja."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} search left today"
+msgid_plural "{0} searches left today"
+msgstr[0] "Umebaki utafutaji {0} leo"
+msgstr[1] "Umebaki utafutaji {0} leo"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} result was left out: it has no name."
+msgid_plural "{0} results were left out: they have no name."
+msgstr[0] "Tokeo {0} liliachwa: halina jina."
+msgstr[1] "Matokeo {0} yaliachwa: hayana jina."
+
+#. Translators: {0} is a person's or an organization's name.
+#: src/skills/words.py
+#, python-brace-format
+msgid "by {0}"
+msgstr "na {0}"
+
+#. Translators: the stars people gave a repository on GitHub.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} star"
+msgid_plural "{0} stars"
+msgstr[0] "nyota {0}"
+msgstr[1] "nyota {0}"
+
+#. Translators: {0} is a date, such as 2026-11-02.
+#: src/skills/words.py
+#, python-brace-format
+msgid "updated {0}"
+msgstr "umesasishwa {0}"
+
+#. Translators: {0} is where a skill came from; {1} is the address of the page that listed it.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP: {1}"
+msgstr "{0}. Umeorodheshwa na SkillsMP: {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP."
+msgstr "{0}. Umeorodheshwa na SkillsMP."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skillsmp_page.py
+#, python-brace-format
+msgid "Install {0}"
+msgstr "Sakinisha {0}"
+
+#: src/widgets/skillsmp_page.py
+msgid "It has no address on GitHub that Tureen can fetch from."
+msgstr "Hauna anwani kwenye GitHub ambayo Tureen inaweza kuchukua kutoka kwake."
+
+#: src/widgets/skillsmp_page.py
+msgid "Search SkillsMP"
+msgstr "Tafuta SkillsMP"
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP token (optional)"
+msgstr "Tokeni ya SkillsMP (si lazima)"
+
+#: src/widgets/skillsmp_page.py
+msgid "A token is kept in the keyring. It is never shown again."
+msgstr "Tokeni imehifadhiwa kwenye keyring. Haionyeshwi tena kamwe."
+
+#: src/widgets/skillsmp_page.py
+msgid "Words to search for"
+msgstr "Maneno ya kutafuta"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Stars"
+msgstr "Nyota Nyingi Zaidi"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Recent"
+msgstr "Za Hivi Karibuni Zaidi"
+
+#: src/widgets/skillsmp_page.py
+msgid "Order"
+msgstr "Mpangilio"
+
+#: src/widgets/skillsmp_page.py
+msgid "The stars are the repository’s stars on GitHub."
+msgstr "Nyota ni nyota za hazina kwenye GitHub."
+
+#: src/widgets/skillsmp_page.py
+msgid "Searching…"
+msgstr "Inatafuta…"
+
+#: src/widgets/skillsmp_page.py
+msgid "Clear the Token"
+msgstr "Futa Tokeni"
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: a search goes without the token until it is unlocked."
+msgstr "Hifadhi ya funguo imefungwa: utafutaji hufanyika bila tokeni hadi itakapofunguliwa."
+
+#: src/widgets/skillsmp_page.py
+msgid "No keyring could be reached: a token cannot be saved. The search works without one."
+msgstr "Hakuna hifadhi ya funguo iliyofikiwa: tokeni haiwezi kuhifadhiwa. Utafutaji hufanya kazi bila hiyo."
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: this search went without the token."
+msgstr "Hifadhi ya funguo imefungwa: utafutaji huu ulifanyika bila tokeni."
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP found nothing for these words."
+msgstr "SkillsMP haikupata chochote kwa maneno haya."
+
 #: src/widgets/skill_manager.py
 msgid "Not Read"
 msgstr "Hazijasomwa"

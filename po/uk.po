@@ -5575,6 +5575,218 @@ msgstr "З теки…"
 msgid "Search SkillsMP…"
 msgstr "Шукати на SkillsMP…"
 
+#: src/engine/skillsmp.py
+msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
+msgstr "Не вдалося дістатися жодної в’язки ключів, а більше ніде Tureen токен не зберігає."
+
+#: src/engine/skillsmp.py
+msgid "The keyring did not take the change. Unlock it and try again."
+msgstr "Сховище ключів не прийняло зміну. Розблокуйте його та спробуйте ще раз."
+
+#: src/engine/skillsmp.py
+msgid "The search was stopped."
+msgstr "Пошук зупинено."
+
+#. Translators: {0} is a sentence of Tureen's, {1} what the site SkillsMP answered, in its own words.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} SkillsMP says: {1}"
+msgstr "{0} SkillsMP повідомляє: {1}"
+
+#: src/skills/words.py
+msgid "SkillsMP takes no more searches for now: its limit is reached."
+msgstr "SkillsMP поки що не приймає більше пошуків: його обмеження вичерпано."
+
+#: src/skills/words.py
+msgid "SkillsMP does not say when it ends."
+msgstr "SkillsMP не каже, коли воно закінчиться."
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It ends at {0}."
+msgstr "Воно закінчиться о {0}."
+
+#: src/skills/words.py
+msgid "Type the words to search for."
+msgstr "Введіть слова для пошуку."
+
+#: src/skills/words.py
+msgid "SkillsMP takes 200 characters of words at most."
+msgstr "SkillsMP приймає щонайбільше 200 символів слів."
+
+#: src/skills/words.py
+msgid "SkillsMP did not take these words."
+msgstr "SkillsMP не прийняв цих слів."
+
+#: src/skills/words.py
+msgid "SkillsMP refused the token."
+msgstr "SkillsMP відхилив токен."
+
+#: src/skills/words.py
+msgid "SkillsMP asks for a token for this."
+msgstr "SkillsMP вимагає для цього токен."
+
+#: src/skills/words.py
+msgid "SkillsMP’s search has moved; this version of Tureen does not know its new place."
+msgstr "Пошук SkillsMP переїхав; ця версія Tureen не знає його нового місця."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP is not answering now (code {0})."
+msgstr "SkillsMP зараз не відповідає (код {0})."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP refused the search, with the code {0}."
+msgstr "SkillsMP відхилив пошук із кодом {0}."
+
+#: src/skills/words.py
+msgid "SkillsMP sent the request elsewhere, which Tureen does not follow."
+msgstr "SkillsMP переспрямував запит деінде, а Tureen за цим не йде."
+
+#: src/skills/words.py
+msgid "SkillsMP answered in a form Tureen does not know."
+msgstr "SkillsMP відповів у формі, якої Tureen не знає."
+
+#: src/skills/words.py
+msgid "SkillsMP sent more than Tureen takes for one page of results."
+msgstr "SkillsMP надіслав більше, ніж Tureen приймає для однієї сторінки результатів."
+
+#: src/skills/words.py
+msgid "SkillsMP cannot be reached: skillsmp.com did not answer."
+msgstr "SkillsMP недоступний: skillsmp.com не відповів."
+
+#: src/skills/words.py
+msgid "SkillsMP was too slow: skillsmp.com did not answer in time."
+msgstr "SkillsMP відповідав надто повільно: skillsmp.com не відповів вчасно."
+
+#: src/skills/words.py
+msgid "skillsmp.com could not prove that it is SkillsMP: its certificate is not trusted."
+msgstr "skillsmp.com не може довести, що це SkillsMP: його сертифікат не є довіреним."
+
+#: src/skills/words.py
+msgid "skillsmp.com leads to an address of this computer or its network, which is not SkillsMP’s."
+msgstr "skillsmp.com веде до адреси цього комп’ютера або його мережі, яка не належить SkillsMP."
+
+#: src/skills/words.py
+msgid "Your search words are sent to skillsmp.com. SkillsMP lists skills it found on GitHub and verifies none of them; Tureen checks what it can read before you install one."
+msgstr "Ваші слова для пошуку надсилаються на skillsmp.com. SkillsMP наводить навички, знайдені на GitHub, і не перевіряє жодної з них; Tureen перевіряє те, що може прочитати, перш ніж ви встановите якусь."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} search left today"
+msgid_plural "{0} searches left today"
+msgstr[0] "Сьогодні залишився {0} пошук"
+msgstr[1] "Сьогодні залишилося {0} пошуки"
+msgstr[2] "Сьогодні залишилося {0} пошуків"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} result was left out: it has no name."
+msgid_plural "{0} results were left out: they have no name."
+msgstr[0] "{0} результат пропущено: він не має назви."
+msgstr[1] "{0} результати пропущено: вони не мають назви."
+msgstr[2] "{0} результатів пропущено: вони не мають назви."
+
+#. Translators: {0} is a person's or an organization's name.
+#: src/skills/words.py
+#, python-brace-format
+msgid "by {0}"
+msgstr "автор: {0}"
+
+#. Translators: the stars people gave a repository on GitHub.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} star"
+msgid_plural "{0} stars"
+msgstr[0] "{0} зірка"
+msgstr[1] "{0} зірки"
+msgstr[2] "{0} зірок"
+
+#. Translators: {0} is a date, such as 2026-11-02.
+#: src/skills/words.py
+#, python-brace-format
+msgid "updated {0}"
+msgstr "оновлено {0}"
+
+#. Translators: {0} is where a skill came from; {1} is the address of the page that listed it.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP: {1}"
+msgstr "{0}. Наведено на SkillsMP: {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP."
+msgstr "{0}. Наведено на SkillsMP."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skillsmp_page.py
+#, python-brace-format
+msgid "Install {0}"
+msgstr "Встановити {0}"
+
+#: src/widgets/skillsmp_page.py
+msgid "It has no address on GitHub that Tureen can fetch from."
+msgstr "Немає адреси на GitHub, з якої Tureen може отримати файли."
+
+#: src/widgets/skillsmp_page.py
+msgid "Search SkillsMP"
+msgstr "Пошук на SkillsMP"
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP token (optional)"
+msgstr "Токен SkillsMP (необов’язково)"
+
+#: src/widgets/skillsmp_page.py
+msgid "A token is kept in the keyring. It is never shown again."
+msgstr "Токен зберігається у сховищі ключів. Його більше ніколи не буде показано."
+
+#: src/widgets/skillsmp_page.py
+msgid "Words to search for"
+msgstr "Слова для пошуку"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Stars"
+msgstr "Найбільше зірок"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Recent"
+msgstr "Найновіші"
+
+#: src/widgets/skillsmp_page.py
+msgid "Order"
+msgstr "Порядок"
+
+#: src/widgets/skillsmp_page.py
+msgid "The stars are the repository’s stars on GitHub."
+msgstr "Зірки — це зірки репозиторію на GitHub."
+
+#: src/widgets/skillsmp_page.py
+msgid "Searching…"
+msgstr "Пошук…"
+
+#: src/widgets/skillsmp_page.py
+msgid "Clear the Token"
+msgstr "Очистити токен"
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: a search goes without the token until it is unlocked."
+msgstr "Сховище ключів заблоковано: доки його не розблоковано, пошук виконується без токена."
+
+#: src/widgets/skillsmp_page.py
+msgid "No keyring could be reached: a token cannot be saved. The search works without one."
+msgstr "Не вдалося дістатися жодної в’язки ключів: токен не можна зберегти. Пошук працює і без нього."
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: this search went without the token."
+msgstr "Сховище ключів заблоковано: цей пошук виконано без токена."
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP found nothing for these words."
+msgstr "SkillsMP нічого не знайшов за цими словами."
+
 #: src/widgets/skill_manager.py
 msgid "Not Read"
 msgstr "Не прочитано"

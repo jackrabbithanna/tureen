@@ -71,7 +71,7 @@ WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessi
           'servers/log', 'folders/add', 'folders/update', 'folders/remove', 'changes/revert', 'modelSettings/set',
           'workspace/files', 'workspace/export', 'settings/import', 'settings/imports', 'settings/confirmImport',
           'agents/put', 'agents/delete', 'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/preview', 'skills/install',
-          'skills/discard'}
+          'skills/discard', 'skillsmp/setToken', 'skillsmp/search'}
 REFUSED = {'SendMessage', 'SendMessage#steer', 'SendMessage#answer', 'CancelTask', 'runs/pause',
            'runs/stopSubagent', 'sessions/delete'}
 

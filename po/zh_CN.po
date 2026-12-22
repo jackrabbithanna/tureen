@@ -5378,6 +5378,212 @@ msgstr "从文件夹…"
 msgid "Search SkillsMP…"
 msgstr "搜索 SkillsMP…"
 
+#: src/engine/skillsmp.py
+msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
+msgstr "无法连接到任何密钥环，而 Tureen 不会在其他地方保存令牌。"
+
+#: src/engine/skillsmp.py
+msgid "The keyring did not take the change. Unlock it and try again."
+msgstr "密钥环未接受更改。请将其解锁后重试。"
+
+#: src/engine/skillsmp.py
+msgid "The search was stopped."
+msgstr "搜索已停止。"
+
+#. Translators: {0} is a sentence of Tureen's, {1} what the site SkillsMP answered, in its own words.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} SkillsMP says: {1}"
+msgstr "{0} SkillsMP 的说明：{1}"
+
+#: src/skills/words.py
+msgid "SkillsMP takes no more searches for now: its limit is reached."
+msgstr "SkillsMP 目前不再接受搜索：已达到其上限。"
+
+#: src/skills/words.py
+msgid "SkillsMP does not say when it ends."
+msgstr "SkillsMP 未说明何时结束。"
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It ends at {0}."
+msgstr "将于 {0} 结束。"
+
+#: src/skills/words.py
+msgid "Type the words to search for."
+msgstr "请输入要搜索的词语。"
+
+#: src/skills/words.py
+msgid "SkillsMP takes 200 characters of words at most."
+msgstr "SkillsMP 最多接受 200 个字符的词语。"
+
+#: src/skills/words.py
+msgid "SkillsMP did not take these words."
+msgstr "SkillsMP 未接受这些词语。"
+
+#: src/skills/words.py
+msgid "SkillsMP refused the token."
+msgstr "SkillsMP 拒绝了该令牌。"
+
+#: src/skills/words.py
+msgid "SkillsMP asks for a token for this."
+msgstr "SkillsMP 要求为此提供令牌。"
+
+#: src/skills/words.py
+msgid "SkillsMP’s search has moved; this version of Tureen does not know its new place."
+msgstr "SkillsMP 的搜索已迁移；此版本的 Tureen 不知道其新位置。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP is not answering now (code {0})."
+msgstr "SkillsMP 目前没有回应（代码 {0}）。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP refused the search, with the code {0}."
+msgstr "SkillsMP 拒绝了搜索，代码为 {0}。"
+
+#: src/skills/words.py
+msgid "SkillsMP sent the request elsewhere, which Tureen does not follow."
+msgstr "SkillsMP 将请求转到了别处，Tureen 不会跟随。"
+
+#: src/skills/words.py
+msgid "SkillsMP answered in a form Tureen does not know."
+msgstr "SkillsMP 的回应采用了 Tureen 不认识的形式。"
+
+#: src/skills/words.py
+msgid "SkillsMP sent more than Tureen takes for one page of results."
+msgstr "SkillsMP 发送的内容超过了 Tureen 对一页结果的接受上限。"
+
+#: src/skills/words.py
+msgid "SkillsMP cannot be reached: skillsmp.com did not answer."
+msgstr "无法连接到 SkillsMP：skillsmp.com 未回应。"
+
+#: src/skills/words.py
+msgid "SkillsMP was too slow: skillsmp.com did not answer in time."
+msgstr "SkillsMP 太慢：skillsmp.com 未及时回应。"
+
+#: src/skills/words.py
+msgid "skillsmp.com could not prove that it is SkillsMP: its certificate is not trusted."
+msgstr "skillsmp.com 无法证明自己是 SkillsMP：其证书不受信任。"
+
+#: src/skills/words.py
+msgid "skillsmp.com leads to an address of this computer or its network, which is not SkillsMP’s."
+msgstr "skillsmp.com 指向此计算机或其网络的地址，而不是 SkillsMP 的地址。"
+
+#: src/skills/words.py
+msgid "Your search words are sent to skillsmp.com. SkillsMP lists skills it found on GitHub and verifies none of them; Tureen checks what it can read before you install one."
+msgstr "您的搜索词会发送到 skillsmp.com。SkillsMP 列出它在 GitHub 上找到的技能，但不验证其中任何一个；在您安装之前，Tureen 会检查它能读取的内容。"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} search left today"
+msgid_plural "{0} searches left today"
+msgstr[0] "今天还剩 {0} 次搜索"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} result was left out: it has no name."
+msgid_plural "{0} results were left out: they have no name."
+msgstr[0] "已略去 {0} 个结果：没有名称。"
+
+#. Translators: {0} is a person's or an organization's name.
+#: src/skills/words.py
+#, python-brace-format
+msgid "by {0}"
+msgstr "作者：{0}"
+
+#. Translators: the stars people gave a repository on GitHub.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} star"
+msgid_plural "{0} stars"
+msgstr[0] "{0} 颗星"
+
+#. Translators: {0} is a date, such as 2026-11-02.
+#: src/skills/words.py
+#, python-brace-format
+msgid "updated {0}"
+msgstr "更新于 {0}"
+
+#. Translators: {0} is where a skill came from; {1} is the address of the page that listed it.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP: {1}"
+msgstr "{0}。由 SkillsMP 列出：{1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP."
+msgstr "{0}。由 SkillsMP 列出。"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skillsmp_page.py
+#, python-brace-format
+msgid "Install {0}"
+msgstr "安装 {0}"
+
+#: src/widgets/skillsmp_page.py
+msgid "It has no address on GitHub that Tureen can fetch from."
+msgstr "它没有 Tureen 可以获取的 GitHub 地址。"
+
+#: src/widgets/skillsmp_page.py
+msgid "Search SkillsMP"
+msgstr "搜索 SkillsMP"
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP token (optional)"
+msgstr "SkillsMP 令牌（可选）"
+
+#: src/widgets/skillsmp_page.py
+msgid "A token is kept in the keyring. It is never shown again."
+msgstr "密钥环中保存有一个令牌。它不会再次显示。"
+
+#: src/widgets/skillsmp_page.py
+msgid "Words to search for"
+msgstr "要搜索的词语"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Stars"
+msgstr "星数最多"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Recent"
+msgstr "最新"
+
+#: src/widgets/skillsmp_page.py
+msgid "Order"
+msgstr "顺序"
+
+#: src/widgets/skillsmp_page.py
+msgid "The stars are the repository’s stars on GitHub."
+msgstr "星数是该仓库在 GitHub 上的星数。"
+
+#: src/widgets/skillsmp_page.py
+msgid "Searching…"
+msgstr "正在搜索…"
+
+#: src/widgets/skillsmp_page.py
+msgid "Clear the Token"
+msgstr "清除令牌"
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: a search goes without the token until it is unlocked."
+msgstr "密钥环已锁定：在解锁之前，搜索不使用令牌。"
+
+#: src/widgets/skillsmp_page.py
+msgid "No keyring could be reached: a token cannot be saved. The search works without one."
+msgstr "无法连接到任何密钥环：无法保存令牌。没有令牌也可以搜索。"
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: this search went without the token."
+msgstr "密钥环已锁定：此次搜索未使用令牌。"
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP found nothing for these words."
+msgstr "SkillsMP 未找到与这些词语相关的内容。"
+
 #: src/widgets/skill_manager.py
 msgid "Not Read"
 msgstr "未读取"

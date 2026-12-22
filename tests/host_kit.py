@@ -15,7 +15,11 @@ class MemoryKeys(CredentialStore):
     kept in `token`; `refusing` (`credentials.LOCKED` or `ABSENT`) makes its reads and writes fail as a keyring found so
     does, saying so in `keyring`. An outside MCP server's secret values are kept in `server_secrets`, by (server id,
     part, name), and refused alike with `unavailable` or `refusing`; a granted folder's in `folder_secrets`, by (folder
-    id as text, name), refused alike."""
+    id as text, name), refused alike. SkillsMP's token is kept in `skillsmp`, and refused as MCP over HTTP's is; whether one is
+    there is told while locked, as the keyring tells it.
+
+    Every public method of `CredentialStore` that asks the keyring is overridden here (`test_skillsmp.KeyringTests` holds it):
+    one that is not would reach the desktop's."""
 
     def __init__(self, saved=None):
         super().__init__()
@@ -26,6 +30,7 @@ class MemoryKeys(CredentialStore):
         self.token_reads = 0
         self.server_secrets: dict = {}
         self.folder_secrets: dict = {}
+        self.skillsmp: Optional[str] = None
 
     def http_token(self, cancellable=None):
         self.token_reads += 1
@@ -77,6 +82,32 @@ class MemoryKeys(CredentialStore):
         self._server_refused('The keyring could not remove the values')
         for key in [key for key in self.folder_secrets if key[0] == str(folder_id) and name in (None, key[1])]:
             del self.folder_secrets[key]
+
+    def _skillsmp_refused(self, message):
+        if self.refusing:
+            self.keyring = self.refusing
+            raise CredentialError(message)
+        self.keyring = AVAILABLE
+
+    def has_skillsmp_token(self, cancellable=None):
+        if self.refusing != LOCKED:
+            self._skillsmp_refused('The keyring could not be read')
+        else:
+            self.keyring = LOCKED
+        return self.skillsmp is not None
+
+    def skillsmp_token(self, cancellable=None):
+        if self.has_skillsmp_token():
+            self._skillsmp_refused('The keyring could not be read')
+        return self.skillsmp
+
+    def save_skillsmp_token(self, token, cancellable=None):
+        self._skillsmp_refused('The keyring could not keep the token')
+        self.skillsmp = token
+
+    def clear_skillsmp_token(self, cancellable=None):
+        self._skillsmp_refused('The keyring could not remove the token')
+        self.skillsmp = None
 
     def save(self, reference, key, cancellable=None):
         if self.unavailable:

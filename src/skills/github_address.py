@@ -1,12 +1,12 @@
 """The address of a skill on GitHub as a person gives it, read (step 13, WP-308): whose repository, and what was said of the
 branch, tag or commit and of the folder. Pure: nothing is asked, and nothing here says that any of it is there.
 
-**Taken** (`parse`): `OWNER/REPO` and `OWNER/REPO@REF`; and the addresses of GitHub's own pages, `http` read as `https`, a
-query, a fragment and a last slash aside: `github.com/OWNER/REPO`, with or without `.git` or `www.`; `…/tree/REF/PATH`;
-`…/blob/REF/PATH/SKILL.md`, which is the file's folder; and that file's own address on `raw.githubusercontent.com`. Where the
-ref ends and the path begins cannot be told from an address, as a branch's name may hold a slash: both are `rest`, and GitHub
-is asked (`skills.github`). One that writes a ref whole (`refs/heads/main`, as GitHub's own raw addresses do) says of which
-`kind` it is.
+**Taken** (`parse`): `OWNER/REPO` and `OWNER/REPO@REF`; and the addresses of GitHub's own pages, `http` read as `https`, one
+that begins with the name of a site and no scheme (`github.com/…`) read as `https` too, a query, a fragment and a last slash
+aside: `github.com/OWNER/REPO`, with or without `.git` or `www.`; `…/tree/REF/PATH`; `…/blob/REF/PATH/SKILL.md`, which is
+the file's folder; and that file's own address on `raw.githubusercontent.com`. Where the ref ends and the path begins cannot
+be told from an address, as a branch's name may hold a slash: both are `rest`, and GitHub is asked (`skills.github`). One
+that writes a ref whole (`refs/heads/main`, as GitHub's own raw addresses do) says of which `kind` it is.
 
 **Refused** (`unpacking.Refused`, whose codes `skills.words` has the words of): what is fetched another way, another host, a
 gist, any other page, a folder after `OWNER/REPO` with no address, and a name that is not of GitHub's form."""
@@ -53,7 +53,8 @@ def parse(given: str) -> Address:
         raise Refused('github_ssh')
     scheme, found, _after = text.partition('://')
     if not found:
-        return _short(text)
+        site, slash, _path = text.partition('/')
+        return _page('https://' + text) if slash and site.lower() in (*WEB, RAW) else _short(text)
     if scheme.lower() in _OTHER_WAYS:
         raise Refused('github_ssh')
     return _page(text)

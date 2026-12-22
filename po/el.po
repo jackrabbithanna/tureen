@@ -5591,6 +5591,215 @@ msgstr "Από φάκελο…"
 msgid "Search SkillsMP…"
 msgstr "Αναζήτηση στο SkillsMP…"
 
+#: src/engine/skillsmp.py
+msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
+msgstr "Δεν ήταν δυνατή η πρόσβαση σε καμία κλειδοθήκη, και το Tureen δεν φυλάσσει διακριτικό πουθενά αλλού."
+
+#: src/engine/skillsmp.py
+msgid "The keyring did not take the change. Unlock it and try again."
+msgstr "Η κλειδοθήκη δεν δέχτηκε την αλλαγή. Ξεκλειδώστε την και δοκιμάστε ξανά."
+
+#: src/engine/skillsmp.py
+msgid "The search was stopped."
+msgstr "Η αναζήτηση διακόπηκε."
+
+#. Translators: {0} is a sentence of Tureen's, {1} what the site SkillsMP answered, in its own words.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} SkillsMP says: {1}"
+msgstr "{0} Το SkillsMP λέει: {1}"
+
+#: src/skills/words.py
+msgid "SkillsMP takes no more searches for now: its limit is reached."
+msgstr "Το SkillsMP δεν δέχεται άλλες αναζητήσεις προς το παρόν: το όριό του εξαντλήθηκε."
+
+#: src/skills/words.py
+msgid "SkillsMP does not say when it ends."
+msgstr "Το SkillsMP δεν λέει πότε λήγει."
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It ends at {0}."
+msgstr "Λήγει στις {0}."
+
+#: src/skills/words.py
+msgid "Type the words to search for."
+msgstr "Πληκτρολογήστε τις λέξεις προς αναζήτηση."
+
+#: src/skills/words.py
+msgid "SkillsMP takes 200 characters of words at most."
+msgstr "Το SkillsMP δέχεται το πολύ 200 χαρακτήρες λέξεων."
+
+#: src/skills/words.py
+msgid "SkillsMP did not take these words."
+msgstr "Το SkillsMP δεν δέχτηκε αυτές τις λέξεις."
+
+#: src/skills/words.py
+msgid "SkillsMP refused the token."
+msgstr "Το SkillsMP απέρριψε το διακριτικό."
+
+#: src/skills/words.py
+msgid "SkillsMP asks for a token for this."
+msgstr "Το SkillsMP ζητά διακριτικό για αυτό."
+
+#: src/skills/words.py
+msgid "SkillsMP’s search has moved; this version of Tureen does not know its new place."
+msgstr "Η αναζήτηση του SkillsMP μεταφέρθηκε· αυτή η έκδοση του Tureen δεν γνωρίζει τη νέα της θέση."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP is not answering now (code {0})."
+msgstr "Το SkillsMP δεν απαντά αυτή τη στιγμή (κωδικός {0})."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP refused the search, with the code {0}."
+msgstr "Το SkillsMP απέρριψε την αναζήτηση με τον κωδικό {0}."
+
+#: src/skills/words.py
+msgid "SkillsMP sent the request elsewhere, which Tureen does not follow."
+msgstr "Το SkillsMP έστειλε το αίτημα αλλού, κάτι που το Tureen δεν ακολουθεί."
+
+#: src/skills/words.py
+msgid "SkillsMP answered in a form Tureen does not know."
+msgstr "Το SkillsMP απάντησε σε μορφή που το Tureen δεν γνωρίζει."
+
+#: src/skills/words.py
+msgid "SkillsMP sent more than Tureen takes for one page of results."
+msgstr "Το SkillsMP έστειλε περισσότερα από όσα δέχεται το Tureen για μία σελίδα αποτελεσμάτων."
+
+#: src/skills/words.py
+msgid "SkillsMP cannot be reached: skillsmp.com did not answer."
+msgstr "Δεν είναι δυνατή η πρόσβαση στο SkillsMP: το skillsmp.com δεν απάντησε."
+
+#: src/skills/words.py
+msgid "SkillsMP was too slow: skillsmp.com did not answer in time."
+msgstr "Το SkillsMP ήταν πολύ αργό: το skillsmp.com δεν απάντησε εγκαίρως."
+
+#: src/skills/words.py
+msgid "skillsmp.com could not prove that it is SkillsMP: its certificate is not trusted."
+msgstr "Το skillsmp.com δεν μπόρεσε να αποδείξει ότι είναι το SkillsMP: το πιστοποιητικό του δεν είναι αξιόπιστο."
+
+#: src/skills/words.py
+msgid "skillsmp.com leads to an address of this computer or its network, which is not SkillsMP’s."
+msgstr "Το skillsmp.com οδηγεί σε διεύθυνση αυτού του υπολογιστή ή του δικτύου του, που δεν ανήκει στο SkillsMP."
+
+#: src/skills/words.py
+msgid "Your search words are sent to skillsmp.com. SkillsMP lists skills it found on GitHub and verifies none of them; Tureen checks what it can read before you install one."
+msgstr "Οι λέξεις της αναζήτησής σας στέλνονται στο skillsmp.com. Το SkillsMP παραθέτει δεξιότητες που βρήκε στο GitHub και δεν επαληθεύει καμία· το Tureen ελέγχει ό,τι μπορεί να διαβάσει πριν εγκαταστήσετε κάποια."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} search left today"
+msgid_plural "{0} searches left today"
+msgstr[0] "Απομένει {0} αναζήτηση σήμερα"
+msgstr[1] "Απομένουν {0} αναζητήσεις σήμερα"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} result was left out: it has no name."
+msgid_plural "{0} results were left out: they have no name."
+msgstr[0] "{0} αποτέλεσμα παραλείφθηκε: δεν έχει όνομα."
+msgstr[1] "{0} αποτελέσματα παραλείφθηκαν: δεν έχουν όνομα."
+
+#. Translators: {0} is a person's or an organization's name.
+#: src/skills/words.py
+#, python-brace-format
+msgid "by {0}"
+msgstr "από {0}"
+
+#. Translators: the stars people gave a repository on GitHub.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} star"
+msgid_plural "{0} stars"
+msgstr[0] "{0} αστέρι"
+msgstr[1] "{0} αστέρια"
+
+#. Translators: {0} is a date, such as 2026-11-02.
+#: src/skills/words.py
+#, python-brace-format
+msgid "updated {0}"
+msgstr "ενημερώθηκε στις {0}"
+
+#. Translators: {0} is where a skill came from; {1} is the address of the page that listed it.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP: {1}"
+msgstr "{0}. Παρατίθεται στο SkillsMP: {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP."
+msgstr "{0}. Παρατίθεται στο SkillsMP."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skillsmp_page.py
+#, python-brace-format
+msgid "Install {0}"
+msgstr "Εγκατάσταση: {0}"
+
+#: src/widgets/skillsmp_page.py
+msgid "It has no address on GitHub that Tureen can fetch from."
+msgstr "Δεν έχει διεύθυνση στο GitHub από την οποία μπορεί να κάνει λήψη το Tureen."
+
+#: src/widgets/skillsmp_page.py
+msgid "Search SkillsMP"
+msgstr "Αναζήτηση στο SkillsMP"
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP token (optional)"
+msgstr "Διακριτικό SkillsMP (προαιρετικό)"
+
+#: src/widgets/skillsmp_page.py
+msgid "A token is kept in the keyring. It is never shown again."
+msgstr "Ένα διακριτικό φυλάσσεται στην κλειδοθήκη. Δεν εμφανίζεται ποτέ ξανά."
+
+#: src/widgets/skillsmp_page.py
+msgid "Words to search for"
+msgstr "Λέξεις προς αναζήτηση"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Stars"
+msgstr "Περισσότερα αστέρια"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Recent"
+msgstr "Πιο πρόσφατα"
+
+#: src/widgets/skillsmp_page.py
+msgid "Order"
+msgstr "Σειρά"
+
+#: src/widgets/skillsmp_page.py
+msgid "The stars are the repository’s stars on GitHub."
+msgstr "Τα αστέρια είναι τα αστέρια του αποθετηρίου στο GitHub."
+
+#: src/widgets/skillsmp_page.py
+msgid "Searching…"
+msgstr "Αναζήτηση…"
+
+#: src/widgets/skillsmp_page.py
+msgid "Clear the Token"
+msgstr "Διαγραφή του διακριτικού"
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: a search goes without the token until it is unlocked."
+msgstr "Η κλειδοθήκη είναι κλειδωμένη: η αναζήτηση γίνεται χωρίς το διακριτικό μέχρι να ξεκλειδωθεί."
+
+#: src/widgets/skillsmp_page.py
+msgid "No keyring could be reached: a token cannot be saved. The search works without one."
+msgstr "Δεν ήταν δυνατή η πρόσβαση σε καμία κλειδοθήκη: δεν μπορεί να αποθηκευτεί διακριτικό. Η αναζήτηση λειτουργεί και χωρίς αυτό."
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: this search went without the token."
+msgstr "Η κλειδοθήκη είναι κλειδωμένη: αυτή η αναζήτηση έγινε χωρίς το διακριτικό."
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP found nothing for these words."
+msgstr "Το SkillsMP δεν βρήκε τίποτα για αυτές τις λέξεις."
+
 #: src/widgets/skill_manager.py
 msgid "Not Read"
 msgstr "Δεν διαβάστηκαν"

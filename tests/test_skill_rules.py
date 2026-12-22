@@ -189,6 +189,8 @@ class RuleTests(ScriptCase):
         """Nor an import, from an archive or from GitHub (a scripted one), a look at what one found, or an install."""
         self.db.skills.environ = {'HOME': self.home}
         folder = self.skill(script='#!/bin/sh\necho ran > ' + os.path.join(self.root, 'ran') + '\n')
+        # SkillsMP's calls (`skillsmp/*`, WP-309) are not among them: a search gives texts and brings no skill, and a result is
+        # brought by `skills/fetch`. The set is as it was.
         self.assertEqual({name for name in own.CALLS if name.startswith('skills/')},
                          {'skills/list', 'skills/get', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch',
                           'skills/preview', 'skills/install', 'skills/discard'})

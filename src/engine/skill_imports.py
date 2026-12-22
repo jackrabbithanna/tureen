@@ -51,7 +51,7 @@ from typing import Any, BinaryIO, Callable, Iterator, Optional
 from ..artifact_ids import ArtifactDamaged, ArtifactMissing
 from ..hidden_text import hidden_character, visible_line
 from ..skill_choice import usable_name
-from ..skills import check, files, github, github_address, installing, places, state, trash, unpacking
+from ..skills import check, files, github, github_address, installing, places, skillsmp, state, trash, unpacking
 from ..skills.reading import NoSkill, Skill, read_with_text
 from ..skills.words import fault_words
 from ..tools import paths
@@ -328,7 +328,8 @@ class SkillImportCalls(own.Part):
 
     def fetch_skills(self, params: Any) -> dict:
         """`skills/fetch`: begin the job that fetches the skills an address on GitHub names and holds them for review; its id.
-        The job's result is the preview's (`skills/preview`). SkillRefusedError, in words, for an address that is not taken."""
+        The job's result is the preview's (`skills/preview`). `via`, that SkillsMP listed it, is kept with each
+        skill installed. SkillRefusedError, in words, for an address that is not taken."""
         return self._fetch_skills(params, None)
 
     def _fetch_skills(self, params: Any, owner: Any) -> dict:
@@ -337,13 +338,17 @@ class SkillImportCalls(own.Part):
             address = github_address.parse(params['address'])
         except unpacking.Refused as refused:
             raise self._not_taken(refused.note) from None
+        source: dict = {'kind': 'github'}
+        if 'via' in params:
+            page = skillsmp.page_of(params['via'].get('page'))
+            source['via'] = {'kind': params['via']['kind'], **({'page': page} if page is not None else {})}
         begun: dict = {}  # the job, and the preview it made
 
         def work(job: Any) -> dict:
             begun['job'] = job
             try:
                 made = self._import_skills(lambda held: self._repository_opened(held, address, job), address.repo,
-                                           {'kind': 'github'}, owner, None, job.cancel)
+                                           source, owner, None, job.cancel)
                 if not made['skills']:
                     raise self._none_taken(made['refused'])
             except SkillRefusedError as exc:

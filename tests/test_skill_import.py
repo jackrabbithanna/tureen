@@ -142,7 +142,7 @@ class ChooseTests(ImportCase):
         self.assertEqual((self.chosen, manager.importing, self.toasted), (['open', 'select_folder'], None, []))
         self.over(manager)
         self.assertTrue(manager.adding['add-github'].get_enabled())
-        self.assertFalse(manager.adding['search-skillsmp'].get_enabled())
+        self.assertTrue(manager.adding['search-skillsmp'].get_enabled())
 
     def test_a_zip_is_read_on_a_worker_and_no_further_than_its_bound(self):
         path = self.zipped(bytes(3000))

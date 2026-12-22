@@ -1,4 +1,4 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, saved agents, skills, outside MCP servers, granted folders, tools and knowledge: the
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, saved agents, skills, SkillsMP, outside MCP servers, granted folders, tools and knowledge: the
 JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
 the records they share.
 
@@ -576,10 +576,13 @@ FLAG_OR_NULL = {'type': ['boolean', 'null']}
 # by hand, and where its files were not looked at.
 # Of one from GitHub (WP-308): the repository as GitHub named it, the ref as given or the default branch's name, what that is
 # (a tag and a commit stay what they are), the commit whose files were installed, the skill's folder there, '' for its top, and
-# when they were fetched, in seconds since 1970.
+# when they were fetched, in seconds since 1970; and `via`, where the address was a result of a search of SkillsMP (WP-309), with
+# its page there.
+SKILL_VIA = _object({'kind': {'const': 'skillsmp'}}, {'page': TEXT})
 SKILL_SOURCE = {'oneOf': [_object({'kind': {'enum': ['zip', 'folder']}, 'name': TEXT}), _object({
     'kind': {'const': 'github'}, 'owner': ID, 'repo': ID, 'ref': ID, 'refKind': {'enum': ['branch', 'tag', 'commit']},
-    'commit': {'type': 'string', 'pattern': '^[0-9a-f]{40}$'}, 'path': TEXT, 'at': {'type': 'number'}})]}
+    'commit': {'type': 'string', 'pattern': '^[0-9a-f]{40}$'}, 'path': TEXT, 'at': {'type': 'number'}},
+    {'via': SKILL_VIA})]}
 SKILL_COUNTS = _object({'warnings': COUNT, 'notes': COUNT})
 SKILL_FINDINGS = {'type': 'array', 'maxItems': 200, 'items': _object(
     {'code': ID, 'level': {'enum': ['warning', 'note']}, 'file': TEXT, 'facts': {'type': 'object'}}, {'line': COUNT})}
@@ -673,7 +676,8 @@ DEFS.update({
     # `address`: a public repository's, or a folder's of one, on GitHub (`skills.github_address`). The job, of the kind
     # `skillFetch`, ends with `{id}`, the preview's; failed, its `errorData` is what SkillRefusedError's `data` would be,
     # with `github` as above.
-    'skills/fetch#params': _object({'address': {'type': 'string', 'minLength': 1, 'maxLength': 8192}}),
+    # `via`: that the address is a result of SkillsMP's, kept with each skill installed; its `page` where that is SkillsMP's.
+    'skills/fetch#params': _object({'address': {'type': 'string', 'minLength': 1, 'maxLength': 8192}}, {'via': SKILL_VIA}),
     'skills/fetch#result': _object({'jobId': ID}),
     # Without `name`, the preview as `skills/unpack` gives it.
     'skills/preview#params': _object({'id': ID}, {'name': ID}),
@@ -695,6 +699,29 @@ DEFS.update({
     'skills/discard#params': _object({'id': ID}),
     'skills/discard#result': _object({'discarded': FLAG}),
     SKILLS_CHANGED: _object({}),
+})
+
+# SkillsMP (WP-309, `engine.skillsmp`). `left`: how many searches SkillsMP last said are left of the day, and of how many. The
+# token goes in and never comes back.
+SKILLSMP_LEFT = _object({'remaining': COUNT}, {'limit': COUNT})
+DEFS.update({
+    'SkillsMPStatus': _object({'hasToken': FLAG, 'keyring': {'enum': list(KEYRING)}}, {'left': SKILLSMP_LEFT}),
+    'skillsmp/status#params': _object({}),
+    'skillsmp/status#result': _ref('SkillsMPStatus'),
+    'skillsmp/setToken#params': {'oneOf': [_object({'token': {'type': 'string', 'minLength': 1, 'maxLength': 4096}}),
+                                           _object({'clear': {'const': True}})]},
+    'skillsmp/setToken#result': _ref('SkillsMPStatus'),
+    'skillsmp/search#params': _object({'q': {'type': 'string', 'maxLength': 8192}},
+                                      {'sort': {'enum': ['stars', 'recent']},
+                                       'page': {'type': 'integer', 'minimum': 1, 'maximum': 1000}}),
+    # `page` of a result: SkillsMP's own; `address`: one that `skills/fetch` takes, without which it cannot be installed.
+    # `dropped`: how many results were left out, which had no name. `without`: the search went without the token, the keyring
+    # being locked.
+    'skillsmp/search#result': _object({
+        'results': {'type': 'array', 'maxItems': 50, 'items': _object({'name': ID}, {
+            'author': TEXT, 'description': TEXT, 'stars': COUNT, 'updated': {'type': 'string', 'pattern': '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'},
+            'page': TEXT, 'address': TEXT})},
+        'page': COUNT, 'more': FLAG, 'dropped': COUNT}, {'left': SKILLSMP_LEFT, 'without': {'const': 'locked'}}),
 })
 
 # Outside MCP servers (`engine.servers`): a server as a call gives it and as a record shows it. A secret environment
@@ -1058,6 +1085,7 @@ CALLS = {
     'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
     'skills/preview': 'preview_skill',
     'skills/install': 'install_skills', 'skills/discard': 'discard_skills',
+    'skillsmp/status': 'skillsmp_status', 'skillsmp/setToken': 'set_skillsmp_token', 'skillsmp/search': 'search_skillsmp',
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
     'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
@@ -1067,7 +1095,7 @@ CALLS = {
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
 # The calls that carry a key or a secret value inwards: a refusal of their params never quotes what was sent.
 SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'folders/add',
-          'folders/update'}
+          'folders/update', 'skillsmp/setToken'}
 
 
 @lru_cache(maxsize=None)
@@ -1250,7 +1278,7 @@ def read_capabilities(value: dict) -> Capabilities:
 
 class Part:
     """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
-    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `skills`, `tools`)."""
+    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `skills`, `skillsmp`, `tools`)."""
     storage: Any
     context: Any
     run_store: Any

@@ -79,6 +79,8 @@ REMOVE_SKILL_SECONDS = 2 * CALL_SECONDS
 # was read; an install may let as many skills go to the trash as an archive offers, and looks through the places twice.
 UNPACK_SKILLS_SECONDS = 120.0
 INSTALL_SKILLS_SECONDS = 120.0
+# A search of SkillsMP has thirty seconds (`skills.skillsmp.REQUEST_SECONDS`), once its name was looked up.
+SKILLSMP_SECONDS = 45.0
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
             'hosts/test': HOST_CALL_SECONDS, 'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
@@ -94,7 +96,8 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'servers/add': KEYRING_SECONDS, 'servers/update': KEYRING_SECONDS, 'servers/remove': KEYRING_SECONDS,
             'changes/revert': REVERT_SECONDS, 'workspace/export': EXPORT_SECONDS,
             'settings/confirmImport': CONFIRM_IMPORT_SECONDS, 'skills/remove': REMOVE_SKILL_SECONDS,
-            'skills/unpack': UNPACK_SKILLS_SECONDS, 'skills/install': INSTALL_SKILLS_SECONDS}
+            'skills/unpack': UNPACK_SKILLS_SECONDS, 'skills/install': INSTALL_SKILLS_SECONDS,
+            'skillsmp/setToken': KEYRING_SECONDS, 'skillsmp/search': SKILLSMP_SECONDS}
 
 # The engine's public members a client has, and those it has not, with why. A test holds these to `Engine`.
 MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', 'subscribe_events', 'unsubscribe',
@@ -123,6 +126,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On skills outside a project.
             'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'fetch_skills', 'preview_skill',
             'install_skills', 'discard_skills',
+            # On SkillsMP.
+            'skillsmp_status', 'set_skillsmp_token', 'search_skillsmp',
             # On outside MCP servers.
             'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server', 'test_server',
             'accept_server_tools', 'set_server_tool', 'server_log',
@@ -517,6 +522,17 @@ class EngineClient:
 
     def discard_skills(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('skills/discard', params, timeout)
+
+    # On SkillsMP (`engine.skillsmp`).
+
+    def skillsmp_status(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('skillsmp/status', params or {}, timeout)
+
+    def set_skillsmp_token(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skillsmp/setToken', params, timeout)
+
+    def search_skillsmp(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skillsmp/search', params, timeout)
 
     # On outside MCP servers (`engine.servers`).
 
