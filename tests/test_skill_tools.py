@@ -1134,7 +1134,7 @@ class RunTests(RunCase):
     def test_a_run_with_no_list_sends_what_it_sent_before(self):
         self.add('sums', on=False)
         self.done_run()
-        with patch.object(loop.AgentKind, 'offers_skills', False):
+        with patch.object(loop.AgentKind, 'offers_skills', lambda kind, record: False):
             self.done_run()
         self.assertEqual(json.dumps([self.calls[0]['tools'], self.system(0)]),
                          json.dumps([self.calls[1]['tools'], self.system(1)]))
@@ -1154,7 +1154,7 @@ class RunTests(RunCase):
             self.done_run()
         self.assertEqual(self.offered()[-3:], [LOAD, RESOURCE, finding.NAME])
 
-    def test_a_recipe_s_run_has_none(self):
+    def test_the_run_of_a_recipe_that_names_none_has_none(self):
         self.add('sums')
         self.script.append(answering(piece('Tidied.'), done()))
         task = self.play(for_agent(), folder=self.work)
@@ -1191,7 +1191,7 @@ class RunTests(RunCase):
 
 
 class ChildTests(Skills, children.SubagentCase):
-    def test_a_sub_agent_has_none_and_cannot_be_given_one(self):
+    def test_a_sub_agent_has_them_and_its_load_is_its_own(self):
         self.db.skills.environ = {'HOME': self.folder}
         self.add('sums')
         self.child('Count.', answering(piece(calls=[loading('sums')]), done()),
@@ -1202,11 +1202,11 @@ class ChildTests(Skills, children.SubagentCase):
         parent = [tool['function']['name'] for tool in self.calls[0]['tools']]
         self.assertEqual(parent[-2:], [LOAD, RESOURCE])
         first, second = self.asked['Count.']
-        self.assertFalse(set(TOOLS) & {tool['function']['name'] for tool in first.get('tools') or []})
-        self.assertIn('Unknown tool: load_skill', json.dumps(second))
-        self.assertNotIn('BODY-TEXT', json.dumps(second))
+        self.assertEqual([tool['function']['name'] for tool in first['tools']][-2:], [LOAD, RESOURCE])
+        self.assertIn('BODY-TEXT', second['messages'][-1]['content'])
+        self.assertNotIn('BODY-TEXT', json.dumps([self.calls[-1]['messages'], first]))
 
-    def test_a_spawn_that_names_one_is_refused_and_starts_nobody(self):
+    def test_a_spawn_that_names_one_in_its_tools_is_refused_and_starts_nobody(self):
         self.db.skills.environ = {'HOME': self.folder}
         self.add('sums')
         task = self.go(*[[piece(calls=[children.spawn('Count.', tools=['kit_read', name])]), done()] for name in TOOLS],

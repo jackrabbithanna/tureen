@@ -16,13 +16,15 @@ default.
 
 What a session records for its next run is in its settings' `request`, in the request record's fields for kind `agent`:
 `tools` (the names switched on), `system`, `thinking`, its folders: `folder`, the working folder, and `allowedFolders`,
-the further ones, and `agentRecipes`, the ids of the saved prompt recipes its runs' sub-agents may run. A run records
-what it uses in its own record, fixed as it starts (`loop.AgentKind.fill`). Pure and light."""
+the further ones, `agentRecipes`, the ids of the saved prompt recipes its runs' sub-agents may run, and `skills`, what
+is chosen of skills (`skill_choice`). A run records what it uses in its own record, fixed as it starts
+(`loop.AgentKind.fill`). Pure and light."""
 from dataclasses import dataclass
 from typing import Any, Optional
 
 from .. import flatpak
 from ..settings_registry import AGENT_PROMPT
+from ..skill_choice import reads as reads_skills
 
 CONDUCTOR = 'conductor'
 AGENT = 'agent'
@@ -173,8 +175,8 @@ def names(value: Any) -> Optional[list]:
 
 def requested(settings: Any) -> dict:
     """What an agent session's settings (`sessions.settings`) name for its next run: `tools`, `system`, `thinking`,
-    `folder`, `allowedFolders` and `agentRecipes` from their `request`, and `preset` where old data holds it, each when
-    it reads as the request record takes it; a session's request is not checked when it is written
+    `folder`, `allowedFolders`, `agentRecipes` and `skills` from their `request`, and `preset` where old data
+    holds it, each when it reads as the request record takes it; a session's request is not checked when it is written
     (`settings_store.check_session`), so one that does not read is left out."""
     request = settings.get('request') if isinstance(settings, dict) else None
     if not isinstance(request, dict):
@@ -197,6 +199,8 @@ def requested(settings: Any) -> dict:
     recipes = names(request.get('agentRecipes'))
     if recipes is not None:
         found['agentRecipes'] = recipes
+    if reads_skills(request.get('skills')):
+        found['skills'] = request['skills']
     return found
 
 

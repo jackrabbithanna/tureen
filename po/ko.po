@@ -9340,6 +9340,11 @@ msgstr "{field}: JSON 객체여야 합니다."
 msgid "{field}: must be refuse or fail."
 msgstr "{field}: refuse 또는 fail이어야 합니다."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be off, choose or always."
+msgstr "{field}: off, choose 또는 always여야 합니다."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this field is needed."
@@ -9399,6 +9404,16 @@ msgstr "{field}: 레시피에는 단계나 프롬프트가 필요합니다."
 #, python-brace-format
 msgid "{field}: a system prompt goes with a prompt, not with steps."
 msgstr "{field}: 시스템 프롬프트는 단계가 아니라 프롬프트와 함께 씁니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: skills go with a prompt, not with steps."
+msgstr "{field}: 스킬은 단계가 아니라 프롬프트와 함께 씁니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a skill’s name: 1 to 64 letters, digits, hyphens, underscores and dots, not beginning with a dot."
+msgstr "{field}: 스킬 이름이어야 합니다. 글자, 숫자, 하이픈, 밑줄, 마침표 1~64자이며 마침표로 시작할 수 없습니다."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -11252,6 +11267,41 @@ msgstr "꺼짐"
 #: src/agent/skill_tools.py
 msgid "no longer in its folder"
 msgstr "폴더에 더 이상 없음"
+
+#: src/agent/skill_list.py
+msgid "not installed"
+msgstr "설치되지 않음"
+
+#: src/agent/skill_list.py
+msgid "could not be read"
+msgstr "읽을 수 없음"
+
+#: src/agent/skill_list.py
+msgid "its name is kept for Tureen’s built-in skills"
+msgstr "이름이 Tureen의 기본 제공 스킬용으로 예약됨"
+
+#. Translators: skills a recipe names that its run is not offered, each as NAME (why), with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Not offered: {0}."
+msgstr "제공하지 않음: {0}."
+
+#: src/import_words.py
+msgid "Model Chooses"
+msgstr "모델이 선택"
+
+#: src/import_words.py
+msgid "Always Loaded"
+msgstr "항상 불러옴"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Names skills that are not on here, and runs without them: {0}."
+msgstr "여기에서 켜져 있지 않은 스킬을 지정하며, 그 스킬 없이 실행됩니다: {0}."
+
+#: src/cli/run.py
+msgid "Give the run no skills, whatever is switched on"
+msgstr "무엇이 켜져 있든 실행에 스킬을 주지 않습니다"
 
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"

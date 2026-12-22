@@ -15,6 +15,8 @@ A skill is a folder of instructions that an agent reads when a task calls for it
 3. It reads one of those files with `read_skill_resource`, a page at a time, when the body tells it to.
 4. Where there are too many skills to describe, the list holds names alone, or only their number. Then the agent, if it has `search_skills`, finds a skill by words of its name and description.
 
+A sub-agent has the list too, and loads what it needs itself: what another agent of the run has loaded is not loaded for it.
+
 So the description must be enough to choose by, and the body enough to begin with. A skill written now is in the list of a later run, once the person has switched it on.
 
 ## Before you write

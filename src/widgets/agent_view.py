@@ -80,7 +80,7 @@ from ..image_generation import OPTIONS as IMAGE_OPTIONS
 from ..model_summary import amount
 from ..providers import thinking_values
 from ..records import WireOptions
-from .. import run_words
+from .. import run_words, skill_choice
 from ..run_words import ours as _ours, spending, walk as _walk
 from ..sending import check_target
 from ..settings_registry import AGENT_PROMPT
@@ -303,6 +303,7 @@ def _compared(fields, default):
     return (fields.get('target'), bool(fields.get('thinking')), _system_of(fields.get('system')),
             frozenset(tools if isinstance(tools, list) else default),
             frozenset(name.casefold() for name in fields.get('agentRecipes') or () if isinstance(name, str)),
+            (skill_choice.is_on(fields.get('skills')), skill_choice.choices(fields.get('skills'))),
             {name: (binding.get('hostId'), binding.get('model'))
              for name, binding in _bound(fields.get('roles')).items()},
             None if not isinstance(allowed, list) else frozenset(
@@ -899,6 +900,9 @@ class AgentTab(Gtk.Box):
         # recipes as listed for the switches (`_read_recipes`). Whether the tools of sub-agents are on is `_tools`'
         # (`agents_on`).
         self._agent_recipes = None
+        # What is chosen of skills (the request's `skills`, None: nothing): the session's or the saved agent's, kept as
+        # it came and shown nowhere here.
+        self._skill_choice = None
         self._recipes_asked = 0
         self._recipes_key = None
         # The directory, with the titles of those tools too: what the recipe form and the save dialog name tools by.
@@ -1269,6 +1273,8 @@ class AgentTab(Gtk.Box):
             settings['thinking'] = self._thinking
         if self._agent_recipes is not None:
             settings['agentRecipes'] = list(self._agent_recipes)
+        if self._skill_choice is not None:
+            settings['skills'] = self._skill_choice
         if self._system is not None:
             settings['system'] = self._system
         if self._agent is not None:
@@ -1298,6 +1304,8 @@ class AgentTab(Gtk.Box):
             self._thinking = settings['thinking']
         if self.strategy.chat_id is None and 'agentRecipes' in settings:
             self._agent_recipes = presets.names(settings.get('agentRecipes'))
+        if self.strategy.chat_id is None and skill_choice.reads(settings.get('skills')):
+            self._skill_choice = settings['skills']
         if self.strategy.chat_id is None and 'guards' in settings:
             self.guards.restore(settings.get('guards'))
         if self.strategy.chat_id is None and 'folder' in settings:
@@ -1389,7 +1397,7 @@ class AgentTab(Gtk.Box):
                 tools = SimpleNamespace(names=given.get('tools'), thinking=given.get('thinking'),
                                         system=given.get('system'), preset=given.get('preset'),
                                         folder=given.get('folder'), allowed=given.get('allowedFolders'),
-                                        recipes=given.get('agentRecipes'),
+                                        recipes=given.get('agentRecipes'), skills=given.get('skills'),
                                         agent=((made or {}).get('settings') or {}).get('agent'))
             except Exception:
                 tools = None
@@ -1403,6 +1411,7 @@ class AgentTab(Gtk.Box):
             if tools is not None:
                 self._tools = tools.names
                 self._agent_recipes = tools.recipes
+                self._skill_choice = tools.skills
                 self._set_system(_system_of(tools.system))
                 if self.recipe is None:
                     self._agent = _agent_part(tools.agent)
@@ -1699,18 +1708,20 @@ class AgentTab(Gtk.Box):
 
     def _request_part(self):
         """What the session's settings keep for its next run (`request`): the tools switched on and thinking, each
-        once chosen, the instructions given and the folders chosen; None when there is none of these. No preset is
-        kept: Conductor's default of a session from before is kept as its names (`tool_names`)."""
+        once chosen, the instructions given, the folders chosen and what is chosen of skills; None when there is none of
+        these. No preset is kept: Conductor's default of a session from before is kept as its names (`tool_names`)."""
         tools = self.tool_names()
         recipes = self.agent_recipes(stored=True)
         if (tools is None and self._thinking is None and not self._folder and not self._allowed and not recipes
-                and self._system is None):
+                and self._system is None and self._skill_choice is None):
             return None
         part = {'kind': 'agent'}
         if tools is not None:
             part['tools'] = list(tools)
         if recipes:
             part['agentRecipes'] = recipes
+        if self._skill_choice is not None:
+            part['skills'] = self._skill_choice
         if self._thinking is not None:
             part['thinking'] = self._thinking
         if self._system is not None:
@@ -1974,6 +1985,7 @@ class AgentTab(Gtk.Box):
         wanted = [name for name in document.get('agentRecipes') or () if isinstance(name, str)]
         missing = [name for name in wanted if name.casefold() not in ids]
         self._agent_recipes = [ids[name.casefold()] for name in wanted if name.casefold() in ids] or None
+        self._skill_choice = document['skills'] if skill_choice.reads(document.get('skills')) else None
         if missing:
             said.append(_('Left out, as no saved prompt recipe has its name: {names}.').format(
                 names=', '.join(tl.visible_line(name) for name in missing)))
@@ -2010,8 +2022,8 @@ class AgentTab(Gtk.Box):
     def agent_fields(self):
         """The tab as a saved agent's document holds it (answer 12), each field only where the tab holds one: the
         model a run would be sent, Thinking once chosen, the instructions given, the tools named, the recipes chosen
-        for its sub-agents by name, the session's own roles, allowed models and overrides. Not the folders, not the
-        task. None while the tools, or a chosen recipe's name, are not known."""
+        for its sub-agents by name, what is chosen of skills, the session's own roles, allowed models and overrides. Not
+        the folders, not the task. None while the tools, or a chosen recipe's name, are not known."""
         if self.recipe is not None or self.tools_unread():
             return None
         fields = {}
@@ -2033,6 +2045,8 @@ class AgentTab(Gtk.Box):
         named = [self._recipe_names[recipe_id] for recipe_id in chosen if self._recipe_names[recipe_id] is not None]
         if named:
             fields['agentRecipes'] = named
+        if self._skill_choice is not None:
+            fields['skills'] = self._skill_choice
         own = self.guards.values()
         if own.get('roles'):
             fields['roles'] = own['roles']
@@ -2738,6 +2752,25 @@ class AgentTab(Gtk.Box):
         return calls
 
     @staticmethod
+    def _skills_loaded(reader):
+        """The names of the skills a run's first agent had loaded, by its model or by Tureen, each once in the order
+        they came: what a recipe of the session's task is offered (WP-303)."""
+        from ..agent.recipe import MOST_SKILLS
+        found = {}
+        for item in _walk(reader.root) if reader is not None else ():
+            fields = item.fields
+            if fields.get('owner'):
+                continue
+            if item.kind == rd.CUSTOM and fields.get('name') == ev.SKILLS_GIVEN:
+                value = fields.get('value')
+                given = value.get('given') if isinstance(value, dict) else None
+                found.update(dict.fromkeys(given if isinstance(given, list) else ()))
+            elif item.kind == rd.TOOL_CALL and fields.get('name') == presets.SKILL_TOOLS[0] \
+                    and fields.get('ending') == ev.ENDED_OK:
+                found[(_ours(fields).get('facts') or {}).get('skill')] = None
+        return [name for name in found if skill_choice.usable_name(name)][:MOST_SKILLS]
+
+    @staticmethod
     def _filled(reader):
         """Whether a run's calls were filled from a recipe's steps (its request a steps recipe's, or a call marked
         filled): their arguments are what the steps put in, not what a model wrote, and are not saved as steps."""
@@ -2798,7 +2831,7 @@ class AgentTab(Gtk.Box):
     def save_task(self, *args):
         """The task, saved as a prompt recipe with the tools switched on and the session's own settings and allowed
         models; its roles saved unbound. With a file tool on, a recipe that works in a folder, its folders not saved;
-        no preset."""
+        no preset; the skills the newest run had loaded named (`_skills_loaded`)."""
         prompt = self.chat_input.entry.read_draft()
         if not prompt.strip() or self.loading:
             return None
@@ -2811,7 +2844,7 @@ class AgentTab(Gtk.Box):
         asking = {key: value for key, value in (own.get('overrides') or {}).items() if key in ASKING}
         data = {'prompt': prompt, 'system': self._system, 'tools': tools,
                 'settings': asking, 'allowed': own.get('allowedModels'),
-                'roles': list(own.get('roles') or ())}
+                'roles': list(own.get('roles') or ()), 'skills': self._skills_loaded(self._newest())}
         return self._present(SaveDialog(self.engine, self.titled, self._call, self._recipe_saved,
                                         name=self.title if self.strategy.chat_id else '', prompt=data))
 

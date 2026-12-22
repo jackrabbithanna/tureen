@@ -528,7 +528,7 @@ TABLE = {
     'git': ('FileRows', 'an output of 1 MB, git scripted: the runner\'s words as the git tool gives them'),
     'update_plan': ('AgentRows', 'its one sentence (`plan.UPDATED`): a plan is not given back'),
     'ask_user': ('AgentRows', 'four questions at their longest, each answered in words at their longest (WP-290)'),
-    'spawn_agent': ('AgentRows', 'its id and name, the most it gives'),
+    'spawn_agent': ('AgentRows', 'its id and name, and the note on a recipe\'s skills, the most it gives'),
     'wait_agent': ('AgentRows', '200 sub-agents ended with answers of 20,000 characters, each with a plan whose step in '
                                 'progress is 500 characters (WP-284)'),
     'send_input': ('AgentRows', 'its state, the most it gives'),
@@ -995,7 +995,8 @@ class AgentRows(Rows):
 
     def test_spawn_agent(self):
         stand = Stand('spawn_agent', lambda args, ctx: ToolResult(structured={'agent': str(uuid.uuid4()),
-                                                                              'name': 'agent-200'}))
+                                                                              'name': 'agent-200',
+                                                                              'note': subagents.SKILLS_NOTE}))
         self.both('spawn_agent', [], [call('spawn_agent')], 'agent-200', stands=[stand], reader=False)
 
     def test_wait_agent(self):

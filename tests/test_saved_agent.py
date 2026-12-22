@@ -34,6 +34,7 @@ AGENT = {
     'tools': ['kit_read', 'read', 'spawn_agent'], 'agentRecipes': ['summarise a page'],
     'roles': {'writer': {'hostId': 'a41d', 'model': 'one'}, 'orchestrator': None},
     'allowedModels': [{'hostId': 'a41d', 'model': None}],
+    'skills': {'on': True, 'choices': {'sums': 'always', 'tidy': 'off', 'nowhere': 'choose'}},
     'settings': {'limits.max_turns': 5, 'approval.read': 'always'},
 }
 PROMPT = {'format': 1, 'name': 'Summarise a page', 'prompt': 'Summarise it in three lines.'}
@@ -109,6 +110,21 @@ class CheckTests(Fixture):
                 found = self.refused(changed(AGENT, **{name: value}), name, 'no such field')
                 self.assertEqual(found[0]['message'], f'{name}: an agent has no such field.')
         self.assertEqual(saved.check('an agent'), [{'field': 'agent', 'message': 'agent: must be a JSON object.'}])
+
+    def test_what_it_chooses_of_skills_is_checked_for_its_form_alone(self):
+        for given in ({}, {'on': False}, {'choices': {}}, {'choices': {'not-here': 'always'}},
+                      {'choices': {f's{n}': 'off' for n in range(500)}}):
+            for imported in (False, True):
+                with self.subTest(skills=str(given)[:60], imported=imported):
+                    self.assertEqual(self.found(changed(AGENT, skills=given), imported), [])
+        for given, field, words in (
+                (['sums'], 'skills', 'object'), ({'on': 1}, 'skills.on', 'true or false'),
+                ({'names': []}, 'skills.names', 'no such field'), ({'choices': ['sums']}, 'skills.choices', 'object'),
+                ({'choices': {'sums': 'on'}}, 'skills.choices.sums', 'must be off, choose or always.'),
+                ({'choices': {'.sums': 'off'}}, 'skills.choices..sums', 'must be a skill’s name'),
+                ({'choices': {f's{n}': 'off' for n in range(501)}}, 'skills.choices', '500')):
+            with self.subTest(skills=str(given)[:60]):
+                self.refused(changed(AGENT, skills=given), field, words)
 
     def test_the_name_is_one_line_of_text_and_the_words_text(self):
         self.refused(changed(AGENT, name=None), 'name', 'needed')

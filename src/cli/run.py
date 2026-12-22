@@ -38,12 +38,16 @@ runs, a file's change, a command and a git operation are said on one line each, 
 (`runner.Steps`), and a command's output as it comes with `--trace`.
 
 **`--agent NAME`** (step 11, WP-273) starts the run from a saved agent's settings, the other options laid over them
-(`agents.laid`, `agents.agent_tools`): its model, Thinking, instructions, tools and the recipes its sub-agents may run
-are the request's; its roles, allowed models and settings the new session's own (`sessionSettings`), with what the run
-is sent as its part `request` (`agents.request_part`), as a tab's new session holds them. `--tools` only narrows its
-tools, and without `--folder` the tools for files and commands it names are left out and said, as are those Tureen
-does not list and, where its recipes are sent, those no saved prompt recipe names. `--max-turns` and `--max-minutes`
-may only lower the agent's own limit where it sets one. A run without `--agent` sends no `sessionSettings`.
+(`agents.laid`, `agents.agent_tools`): its model, Thinking, instructions, tools, the recipes its sub-agents may run and
+what it chooses of skills are the request's; its roles, allowed models and settings the new session's own
+(`sessionSettings`), with what the run is sent as its part `request` (`agents.request_part`), as a tab's new session
+holds them. `--tools` only narrows its tools, and without `--folder` the tools for files and commands it names are left
+out and said, as are those Tureen does not list and, where its recipes are sent, those no saved prompt recipe names.
+`--max-turns` and `--max-minutes` may only lower the agent's own limit where it sets one. A run without `--agent` sends
+no `sessionSettings`.
+
+**`--no-skills`** (step 13, WP-303) gives the run no skills, whatever the library or the agent says: `on` false in the
+request's `skills` (`skill_choice`).
 
 **`--plan-first`** (step 12, WP-285) switches the setting `approval.plan_first` on for the run, in the request's own
 layer, which may switch it on and never off; and plans again in a session whose plan was approved. The run plans,
@@ -103,6 +107,8 @@ def add(commands):
     run.add_argument('--plan-first', dest='plan_first', action='store_true',
                      help=_('Plan before changing anything, and wait for the plan to be approved; in a session whose '
                             'plan was approved, plan again'))
+    run.add_argument('--no-skills', dest='no_skills', action='store_true',
+                     help=_('Give the run no skills, whatever is switched on'))
     folders.add(run, _('Work in this folder, with the tools for files and commands; without it the run has none of '
                        'them. A folder no grant holds is asked about on the terminal, for this run only'),
                 _('A further folder the run may use; may be given more than once. Needs --folder'))
@@ -290,19 +296,23 @@ def run_agent(arguments, service) -> int:
     system = arguments.system if arguments.system is not None or lay is None else lay.system
     recipes = lay.recipes if lay is not None and sends_recipes else None
     thinking = lay.thinking if lay is not None else None
+    skills = lay.skills if lay is not None else None
+    if getattr(arguments, 'no_skills', False):
+        skills = {**(skills or {}), 'on': False}
     session = None
     if lay is not None:
-        part = agents.request_part(tools, system, thinking, recipes)
+        part = agents.request_part(tools, system, thinking, recipes, skills)
         session = {**lay.session, **({'request': part} if part is not None else {})}
     return start(service, chosen, prompt, target=target, system=system, tools=tools, overrides=layer or None,
                  titles=titles, where=where, grants=grants, thinking=thinking, agent_recipes=recipes,
-                 session_settings=session)
+                 session_settings=session, skills=skills)
 
 
 def start(service, chosen, prompt: str, target: Optional[dict] = None, system: Optional[str] = None,
           tools: Optional[list] = None, overrides: Optional[dict] = None, titles: Optional[dict] = None,
           where: Optional[folders.Chosen] = None, grants: Optional[list] = None, thinking: Optional[bool] = None,
-          agent_recipes: Optional[list] = None, session_settings: Optional[dict] = None) -> int:
+          agent_recipes: Optional[list] = None, session_settings: Optional[dict] = None,
+          skills: Optional[dict] = None) -> int:
     """Run an agent on `prompt` and print it (`follow`); the exit status. `chosen` are the run options
     (`options.read`); `target` the orchestrator (`{hostId, model}`), or None for the role's; `system` the editable
     part of the system prompt, or None for the setting's; `tools` the names switched on, or None for the default;
@@ -312,7 +322,7 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
     `runGrants`); a refusal of one as the home folder asks the second question (`folders.confirm_home`) and sends the
     run again. A saved agent's run (`--agent`) gives its Thinking (`thinking`, None for the run's default), the ids of
     the recipes its sub-agents may run (`agent_recipes`), and the new session's own settings (`session_settings`, the
-    starting message's `sessionSettings`)."""
+    starting message's `sessionSettings`). `skills`, what is chosen of skills, None for nothing."""
     from ..engine import records as rec
     working = where.working if where is not None else None
     try:
@@ -321,7 +331,8 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
                                     folder=working,
                                     allowed_folders=list(where.allowed) if where is not None and where.allowed
                                     else None,
-                                    run_grants=grants or None, thinking=thinking, agent_recipes=agent_recipes)
+                                    run_grants=grants or None, thinking=thinking, agent_recipes=agent_recipes,
+                                    skills=skills)
     except rec.InvalidRecord as error:
         output = service.output
         output.say(_('The run cannot be asked: {0}').format(error))

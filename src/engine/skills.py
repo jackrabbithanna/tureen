@@ -9,7 +9,7 @@ change is told to every listener of `listen_changes` as `notifications/skills/li
 
 A reason and a warning are given as codes with their facts; `skills.words` has the words."""
 from gettext import gettext as _
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 from ..skills import files, offered, places, state
 from ..skills.reading import DESCRIPTION_MOST, NoSkill, Note, read_with_text
@@ -52,6 +52,13 @@ class SkillCalls(own.Part):
 
     def _skills_found(self) -> places.Everything:
         return offered.everything(self.settings_store, self.skill_store)
+
+    def _skills_not_on(self, names: Iterable[str]) -> dict:
+        """What the answer of an import says of the skills its document names: `{skillsNotOn}`, those not on here
+        (`skills.offered.not_on`), by one look at the places; `{}` where every one is on, or none is named. Nothing is
+        switched on."""
+        found = offered.not_on(names, self.settings_store, self.skill_store)
+        return {'skillsNotOn': found} if found else {}
 
     def _skill_named(self, found: places.Everything, params: dict,
                      before: Optional[state.State] = None) -> Optional[state.State]:

@@ -357,17 +357,22 @@ class OfferedTests(SkillsCase):
 
 
 class ChildTests(children.FolderCase):
-    def test_a_sub_agent_is_offered_none(self):
-        write_skill(Path(self.work) / '.agents' / 'skills', 'sums', {'name': 'sums', 'description': 'The project’s sums.'})
+    def test_a_sub_agent_has_the_run_s_list_with_the_project_s_and_may_be_given_one(self):
+        write_skill(Path(self.work) / '.agents' / 'skills', 'sums', {'name': 'sums', 'description': 'The project’s sums.'}, 'BODY\n')
         self.db.folders.update(self.db.folders.folders()[0]['id'], {'skills': 'yes'})
+        first_user = children.first_user  # what it is given loaded follows its task, in the same message
+        known = patch.object(children, 'first_user', lambda messages: first_user(messages).split('\n\n')[0])
+        known.start()
+        self.addCleanup(known.stop)
         self.child('Count.', answering(piece('Three.'), done()))
-        task = self.go([piece(calls=[children.spawn('Count.')]), done()], [piece(calls=[children.wait()]), done()],
+        task = self.go([piece(calls=[children.spawn('Count.', skills=['sums'])]), done()], [piece(calls=[children.wait()]), done()],
                        [piece('Done.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertIn('- sums: The project’s sums.', self.given(0)[0]['content'])
         request, = self.asked['Count.']
-        self.assertNotIn(skill_list.BEGINS, str(request))
-        self.assertNotIn(skill_tools.LOAD, str(request))
+        self.assertIn('- sums: The project’s sums.', request['messages'][0]['content'])
+        self.assertIn('BODY', request['messages'][1]['content'])
+        self.assertIn(skill_tools.LOAD, self.offered(request))
 
 
 class ToolTests(SkillsCase):

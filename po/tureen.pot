@@ -458,6 +458,41 @@ msgstr ""
 msgid "no longer in its folder"
 msgstr ""
 
+#: src/agent/skill_list.py
+msgid "not installed"
+msgstr ""
+
+#: src/agent/skill_list.py
+msgid "could not be read"
+msgstr ""
+
+#: src/agent/skill_list.py
+msgid "its name is kept for Tureen’s built-in skills"
+msgstr ""
+
+#. Translators: skills a recipe names that its run is not offered, each as NAME (why), with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Not offered: {0}."
+msgstr ""
+
+#: src/import_words.py
+msgid "Model Chooses"
+msgstr ""
+
+#: src/import_words.py
+msgid "Always Loaded"
+msgstr ""
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Names skills that are not on here, and runs without them: {0}."
+msgstr ""
+
+#: src/cli/run.py
+msgid "Give the run no skills, whatever is switched on"
+msgstr ""
+
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"
 msgstr ""
@@ -999,6 +1034,11 @@ msgstr ""
 msgid "{field}: must be refuse or fail."
 msgstr ""
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be off, choose or always."
+msgstr ""
+
 #: src/agent/recipe.py:582 src/agent/recipe.py:599 src/agent/recipe.py:919
 #: src/settings_file.py:238 src/settings_file.py:273
 #, python-brace-format
@@ -1239,6 +1279,16 @@ msgstr ""
 #: src/agent/recipe.py:889
 #, python-brace-format
 msgid "{field}: a system prompt goes with a prompt, not with steps."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: skills go with a prompt, not with steps."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a skill’s name: 1 to 64 letters, digits, hyphens, underscores and dots, not beginning with a dot."
 msgstr ""
 
 #: src/agent/recipe.py:925

@@ -16,7 +16,7 @@ from gi.repository import Gdk, GLib, Gtk
 import store_reads
 from src.agent import presets
 from src.engine import records as rec
-from src.import_words import value_words
+from src.import_words import not_on_words, value_words
 from src.settings_registry import AGENT_PROMPT, DEFAULT_AGENT_PROMPT, MAX_OUTPUT, default_registry
 from src.widgets.agent_list import SaveAgentDialog
 from test_agent_view import WAIT, AgentCase, pick, strings
@@ -437,6 +437,44 @@ class SavedAgentsTests(AgentCase):
                    and not other.agent_mark.get_visible() and not other._agents_reading, timeout=WAIT)
         self.assertEqual(self.agent('Lone')['document']['agentRecipes'], ['Sum'])
 
+    def test_what_an_agent_chooses_of_skills_is_carried_unshown_compared_and_kept_by_save_changes(self):
+        """The member `skills` (WP-303), which no page shows: taken with the agent, kept through an edit, Save Changes, a
+        run and its session, another client's change of it said, and gone with the agent."""
+        self.storage.db.folders.add(self.work, trust='ask')
+        chosen = {'choices': {'sums': 'off', 'tidy': 'always'}}
+        stored = self.put({'name': 'Skilled', 'skills': chosen})
+        window, _first = self.window()
+        tab = self.opened_from_agent(window, stored['id'], 'Skilled')
+        self.assertFalse(tab.agent_mark.get_visible())
+        self.assertEqual(tab.read_draft()['settings']['skills'], chosen)
+        tab.instructions.get_buffer().set_text('Be brief.')
+        pump_until(lambda: tab.agent_mark.get_visible() and tab.save_changes_button.get_visible(), timeout=WAIT)
+        self.click(tab.save_changes_button)
+        pump_until(lambda: self.agent('Skilled')['document'].get('system') == 'Be brief.'
+                   and not tab.agent_mark.get_visible() and not tab._agents_reading
+                   and tab._agent_now == self.agent('Skilled'), timeout=WAIT)
+        self.assertEqual(self.agent('Skilled')['document']['skills'], chosen)
+        self.in_folder(tab)
+        self.ran(tab, 'Hello.', 'Hi.')
+        self.assertEqual((self.sent(tab)['skills'], self.settings(tab)['request']['skills']), (chosen, chosen))
+        # An edit of a page once there is a session: the session keeps it, and the next run is sent it.
+        tab.instructions.get_buffer().set_text('Be thorough.')
+        pump_until(lambda: self.settings(tab)['request'].get('system') == 'Be thorough.', timeout=WAIT)
+        self.assertEqual(self.settings(tab)['request']['skills'], chosen)
+        self.ran(tab, 'Again.', 'Hi.')
+        self.assertEqual(self.sent(tab)['skills'], chosen)
+        # A tab opened on the session reads it. A choice changed by another client is a difference, whatever the order.
+        other = self.opened_from_agent(window, stored['id'], 'Skilled')
+        self.put({'name': 'Skilled', 'system': 'Be brief.',
+                  'skills': {'on': True, 'choices': {'tidy': 'always', 'sums': 'off'}}}, stored['id'])
+        pump_until(lambda: other._agent_now == self.agent('Skilled') and not other._agents_reading, timeout=WAIT)
+        self.assertFalse(other.agent_mark.get_visible())
+        self.put({'name': 'Skilled', 'system': 'Be brief.', 'skills': {'on': False}}, stored['id'])
+        pump_until(lambda: other.use_new_button.get_visible(), timeout=WAIT)
+        other.agent_choice.set_selected(0)
+        pump_until(lambda: other._agent is None, timeout=WAIT)
+        self.assertIsNone(other._skill_choice)
+
     def test_the_drop_down_is_off_while_the_session_s_settings_are_read_and_a_choice_made_then_is_not_taken(self):
         self.storage.db.folders.add(self.work, trust='ask')
         stored = self.put({'name': 'Brief', 'system': 'Be brief.'})
@@ -636,6 +674,7 @@ class SavedAgentsTests(AgentCase):
                     'tools': ['kit_decide'], 'agentRecipes': ['Sum'],
                     'roles': {'writer': {'hostId': host, 'model': 'zeta'}},
                     'allowedModels': [{'hostId': host, 'model': None}],
+                    'skills': {'choices': {'sums': 'always', 'tidy': 'off'}},
                     'settings': {'limits.max_turns': 5, 'approval.read': 'always'}}
         stored = self.put(document)
         pump_until(lambda: stored['id'] in saved.items, timeout=WAIT)
@@ -662,11 +701,13 @@ class SavedAgentsTests(AgentCase):
             (_('Model'), model.format('test', self.host['name'])), (_('Thinking'), _('On')),
             (_('Tools'), _('{0}: {1}').format(ngettext('{0} tool', '{0} tools', 1).format(1), title)),
             (_('Recipes sub-agents may run'), 'Sum'),
+            (_('Skills'), 'On · sums: Always Loaded, tidy: Off'),
             (_('Roles'), _('{0}: {1}').format('writer', model.format('zeta', self.host['name']))),
             (_('Allowed Models'), _('Every model of {0}').format(self.host['name'])),
             (_('Settings'), ', '.join(_('{0}: {1}').format(registry.get(key).label(), value_words(registry.get(key), value))
                                       for key, value in document['settings'].items())),
-            (_('Instructions'), 'Be exact.')])
+            (_('Instructions'), 'Be exact.'),
+            (not_on_words(['sums']), '')])
         told.clear()
         with patch.object(window, 'say', told.append):
             self.click(dialog.action_button)

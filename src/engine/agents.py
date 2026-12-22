@@ -12,6 +12,7 @@ saved agent when a run starts. Each change is told to every listener of `listen_
 from gettext import gettext as _
 from typing import Any, Optional
 
+from .. import skill_choice
 from ..agent import recipe as recipes
 from ..agent import saved
 from ..agent_store import NameTaken
@@ -96,7 +97,8 @@ class AgentCalls(own.Part):
         """`agents/import`: a document from elsewhere, checked as one that may only narrow and tighten for every
         profile a run of it may have, whoever imports it, and kept as a new agent when the checks find nothing; `{findings}`, and `agent` and
         `created` when it was kept. A name another agent has is a finding (case set aside, naming the agent as it is
-        named). With `dryRun`, it is only checked: nothing is stored."""
+        named). With `dryRun`, it is only checked: nothing is stored. Where nothing was found wrong, `skillsNotOn` has
+        the skills it offers or loads that are not on here (`Engine._skills_not_on`), which its runs go without."""
         params = own.params('agents/import', self._in(params))
         document = params['document']
         found = self._agent_checked(document, imported=True)
@@ -109,4 +111,6 @@ class AgentCalls(own.Part):
                 made['agent'], made['created'] = self._agent_put(document, None)
             except NameTaken as exc:  # stored by another between the look and the write
                 made['findings'] = [_taken(exc.name)]
+        if not made['findings']:
+            made.update(self._skills_not_on(skill_choice.wanted(document.get('skills'))))
         return self._out(made)

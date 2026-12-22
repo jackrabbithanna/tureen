@@ -9557,6 +9557,11 @@ msgstr "{field}: deve essere un oggetto JSON."
 msgid "{field}: must be refuse or fail."
 msgstr "{field}: deve essere refuse o fail."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be off, choose or always."
+msgstr "{field}: deve essere off, choose o always."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this field is needed."
@@ -9616,6 +9621,16 @@ msgstr "{field}: una ricetta ha bisogno di passi o di un prompt."
 #, python-brace-format
 msgid "{field}: a system prompt goes with a prompt, not with steps."
 msgstr "{field}: un prompt di sistema va con un prompt, non con dei passi."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: skills go with a prompt, not with steps."
+msgstr "{field}: le skill vanno con un prompt, non con dei passi."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a skill’s name: 1 to 64 letters, digits, hyphens, underscores and dots, not beginning with a dot."
+msgstr "{field}: deve essere il nome di una skill: da 1 a 64 lettere, cifre, trattini, trattini bassi e punti, senza iniziare con un punto."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -11475,6 +11490,41 @@ msgstr "disattivata"
 #: src/agent/skill_tools.py
 msgid "no longer in its folder"
 msgstr "non più nella sua cartella"
+
+#: src/agent/skill_list.py
+msgid "not installed"
+msgstr "non installata"
+
+#: src/agent/skill_list.py
+msgid "could not be read"
+msgstr "impossibile da leggere"
+
+#: src/agent/skill_list.py
+msgid "its name is kept for Tureen’s built-in skills"
+msgstr "il suo nome è riservato alle skill integrate di Tureen"
+
+#. Translators: skills a recipe names that its run is not offered, each as NAME (why), with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Not offered: {0}."
+msgstr "Non offerte: {0}."
+
+#: src/import_words.py
+msgid "Model Chooses"
+msgstr "Sceglie il modello"
+
+#: src/import_words.py
+msgid "Always Loaded"
+msgstr "Sempre caricata"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Names skills that are not on here, and runs without them: {0}."
+msgstr "Nomina skill che qui non sono attive e viene eseguito senza di esse: {0}."
+
+#: src/cli/run.py
+msgid "Give the run no skills, whatever is switched on"
+msgstr "Non dare skill all’esecuzione, qualunque siano quelle attive"
 
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"

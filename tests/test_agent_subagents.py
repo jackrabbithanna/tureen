@@ -1591,7 +1591,8 @@ class MoreSendTests(SubagentCase):
     def test_send_input_is_of_the_class_a_spawn_on_the_same_host_and_model_is(self):
         # The policy asks about a call by its risk alone: the same risk is asked about the same way.
         settings = SimpleNamespace(is_paid=lambda host_id: host_id == 'paid')
-        hub = SimpleNamespace(target_of=lambda one: {'a': ('paid', 'big'), 'b': ('free', 'small')}.get(one))
+        hub = SimpleNamespace(target_of=lambda one: {'a': ('paid', 'big'), 'b': ('free', 'small')}.get(one),
+                              skills=lambda args: [])
         for agent, host_id, model in (('a', 'paid', 'big'), ('b', 'free', 'small')):
             with self.subTest(agent=agent):
                 ctx = SimpleNamespace(caller=SimpleNamespace(host_id=host_id, model=model))

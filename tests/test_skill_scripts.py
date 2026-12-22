@@ -17,8 +17,8 @@ from unittest.mock import patch
 from script_kit import BY_RULE, COMMANDS, CONTAINED, SAY, ScriptCase, ours, shell
 from skill_kit import BUILT_IN, built_in, write_skill
 from src.agent import skill_scripts, skill_tools
-from src.agent.skill_scripts import (CHANGED, GONE, LATE, NO_SCRIPT, NOT_ALLOWED, NOT_LOADED, NOT_WATCHED, OFF, UNTOLD,
-                                     WORDS, Scripts, standing)
+from src.agent.skill_scripts import (CHANGED, GONE, LATE, NO_SCRIPT, NOT_ALLOWED, NOT_LOADED, NOT_OFFERED, NOT_WATCHED,
+                                     OFF, UNTOLD, WORDS, Scripts, standing)
 from src.engine import records as rec
 from src.settings_registry import COMMAND_SECONDS, COMMAND_SECONDS_MAX, HIDE_HOME, SKILL_FOLDERS
 from src.skills import files, places
@@ -131,9 +131,8 @@ class StandingTests(ScriptCase):
             NOT_WATCHED: head + 'and Tureen cannot watch every file of that skill for changes, so its scripts may not run.'
             + instead + '.',
             LATE: head + 'whose files could not be checked in time, so its scripts may not run now.' + instead + '.',
-            GONE: head + 'whose folder no longer holds that skill. Go on without it.'})
-        self.assertEqual(skill_scripts.CHILD.format('sums'), head + 'and a sub-agent has no skills. Go on without it, and '
-                                                                    'say in your answer what you could not do.')
+            GONE: head + 'whose folder no longer holds that skill. Go on without it.',
+            NOT_OFFERED: head + 'which is not offered to this run. Go on without it.'})
 
     def test_a_folder_that_is_a_link_is_the_skill_s_by_either_path_and_a_path_that_leaves_it_is_not(self):
         real = self.skill('sums', where=self.place('kept'), listed=False)
@@ -218,11 +217,17 @@ class StandingTests(ScriptCase):
         self.db.skills.say(places.BUILTIN, 'tureen-x', on=False)
         self.assertEqual(standing(self.listed[0], self.db.skills.rows())[0], OFF)
 
-    def test_a_sub_agent_has_none_loaded_and_is_told_so_in_words_of_its_own(self):
+    def test_a_sub_agent_is_judged_by_its_own_loads_in_the_words_of_any(self):
         folder = self.skill(allowed=True)
         with patch.object(skill_scripts.owners, 'of', lambda context: 'child-1'):
             (found,), shown = self.looked(f'{folder}/scripts/say.sh', loads=['sums'])
-        self.assertEqual((found.why, found.words, shown), (NOT_LOADED, skill_scripts.CHILD.format('sums'), ()))
+        self.assertEqual((found.why, found.words, shown), (NOT_LOADED, WORDS[NOT_LOADED].format('sums'), ()))
+
+    def test_one_the_run_s_choice_leaves_out_is_refused_loaded_or_not(self):
+        folder = self.skill(allowed=True)
+        self.listed[-1]['choice'] = 'off'
+        (found,), shown = self.looked(f'{folder}/scripts/say.sh')
+        self.assertEqual((found.why, found.words, shown), (NOT_OFFERED, WORDS[NOT_OFFERED].format('sums'), ()))
 
 
 # What a command's words show and what they do not, `{s}` the skill's folder under the home folder, `{n}` its parent.

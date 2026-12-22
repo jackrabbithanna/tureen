@@ -393,6 +393,7 @@ _tureen__run() {
     '--max-turns=[the most turns, no more than the setting]:number: ' \
     '--max-minutes=[the most minutes of work, no more than the setting]:number: ' \
     '--plan-first[plan first, and wait for the plan to be approved]' \
+    '--no-skills[give the run no skills]' \
     '--folder=[work in this folder, with the tools for files and commands]:folder:_files -/' \
     '*--allow-folder=[a further folder the run may use]:folder:_files -/' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \

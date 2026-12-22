@@ -9533,6 +9533,11 @@ msgstr "{field}: يجب أن يكون كائن JSON."
 msgid "{field}: must be refuse or fail."
 msgstr "{field}: يجب أن يكون refuse أو fail."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be off, choose or always."
+msgstr "{field}: يجب أن يكون off أو choose أو always."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this field is needed."
@@ -9592,6 +9597,16 @@ msgstr "{field}: تحتاج الوصفة إلى خطوات أو موجّه."
 #, python-brace-format
 msgid "{field}: a system prompt goes with a prompt, not with steps."
 msgstr "{field}: موجّه النظام يأتي مع موجّه، لا مع خطوات."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: skills go with a prompt, not with steps."
+msgstr "{field}: المهارات تأتي مع موجّه، لا مع خطوات."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a skill’s name: 1 to 64 letters, digits, hyphens, underscores and dots, not beginning with a dot."
+msgstr "{field}: يجب أن يكون اسم مهارة: من 1 إلى 64 من الأحرف والأرقام والشرطات والشرطات السفلية والنقاط، ولا يبدأ بنقطة."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -11475,6 +11490,41 @@ msgstr "موقوفة"
 #: src/agent/skill_tools.py
 msgid "no longer in its folder"
 msgstr "لم تعد في مجلدها"
+
+#: src/agent/skill_list.py
+msgid "not installed"
+msgstr "غير مثبّتة"
+
+#: src/agent/skill_list.py
+msgid "could not be read"
+msgstr "تعذّرت قراءتها"
+
+#: src/agent/skill_list.py
+msgid "its name is kept for Tureen’s built-in skills"
+msgstr "اسمها محجوز لمهارات Tureen المضمّنة"
+
+#. Translators: skills a recipe names that its run is not offered, each as NAME (why), with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Not offered: {0}."
+msgstr "لم تُعرض: {0}."
+
+#: src/import_words.py
+msgid "Model Chooses"
+msgstr "النموذج يختار"
+
+#: src/import_words.py
+msgid "Always Loaded"
+msgstr "تُحمَّل دائمًا"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Names skills that are not on here, and runs without them: {0}."
+msgstr "يسمّي مهارات ليست مفعّلة هنا، ويعمل من دونها: {0}."
+
+#: src/cli/run.py
+msgid "Give the run no skills, whatever is switched on"
+msgstr "عدم إعطاء التشغيل أي مهارات، مهما كان المفعّل منها"
 
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"

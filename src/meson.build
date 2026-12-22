@@ -129,6 +129,7 @@ tureen_sources = [
   'settings_policy.py',
   'settings_store.py',
   'allowed_entries.py',
+  'skill_choice.py',
   'recipe_store.py',
   'agent_store.py',
   'skill_store.py',

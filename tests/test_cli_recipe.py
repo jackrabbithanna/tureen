@@ -528,6 +528,16 @@ class ImportExportTests(Case):
         self.assertEqual(status, statuses.USAGE)
         self.assertTrue(json.loads(out)['findings'])
 
+    def test_the_skills_it_names_are_shown_and_those_not_on_said_as_it_is_imported(self):
+        path = self.written(prompted('Do sums.', name='Summer', skills=['sums', 'tidy']))
+        line = 'Names skills that are not on here, and runs without them: sums, tidy.'
+        for argv in (('--dry-run',), ()):
+            status, out, err = self.tureen('recipe', 'import', path, *argv)
+            self.assertEqual((status, err), (statuses.OK, ''))
+            self.assertIn(line, out.splitlines())
+        status, out, _err = self.tureen('recipe', 'show', 'Summer')
+        self.assertIn('Skills: sums, tidy', out.splitlines())
+
     def test_findings_and_files_that_are_not_recipes(self):
         path = self.written(steps(('kit_read', {'key': '{{nothing}}'}), colour='blue'))
         status, out, err = self.tureen('recipe', 'import', path)

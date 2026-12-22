@@ -411,6 +411,19 @@ class PresetTests(Fixture):
                 with self.subTest(field=name, value=value):
                     self.refused(self.agent(**{name: value}), name, 'a recipe has no such field')
 
+    def test_a_prompt_may_name_skills_by_their_form_alone_and_steps_none(self):
+        self.assertEqual(recipe.FIELDS.index('skills'), recipe.FIELDS.index('tools') + 1)
+        for named in ([], ['not-here'], [f's{n}' for n in range(64)]):
+            with self.subTest(skills=len(named)):
+                self.assertEqual(self.found(changed(PROMPT, skills=named)), [])
+        for named, field, words in (('sums', 'skills', 'must be a list'), ([f's{n}' for n in range(65)], 'skills', '64'),
+                                    (['a', 'b', 'a'], 'skills[3]', ''), (['.a'], 'skills[1]', 'must be a skill’s name'),
+                                    ([3], 'skills[1]', 'must be a skill’s name')):
+            with self.subTest(skills=str(named)[:40]):
+                self.refused(changed(PROMPT, skills=named), field, words)
+        found = self.refused(changed(STEPS, skills=['sums']), 'skills', 'go with a prompt')
+        self.assertEqual(found[0]['message'], 'skills: skills go with a prompt, not with steps.')
+
     def test_any_recipe_may_name_the_os_tools(self):
         for document in (self.agent(tools=['kit_read', 'read']), changed(PROMPT, tools=['kit_read', 'read']),
                          changed(PROMPT, preset='conductor', tools=['read'])):

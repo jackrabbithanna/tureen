@@ -255,6 +255,7 @@ complete -c tureen -n '__tureen_at "run"' -l system -x -d 'What to tell the mode
 complete -c tureen -n '__tureen_at "run"' -l max-turns -x -d 'The most turns, no more than the setting'
 complete -c tureen -n '__tureen_at "run"' -l max-minutes -x -d 'The most minutes of work, no more than the setting'
 complete -c tureen -n '__tureen_at "run"' -l plan-first -d 'Plan first, and wait for the plan to be approved'
+complete -c tureen -n '__tureen_at "run"' -l no-skills -d 'Give the run no skills'
 complete -c tureen -n '__tureen_at "run"' -l folder -x -a '(__fish_complete_directories)' -d 'Work in this folder, with the tools for files and commands'
 complete -c tureen -n '__tureen_at "run"' -l allow-folder -x -a '(__fish_complete_directories)' -d 'A further folder the run may use'
 complete -c tureen -n '__tureen_at "run"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'

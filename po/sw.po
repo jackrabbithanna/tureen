@@ -9549,6 +9549,11 @@ msgstr "{field}: lazima kiwe kitu cha JSON."
 msgid "{field}: must be refuse or fail."
 msgstr "{field}: lazima kiwe refuse au fail."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be off, choose or always."
+msgstr "{field}: lazima kiwe off, choose au always."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this field is needed."
@@ -9608,6 +9613,16 @@ msgstr "{field}: mapishi yanahitaji hatua au maelekezo."
 #, python-brace-format
 msgid "{field}: a system prompt goes with a prompt, not with steps."
 msgstr "{field}: maelekezo ya mfumo huenda na maelekezo, si na hatua."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: skills go with a prompt, not with steps."
+msgstr "{field}: ujuzi huenda na maelekezo, si na hatua."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a skill’s name: 1 to 64 letters, digits, hyphens, underscores and dots, not beginning with a dot."
+msgstr "{field}: lazima liwe jina la ujuzi: herufi, tarakimu, vistari, mistari ya chini na nukta 1 hadi 64, bila kuanza na nukta."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -11467,6 +11482,41 @@ msgstr "umezimwa"
 #: src/agent/skill_tools.py
 msgid "no longer in its folder"
 msgstr "haupo tena kwenye folda yake"
+
+#: src/agent/skill_list.py
+msgid "not installed"
+msgstr "haujasakinishwa"
+
+#: src/agent/skill_list.py
+msgid "could not be read"
+msgstr "haukuweza kusomwa"
+
+#: src/agent/skill_list.py
+msgid "its name is kept for Tureen’s built-in skills"
+msgstr "jina lake limetengwa kwa ujuzi uliojengwa ndani ya Tureen"
+
+#. Translators: skills a recipe names that its run is not offered, each as NAME (why), with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Not offered: {0}."
+msgstr "Haukutolewa: {0}."
+
+#: src/import_words.py
+msgid "Model Chooses"
+msgstr "Modeli Huchagua"
+
+#: src/import_words.py
+msgid "Always Loaded"
+msgstr "Hupakiwa Daima"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Names skills that are not on here, and runs without them: {0}."
+msgstr "Inataja ujuzi ambao haujawashwa hapa, na huendeshwa bila huo: {0}."
+
+#: src/cli/run.py
+msgid "Give the run no skills, whatever is switched on"
+msgstr "Usipe uendeshaji ujuzi wowote, chochote kilichowashwa"
 
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"

@@ -9,11 +9,14 @@ widgets.
 `everything` is the one finding of the places from the settings and the store, which the engine's calls
 (`engine.skills`) and an agent's run (`agent.skill_list`) share.
 
+**By name** (WP-303): a recipe names the skills its run is offered, and an import says which of those a document names
+are not on here (`not_on`): neither switches one on.
+
 **Left out, and logged:** a skill whose folder's path is no UTF-8, which no log can keep; and folders of one name in one
 place where that time was over before it was known which of them the person switched on."""
 import logging
-from dataclasses import dataclass
-from typing import Any, Iterable, Optional
+from dataclasses import dataclass, field
+from typing import Any, Collection, Iterable, Mapping, Optional
 
 from ..settings_registry import SKILL_FOLDERS
 from . import places, state
@@ -23,15 +26,20 @@ log = logging.getLogger(__name__)
 
 # The most skills one run is offered, the first by the places' order.
 MOST = 2000
+# Why a skill named is not offered: none of that name was found, it is off, its name is kept for Tureen's own, or it
+# could not be told in time, or kept.
+NOT_INSTALLED, OFF, RESERVED, UNTOLD = 'notInstalled', 'off', 'reserved', 'untold'
 
 
 @dataclass(frozen=True)
 class Offered:
     """The skills a run is offered (`places.Found`), by name, and how many past `MOST` were left out; and what was found
-    of its project's, None where they are not read."""
+    of its project's, None where they are not read; and, where the skills were named, those named that are not offered,
+    each with why."""
     skills: tuple
     left: int = 0
     project: Optional[Project] = None
+    absent: Mapping = field(default_factory=dict)
 
 
 def everything(settings: Any, store: Any) -> places.Everything:
@@ -50,9 +58,28 @@ def _kept(path: str) -> bool:
         return False
 
 
-def offered(skills: Iterable[places.Found], rows: Iterable[dict], project: Optional[Project] = None) -> Offered:
+def _why(name: str, stand: Iterable[state.State]) -> str:
+    """Why no skill named `name` is offered."""
+    found = [each for each in stand if each.found.skill.name == name]
+    if not found:
+        return NOT_INSTALLED
+    if any(each.on for each in found):
+        return UNTOLD
+    return RESERVED if all(each.reserved for each in found) else OFF
+
+
+def not_on(names: Iterable[str], settings: Any, store: Any) -> list:
+    """Those of `names` that are not on here outside a project, now: not installed, off, or with a name kept for
+    Tureen's own. No place is looked through where there is no name."""
+    names = list(dict.fromkeys(names))
+    return list(offered(everything(settings, store).skills, store.rows(), None, names).absent) if names else []
+
+
+def offered(skills: Iterable[places.Found], rows: Iterable[dict], project: Optional[Project] = None,
+            only: Optional[Collection[str]] = None) -> Offered:
     """What a run is offered of the `skills` found outside a project, in the order a name is taken from, by what the
-    person said of each (`rows`, the store's), and of its `project`'s, before them."""
+    person said of each (`rows`, the store's), and of its `project`'s, before them; `only` those of these names, where
+    it is given."""
     made = []
     for found in project.skills if project is not None else ():
         if _kept(found.skill.folder):
@@ -71,5 +98,10 @@ def offered(skills: Iterable[places.Found], rows: Iterable[dict], project: Optio
             log.warning('The skill %s is offered to no run: its folder’s path is no UTF-8', each.found.skill.name)
         else:
             made.append(each.found)
+    absent = {}
+    if only is not None:
+        made = [found for found in made if found.skill.name in only]
+        there = {found.skill.name for found in made}
+        absent = {name: _why(name, stand) for name in only if name not in there}
     return Offered(tuple(sorted(made[:MOST], key=lambda found: found.skill.name)), max(len(made) - MOST, 0),
-                   project)
+                   project, absent)

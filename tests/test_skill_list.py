@@ -2,7 +2,8 @@
 end, the fitting to a model's context, and the note's words; then runs of a scripted model (none is called) through a
 real engine, with skills in folders of the test's own: the list taken once before the first request and sent from the
 log in every request, by a new engine too; a small model's names and count; nothing kept or sent where there is no
-skill, after a fault, in a chat, a recipe's run or a sub-agent's request.
+skill, after a fault, in a chat, or in the run of a recipe that names none; a sub-agent's request has the same block.
+(What a request, an agent and a recipe choose of skills is `test_skill_choice`'s.)
 (The line `tureen run` prints is `test_cli_agent`'s.)"""
 import json
 import threading
@@ -215,7 +216,7 @@ class RunTests(RunCase):
     def test_with_no_skill_on_nothing_is_kept_and_the_prompt_is_what_it_was(self):
         self.add('sums', on=False)
         task = self.done_run()
-        with patch.object(loop.AgentKind, 'offers_skills', False):
+        with patch.object(loop.AgentKind, 'offers_skills', lambda kind, record: False):
             self.done_run()
         self.assertEqual(self.lists(task['id']), [])
         self.assertEqual(self.system(0), self.system(1))
@@ -330,7 +331,7 @@ class RunTests(RunCase):
             figures = self.ours(self.closing(task['id']))[loop.CONTEXT_FULL]
             self.assertGreater(figures['tokens'], figures['limit'])
 
-    def test_a_recipe_s_run_has_none_and_never_looks(self):
+    def test_the_run_of_a_recipe_that_names_none_has_none_and_never_looks(self):
         self.add('sums')
         with patch.object(offered, 'everything') as looked:
             self.script.append(answering(piece('Tidied.'), done()))
@@ -339,7 +340,7 @@ class RunTests(RunCase):
         looked.assert_not_called()
         self.assertEqual(self.lists(task['id']), [])
         self.assertNotIn(skill_list.BEGINS, self.system())
-        self.assertFalse(player.RecipeLoop.offers_skills)
+        self.assertFalse(player.RecipeLoop.offers_skills(None, {}))
 
     def test_a_run_s_replay_and_its_export_go_with_the_event_and_without(self):
         with_none = self.done_run()
@@ -356,17 +357,18 @@ class RunTests(RunCase):
 
 
 class ChildTests(Skills, children.SubagentCase):
-    def test_a_sub_agent_s_request_has_no_list(self):
+    def test_a_sub_agent_s_request_has_the_run_s_list_which_is_taken_once(self):
         self.db.skills.environ = {'HOME': self.folder}
         self.add('sums')
         self.child('Count.', answering(piece('Three.'), done()))
         task = self.go([piece(calls=[children.spawn('Count.')]), done()], [piece(calls=[children.wait()]), done()],
                        [piece('Done.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
-        self.assertIn('- sums: What sums does.', self.given(0)[0]['content'])
+        value, = self.lists(task['id'])
+        self.assertIn('- sums: What sums does.', value['content'])
         request, = self.asked['Count.']
-        self.assertNotIn(skill_list.BEGINS, json.dumps(request))
-        self.assertEqual(len(self.lists(task['id'])), 1)
+        for messages in (self.given(0), request['messages']):
+            self.assertEqual(messages[0]['content'].count(value['content']), 1)
 
 
 class ChatTests(Skills, test_chat_run.ChatCase):

@@ -27,8 +27,8 @@ or no is made text with no warning, as the standard's own reader makes it; a lis
 **The description** is required, and given as one line: each run of white space made one space, and every control,
 invisible and direction-changing character (`hidden_character`) taken out, with a warning. **The name** that holds
 such a character, or an angle bracket, is refused, and the folder's own name is held to the same; a `name` valid by
-the standard (`_standard_name`) is the skill's, else the folder's name stands in for it (`_usable_folder`), with a
-warning. **Every other field** is kept as text or as a plain JSON value (`_plain`), bounded (`VALUE_MOST`,
+the standard (`_standard_name`) is the skill's, else the folder's name stands in for it (`skill_choice.usable_name`),
+with a warning. **Every other field** is kept as text or as a plain JSON value (`_plain`), bounded (`VALUE_MOST`,
 `VALUES_MOST`). Nothing here acts on any field: `allowed-tools`, a hook, a model, a sub-agent are kept to be shown."""
 import base64
 import codecs
@@ -44,6 +44,7 @@ from typing import Any, Optional, Union
 
 import yaml
 
+from ..skill_choice import NAME_MOST, usable_name
 from ..tools.paths import PathError, follow, open_checked, within
 
 FILE, LOWER_FILE = 'SKILL.md', 'skill.md'
@@ -55,7 +56,7 @@ MOST_BYTES = 256 * 1024
 HEADER_MOST = 8 * 1024
 NESTING_MOST = 32
 # The standard's bounds: a name, a description, a compatibility line, in characters.
-NAME_MOST, DESCRIPTION_MOST, COMPATIBILITY_MOST = 64, 1024, 500
+DESCRIPTION_MOST, COMPATIBILITY_MOST = 1024, 500
 # A kept value (an unused field's, a metadata value made text): the most of one, the most of all of them together, as
 # characters of their JSON text, and how deep one may nest. One past a bound is `TOO_LONG` in their place.
 VALUE_MOST, VALUES_MOST, DEPTH_MOST = 16 * 1024, 256 * 1024, 32
@@ -475,13 +476,6 @@ def _standard_name(text: str) -> tuple:
     return name, None
 
 
-def _usable_folder(name: str) -> bool:
-    """Whether a folder's name can stand in for a skill's: 1 to 64 letters, digits, hyphens, underscores and dots,
-    not beginning with a dot."""
-    return (0 < len(name) <= NAME_MOST and not name.startswith('.')
-            and all(character.isalnum() or character in '-_.' for character in name))
-
-
 def _description(fields: dict, warnings: list) -> str:
     if 'description' not in fields:
         raise _Refused('no_description')
@@ -527,7 +521,7 @@ def _name(fields: dict, folder: str, warnings: list) -> str:
         if name != stand_in:
             warnings.append(Note('name_not_folder', {'name': name, 'folder': folder_name}))
         return name
-    if not _usable_folder(stand_in):
+    if not usable_name(stand_in):
         raise _Refused('no_usable_name', folder=folder_name, name=given if isinstance(given, str) else None)
     facts = {'used': stand_in}
     if isinstance(given, str):

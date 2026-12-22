@@ -14,6 +14,10 @@ A document is a JSON object; each field may be left out but `format` and `name`:
   absent, the one default (`presets.default_tools`);
 - `agentRecipes`, the names of the saved prompt recipes its sub-agents may run: names, not ids, since a recipe's name
   is one whatever its case and means the same on another computer, as a role's does;
+- `skills` (step 13, WP-303), whether its runs have skills and what is chosen for each by name, as a session's
+  (`skill_choice`): `{on?, choices?: {NAME: "off" | "choose" | "always"}}`; absent, skills are on and nothing is chosen.
+  Checked for its form alone, put or imported: a skill that is not on here is left out of a run, and switched on by
+  nothing here;
 - `roles`, `{role: {hostId, model} | null}`, and `allowedModels`, `[{hostId, model}]`, as a session's and a recipe's;
 - `settings`, `{key: value}`, the session's own overrides: the asking settings, the reply's most length and any other
   a session may set.
@@ -31,11 +35,12 @@ import json
 from gettext import gettext as _
 from typing import Any, Optional
 
+from .. import skill_choice
 from . import presets
-from .recipe import MOST_BYTES, MOST_DEPTH, MOST_ITEMS, PROMPT, _Check, _fault, form, shown
+from .recipe import MOST_BYTES, MOST_DEPTH, MOST_ITEMS, PROMPT, _Check, _child, _fault, form, shown
 
 FORMAT = 1
-FIELDS = ('format', 'name', 'description', 'target', 'thinking', 'system', 'tools', 'agentRecipes', 'roles',
+FIELDS = ('format', 'name', 'description', 'target', 'thinking', 'system', 'tools', 'agentRecipes', 'skills', 'roles',
           'allowedModels', 'settings')
 # The field a finding of the whole document names.
 AGENT = 'agent'
@@ -85,6 +90,7 @@ class _AgentCheck(_Check):
         self._words('system')
         self._tools()
         self._recipes()
+        self._skills()
         self._roles(entries)
         self._settings()
         self._hidden(document, '')
@@ -161,6 +167,28 @@ class _AgentCheck(_Check):
                 seen.add(name.casefold())
                 if self.recipes is not None and not _prompt(self.recipes.named(name)):
                     self.add(field, _('{field}: there is no saved prompt recipe named {name}.'), name=shown(name))
+
+
+    def _skills(self) -> None:
+        """What is chosen of skills, by its form (`skill_choice.reads`)."""
+        given = self.document.get('skills')
+        if 'skills' not in self.document or not self._object('skills', given):
+            return
+        self._unknown('skills', given, skill_choice.FIELDS)
+        if not isinstance(given.get('on', True), bool):
+            self.add('skills.on', _('{field}: must be true or false.'))
+        chosen = given.get('choices', {})
+        if not self._object('skills.choices', chosen):
+            return
+        if len(chosen) > skill_choice.MOST:
+            self.add('skills.choices', _('{field}: may hold at most {most} items.'), most=skill_choice.MOST)
+            return
+        for name, choice in chosen.items():
+            field = _child('skills.choices', name)
+            if not skill_choice.usable_name(name):
+                self._no_name(field)
+            elif not isinstance(choice, str) or choice not in skill_choice.CHOICES:
+                self.add(field, _('{field}: must be off, choose or always.'))
 
 
 def _prompt(found: Optional[dict]) -> bool:

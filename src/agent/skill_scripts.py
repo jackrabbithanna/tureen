@@ -30,7 +30,7 @@ that one of a folder above the run's, whose scripts the project's commands run, 
 is seen there already, and the tool hands no such one on (`tools.os_shell`).
 
 The executor hands `Scripts` to the tools (`ToolContext.skill_scripts`), whose modules know nothing of this one, and
-only in a run whose log has a list. A sub-agent has loaded nothing, so no script runs for it."""
+only in a run whose log has a list. A sub-agent is judged by what it has loaded itself, as any agent is."""
 import dataclasses
 import os
 import stat
@@ -44,14 +44,16 @@ from ..skills.reading import Skill, read_with_text
 from ..tools import paths
 from . import owner as owners
 from . import presets
+from .skill_list import given
 
 # How long the files' work of one command may take, for every skill it names together.
 SECONDS = 2.0
-# Why a skill's scripts may not run: it is not loaded; the person switched it off since the run began, or has not allowed
-# its scripts; it has no script, which nobody can allow; its files are not those they were allowed for; some of them
-# cannot be watched; they could not be looked at in time; its folder holds it no more.
-NOT_LOADED, OFF, NOT_ALLOWED, NO_SCRIPT, CHANGED, NOT_WATCHED, LATE, GONE = WHY = (
-    'notLoaded', 'off', 'notAllowed', 'noScript', 'changed', 'notWatched', 'late', 'gone')
+# Why a skill's scripts may not run: it is not loaded; or it is not, and is at `off` for the run (`skill_choice`), whose
+# model could not load it; the person switched it off since the run began, or has not allowed its scripts; it has no
+# script, which nobody can allow; its files are not those they were allowed for; some of them cannot be watched; they
+# could not be looked at in time; its folder holds it no more.
+NOT_LOADED, NOT_OFFERED, OFF, NOT_ALLOWED, NO_SCRIPT, CHANGED, NOT_WATCHED, LATE, GONE = WHY = (
+    'notLoaded', 'notOffered', 'off', 'notAllowed', 'noScript', 'changed', 'notWatched', 'late', 'gone')
 
 # Words a model reads: English. What is refused and why, then what to do instead.
 _LOAD, _READ, _SEARCH = presets.SKILL_TOOLS
@@ -60,6 +62,7 @@ _INSTEAD = (f' Read a file of it with {_READ}. Do by hand what the skill says it
             'could not do')
 WORDS = {
     NOT_LOADED: _HEAD + f'which is not loaded. Load it first, with {_LOAD}, and read a file of it with {_READ}.',
+    NOT_OFFERED: _HEAD + 'which is not offered to this run. Go on without it.',
     OFF: _HEAD + 'which the user has switched off since this run began. Go on without it.',
     NOT_ALLOWED: _HEAD + 'and the user has not allowed that skill\'s scripts to run.' + _INSTEAD
     + ': they can allow its scripts in the Skill Manager.',
@@ -87,8 +90,6 @@ UNSHOWN = {
     'so its scripts cannot run here.' + _INSTEAD + '.',
     NO_TIME: WORDS[LATE],
 }
-# A sub-agent has no tool that loads one.
-CHILD = _HEAD + 'and a sub-agent has no skills. Go on without it, and say in your answer what you could not do.'
 
 
 @dataclass(frozen=True)
@@ -264,8 +265,7 @@ class Scripts:
                 continue
             why, _top = judge(entry)
             if why is not None:
-                words = CHILD if why == NOT_LOADED and judge.owner is not None else WORDS[why]
-                return In(entry['name'], why, words.format(entry['name']))
+                return In(entry['name'], why, WORDS[why].format(entry['name']))
             found = found or entry
         if found is None:
             return In('', LATE, UNTOLD)
@@ -287,13 +287,17 @@ class _Judge:
         self.owner = owners.of(scripts.context)
         self.made: dict = {}
         self.names: Optional[dict] = None
+        self.hidden = {entry['name'] for entry in (*scripts.entries, *scripts.ours.values()) if not given(entry)}
         self.rows: Optional[list] = None
 
     def loaded(self) -> dict:
-        """The names of the skills the agent has loaded, the first loaded first."""
+        """The names of the skills the agent has loaded, the first loaded first; one at `off` for the run where this run
+        loaded it alone."""
         from .skill_tools import loaded  # which imports this module
         if self.names is None:
-            self.names = dict.fromkeys(load.name for load in reversed(loaded(self.context.context_details(), self.owner)))
+            self.names = dict.fromkeys(
+                load.name for load in reversed(loaded(self.context.context_details(), self.owner))
+                if load.name not in self.hidden or load.run_id == self.context.task_id)
         return self.names
 
     def __call__(self, entry: dict) -> tuple:
@@ -305,7 +309,7 @@ class _Judge:
                 self.made[name] = standing(entry, self.rows, self.end)
             else:
                 off = any((row['place'], row['path'], row['name']) == key(entry) and not row['is_on'] for row in self.rows)
-                self.made[name] = (OFF if off else NOT_LOADED), None
+                self.made[name] = (OFF if off else NOT_OFFERED if name in self.hidden else NOT_LOADED), None
         return self.made[name]
 
 
@@ -354,5 +358,6 @@ def offered(value: Optional[dict], context: Any, store: Any, project: Any = None
     return Scripts(value, context, store, project) if value is not None and store is not None else None
 
 
-__all__ = ['CHANGED', 'CHILD', 'GONE', 'In', 'KEPT', 'LATE', 'MANY', 'MANY_FLATPAK', 'NOT_ALLOWED', 'NOT_LOADED',
-           'NOT_WATCHED', 'NO_SCRIPT', 'NO_TIME', 'OFF', 'SECONDS', 'Scripts', 'UNSHOWN', 'UNTOLD', 'WHY', 'WORDS', 'key', 'offered', 'standing']
+__all__ = ['CHANGED', 'GONE', 'In', 'KEPT', 'LATE', 'MANY', 'MANY_FLATPAK', 'NOT_ALLOWED', 'NOT_LOADED',
+           'NOT_OFFERED', 'NOT_WATCHED', 'NO_SCRIPT', 'NO_TIME', 'OFF', 'SECONDS', 'Scripts', 'UNSHOWN', 'UNTOLD',
+           'WHY', 'WORDS', 'key', 'offered', 'standing']

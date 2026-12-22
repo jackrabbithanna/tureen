@@ -128,7 +128,8 @@ def listed_tools(service) -> tuple:
 
 def shown(document: dict, service) -> list:
     """A saved agent in words: its name, description, model, Thinking, tools by title (the default's where it names
-    none), the recipes its sub-agents may run, its roles, allowed models and settings, and its instructions."""
+    none), the recipes its sub-agents may run, what it chooses of skills, its roles, allowed models and settings, and
+    its instructions."""
     from ..import_words import value_words
     from ..settings_registry import default_registry
     from .recipe import Words, block
@@ -149,6 +150,10 @@ def shown(document: dict, service) -> list:
         made.append(_('{0}: {1}').format(_('Tools'), words.tools(names)))
     if document.get('agentRecipes'):
         made.append(said(_('Recipes sub-agents may run'), ', '.join(document['agentRecipes'])))
+    if 'skills' in document:
+        from ..import_words import skills_words
+        whole, chosen = skills_words(document['skills'])
+        made += [_('{0}: {1}').format(_('Skills'), whole), *(INDENT + cell_text(line) for line in chosen)]
     roles = document.get('roles') or {}
     if roles:
         made += ['', _('Roles'), *(INDENT + _('{0}: {1}').format(
@@ -232,6 +237,9 @@ def import_agent(arguments, service) -> int:
     name = (found.get('agent') or {}).get('name') or document.get('name')
     output.answer(_('{0} can be imported. Nothing was kept.').format(cell_text(name)) if arguments.dry_run
                   else _('Imported {0}.').format(cell_text(name)))
+    if found.get('skillsNotOn'):
+        from ..import_words import not_on_words
+        output.answer(cell_text(not_on_words(found['skillsNotOn'])))
     return statuses.OK
 
 
@@ -308,15 +316,16 @@ class Laid(NamedTuple):
     binding of the role orchestrator (`orchestrator`), its Thinking (`thinking`, None: the run's default), its
     instructions (`system`, None for none), the ids of the saved prompt recipes its sub-agents may run (`recipes`, sent
     only while the tools of sub-agents are on) and the names it gives that no saved prompt recipe has (`missing`, said
-    only then: `missing_words`), its settings (`settings`, the session's layer, below the request's), and the new
-    session's own settings (`session`: `roles`, `allowedModels` and `overrides` where it has them, and `agent`; the run
-    adds `request`, `request_part`)."""
+    only then: `missing_words`), what it chooses of skills (`skills`, None for nothing), its settings (`settings`, the
+    session's layer, below the request's), and the new session's own settings (`session`: `roles`, `allowedModels` and
+    `overrides` where it has them, and `agent`; the run adds `request`, `request_part`)."""
     target: Optional[dict]
     orchestrator: Optional[dict]
     thinking: Optional[bool]
     system: Optional[str]
     recipes: Optional[list]
     missing: list
+    skills: Optional[dict]
     settings: dict
     session: dict
 
@@ -344,7 +353,9 @@ def laid(service, found: dict) -> Laid:
     target = document.get('target')
     return Laid(dict(target) if isinstance(target, dict) else None, roles.get(ORCHESTRATOR),
                 document['thinking'] if isinstance(document.get('thinking'), bool) else None,
-                instructions(document.get('system')), recipes, missing, dict(document.get('settings') or {}), session)
+                instructions(document.get('system')), recipes, missing,
+                document['skills'] if isinstance(document.get('skills'), dict) else None,
+                dict(document.get('settings') or {}), session)
 
 
 def missing_words(missing: list) -> str:
@@ -355,16 +366,18 @@ def missing_words(missing: list) -> str:
 
 
 def request_part(tools: Optional[list], system: Optional[str], thinking: Optional[bool],
-                 recipes: Optional[list]) -> Optional[dict]:
+                 recipes: Optional[list], skills: Optional[dict] = None) -> Optional[dict]:
     """The new session's part `request` for a run of a saved agent: what the run is sent, as a tab's new session keeps
     it (`AgentTab._request_part`) and `presets.requested` reads it: its tools (absent for the one default), its
-    instructions, Thinking and the ids of the recipes its sub-agents may run, each where sent. No folder: a run's
-    folder is its own, as a plain `tureen run --folder` keeps none. None where nothing is sent."""
+    instructions, Thinking, the ids of the recipes its sub-agents may run and what is chosen of skills, each where sent.
+    No folder: a run's folder is its own, as a plain `tureen run --folder` keeps none. None where nothing is sent."""
     part: dict = {'kind': KIND}
     if tools is not None:
         part['tools'] = list(tools)
     if recipes:
         part['agentRecipes'] = list(recipes)
+    if skills is not None:
+        part['skills'] = skills
     if thinking is not None:
         part['thinking'] = thinking
     if system is not None:

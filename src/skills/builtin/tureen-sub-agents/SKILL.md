@@ -46,7 +46,8 @@ Call `spawn_agent` with the task and, only where you need them:
 - `spawn_agent.tools`: some of your own tools, by name. Without it, the sub-agent has all of yours that a sub-agent may have. Give fewer to one that should only look: it then cannot change anything by mistake.
 - `spawn_agent.role` or `spawn_agent.model`: another model for it. Without them, it has yours. Choose a model that can call tools, unless it needs none.
 - `spawn_agent.plan`: a list of steps in order, where the work has several and you know them. The sub-agent keeps this list and you see how far it is. It cannot be given with a recipe, nor in a run whose plan is switched off.
-- `spawn_agent.recipe`, in place of a task, where your instructions list recipes, with its values in `spawn_agent.variables`. The recipe has its own model and tools, so give no role, model or tools with it.
+- `spawn_agent.skills`: the skills it should begin with, by their exact names from your list of skills, at most eight. It is given their text at once; it has the list too and can load others itself. What you have loaded yourself is not passed on, so name what it needs.
+- `spawn_agent.recipe`, in place of a task, where your instructions list recipes, with its values in `spawn_agent.variables`. The recipe has its own model and tools, so give no role, model, tools or skills with it.
 
 The call answers at once with an id and a name, and the sub-agent works while you go on. Start those that do not depend on each other one after the other, before you wait for any.
 

@@ -502,6 +502,9 @@ DEFS.update({
 # (WP-231): the command run in that folder as the run ends, and how many times a failure is given back to the model.
 FINDINGS = {'type': 'array', 'items': _object({'field': NAME, 'message': TEXT})}
 DOCUMENT = {'type': 'object'}
+# The skills a document from elsewhere names that are not on here, so that its runs go without them (WP-303); left out
+# where there is none.
+SKILLS_NOT_ON = {'type': 'array', 'items': NAME, 'minItems': 1}
 DEFS.update({
     'RecipeRow': _object({'id': ID, 'name': NAME, 'description': TEXT, 'kind': {'enum': list(recipe_forms.FORMS)},
                           'variables': COUNT, 'createdAt': TIME, 'updatedAt': TIME}),
@@ -525,7 +528,7 @@ DEFS.update({
     'recipes/delete#result': _object({'deleted': FLAG}),
     'recipes/import#params': _object({'document': DOCUMENT}, {'dryRun': FLAG}),
     'recipes/import#result': _object({'findings': FINDINGS, 'tightens': {'oneOf': [{'type': 'null'}, _ref('Tightens')]}},
-                                     {'recipe': _ref('RecipeRow'), 'created': FLAG}),
+                                     {'recipe': _ref('RecipeRow'), 'created': FLAG, 'skillsNotOn': SKILLS_NOT_ON}),
     RECIPES_CHANGED: _object({'recipeIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
@@ -544,7 +547,8 @@ DEFS.update({
     'agents/delete#params': _object({'id': ID}),
     'agents/delete#result': _object({'deleted': FLAG}),
     'agents/import#params': _object({'document': DOCUMENT}, {'dryRun': FLAG}),
-    'agents/import#result': _object({'findings': FINDINGS}, {'agent': _ref('AgentRow'), 'created': FLAG}),
+    'agents/import#result': _object({'findings': FINDINGS}, {'agent': _ref('AgentRow'), 'created': FLAG,
+                                                             'skillsNotOn': SKILLS_NOT_ON}),
     AGENTS_CHANGED: _object({'agentIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
@@ -1178,6 +1182,7 @@ class Part:
     _delete_session: Callable[..., bool]
     _delete_if: Callable[..., bool]
     kept: Callable[[str], None]
+    _skills_not_on: Callable[[Any], dict]
     later: Callable[..., None]
     _exports: set
     _drop_export: Callable[[str], None]

@@ -9338,6 +9338,11 @@ msgstr "{field}: JSON オブジェクトである必要があります。"
 msgid "{field}: must be refuse or fail."
 msgstr "{field}: refuse または fail である必要があります。"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be off, choose or always."
+msgstr "{field}: off、choose、always のいずれかである必要があります。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this field is needed."
@@ -9397,6 +9402,16 @@ msgstr "{field}: レシピにはステップかプロンプトが必要です。
 #, python-brace-format
 msgid "{field}: a system prompt goes with a prompt, not with steps."
 msgstr "{field}: システムプロンプトはプロンプトと一緒に使い、ステップとは使いません。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: skills go with a prompt, not with steps."
+msgstr "{field}: スキルはプロンプトと一緒に使い、ステップとは使いません。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a skill’s name: 1 to 64 letters, digits, hyphens, underscores and dots, not beginning with a dot."
+msgstr "{field}: スキルの名前である必要があります。文字、数字、ハイフン、アンダースコア、ピリオドを 1～64 文字で、先頭にピリオドは使えません。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -11250,6 +11265,41 @@ msgstr "オフ"
 #: src/agent/skill_tools.py
 msgid "no longer in its folder"
 msgstr "フォルダーにもうありません"
+
+#: src/agent/skill_list.py
+msgid "not installed"
+msgstr "インストールされていません"
+
+#: src/agent/skill_list.py
+msgid "could not be read"
+msgstr "読み取れませんでした"
+
+#: src/agent/skill_list.py
+msgid "its name is kept for Tureen’s built-in skills"
+msgstr "名前が Tureen の組み込みスキル用に予約されています"
+
+#. Translators: skills a recipe names that its run is not offered, each as NAME (why), with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Not offered: {0}."
+msgstr "提示しなかったスキル: {0}。"
+
+#: src/import_words.py
+msgid "Model Chooses"
+msgstr "モデルが選択"
+
+#: src/import_words.py
+msgid "Always Loaded"
+msgstr "常に読み込む"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Names skills that are not on here, and runs without them: {0}."
+msgstr "ここでオンになっていないスキルを指定しており、それらなしで実行されます: {0}。"
+
+#: src/cli/run.py
+msgid "Give the run no skills, whatever is switched on"
+msgstr "何がオンになっていても、実行にスキルを与えない"
 
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"

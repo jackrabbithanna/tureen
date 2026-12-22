@@ -304,7 +304,14 @@ class _PromptLoop(AgentKind):
     nobody could be asked about refused, the run carrying on, or failing it at once (`whenUnattended`). A recipe's run
     never has the tools of sub-agents (WP-257); a recipe runs as a sub-agent through `RecipeLoop` (WP-261)."""
     offers_agents = False
-    offers_skills = False  # a recipe names its own (WP-303)
+
+    def offers_skills(self, record):
+        """Whether the run's recipe names a skill (WP-303): one that names none is offered none, and no place is looked
+        through for it. Nothing of its session's is read."""
+        return bool(self.skills_named(record))
+
+    def skills_named(self, record):
+        return record['document'].get('skills') or []
 
     def _round_ended(self, context, made, ending, spent):
         document = context.request['document']
@@ -446,7 +453,11 @@ class _PromptLoop(AgentKind):
 class RecipeLoop(_PromptLoop):
     """A prompt recipe run as a sub-agent of an agent's run (step 10, WP-261, `agent.subagents`): the prompt's loop on
     the sub-agent's context, whose record its spawn made as a recipe's run's (`Agents._record`), each stretch's ending
-    marked as a recipe's run alone marks it (`unchecked`)."""
+    marked as a recipe's run alone marks it (`unchecked`). It is offered no skill, whatever the recipe names (WP-303):
+    its spawn's result says so."""
+
+    def offers_skills(self, record):
+        return False
 
     def _stretch(self, context):
         return unchecked(context.request['document'], super()._stretch(context))

@@ -9560,6 +9560,11 @@ msgstr "{field}: має бути об’єктом JSON."
 msgid "{field}: must be refuse or fail."
 msgstr "{field}: має бути refuse або fail."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be off, choose or always."
+msgstr "{field}: має бути off, choose або always."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this field is needed."
@@ -9619,6 +9624,16 @@ msgstr "{field}: рецепт потребує кроків або запиту.
 #, python-brace-format
 msgid "{field}: a system prompt goes with a prompt, not with steps."
 msgstr "{field}: системний запит іде із запитом, а не з кроками."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: skills go with a prompt, not with steps."
+msgstr "{field}: навички йдуть із запитом, а не з кроками."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a skill’s name: 1 to 64 letters, digits, hyphens, underscores and dots, not beginning with a dot."
+msgstr "{field}: має бути назвою навички: від 1 до 64 літер, цифр, дефісів, підкреслень і крапок, не з крапки на початку."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -11484,6 +11499,41 @@ msgstr "вимкнена"
 #: src/agent/skill_tools.py
 msgid "no longer in its folder"
 msgstr "її більше немає в її теці"
+
+#: src/agent/skill_list.py
+msgid "not installed"
+msgstr "не встановлено"
+
+#: src/agent/skill_list.py
+msgid "could not be read"
+msgstr "не вдалося прочитати"
+
+#: src/agent/skill_list.py
+msgid "its name is kept for Tureen’s built-in skills"
+msgstr "її назву зарезервовано для вбудованих навичок Tureen"
+
+#. Translators: skills a recipe names that its run is not offered, each as NAME (why), with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Not offered: {0}."
+msgstr "Не запропоновано: {0}."
+
+#: src/import_words.py
+msgid "Model Chooses"
+msgstr "Вибирає модель"
+
+#: src/import_words.py
+msgid "Always Loaded"
+msgstr "Завжди завантажена"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Names skills that are not on here, and runs without them: {0}."
+msgstr "Називає навички, які тут не ввімкнено, і працює без них: {0}."
+
+#: src/cli/run.py
+msgid "Give the run no skills, whatever is switched on"
+msgstr "Не давати запуску навичок, хоч би що було ввімкнено"
 
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"

@@ -9586,6 +9586,11 @@ msgstr "{field}: πρέπει να είναι αντικείμενο JSON."
 msgid "{field}: must be refuse or fail."
 msgstr "{field}: πρέπει να είναι refuse ή fail."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be off, choose or always."
+msgstr "{field}: πρέπει να είναι off, choose ή always."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this field is needed."
@@ -9645,6 +9650,16 @@ msgstr "{field}: μια συνταγή χρειάζεται βήματα ή πρ
 #, python-brace-format
 msgid "{field}: a system prompt goes with a prompt, not with steps."
 msgstr "{field}: μια προτροπή συστήματος συνοδεύει προτροπή, όχι βήματα."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: skills go with a prompt, not with steps."
+msgstr "{field}: οι δεξιότητες συνοδεύουν προτροπή, όχι βήματα."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a skill’s name: 1 to 64 letters, digits, hyphens, underscores and dots, not beginning with a dot."
+msgstr "{field}: πρέπει να είναι όνομα δεξιότητας: 1 έως 64 γράμματα, ψηφία, παύλες, κάτω παύλες και τελείες, χωρίς τελεία στην αρχή."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -11504,6 +11519,41 @@ msgstr "απενεργοποιημένη"
 #: src/agent/skill_tools.py
 msgid "no longer in its folder"
 msgstr "δεν είναι πια στον φάκελό της"
+
+#: src/agent/skill_list.py
+msgid "not installed"
+msgstr "δεν είναι εγκατεστημένη"
+
+#: src/agent/skill_list.py
+msgid "could not be read"
+msgstr "δεν ήταν δυνατή η ανάγνωσή της"
+
+#: src/agent/skill_list.py
+msgid "its name is kept for Tureen’s built-in skills"
+msgstr "το όνομά της είναι δεσμευμένο για τις ενσωματωμένες δεξιότητες του Tureen"
+
+#. Translators: skills a recipe names that its run is not offered, each as NAME (why), with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Not offered: {0}."
+msgstr "Δεν προσφέρθηκαν: {0}."
+
+#: src/import_words.py
+msgid "Model Chooses"
+msgstr "Επιλέγει το μοντέλο"
+
+#: src/import_words.py
+msgid "Always Loaded"
+msgstr "Φορτώνεται πάντα"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Names skills that are not on here, and runs without them: {0}."
+msgstr "Αναφέρει δεξιότητες που δεν είναι ενεργοποιημένες εδώ και εκτελείται χωρίς αυτές: {0}."
+
+#: src/cli/run.py
+msgid "Give the run no skills, whatever is switched on"
+msgstr "Να μη δοθούν δεξιότητες στην εκτέλεση, ό,τι κι αν είναι ενεργοποιημένο"
 
 #: src/agent/skill_tools.py
 msgid "the path of its folder is too long"

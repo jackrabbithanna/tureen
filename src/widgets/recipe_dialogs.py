@@ -24,6 +24,7 @@ from ..agent import recipe as recipes
 from ..agent import saving
 from ..agent.presets import AGENT, FILE_TOOLS
 from ..engine.errors import EngineError
+from ..import_words import not_on_words
 from ..settings_registry import default_registry
 from .recipe_form import (Listed, PROFILE, PresetTitles, boxed, checked_rows, form_words, plain_row, tightens_rows,
                           tools_words, type_words, value_words)
@@ -116,8 +117,8 @@ class RecipeDialog(Adw.Dialog):
 
 class SaveDialog(RecipeDialog):
     """See the module. Made with `steps` (`saving.Call`s) or with `prompt` (`{prompt, system, tools, settings,
-    allowed, roles}`: tools that name a tool for files and commands save a recipe that works in a folder, which says so
-    under Changes); `saved(recipe)` once one is stored."""
+    allowed, roles, skills}`, `skills` the names its run is offered: tools that name a tool for files and commands save
+    a recipe that works in a folder, which says so under Changes); `saved(recipe)` once one is stored."""
 
     def __init__(self, engine, directory, call: Callable, saved: Callable, name: str = '',
                  steps: Optional[list] = None, prompt: Optional[dict] = None) -> None:
@@ -209,6 +210,10 @@ class SaveDialog(RecipeDialog):
         if prompt.get('tools') is not None:
             self.tools.set_rows([plain_row(tools_words(prompt['tools'], self.directory))])
         self.body.append(self.tools)
+        self.skills = Listed(_('Skills'))
+        if prompt.get('skills'):
+            self.skills.set_rows([plain_row(', '.join(prompt['skills']))])
+        self.body.append(self.skills)
         # A task with a tool for files and commands: what the recipe would do, said before it is saved, as an import
         # says it.
         self.changes = Listed(_('Changes'))
@@ -334,7 +339,8 @@ class SaveDialog(RecipeDialog):
             return None
         return saving.prompt_document(name, description, _text_of(self.prompt_view),
                                       _text_of(self.system_view).strip() or None, prompt.get('tools'),
-                                      self.settings, prompt.get('allowed'), prompt.get('roles') or (), variables)
+                                      self.settings, prompt.get('allowed'), prompt.get('roles') or (), variables,
+                                      prompt.get('skills') or ())
 
     def update(self) -> None:
         if not hasattr(self, 'name_row'):
@@ -442,6 +448,8 @@ class ImportDialog(RecipeDialog):
                 rows.append(plain_row(_('System prompt'), short(document['system'], 600)))
         if document.get('tools') is not None:
             rows.append(plain_row(_('Tools'), tools_words(document['tools'], self.directory)))
+        if document.get('skills'):
+            rows.append(plain_row(_('Skills'), ', '.join(plain(name) for name in document['skills'])))
         if document.get('roles'):
             rows.append(plain_row(_('Roles'), ', '.join(plain(name) for name in document['roles'])))
         self.summary.set_rows(rows)
@@ -460,6 +468,8 @@ class ImportDialog(RecipeDialog):
         self.variable_rows.set_rows(variables)
         tightened, changed = tightens_rows(result.get('tightens'), self.directory, self.session_tools)
         self.tightened.set_rows(tightened)
+        if result.get('skillsNotOn'):
+            changed = [*changed, plain_row(not_on_words(result['skillsNotOn']))]
         self.changes.set_rows(changed)
 
     def act(self) -> None:

@@ -66,7 +66,7 @@ _tureen_options()
         'recipe export') echo '-h --help -o --output' ;;
         'rules') echo '-h --help' ;;
         'rules list') echo '-h --help --json' ;;
-        'run') echo "-h --help --agent --tools --system --max-turns --max-minutes --plan-first --folder --allow-folder --host --model --role $run" ;;
+        'run') echo "-h --help --agent --tools --system --max-turns --max-minutes --plan-first --no-skills --folder --allow-folder --host --model --role $run" ;;
         'search') echo "-h --help --count --budget $run" ;;
         'settings') echo '-h --help' ;;
         'settings list') echo '-h --help --profile --json' ;;

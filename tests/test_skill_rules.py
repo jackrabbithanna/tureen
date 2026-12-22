@@ -19,7 +19,7 @@ from src.engine import own
 from src.engine import records as rec
 from src.engine.artifacts import read_whole
 from src.engine.calls import EngineService
-from src.engine.errors import AgentRefusedError, EngineError
+from src.engine.errors import EngineError
 from src.engine.server import Server
 from src.settings_policy import ASKING
 from src.settings_registry import SKILL_FOLDERS
@@ -210,7 +210,6 @@ class RuleTests(ScriptCase):
         self.assertEqual((found.content, self.started), (WORDS[NOT_WATCHED].format('sums'), []))
 
     def test_rule_10_a_file_from_elsewhere_switches_no_skill_on(self):
-        """A saved agent and a recipe that name skills: WP-303."""
         self.db.skills.environ = {'HOME': self.home}
         self.skill('sums', allowed=True)
         text = read_whole(self.engine, self.engine.export_settings()['artifactId'])[0].decode()
@@ -230,9 +229,17 @@ class RuleTests(ScriptCase):
         self.assertEqual((made['applied'], self.db.settings.resolve_global(SKILL_FOLDERS, 'tab').value or []), ([], []))
         self.engine.confirm_import({'importId': made['importId'], 'accept': [one['id'] for one in made['waiting']]})
         self.assertEqual({one['name']: one['on'] for one in self.engine.list_skills()['skills']}, {'sums': False, 'more': False})
-        with self.assertRaises(AgentRefusedError):
-            self.engine.put_agent({'document': {'format': 1, 'name': 'Reader', 'skills': ['sums']}})
+        # A saved agent and a recipe that name one switched off (WP-303): imported, said, the row as it was, and a run
+        # from each not offered it (the runs themselves are `test_skill_choice.ImportTests`'; here, what one is offered).
+        agent = {'format': 1, 'name': 'Reader', 'skills': {'on': True, 'choices': {'sums': 'always'}}}
+        recipe = {'format': 1, 'name': 'Sum', 'prompt': 'Do sums.', 'skills': ['sums']}
+        for made in (self.engine.import_agent({'document': agent}), self.engine.import_recipe({'document': recipe})):
+            self.assertEqual((made['findings'], made['skillsNotOn']), ([], ['sums']))
         self.assertEqual(self.db.skills.rows(), before)
+        everything = offered.everything(self.db.settings, self.db.skills).skills
+        self.assertEqual([one.skill.name for one in offered.offered(everything, before).skills], [])
+        named = offered.offered(everything, before, only=recipe['skills'])
+        self.assertEqual((named.skills, dict(named.absent)), ((), {'sums': offered.OFF}))
 
     def bring(self, document) -> dict:
         """`settings/import` of `document`."""

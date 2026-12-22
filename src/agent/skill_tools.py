@@ -1,10 +1,15 @@
 """The tools of an agent's run that reads skills (step 13, WP-299), of the source `skills` (`SOURCE`): `load_skill` gives
 a skill's text, `read_skill_resource` a file of one loaded, `search_skills` finds one where the list was cut. No widgets.
 
-**Who has them** (`offering`): a run's first agent, exactly where its log has a list (`agent.skill_list.kept`);
-`search_skills` only where that list has no descriptions (`NAMES`, `COUNT`). They are in no registry: not in
-`tools/list` nor on the Tools page, never a recipe's, a chat's, a sub-agent's or an outside MCP client's. Their
-definitions are made from the event alone, so every request of a run sends the same bytes, after a restart too.
+**Who has them** (`offering`): every agent of a run whose log has a list (`agent.skill_list.kept`) and whose model calls
+tools, a sub-agent beside whatever its spawn narrowed it to (WP-303), but a recipe run as one; `search_skills` only
+where that list has no descriptions (`NAMES`, `COUNT`). They are in no registry: not in `tools/list` nor on the Tools
+page, never a chat's or an outside MCP client's, and no recipe nor spawn names one in its `tools`. Their definitions are
+made from the event alone, so every request of a run sends the same bytes, after a restart too.
+
+**A skill at `off` for the run** (WP-303, `agent.skill_list.given`) is in the event and is no skill to a model: not
+among the names, not found, and refused in the words of a name that is not in the list. Tureen's own load (`give`) can
+still give it, as the person's word; once this run has loaded it, it is read as any.
 
 **What they reach:** the skills of the event and no other, each found by its exact name and read from the folder the
 event keeps. No place is walked, and nothing of the store is asked but whether the person has switched that skill off
@@ -82,6 +87,7 @@ from . import presets, skill_scripts
 from . import summary as summaries
 from .project_skills import Project
 from .skill_list import COUNT, NAMES, WHOLE, kept
+from .skill_list import given as told_of
 
 SOURCE = 'skills'
 LOAD, RESOURCE, SEARCH = presets.SKILL_TOOLS
@@ -337,6 +343,7 @@ class _Skills:
 
     def __init__(self, value: dict, context: Any, store: Any, project: Optional[Project] = None):
         self.entries = {entry['name']: entry for entry in value['skills']}
+        self.told = {name: entry for name, entry in self.entries.items() if told_of(entry)}  # those a model is told of
         self.searches = value['form'] in (NAMES, COUNT)
         self.context, self.store, self.project = context, store, project
         # Held by a load from its check to its end: two of one skill in one reply give it once, and one that fails is
@@ -345,9 +352,17 @@ class _Skills:
         self.lock = threading.Lock()
         self.given: dict = {}
 
-    def entry(self, name: str, off: Optional[set] = None) -> dict:
-        """The list's skill of exactly this name; `off`, those switched off (`off`), where they were read already."""
-        found = self.entries.get(name)
+    def asked(self, name: str) -> dict:
+        """The list's skill of exactly this name, for a call of a model's: one at `off` for the run is none, unless this
+        run has it loaded."""
+        with self.lock:
+            hidden = name in self.entries and name not in self.told and not self.own(self.loaded(name))
+        return self.entry(name, hidden=hidden)
+
+    def entry(self, name: str, off: Optional[set] = None, hidden: bool = False) -> dict:
+        """The list's skill of exactly this name; `off`, those switched off (`off`), where they were read already;
+        `hidden`, that it is answered as one the list does not have."""
+        found = None if hidden else self.entries.get(name)
         if found is None:
             how = (f'Call {SEARCH} with words from the task to find one, and give its name as it is given there.'
                    if self.searches else 'The names are in the list of skills in your instructions: give one as it is '
@@ -485,12 +500,12 @@ class LoadSkill(_SkillTool):
         self.title = _('Load Skill')
         named: dict = {'type': 'string', 'description': 'The skill\'s name.'}
         if not skills.searches:
-            named['enum'] = list(skills.entries)
+            named['enum'] = list(skills.told)
         self.input_schema = {'type': 'object', 'properties': {'name': named}, 'required': ['name'],
                              'additionalProperties': False}
 
     def made(self, args, ctx):
-        entry = self.skills.entry(args['name'])
+        entry = self.skills.asked(args['name'])
         name = entry['name']
         with self.skills.lock:
             load = self.skills.loaded(name)
@@ -525,7 +540,7 @@ class ReadSkillResource(_SkillTool):
         self.title = _('Read Skill File')
 
     def made(self, args, ctx):
-        entry = self.skills.entry(args['skill'])
+        entry = self.skills.asked(args['skill'])
         name = entry['name']
         with self.skills.lock:  # a load of the same reply that has begun is waited for
             if not self.skills.has(name):
@@ -678,7 +693,7 @@ class SearchSkills(_SkillTool):
     def made(self, args, ctx):
         off = self.skills.off()
         matched = finding.ranked(args['query'], [_Words(entry['name'], entry['description'])
-                                                 for entry in self.skills.entries.values()
+                                                 for entry in self.skills.told.values()
                                                  if self.skills.key(entry) not in off])
         facts = {'query': _name(args['query']), 'matched': len(matched)}
         if not matched:
@@ -779,6 +794,9 @@ def again(value: Optional[dict], context: Any, store: Any, names: list, named: l
     the record before only named (`_together`). `value` is the run's list (`skill_list.kept`), `most` the bytes the model
     reads of one result, `project` the run's. None where nothing of them is to be said."""
     skills = _Skills(value or _NO_LIST, context, store, project)
+    # One at `off` for this run that an earlier one loaded is no longer in its list.
+    own = {load.name for load in loaded(context.context_details(), owners.of(context)) if skills.own(load)}
+    skills.entries = {name: entry for name, entry in skills.entries.items() if name in skills.told or name in own}
     off = skills.off()
     named = [name for name in named if name in skills.entries and skills.key(skills.entries[name]) not in off]
     return _together(skills, names, named, most, (AGAIN, AGAIN_LEFT), fits)
@@ -822,10 +840,10 @@ def give(context: Any, store: Any, names: Iterable[str], most: int, project: Opt
 
 
 def offering(tools: ToolSet, value: Optional[dict], context: Any, store: Any, project: Optional[Project] = None) -> ToolSet:
-    """`tools` with the tools of skills for the run's first agent, whose list kept in the log is `value`
-    (`skill_list.kept`): as they are where it has none. `context` is the agent's, `store` the skills' table
+    """`tools` with the tools of skills for an agent of a run whose list kept in the log is `value` (`skill_list.kept`):
+    as they are where it has none, or none its model is told of. `context` is the agent's, `store` the skills' table
     (`skill_store.SkillDatabase`), `project` the run's."""
-    if value is None:
+    if value is None or value['skills'] and not any(map(told_of, value['skills'])):
         return tools
     skills = _Skills(value, context, store, project)
     made = [LoadSkill(skills), ReadSkillResource(skills), *([SearchSkills(skills)] if skills.searches else [])]

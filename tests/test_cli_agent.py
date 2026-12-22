@@ -330,6 +330,14 @@ class TurnTests(Case):
         self.assertEqual(self.request()['overrides'], {'limits.max_turns': 5, 'limits.max_minutes': 30})
         self.assertEqual(self.request()['settings']['limits.max_minutes'], {'value': 30, 'layer': 'request'})
 
+    def test_no_skills_switches_them_off_for_the_run_alone(self):
+        self.replies([piece('Done.'), done()], [piece('Done.'), done()])
+        for argv, kept in (((), None), (('--no-skills',), {'on': False})):
+            with self.subTest(argv=argv):
+                status, out, err = self.ask(*MODEL, *argv, 'Do it.')
+                self.assertEqual((status, out), (statuses.OK, 'Done.\n'), err)
+                self.assertEqual(self.request().get('skills'), kept)
+
     def test_plan_first_switches_it_on_and_with_no_terminal_ends_with_the_plan_and_says_what_lets_it_be_approved(self):
         # WP-285: the request's own layer; nobody to ask, the run ends with its answer, the status for a refusal.
         plan = {'function': {'name': 'update_plan', 'arguments': {'plan': [{'step': 'Count', 'status': 'pending'}]}}}

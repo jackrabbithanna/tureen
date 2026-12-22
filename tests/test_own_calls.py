@@ -680,12 +680,16 @@ class AccessTests(test_engine.EngineCase):
         recipe = {'format': 1, 'name': 'Ask', 'prompt': 'Say hi.'}
         client.check_recipe({'document': recipe})
         client.import_recipe({'document': recipe, 'dryRun': True})
+        found = client.import_recipe({'document': dict(recipe, skills=['gone']), 'dryRun': True})
+        self.assertEqual(found['skillsNotOn'], ['gone'])
         made = client.put_recipe({'document': recipe})['recipe']
         client.list_recipes()
         client.get_recipe({'name': 'Ask'})
         client.delete_recipe({'id': made['id']})
         agent = {'format': 1, 'name': 'Reviewer', 'thinking': True}
         client.import_agent({'document': agent, 'dryRun': True})
+        found = client.import_agent({'document': dict(agent, skills={'choices': {'gone': 'always'}}), 'dryRun': True})
+        self.assertEqual(found['skillsNotOn'], ['gone'])
         made = client.put_agent({'document': agent})['agent']
         client.list_agents()
         client.get_agent({'name': 'Reviewer'})
