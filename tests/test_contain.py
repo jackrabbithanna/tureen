@@ -267,7 +267,8 @@ class SkillTests(Tree):
         super().setUp()
         self.home, self.data = self.folder('home'), self.folder('home', 'data')
         self.system = Facts(snap=False)
-        self.system.is_dir = os.path.isdir
+        # The folders the test made are real; `/var/snap`, which this computer may or may not have, is not there.
+        self.system.is_dir = lambda path: path != contain.SNAP_DATA and os.path.isdir(path)
 
     def call(self, *grants, **options):
         folders = Folders(self.work, grants or (Grant(self.work, 'trusted'),), (self.data,))
