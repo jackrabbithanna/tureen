@@ -14,12 +14,15 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from archive_kit import archive
+from archive_kit import skill as packed_skill
 from script_kit import BY_RULE, COMMANDS, CONTAINED, SAY, ScriptCase, ours, shell
 from skill_kit import BUILT_IN, built_in, write_skill
 from src.agent import skill_scripts, skill_tools
 from src.agent.skill_scripts import (CHANGED, GONE, LATE, NO_SCRIPT, NOT_ALLOWED, NOT_LOADED, NOT_OFFERED, NOT_WATCHED,
                                      OFF, UNTOLD, WORDS, Scripts, standing)
 from src.engine import records as rec
+from src.engine.artifacts import write_whole
 from src.settings_registry import COMMAND_SECONDS, COMMAND_SECONDS_MAX, HIDE_HOME, SKILL_FOLDERS
 from src.skills import files, places, trash
 from src.tools import contain, host, os_shell, paths, portal, runner
@@ -145,6 +148,29 @@ class StandingTests(ScriptCase):
         self.assertIn('The folder of the skill sums no longer holds a skill, so it cannot be read. Go on without it.',
                       resource.content)
         self.assertEqual((command.content, self.started), (WORDS[GONE].format('sums'), []))
+
+    def test_a_library_s_skill_replaced_while_a_run_has_it_loaded_is_read_and_its_scripts_stop(self):
+        """An install over it (WP-307): what the person allowed of the old one's scripts is not carried over to the new
+        one's, and no code but WP-301's says so."""
+        self.db.skills.environ = {'HOME': self.home}
+        folder = self.skill(where=self.db.skills.library, place=places.LIBRARY, allowed=True)
+
+        def replaced(_context):
+            packed = write_whole(self.engine, archive(*packed_skill('sums', more={'scripts/say.sh': SAY.encode() + b'# new\n'})),
+                                 'application/zip')
+            held = self.engine.unpack_skills({'artifact': packed['artifactId'], 'name': 'sums.zip'})
+            with patch.object(trash, 'to_trash', shutil.rmtree):
+                made = self.engine.install_skills({'id': held['id'], 'skills': [{'name': 'sums', 'replace': True}]})
+            self.assertEqual((made['failed'], made['installed'][0]['skill']['scriptsAllowed']), ([], False))
+        resource, command = self.after(
+            call(skill_tools.RESOURCE, {'skill': 'sums', 'path': 'SKILL.md'}), shell(f'{folder}/scripts/say.sh'), loads=['sums'], then=[replaced])
+        self.assertIn('Add them.', resource.content)
+        self.assertEqual((command.content, self.started), (WORDS[NOT_ALLOWED].format('sums'), []))
+        # Allowed anew, of the new files, they may: what a run loaded is compared with no file (`skill_scripts`).
+        self.say('sums', place=places.LIBRARY, on=True, scripts=True)
+        self.assertEqual(standing(self.listed[0], self.db.skills.rows()), (None, str(folder)))
+        (folder / 'scripts' / 'say.sh').write_text('# newer\n')
+        self.assertEqual(standing(self.listed[0], self.db.skills.rows())[0], CHANGED)
 
     def test_a_folder_that_is_a_link_is_the_skill_s_by_either_path_and_a_path_that_leaves_it_is_not(self):
         real = self.skill('sums', where=self.place('kept'), listed=False)

@@ -65,6 +65,7 @@ from .schema import SchemaViolation
 from .sessions import SessionCalls, quick_refusal
 from .settings import SettingCalls
 from .settings_import import SettingImportCalls
+from .skill_imports import SkillImportCalls
 from .skills import SkillCalls
 from .tools import ToolCalls
 from .upkeep import UpkeepCalls
@@ -1126,14 +1127,14 @@ class _Timers:
 
 
 class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
-             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, SkillCalls, ServerCalls, FolderCalls,
-             ChangeCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
+             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, SkillCalls, SkillImportCalls, ServerCalls,
+             FolderCalls, ChangeCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
     Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, saved agents,
     skills, outside MCP servers, granted folders, file changes, tools, the knowledge library and the store itself are
     its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `settings_import`, `rules`, `roles`,
-    `recipes`, `agents`, `skills`, `servers`, `folders`, `changes`, `tools`,
+    `recipes`, `agents`, `skills`, `skill_imports`, `servers`, `folders`, `changes`, `tools`,
     `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
@@ -1200,6 +1201,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._init_settings()
         self._init_setting_imports()
         self._init_imports()
+        self._init_skill_imports()
         self._init_servers()
         self._init_upkeep()
         if context is not None:
@@ -1285,6 +1287,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             outbox.end(STOPPED)
         self._sweep_uploads(every=True)
         self._sweep_previews(every=True)
+        self._sweep_imports(every=True)
         self._cancel_searches(every=True)
         if self.storage.writer.error is None:
             self._drop_exports()  # the timer that would have removed them has stopped
@@ -1299,6 +1302,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         if left:
             log.warning('Engine threads still running after stop: %s', ', '.join(left))
         self._remove_downloads()  # once the fetches that wrote there have ended
+        self._remove_scratch()
         return left
 
     @property

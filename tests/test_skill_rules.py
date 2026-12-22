@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from archive_kit import Entry, archive, skill
 from script_kit import BY_RULE, CONTAINED, SAY, ScriptCase, hashed, ours, shell
 from skill_kit import BUILT_IN, write_skill
 from src.agent import project_skills, skill_tools
@@ -17,7 +18,7 @@ from src.agent.skill_scripts import CHANGED, NOT_ALLOWED, NOT_WATCHED, WORDS
 from src.agent.skill_tools import LOAD, RESOURCE, SEARCH
 from src.engine import own
 from src.engine import records as rec
-from src.engine.artifacts import read_whole
+from src.engine.artifacts import read_whole, write_whole
 from src.engine.calls import EngineService
 from src.engine.errors import EngineError
 from src.engine.server import Server
@@ -183,11 +184,15 @@ class RuleTests(ScriptCase):
         self.assertEqual((one.reserved, one.on, os.path.exists(folder)), (True, False, True))
 
     def test_rule_08_no_call_of_the_manager_runs_a_skill_s_script(self):
-        """An import and an install, which are not built: WP-307."""
+        """Nor an import, a look at what one found, or an install."""
         self.db.skills.environ = {'HOME': self.home}
         folder = self.skill(script='#!/bin/sh\necho ran > ' + os.path.join(self.root, 'ran') + '\n')
         self.assertEqual({name for name in own.CALLS if name.startswith('skills/')},
-                         {'skills/list', 'skills/get', 'skills/update', 'skills/remove'})
+                         {'skills/list', 'skills/get', 'skills/update', 'skills/remove', 'skills/unpack',
+                          'skills/preview', 'skills/install', 'skills/discard'})
+        ran = '#!/bin/sh\necho ran > ' + os.path.join(self.root, 'ran') + '\n'
+        entries = skill('sums', more={'scripts/run.sh': ran.encode(), 'conftest.py': ran.encode()})
+        entries[1:] = [Entry(entry.name, entry.data, 0o100755) for entry in entries[1:]]
         with self.no_process():
             self.assertIn('sums', [one['name'] for one in self.engine.list_skills()['skills']])
             named = {'place': places.AGENTS, 'name': 'sums'}
@@ -197,6 +202,13 @@ class RuleTests(ScriptCase):
                               where=self.db.skills.library, place=places.LIBRARY)
             with patch.object(trash, 'to_trash', shutil.rmtree):
                 self.engine.remove_skill({'place': places.LIBRARY, 'name': 'kept', 'folder': str(kept)})
+                for replace in (False, True):
+                    packed = write_whole(self.engine, archive(*entries), 'application/zip')['artifactId']
+                    held = self.engine.unpack_skills({'artifact': packed, 'name': 'sums.zip'})['id']
+                    self.assertTrue(self.engine.preview_skill({'id': held, 'name': 'sums'})['hasScripts'])
+                    made = self.engine.install_skills({'id': held, 'skills': [{'name': 'sums', 'scripts': True, 'replace': replace}]})
+                    self.assertEqual((made['failed'], made['installed'][0]['skill']['scriptsAllowed']), ([], True))
+                self.engine.discard_skills({'id': held})
         self.assertFalse(kept.exists())
         self.assertFalse(os.path.exists(os.path.join(self.root, 'ran')))
 
@@ -274,7 +286,9 @@ class RuleTests(ScriptCase):
         named = {'place': places.AGENTS, 'name': 'sums'}
         for method, params in (('skills/list', {}), ('skills/get', named),
                                ('skills/update', {**named, 'on': True, 'scripts': True}),
-                               ('skills/remove', {**named, 'folder': os.path.join(self.skills, 'sums')})):
+                               ('skills/remove', {**named, 'folder': os.path.join(self.skills, 'sums')}),
+                               ('skills/unpack', {'artifact': 'x', 'name': 'x'}), ('skills/preview', {'id': 'x', 'name': 'x'}),
+                               ('skills/install', {'id': 'x', 'skills': [{'name': 'x'}]}), ('skills/discard', {'id': 'x'})):
             self.assertEqual(client.call(method, params)['error']['code'], -32601, method)
         self.assertEqual(self.db.skills.rows(), before)
 

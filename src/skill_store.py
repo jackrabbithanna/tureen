@@ -2,14 +2,16 @@
 `skills`, which version 41 makes. The folder is the skill; a row is found again by the skill's place (`skills.places`),
 its name and, for one in a further folder the person named, that folder's path. It keeps whether the skill is on and
 when the person last said so; whether its scripts may run; the hash of its files as they were when the person last said
-yes to them (`skills.files`), which a skill changed since no longer has; and, for the manager to fill, where it came from, what the check found and
-the check's version. A skill with no row is on or off by its place's rule: a listing writes nothing here.
+yes to them (`skills.files`), which a skill changed since no longer has. Of a skill Tureen installed (WP-307) it keeps
+where it came from, what the check found and the check's version, and, by columns version 44 adds, the hash of its files as
+they were installed and when: `hash` moves on with each yes, and that one stays. A skill with no row is on or off by its
+place's rule: a listing writes nothing here.
 
 Callers write on the writer thread."""
 import json
 import os
 import time
-from typing import Mapping, Optional
+from typing import Mapping, Optional, Sequence
 
 from .store_common import Repository
 
@@ -32,6 +34,13 @@ TABLE = '''CREATE TABLE skills(
 def migrate_skills(conn, progress=None):
     """Version 41: the skills' table."""
     conn.execute(TABLE)
+
+
+def migrate_skills_installed(conn, progress=None):
+    """Version 44: what a skill was as it was installed; nothing for every row kept before."""
+    conn.execute("ALTER TABLE skills ADD COLUMN installed_hash TEXT NOT NULL DEFAULT '' "
+                 "CHECK(length(installed_hash) IN (0, 64))")
+    conn.execute('ALTER TABLE skills ADD COLUMN installed_at REAL')
 
 
 def _row(row) -> dict:
@@ -75,6 +84,27 @@ class SkillDatabase(Repository):
                             ON CONFLICT(place, path, name) DO UPDATE SET is_on=excluded.is_on,
                             switched_at=excluded.switched_at, scripts=excluded.scripts, hash=excluded.hash''',
                          (*key, int(is_on), switched_at, int(allowed), kept))
+            made = conn.execute('SELECT * FROM skills WHERE place=? AND path=? AND name=?', key).fetchone()
+            conn.commit()
+        return _row(made)
+
+    def installed(self, name: str, *, files: str, scripts: bool, source: Mapping, findings: Sequence[Mapping],
+                  check_version: int, replaced: bool, at: Optional[float] = None) -> dict:
+        """Keep a skill just put in the library, in one transaction: the hash of its `files`, whether the person let its
+        scripts run, where it came from and what the check found. It is on; one that `replaced` another keeps the switch
+        that one's row had, and one that replaced a folder with no row is on as a new one is: the person asked for it. Nothing
+        else of a row that was there stays."""
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            key = ('library', '', name)
+            row = conn.execute('SELECT * FROM skills WHERE place=? AND path=? AND name=?', key).fetchone()
+            is_on, switched_at = (row['is_on'], row['switched_at']) if replaced and row else (1, at)
+            conn.execute('''INSERT OR REPLACE INTO skills(place, path, name, is_on, switched_at, scripts, hash, source,
+                            findings, check_version, installed_hash, installed_at)
+                            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                         (*key, is_on, switched_at, int(scripts), files, json.dumps(dict(source)),
+                          json.dumps(list(findings)), check_version, files, at))
             made = conn.execute('SELECT * FROM skills WHERE place=? AND path=? AND name=?', key).fetchone()
             conn.commit()
         return _row(made)

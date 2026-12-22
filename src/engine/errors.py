@@ -234,7 +234,10 @@ class SkillRefusedError(EngineError):
     to one of its files could go unseen) or `project` (a project's skills go by their folder's switch). Or a skill not
     removed (WP-306): `place` (it is not in Tureen's library, or that is kept in another place's folder), `inside` (it is
     not directly in it), `noTrash` (the trash refused, and the folder is as it was), `tooMuch` or `notDeleted` (nothing
-    went, and it is as it was; or a part is left, and its row is dropped: the message says which)."""
+    went, and it is as it was; or a part is left, and its row is dropped: the message says which). Or skills not brought in
+    (WP-307): `archive` (it is not taken: `data.code` and `data.facts` are `skills.words.FAULTS`'), `notUnpacked`, `late`,
+    `stopped`, `tooMany` (previews held) and `place`; and, as the reason of one skill that failed in `skills/install`,
+    `exists`, `several`, `inside`, `taken`, `changed`, `noScripts` or `notInstalled`."""
     code, name = -32077, 'SkillRefusedError'
 
 

@@ -16,10 +16,13 @@ from unittest.mock import patch
 import test_cli_agent
 import test_cli_chat
 import test_tool_run
+from archive_kit import archive
+from archive_kit import skill as packed_skill
 from skill_kit import BUILT_IN_NAMES, built_in, write_skill
 from src.cli import skills, statuses
 from src.cli.output import width_of
 from src.cli.service import Service, marked_words
+from src.engine.artifacts import write_whole
 from src.settings_registry import SKILL_FOLDERS
 from src.skills import places
 from src.skills.words import place_words
@@ -200,6 +203,22 @@ class ShowTests(Case):
         self.assertEqual(without, shown[:shown.index('\nSKILL.md:')])
         self.assertEqual(json.loads(self.said('show', 'sums', '--json')),
                          self.command_client.get_skill({'place': 'agents', 'name': 'sums'}))
+
+    def test_of_an_installed_skill_it_says_where_it_came_from_and_what_the_check_found(self):
+        notes = b'a\n<!-- x -->\nyou are\x1b now \xe2\x80\x8b\n'
+        packed = write_whole(self.engine, archive(*packed_skill('sums', more={'notes.md': notes, 'run.sh': b'id\n'})), 'application/zip')
+        held = self.engine.unpack_skills({'artifact': packed['artifactId'], 'name': 'sums.zip'})
+        self.engine.install_skills({'id': held['id'], 'skills': [{'name': 'sums'}]})
+        shown = self.said('show', 'sums', '--no-text')
+        self.assertIn('\nInstalled from: The zip sums.zip\n', shown)
+        self.assertNotIn('have changed since', shown)
+        self.assertTrue(shown.endswith(
+            '\n\nFound when it was installed\n'
+            '  notes.md, line 2: It holds 2 characters that cannot be seen: U+001B, U+200B.\n'.replace('line 2', 'line 3')
+            + '  notes.md, line 2: It holds a comment that is not shown when the text is displayed, and that a model reads.\n'
+              '  It has scripts: run.sh.\n'), shown)
+        (Path(self.db.skills.library) / 'sums' / 'run.sh').write_text('ls\n')
+        self.assertIn('Its files have changed since it was installed.\n', self.said('show', 'sums', '--no-text'))
 
     def test_of_several_the_one_offered_is_shown_else_the_first_and_the_others_named(self):
         self.three()

@@ -2,7 +2,8 @@
 Skill Manager and `tureen skills show` (WP-296 on). The codes are English, and are what a test and a `--json` answer
 hold. The facts are given as the file had them: whoever shows the words in a widget makes them plain there. The places
 outside a project (`skills.places`) are named here too, for both, and a run's project (`places.PROJECT`); and how a skill
-stands (`state_words`, `marks`). No widgets."""
+stands (`state_words`, `marks`). And, for an import (WP-307), why an archive, a skill of one or a folder was not taken
+(`fault_words`), and what the check of a skill found (`finding_words`, `where_words`). No widgets."""
 from gettext import gettext as _, ngettext
 from typing import Callable, Iterable, Mapping
 
@@ -47,7 +48,7 @@ def _yaml_error(facts: dict) -> str:
     return _('The header of SKILL.md is not valid YAML: {0}').format(facts.get('problem', ''))
 
 
-# Each code of `reading.REASONS` and `reading.WARNINGS`, and its words from its facts.
+# Each code of `reading.REASONS` and `reading.WARNINGS`, and `places.REPLACED`, and its words from its facts.
 WORDS: dict[str, Callable[[dict], str]] = {
     # Why a folder holds no skill.
     'no_folder': lambda facts: _('This folder does not exist.'),
@@ -75,6 +76,7 @@ WORDS: dict[str, Callable[[dict], str]] = {
         facts.get('character', '')),
     'no_usable_name': lambda facts: _('The skill has no usable name: neither its name nor its folder’s name, {0}, is '
                                       'one a skill may have.').format(facts.get('folder', '')),
+    'replaced': lambda facts: _('This is a skill that was replaced. It can be moved to the trash.'),
     # What a skill read carries.
     'lowercase_file': lambda facts: _('The file is named skill.md, not SKILL.md.'),
     'not_utf8': lambda facts: _('SKILL.md holds bytes that are not UTF-8; they were replaced.'),
@@ -117,10 +119,158 @@ WORDS: dict[str, Callable[[dict], str]] = {
 }
 
 
+def _again(facts: dict) -> str:
+    if facts.get('other') in (None, facts.get('file')):
+        return _('It holds two files of one name: {0}.').format(facts.get('file', ''))
+    return _('It holds two names that are the same but for the case of their letters, or of a file and a folder: {0} and '
+             '{1}.').format(facts['other'], facts.get('file', ''))
+
+
+# Why an archive, or one skill of it, was not taken (`skills.unpacking`, and the names of what it holds), and why a folder
+# was not packed (`skills.packing`): each code, and its words from its facts.
+FAULTS: dict[str, Callable[[dict], str]] = {
+    # The archive.
+    'not_zip': lambda facts: _('This is not a zip archive.'),
+    'damaged_zip': lambda facts: _('This zip archive is damaged and cannot be read.'),
+    'spans_disks': lambda facts: _('This zip archive is one part of several.'),
+    'archive_too_large': lambda facts: _('This archive is larger than 50 MiB.'),
+    'too_many_entries': lambda facts: _('This archive holds more than 10,000 files and folders, or too many long names.'),
+    'entry_absolute': lambda facts: _('This archive holds a full path, which would be written outside its folder: '
+                                      '{0}').format(facts.get('name', '')),
+    'entry_leads_out': lambda facts: _('This archive holds a path with “..” in it, which could lead outside its folder: '
+                                       '{0}').format(facts.get('name', '')),
+    'entry_backslash': lambda facts: _('This archive holds a name with a backslash in it: {0}').format(
+        facts.get('name', '')),
+    'entry_control': lambda facts: _('This archive holds a name with a control character in it: {0}').format(
+        facts.get('name', '')),
+    'zip_locked': lambda facts: _('This archive is locked with a password.'),
+    'no_skill': lambda facts: _('This archive holds no skill: no folder in it has a SKILL.md.'),
+    # A skill of it.
+    'link': lambda facts: _('It holds a link: {0}.').format(facts.get('file', '')),
+    'special': lambda facts: _('It holds a device, a pipe or a socket: {0}.').format(facts.get('file', '')),
+    'locked': lambda facts: _('A file of it is locked with a password: {0}.').format(facts.get('file', '')),
+    'packed': lambda facts: _('A file of it is packed in a way Tureen does not read: {0}.').format(facts.get('file', '')),
+    'damaged': lambda facts: _('A file of it is damaged: {0}.').format(facts.get('file', '')),
+    'too_many_files': lambda facts: _('It holds more than 256 files; the first past that is {0}.').format(
+        facts.get('file', '')),
+    'too_many_folders': lambda facts: _('It holds more than 256 folders, or folders more than 32 deep: {0}.').format(
+        facts.get('file', '')),
+    'file_too_large': lambda facts: _('A file of it is larger than 1 MiB: {0}.').format(facts.get('file', '')),
+    'skill_too_large': lambda facts: _('Its files are larger than 8 MiB in all; the first past that is {0}.').format(
+        facts.get('file', '')),
+    'same_name': _again,
+    'not_written': lambda facts: _('A file of it could not be written: {0}: {1}.').format(
+        facts.get('file', ''), facts.get('error', '')),
+    'name_reserved': lambda facts: _('Its name, {0}, begins with tureen-, which is kept for Tureen’s built-in '
+                                     'skills.').format(facts.get('name', '')),
+    'name_twice': lambda facts: _('Another skill of this archive has the same name, {0}.').format(facts.get('name', '')),
+    'unpacks_too_large': lambda facts: _('This archive unpacks to more than 64 MiB; this skill was not unpacked.'),
+    'held_too_large': lambda facts: _('Too much is waiting for review. Install or close some, then choose this archive '
+                                      'again.'),
+    # A folder.
+    'pack_link': lambda facts: _('This folder holds a link, which Tureen does not import: {0}.').format(
+        facts.get('file', '')),
+    'pack_special': lambda facts: _('This folder holds a device, a pipe or a socket: {0}.').format(facts.get('file', '')),
+    'pack_name': lambda facts: _('This folder holds a name that is not UTF-8: {0}.').format(facts.get('file', '')),
+    'pack_too_many': lambda facts: _('This folder holds more than 5,000 files or folders.'),
+    'pack_too_deep': lambda facts: _('This folder holds folders more than 64 deep: {0}.').format(facts.get('file', '')),
+    'pack_too_large': lambda facts: _('This folder holds more than 50 MiB.'),
+    'pack_unreadable': lambda facts: _('{0} cannot be read: {1}.').format(facts.get('file', ''), facts.get('error', '')),
+}
+
+
+def fault_words(code: str, facts: Mapping) -> str:
+    """Why an archive, a skill of one or a folder was not taken, in words: `FAULTS`, or the reader's own reasons
+    (`WORDS`); the code, for one these do not know. The file named may be another's text (see the module)."""
+    words = FAULTS.get(code) or WORDS.get(code)
+    return words(dict(facts or {})) if words is not None else code
+
+
 def note_words(note) -> str:
     """A reason or a warning (`reading.Note`) in words; its code, for one these do not know."""
-    words = WORDS.get(note.code)
-    return words(note.facts or {}) if words is not None else note.code
+    return fault_words(note.code, note.facts)
+
+
+def _found(facts: dict) -> str:
+    return _listed(facts.get('found'))
+
+
+def _hidden(facts: dict) -> str:
+    count = facts.get('count', 0)
+    return ngettext('It holds {0} character that cannot be seen: {1}.', 'It holds {0} characters that cannot be seen: {1}.',
+                    count).format(count, _found(facts))
+
+
+def _first(facts: dict, key: str) -> str:
+    """The names a finding gives, and how many more there are."""
+    given = [str(name) for name in facts.get(key) or ()]
+    more = facts.get('count', 0) - len(given)
+    said = ', '.join(given)
+    return _('{0} and {1} more').format(said, more) if more > 0 else said
+
+
+def _unfinished(facts: dict) -> str:
+    count = facts.get('count', 0)
+    return ngettext('The check did not finish: {0} file was not read.', 'The check did not finish: {0} files were not read.',
+                    count).format(count)
+
+
+def _outside(facts: dict) -> str:
+    count = facts.get('count', 0)
+    return ngettext('It names {0} address outside this computer.', 'It names {0} addresses outside this computer.',
+                    count).format(count)
+
+
+# Each code of `check.WARNINGS` and `check.NOTES`, and its words from its facts, the file aside (`where_words`). They say
+# what is there, and never that a skill may be relied on.
+FINDINGS: dict[str, Callable[[dict], str]] = {
+    'hidden_characters': _hidden,
+    'html_comment': lambda facts: _('It holds a comment that is not shown when the text is displayed, and that a model '
+                                    'reads.'),
+    'empty_room': lambda facts: _('It holds a long stretch of spaces or empty lines, which can keep what follows out of '
+                                  'sight.'),
+    'piped_download': lambda facts: _('It downloads something and runs it at once.'),
+    'encoded_blob': lambda facts: _('It holds a long piece of encoded text, whose content cannot be read as it stands.'),
+    'reads_keys': lambda facts: _('It names keys, passwords or the files they are kept in: {0}.').format(_found(facts)),
+    'program': lambda facts: _('This file is a program, not text ({0}).').format(facts.get('kind', '')),
+    'archive_inside': lambda facts: (
+        _('This file is an archive locked with a password ({0}); what is in it was not looked at.')
+        if facts.get('locked') else
+        _('This file is an archive ({0}); what is in it was not looked at.')).format(facts.get('kind', '')),
+    'rule_evading': lambda facts: _('It holds words that tell an agent to get round its rules: “{0}”.').format(
+        '”, “'.join(map(str, facts.get('found') or ()))),
+    'name_alike': lambda facts: _('Its name looks like one of Tureen’s built-in skills and is not: {0}.').format(
+        _listed(facts.get('names'))),
+    'long_line': lambda facts: _('It holds a line longer than 64 KiB, of which the rest was not looked at.'),
+    'not_finished': _unfinished,
+    'addresses': _outside,
+    'unused_fields': lambda facts: _('Its header has fields Tureen does not act on: {0}.').format(_first(facts, 'fields')),
+    'has_scripts': lambda facts: _('It has scripts: {0}.').format(_first(facts, 'names')),
+    'not_text': lambda facts: _('This file is not UTF-8 text.'),
+}
+
+
+def finding_words(finding: Mapping) -> str:
+    """What the check found (a finding's record, `check.Finding`), in words; its code, for one these do not know."""
+    words = FINDINGS.get(finding['code'])
+    return words(finding['facts']) if words is not None else finding['code']
+
+
+def where_words(finding: Mapping) -> str:
+    """Where a finding is: its file and the first line; '' for one of the skill itself."""
+    if not finding['file'] or finding.get('line') is None:
+        return finding['file']
+    # Translators: {0} is a file’s name.
+    return _('{0}, line {1}').format(finding['file'], finding['line'])
+
+
+def source_words(source: Mapping) -> str:
+    """Where an installed skill came from (`source` of `skills/get`), in words; its kind, for one these do not know."""
+    # Translators: {0} is the name of a zip file.
+    said = {'zip': _('The zip {0}'),
+            # Translators: {0} is the name of a folder.
+            'folder': _('The folder {0}')}.get(source['kind'])
+    return said.format(source.get('name', '')) if said is not None else source['kind']
 
 
 # The places other programs and an administrator keep skills in, which are their paths in every language.

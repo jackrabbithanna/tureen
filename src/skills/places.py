@@ -22,6 +22,10 @@ quick one leaves the later ones more. The built-in skills are read before all of
 Each folder found is read (`reading.read_skill`): a skill, or none with its reason. What is kept of a skill here has no
 body, no metadata and no unused fields: a place may hold thousands.
 
+**What was replaced** (`replaced`) is a folder of Tureen's library that an install put another in the place of and that is
+there still, or came back from the trash: its name says so (`replaced_names`). In that place alone it is not read and not
+entered, and is among the folders that are no skill (`REPLACED`). In any other a folder of such a name is read as any is.
+
 **A project's folder of skills** (`PROJECT`, `skills.project`, WP-302) is walked and read here as a place is
 (`read_place`), with a bound on where its links lead (`inside`): each link is followed within a bound
 (`tools.paths.follow`) before anything of its end is looked into, and one that ends elsewhere is as if it were not
@@ -29,13 +33,14 @@ there; what is looked into and read is the end so found. It is no place of `CODE
 import dataclasses
 import math
 import os
+import re
 import stat
 import time
 from collections import deque
 from dataclasses import dataclass
 from itertools import chain
 from pathlib import Path
-from typing import Callable, Iterable, Mapping, Optional
+from typing import Callable, Iterable, Iterator, Mapping, Optional
 
 from ..tools.paths import SKILLS, SYSTEM_SKILLS, follow, home_folder, within
 from .reading import FILE, LOWER_FILE, NoSkill, Note, Skill, read_skill, read_with_text
@@ -65,6 +70,10 @@ READ, MISSING, NOT_A_FOLDER, UNREADABLE, NOT_ABSOLUTE = STATES = (
     'read', 'missing', 'not_a_folder', 'unreadable', 'not_absolute')
 # The names kept for Tureen's own skills.
 RESERVED = 'tureen-'
+# Why a folder of the library is not read whose name says it was replaced, and what such a name ends in: nothing more, a
+# number from 2 to 99, or an id.
+REPLACED = 'replaced'
+_REPLACED = re.compile(r'.+ \(replaced(?: (?:[2-9]|[1-9][0-9]|[0-9a-f]{8}))?\)', re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -122,6 +131,18 @@ def on_unsaid(place: Place) -> bool:
 def reserved(found: Found) -> bool:
     """Whether a skill outside the built-in ones has a name kept for them, whatever its case."""
     return found.place.code != BUILTIN and found.skill.name.casefold().startswith(RESERVED)
+
+
+def replaced(name: str) -> bool:
+    """Whether a folder of the library has the name of one that was replaced (see the module)."""
+    return _REPLACED.fullmatch(name) is not None
+
+
+def replaced_names(name: str, id: str) -> Iterator[str]:
+    """The names a replaced skill of that name may be given, the first that is free to be taken; `id`, eight hexadecimal
+    digits, is the last one's."""
+    for mark in ('', *(f' {number}' for number in range(2, 100)), f' {id}'):
+        yield f'{name} (replaced{mark})'
 
 
 def _full(path: str) -> bool:
@@ -243,6 +264,9 @@ def _walk(place: Place, state: str, end: float, inside: Optional[Callable[[str],
                 break
             folders += 1
             child = os.path.join(path, name)
+            if place.code == LIBRARY and replaced(name):
+                unread.append(NoSkill(child, '', Note(REPLACED), ()))
+                continue
             if inside is None:
                 child_real = os.path.realpath(child) if link else os.path.join(real, name)
             else:

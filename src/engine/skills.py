@@ -28,7 +28,7 @@ import time
 from gettext import gettext as _
 from typing import Any, Iterable, Optional
 
-from ..skills import files, offered, places, project, state
+from ..skills import check, files, offered, places, project, state
 from ..skills.reading import DESCRIPTION_MOST, NoSkill, Note, read_with_text
 from ..skills.words import place_words
 from ..tools import paths
@@ -51,19 +51,42 @@ def _note(note: Note) -> dict:
     return {'code': note.code, 'facts': note.facts}
 
 
+def said_of(rows: Iterable[dict]) -> dict:
+    """The store's rows by the key each skill's is found by (`places.Found.key`)."""
+    return {(row['place'], row['path'], row['name']): row for row in rows}
+
+
 def _place(place: places.Place) -> dict:
     """What names a place in a record: its code, and a further folder's path."""
     return {'place': place.code, **({'path': place.path} if place.code == places.FOLDER else {})}
 
 
-def row(found: state.State) -> dict:
-    """A skill as a list shows it, its description cut at the standard's length."""
+def kept(found: state.State, said: Optional[dict]) -> dict:
+    """What is kept of a skill Tureen installed, by its row in the store `said`: where it came from, how much the check
+    found, and whether its files are still those installed, null where there was no time to look; null for each of a skill
+    put there by hand, and for a second folder of its name, whose row is the other's."""
+    if said is None or found.hidden_by == found.found.place:
+        said = {}
+    before, now = said.get('installed_hash'), found.look.hash if found.look is not None else ''
+    return {'source': said.get('source') or None,
+            'findings': counted(said['findings']) if said.get('check_version') else None,
+            'changedSinceInstall': before != now if before and now else None}
+
+
+def counted(findings: Iterable[dict]) -> dict:
+    """How many of the check's findings are of each level."""
+    levels = [finding['level'] for finding in findings]
+    return {'warnings': levels.count(check.WARNING), 'notes': levels.count(check.NOTE)}
+
+
+def row(found: state.State, said: Optional[dict] = None) -> dict:
+    """A skill as a list shows it, its description cut at the standard's length; `said`, its row in the store."""
     skill = found.found.skill
     return {**_place(found.found.place), 'name': skill.name, 'description': skill.description[:DESCRIPTION_MOST],
             'folder': skill.folder, 'on': found.on, 'reserved': found.reserved,
             'hiddenBy': None if found.hidden_by is None else _place(found.hidden_by), 'changed': found.changed,
             'hasScripts': found.has_scripts, 'scriptsAllowed': found.scripts_allowed, 'version': skill.version,
-            'license': skill.license, 'warnings': [_note(note) for note in skill.warnings]}
+            'license': skill.license, 'warnings': [_note(note) for note in skill.warnings], **kept(found, said)}
 
 
 def _looked(found: places.Found, reach: project.Reach, hashed: bool, end: Optional[float] = None) -> tuple:
@@ -157,8 +180,9 @@ class SkillCalls(own.Part):
         cut. With `folder`, `project` too: the skills of the project there, None where no granted folder holds it (see the
         module)."""
         params = own.params('skills/list', self._in(params or {}))
-        found = self._skills_found()
-        made = {'skills': [row(each) for each in state.states(found.skills, self.skill_store.rows())],
+        found, rows = self._skills_found(), self.skill_store.rows()
+        said = said_of(rows)
+        made = {'skills': [row(each, said.get(each.found.key)) for each in state.states(found.skills, rows)],
                 'unread': [{**_place(each.place), 'folder': each.folder.folder, 'reason': _note(each.folder.reason),
                             'warnings': [_note(note) for note in each.folder.warnings]} for each in found.unread],
                 'places': [{'place': each.place.code, 'path': each.place.path, 'state': each.state, 'cut': each.cut}
@@ -179,16 +203,20 @@ class SkillCalls(own.Part):
         skill, text = (None, '') if found is None else read_with_text(found.found.skill.folder)
         if found is None or found.look is None or skill is None or isinstance(skill, NoSkill):
             return self._out(None)
-        return self._out(_plain(self._whole(found, skill, text)))
+        return self._out(_plain(self._whole(found, skill, text, said_of(self.skill_store.rows()).get(found.found.key))))
 
     @staticmethod
-    def _whole(found: state.State, skill: Any, text: str) -> dict:
-        """A skill as `skills/get` gives it, its files looked at and its `SKILL.md` read."""
+    def _whole(found: state.State, skill: Any, text: str, said: Optional[dict] = None) -> dict:
+        """A skill as `skills/get` gives it, its files looked at and its `SKILL.md` read; `said`, its row in the store,
+        by which what the check found is given whole."""
         look, builtin = found.look, found.found.place.code == places.BUILTIN
         assert look is not None and look.files is not None  # a skill asked about by name keeps them
-        looked = look.files
-        return {**row(found), 'description': skill.description, 'compatibility': skill.compatibility,
-                'metadata': skill.metadata, 'unused': skill.unused, 'file': skill.file, 'size': skill.size,
+        looked, shown = look.files, row(found, said)
+        checked = said is not None and shown['findings'] is not None
+        return {**shown, 'findings': said['findings'] if checked and said else None,
+                'checkVersion': said['check_version'] if checked and said else None,
+                'description': skill.description, 'compatibility': skill.compatibility, 'metadata': skill.metadata,
+                'unused': skill.unused, 'file': skill.file, 'size': skill.size,
                 'longer': skill.longer, 'bodySize': len(skill.body.encode('utf-8', 'replace')),
                 'text': text,
                 'files': [{'name': file.name, 'size': file.size} for file in looked.files[:files.FILES_MOST]],
@@ -234,7 +262,7 @@ class SkillCalls(own.Part):
                                                 unsaid=places.on_unsaid(place)))
         now = self._skill_named(everything, params, found)
         assert now is not None  # what was found above, with the row just written
-        return _plain({'skill': row(now)})
+        return _plain({'skill': row(now, said_of(self.skill_store.rows()).get(now.found.key))})
 
     def remove_skill(self, params: Any) -> dict:
         """`skills/remove`: move a skill of the library to the trash, or delete it for good with `delete`, then drop its
@@ -303,20 +331,20 @@ class SkillCalls(own.Part):
             self.write(lambda: self.skill_store.forget(places.LIBRARY, name))
         return link
 
-    def _library_shared(self) -> Optional[str]:
+    def _library_shared(self, there: bool = True) -> Optional[str]:
         """The place, in words, that Tureen's library is kept in with another program or a further folder: their real
         folders are one, or one lies in the other. None where the library is Tureen's alone, a link to a folder of the
-        person's own too."""
+        person's own too. A folder that is not there is with none, or, where not `there`, is judged by where it would be."""
         store = self.skill_store
         try:
-            library = paths.follow(store.library, strict=True)
+            library = paths.follow(store.library, strict=there)
         except OSError:
             return None  # none there: nothing to remove
         for place in offered.kept_in(self.settings_store, store):
             if place.code == places.LIBRARY or not os.path.isabs(place.path):
                 continue
             try:
-                real = paths.follow(place.path, strict=True)
+                real = paths.follow(place.path, strict=there)
             except (FileNotFoundError, NotADirectoryError):
                 continue
             except (OSError, ValueError):

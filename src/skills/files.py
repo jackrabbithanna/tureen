@@ -125,7 +125,7 @@ def look(folder: str, most: Optional[int] = None, end: Optional[float] = None) -
     return Files(folder, tuple(sorted(found, key=lambda file: os.fsencode(file.name))), more, watched and not more)
 
 
-def _content(path: str, most: int) -> Optional[tuple]:
+def content_hash(path: str, most: int) -> Optional[tuple]:
     """(the hash of a regular file's content, its bytes), or None for one longer than `most` or no regular file."""
     fd = os.open(path, _OPEN)
     try:
@@ -157,7 +157,7 @@ def digest(files: Files, end: Optional[float] = None) -> Digest:
             if file.kind == LINK:
                 how, said = 'link', os.fsencode(os.readlink(path))
             elif file.kind == REGULAR and not past:
-                content = _content(path, BYTES_MOST - taken) if read < FILES_MOST else None
+                content = content_hash(path, BYTES_MOST - taken) if read < FILES_MOST else None
                 if content is None:
                     past = True
                 else:
@@ -183,16 +183,33 @@ def _begins_as_program(path: str) -> bool:
         return False
 
 
+def _named_script(file: File) -> bool:
+    """Whether a file is a script by its name or its mode, with nothing of it read."""
+    return (file.name.startswith(SCRIPTS) or file.name.lower().endswith(PROGRAMS)
+            or file.name == SCRIPTS[:-1] and file.kind in (LINK, UNREADABLE)
+            or file.kind == REGULAR and bool(file.mode & 0o111))
+
+
+def scripts(files: Files, end: Optional[float] = None) -> list:
+    """The names of a skill's scripts, of the files that were looked at: a file or a link under `scripts/`, or one that is
+    a program by its name's ending, a file that is one by its mode or its first line, or a `scripts` that is itself a link
+    or cannot be listed."""
+    made = []
+    for file in files.files:
+        _in_time(end)
+        if file.name not in (FILE, LOWER_FILE) and (_named_script(file) or file.kind == REGULAR and _begins_as_program(
+                os.path.join(files.folder, file.name))):
+            made.append(file.name)
+    return made
+
+
 def has_scripts(files: Files, end: Optional[float] = None) -> bool:
-    """Whether a skill has a script: a file or a link under `scripts/`, or one that is a program by its name's ending,
-    a file that is one by its mode or its first line, or a `scripts` that is itself a link or cannot be listed. True as
-    well for a skill of more files than are looked at, where one may be."""
+    """Whether a skill has a script (`scripts`). True as well for a skill of more files than are looked at, where one may
+    be."""
     if files.more or len(files.files) > FILES_MOST:
         return True
     others = [file for file in files.files if file.name not in (FILE, LOWER_FILE)]
-    if any(file.name.startswith(SCRIPTS) or file.name.lower().endswith(PROGRAMS)
-           or file.name == SCRIPTS[:-1] and file.kind in (LINK, UNREADABLE)
-           or file.kind == REGULAR and file.mode & 0o111 for file in others):
+    if any(map(_named_script, others)):
         return True
     for file in others:
         _in_time(end)

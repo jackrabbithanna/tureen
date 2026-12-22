@@ -136,6 +136,10 @@ class EngineCallTests(DoorCase):
                 ('skills/list', {}),
                 ('skills/update', {'place': 'agents', 'name': 'sums', 'on': True}),
                 ('skills/remove', {'place': 'library', 'name': 'sums', 'folder': '/nowhere/sums'}),
+                ('skills/unpack', {'artifact': '00000000-0000-4000-8000-000000000000', 'name': 'x.zip'}),
+                ('skills/preview', {'id': 'x', 'name': 'sums'}),
+                ('skills/install', {'id': 'x', 'skills': [{'name': 'sums', 'scripts': True}]}),
+                ('skills/discard', {'id': 'x'}),
                 ('daemon/exit', {'version': '9.9', 'reason': 'update'})):
             with self.subTest(method=method):
                 self.assertEqual(door.ask(method, params)['error'], {'code': -32601, 'message': f'No method {method}'})

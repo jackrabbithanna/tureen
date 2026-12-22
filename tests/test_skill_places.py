@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 from skill_kit import write_skill
 from src.engine.connection import CALL_SECONDS
-from src.skills import files, places, state
+from src.skills import files, places, state, words
 from src.skills.places import Place
 from src.skills.reading import read_skill
 
@@ -93,6 +93,37 @@ class WalkTests(PlaceCase):
         self.skill(self.place, '.hidden')
         self.skill(self.place, 'plain')
         self.assertEqual(self.names(self.find()), ['plain'])
+
+    def test_one_that_was_replaced_is_no_skill_of_the_library_and_is_one_anywhere_else(self):
+        refused = ['sums (replaced 0a1b2c3d)', 'sums (replaced 2)', 'sums (replaced 99)', 'sums (replaced)']
+        taken = ['sums (replacement)', 'sums (replaced)x', 'sums(replaced)', 'sums (replaced 1)', 'sums (replaced 100)',
+                 'sums (replaced ABCDEF01)', '(replaced)']
+        for name in refused + taken:
+            write_skill(self.place, name, {'name': 'sums', 'description': 'Adds.'}, 'x\n')
+        self.skill(self.place / 'group (replaced)', 'inner')  # not entered either
+        os.symlink(self.skill(self.folder / 'far', 'far'), self.place / 'far (replaced)')
+        found = self.find(code=places.LIBRARY)
+        self.assertEqual({os.path.basename(each.skill.folder) for each in found.skills}, set(taken))
+        self.assertEqual([(os.path.basename(each.folder.folder), each.folder.reason.code) for each in found.unread],
+                         [(name, 'replaced') for name in ('far (replaced)', 'group (replaced)', *refused)])
+        self.assertEqual(words.note_words(found.unread[0].folder.reason),
+                         'This is a skill that was replaced. It can be moved to the trash.')
+        found = self.find()
+        self.assertEqual({os.path.basename(each.skill.folder) for each in found.skills},
+                         {*taken, *refused, 'inner', 'far (replaced)'})
+        self.assertEqual(found.unread, ())
+        # A place after the library that links to one there has it still.
+        other = self.folder / 'other'
+        other.mkdir()
+        os.symlink(self.place / 'sums (replaced)', other / 'sums')
+        both = places.find([Place(places.LIBRARY, str(self.place)), Place(places.FOLDER, str(other))])
+        self.assertEqual([each.skill.folder for each in both.skills if each.place.code == places.FOLDER], [str(other / 'sums')])
+
+    def test_the_names_of_what_was_replaced_are_those_the_walk_knows(self):
+        names = list(places.replaced_names('sums', '0a1b2c3d'))
+        self.assertEqual((names[:3], names[-2:], len(names)), (['sums (replaced)', 'sums (replaced 2)', 'sums (replaced 3)'],
+                                                              ['sums (replaced 99)', 'sums (replaced 0a1b2c3d)'], 100))
+        self.assertTrue(all(map(places.replaced, names)))
 
     def test_a_folder_that_is_no_skill_is_kept_apart_with_its_reason(self):
         write_skill(self.place, 'mute', {'name': 'mute'})

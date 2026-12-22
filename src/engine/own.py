@@ -571,6 +571,13 @@ SKILL_FOLDER = {'folder': {'type': 'string', 'pattern': '^/'}}
 SKILL_OR_PROJECT = {'place': {'enum': [*SKILL_PLACES, 'project']}}
 SKILL_HASH = {'type': 'string', 'pattern': '^([0-9a-f]{64})?$'}
 FLAG_OR_NULL = {'type': ['boolean', 'null']}
+# Of a skill Tureen installed (WP-307): where it came from; how much the check found (`skills.check`), and each finding, whose
+# words `skills.words` has; and `changedSinceInstall`, whether its files are still those installed. Null for one put there
+# by hand, and where its files were not looked at.
+SKILL_SOURCE = _object({'kind': {'enum': ['zip', 'folder']}, 'name': TEXT})
+SKILL_COUNTS = _object({'warnings': COUNT, 'notes': COUNT})
+SKILL_FINDINGS = {'type': 'array', 'maxItems': 200, 'items': _object(
+    {'code': ID, 'level': {'enum': ['warning', 'note']}, 'file': TEXT, 'facts': {'type': 'object'}}, {'line': COUNT})}
 # A further folder's path is given for a further folder alone.
 PATH_OF_FOLDER = {'if': {'properties': {'place': {'const': 'folder'}}, 'required': ['place']},
                   'then': {'required': ['path']}, 'else': {'properties': {'path': False}}}
@@ -579,7 +586,26 @@ PROJECT_FOLDER = {'if': {'properties': {'place': {'const': 'project'}}, 'require
 SKILL_ROW = {**SKILL_PLACE, 'name': ID, 'description': TEXT, 'folder': TEXT, 'on': FLAG, 'reserved': FLAG,
              'hiddenBy': {'oneOf': [{'type': 'null'}, {**_object(SKILL_PLACE, SKILL_PATH), **PATH_OF_FOLDER}]},
              'changed': FLAG_OR_NULL, 'hasScripts': FLAG_OR_NULL, 'scriptsAllowed': FLAG, 'version': TEXT, 'license': TEXT,
-             'warnings': SKILL_NOTES}
+             'warnings': SKILL_NOTES, 'source': {'oneOf': [{'type': 'null'}, SKILL_SOURCE]},
+             'findings': {'oneOf': [{'type': 'null'}, SKILL_COUNTS]}, 'changedSinceInstall': FLAG_OR_NULL}
+# A skill of a preview (WP-307), which is not in the library yet: its `folder` is its path in the archive, '' for its top;
+# `on`, as it will be once installed. `replaces`: what installing it would change of the library's skill of its name, by the
+# names of files, 50 of each kind and how many `more`; `compared` false where not every file could be looked at. `hides`: the
+# places whose skill of its name is on and would be hidden.
+SKILL_PREVIEW = {**SKILL_ROW, 'place': {'const': 'library'}, 'source': SKILL_SOURCE, 'findings': SKILL_COUNTS,
+                 'fileCount': COUNT, 'size': COUNT,
+                 'hides': {'type': 'array', 'items': {**_object(SKILL_PLACE, SKILL_PATH), **PATH_OF_FOLDER}},
+                 'replaces': {'oneOf': [{'type': 'null'}, _object({
+                     'folder': TEXT, 'compared': FLAG, 'changedSinceInstall': FLAG_OR_NULL,
+                     **{kind: {'type': 'array', 'items': TEXT, 'maxItems': 50} for kind in ('added', 'removed', 'changed')},
+                     'more': COUNT})]}}
+# A skill whole, its place, `findings` and what is kept with it aside.
+SKILL_WHOLE = {'compatibility': TEXT,
+               'metadata': {'type': 'object', 'additionalProperties': TEXT}, 'unused': {'type': 'object'},
+               'file': TEXT, 'size': COUNT, 'longer': FLAG, 'bodySize': COUNT, 'text': TEXT,
+               'files': {'type': 'array', 'items': _object({'name': TEXT, 'size': COUNT}), 'maxItems': 256},
+               'fileCount': COUNT, 'moreFiles': FLAG, 'hash': SKILL_HASH,
+               'watched': FLAG, 'watchedWhole': FLAG}
 DEFS.update({
     'SkillRow': {**_object(SKILL_ROW, SKILL_PATH), **PATH_OF_FOLDER},
     # `size` and `bodySize` are in bytes, `size` the file's on disk; `longer`: the file is longer than what was read, and
@@ -587,12 +613,9 @@ DEFS.update({
     # `moreFiles` that there are more than were counted. `hash` is of the files as they are now, empty for a built-in
     # skill; `watched`, that no change of them can go unseen, without which no script may run; `watchedWhole`, that every
     # file's content is in the hash.
-    'Skill': {**_object({**SKILL_ROW, **SKILL_OR_PROJECT, 'compatibility': TEXT,
-                         'metadata': {'type': 'object', 'additionalProperties': TEXT}, 'unused': {'type': 'object'},
-                         'file': TEXT, 'size': COUNT, 'longer': FLAG, 'bodySize': COUNT, 'text': TEXT,
-                         'files': {'type': 'array', 'items': _object({'name': TEXT, 'size': COUNT}), 'maxItems': 256},
-                         'fileCount': COUNT, 'moreFiles': FLAG, 'hash': SKILL_HASH,
-                         'watched': FLAG, 'watchedWhole': FLAG}, SKILL_PATH), **PATH_OF_FOLDER},
+    # `findings` are whole here, of the files as they were installed, null with `checkVersion` where it was never checked.
+    'Skill': {**_object({**SKILL_ROW, **SKILL_OR_PROJECT, **SKILL_WHOLE, 'checkVersion': {'type': ['integer', 'null']},
+                         'findings': {'oneOf': [{'type': 'null'}, SKILL_FINDINGS]}}, SKILL_PATH), **PATH_OF_FOLDER},
     # `folder`: also the skills of the project there, as an agent's run working in it would find them.
     'skills/list#params': _object({}, SKILL_FOLDER),
     # `unread`: the folders that hold a skill's file and are no skill, or cannot be looked into, each with its reason.
@@ -626,6 +649,33 @@ DEFS.update({
     'skills/remove#params': _object({**SKILL_OR_PROJECT, 'name': ID, 'folder': TEXT}, {**SKILL_PATH, 'delete': FLAG}),
     # `link`: it was a link, which alone went, to no trash.
     'skills/remove#result': _object({'removed': {'const': True}}, {'link': {'const': True}}),
+    # `artifact`: a zip, written with `artifacts/write` and let go once read. `name`: the archive's own, or the folder's it was
+    # packed from, which is `kind` `folder`. `refused`: the skills not taken, by their folder in the archive, each with why;
+    # `more`, how many it holds past those offered; `left`, the paths passed over, and `moreLeft`, how many past those. The `id` holds nothing where no skill
+    # stands.
+    'skills/unpack#params': _object({'artifact': ID, 'name': ID}, {'kind': {'enum': ['zip', 'folder']}}),
+    'skills/unpack#result': _object({
+        'id': ID, 'name': TEXT, 'skills': {'type': 'array', 'items': _object(SKILL_PREVIEW)},
+        'refused': {'type': 'array', 'items': _object({'folder': TEXT, 'reason': SKILL_NOTE})}, 'more': COUNT,
+        'left': {'type': 'array', 'maxItems': 1000, 'items': TEXT}, 'moreLeft': COUNT}),
+    'skills/preview#params': _object({'id': ID, 'name': ID}),
+    # `moreFindings`: how many past those given.
+    'skills/preview#result': _object({**SKILL_PREVIEW, **SKILL_WHOLE, 'findings': SKILL_FINDINGS, 'moreFindings': COUNT,
+                                      'checkVersion': COUNT, 'addresses': {'type': 'array', 'maxItems': 100, 'items': _object(
+                                          {'address': TEXT, 'file': TEXT})}}),
+    # `scripts`: whether its scripts may run, no unless said; `replace`: that the library's skill of its name is replaced.
+    'skills/install#params': _object({'id': ID, 'skills': {'type': 'array', 'minItems': 1, 'maxItems': 64, 'items': _object(
+        {'name': ID}, {'scripts': FLAG, 'replace': FLAG})}}),
+    # `old`: what became of the one replaced (`skills.installing.OLD`): `left`, that neither the trash nor a deletion took it,
+    # and it stays in the library as `NAME (replaced)`, no skill: `message` says where. `held`: whether the preview has skills
+    # left to install.
+    'skills/install#result': _object({
+        'installed': {'type': 'array', 'items': _object({
+            'skill': _ref('SkillRow'), 'replaced': FLAG, 'old': {'enum': [None, 'trash', 'deleted', 'unlinked', 'left']}},
+            {'message': TEXT})},
+        'failed': {'type': 'array', 'items': _object({'name': TEXT, 'reason': ID, 'message': TEXT})}, 'held': FLAG}),
+    'skills/discard#params': _object({'id': ID}),
+    'skills/discard#result': _object({'discarded': FLAG}),
     SKILLS_CHANGED: _object({}),
 })
 
@@ -987,7 +1037,8 @@ CALLS = {
     'agents/list': 'list_agents', 'agents/get': 'get_agent', 'agents/put': 'put_agent',
     'agents/delete': 'delete_agent', 'agents/import': 'import_agent',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
-    'skills/remove': 'remove_skill',
+    'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/preview': 'preview_skill',
+    'skills/install': 'install_skills', 'skills/discard': 'discard_skills',
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
     'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',

@@ -75,6 +75,10 @@ CONFIRM_IMPORT_SECONDS = KEYRING_SECONDS + 600.0
 # Removing a skill looks through the library, which may be large, then waits for the desktop's trash, from the Flatpak its
 # portal.
 REMOVE_SKILL_SECONDS = 2 * CALL_SECONDS
+# An archive of skills may take the engine a minute to unpack and look at (`skill_imports.UNPACK_SECONDS`), once its artifact
+# was read; an install may let as many skills go to the trash as an archive offers, and looks through the places twice.
+UNPACK_SKILLS_SECONDS = 120.0
+INSTALL_SKILLS_SECONDS = 120.0
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
             'hosts/test': HOST_CALL_SECONDS, 'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
@@ -89,7 +93,8 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'documents/extract': LIBRARY_WRITE_SECONDS, HTTP_TOKEN: KEYRING_SECONDS, NEW_HTTP_TOKEN: KEYRING_SECONDS,
             'servers/add': KEYRING_SECONDS, 'servers/update': KEYRING_SECONDS, 'servers/remove': KEYRING_SECONDS,
             'changes/revert': REVERT_SECONDS, 'workspace/export': EXPORT_SECONDS,
-            'settings/confirmImport': CONFIRM_IMPORT_SECONDS, 'skills/remove': REMOVE_SKILL_SECONDS}
+            'settings/confirmImport': CONFIRM_IMPORT_SECONDS, 'skills/remove': REMOVE_SKILL_SECONDS,
+            'skills/unpack': UNPACK_SKILLS_SECONDS, 'skills/install': INSTALL_SKILLS_SECONDS}
 
 # The engine's public members a client has, and those it has not, with why. A test holds these to `Engine`.
 MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', 'subscribe_events', 'unsubscribe',
@@ -116,7 +121,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On saved agents.
             'list_agents', 'get_agent', 'put_agent', 'delete_agent', 'import_agent',
             # On skills outside a project.
-            'list_skills', 'get_skill', 'update_skill', 'remove_skill',
+            'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'preview_skill', 'install_skills',
+            'discard_skills',
             # On outside MCP servers.
             'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server', 'test_server',
             'accept_server_tools', 'set_server_tool', 'server_log',
@@ -494,6 +500,20 @@ class EngineClient:
 
     def remove_skill(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('skills/remove', params, timeout)
+
+    # On bringing skills in from an archive (`engine.skill_imports`).
+
+    def unpack_skills(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/unpack', params, timeout)
+
+    def preview_skill(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/preview', params, timeout)
+
+    def install_skills(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/install', params, timeout)
+
+    def discard_skills(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/discard', params, timeout)
 
     # On outside MCP servers (`engine.servers`).
 

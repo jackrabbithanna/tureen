@@ -5641,6 +5641,375 @@ msgstr "يحوي مجلد هذه المهارة أكثر مما يمكن لـ Tu
 msgid "This skill could not be deleted: {0}"
 msgstr "تعذّر حذف هذه المهارة: {0}"
 
+#: src/cli/skills.py
+msgid "Installed from"
+msgstr "ثُبّتت من"
+
+#: src/cli/skills.py
+msgid "Its files have changed since it was installed."
+msgstr "تغيّرت ملفاتها منذ تثبيتها."
+
+#: src/cli/skills.py
+msgid "Found when it was installed"
+msgstr "ما عُثر عليه عند التثبيت"
+
+#: src/engine/skill_imports.py
+msgid "Too many archives of skills are waiting for review. Install or close some, then try again."
+msgstr "تنتظر المراجعة أرشيفات مهارات كثيرة جدًا. ثبّت بعضها أو أغلقه، ثم حاول مرة أخرى."
+
+#: src/engine/skill_imports.py
+msgid "These skills are no longer held for review. Choose the archive again."
+msgstr "لم تعد هذه المهارات محفوظة للمراجعة. اختر الأرشيف مرة أخرى."
+
+#: src/engine/skill_imports.py
+msgid "This archive cannot be read. Choose it again."
+msgstr "تتعذر قراءة هذا الأرشيف. اختره مرة أخرى."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "This archive could not be unpacked: {0}."
+msgstr "تعذر استخراج هذا الأرشيف: {0}."
+
+#: src/engine/skill_imports.py
+msgid "This archive took longer than a minute to unpack and look at."
+msgstr "استغرق استخراج هذا الأرشيف وفحصه أكثر من دقيقة."
+
+#: src/engine/skill_imports.py
+msgid "There is too little room on the disk to unpack this archive."
+msgstr "المساحة المتبقية على القرص أقل من أن يُستخرج هذا الأرشيف."
+
+#: src/engine/skill_imports.py
+msgid "Tureen’s library is on another disk than Tureen’s own data, so Tureen cannot install into it."
+msgstr "مكتبة Tureen على قرص غير القرص الذي عليه بيانات Tureen، لذا لا يستطيع Tureen التثبيت فيها."
+
+#: src/engine/skill_imports.py
+msgid "The unpacking of this archive was stopped."
+msgstr "أُوقف استخراج هذا الأرشيف."
+
+#: src/engine/skill_imports.py
+msgid "The archive has no such skill to install, or it was installed already."
+msgstr "لا توجد في الأرشيف مهارة كهذه لتثبيتها، أو أنها ثُبّتت بالفعل."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library of skills could not be opened: {0}."
+msgstr "تعذر فتح مكتبة مهارات Tureen: {0}."
+
+#. Translators: {0} is a folder.
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen installs nothing in it."
+msgstr "مكتبة Tureen محفوظة في {0}، الذي تستخدمه برامج أخرى أيضًا، لذا لا يثبّت Tureen فيها شيئًا."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library already has a skill named {0}."
+msgstr "توجد في مكتبة Tureen بالفعل مهارة باسم {0}."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library has several folders of a skill named {0}. Remove all but one first."
+msgstr "توجد في مكتبة Tureen عدة مجلدات لمهارة باسم {0}. أزلها كلها إلا واحدًا أولًا."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "The skill named {0} lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not replace it."
+msgstr "توجد المهارة {0} في مجلد داخل مكتبة Tureen، لا في المكتبة نفسها، لذا لا يستبدلها Tureen."
+
+#: src/engine/skill_imports.py
+msgid "The unpacked files are not those that were looked at. Choose the archive again."
+msgstr "الملفات المستخرجة ليست هي التي فُحصت. اختر الأرشيف مرة أخرى."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library has something else named {0}."
+msgstr "يوجد في مكتبة Tureen شيء آخر باسم {0}."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "This skill could not be put in Tureen’s library: {0}"
+msgstr "تعذر وضع هذه المهارة في مكتبة Tureen: {0}"
+
+#. Translators: {0} is a folder.
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "The skill that was replaced could not be moved to the trash or deleted. It is still in {0}, and no agent uses it."
+msgstr "تعذر نقل المهارة التي جرى استبدالها إلى المهملات أو حذفها. ما زالت في {0}، ولا يستخدمها أي وكيل."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds two files of one name: {0}."
+msgstr "تحتوي على ملفين بالاسم نفسه: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds two names that are the same but for the case of their letters, or of a file and a folder: {0} and {1}."
+msgstr "تحتوي على اسمين لا يختلفان إلا في حالة الأحرف، أو هما لملف ومجلد: {0} و{1}."
+
+#: src/skills/words.py
+msgid "This is not a zip archive."
+msgstr "هذا ليس أرشيف zip."
+
+#: src/skills/words.py
+msgid "This zip archive is damaged and cannot be read."
+msgstr "أرشيف zip هذا تالف وتتعذر قراءته."
+
+#: src/skills/words.py
+msgid "This zip archive is one part of several."
+msgstr "أرشيف zip هذا جزء من عدة أجزاء."
+
+#: src/skills/words.py
+msgid "This archive is larger than 50 MiB."
+msgstr "هذا الأرشيف أكبر من 50 ميبي بايت."
+
+#: src/skills/words.py
+msgid "This archive holds more than 10,000 files and folders, or too many long names."
+msgstr "يحتوي هذا الأرشيف على أكثر من 10,000 ملف ومجلد، أو على أسماء طويلة كثيرة جدًا."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a full path, which would be written outside its folder: {0}"
+msgstr "يحتوي هذا الأرشيف على مسار كامل سيُكتب خارج مجلده: {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a path with “..” in it, which could lead outside its folder: {0}"
+msgstr "يحتوي هذا الأرشيف على مسار فيه «..» قد يؤدي إلى خارج مجلده: {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a name with a backslash in it: {0}"
+msgstr "يحتوي هذا الأرشيف على اسم فيه شرطة مائلة عكسية: {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a name with a control character in it: {0}"
+msgstr "يحتوي هذا الأرشيف على اسم فيه حرف تحكم: {0}"
+
+#: src/skills/words.py
+msgid "This archive is locked with a password."
+msgstr "هذا الأرشيف مقفل بكلمة مرور."
+
+#: src/skills/words.py
+msgid "This archive holds no skill: no folder in it has a SKILL.md."
+msgstr "لا يحتوي هذا الأرشيف على أي مهارة: لا يوجد في أي مجلد منه ملف SKILL.md."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds a link: {0}."
+msgstr "تحتوي على رابط: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds a device, a pipe or a socket: {0}."
+msgstr "تحتوي على جهاز أو أنبوب أو مقبس: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is locked with a password: {0}."
+msgstr "أحد ملفاتها مقفل بكلمة مرور: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is packed in a way Tureen does not read: {0}."
+msgstr "أحد ملفاتها مضغوط بطريقة لا يقرؤها Tureen: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is damaged: {0}."
+msgstr "أحد ملفاتها تالف: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds more than 256 files; the first past that is {0}."
+msgstr "تحتوي على أكثر من 256 ملفًا؛ وأول ما يتجاوز ذلك هو {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds more than 256 folders, or folders more than 32 deep: {0}."
+msgstr "تحتوي على أكثر من 256 مجلدًا، أو على مجلدات أعمق من 32 مستوى: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is larger than 1 MiB: {0}."
+msgstr "أحد ملفاتها أكبر من 1 ميبي بايت: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its files are larger than 8 MiB in all; the first past that is {0}."
+msgstr "مجموع ملفاتها أكبر من 8 ميبي بايت؛ وأول ما يتجاوز ذلك هو {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it could not be written: {0}: {1}."
+msgstr "تعذرت كتابة أحد ملفاتها: {0}: {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its name, {0}, begins with tureen-, which is kept for Tureen’s built-in skills."
+msgstr "يبدأ اسمها، {0}، بـ tureen-، وهو محجوز لمهارات Tureen المدمجة."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Another skill of this archive has the same name, {0}."
+msgstr "توجد في هذا الأرشيف مهارة أخرى بالاسم نفسه، {0}."
+
+#: src/skills/words.py
+msgid "This archive unpacks to more than 64 MiB; this skill was not unpacked."
+msgstr "يُستخرج من هذا الأرشيف أكثر من 64 ميبي بايت؛ ولم تُستخرج هذه المهارة."
+
+#: src/skills/words.py
+msgid "Too much is waiting for review. Install or close some, then choose this archive again."
+msgstr "ينتظر المراجعة أكثر مما ينبغي. ثبّت بعضه أو أغلقه، ثم اختر هذا الأرشيف مرة أخرى."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds a link, which Tureen does not import: {0}."
+msgstr "يحتوي هذا المجلد على رابط، وTureen لا يستورد الروابط: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds a device, a pipe or a socket: {0}."
+msgstr "يحتوي هذا المجلد على جهاز أو أنبوب أو مقبس: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds a name that is not UTF-8: {0}."
+msgstr "يحتوي هذا المجلد على اسم ليس بترميز UTF-8: {0}."
+
+#: src/skills/words.py
+msgid "This folder holds more than 5,000 files or folders."
+msgstr "يحتوي هذا المجلد على أكثر من 5,000 ملف أو مجلد."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds folders more than 64 deep: {0}."
+msgstr "يحتوي هذا المجلد على مجلدات أعمق من 64 مستوى: {0}."
+
+#: src/skills/words.py
+msgid "This folder holds more than 50 MiB."
+msgstr "يحتوي هذا المجلد على أكثر من 50 ميبي بايت."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} cannot be read: {1}."
+msgstr "تتعذر قراءة {0}: {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds {0} character that cannot be seen: {1}."
+msgid_plural "It holds {0} characters that cannot be seen: {1}."
+msgstr[0] "لا تحتوي على أي حرف غير مرئي ({0}): {1}."
+msgstr[1] "تحتوي على حرف واحد غير مرئي ({0}): {1}."
+msgstr[2] "تحتوي على حرفين غير مرئيين ({0}): {1}."
+msgstr[3] "تحتوي على {0} أحرف غير مرئية: {1}."
+msgstr[4] "تحتوي على {0} حرفًا غير مرئي: {1}."
+msgstr[5] "تحتوي على {0} حرف غير مرئي: {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The check did not finish: {0} file was not read."
+msgid_plural "The check did not finish: {0} files were not read."
+msgstr[0] "لم يكتمل الفحص: لم يبقَ أي ملف دون قراءة ({0})."
+msgstr[1] "لم يكتمل الفحص: لم يُقرأ ملف واحد ({0})."
+msgstr[2] "لم يكتمل الفحص: لم يُقرأ ملفان ({0})."
+msgstr[3] "لم يكتمل الفحص: لم تُقرأ {0} ملفات."
+msgstr[4] "لم يكتمل الفحص: لم يُقرأ {0} ملفًا."
+msgstr[5] "لم يكتمل الفحص: لم يُقرأ {0} ملف."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It names {0} address outside this computer."
+msgid_plural "It names {0} addresses outside this computer."
+msgstr[0] "لا تذكر أي عنوان خارج هذا الحاسوب ({0})."
+msgstr[1] "تذكر عنوانًا واحدًا خارج هذا الحاسوب ({0})."
+msgstr[2] "تذكر عنوانين خارج هذا الحاسوب ({0})."
+msgstr[3] "تذكر {0} عناوين خارج هذا الحاسوب."
+msgstr[4] "تذكر {0} عنوانًا خارج هذا الحاسوب."
+msgstr[5] "تذكر {0} عنوان خارج هذا الحاسوب."
+
+#: src/skills/words.py
+msgid "It holds a comment that is not shown when the text is displayed, and that a model reads."
+msgstr "تحتوي على تعليق لا يظهر عند عرض النص، ويقرؤه النموذج."
+
+#: src/skills/words.py
+msgid "It holds a long stretch of spaces or empty lines, which can keep what follows out of sight."
+msgstr "تحتوي على امتداد طويل من المسافات أو الأسطر الفارغة، قد يُبقي ما يليه بعيدًا عن النظر."
+
+#: src/skills/words.py
+msgid "It downloads something and runs it at once."
+msgstr "تنزّل شيئًا وتشغّله على الفور."
+
+#: src/skills/words.py
+msgid "It holds a long piece of encoded text, whose content cannot be read as it stands."
+msgstr "تحتوي على قطعة طويلة من نص مرمّز، لا يمكن قراءة محتواها كما هي."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It names keys, passwords or the files they are kept in: {0}."
+msgstr "تذكر مفاتيح أو كلمات مرور أو الملفات التي تُحفظ فيها: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This file is a program, not text ({0})."
+msgstr "هذا الملف برنامج وليس نصًا ({0})."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This file is an archive locked with a password ({0}); what is in it was not looked at."
+msgstr "هذا الملف أرشيف مقفل بكلمة مرور ({0})؛ ولم يُفحص ما بداخله."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This file is an archive ({0}); what is in it was not looked at."
+msgstr "هذا الملف أرشيف ({0})؛ ولم يُفحص ما بداخله."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds words that tell an agent to get round its rules: “{0}”."
+msgstr "تحتوي على كلمات تطلب من الوكيل الالتفاف على قواعده: «{0}»."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its name looks like one of Tureen’s built-in skills and is not: {0}."
+msgstr "يبدو اسمها كاسم إحدى مهارات Tureen المدمجة وليس كذلك: {0}."
+
+#: src/skills/words.py
+msgid "It holds a line longer than 64 KiB, of which the rest was not looked at."
+msgstr "تحتوي على سطر أطول من 64 كيبي بايت، ولم يُفحص باقيه."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its header has fields Tureen does not act on: {0}."
+msgstr "في ترويستها حقول لا يعمل بها Tureen: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It has scripts: {0}."
+msgstr "لديها نصوص برمجية: {0}."
+
+#: src/skills/words.py
+msgid "This file is not UTF-8 text."
+msgstr "هذا الملف ليس نصًا بترميز UTF-8."
+
+#. Translators: {0} is a file’s name.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, line {1}"
+msgstr "{0}، السطر {1}"
+
+#. Translators: {0} is the name of a zip file.
+#: src/skills/words.py
+#, python-brace-format
+msgid "The zip {0}"
+msgstr "ملف zip ‏{0}"
+
+#. Translators: {0} is the name of a folder.
+#: src/skills/words.py
+#, python-brace-format
+msgid "The folder {0}"
+msgstr "المجلد {0}"
+
 #. Translators: {0} is the system's words, {1} a folder.
 #: src/engine/skills.py
 #, python-brace-format
@@ -14363,6 +14732,10 @@ msgstr "هذا المجلد غير موجود."
 #: src/skills/words.py
 msgid "This is not a folder."
 msgstr "هذا ليس مجلدًا."
+
+#: src/skills/words.py
+msgid "This is a skill that was replaced. It can be moved to the trash."
+msgstr "هذه مهارة جرى استبدالها. يمكن نقلها إلى المهملات."
 
 #: src/skills/words.py
 msgid "This folder has no SKILL.md."

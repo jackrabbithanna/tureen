@@ -73,6 +73,7 @@ src/engine/recipes.py
 src/engine/roles.py
 src/engine/servers.py
 src/engine/sessions.py
+src/engine/skill_imports.py
 src/engine/skills.py
 src/engine/settings_import.py
 src/engine/tools.py

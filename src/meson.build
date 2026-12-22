@@ -268,6 +268,7 @@ tureen_engine_sources = [
   'engine/recipes.py',
   'engine/agents.py',
   'engine/skills.py',
+  'engine/skill_imports.py',
   'engine/roles.py',
   'engine/rules.py',
   'engine/servers.py',
@@ -378,13 +379,17 @@ install_data(tureen_agent_sources, install_dir: moduledir / 'agent')
 
 tureen_skills_sources = [
   'skills/__init__.py',
+  'skills/check.py',
   'skills/files.py',
+  'skills/installing.py',
   'skills/offered.py',
+  'skills/packing.py',
   'skills/places.py',
   'skills/project.py',
   'skills/reading.py',
   'skills/state.py',
   'skills/trash.py',
+  'skills/unpacking.py',
   'skills/words.py',
 ]
 

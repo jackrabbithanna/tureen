@@ -8,7 +8,7 @@ Its run is an agent's with a working folder: the OS tools, the folder's rules in
 `system` after them, its folders the request's alone, refused in an agent's run's own words without one a grant
 holds; the recipe's `tools` narrow the OS tools as any; nothing it says loosens what an agent's run asks about. A
 command's folder granted for the run alone (`runGrants`) is checked as an agent's is. A recipe that works in no folder
-is given none and runs as before. No run's record keeps a preset. A database of version 36 opens at 43 with its
+is given none and runs as before. No run's record keeps a preset. A database of version 36 opens at 44 with its
 sessions, drafts and recipes running with the tools they had. A recipe's check (WP-231) runs after the answer through
 the executor as the model's call would, is given back to the model while it fails within its tries, and fails the run
 with the code `check` past them or where it did not run."""
@@ -637,7 +637,7 @@ class CheckLimitTests(CheckCase):
 class UpgradedTests(Case):
     """WP-270's upgrade: a database of version 36 holding an agent session of before with no request, one that names
     Conductor's preset and tools, one with the New Agent's preset and a folder, a draft of each, and a stored recipe of
-    each preset, opened at version 43 as the runtime opens it: each session and recipe runs with the tools it had, and
+    each preset, opened at version 44 as the runtime opens it: each session and recipe runs with the tools it had, and
     each draft names what it named, the one that named nothing marked with Conductor's preset (`test_upgrade` has the
     migration's own test; `test_agent_view`, the window's reading of the marks)."""
 
@@ -677,7 +677,7 @@ class UpgradedTests(Case):
         self.assertIn(presets.PLAN, conductor)
         self.assertLessEqual({'read', 'edit', 'shell'}, set(foldered))
         with self.db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 43)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 44)
             sessions = {row[0]: json.loads(row[1]) for row in conn.execute('SELECT id, settings FROM sessions')}
             drafts = {row[0]: json.loads(row[1]) for row in conn.execute('SELECT id, settings FROM drafts')}
         self.assertEqual(sessions, {

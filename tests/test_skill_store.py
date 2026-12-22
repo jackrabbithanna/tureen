@@ -2,6 +2,7 @@
 written, what a row keeps through each thing said, today's hash only on a yes, scripts never carried over to files that have changed, what the
 table refuses; and that `engine.own`'s written-out names are `skills.places`' and the table's."""
 import os
+import re
 import sqlite3
 import tempfile
 import unittest
@@ -27,7 +28,8 @@ class StoreTests(unittest.TestCase):
         with self.db._get_conn() as conn:
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE name='skills'").fetchone()[0]
             self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], len(MIGRATIONS) + 1)
-        self.assertEqual(sql, skill_store.TABLE)
+        # Version 41's text, and version 44's two columns in it.
+        self.assertEqual(re.sub(', installed_hash .*, installed_at REAL', '', sql), skill_store.TABLE)
         self.assertEqual(self.store.rows(), [])
         # The library is in the store's own folder, and is not made by looking for it.
         self.assertEqual(self.store.library, os.path.join(self.folder, 'skills'))
@@ -44,7 +46,8 @@ class StoreTests(unittest.TestCase):
     def test_what_is_said_is_kept_and_what_is_not_stays(self):
         made = self.store.say('agents', 'sums', on=True, files=OLD, at=10.0)
         self.assertEqual(made, {'place': 'agents', 'path': '', 'name': 'sums', 'is_on': True, 'switched_at': 10.0,
-                                'scripts': False, 'hash': OLD, 'source': {}, 'findings': [], 'check_version': 0})
+                                'scripts': False, 'hash': OLD, 'source': {}, 'findings': [], 'check_version': 0,
+                                'installed_hash': '', 'installed_at': None})
         made = self.store.say('agents', 'sums', scripts=True, files=OLD, at=20.0)
         self.assertEqual((made['is_on'], made['switched_at'], made['scripts']), (True, 10.0, True))
         made = self.store.say('agents', 'sums', on=False, files=OLD, at=30.0)
@@ -66,6 +69,24 @@ class StoreTests(unittest.TestCase):
         # Nor by the old files coming back.
         self.assertFalse(self.store.say('agents', 'sums', on=True, files=OLD)['scripts'])
         self.assertTrue(self.store.say('agents', 'sums', scripts=True, files=NEW)['scripts'])
+
+    def test_an_installed_skill_is_on_and_a_replacement_keeps_the_switch_and_nothing_else(self):
+        finding = {'code': 'html_comment', 'level': 'warning', 'file': 'a.md', 'line': 1, 'facts': {'count': 1}}
+        kept = dict(source={'kind': 'zip', 'name': 'a.zip'}, findings=[finding], check_version=1)
+        made = self.store.installed('sums', files=OLD, scripts=True, replaced=False, at=10.0, **kept)
+        self.assertEqual(made, {'place': 'library', 'path': '', 'name': 'sums', 'is_on': True, 'switched_at': 10.0,
+                                'scripts': True, 'hash': OLD, 'installed_hash': OLD, 'installed_at': 10.0, **kept})
+        # What is said after changes none of what it was as installed.
+        made = self.store.say('library', 'sums', on=False, scripts=True, files=NEW, at=20.0)
+        self.assertEqual((made['hash'], made['installed_hash'], made['installed_at'], made['findings']), (NEW, OLD, 10.0, [finding]))
+        made = self.store.installed('sums', files=NEW, scripts=False, replaced=True, at=30.0, source={}, findings=[],
+                                    check_version=2)
+        self.assertEqual(made, {'place': 'library', 'path': '', 'name': 'sums', 'is_on': False, 'switched_at': 20.0,
+                                'scripts': False, 'hash': NEW, 'installed_hash': NEW, 'installed_at': 30.0, 'source': {},
+                                'findings': [], 'check_version': 2})
+        # A row left by a folder that is gone says nothing of a new one; one replaced that had none is on.
+        self.assertTrue(self.store.installed('sums', files=OLD, scripts=False, replaced=False, **kept)['is_on'])
+        self.assertTrue(self.store.installed('poems', files=OLD, scripts=False, replaced=True, **kept)['is_on'])
 
     def test_what_was_said_of_a_removed_skill_is_dropped_and_of_no_other(self):
         for place, path in (('library', ''), ('agents', ''), ('folder', '/one'), ('folder', '/two')):

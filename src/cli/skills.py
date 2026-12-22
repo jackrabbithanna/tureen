@@ -194,7 +194,7 @@ def lines_of(skills: list, width: int, asked: bool = False) -> list:
 def about(skill: dict, others: list, text: bool, asked: bool = False) -> list:
     """The lines `show` prints of a skill (`skills/get`), but its `SKILL.md`; `others` are the rows of its name
     elsewhere, `text` whether its text follows, `asked` that a run asks first about its project's."""
-    from ..skills.words import note_words
+    from ..skills.words import finding_words, note_words, source_words, where_words
     from .history import size_text
 
     def line(label: str, value: str) -> str:
@@ -205,6 +205,10 @@ def about(skill: dict, others: list, text: bool, asked: bool = False) -> list:
     made += [line(label, shown(value)) for label, value in (
         (_('Version'), skill['version']), (_('License'), skill['license']),
         (_('Compatibility'), skill['compatibility'])) if value]
+    if skill['source']:
+        made.append(line(_('Installed from'), shown(source_words(skill['source']))))
+    if skill['changedSinceInstall']:
+        made.append(_('Its files have changed since it was installed.'))
     for other in others:
         made.append(line(_('Another folder of this name in the same place'), visible_line(other['folder']))
                     if key(other) == key(skill) else
@@ -222,6 +226,11 @@ def about(skill: dict, others: list, text: bool, asked: bool = False) -> list:
     if skill['warnings']:
         made += ['', _('Warnings'), *(INDENT + shown(note_words(SimpleNamespace(**note)))
                                       for note in skill['warnings'])]
+    if skill['findings']:
+        made += ['', _('Found when it was installed')]
+        for finding in skill['findings']:
+            where, words = where_words(finding), finding_words(finding)
+            made.append(INDENT + shown(line(where, words) if where else words))
     return made + (['', line(os.path.basename(skill['file']), '').rstrip()] if text else [])
 
 

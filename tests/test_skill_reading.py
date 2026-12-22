@@ -18,7 +18,7 @@ from unittest import mock
 import yaml
 
 from skill_kit import write_skill
-from src.skills import reading, words
+from src.skills import places, reading, words
 
 # What a test's own constructor records, were a skill's header ever made into anything but plain values.
 PLANTED: list = []
@@ -718,7 +718,7 @@ class WordsTests(unittest.TestCase):
         self.assertEqual(len(reading.REASONS), len(set(reading.REASONS)))
         self.assertEqual(len(reading.WARNINGS), len(set(reading.WARNINGS)))
         self.assertEqual(set(reading.REASONS) & set(reading.WARNINGS), set())
-        self.assertEqual(set(words.WORDS), set(reading.REASONS) | set(reading.WARNINGS))
+        self.assertEqual(set(words.WORDS), {*reading.REASONS, *reading.WARNINGS, places.REPLACED})
         for code in words.WORDS:
             for facts in (self.FACTS, {}):
                 with self.subTest(code=code, facts=bool(facts)):

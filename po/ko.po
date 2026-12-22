@@ -5499,6 +5499,360 @@ msgstr "이 스킬의 폴더에 내용이 너무 많아 Tureen이 삭제할 수 
 msgid "This skill could not be deleted: {0}"
 msgstr "이 스킬을 삭제할 수 없습니다: {0}"
 
+#: src/cli/skills.py
+msgid "Installed from"
+msgstr "설치 출처"
+
+#: src/cli/skills.py
+msgid "Its files have changed since it was installed."
+msgstr "설치된 뒤에 파일이 변경되었습니다."
+
+#: src/cli/skills.py
+msgid "Found when it was installed"
+msgstr "설치할 때 발견된 내용"
+
+#: src/engine/skill_imports.py
+msgid "Too many archives of skills are waiting for review. Install or close some, then try again."
+msgstr "검토를 기다리는 스킬 압축 파일이 너무 많습니다. 몇 개를 설치하거나 닫은 다음 다시 시도하세요."
+
+#: src/engine/skill_imports.py
+msgid "These skills are no longer held for review. Choose the archive again."
+msgstr "이 스킬들은 더 이상 검토용으로 보관되어 있지 않습니다. 압축 파일을 다시 선택하세요."
+
+#: src/engine/skill_imports.py
+msgid "This archive cannot be read. Choose it again."
+msgstr "이 압축 파일을 읽을 수 없습니다. 다시 선택하세요."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "This archive could not be unpacked: {0}."
+msgstr "이 압축 파일을 풀 수 없었습니다: {0}."
+
+#: src/engine/skill_imports.py
+msgid "This archive took longer than a minute to unpack and look at."
+msgstr "이 압축 파일을 풀고 살펴보는 데 1분이 넘게 걸렸습니다."
+
+#: src/engine/skill_imports.py
+msgid "There is too little room on the disk to unpack this archive."
+msgstr "디스크 공간이 부족하여 이 압축 파일을 풀 수 없습니다."
+
+#: src/engine/skill_imports.py
+msgid "Tureen’s library is on another disk than Tureen’s own data, so Tureen cannot install into it."
+msgstr "Tureen의 라이브러리가 Tureen의 데이터와 다른 디스크에 있으므로 Tureen이 여기에 설치할 수 없습니다."
+
+#: src/engine/skill_imports.py
+msgid "The unpacking of this archive was stopped."
+msgstr "이 압축 파일 풀기가 중지되었습니다."
+
+#: src/engine/skill_imports.py
+msgid "The archive has no such skill to install, or it was installed already."
+msgstr "압축 파일에 설치할 그런 스킬이 없거나 이미 설치되었습니다."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library of skills could not be opened: {0}."
+msgstr "Tureen의 스킬 라이브러리를 열 수 없었습니다: {0}."
+
+#. Translators: {0} is a folder.
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen installs nothing in it."
+msgstr "Tureen의 라이브러리가 다른 프로그램도 사용하는 {0}에 있으므로 Tureen은 여기에 아무것도 설치하지 않습니다."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library already has a skill named {0}."
+msgstr "Tureen의 라이브러리에 이미 {0}(이)라는 스킬이 있습니다."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library has several folders of a skill named {0}. Remove all but one first."
+msgstr "Tureen의 라이브러리에 {0}(이)라는 스킬의 폴더가 여러 개 있습니다. 먼저 하나만 남기고 제거하세요."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "The skill named {0} lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not replace it."
+msgstr "스킬 {0}은(는) Tureen의 라이브러리 바로 아래가 아니라 그 안의 폴더에 있으므로 Tureen이 바꾸지 않습니다."
+
+#: src/engine/skill_imports.py
+msgid "The unpacked files are not those that were looked at. Choose the archive again."
+msgstr "압축을 푼 파일이 살펴본 파일과 다릅니다. 압축 파일을 다시 선택하세요."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library has something else named {0}."
+msgstr "Tureen의 라이브러리에 {0}(이)라는 다른 항목이 있습니다."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "This skill could not be put in Tureen’s library: {0}"
+msgstr "이 스킬을 Tureen의 라이브러리에 넣을 수 없었습니다: {0}"
+
+#. Translators: {0} is a folder.
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "The skill that was replaced could not be moved to the trash or deleted. It is still in {0}, and no agent uses it."
+msgstr "바뀌기 전의 스킬을 휴지통으로 이동하거나 삭제할 수 없었습니다. 아직 {0}에 있으며, 어떤 에이전트도 사용하지 않습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds two files of one name: {0}."
+msgstr "이름이 같은 파일이 두 개 있습니다: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds two names that are the same but for the case of their letters, or of a file and a folder: {0} and {1}."
+msgstr "대소문자만 다르거나 파일과 폴더가 함께 쓰는 이름이 두 개 있습니다: {0}, {1}."
+
+#: src/skills/words.py
+msgid "This is not a zip archive."
+msgstr "이것은 zip 압축 파일이 아닙니다."
+
+#: src/skills/words.py
+msgid "This zip archive is damaged and cannot be read."
+msgstr "이 zip 압축 파일은 손상되어 읽을 수 없습니다."
+
+#: src/skills/words.py
+msgid "This zip archive is one part of several."
+msgstr "이 zip 압축 파일은 여러 개로 나뉜 것 중 하나입니다."
+
+#: src/skills/words.py
+msgid "This archive is larger than 50 MiB."
+msgstr "이 압축 파일은 50 MiB보다 큽니다."
+
+#: src/skills/words.py
+msgid "This archive holds more than 10,000 files and folders, or too many long names."
+msgstr "이 압축 파일에 파일과 폴더가 10,000개를 넘거나 긴 이름이 너무 많습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a full path, which would be written outside its folder: {0}"
+msgstr "이 압축 파일에 폴더 밖에 기록될 전체 경로가 있습니다: {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a path with “..” in it, which could lead outside its folder: {0}"
+msgstr "이 압축 파일에 폴더 밖으로 나갈 수 있는 “..”이 들어 있는 경로가 있습니다: {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a name with a backslash in it: {0}"
+msgstr "이 압축 파일에 백슬래시가 들어 있는 이름이 있습니다: {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a name with a control character in it: {0}"
+msgstr "이 압축 파일에 제어 문자가 들어 있는 이름이 있습니다: {0}"
+
+#: src/skills/words.py
+msgid "This archive is locked with a password."
+msgstr "이 압축 파일은 암호로 잠겨 있습니다."
+
+#: src/skills/words.py
+msgid "This archive holds no skill: no folder in it has a SKILL.md."
+msgstr "이 압축 파일에는 스킬이 없습니다: SKILL.md가 있는 폴더가 없습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds a link: {0}."
+msgstr "링크가 있습니다: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds a device, a pipe or a socket: {0}."
+msgstr "장치, 파이프 또는 소켓이 있습니다: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is locked with a password: {0}."
+msgstr "이 스킬의 파일이 암호로 잠겨 있습니다: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is packed in a way Tureen does not read: {0}."
+msgstr "이 스킬의 파일이 Tureen이 읽지 않는 방식으로 압축되어 있습니다: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is damaged: {0}."
+msgstr "이 스킬의 파일이 손상되었습니다: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds more than 256 files; the first past that is {0}."
+msgstr "파일이 256개를 넘습니다. 그 한도를 넘은 첫 파일은 {0}입니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds more than 256 folders, or folders more than 32 deep: {0}."
+msgstr "폴더가 256개를 넘거나 32단계보다 깊은 폴더가 있습니다: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is larger than 1 MiB: {0}."
+msgstr "이 스킬의 파일이 1 MiB보다 큽니다: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its files are larger than 8 MiB in all; the first past that is {0}."
+msgstr "파일이 모두 합해 8 MiB보다 큽니다. 그 한도를 넘은 첫 파일은 {0}입니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it could not be written: {0}: {1}."
+msgstr "이 스킬의 파일을 쓸 수 없었습니다: {0}: {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its name, {0}, begins with tureen-, which is kept for Tureen’s built-in skills."
+msgstr "이름 {0}은(는) Tureen의 기본 제공 스킬을 위해 예약된 tureen-으로 시작합니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Another skill of this archive has the same name, {0}."
+msgstr "이 압축 파일의 다른 스킬이 같은 이름 {0}을(를) 가지고 있습니다."
+
+#: src/skills/words.py
+msgid "This archive unpacks to more than 64 MiB; this skill was not unpacked."
+msgstr "이 압축 파일은 풀면 64 MiB보다 큽니다. 이 스킬은 풀지 않았습니다."
+
+#: src/skills/words.py
+msgid "Too much is waiting for review. Install or close some, then choose this archive again."
+msgstr "검토를 기다리는 내용이 너무 많습니다. 일부를 설치하거나 닫은 다음 이 압축 파일을 다시 선택하세요."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds a link, which Tureen does not import: {0}."
+msgstr "이 폴더에 Tureen이 가져오지 않는 링크가 있습니다: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds a device, a pipe or a socket: {0}."
+msgstr "이 폴더에 장치, 파이프 또는 소켓이 있습니다: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds a name that is not UTF-8: {0}."
+msgstr "이 폴더에 UTF-8이 아닌 이름이 있습니다: {0}."
+
+#: src/skills/words.py
+msgid "This folder holds more than 5,000 files or folders."
+msgstr "이 폴더에 파일이나 폴더가 5,000개를 넘게 있습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds folders more than 64 deep: {0}."
+msgstr "이 폴더에 64단계보다 깊은 폴더가 있습니다: {0}."
+
+#: src/skills/words.py
+msgid "This folder holds more than 50 MiB."
+msgstr "이 폴더의 내용이 50 MiB를 넘습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} cannot be read: {1}."
+msgstr "{0}을(를) 읽을 수 없습니다: {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds {0} character that cannot be seen: {1}."
+msgid_plural "It holds {0} characters that cannot be seen: {1}."
+msgstr[0] "보이지 않는 문자가 {0}개 있습니다: {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The check did not finish: {0} file was not read."
+msgid_plural "The check did not finish: {0} files were not read."
+msgstr[0] "검사가 끝나지 않았습니다: 파일 {0}개를 읽지 않았습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It names {0} address outside this computer."
+msgid_plural "It names {0} addresses outside this computer."
+msgstr[0] "이 컴퓨터 밖의 주소가 {0}개 나옵니다."
+
+#: src/skills/words.py
+msgid "It holds a comment that is not shown when the text is displayed, and that a model reads."
+msgstr "텍스트를 표시할 때는 보이지 않지만 모델은 읽는 주석이 있습니다."
+
+#: src/skills/words.py
+msgid "It holds a long stretch of spaces or empty lines, which can keep what follows out of sight."
+msgstr "공백이나 빈 줄이 길게 이어지는 부분이 있어 뒤따르는 내용이 눈에 띄지 않을 수 있습니다."
+
+#: src/skills/words.py
+msgid "It downloads something and runs it at once."
+msgstr "무언가를 다운로드하여 바로 실행합니다."
+
+#: src/skills/words.py
+msgid "It holds a long piece of encoded text, whose content cannot be read as it stands."
+msgstr "인코딩된 긴 텍스트가 있으며, 그대로는 내용을 읽을 수 없습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It names keys, passwords or the files they are kept in: {0}."
+msgstr "키, 암호 또는 그것이 보관된 파일의 이름이 나옵니다: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This file is a program, not text ({0})."
+msgstr "이 파일은 텍스트가 아니라 프로그램입니다({0})."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This file is an archive locked with a password ({0}); what is in it was not looked at."
+msgstr "이 파일은 암호로 잠긴 압축 파일입니다({0}). 안에 있는 내용은 살펴보지 않았습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This file is an archive ({0}); what is in it was not looked at."
+msgstr "이 파일은 압축 파일입니다({0}). 안에 있는 내용은 살펴보지 않았습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds words that tell an agent to get round its rules: “{0}”."
+msgstr "에이전트에게 규칙을 피해 가라고 하는 말이 있습니다: “{0}”."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its name looks like one of Tureen’s built-in skills and is not: {0}."
+msgstr "이름이 Tureen의 기본 제공 스킬처럼 보이지만 아닙니다: {0}."
+
+#: src/skills/words.py
+msgid "It holds a line longer than 64 KiB, of which the rest was not looked at."
+msgstr "64 KiB보다 긴 줄이 있으며, 나머지는 살펴보지 않았습니다."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its header has fields Tureen does not act on: {0}."
+msgstr "헤더에 Tureen이 따르지 않는 필드가 있습니다: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It has scripts: {0}."
+msgstr "스크립트가 있습니다: {0}."
+
+#: src/skills/words.py
+msgid "This file is not UTF-8 text."
+msgstr "이 파일은 UTF-8 텍스트가 아닙니다."
+
+#. Translators: {0} is a file’s name.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, line {1}"
+msgstr "{0}, {1}번째 줄"
+
+#. Translators: {0} is the name of a zip file.
+#: src/skills/words.py
+#, python-brace-format
+msgid "The zip {0}"
+msgstr "Zip {0}"
+
+#. Translators: {0} is the name of a folder.
+#: src/skills/words.py
+#, python-brace-format
+msgid "The folder {0}"
+msgstr "폴더 {0}"
+
 #. Translators: {0} is the system's words, {1} a folder.
 #: src/engine/skills.py
 #, python-brace-format
@@ -13975,6 +14329,10 @@ msgstr "이 폴더가 없습니다."
 #: src/skills/words.py
 msgid "This is not a folder."
 msgstr "폴더가 아닙니다."
+
+#: src/skills/words.py
+msgid "This is a skill that was replaced. It can be moved to the trash."
+msgstr "이것은 바뀌기 전의 스킬입니다. 휴지통으로 이동할 수 있습니다."
 
 #: src/skills/words.py
 msgid "This folder has no SKILL.md."
