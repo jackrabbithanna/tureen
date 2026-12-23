@@ -395,7 +395,18 @@ class GitHubTests(ImportCase):
         self.assertEqual(self.row()['source']['owner'], 'owner')
 
     def test_a_job_s_words_are_a_line_where_no_person_reads(self):
-        self.assertIn('tureen: Asking GitHub…\n', self.do('add', 'owner/several')[2])
+        # Where no person reads, the words of the first look are said and those soon after are not: the scripted GitHub
+        # answers nothing until the command has looked once, so that the first look finds the job's first words.
+        self.github.hold, self.github.held = threading.Event(), lambda _name, _path: True
+        self.addCleanup(self.github.hold.set)
+        shown = skill_imports.Progress.words
+
+        def words(progress, text):
+            made = shown(progress, text)
+            self.github.hold.set()
+            return made
+        with patch.object(skill_imports.Progress, 'words', words):
+            self.assertIn('tureen: Asking GitHub…\n', self.do('add', 'owner/several')[2])
 
     def test_what_github_has_not_is_refused_in_the_engine_s_words(self):
         status, out, err = self.do('add', 'owner/nothing', '--yes')
