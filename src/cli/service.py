@@ -18,6 +18,7 @@ from ..engine.client import CallTimedOut, EngineClient, attached
 from ..engine.connection import ConnectionClosed
 from ..engine.errors import ClientNotPermittedError, EngineError, FolderRefusedError, InvalidParamsError, SkillRefusedError
 from ..engine.names import MARKED, NOT_COMMANDS, NOT_YOURS
+from ..hidden_text import visible
 from . import statuses
 from .output import Output
 
@@ -146,8 +147,8 @@ class Service:
             if self.asks_about is None or not self.asks_about(error):
                 self.output.say(str(error))
             return Failed(statuses.REFUSED)
-        if isinstance(error, SkillRefusedError):
-            self.output.say(str(error))
+        if isinstance(error, SkillRefusedError):  # its words may name a file or a skill as another wrote it
+            self.output.say(visible(str(error)))
             return Failed(statuses.REFUSED)
         if isinstance(error, ClientNotPermittedError):
             self.output.say(marked_words() if marked(error) else not_yours_words() if not_yours(error)

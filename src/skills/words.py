@@ -7,6 +7,7 @@ GitHub names (WP-308) was not taken (`fault_words`), what the check of a skill f
 what is said of a skill waiting for review and of one installed (`offered_marks`, `kept_marks`), and of its update (WP-310:
 `update_words`, `pinned_words`). And what is said of SkillsMP
 (WP-309) and of a result of a search there: none is ever called safe, verified, popular or recommended. No widgets."""
+import json
 import time
 from gettext import gettext as _, ngettext
 from typing import Callable, Iterable, Mapping, Optional
@@ -391,6 +392,17 @@ def where_words(finding: Mapping) -> str:
     return _('{0}, line {1}').format(finding['file'], finding['line'])
 
 
+def check_words() -> str:
+    """What the check is, said wherever what it found is."""
+    return _('The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a '
+             'skill is safe.')
+
+
+def told_by(finding: Mapping) -> tuple:
+    """What tells a finding from another of a skill's earlier files, in which it may have been at another line."""
+    return finding['code'], finding['file'], json.dumps(finding['facts'], sort_keys=True)
+
+
 def hour_words(hour: Optional[Mapping]) -> str:
     """What is left of GitHub's hour (`github` of a preview or of a job's `errorData`), in words; '' where it is not known."""
     if hour is None:
@@ -480,6 +492,16 @@ def pinned_words(name: str, source: Mapping) -> str:
     """Why a skill taken at a tag or a commit is not checked for an update, nor updated."""
     # Translators: {0} is the name of a skill, {1} a tag or a commit.
     return _('{0} is pinned at {1}. To move it, add it again from its address.').format(name, _pin(source))
+
+
+def update_state_words(skill: Mapping) -> str:
+    """How a skill from GitHub, a row of `skills/list`, stands with its update, in a word or two."""
+    source = skill['source']
+    if pinned(source):
+        return _('pinned at {0}').format(_pin(source))
+    # Translators: of a skill, that nothing newer was found on GitHub.
+    return {'update': _('update available'), 'gone': _('no longer on GitHub'), 'current': _('current')}.get(
+        (skill.get('update') or {}).get('state', ''), _('not checked'))
 
 
 def update_words(skill: Mapping) -> str:

@@ -43,11 +43,11 @@ from gi.repository import Adw, Gio, GLib, Gtk, Pango
 from ..drafts import Lane
 from ..hidden_text import visible, visible_line
 from ..settings_registry import SKILL_FOLDERS, default_registry
-from ..skills.words import (doubled, kept_marks, marks, note_words, place_state_words, place_words, source_words,
+from ..skills.words import (check_words, doubled, kept_marks, marks, note_words, place_state_words, place_words, source_words,
                             update_words)
 from .feedback import ViewRequests
 from .setting_rows import SettingRow
-from .skill_import import (GitHubImport, ImportLane, SkillImport, check_words, choose_folder, choose_zip, fact, finding_rows,
+from .skill_import import (GitHubImport, ImportLane, SkillImport, choose_folder, choose_zip, fact, finding_rows,
                            label, said)
 from .skill_update import UpdateCheck, UpdateImport
 from .skill_view import BETWEEN, SkillView, naming

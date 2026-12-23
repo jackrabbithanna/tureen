@@ -27,6 +27,9 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen settings list`, `settings get KEY`, `settings export`, `settings import FILE` | Reads the settings; writes and reads [the settings file](settings-file.md) |
 | `tureen rules list` | Lists the answers to approvals Tureen remembers |
 | `tureen skills list`, `show NAME`, `on NAME`, `off NAME` | Lists and shows skills, and switches them on and off |
+| `tureen skills add SOURCE`, `update NAME`, `remove NAME` | Adds skills from a zip, a folder or GitHub after a review, updates one from GitHub, and removes one |
+| `tureen skills check [NAME]` | Asks GitHub whether skills have an update |
+| `tureen skills search WORDS` | Searches SkillsMP for skills |
 | `tureen mcp` | Serves Tureen's tools to an MCP client over standard input and output: see [MCP server](mcp-server.md) |
 | `tureen quick-ask` | Opens quick ask, a small window for a question, starting Tureen if it is not running; takes no arguments and prints nothing: see [Quick ask](desktop.md#quick-ask) |
 
@@ -298,10 +301,35 @@ tureen skills show sums --place agents
 tureen skills on sums --place agents
 ```
 
-- `skills list` prints each skill under its place: its name, whether it is on, what else there is to say of it, and its description. `--place` gives one place alone. `--json` prints the call's result.
+- `skills list` prints each skill under its place: its name, whether it is on, what else there is to say of it (of one Tureen installed, where it came from, whether it changed since, and whether it has an update or is pinned), and its description. A further folder that could not be read is said on standard error. `--place` gives one place alone. `--json` prints the call's result.
 - `--folder PATH` adds the skills of the project in that folder, last, as an agent's run there would find them, with what the switch of the granted folder says: whether runs there are offered them, ask first, or do not read them. Where no granted folder holds the path, standard error says so. `--place project` lists them alone.
 - `skills show NAME` prints one skill: where it is, whether it is on, its files, what Tureen warns of, and the text of its `SKILL.md`, which `--no-text` leaves out. `--place project --folder PATH` shows one of a project.
 - `skills on NAME` and `skills off NAME` switch one. A name in several places is bad arguments without `--place`. A project's skills are switched together, by their folder's switch in Preferences, so a command is refused that (status 3).
+
+#### Adding, updating and removing skills
+
+These are for Tureen's library alone, and do what the Skill Manager does.
+
+```sh
+tureen skills add ~/Downloads/sums.zip
+tureen skills add owner/repo --skill sums
+tureen skills check
+tureen skills update sums
+tureen skills remove sums
+tureen skills search tax forms --sort recent
+```
+
+- `skills add SOURCE` takes a zip or `.skill` file, a folder, or the address of a public repository on GitHub or of a folder in one: `owner/repo`, `owner/repo@v1.0`, or a page's own address. What begins with `./`, `../`, `/` or `~`, or is there under that name, is a file or a folder; `--from zip`, `folder` or `github` says which where it could be more than one. A file and a folder are read by the command, 50 MiB at most. `--skill NAME`, which may be given again, takes those skills alone; without it, every one offered.
+- **The review is always printed,** on standard error, before anything is installed. Of each skill: its name, description and source; what the check found, warnings first (the check looks for a few known signs, and does not say a skill is safe); the addresses it names; what it would replace or hide; and its `SKILL.md`, each line after a `|` and every hidden character shown by its code point. `--no-text` leaves `SKILL.md` out. Then the skills not offered, with why.
+- **Then it asks,** once: **Install sums? [y/N]**. Enter alone is no (status 1). With no terminal there is nobody to ask, and nothing is installed (status 2) unless `--yes` is given.
+- `--yes` installs without asking, but not a skill the check warns of, nor one that would replace a skill of the library unless `--replace` is given too (status 3). To install a skill with a warning, answer on a terminal.
+- **A skill's scripts may not run** after either command. The Skill Manager lets them; no command does.
+- `skills check [NAME…]` asks GitHub whether the skills that came from there have anything newer, and prints how each stands: `update available`, `current`, `pinned at v1.0` for one taken at a tag or a commit, or `no longer on GitHub`. Where GitHub's questions for the hour run out, the rest are said to be not asked about. The status is 0 whatever was found.
+- `skills update NAME` fetches one again and prints what would change first: from which commit to which, the files, `SKILL.md` line by line, and which findings are new. It asks as `add` does. `--yes` is enough to replace the skill, but for one you changed on this computer, which needs `--replace` too. A pinned skill, and one not from GitHub, are refused (status 3).
+- `skills remove NAME` moves a skill to the trash, once you say so or with `--yes`. Where the trash does not take it, a terminal is asked whether to delete it for good; `--delete` says so beforehand. A link goes alone, and the folder it led to stays.
+- `skills search WORDS` searches [SkillsMP](https://skillsmp.com). It first says that your words are sent there, and that SkillsMP verifies none of the skills it lists. Each result ends with the address `skills add` takes. `--sort` is `stars` (without it) or `recent`, and `--page` a page of the results. A token kept in the Skill Manager is used and never printed; no command takes one.
+
+With `--json`, `add`, `update`, `remove` and `search` print the call's result, and `check` prints `{"result": {...}, "skills": [{"name", "update"}, ...]}`; the review still goes to standard error. `add` and `update` end with status 3 where any skill could not be installed, after those that were. Ctrl+C before the install leaves nothing behind.
 
 ### search
 
@@ -408,7 +436,7 @@ The answer goes to standard output, and everything else to standard error, after
 `--json` is the one stable format; plain output is for people and may change.
 
 - **A command that starts a run** prints the run's events, one JSON object a line, as they came, ending with `RUN_FINISHED` or `RUN_ERROR`. The run's id is said on standard error as `tureen: run ID`. A run refused before it started prints no events.
-- **A command that makes plain calls** (`hosts`, `tools list`, `history`, `settings`, `rules`, `collections list` and `create`, `agents list`, `show` and `import`, `models --kind embedding`) prints the call's result as one JSON object. `hosts test --json` prints `{"results": [...]}`, each host's id and name with whether it answered.
+- **A command that makes plain calls** (`hosts`, `tools list`, `history`, `settings`, `rules`, `collections list` and `create`, `agents list`, `show` and `import`, `skills`, `models --kind embedding`) prints the call's result as one JSON object. `hosts test --json` prints `{"results": [...]}`, each host's id and name with whether it answered.
 
 ```sh
 tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT") | .delta'
@@ -419,9 +447,9 @@ tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT")
 | Status | Meaning |
 | --- | --- |
 | 0 | Done |
-| 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a recipe's step failed, its answer did not fit its result or its check failed, a host did not answer (`hosts test`), a file was not added or a document is not ready (`collections`) |
-| 2 | Bad arguments, found by the command or by the daemon before a run started |
-| 3 | Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because Tureen's agent started the command |
+| 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a recipe's step failed, its answer did not fit its result or its check failed, a host did not answer (`hosts test`), a file was not added or a document is not ready (`collections`), or you answered no (`skills add`, `update` and `remove`) |
+| 2 | Bad arguments, found by the command or by the daemon before a run started; or `skills add`, `update` or `remove` had nobody to ask |
+| 3 | Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because Tureen's agent started the command; or a skill was not installed, updated, removed or switched as asked, or a search or a check was refused (`skills`) |
 | 4 | A limit on the run was reached, such as the most turns of `run`; or the model of `run` or `recipe run` was stuck or its context full |
 | 5 | The background service could not be reached, started or taken over, or was lost during the run |
 | 130 | Stopped with Ctrl+C, or the run was stopped from elsewhere, such as the window's **Stop** |
@@ -479,7 +507,7 @@ A command's own runs are never told of, except a question asked with `--ask-wind
 
 A command reads and writes files itself: no file name is sent to the daemon.
 
-- **In.** `--image`, `--document`, `--file`, `--schema`, `--args @FILE` and `collections add` read a regular file, at most 64 MiB (50 MiB for `collections add`, the library's limit). A file too large is refused in words before anything is sent.
+- **In.** `--image`, `--document`, `--file`, `--schema`, `--args @FILE`, `collections add` and `skills add` read a regular file, at most 64 MiB (50 MiB for `collections add`, the library's limit, and for `skills add`, which also reads a folder). A file too large is refused in words before anything is sent.
 - **Out.** `-o` names a file, or a folder (one that exists, or a path ending in `/`). Without `-o`, `image` writes to the current folder when standard output is a terminal, and otherwise asks for `-o` before anything is sent; `tools call` writes nothing and prints the file's handle; `history export` prints to standard output. A file's name is `-o`'s or the command's own, such as `tureen-image-20261202-101500.png`, never one a model or a tool gave.
 - **Never overwritten.** A file or a link already at a name is never written through: the next free number is added (`name-2.png`). A file being written when the command is stopped is removed; files finished before stay.
 
@@ -498,7 +526,7 @@ Two settings, under **Command Line** on the **General** page of Preferences, cha
 
 ## A command started by Tureen's agent
 
-A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list`, `show` and `plan`, `settings list`, `get` and `export`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, and `agents list`, `show` and `export` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `agents import` and `delete`, `settings import` and the other `collections` commands) ends with status 3 and says:
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list`, `show` and `plan`, `settings list`, `get` and `export`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, and `skills list` and `show` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import` and the other `collections` commands) ends with status 3 and says:
 
 ```text
 tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.

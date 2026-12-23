@@ -12070,8 +12070,244 @@ msgid "There is no agent named {0}. tureen agents list gives the agents."
 msgstr "Il n’y a pas d’agent nommé {0}. tureen agents list donne les agents."
 
 #: src/cli/skills.py
-msgid "List and show skills, and switch them on and off"
-msgstr "Lister et afficher les compétences, les activer et les désactiver"
+msgid "List, add, update and remove skills, and switch them on and off"
+msgstr "Lister, ajouter, mettre à jour et retirer des compétences, les activer et les désactiver"
+
+#: src/cli/skills.py
+msgid "Add skills from a zip, a folder or GitHub"
+msgstr "Ajouter des compétences depuis un zip, un dossier ou GitHub"
+
+#: src/cli/skills.py
+msgid "Add skills to Tureen’s library from a zip or .skill file, a folder, or a public repository on GitHub. What each skill is, what the check found in it and its SKILL.md are printed first, then you are asked. Its scripts may not run until you let them in the Skill Manager."
+msgstr "Ajouter des compétences à la bibliothèque de Tureen depuis un fichier zip ou .skill, un dossier ou un dépôt public sur GitHub. Ce qu’est chaque compétence, ce que le contrôle y a trouvé et son SKILL.md sont d’abord affichés, puis la question vous est posée. Ses scripts ne peuvent pas s’exécuter tant que vous ne l’avez pas permis dans le Gestionnaire de compétences."
+
+#: src/cli/skills.py
+msgid "SOURCE"
+msgstr "SOURCE"
+
+#: src/cli/skills.py
+msgid "A file, a folder, or an address on GitHub such as owner/repo. What begins with ./, ../, / or ~, or is there under that name, is a file or a folder"
+msgstr "Un fichier, un dossier ou une adresse sur GitHub telle que owner/repo. Ce qui commence par ./, ../, / ou ~, ou existe sous ce nom, est un fichier ou un dossier"
+
+#: src/cli/skills.py
+msgid "What SOURCE is, where it could be more than one"
+msgstr "Ce qu’est SOURCE, si ce peut être plusieurs choses"
+
+#: src/cli/skills.py
+msgid "Only the skill of this name; give it again for another"
+msgstr "Seulement la compétence de ce nom ; à répéter pour une autre"
+
+#: src/cli/skills.py
+msgid "With --yes, also replace a skill of the same name in the library"
+msgstr "Avec --yes, remplacer aussi une compétence du même nom dans la bibliothèque"
+
+#: src/cli/skills.py
+msgid "Update a skill from GitHub"
+msgstr "Mettre à jour une compétence depuis GitHub"
+
+#: src/cli/skills.py
+msgid "Fetch a skill of Tureen’s library again from where on GitHub it came from. What would change and the whole review are printed first, then you are asked. An update switches off its scripts."
+msgstr "Récupérer à nouveau une compétence de la bibliothèque de Tureen là d’où elle vient sur GitHub. Ce qui changerait et tout l’examen sont d’abord affichés, puis la question vous est posée. Une mise à jour désactive ses scripts."
+
+#: src/cli/skills.py
+msgid "With --yes, also replace a skill that was changed on this computer"
+msgstr "Avec --yes, remplacer aussi une compétence modifiée sur cet ordinateur"
+
+#: src/cli/skills.py
+msgid "Remove a skill"
+msgstr "Retirer une compétence"
+
+#: src/cli/skills.py
+msgid "Move a skill of Tureen’s library to the trash. You are asked first."
+msgstr "Déplacer une compétence de la bibliothèque de Tureen vers la corbeille. La question vous est d’abord posée."
+
+#: src/cli/skills.py
+msgid "Remove it without asking"
+msgstr "La retirer sans demander"
+
+#: src/cli/skills.py
+msgid "Delete it for good where the trash does not take it"
+msgstr "La supprimer définitivement si la corbeille ne la prend pas"
+
+#: src/cli/skills.py
+msgid "Check skills for updates"
+msgstr "Rechercher des mises à jour des compétences"
+
+#: src/cli/skills.py
+msgid "Ask GitHub whether the skills of Tureen’s library that came from there have anything newer. Nothing is updated."
+msgstr "Demander à GitHub s’il y a plus récent pour les compétences de la bibliothèque de Tureen qui en viennent. Rien n’est mis à jour."
+
+#: src/cli/skills.py
+msgid "Only these skills; every one from GitHub without it"
+msgstr "Seulement ces compétences ; sans cela, toutes celles de GitHub"
+
+#: src/cli/skills.py
+msgid "Search SkillsMP for skills"
+msgstr "Rechercher des compétences sur SkillsMP"
+
+#: src/cli/skills.py
+msgid "Search skillsmp.com for skills. Your words are sent there. Each result is shown with the address tureen skills add takes, where it has one."
+msgstr "Rechercher des compétences sur skillsmp.com. Vos mots y sont envoyés. Chaque résultat est affiché avec l’adresse que prend tureen skills add, s’il en a une."
+
+#: src/cli/skills.py
+msgid "The words to search for"
+msgstr "Les mots à rechercher"
+
+#: src/cli/skills.py
+msgid "The order: most stars first, as without it, or most recent"
+msgstr "L’ordre : les plus étoilées d’abord, comme sans cela, ou les plus récentes"
+
+#: src/cli/skills.py
+msgid "Which page of the results; the first without it"
+msgstr "Quelle page des résultats ; la première sans cela"
+
+#: src/cli/skills.py
+msgid "Install without asking, unless the check warns of a skill"
+msgstr "Installer sans demander, sauf si le contrôle avertit d’une compétence"
+
+#. Translators: {0} is a folder the person added, {1} why, a sentence.
+#: src/cli/skills.py
+#, python-brace-format
+msgid "The further folder {0} was not read: {1}"
+msgstr "Le dossier supplémentaire {0} n’a pas été lu : {1}"
+
+#: src/skills/words.py
+msgid "not checked"
+msgstr "non vérifiée"
+
+#. Translators: of a skill, that nothing newer was found on GitHub.
+#: src/skills/words.py
+msgid "current"
+msgstr "à jour"
+
+#: src/cli/skill_imports.py
+msgid "Its scripts may run now. An update switches that off."
+msgstr "Ses scripts peuvent s’exécuter actuellement. Une mise à jour désactive cela."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There is no file or folder {0} here. {1}"
+msgstr "Il n’y a ici ni fichier ni dossier {0}. {1}"
+
+#: src/cli/skill_imports.py
+msgid "It may have been done all the same: tureen skills list shows what the library holds."
+msgstr "Cela a peut-être été fait malgré tout : tureen skills list montre ce que contient la bibliothèque."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. It offers: {2}"
+msgstr "Il n’y a pas de compétence nommée {0} dans {1}. Sont proposées : {2}"
+
+#: src/cli/skill_imports.py
+msgid "Nothing was installed."
+msgstr "Rien n’a été installé."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "--yes does not install a skill the check warns of: {0}."
+msgstr "--yes n’installe pas une compétence dont le contrôle avertit : {0}."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "{0} was changed on this computer since it was installed: say --replace too to have the update replace it."
+msgstr "{0} a été modifiée sur cet ordinateur depuis son installation : ajoutez --replace pour que la mise à jour la remplace."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Your library already has {0}: say --replace too to have it replaced."
+msgstr "Votre bibliothèque a déjà {0} : ajoutez --replace pour remplacer."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Replaced in your library: {0}."
+msgstr "Remplacé dans votre bibliothèque : {0}."
+
+#: src/cli/skill_imports.py
+msgid "It was changed on this computer since it was installed."
+msgstr "Elle a été modifiée sur cet ordinateur depuis son installation."
+
+#: src/cli/skill_imports.py
+msgid "There is nobody to ask: say --yes to install without asking."
+msgstr "Il n’y a personne à qui demander : ajoutez --yes pour installer sans demander."
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "The check warns of {0}. Update anyway?"
+msgstr "Le contrôle avertit de {0}. Mettre à jour quand même ?"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Update {0}?"
+msgstr "Mettre à jour {0} ?"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "The check warns of {0}. Install anyway?"
+msgstr "Le contrôle avertit de {0}. Installer quand même ?"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install {0}?"
+msgstr "Installer {0} ?"
+
+#: src/cli/skill_imports.py
+msgid "The Skill Manager, in Tureen’s window, lets them."
+msgstr "Le Gestionnaire de compétences, dans la fenêtre de Tureen, le permet."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library holds several folders of a skill named {0}: {1}. Remove the one you mean in the Skill Manager."
+msgstr "La bibliothèque de Tureen contient plusieurs dossiers d’une compétence nommée {0} : {1}. Retirez celui que vous voulez dans le Gestionnaire de compétences."
+
+#: src/cli/skill_imports.py
+msgid "Nothing was removed."
+msgstr "Rien n’a été retiré."
+
+#: src/cli/skill_imports.py
+msgid "There is nobody to ask: say --yes to remove it without asking."
+msgstr "Il n’y a personne à qui demander : ajoutez --yes pour la retirer sans demander."
+
+#: src/cli/skill_imports.py
+msgid "Say --delete to delete it for good where the trash does not take it."
+msgstr "Ajoutez --delete pour la supprimer définitivement si la corbeille ne la prend pas."
+
+#: src/cli/skill_imports.py
+msgid "The check was stopped. What was found by then is kept."
+msgstr "La recherche a été arrêtée. Ce qui a été trouvé jusque-là est conservé."
+
+#: src/cli/skill_imports.py
+msgid "No skill of Tureen’s library came from GitHub, so none was asked about."
+msgstr "Aucune compétence de la bibliothèque de Tureen ne vient de GitHub ; aucune question n’a donc été posée."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "--page is a number from 1 to {0}."
+msgstr "--page est un nombre de 1 à {0}."
+
+#. Translators: --page is an option, written as it is; {0} is a number.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There are more: --page {0}"
+msgstr "Il y en a d’autres : --page {0}"
+
+#. Translators: a question; {0} is how many skills of {1} have warnings.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install these {1} skills? {0} has warnings. Install anyway?"
+msgid_plural "Install these {1} skills? {0} have warnings. Install anyway?"
+msgstr[0] "Installer ces {1} compétences ? {0} a des avertissements. Installer quand même ?"
+msgstr[1] "Installer ces {1} compétences ? {0} ont des avertissements. Installer quand même ?"
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install this {0} skill?"
+msgid_plural "Install these {0} skills?"
+msgstr[0] "Installer cette {0} compétence ?"
+msgstr[1] "Installer ces {0} compétences ?"
 
 #: src/cli/skills.py
 msgid "Skills: folders of instructions an agent reads when a task calls for them. These commands are for the skills outside a project: Tureen’s library, the folders other programs keep, each further folder, and the built-in ones."
@@ -15541,7 +15777,7 @@ msgstr "Ses scripts peuvent s’exécuter"
 msgid "A run that has loaded this skill may then run them. You can decide this later on the skill’s page."
 msgstr "Une exécution qui a chargé cette compétence peut alors les exécuter. Vous pourrez en décider plus tard sur la page de la compétence."
 
-#: src/widgets/skill_import.py
+#: src/skills/words.py
 msgid "The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a skill is safe."
 msgstr "Le contrôle cherche quelques signes connus. Il ne trouve rien à redire à ce qu’il ne connaît pas, et il ne dit pas qu’une compétence est sûre."
 

@@ -11802,8 +11802,242 @@ msgid "There is no agent named {0}. tureen agents list gives the agents."
 msgstr "{0}라는 이름의 에이전트가 없습니다. tureen agents list가 에이전트를 보여 줍니다."
 
 #: src/cli/skills.py
-msgid "List and show skills, and switch them on and off"
-msgstr "스킬을 나열하고 표시하며 켜고 끄기"
+msgid "List, add, update and remove skills, and switch them on and off"
+msgstr "스킬을 나열, 추가, 업데이트, 제거하고 켜고 끄기"
+
+#: src/cli/skills.py
+msgid "Add skills from a zip, a folder or GitHub"
+msgstr "zip, 폴더 또는 GitHub에서 스킬 추가"
+
+#: src/cli/skills.py
+msgid "Add skills to Tureen’s library from a zip or .skill file, a folder, or a public repository on GitHub. What each skill is, what the check found in it and its SKILL.md are printed first, then you are asked. Its scripts may not run until you let them in the Skill Manager."
+msgstr "zip 또는 .skill 파일, 폴더, GitHub의 공개 저장소에서 Tureen의 라이브러리에 스킬을 추가합니다. 각 스킬이 무엇인지, 검사에서 찾은 것과 SKILL.md를 먼저 출력한 다음 묻습니다. 스킬 관리자에서 허용할 때까지 스크립트는 실행할 수 없습니다."
+
+#: src/cli/skills.py
+msgid "SOURCE"
+msgstr "소스"
+
+#: src/cli/skills.py
+msgid "A file, a folder, or an address on GitHub such as owner/repo. What begins with ./, ../, / or ~, or is there under that name, is a file or a folder"
+msgstr "파일, 폴더 또는 owner/repo와 같은 GitHub 주소입니다. ./, ../, / 또는 ~로 시작하거나 그 이름으로 있는 것은 파일이나 폴더입니다"
+
+#: src/cli/skills.py
+msgid "What SOURCE is, where it could be more than one"
+msgstr "소스가 둘 이상으로 해석될 수 있을 때 무엇인지"
+
+#: src/cli/skills.py
+msgid "Only the skill of this name; give it again for another"
+msgstr "이 이름의 스킬만. 다른 스킬은 다시 지정하세요"
+
+#: src/cli/skills.py
+msgid "With --yes, also replace a skill of the same name in the library"
+msgstr "--yes와 함께, 라이브러리에 있는 같은 이름의 스킬도 바꾸기"
+
+#: src/cli/skills.py
+msgid "Update a skill from GitHub"
+msgstr "GitHub에서 스킬 업데이트"
+
+#: src/cli/skills.py
+msgid "Fetch a skill of Tureen’s library again from where on GitHub it came from. What would change and the whole review are printed first, then you are asked. An update switches off its scripts."
+msgstr "Tureen의 라이브러리에 있는 스킬을 GitHub의 원래 위치에서 다시 가져옵니다. 바뀔 내용과 전체 검토를 먼저 출력한 다음 묻습니다. 업데이트하면 스크립트가 꺼집니다."
+
+#: src/cli/skills.py
+msgid "With --yes, also replace a skill that was changed on this computer"
+msgstr "--yes와 함께, 이 컴퓨터에서 변경된 스킬도 바꾸기"
+
+#: src/cli/skills.py
+msgid "Remove a skill"
+msgstr "스킬 제거"
+
+#: src/cli/skills.py
+msgid "Move a skill of Tureen’s library to the trash. You are asked first."
+msgstr "Tureen의 라이브러리에 있는 스킬을 휴지통으로 옮깁니다. 먼저 묻습니다."
+
+#: src/cli/skills.py
+msgid "Remove it without asking"
+msgstr "묻지 않고 제거"
+
+#: src/cli/skills.py
+msgid "Delete it for good where the trash does not take it"
+msgstr "휴지통이 받지 않으면 영구히 삭제"
+
+#: src/cli/skills.py
+msgid "Check skills for updates"
+msgstr "스킬 업데이트 확인"
+
+#: src/cli/skills.py
+msgid "Ask GitHub whether the skills of Tureen’s library that came from there have anything newer. Nothing is updated."
+msgstr "Tureen의 라이브러리에서 GitHub에서 온 스킬에 더 새로운 것이 있는지 GitHub에 묻습니다. 아무것도 업데이트하지 않습니다."
+
+#: src/cli/skills.py
+msgid "Only these skills; every one from GitHub without it"
+msgstr "이 스킬만. 없으면 GitHub에서 온 모든 스킬"
+
+#: src/cli/skills.py
+msgid "Search SkillsMP for skills"
+msgstr "SkillsMP에서 스킬 검색"
+
+#: src/cli/skills.py
+msgid "Search skillsmp.com for skills. Your words are sent there. Each result is shown with the address tureen skills add takes, where it has one."
+msgstr "skillsmp.com에서 스킬을 검색합니다. 입력한 단어가 그곳으로 전송됩니다. 각 결과는 주소가 있으면 tureen skills add가 받는 주소와 함께 표시됩니다."
+
+#: src/cli/skills.py
+msgid "The words to search for"
+msgstr "검색할 단어"
+
+#: src/cli/skills.py
+msgid "The order: most stars first, as without it, or most recent"
+msgstr "순서: 지정하지 않으면 별이 많은 순, 또는 최신순"
+
+#: src/cli/skills.py
+msgid "Which page of the results; the first without it"
+msgstr "결과의 몇 번째 페이지인지. 없으면 첫 페이지"
+
+#: src/cli/skills.py
+msgid "Install without asking, unless the check warns of a skill"
+msgstr "검사가 스킬에 대해 경고하지 않는 한 묻지 않고 설치"
+
+#. Translators: {0} is a folder the person added, {1} why, a sentence.
+#: src/cli/skills.py
+#, python-brace-format
+msgid "The further folder {0} was not read: {1}"
+msgstr "추가 폴더 {0}을(를) 읽지 못했습니다: {1}"
+
+#: src/skills/words.py
+msgid "not checked"
+msgstr "확인되지 않음"
+
+#. Translators: of a skill, that nothing newer was found on GitHub.
+#: src/skills/words.py
+msgid "current"
+msgstr "최신"
+
+#: src/cli/skill_imports.py
+msgid "Its scripts may run now. An update switches that off."
+msgstr "지금은 스크립트를 실행할 수 있습니다. 업데이트가 이를 끕니다."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There is no file or folder {0} here. {1}"
+msgstr "여기에 {0}(이)라는 파일이나 폴더가 없습니다. {1}"
+
+#: src/cli/skill_imports.py
+msgid "It may have been done all the same: tureen skills list shows what the library holds."
+msgstr "그래도 처리되었을 수 있습니다. tureen skills list로 라이브러리의 내용을 볼 수 있습니다."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. It offers: {2}"
+msgstr "{1}에 {0}(이)라는 스킬이 없습니다. 제공하는 스킬: {2}"
+
+#: src/cli/skill_imports.py
+msgid "Nothing was installed."
+msgstr "아무것도 설치되지 않았습니다."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "--yes does not install a skill the check warns of: {0}."
+msgstr "--yes는 검사가 경고하는 스킬을 설치하지 않습니다: {0}."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "{0} was changed on this computer since it was installed: say --replace too to have the update replace it."
+msgstr "{0}은(는) 설치된 뒤 이 컴퓨터에서 변경되었습니다. 업데이트로 바꾸려면 --replace도 지정하세요."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Your library already has {0}: say --replace too to have it replaced."
+msgstr "라이브러리에 이미 {0}이(가) 있습니다. 바꾸려면 --replace도 지정하세요."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Replaced in your library: {0}."
+msgstr "라이브러리에서 바뀌는 스킬: {0}."
+
+#: src/cli/skill_imports.py
+msgid "It was changed on this computer since it was installed."
+msgstr "설치된 뒤 이 컴퓨터에서 변경되었습니다."
+
+#: src/cli/skill_imports.py
+msgid "There is nobody to ask: say --yes to install without asking."
+msgstr "물어볼 사람이 없습니다. 묻지 않고 설치하려면 --yes를 지정하세요."
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "The check warns of {0}. Update anyway?"
+msgstr "검사가 {0}에 대해 경고합니다. 그래도 업데이트할까요?"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Update {0}?"
+msgstr "{0}을(를) 업데이트할까요?"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "The check warns of {0}. Install anyway?"
+msgstr "검사가 {0}에 대해 경고합니다. 그래도 설치할까요?"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install {0}?"
+msgstr "{0}을(를) 설치할까요?"
+
+#: src/cli/skill_imports.py
+msgid "The Skill Manager, in Tureen’s window, lets them."
+msgstr "Tureen 창의 스킬 관리자에서 허용할 수 있습니다."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library holds several folders of a skill named {0}: {1}. Remove the one you mean in the Skill Manager."
+msgstr "Tureen의 라이브러리에 {0}(이)라는 스킬의 폴더가 여러 개 있습니다: {1}. 원하는 것을 스킬 관리자에서 제거하세요."
+
+#: src/cli/skill_imports.py
+msgid "Nothing was removed."
+msgstr "아무것도 제거되지 않았습니다."
+
+#: src/cli/skill_imports.py
+msgid "There is nobody to ask: say --yes to remove it without asking."
+msgstr "물어볼 사람이 없습니다. 묻지 않고 제거하려면 --yes를 지정하세요."
+
+#: src/cli/skill_imports.py
+msgid "Say --delete to delete it for good where the trash does not take it."
+msgstr "휴지통이 받지 않을 때 영구히 삭제하려면 --delete를 지정하세요."
+
+#: src/cli/skill_imports.py
+msgid "The check was stopped. What was found by then is kept."
+msgstr "확인을 중지했습니다. 그때까지 찾은 것은 유지됩니다."
+
+#: src/cli/skill_imports.py
+msgid "No skill of Tureen’s library came from GitHub, so none was asked about."
+msgstr "Tureen의 라이브러리에 GitHub에서 온 스킬이 없어 아무것도 묻지 않았습니다."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "--page is a number from 1 to {0}."
+msgstr "--page는 1부터 {0}까지의 숫자입니다."
+
+#. Translators: --page is an option, written as it is; {0} is a number.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There are more: --page {0}"
+msgstr "더 있습니다: --page {0}"
+
+#. Translators: a question; {0} is how many skills of {1} have warnings.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install these {1} skills? {0} has warnings. Install anyway?"
+msgid_plural "Install these {1} skills? {0} have warnings. Install anyway?"
+msgstr[0] "이 스킬 {1}개를 설치할까요? {0}개에 경고가 있습니다. 그래도 설치할까요?"
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install this {0} skill?"
+msgid_plural "Install these {0} skills?"
+msgstr[0] "이 스킬 {0}개를 설치할까요?"
 
 #: src/cli/skills.py
 msgid "Skills: folders of instructions an agent reads when a task calls for them. These commands are for the skills outside a project: Tureen’s library, the folders other programs keep, each further folder, and the built-in ones."
@@ -15231,7 +15465,7 @@ msgstr "이 스킬의 스크립트 실행 허용"
 msgid "A run that has loaded this skill may then run them. You can decide this later on the skill’s page."
 msgstr "허용하면 이 스킬을 불러온 실행이 스크립트를 실행할 수 있습니다. 나중에 스킬 페이지에서 결정할 수도 있습니다."
 
-#: src/widgets/skill_import.py
+#: src/skills/words.py
 msgid "The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a skill is safe."
 msgstr "이 검사는 알려진 몇 가지 징후를 찾습니다. 모르는 것은 문제로 지적하지 않으며, 스킬이 안전하다고 말하지 않습니다."
 

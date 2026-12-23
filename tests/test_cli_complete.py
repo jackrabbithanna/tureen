@@ -340,6 +340,7 @@ case $2 in
     recipes) printf '%s\\n' 'Weekly report' ;;
     agents) printf '%s\\n' 'Code review' ;;
     skills) printf '%s\\n' 'sums' 'summary' ;;
+    library-skills) printf '%s\\n' 'mine' ;;
     variables) [ "$3" = 'Weekly report' ] && printf '%s\\n' 'topic=' 'tone=' ;;
 esac
 '''
@@ -473,7 +474,7 @@ class BashTests(unittest.TestCase):
                                        ['tureen', 'skills', 'show', '--place', ''],
                                        ['tureen', 'skills', 'list', '--place', 'p'], ['tureen', 'skills', 'list', '--'],
                                        ['tureen', 'run', '--skill', 'summ'], ['tureen', 'run', '--skill', '=', ''])
-        self.assertEqual(replies[0], ['list', 'show', 'on', 'off'])
+        self.assertEqual(replies[0], ['list', 'show', 'on', 'off', 'add', 'update', 'remove', 'check', 'search'])
         self.assertEqual(replies[1:5], [['sums', 'summary']] * 4)
         self.assertEqual(replies[5:7], [list(skills.PLACES), ['claude', 'codex']])
         self.assertEqual(replies[7], ['--help', '--place', '--folder', '--no-text', '--json'])
@@ -483,6 +484,21 @@ class BashTests(unittest.TestCase):
         self.assertEqual(replies[13:], [['sums', 'summary']] * 2)  # the stand-in gives every name
         self.assertEqual(asked, ['complete skills ', 'complete skills s', 'complete skills ', 'complete skills ',
                                  'complete skills summ', 'complete skills '])
+
+    def test_skills_brought_in_updated_and_removed(self):
+        """WP-311: `--yes` takes no value there, as it does in every command that starts a run."""
+        replies, asked = self.complete(
+            ['tureen', 'skills', 'add', 'dri'], ['tureen', 'skills', 'add', '--yes', 'dri'], ['tureen', 'skills', 'add', '--from', ''],
+            ['tureen', 'skills', 'add', '--skill', ''], ['tureen', 'skills', 'add', '--skill', 'a', 'dri'],
+            ['tureen', 'skills', 'add', '--'], ['tureen', 'skills', 'update', '--yes', ''], ['tureen', 'skills', 'remove', '--yes', '--d'],
+            ['tureen', 'skills', 'remove', ''], ['tureen', 'skills', 'remove', '--yes', 'mine', ''], ['tureen', 'skills', 'check', 'mine', 'm'],
+            ['tureen', 'skills', 'search', '--sort', ''], ['tureen', 'skills', 'search', '--page', ''], ['tureen', 'skills', 'search', ''],
+            ['tureen', 'run', '--yes', 'p'])
+        self.assertEqual(replies[:5], [['driver.sh'], ['driver.sh'], ['zip', 'folder', 'github'], [], ['driver.sh']])
+        self.assertEqual(replies[5], ['--help', '--from', '--skill', '--yes', '--replace', '--no-text', '--json'])
+        self.assertEqual(replies[6:11], [['mine'], ['--delete'], ['mine'], [], ['mine']])
+        self.assertEqual(replies[11:], [['stars', 'recent'], [], [], ['paid']])
+        self.assertEqual(asked, ['complete library-skills '] * 2 + ['complete library-skills m'])
 
     def test_files_where_an_option_takes_a_file(self):
         replies, asked = self.complete(['tureen', 'chat', '--image', 'dri'],
@@ -576,6 +592,7 @@ class HelperTests(Case):
             write_skill(os.path.join(self.data, 'skills'), name, {'name': name, 'description': 'Does it.'})
         self.assertEqual(sorted(self.complete('skills')), ['other', 'summary', 'sums'])
         self.assertEqual(sorted(self.complete('skills', 'sum')), ['summary', 'sums'])
+        self.assertEqual(sorted(self.complete('library-skills', 'sum')), ['summary', 'sums'])
 
     def test_a_prefix_keeps_the_names_that_begin_with_it(self):
         self.add_host('Lab Box', shortName='lab')

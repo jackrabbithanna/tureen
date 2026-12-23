@@ -18,7 +18,7 @@ HEADLESS = ['agent/__init__.py', 'agent/ask_user.py', 'agent/blocks.py', 'agent/
             'cli/__init__.py', 'cli/agents.py', 'cli/approver.py', 'cli/bridge.py', 'cli/chat.py', 'cli/collections.py', 'cli/complete.py', 'cli/decide.py', 'cli/files.py', 'cli/folders.py', 'cli/form.py', 'cli/history.py', 'cli/hosts.py', 'cli/image.py',
             'cli/main.py', 'cli/model_options.py', 'cli/models.py',
             'cli/names.py', 'cli/options.py', 'cli/output.py', 'cli/recipe.py', 'cli/rules.py', 'cli/runner.py', 'cli/search.py',
-            'cli/service.py', 'cli/settings.py', 'cli/skills.py', 'cli/statuses.py',
+            'cli/service.py', 'cli/settings.py', 'cli/skill_imports.py', 'cli/skills.py', 'cli/statuses.py',
             'cli/tools.py', 'chat_run.py', 'collections_store.py', 'comparison.py',
             'connections.py', 'context.py', 'credentials.py', 'daemon.py', 'database.py', 'decision.py', 'decision_run.py',
             'generate_run.py', 'host_store.py', 'image_generation.py', 'image_run.py', 'legacy_tables.py',

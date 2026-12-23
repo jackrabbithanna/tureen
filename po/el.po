@@ -12062,8 +12062,244 @@ msgid "There is no agent named {0}. tureen agents list gives the agents."
 msgstr "Δεν υπάρχει πράκτορας με όνομα {0}. Το tureen agents list δίνει τους πράκτορες."
 
 #: src/cli/skills.py
-msgid "List and show skills, and switch them on and off"
-msgstr "Λίστα και εμφάνιση δεξιοτήτων, ενεργοποίηση και απενεργοποίησή τους"
+msgid "List, add, update and remove skills, and switch them on and off"
+msgstr "Λίστα, προσθήκη, ενημέρωση και αφαίρεση δεξιοτήτων, ενεργοποίηση και απενεργοποίησή τους"
+
+#: src/cli/skills.py
+msgid "Add skills from a zip, a folder or GitHub"
+msgstr "Προσθήκη δεξιοτήτων από zip, φάκελο ή το GitHub"
+
+#: src/cli/skills.py
+msgid "Add skills to Tureen’s library from a zip or .skill file, a folder, or a public repository on GitHub. What each skill is, what the check found in it and its SKILL.md are printed first, then you are asked. Its scripts may not run until you let them in the Skill Manager."
+msgstr "Προσθήκη δεξιοτήτων στη βιβλιοθήκη του Tureen από αρχείο zip ή .skill, από φάκελο ή από δημόσιο αποθετήριο στο GitHub. Πρώτα εκτυπώνεται τι είναι κάθε δεξιότητα, τι βρήκε σε αυτήν ο έλεγχος και το SKILL.md της, και μετά ερωτάστε. Τα σενάριά της δεν μπορούν να εκτελεστούν μέχρι να το επιτρέψετε στη Διαχείριση δεξιοτήτων."
+
+#: src/cli/skills.py
+msgid "SOURCE"
+msgstr "ΠΗΓΗ"
+
+#: src/cli/skills.py
+msgid "A file, a folder, or an address on GitHub such as owner/repo. What begins with ./, ../, / or ~, or is there under that name, is a file or a folder"
+msgstr "Αρχείο, φάκελος ή διεύθυνση στο GitHub όπως owner/repo. Ό,τι αρχίζει με ./, ../, / ή ~, ή υπάρχει με αυτό το όνομα, είναι αρχείο ή φάκελος"
+
+#: src/cli/skills.py
+msgid "What SOURCE is, where it could be more than one"
+msgstr "Τι είναι η ΠΗΓΗ, όπου θα μπορούσε να είναι περισσότερα από ένα"
+
+#: src/cli/skills.py
+msgid "Only the skill of this name; give it again for another"
+msgstr "Μόνο η δεξιότητα με αυτό το όνομα· δώστε το ξανά για άλλη"
+
+#: src/cli/skills.py
+msgid "With --yes, also replace a skill of the same name in the library"
+msgstr "Με το --yes, αντικατάσταση και μιας δεξιότητας με το ίδιο όνομα στη βιβλιοθήκη"
+
+#: src/cli/skills.py
+msgid "Update a skill from GitHub"
+msgstr "Ενημέρωση δεξιότητας από το GitHub"
+
+#: src/cli/skills.py
+msgid "Fetch a skill of Tureen’s library again from where on GitHub it came from. What would change and the whole review are printed first, then you are asked. An update switches off its scripts."
+msgstr "Νέα λήψη μιας δεξιότητας της βιβλιοθήκης του Tureen από εκεί που προήλθε στο GitHub. Πρώτα εκτυπώνονται όσα θα άλλαζαν και όλη η επισκόπηση, και μετά ερωτάστε. Μια ενημέρωση απενεργοποιεί τα σενάριά της."
+
+#: src/cli/skills.py
+msgid "With --yes, also replace a skill that was changed on this computer"
+msgstr "Με το --yes, αντικατάσταση και μιας δεξιότητας που άλλαξε σε αυτόν τον υπολογιστή"
+
+#: src/cli/skills.py
+msgid "Remove a skill"
+msgstr "Αφαίρεση δεξιότητας"
+
+#: src/cli/skills.py
+msgid "Move a skill of Tureen’s library to the trash. You are asked first."
+msgstr "Μετακίνηση μιας δεξιότητας της βιβλιοθήκης του Tureen στον κάδο. Πρώτα ερωτάστε."
+
+#: src/cli/skills.py
+msgid "Remove it without asking"
+msgstr "Αφαίρεση χωρίς ερώτηση"
+
+#: src/cli/skills.py
+msgid "Delete it for good where the trash does not take it"
+msgstr "Οριστική διαγραφή όπου ο κάδος δεν τη δέχεται"
+
+#: src/cli/skills.py
+msgid "Check skills for updates"
+msgstr "Έλεγχος δεξιοτήτων για ενημερώσεις"
+
+#: src/cli/skills.py
+msgid "Ask GitHub whether the skills of Tureen’s library that came from there have anything newer. Nothing is updated."
+msgstr "Ερώτηση στο GitHub αν υπάρχει κάτι νεότερο για τις δεξιότητες της βιβλιοθήκης του Tureen που προήλθαν από εκεί. Δεν ενημερώνεται τίποτα."
+
+#: src/cli/skills.py
+msgid "Only these skills; every one from GitHub without it"
+msgstr "Μόνο αυτές οι δεξιότητες· χωρίς αυτό, όλες όσες είναι από το GitHub"
+
+#: src/cli/skills.py
+msgid "Search SkillsMP for skills"
+msgstr "Αναζήτηση δεξιοτήτων στο SkillsMP"
+
+#: src/cli/skills.py
+msgid "Search skillsmp.com for skills. Your words are sent there. Each result is shown with the address tureen skills add takes, where it has one."
+msgstr "Αναζήτηση δεξιοτήτων στο skillsmp.com. Οι λέξεις σας αποστέλλονται εκεί. Κάθε αποτέλεσμα εμφανίζεται με τη διεύθυνση που δέχεται το tureen skills add, όπου έχει."
+
+#: src/cli/skills.py
+msgid "The words to search for"
+msgstr "Οι λέξεις προς αναζήτηση"
+
+#: src/cli/skills.py
+msgid "The order: most stars first, as without it, or most recent"
+msgstr "Η σειρά: πρώτα τα περισσότερα αστέρια, όπως χωρίς αυτό, ή τα πιο πρόσφατα"
+
+#: src/cli/skills.py
+msgid "Which page of the results; the first without it"
+msgstr "Ποια σελίδα των αποτελεσμάτων· χωρίς αυτό, η πρώτη"
+
+#: src/cli/skills.py
+msgid "Install without asking, unless the check warns of a skill"
+msgstr "Εγκατάσταση χωρίς ερώτηση, εκτός αν ο έλεγχος προειδοποιεί για μια δεξιότητα"
+
+#. Translators: {0} is a folder the person added, {1} why, a sentence.
+#: src/cli/skills.py
+#, python-brace-format
+msgid "The further folder {0} was not read: {1}"
+msgstr "Ο επιπλέον φάκελος {0} δεν διαβάστηκε: {1}"
+
+#: src/skills/words.py
+msgid "not checked"
+msgstr "δεν ελέγχθηκε"
+
+#. Translators: of a skill, that nothing newer was found on GitHub.
+#: src/skills/words.py
+msgid "current"
+msgstr "ενημερωμένη"
+
+#: src/cli/skill_imports.py
+msgid "Its scripts may run now. An update switches that off."
+msgstr "Τα σενάριά της μπορούν τώρα να εκτελεστούν. Μια ενημέρωση το απενεργοποιεί."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There is no file or folder {0} here. {1}"
+msgstr "Δεν υπάρχει εδώ αρχείο ή φάκελος {0}. {1}"
+
+#: src/cli/skill_imports.py
+msgid "It may have been done all the same: tureen skills list shows what the library holds."
+msgstr "Μπορεί να έγινε παρόλα αυτά: το tureen skills list δείχνει τι έχει η βιβλιοθήκη."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. It offers: {2}"
+msgstr "Δεν υπάρχει δεξιότητα με όνομα {0} στο {1}. Προσφέρει: {2}"
+
+#: src/cli/skill_imports.py
+msgid "Nothing was installed."
+msgstr "Δεν εγκαταστάθηκε τίποτα."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "--yes does not install a skill the check warns of: {0}."
+msgstr "Το --yes δεν εγκαθιστά δεξιότητα για την οποία προειδοποιεί ο έλεγχος: {0}."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "{0} was changed on this computer since it was installed: say --replace too to have the update replace it."
+msgstr "Η {0} άλλαξε σε αυτόν τον υπολογιστή από τότε που εγκαταστάθηκε: δώστε και --replace για να την αντικαταστήσει η ενημέρωση."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Your library already has {0}: say --replace too to have it replaced."
+msgstr "Η βιβλιοθήκη σας έχει ήδη: {0}. Δώστε και --replace για αντικατάσταση."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Replaced in your library: {0}."
+msgstr "Αντικαθίστανται στη βιβλιοθήκη σας: {0}."
+
+#: src/cli/skill_imports.py
+msgid "It was changed on this computer since it was installed."
+msgstr "Άλλαξε σε αυτόν τον υπολογιστή από τότε που εγκαταστάθηκε."
+
+#: src/cli/skill_imports.py
+msgid "There is nobody to ask: say --yes to install without asking."
+msgstr "Δεν υπάρχει κανείς να ερωτηθεί: δώστε --yes για εγκατάσταση χωρίς ερώτηση."
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "The check warns of {0}. Update anyway?"
+msgstr "Ο έλεγχος προειδοποιεί για την {0}. Ενημέρωση παρόλα αυτά;"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Update {0}?"
+msgstr "Ενημέρωση της {0};"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "The check warns of {0}. Install anyway?"
+msgstr "Ο έλεγχος προειδοποιεί για την {0}. Εγκατάσταση παρόλα αυτά;"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install {0}?"
+msgstr "Εγκατάσταση της {0};"
+
+#: src/cli/skill_imports.py
+msgid "The Skill Manager, in Tureen’s window, lets them."
+msgstr "Το επιτρέπει η Διαχείριση δεξιοτήτων, στο παράθυρο του Tureen."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library holds several folders of a skill named {0}: {1}. Remove the one you mean in the Skill Manager."
+msgstr "Η βιβλιοθήκη του Tureen έχει πολλούς φακέλους μιας δεξιότητας με όνομα {0}: {1}. Αφαιρέστε αυτόν που εννοείτε στη Διαχείριση δεξιοτήτων."
+
+#: src/cli/skill_imports.py
+msgid "Nothing was removed."
+msgstr "Δεν αφαιρέθηκε τίποτα."
+
+#: src/cli/skill_imports.py
+msgid "There is nobody to ask: say --yes to remove it without asking."
+msgstr "Δεν υπάρχει κανείς να ερωτηθεί: δώστε --yes για αφαίρεση χωρίς ερώτηση."
+
+#: src/cli/skill_imports.py
+msgid "Say --delete to delete it for good where the trash does not take it."
+msgstr "Δώστε --delete για οριστική διαγραφή όπου ο κάδος δεν τη δέχεται."
+
+#: src/cli/skill_imports.py
+msgid "The check was stopped. What was found by then is kept."
+msgstr "Ο έλεγχος διακόπηκε. Όσα βρέθηκαν ως τότε διατηρούνται."
+
+#: src/cli/skill_imports.py
+msgid "No skill of Tureen’s library came from GitHub, so none was asked about."
+msgstr "Καμία δεξιότητα της βιβλιοθήκης του Tureen δεν προήλθε από το GitHub, οπότε δεν έγινε ερώτηση για καμία."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "--page is a number from 1 to {0}."
+msgstr "Το --page είναι αριθμός από 1 έως {0}."
+
+#. Translators: --page is an option, written as it is; {0} is a number.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There are more: --page {0}"
+msgstr "Υπάρχουν κι άλλα: --page {0}"
+
+#. Translators: a question; {0} is how many skills of {1} have warnings.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install these {1} skills? {0} has warnings. Install anyway?"
+msgid_plural "Install these {1} skills? {0} have warnings. Install anyway?"
+msgstr[0] "Εγκατάσταση αυτών των {1} δεξιοτήτων; {0} έχει προειδοποιήσεις. Εγκατάσταση παρόλα αυτά;"
+msgstr[1] "Εγκατάσταση αυτών των {1} δεξιοτήτων; {0} έχουν προειδοποιήσεις. Εγκατάσταση παρόλα αυτά;"
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install this {0} skill?"
+msgid_plural "Install these {0} skills?"
+msgstr[0] "Εγκατάσταση αυτής της {0} δεξιότητας;"
+msgstr[1] "Εγκατάσταση αυτών των {0} δεξιοτήτων;"
 
 #: src/cli/skills.py
 msgid "Skills: folders of instructions an agent reads when a task calls for them. These commands are for the skills outside a project: Tureen’s library, the folders other programs keep, each further folder, and the built-in ones."
@@ -15533,7 +15769,7 @@ msgstr "Επιτρέπεται η εκτέλεση των σεναρίων τη�
 msgid "A run that has loaded this skill may then run them. You can decide this later on the skill’s page."
 msgstr "Μια εκτέλεση που έχει φορτώσει αυτή τη δεξιότητα μπορεί τότε να τα εκτελεί. Μπορείτε να το αποφασίσετε αργότερα στη σελίδα της δεξιότητας."
 
-#: src/widgets/skill_import.py
+#: src/skills/words.py
 msgid "The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a skill is safe."
 msgstr "Ο έλεγχος αναζητά λίγα γνωστά σημάδια. Δεν βρίσκει ψεγάδι σε ό,τι δεν γνωρίζει και δεν λέει ότι μια δεξιότητα είναι ασφαλής."
 

@@ -85,7 +85,7 @@ _tureen() {
         'run:give a model a task to work on with Tureen'\''s tools'
         'search:search a collection for passages'
         'settings:list, read, export and import the settings'
-        'skills:list and show skills, and switch them on and off'
+        'skills:list, add, update and remove skills, and switch them on and off'
         'tools:list and call tools'
       )
       _describe -t commands command commands
@@ -453,7 +453,7 @@ _tureen__settings_import() {
 }
 
 _tureen__skills() {
-  _tureen_group skills list show on off
+  _tureen_group skills list show on off add update remove check search
 }
 
 _tureen__skills_list() {
@@ -492,6 +492,58 @@ _tureen__skills_off() {
     '--place=[only this place]:place:(library agents claude codex system folder builtin)' \
     '--json[print the result as JSON]' \
     '1:skill:_tureen_names skills'
+}
+
+_tureen__skills_add() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--from=[what the source is]:source:(zip folder github)' \
+    '*--skill=[only the skill of this name]:skill: ' \
+    '--yes[install without asking, unless the check warns of a skill]' \
+    '--replace[with --yes, also replace a skill of the same name]' \
+    '--no-text[leave out the text of SKILL.md]' \
+    '--json[print the result as JSON]' \
+    '1:file or folder:_files'
+}
+
+_tureen__skills_update() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--yes[install without asking, unless the check warns of a skill]' \
+    '--replace[with --yes, also replace a skill changed on this computer]' \
+    '--no-text[leave out the text of SKILL.md]' \
+    '--json[print the result as JSON]' \
+    '1:skill:_tureen_names library-skills'
+}
+
+_tureen__skills_remove() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--yes[remove it without asking]' \
+    '--delete[delete it for good where the trash does not take it]' \
+    '--json[print the result as JSON]' \
+    '1:skill:_tureen_names library-skills'
+}
+
+_tureen__skills_check() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--json[print the result as JSON]' \
+    '*:skill:_tureen_names library-skills'
+}
+
+_tureen__skills_search() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--sort=[the order of the results]:order:(stars recent)' \
+    '--page=[which page of the results]:page: ' \
+    '--json[print the result as JSON]' \
+    '*:words: '
 }
 
 _tureen__tools() {

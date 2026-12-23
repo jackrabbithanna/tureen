@@ -17,7 +17,7 @@ NAMES = ('test_storage', 'test_vectors', 'test_transport', 'test_anthropic', 'te
                  'test_checklist', 'test_tool_registry', 'test_rule_store', 'test_tool_policy', 'test_command_policy', 'test_path_policy', 'test_tool_executor', 'test_tool_run',
                  'test_tool_handles', 'test_contain', 'test_contain_real', 'test_portal', 'test_flatpak_host', 'test_flatpak_workspace', 'test_flatpak_folders', 'test_paths', 'test_agent_folders', 'test_tureen_tools', 'test_model_tools', 'test_named_model', 'test_result_fits', 'test_result_limit', 'test_fetch_tool', 'test_os_read', 'test_os_write', 'test_edit_blocks', 'test_os_shell', 'test_running_commands', 'test_os_git', 'test_new_agent', 'test_project_instructions', 'test_uncommitted', 'test_runner', 'test_cli', 'test_cli_run',
                  'test_cli_approval', 'test_cli_commands', 'test_cli_files', 'test_cli_chat', 'test_cli_agent', 'test_cli_activity',
-                 'test_cli_history', 'test_cli_collections', 'test_cli_complete', 'test_cli_recipe', 'test_cli_agents', 'test_cli_skills', 'test_mcp_bridge',
+                 'test_cli_history', 'test_cli_collections', 'test_cli_complete', 'test_cli_recipe', 'test_cli_agents', 'test_cli_skills', 'test_cli_skill_imports', 'test_mcp_bridge',
                  'test_mcp_door', 'test_mcp_server', 'test_mcp_http', 'test_mcp_token', 'test_mcp_servers', 'test_mcp_servers_import', 'test_mcp_client_stdio',
                  'test_mcp_client_forms', 'test_mcp_client_http', 'test_mcp_client_questions', 'test_mcp_roots', 'test_mcp_tools', 'test_mcp_policy', 'test_mcp_runs', 'test_find_tools',
                  'test_mcp_documentation', 'test_mcp_client_documentation', 'test_mcp_client_conformance',

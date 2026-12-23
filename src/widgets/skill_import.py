@@ -28,7 +28,6 @@ nothing ends it but the window's own closing: the dialog stays.
 has now (`replaces.on`), which the new one keeps. What was installed is said before anything else. What failed stays, with the
 engine's words. What the check found is said in `skills.words`' sentences, and no page says a skill may be relied on. All of
 an archive is another's text: no markup, every hidden character shown."""
-import json
 import threading
 import time
 from gettext import gettext as _, ngettext
@@ -42,8 +41,8 @@ from ..engine.errors import SkillNotFoundError, SkillRefusedError
 from ..hidden_text import visible, visible_line
 from ..skills import packing
 from ..skills.github_address import ADDRESS_MOST
-from ..skills.words import (fault_words, finding_words, hour_words, named, offered_marks, place_words, short_commit,
-                            where_words)
+from ..skills.words import (check_words, fault_words, finding_words, hour_words, named, offered_marks, place_words, short_commit,
+                            told_by, where_words)
 from .json_view import lines_view
 from .skill_view import BETWEEN, SkillView
 from .tool_switches import boxed
@@ -120,26 +119,15 @@ def said(error: Any) -> str:
     return visible(str(error)) or _('Error occurred.')
 
 
-def check_words() -> str:
-    """What the check is, said wherever what it found is."""
-    return _('The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a '
-             'skill is safe.')
-
-
-def _told_by(finding: dict) -> tuple:
-    """What tells a finding from another of a skill's earlier files, in which it may have been at another line."""
-    return finding['code'], finding['file'], json.dumps(finding['facts'], sort_keys=True)
-
-
 def finding_rows(findings: List[dict], more: int = 0, before: Optional[List[dict]] = None) -> list:
     """A row for each thing the check found, the warnings first: its sentence, its level, and its file and line. With `before`,
     what it found of the skill as it was, each that is not among those is marked."""
     made = []
-    known = None if before is None else set(map(_told_by, before))
+    known = None if before is None else set(map(told_by, before))
     for finding in sorted(findings, key=lambda each: each['level'] != 'warning'):
         warns = finding['level'] == 'warning'
         row = fact(finding_words(finding), BETWEEN.join(filter(None, (
-            _('Warning') if warns else _('Note'), _('New') if known is not None and _told_by(finding) not in known else '',
+            _('Warning') if warns else _('Note'), _('New') if known is not None and told_by(finding) not in known else '',
             where_words(finding)))))
         row.add_prefix(Gtk.Image(icon_name='dialog-warning-symbolic' if warns else 'dialog-information-symbolic',
                                  css_classes=['warning'] if warns else ['dim-label'],

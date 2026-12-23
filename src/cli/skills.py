@@ -20,7 +20,10 @@ kept: Preferences does.
 at its files, and then no mark speaks of it.
 
 **A skill's text is another's:** every control, invisible and direction-changing character of it is shown by its code
-point (`hidden_text.visible`), wherever it is printed; only `SKILL.md`'s own text goes to a pipe as it is on disk."""
+point (`hidden_text.visible`), wherever it is printed; only `SKILL.md`'s own text goes to a pipe as it is on disk.
+
+**Bringing one in, and out** (WP-311): `add`, `update`, `remove`, `check` and `search`, whose arguments are here and whose work is
+`cli.skill_imports`', loaded as one of them runs. A command Tureen's agent started is refused each."""
 import json
 import os
 from gettext import gettext as _
@@ -40,7 +43,7 @@ BETWEEN = ' · '
 
 
 def add(commands):
-    skills = commands.add_parser('skills', help=_('List and show skills, and switch them on and off'),
+    skills = commands.add_parser('skills', help=_('List, add, update and remove skills, and switch them on and off'),
                                  description=_('Skills: folders of instructions an agent reads when a task calls for '
                                                'them. These commands are for the skills outside a project: Tureen’s '
                                                'library, the folders other programs keep, each further folder, and '
@@ -74,6 +77,67 @@ def add(commands):
         _add_place(switch)
         switch.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
         switch.set_defaults(run=switch_skill, on=on)
+    _add_imports(actions)
+
+
+def _add_imports(actions):
+    """The commands whose work is `cli.skill_imports`'."""
+    adding = actions.add_parser('add', help=_('Add skills from a zip, a folder or GitHub'), description=_(
+        'Add skills to Tureen’s library from a zip or .skill file, a folder, or a public repository on GitHub. What each skill '
+        'is, what the check found in it and its SKILL.md are printed first, then you are asked. Its scripts may not run until '
+        'you let them in the Skill Manager.'))
+    adding.add_argument('source', metavar=_('SOURCE'), help=_(
+        'A file, a folder, or an address on GitHub such as owner/repo. What begins with ./, ../, / or ~, or is there under '
+        'that name, is a file or a folder'))
+    adding.add_argument('--from', dest='source_kind', choices=('zip', 'folder', 'github'), help=_(
+        'What SOURCE is, where it could be more than one'))
+    adding.add_argument('--skill', dest='skills', action='append', metavar=_('NAME'), help=_(
+        'Only the skill of this name; give it again for another'))
+    _add_review(adding, _('With --yes, also replace a skill of the same name in the library'))
+    adding.set_defaults(run=_imports('add_skills'))
+    updating = actions.add_parser('update', help=_('Update a skill from GitHub'), description=_(
+        'Fetch a skill of Tureen’s library again from where on GitHub it came from. What would change and the whole review are '
+        'printed first, then you are asked. An update switches off its scripts.'))
+    _add_name(updating)
+    _add_review(updating, _('With --yes, also replace a skill that was changed on this computer'))
+    updating.set_defaults(run=_imports('update_skill'))
+    removing = actions.add_parser('remove', help=_('Remove a skill'), description=_(
+        'Move a skill of Tureen’s library to the trash. You are asked first.'))
+    _add_name(removing)
+    removing.add_argument('--yes', action='store_true', help=_('Remove it without asking'))
+    removing.add_argument('--delete', action='store_true', help=_('Delete it for good where the trash does not take it'))
+    removing.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
+    removing.set_defaults(run=_imports('remove_skill'))
+    checking = actions.add_parser('check', help=_('Check skills for updates'), description=_(
+        'Ask GitHub whether the skills of Tureen’s library that came from there have anything newer. Nothing is updated.'))
+    checking.add_argument('names', nargs='*', metavar=_('NAME'), help=_('Only these skills; every one from GitHub without it'))
+    checking.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
+    checking.set_defaults(run=_imports('check_skills'))
+    searching = actions.add_parser('search', help=_('Search SkillsMP for skills'), description=_(
+        'Search skillsmp.com for skills. Your words are sent there. Each result is shown with the address tureen skills add '
+        'takes, where it has one.'))
+    searching.add_argument('words', nargs='+', metavar=_('WORDS'), help=_('The words to search for'))
+    searching.add_argument('--sort', choices=('stars', 'recent'), default='stars', help=_(
+        'The order: most stars first, as without it, or most recent'))
+    searching.add_argument('--page', type=int, metavar=_('N'), help=_('Which page of the results; the first without it'))
+    searching.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
+    searching.set_defaults(run=_imports('search_skills'))
+
+
+def _add_review(parser, replace: str):
+    """What `add` and `update` take beside what they bring in."""
+    parser.add_argument('--yes', action='store_true', help=_('Install without asking, unless the check warns of a skill'))
+    parser.add_argument('--replace', action='store_true', help=replace)
+    parser.add_argument('--no-text', dest='no_text', action='store_true', help=_('Leave out the text of SKILL.md'))
+    parser.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
+
+
+def _imports(name: str):
+    """The command `name` of `cli.skill_imports`, which is loaded as it runs."""
+    def run(arguments, service) -> int:
+        from . import skill_imports
+        return getattr(skill_imports, name)(arguments, service)
+    return run
 
 
 def _add_name(parser):
@@ -164,6 +228,12 @@ def marks(skill: dict) -> list:
     return [visible_line(words) for words in said(skill)]
 
 
+def listed_marks(skill: dict) -> list:
+    """`marks` with what is kept of one Tureen installed (`skills.words.kept_marks`), as the Skill Manager's rows have them."""
+    from ..skills.words import kept_marks
+    return [*marks(skill), *(visible_line(words) for words in kept_marks(skill))]
+
+
 def state(skill: dict, asked: bool = False) -> str:
     """Whether a skill is on; `asked`, that it is a project's a run asks about first."""
     from ..skills.words import state_words
@@ -179,7 +249,7 @@ def lines_of(skills: list, width: int, asked: bool = False) -> list:
     made = []
     for skill in skills:
         line = INDENT + pad(visible_line(skill['name']), names) + GAP + pad(state(skill, asked), states)
-        said, description = BETWEEN.join(marks(skill)), shown(skill['description'])
+        said, description = BETWEEN.join(listed_marks(skill)), shown(skill['description'])
         whole = line + (GAP + said if said else '') + GAP
         if width - width_of(whole) >= NARROWEST:
             made.append(whole + cut(description, width - width_of(whole)))
@@ -238,7 +308,7 @@ def about(skill: dict, others: list, text: bool, asked: bool = False) -> list:
 # The commands.
 
 def list_skills(arguments, service) -> int:
-    from ..skills.words import left_out_words, note_words, switch_words
+    from ..skills.words import left_out_words, note_words, place_state_words, switch_words
     output = service.output
     folder = None if arguments.folder is None else folder_given(service, arguments.folder)
     if folder is None and arguments.folder is not None:
@@ -255,7 +325,7 @@ def list_skills(arguments, service) -> int:
     kept = kept_said(service, project)
     if not output.terminal:
         output.table([], [[place_said(skill), visible_line(skill['name']),
-                           state(skill, asked and skill['place'] == PROJECT), BETWEEN.join(marks(skill)),
+                           state(skill, asked and skill['place'] == PROJECT), BETWEEN.join(listed_marks(skill)),
                            shown(skill['description'])] for skill in [*found['skills'], *ours]])
     else:
         width, begun = output.width(), False
@@ -286,6 +356,9 @@ def list_skills(arguments, service) -> int:
         if place['cut']:
             output.say(_('Not all of {0} was looked through, as it holds too much or took too long: a skill there may '
                          'be missing from this list.').format(place_whole(place)))
+        if place['place'] == FOLDER and place['state'] != 'read':
+            # Translators: {0} is a folder the person added, {1} why, a sentence.
+            output.say(_('The further folder {0} was not read: {1}').format(place_said(place), place_state_words(place['state'])))
     return statuses.OK
 
 

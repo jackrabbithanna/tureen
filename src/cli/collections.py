@@ -53,7 +53,7 @@ import signal
 import threading
 import time
 from gettext import gettext as _, ngettext
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from . import files, statuses
 from .output import INDENT, PROGRAM, clean, width_of
@@ -378,7 +378,10 @@ class Progress:
         self.width = 0
 
     def show(self, ready: int, total: int):
-        text = ready_words(ready, total)
+        self.words(ready_words(ready, total))
+
+    def words(self, text: str):
+        """`text` as the line, for a command whose job says what it is doing itself (`cli.skill_imports`)."""
         if text == self.shown:
             return
         try:
@@ -647,14 +650,16 @@ class Jobs:
         return job if job is not None else {'id': job_id, 'state': FAILED,
                                             'error': _('Tureen’s background service no longer knows the job.')}
 
-    def wait(self, job_id: str) -> dict:
-        """The job once it has ended."""
+    def wait(self, job_id: str, seen: Optional[Callable[[dict], Any]] = None) -> dict:
+        """The job once it has ended; `seen` is given it at each look until then."""
         self.working = [job_id]
         while True:
             job = self.get(job_id)
             if job['state'] in ENDED:
                 self.working = []
                 return job
+            if seen is not None:
+                seen(job)
             time.sleep(POLL_SECONDS)
 
     def cancel_found(self, find):
