@@ -185,6 +185,7 @@ A recipe's file is one JSON object:
 | `settings` | No | An object of setting keys and values (see [What a recipe may change](#what-a-recipe-may-change)) |
 | `allowedModels` | No | A list of `{"hostId": …, "model": …}`; `model` `null` for any model on the host, both `null` for any host |
 | `tools` | No | A list of tool names, as [`tureen tools list`](command-line.md#tools) gives them |
+| `skills` | No | With a `prompt` only: a list of the names of [skills](skills.md#how-a-run-uses-a-skill) the run is offered, those that are on here; none where it is left out |
 | `steps` | One of these | A list of `{"tool": NAME, "args": {…}}` |
 | `prompt`, `system` | One of these | The task, and an optional system prompt that takes the place of the orchestrator's instructions |
 | `result` | No | A JSON Schema the answer must fit |
@@ -260,6 +261,7 @@ Run with `tureen recipe run "Make the tests pass" --var module=parser --folder ~
 | Variables | 50 |
 | Choices of one variable | 100 |
 | Tools, allowed models, roles | 100 each |
+| Skills | 64 |
 | A name, a label, a choice | 100 characters |
 | A check's command | 500 characters, one line |
 | A check's tries | 3 |

@@ -292,7 +292,7 @@ A name is found whatever its case; a name no agent has is bad arguments (status 
 
 ### skills
 
-A skill is a folder of instructions an agent reads when a task calls for them. `skills` lists, shows and switches those outside a project: Tureen's library, the folders other programs keep theirs in, each folder of the setting `skills.folders`, and the built-in ones.
+A skill is a folder of instructions an agent reads when a task calls for them. `skills` lists, shows and switches those outside a project: Tureen's library, the folders other programs keep theirs in, each folder of the setting `skills.folders`, and the built-in ones. What a skill is, what the check looks for and the limits of an import are in [Skills](skills.md).
 
 ```sh
 tureen skills list

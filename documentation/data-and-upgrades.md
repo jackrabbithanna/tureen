@@ -9,6 +9,8 @@ Tureen keeps conversations, drafts, decision and image sessions, host records, a
 
 API keys are not in the database; they are in the desktop keyring, as are the other secrets and tokens you save (see [API keys](hosts-and-providers.md#api-keys)). Knowledge imports keep extracted text, not copies of the original files.
 
+Beside the database, the folder `skills` is Tureen's library of [skills](skills.md#what-is-kept-where), a folder for each one you add, and `skill-imports` holds those that wait for your review; it is emptied as Tureen's background service starts. What you said of each skill is in the database.
+
 Desktop search reads this database read-only and never writes to it (see [Desktop search](desktop.md#desktop-search)).
 
 A command an agent's run starts in a sandbox does not see this folder; a command that is not contained ([Ask by Rule](os-agent.md#ask-by-rule)) can read every file you can, this folder among them, and asks before it runs, by your rules. The agent's file tools neither change nor search it; a model's read of a file in it is asked about every time, as a read outside the agent's folders is. In the Flatpak, the one exception is the agent's workspace, `workspaces/default` inside it (see [In the Flatpak](os-agent.md#in-the-flatpak)).

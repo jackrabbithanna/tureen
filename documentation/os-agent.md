@@ -265,7 +265,7 @@ An outside MCP server started over stdio can run in a sandbox of its own: **Run 
 
 ## In the Flatpak
 
-The Flatpak cannot start its own bubblewrap, so its agent works in one of three kinds of folder, and its commands run in the Flatpak's sandbox or, with host access, in this computer's.
+The Flatpak cannot start its own bubblewrap, so its agent works in one of three kinds of folder, and its commands run in the Flatpak's sandbox or, with host access, in this computer's. Which folders of skills it sees is in [Skills](skills.md#in-the-flatpak).
 
 ### Nothing granted: the workspace
 
