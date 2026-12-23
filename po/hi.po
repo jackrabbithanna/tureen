@@ -5560,6 +5560,10 @@ msgstr "जिस फ़ोल्डर से {0} इंस्टॉल हु�
 msgid "{0} is pinned at {1}. To move it, add it again from its address."
 msgstr "{0} को {1} पर पिन किया गया है। उसे बदलने के लिए उसके पते से फिर जोड़ें।"
 
+#: src/skills/words.py
+msgid "Made in Tureen, so there is nothing to look for. Ask an agent for a new version: Tureen asks before it replaces."
+msgstr "Tureen में बना, इसलिए खोजने को कुछ नहीं है। किसी एजेंट से नया संस्करण माँगें: Tureen बदलने से पहले पूछता है।"
+
 #. Translators: {0} is the name of a zip file or of a folder.
 #: src/skills/words.py
 #, python-brace-format
@@ -7851,6 +7855,10 @@ msgid "{0} needs to be asked about, and there is no terminal here to ask on."
 msgstr "{0} के बारे में पूछना ज़रूरी है, और यहाँ पूछने के लिए कोई टर्मिनल नहीं है।"
 
 #: src/cli/approver.py
+msgid "A call of this tool is asked about every time, whatever is allowed, so it needs a terminal to be asked on."
+msgstr "इस टूल की कॉल के बारे में हर बार पूछा जाता है, चाहे कुछ भी अनुमत हो, इसलिए पूछने के लिए टर्मिनल चाहिए।"
+
+#: src/cli/approver.py
 msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
 msgstr "इस कंप्यूटर या आपके लोकल नेटवर्क के किसी पते पर कॉल के बारे में हर बार पूछा जाता है, इसलिए पूछने के लिए टर्मिनल चाहिए।"
 
@@ -8176,6 +8184,18 @@ msgstr "अस्वीकार करें"
 #: src/widgets/server_question.py
 msgid "The server’s words"
 msgstr "सर्वर के शब्द"
+
+#: src/cli/approver.py
+msgid "Install it?"
+msgstr "इसे इंस्टॉल करें?"
+
+#: src/cli/approver.py
+msgid "Let its scripts run?"
+msgstr "इसकी स्क्रिप्ट चलने दें?"
+
+#: src/cli/approver.py
+msgid "What the agent wrote cannot be shown here, so it is answered no."
+msgstr "एजेंट ने जो लिखा वह यहाँ नहीं दिखाया जा सकता, इसलिए उत्तर नहीं माना गया है।"
 
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
@@ -11756,6 +11776,10 @@ msgstr "एजेंट सहेजा गया"
 #: src/widgets/agent_view.py src/widgets/agent_list.py
 msgid "This agent no longer exists."
 msgstr "यह एजेंट अब मौजूद नहीं है।"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Create skills is left out: a recipe’s run never has it."
+msgstr "“स्किल बनाना” छोड़ दिया गया है: रेसिपी के रन में यह कभी नहीं होता।"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -15629,6 +15653,41 @@ msgstr "जब तक आपने उसके बॉक्स पर निश
 msgid "Review"
 msgstr "समीक्षा"
 
+#: src/run_words.py
+msgid "Create a Skill"
+msgstr "एक स्किल बनाएँ"
+
+#: src/agent/create_skill.py
+msgid "Create skills"
+msgstr "स्किल बनाना"
+
+#: src/agent/create_skill.py
+msgid "The agent may write a new skill for your library. You are asked about each one."
+msgstr "एजेंट आपकी लाइब्रेरी के लिए नया स्किल लिख सकता है। हर एक के बारे में आपसे पूछा जाता है।"
+
+#: src/agent/create_skill.py
+#, python-brace-format
+msgid "Install the skill {0}, which the agent wrote, in Tureen’s library?"
+msgstr "एजेंट का लिखा स्किल {0} Tureen की लाइब्रेरी में इंस्टॉल करें?"
+
+#: src/agent/create_skill.py
+msgid "Its scripts may run"
+msgstr "इसकी स्क्रिप्ट चल सकेंगी"
+
+#: src/agent/create_skill.py
+msgid "A run that has loaded this skill may then run them. You can decide this later in the Skill Manager."
+msgstr "तब जिस रन ने यह स्किल लोड किया है वह इन्हें चला सकता है। आप यह बाद में स्किल प्रबंधक में तय कर सकते हैं।"
+
+#. Translators: {0} is the path of a file.
+#: src/widgets/create_skill_card.py
+#, python-brace-format
+msgid "{0}, may be run by its own path"
+msgstr "{0}, अपने पाथ से सीधे चलाया जा सकता है"
+
+#: src/widgets/create_skill_card.py
+msgid "What the agent wrote cannot be shown here, so it cannot be installed from here."
+msgstr "एजेंट ने जो लिखा वह यहाँ नहीं दिखाया जा सकता, इसलिए उसे यहाँ से इंस्टॉल नहीं किया जा सकता।"
+
 #: src/widgets/skill_import.py
 msgid "Install"
 msgstr "इंस्टॉल करें"
@@ -15696,6 +15755,20 @@ msgstr "नोट"
 msgid "It would hide the one in {0}."
 msgstr "यह {0} वाले को छिपा देगा।"
 
+#: src/skills/words.py
+msgid "A new skill."
+msgstr "एक नया स्किल।"
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It replaces the one made in the session {0}."
+msgstr "यह सत्र {0} में बने स्किल की जगह लेता है।"
+
+#: src/skills/words.py
+msgid "It replaces the one made in Tureen."
+msgstr "यह Tureen में बने स्किल की जगह लेता है।"
+
 #: src/widgets/skill_import.py
 msgid "It replaces the one in your library."
 msgstr "यह आपकी लाइब्रेरी वाले की जगह लेता है।"
@@ -15756,6 +15829,20 @@ msgstr "पुराना {0} कूड़ेदान में नहीं �
 #: src/widgets/skill_manager.py
 msgid "Not everything was moved to the trash"
 msgstr "सब कुछ कूड़ेदान में नहीं भेजा गया"
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Made in Tureen, in the session {0}"
+msgstr "Tureen में बना, सत्र {0} में"
+
+#: src/skills/words.py
+msgid "Made in Tureen"
+msgstr "Tureen में बना"
+
+#: src/skills/words.py
+msgid "made in Tureen"
+msgstr "Tureen में बना"
 
 #: src/skills/words.py
 msgid "from a folder"

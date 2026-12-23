@@ -41,7 +41,7 @@ QUOTED = {
         'Describe the task for the orchestrator.', 'Run', 'Stop',
         'Folders', 'Tools', 'Sub-agents', 'Skills', 'Model Chooses', 'Always Loaded', 'Search skills', 'Models', 'Asking', 'Instructions',
         'Working Folder', 'No folder chosen', 'Choose Folder…', 'Further Folders', 'Add Folder…', 'Workspace Files',
-        'Search tools', 'Files and Commands', 'Tools: 16/17', 'Plan', 'Recipes sub-agents may run',
+        'Search tools', 'Files and Commands', 'Tools: 16/18', 'Plan', 'Recipes sub-agents may run',
         'Roles', 'Allowed Models', 'Only These Models', 'This session may use only the models chosen here.',
         'Add Model', 'Every model', 'Maximum reply length (tokens)',
         'A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files '

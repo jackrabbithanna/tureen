@@ -149,6 +149,8 @@ NOT_MIRRORED = {
     'register': 'Kinds are made where the engine runs; the Agent Card lists them, one skill each.',
     'kind': 'The same: a kind is code in the daemon.',
     'write': "The engine's storage writer.",
+    'look_at_made': "The `create_skill` tool's, in the daemon: a skill of its arguments looked at before a person is asked.",
+    'install_made': 'The same: installed once a person said yes to the approval, which is the only way to it.',
     'submit': "The engine's storage writer.",
     'published': "The engine's hand-over from the writer to a run's feed.",
     'ended': "The engine's table of runs in memory.",

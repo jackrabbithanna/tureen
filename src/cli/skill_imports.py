@@ -68,11 +68,11 @@ class Page:
     """Lines for standard error, gathered and written at once: broken to the terminal's width where a person reads, a line each
     where none does. What is given is made visible already."""
 
-    def __init__(self, output: Any):
+    def __init__(self, output: Any = None, width: Optional[int] = None):
         self.output = output
         self.lines: list = []
-        self.width: Optional[int] = None
-        if output.person:
+        self.width = width
+        if output is not None and output.person:
             try:
                 self.width = os.get_terminal_size(output.err.fileno()).columns or 80
             except (AttributeError, ValueError, OSError):
@@ -145,6 +145,45 @@ def draw(page: Page, whole: dict, text: bool) -> None:
         page.head('SKILL.md')
         for line in visible(whole['text']).removesuffix('\n').split('\n'):
             page.another(line)
+
+
+def draw_written(page: Page, shown_: dict, arguments: dict) -> bool:
+    """A skill an agent wrote, whole, for the question whether it is installed (`approver`), in the order the window's card has:
+    `shown_`, what the question keeps of it, the texts by its call's `arguments`. False, with nothing said, where they are not
+    a skill's."""
+    from ..skills.making import runs, skill_text
+    from ..skills.words import check_words, written_changes, written_lines
+    name, description, body, files = (arguments.get(key) for key in ('name', 'description', 'body', 'files'))
+    files = files or []
+    if not all(isinstance(text, str) for text in (name, description, body)) or not isinstance(files, list) or not all(
+            isinstance(file, dict) and isinstance(file.get('path'), str) and isinstance(file.get('text'), str) for file in files):
+        return False
+    page.field(_('Name'), name)
+    page.field(_('Description'), description)
+    page.head(_('What Would Change'))
+    for line in written_lines(shown_):
+        page.line(visible_line(line), INDENT)
+    for title, names in written_changes(shown_):
+        page.line(_('{0}: {1}').format(title, ', '.join(map(visible_line, names))) if names else title, INDENT)
+    page.head(_('What the Check Found'))
+    page.line(check_words(), INDENT)
+    _findings(page, shown_, None)
+    if shown_['addresses']:
+        page.head(_('Addresses It Names'))
+        for each in shown_['addresses']:
+            page.line(_('{0} ({1})').format(visible_line(each['address']), visible_line(each['file'])), INDENT)
+        if shown_['moreAddresses']:
+            page.line(_('and {0} more').format(shown_['moreAddresses']), INDENT)
+    texts = [('SKILL.md', skill_text(str(name), str(description), str(body)))]
+    for file in files:
+        path = visible_line(file['path'])
+        # Translators: {0} is the path of a file.
+        texts.append((_('{0}, may be run by its own path').format(path) if runs(file) else path, file['text']))
+    for title, text in texts:
+        page.head(title)
+        for line in visible(text).removesuffix('\n').split('\n'):
+            page.another(line)
+    return True
 
 
 def _findings(page: Page, whole: dict, before: Optional[list]) -> None:

@@ -251,9 +251,14 @@ class RoleUnbound(ToolError):
 class Preview:
     """What a question about a call shows beyond the call's facts (`Tool.preview`): `facts` added to the question's
     metadata as they are (a file tool's change under `change`), and `words`, sentences put after its message, shown to
-    a person and so translated. A sentence is a warning (`WARNING`) unless it is given with its kind (`note`)."""
+    a person and so translated. A sentence is a warning (`WARNING`) unless it is given with its kind (`note`). `message`,
+    where given, stands in the place of the executor's own ("Allow … to run?"). `boxes` are what the person may tick
+    beside a yes, none ticked for them, each `{id, label, detail}`, the words translated: the question carries them, and
+    `run` is told which were ticked (`ToolContext.ticked`; step 13, WP-312)."""
     facts: dict
     words: tuple = ()
+    message: Optional[str] = None
+    boxes: tuple = ()
 
 
 # The kinds of a sentence after a question (`Preview.words`, the executor's `notes`, step 7, WP-182): where a call
@@ -390,6 +395,7 @@ class ToolContext:
     # `{'asked': the interrupt, or None where nobody could be asked; 'entry': its resume entry, or None}`; None the
     # first time the call runs
     reply: Optional[dict] = None
+    ticked: tuple = ()  # the ids of the boxes ticked with that yes (`Preview.boxes`), handed to `run`
     skill_scripts: Any = None  # what a path is of the run's skills (`agent.skill_scripts`)
     skill_places: Optional[Callable[..., tuple]] = None  # the places skills are kept in besides, real paths
 
@@ -457,7 +463,10 @@ class Tool:
     `by_host` marks a tool a model's host runs as it answers (`tools.host_search`): its definition is never offered as
     a function, and a call of it is never run. `unasked` marks a tool of an agent's loop's own that changes nothing but
     the run's own record (`update_plan`, WP-265; `ask_user`, WP-290): the policy lets its call run unasked, before the
-    limits (`policy.BY_OWN`), and the executor does not count it toward Maximum tool calls."""
+    limits (`policy.BY_OWN`), and the executor does not count it toward Maximum tool calls. `as_written` marks a tool
+    whose arguments are its own text (`create_skill`, WP-312): no `{{handle}}` in them is replaced, so that what the log
+    has of a call, which a question's card shows, is what the tool gets. `declined`, where given, is what the model reads
+    of a call a person answered no to, in place of the executor's words."""
     name: str = ''
     title: str = ''
     description: str = ''
@@ -468,6 +477,8 @@ class Tool:
     server_id: Optional[str] = None
     by_host: bool = False
     unasked: bool = False
+    as_written: bool = False
+    declined: Optional[str] = None
 
     def before_check(self, args: dict, ctx: ToolContext, cancel: Any) -> None:
         """What this call needs from the network before it is checked, made ready: called by the executor for each call

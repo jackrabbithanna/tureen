@@ -5,6 +5,7 @@ src/activity_window.py
 src/activity_window.ui
 src/agent/ask_user.py
 src/agent/blocks.py
+src/agent/create_skill.py
 src/agent/instructions.py
 src/agent/loop.py
 src/agent/plan.py
@@ -197,6 +198,7 @@ src/widgets/skill_view.py
 src/widgets/skills_page.py
 src/widgets/plan_question.py
 src/widgets/ask_question.py
+src/widgets/create_skill_card.py
 src/widgets/tool_view.py
 src/widgets/url_import.py
 src/window.py

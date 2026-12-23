@@ -508,7 +508,7 @@ class RecipeKind(RunKind):
             filled['recipe'] = {'id': found['id'], 'name': found['name'], 'format': found['format'],
                                 'updatedAt': rec.timestamp(found['updated_at'])}
         given = presets.requested(session['settings']) if session is not None and session['kind'] == AGENT else {}
-        tools = [name for name in given['tools'] if name not in presets.OWN_TOOLS] if 'tools' in given else \
+        tools = [name for name in given['tools'] if name not in presets.LOOP_TOOLS] if 'tools' in given else \
             presets.default_tools(presets.PRESETS[presets.AGENT], self.app.tools, containment=self.loop._mode())
         filled['tools'] = presets.file_tools_left_out(tools, self.app.tools, presets.works_in_folders(filled))
         return filled

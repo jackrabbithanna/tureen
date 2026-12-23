@@ -71,7 +71,7 @@ from types import SimpleNamespace
 from typing import Callable, Optional
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
 from ..tools import host_search
-from ..agent import presets
+from ..agent import create_skill, presets
 from ..agent.request import RECIPE, recipe_params, send_params, steer_params
 from ..decision import Answer, parse_questions
 from ..decision_run import questions_from_decide
@@ -1525,6 +1525,9 @@ class AgentTab(Gtk.Box):
             # The host's search (WP-254), never in a list of functions: off until the session turns it on.
             if host_search.NAME not in known:
                 listed.append(host_search.listing())
+            # The skill the agent writes (WP-312), an agent's own: off until the session turns it on.
+            if self.recipe is None:
+                listed.append(create_skill.listing())
         limit = getattr(self.context.directory, 'tool_limit', None)
         files = self.file_tools()
         if listed != self.switches.tools or limit != self.switches.limit or files != self.switches.files:
@@ -2775,7 +2778,7 @@ class AgentTab(Gtk.Box):
 
     def _run_calls(self, reader):
         """The calls of a run a recipe's steps are saved from (`agent.saving.Call`): each that ended `ok`, in order;
-        a subagent's, the engine's own and the loop's own (the plan, the tools of sub-agents and of skills) are not
+        a subagent's, the engine's own and the loop's own (the plan, the tools of sub-agents and of skills, a skill written) are not
         steps."""
         from ..agent.saving import Call, made_by, takes_role
         calls = []
@@ -2783,7 +2786,7 @@ class AgentTab(Gtk.Box):
             fields = item.fields
             if (item.kind != rd.TOOL_CALL or fields.get('owner') or fields.get('origin') == ev.ENGINE
                     or fields.get('ending') != ev.ENDED_OK or not fields.get('name')
-                    or fields['name'] in (*presets.OWN_TOOLS, *presets.SKILL_TOOLS)):
+                    or fields['name'] in (*presets.LOOP_TOOLS, *presets.SKILL_TOOLS)):
                 continue
             ours = _ours(fields)
             made, stored = made_by(ours)
@@ -2791,6 +2794,12 @@ class AgentTab(Gtk.Box):
             calls.append(Call(fields['name'], tool.get('title') or fields['name'], _arguments(fields), made, stored,
                               takes_role(tool.get('inputSchema'))))
         return calls
+
+    @staticmethod
+    def _wrote_skill(reader):
+        """Whether the run's first agent installed a skill it wrote, which is no step of a recipe."""
+        return any(item.kind == rd.TOOL_CALL and not item.fields.get('owner') and item.fields.get('ending') == ev.ENDED_OK
+                   and item.fields.get('name') in presets.ASKED_FOR for item in _walk(reader.root))
 
     @staticmethod
     def _skills_loaded(reader):
@@ -2867,7 +2876,8 @@ class AgentTab(Gtk.Box):
             return None
         from .recipe_dialogs import SaveDialog
         return self._present(SaveDialog(self.engine, self.context.directory, self._call, self._recipe_saved,
-                                        name=self.title if self.strategy.chat_id else '', steps=calls))
+                                        name=self.title if self.strategy.chat_id else '', steps=calls,
+                                        leaves=self._wrote_skill(reader)))
 
     def save_task(self, *args):
         """The task, saved as a prompt recipe with the tools switched on and the session's own settings and allowed
@@ -2880,14 +2890,16 @@ class AgentTab(Gtk.Box):
         own = self.guards.values()
         # The loop's own tools, the plan and the tools of sub-agents, are an agent's run's, never a recipe's
         # (`presets.AGENTS`).
-        tools = [name for name in self._offered() if name not in presets.OWN_TOOLS]
+        offered = self._offered()
+        tools = [name for name in offered if name not in presets.LOOP_TOOLS]
         # The asking choices alone, which the dialog shows: the longest reply is the session's, not the recipe's.
         asking = {key: value for key, value in (own.get('overrides') or {}).items() if key in ASKING}
         data = {'prompt': prompt, 'system': self._system, 'tools': tools,
                 'settings': asking, 'allowed': own.get('allowedModels'),
                 'roles': list(own.get('roles') or ()), 'skills': self._skills_loaded(self._newest())}
         return self._present(SaveDialog(self.engine, self.titled, self._call, self._recipe_saved,
-                                        name=self.title if self.strategy.chat_id else '', prompt=data))
+                                        name=self.title if self.strategy.chat_id else '', prompt=data,
+                                        leaves=any(name in presets.ASKED_FOR for name in offered)))
 
     def _present(self, dialog):
         """A dialog of the tab's shown, one that saves or one skill's, and forgotten once it closes."""

@@ -118,11 +118,13 @@ class RecipeDialog(Adw.Dialog):
 class SaveDialog(RecipeDialog):
     """See the module. Made with `steps` (`saving.Call`s) or with `prompt` (`{prompt, system, tools, settings,
     allowed, roles, skills}`, `skills` the names its run is offered: tools that name a tool for files and commands save
-    a recipe that works in a folder, which says so under Changes); `saved(recipe)` once one is stored."""
+    a recipe that works in a folder, which says so under Changes); `leaves`, that the run has a tool no recipe has
+    (`presets.ASKED_FOR`), said there too; `saved(recipe)` once one is stored."""
 
     def __init__(self, engine, directory, call: Callable, saved: Callable, name: str = '',
-                 steps: Optional[list] = None, prompt: Optional[dict] = None) -> None:
+                 steps: Optional[list] = None, prompt: Optional[dict] = None, leaves: bool = False) -> None:
         super().__init__(_('Save as Recipe'), _('Save'), call)
+        self.leaves = leaves
         self.engine, self.directory, self.saved = engine, directory, saved
         self.steps, self.prompt = steps, prompt
         self.marks: dict = {}  # (step index, key) -> (switch, name row, label row)
@@ -176,6 +178,13 @@ class SaveDialog(RecipeDialog):
             rows.append(expander)
         self.step_rows.set_rows(rows)
         self.body.append(self.step_rows)
+        self.changes = Listed(_('Changes'))
+        self.changes.set_rows(self._left_out())
+        self.body.append(self.changes)
+
+    def _left_out(self) -> list:
+        """The row that says a tool the run had is no recipe's (`leaves`)."""
+        return [plain_row(_('Create skills is left out: a recipe’s run never has it.'))] if self.leaves else []
 
     def _marked(self, on: bool, rows) -> None:
         for row in rows:
@@ -217,8 +226,8 @@ class SaveDialog(RecipeDialog):
         # A task with a tool for files and commands: what the recipe would do, said before it is saved, as an import
         # says it.
         self.changes = Listed(_('Changes'))
-        if any(name in FILE_TOOLS for name in prompt.get('tools') or ()):
-            self.changes.set_rows([plain_row(recipes.folder_words())])
+        works = any(name in FILE_TOOLS for name in prompt.get('tools') or ())
+        self.changes.set_rows([*([plain_row(recipes.folder_words())] if works else []), *self._left_out()])
         self.body.append(self.changes)
         registry = default_registry()
         group = Listed(_('Asking and limits'))

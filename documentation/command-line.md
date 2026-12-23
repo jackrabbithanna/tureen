@@ -367,7 +367,7 @@ tureen tools call list_models --args '{"kind": "image"}'
 
 The tools of [outside MCP servers](mcp-client.md) you accepted and left on are listed and called by their `server__tool` names, such as `tureen tools call example__echo`.
 
-The tools an agent's run keeps to itself, `update_plan`, `ask_user` and the five of [sub-agents](agents.md#sub-agents), are not listed, and a call of one ends in words: they work only inside an agent's run. The tools for files and commands, `ls`, `find`, `grep`, `read`, `write`, `edit`, `shell` and `git`, are not listed by `tools list`, and are called by those names (see [A call you type](os-agent.md#a-call-you-type)):
+The tools an agent's run keeps to itself, `update_plan`, `ask_user`, `create_skill` and the five of [sub-agents](agents.md#sub-agents), are not listed, and a call of one ends in words: they work only inside an agent's run. The tools for files and commands, `ls`, `find`, `grep`, `read`, `write`, `edit`, `shell` and `git`, are not listed by `tools list`, and are called by those names (see [A call you type](os-agent.md#a-call-you-type)):
 
 ```sh
 tureen tools call shell --folder ~/projects/site --args '{"command": "make check"}'

@@ -140,7 +140,8 @@ def tools_of(given: Optional[str], listed: list, output, files: tuple = ()) -> t
     """(`ok`, the tools `--tools` names): None for the default when it is not given, every tool listed for
     `ALL`, none for `NONE`, else the names parted by commas, each once; (False, None) once what is wrong has been said
     (an empty name, a tool for files and commands, `files`, in a run with no working folder, a name no tool listed
-    has)."""
+    has, nor one an agent has only where it is named, `presets.ASKED_FOR`)."""
+    from ..agent.presets import ASKED_FOR
     if given is None:
         return True, None
     if not given.strip():
@@ -158,7 +159,7 @@ def tools_of(given: Optional[str], listed: list, output, files: tuple = ()) -> t
         if name in files:
             output.say(file_tool_words())
             return False, None
-        if name not in listed:
+        if name not in listed and name not in ASKED_FOR:
             output.say(_('There is no tool named {0}. tureen tools list gives the tools.').format(name))
             return False, None
     return True, list(dict.fromkeys(names))
@@ -277,6 +278,9 @@ def run_agent(arguments, service) -> int:
         listed = service.call(lambda engine: engine.list_tools(listing)).get('tools', [])
         titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed if tool.get('name')}
         ok, tools = tools_of(arguments.tools, list(titles), output, FILE_TOOLS if where.working is None else ())
+        from ..agent.presets import CREATE_SKILL
+        from ..run_words import create_skill_title
+        titles[CREATE_SKILL] = create_skill_title()  # in no list: `--tools` may name it
     else:
         ok, tools, titles = agents.agent_tools(service, found['document'], arguments.tools, where.working is not None,
                                                output)

@@ -57,6 +57,7 @@ from ..artifact_ids import ArtifactDamaged, ArtifactMissing
 from ..hidden_text import hidden_character, visible_line
 from ..skill_choice import usable_name
 from ..skills import check, files, github, github_address, installing, places, skillsmp, state, trash, unpacking
+from ..skills.making import NOT_AS_SHOWN, SESSION
 from ..skills.reading import NoSkill, Skill, read_with_text
 from ..skills.words import fault_words
 from ..tools import paths
@@ -125,6 +126,7 @@ class _Import:
     root: Optional[tuple] = None
     fetching: Any = None  # what stops the fetch while it is under way: a `Gio.Cancellable`
     update: Optional[tuple] = None  # of an update: the skill's name, and the `source` the one in the library has
+    over: Optional[str] = None  # of one an agent wrote (`skill_making`): the hash of the files it may replace, '' for none
     path_commits: dict = field(default_factory=dict)  # a skill's path in the repository -> the commit that last changed it
 
     def source_of(self, each: _Unpacked) -> dict:
@@ -170,6 +172,7 @@ class SkillImportCalls(own.Part):
     _whole: Any
     _from_there: Any
     _is_the_same: Any
+    _made_there: Any
     _update_failed: Any
     _updates: Any
 
@@ -738,8 +741,24 @@ class SkillImportCalls(own.Part):
             return made, bool(held.skills)
 
     def _library_made(self, scratch: str) -> str:
-        """The library's real folder, made where there is none; SkillRefusedError, with nothing made, where it is or would be
-        another program's too or is on another file system than `scratch`, and where it cannot be made."""
+        """The library's real folder, made where there is none; SkillRefusedError, with nothing made, for one that is not
+        installed into (`_library_checked`), and where it cannot be made."""
+        library = self.skill_store.library
+        nearest = self._library_checked(scratch)
+        try:
+            if nearest != library:
+                os.makedirs(library, mode=0o700)
+            return paths.follow(library, strict=True)
+        except OSError as exc:
+            raise self._not_opened(exc) from None
+
+    @staticmethod
+    def _not_opened(exc: OSError) -> SkillRefusedError:
+        return _refused('notInstalled', _('Tureen’s library of skills could not be opened: {0}.').format(exc.strerror))
+
+    def _library_checked(self, scratch: Optional[str] = None) -> str:
+        """The library's folder, or the nearest above it that is there, with nothing made; SkillRefusedError where it is or would
+        be another program's too, or, with `scratch`, is on another file system than that."""
         library = self.skill_store.library
         shared = self._library_shared(there=False)
         if shared is not None:
@@ -750,20 +769,31 @@ class SkillImportCalls(own.Part):
             nearest = library
             while not os.path.lexists(nearest):
                 nearest = os.path.dirname(nearest)
-            if self._disk(nearest) != self._disk(scratch):
+            if scratch is not None and self._disk(nearest) != self._disk(scratch):
                 raise _refused('place', _('Tureen’s library is on another disk than Tureen’s own data, so Tureen cannot '
                                           'install into it.'))
-            if nearest != library:
-                os.makedirs(library, mode=0o700)
-            return paths.follow(library, strict=True)
+            return nearest
         except OSError as exc:
-            raise _refused('notInstalled', _('Tureen’s library of skills could not be opened: {0}.').format(
-                exc.strerror)) from None
+            raise self._not_opened(exc) from None
 
     @staticmethod
     def _disk(folder: str) -> int:
         """The file system a folder is on, its links followed."""
         return os.stat(paths.follow(folder, strict=True)).st_dev
+
+    @staticmethod
+    def _entry_replaced(library: str, name: str, found: places.Everything) -> str:
+        """The library's one folder of a skill of that name, as an entry of its own; SkillRefusedError for one that is not
+        replaced."""
+        same = [other for other in found.skills if other.key == (places.LIBRARY, '', name)]
+        if len(same) > 1:
+            raise _refused('several', _('Tureen’s library has several folders of a skill named {0}. Remove all but one '
+                                        'first.').format(name))
+        old = trash.own_entry(library, same[0].skill.folder)
+        if old is None:
+            raise _refused('inside', _('The skill named {0} lies in a folder inside Tureen’s library, not in the library '
+                                       'itself, so Tureen does not replace it.').format(name))
+        return old
 
     def _install_one(self, held: _Import, wanted: dict, library: str, found: places.Everything, rows: list) -> dict:
         """Install one skill of a preview; what is said of it beside its row."""
@@ -772,17 +802,15 @@ class SkillImportCalls(own.Part):
         if each is None:
             raise self._not_held(name)
         same = [other for other in found.skills if other.key == (places.LIBRARY, '', name)]
+        if held.source['kind'] == SESSION:
+            there = self._made_there(name, found, rows)
+            if held.over != (there['hash'] if there is not None else ''):
+                raise _refused('changed', NOT_AS_SHOWN)
         old = None
         if same:
             if not wanted.get('replace', False):
                 raise _refused('exists', _('Tureen’s library already has a skill named {0}.').format(name))
-            if len(same) > 1:
-                raise _refused('several', _('Tureen’s library has several folders of a skill named {0}. Remove all but one '
-                                            'first.').format(name))
-            old = trash.own_entry(library, same[0].skill.folder)
-            if old is None:
-                raise _refused('inside', _('The skill named {0} lies in a folder inside Tureen’s library, not in the library '
-                                           'itself, so Tureen does not replace it.').format(name))
+            old = self._entry_replaced(library, name, found)
         if files.digest(files.look(each.folder)).hash != each.look.hash:
             raise _refused('changed', _('The unpacked files are not those that were looked at. Choose the archive again.'))
         if scripts and not each.look.scripts:

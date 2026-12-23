@@ -365,11 +365,22 @@ def permission_option(option_id: str, name: str, kind: str) -> dict:
     return {'optionId': option_id, 'name': name, 'kind': kind}
 
 
-def approval_schema(options: Iterable[dict]) -> dict:
-    """The `responseSchema` of an approval: one of the options, with an optional message to the model."""
-    return {'type': 'object', 'required': ['optionId'],
-            'properties': {'optionId': {'enum': [option['optionId'] for option in options]},
-                           'message': {'type': 'string'}}}
+def approval_schema(options: Iterable[dict], boxes: Iterable[dict] = ()) -> dict:
+    """The `responseSchema` of an approval: one of the options, with an optional message to the model; and, for one that
+    carries `boxes` (each `{id, label, detail}`, beside the options in its metadata), the ids of those `ticked`."""
+    made: dict = {'type': 'object', 'required': ['optionId'],
+                  'properties': {'optionId': {'enum': [option['optionId'] for option in options]},
+                                 'message': {'type': 'string'}}}
+    ids = [box['id'] for box in boxes]
+    if ids:
+        made['properties']['ticked'] = {'type': 'array', 'uniqueItems': True, 'items': {'enum': ids}}
+    return made
+
+
+def ticks_unasked(item: dict, payload: Any) -> bool:
+    """Whether an answer to the approval `item` says boxes are ticked where it has none."""
+    return (item.get('reason') == APPROVAL and isinstance(payload, dict) and 'ticked' in payload
+            and 'ticked' not in ((item.get('responseSchema') or {}).get('properties') or {}))
 
 
 def interrupt(interrupt_id: str, reason: str, message=None, tool_call_id=None, response_schema=None,

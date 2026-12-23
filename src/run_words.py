@@ -486,6 +486,30 @@ def planned_by_words(models: Any) -> str:
 ASK_KEY = 'askUser'
 
 
+# The skill the agent wrote, on the approval that asks whether it is installed (`agent.create_skill.KEY`, WP-312), and the box
+# for its scripts.
+CREATE_SKILL_KEY = 'createSkill'
+SCRIPTS_BOX = 'scripts'
+
+
+def create_skill_title() -> str:
+    """The title of the tool that writes a skill (`create_skill`), which no list of tools gives."""
+    return _('Create a Skill')
+
+
+def written_skill(metadata: Any) -> Optional[dict]:
+    """What an approval's metadata under Tureen's key keeps of the skill an agent wrote; None for another question."""
+    found = metadata.get(CREATE_SKILL_KEY) if isinstance(metadata, dict) else None
+    return found if isinstance(found, dict) else None
+
+
+def boxes_of(metadata: Any) -> list:
+    """The boxes an approval carries, each `{id, label, detail}` (WP-312); [] for one with none."""
+    given = metadata.get('boxes') if isinstance(metadata, dict) else None
+    return [box for box in given or () if isinstance(box, dict) and isinstance(box.get('id'), str)] \
+        if isinstance(given, list) else []
+
+
 def asked_questions(metadata: Any) -> Optional[list]:
     """The agent's questions a question's metadata under Tureen's key keeps (`ask_user`, WP-290), each `{question,
     options: [{label, description}], recommended?}`; None for another question."""

@@ -188,6 +188,7 @@ from ..tools.executor import can_ask, released, spent_by
 from ..tools.policy import EDIT_TOOL
 from ..tools.types import READ_RESULT, Caller, ToolContext, how_to_read
 from . import ask_user as asks
+from . import create_skill
 from . import blocks, by_name
 from . import context as contexts
 from . import instructions
@@ -1015,6 +1016,8 @@ class AgentKind(RunKind):
         `edit`, though the model is not sent it in the block form. A run's list of skills is not taken yet, so
         `spawn_agent` is as in a run with none."""
         tools = self.tool_set(record).putting([subagents.SpawnAgent(self.app, self.settings, skills=False)])
+        if not self.offers_skills(record):
+            tools = tools.without((create_skill.NAME,))
         target = record.get('target')
         form = self.edit_form(record, target) if isinstance(target, dict) else blocks.TOOL
         tools = _formed(finding.searching(tools, finding.over(tools, record.get('settings'))), form)
@@ -1349,9 +1352,15 @@ class AgentKind(RunKind):
         agents = getattr(context, 'agents', None)
         agents = agents if isinstance(agents, subagents.Agents) else None  # the run's agents, as parent or child
         if owner is not None:
-            # No children of children, and no question of a sub-agent's (WP-290), whatever its record names.
-            tools = tools.without((*subagents.NAMES, asks.NAME))
+            # No children of children, no question of a sub-agent's (WP-290) and no skill it writes (WP-312), whatever its
+            # record names.
+            tools = tools.without((*subagents.NAMES, asks.NAME, *presets.ASKED_FOR))
         else:
+            # The skill it writes (WP-312), where the run has it on, is offered skills and asks a model that calls tools.
+            if create_skill.NAME in tools and not tools.is_off(create_skill.NAME) and not (
+                    self.offers_skills(context.request) and self._target_calls_tools(context, target)):
+                tools = tools.without((create_skill.NAME,))
+            tools = tools.putting([create_skill.CreateSkill(getattr(self.app, 'engine', None))])
             if agents is not None:
                 tools = tools.putting(agents.tools())
                 agents.offered(tools.names())

@@ -224,7 +224,7 @@ class SkillPage(Adw.NavigationPage):
         self.origin.remove_all()
         source, at, findings, _update = said_of
         if source is not None:
-            self.origin.append(fact(_('Installed from'), source_words(source, short=True)))
+            self.origin.append(fact(_('Comes from') if source['kind'] == 'session' else _('Installed from'), source_words(source, short=True)))
             self.origin.append(fact(_('Updates'), update_words(whole)))
             if at is not None:
                 self.origin.append(fact(_('Installed on'), time.strftime('%Y-%m-%d %H:%M', time.localtime(at))))

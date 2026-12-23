@@ -392,10 +392,13 @@ def agent_tools(service, document: dict, given: Optional[str], folder: bool, out
     is a tool for files and commands without `--folder` (`folder`). Without one, those it names are left out of what
     is sent, and said; so are those it names that Tureen does not list here (gone with their server, say). (False,
     None, None) once what is wrong has been said."""
+    from ..agent.presets import CREATE_SKILL
+    from ..run_words import create_skill_title
     from .run import ALL, FILE_TOOLS, NONE, file_tool_words
     listed, default = listed_tools(service)
     titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in [*listed, *default]
               if tool.get('name')}
+    titles[CREATE_SKILL] = create_skill_title()  # in no list: an agent has it where it names it
     named_tools = tool_names(document.get('tools'))
     own = [name for name in named_tools if name in titles] if named_tools is not None else None
     has = own if own is not None else [tool.get('name') for tool in default if tool.get('name')]

@@ -5424,6 +5424,10 @@ msgstr "安装 {0} 的文件夹现在存放的是另一个名称的技能 {1}。
 msgid "{0} is pinned at {1}. To move it, add it again from its address."
 msgstr "{0} 固定在 {1}。如需更改，请从其地址重新添加。"
 
+#: src/skills/words.py
+msgid "Made in Tureen, so there is nothing to look for. Ask an agent for a new version: Tureen asks before it replaces."
+msgstr "在 Tureen 中创建，因此没有可查找的内容。请让代理提供新版本：Tureen 会在替换前询问。"
+
 #. Translators: {0} is the name of a zip file or of a folder.
 #: src/skills/words.py
 #, python-brace-format
@@ -7703,6 +7707,10 @@ msgid "{0} needs to be asked about, and there is no terminal here to ask on."
 msgstr "{0} 需要询问，但这里没有可以询问的终端。"
 
 #: src/cli/approver.py
+msgid "A call of this tool is asked about every time, whatever is allowed, so it needs a terminal to be asked on."
+msgstr "无论允许了什么，对此工具的调用每次都会询问，因此需要可以询问的终端。"
+
+#: src/cli/approver.py
 msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
 msgstr "对本机或本地网络上地址的调用每次都会询问，因此需要可以询问的终端。"
 
@@ -8027,6 +8035,18 @@ msgstr "拒绝"
 #: src/widgets/server_question.py
 msgid "The server’s words"
 msgstr "服务器的话"
+
+#: src/cli/approver.py
+msgid "Install it?"
+msgstr "安装它吗？"
+
+#: src/cli/approver.py
+msgid "Let its scripts run?"
+msgstr "允许运行它的脚本吗？"
+
+#: src/cli/approver.py
+msgid "What the agent wrote cannot be shown here, so it is answered no."
+msgstr "此处无法显示代理编写的内容，因此回答为否。"
 
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
@@ -11574,6 +11594,10 @@ msgstr "智能体已保存"
 #: src/widgets/agent_view.py src/widgets/agent_list.py
 msgid "This agent no longer exists."
 msgstr "此智能体已不存在。"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Create skills is left out: a recipe’s run never has it."
+msgstr "已略去“编写技能”：配方的运行从不具有它。"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -15405,6 +15429,41 @@ msgstr "除非您勾选了对应的复选框，否则不允许运行新技能的
 msgid "Review"
 msgstr "审阅"
 
+#: src/run_words.py
+msgid "Create a Skill"
+msgstr "创建技能"
+
+#: src/agent/create_skill.py
+msgid "Create skills"
+msgstr "编写技能"
+
+#: src/agent/create_skill.py
+msgid "The agent may write a new skill for your library. You are asked about each one."
+msgstr "代理可以为您的库编写新技能。每个技能都会询问您。"
+
+#: src/agent/create_skill.py
+#, python-brace-format
+msgid "Install the skill {0}, which the agent wrote, in Tureen’s library?"
+msgstr "将代理编写的技能 {0} 安装到 Tureen 的库中吗？"
+
+#: src/agent/create_skill.py
+msgid "Its scripts may run"
+msgstr "允许运行它的脚本"
+
+#: src/agent/create_skill.py
+msgid "A run that has loaded this skill may then run them. You can decide this later in the Skill Manager."
+msgstr "允许后，已加载此技能的运行可以运行这些脚本。您也可以稍后在技能管理器中决定。"
+
+#. Translators: {0} is the path of a file.
+#: src/widgets/create_skill_card.py
+#, python-brace-format
+msgid "{0}, may be run by its own path"
+msgstr "{0}，可通过其自身路径直接运行"
+
+#: src/widgets/create_skill_card.py
+msgid "What the agent wrote cannot be shown here, so it cannot be installed from here."
+msgstr "此处无法显示代理编写的内容，因此无法从此处安装。"
+
 #: src/widgets/skill_import.py
 msgid "Install"
 msgstr "安装"
@@ -15470,6 +15529,20 @@ msgstr "备注"
 msgid "It would hide the one in {0}."
 msgstr "它将遮盖 {0} 中的技能。"
 
+#: src/skills/words.py
+msgid "A new skill."
+msgstr "这是一个新技能。"
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It replaces the one made in the session {0}."
+msgstr "它将替换在会话 {0} 中创建的技能。"
+
+#: src/skills/words.py
+msgid "It replaces the one made in Tureen."
+msgstr "它将替换在 Tureen 中创建的技能。"
+
 #: src/widgets/skill_import.py
 msgid "It replaces the one in your library."
 msgstr "它将替换您的库中的技能。"
@@ -15529,6 +15602,20 @@ msgstr "旧的 {0} 无法移到回收站，已被删除。"
 #: src/widgets/skill_manager.py
 msgid "Not everything was moved to the trash"
 msgstr "并非所有内容都已移到回收站"
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Made in Tureen, in the session {0}"
+msgstr "在 Tureen 的会话 {0} 中创建"
+
+#: src/skills/words.py
+msgid "Made in Tureen"
+msgstr "在 Tureen 中创建"
+
+#: src/skills/words.py
+msgid "made in Tureen"
+msgstr "在 Tureen 中创建"
 
 #: src/skills/words.py
 msgid "from a folder"

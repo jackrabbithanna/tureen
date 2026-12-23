@@ -66,6 +66,7 @@ from .sessions import SessionCalls, quick_refusal
 from .settings import SettingCalls
 from .settings_import import SettingImportCalls
 from .skill_imports import SkillImportCalls
+from .skill_making import SkillMakingCalls
 from .skill_updates import SkillUpdateCalls
 from .skillsmp import SkillsMPCalls
 from .skills import SkillCalls
@@ -1130,13 +1131,13 @@ class _Timers:
 
 class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
              SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, SkillCalls, SkillImportCalls, SkillUpdateCalls,
-             SkillsMPCalls, ServerCalls, FolderCalls, ChangeCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
+             SkillMakingCalls, SkillsMPCalls, ServerCalls, FolderCalls, ChangeCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
     Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, saved agents,
     skills, outside MCP servers, granted folders, file changes, tools, the knowledge library and the store itself are
     its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `settings_import`, `rules`, `roles`,
-    `recipes`, `agents`, `skills`, `skill_imports`, `skill_updates`, `skillsmp`, `servers`, `folders`, `changes`, `tools`,
+    `recipes`, `agents`, `skills`, `skill_imports`, `skill_updates`, `skill_making`, `skillsmp`, `servers`, `folders`, `changes`, `tools`,
     `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
@@ -2364,6 +2365,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                     except jsonschema.ValidationError as exc:
                         raise invalid(f"The answer to {entry['interruptId']} does not fit its schema: {exc.message}",
                                       ('message', 'parts')) from None
+                    if ev.ticks_unasked(asked[entry['interruptId']], entry.get('payload')):
+                        raise invalid(f"The approval {entry['interruptId']} has no boxes to tick", ('message', 'parts'))
             return
         if entries or not results:
             raise invalid('The run waits for the results of tool calls', ('message', 'parts'))

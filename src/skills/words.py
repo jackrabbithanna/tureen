@@ -472,6 +472,9 @@ def source_words(source: Mapping, short: bool = False) -> str:
             return _('{0}, at {1}').format(f'{place}, {kind.format(source["ref"])}', short_commit(source['commit']))
         # Translators: {0} is a repository's address and a folder's path in it, {1} a commit, {2} the branch or tag it was.
         return _('{0}, at {1} ({2})').format(place, source['commit'], kind.format(source['ref']))
+    if source['kind'] == 'session':
+        # Translators: {0} is the title of a conversation with an agent.
+        return _('Made in Tureen, in the session {0}').format(source['title']) if source.get('title') else _('Made in Tureen')
     # Translators: {0} is the name of a zip file.
     said = {'zip': _('The zip {0}'),
             # Translators: {0} is the name of a folder.
@@ -510,6 +513,9 @@ def update_words(skill: Mapping) -> str:
     source, update = skill['source'], skill.get('update')
     if not source:
         return ''
+    if source['kind'] == 'session':
+        return _('Made in Tureen, so there is nothing to look for. Ask an agent for a new version: Tureen asks before it '
+                 'replaces.')
     if source['kind'] != 'github':
         # Translators: {0} is the name of a zip file or of a folder.
         return _('Installed from {0}. To update it, add the new file or folder: Tureen asks before it replaces.').format(
@@ -609,10 +615,11 @@ def kept_marks(skill: Mapping) -> list:
     has an update, is pinned or is on GitHub no longer, and that its files are no longer those installed."""
     made = []
     if skill['source']:
-        made.append(_('from a folder') if skill['source']['kind'] == 'folder'
+        made.append(_('made in Tureen') if skill['source']['kind'] == 'session' else
+                    _('from a folder') if skill['source']['kind'] == 'folder'
                     # Translators: {0} is the name of a zip file, or the address of a repository.
                     else _('from {0}').format(repository(skill['source']) if skill['source']['kind'] == 'github'
-                                              else skill['source']['name']))
+                                              else skill['source'].get('name', '')))
     if pinned(skill['source']):
         # Translators: {0} is a tag or a commit.
         made.append(_('pinned at {0}').format(_pin(skill['source'])))
@@ -622,6 +629,38 @@ def kept_marks(skill: Mapping) -> list:
     if skill['changedSinceInstall']:
         made.append(_('changed since it was installed'))
     return made
+
+
+def written_lines(shown: Mapping) -> list:
+    """What installing a skill an agent wrote would do, a sentence each, by what its question keeps of it
+    (`agent.create_skill.KEY`): that it is new, or which one it replaces, and those elsewhere it would hide."""
+    old, made = shown['replaces'], []
+    if old is None:
+        made.append(_('A new skill.'))
+    else:
+        # Translators: {0} is the title of a conversation with an agent.
+        made.append(_('It replaces the one made in the session {0}.').format(old['title']) if old['title']
+                    else _('It replaces the one made in Tureen.'))
+        if old['changedSinceInstall']:
+            made.append(_('The one in your library was changed since it was installed.'))
+        made.append(_('The one in your library is moved to the trash. It keeps its switch: it stays on.') if old['on'] else
+                    _('The one in your library is moved to the trash. It keeps its switch: it stays off.'))
+        if not old['compared']:
+            made.append(_('Not every file of the two could be compared.'))
+        elif not (old['added'] or old['removed'] or old['changed']):
+            made.append(_('Its files are the same.'))
+    return made + [_('It would hide the one in {0}.').format(place_words(place)) for place in shown['hides']]
+
+
+def written_changes(shown: Mapping) -> list:
+    """The files a replacement by a skill an agent wrote adds, removes and changes: (what of them, their names) each, those
+    not named counted last."""
+    old = shown['replaces']
+    if old is None:
+        return []
+    made = [(title, old[kind]) for title, kind in (
+        (_('Files added'), 'added'), (_('Files removed'), 'removed'), (_('Files changed'), 'changed')) if old[kind]]
+    return made + ([(_('and {0} more').format(old['more']), [])] if old['more'] else [])
 
 
 def offered_marks(skill: Mapping, scripts: bool = False) -> list:

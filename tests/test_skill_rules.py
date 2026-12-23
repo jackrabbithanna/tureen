@@ -16,6 +16,7 @@ from github_kit import GitHub, repository
 from script_kit import BY_RULE, CONTAINED, SAY, ScriptCase, hashed, ours, shell
 from skill_kit import BUILT_IN, write_skill
 from src.agent import project_skills, skill_tools
+from src.agent.presets import CREATE_SKILL
 from src.agent.skill_scripts import CHANGED, NOT_ALLOWED, NOT_WATCHED, WORDS
 from src.agent.skill_tools import LOAD, RESOURCE, SEARCH
 from src.engine import own
@@ -28,6 +29,7 @@ from src.settings_policy import ASKING
 from src.settings_registry import SKILL_FOLDERS
 from src.skills import offered, places, state, trash
 from src.tools import contain, policy
+from src.tools.registry import AGENTS
 from src.tools.types import WRITE
 from test_mcp_server import FIRST, McpClient
 from test_tool_executor import call
@@ -285,7 +287,9 @@ class RuleTests(ScriptCase):
     def test_rule_11_an_outside_client_is_offered_none_of_it(self):
         registry = self.runtime.context.tools
         self.assertFalse({LOAD, RESOURCE, SEARCH} & set(registry.names()))
-        self.assertFalse([name for name in registry.names() if 'skill' in name])
+        # The one that writes a skill (WP-312) is registered as an agent's loop's own, which no outside client is offered.
+        self.assertEqual([name for name in registry.names() if 'skill' in name], [CREATE_SKILL])
+        self.assertEqual(registry.source(CREATE_SKILL), AGENTS)
         self.skill('sums', allowed=False)
         before = self.db.skills.rows()
         folder = tempfile.mkdtemp(prefix='tr')
@@ -299,7 +303,7 @@ class RuleTests(ScriptCase):
         listed = [tool['name'] for tool in client.result('tools/list')['tools']]
         self.assertTrue(listed)
         self.assertFalse([name for name in listed if 'skill' in name])
-        for name in (LOAD, RESOURCE, SEARCH):
+        for name in (LOAD, RESOURCE, SEARCH, CREATE_SKILL):
             self.assertEqual(client.tool(name, {'name': 'sums'})['error']['message'], f'Unknown tool: {name}')
         named = {'place': places.AGENTS, 'name': 'sums'}
         for method, params in (('skills/list', {}), ('skills/get', named),

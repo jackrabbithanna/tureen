@@ -76,6 +76,11 @@ the terminal takes colour and `NO_COLOR` is not set (`Terminal.colour`), its `+`
 window answers. An answer of **a** on the first does not answer the second: the daemon's "for this run" covers later
 calls, and a question already open is asked too.
 
+**A skill the agent wrote** (`create_skill`, WP-312) is shown whole before it is asked about, in the order the window's card has
+(`skill_imports.draw_written`), every line of every file after a margin and with its hidden characters shown; then
+"Install it?", and after a yes, where it has scripts, "Let its scripts run?". Any other question that carries boxes asks about
+each after a yes, in the box's own words. Yes is **y** or **yes**; Enter alone is no.
+
 **`--ask-window`** (the request's `askWindow`, decision 4 of step 4): with no terminal, the run asks all the same, and
 a window answers it (`Window`): the command says, on standard error, each question and until when it waits for an
 answer in Tureen's window, then waits, asking nothing, until the run moves on (answered there, or closed unanswered
@@ -100,6 +105,7 @@ from typing import Optional
 from ..engine import events as ev
 from ..engine import names
 from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
+from ..run_words import SCRIPTS_BOX, boxes_of, written_skill
 from ..tools import questions
 from . import form, statuses
 from .output import INDENT, MARK, PROGRAM, clean, visible, visible_line, width_of, wrap
@@ -313,7 +319,9 @@ def explain(output, refusal):
         named = _('{0} at {1}').format(named, one_line(facts['site']))
     said = _('{0} needs to be asked about, and there is no terminal here to ask on.').format(named)
     risk = facts.get('risk')
-    if facts.get('alwaysAsk'):
+    if facts.get('alwaysAsk') and not (isinstance(facts.get('site'), str) and facts['site']):
+        then = _('A call of this tool is asked about every time, whatever is allowed, so it needs a terminal to be asked on.')
+    elif facts.get('alwaysAsk'):
         then = _('A call to an address on this computer or your local network is asked about every time, so it '
                  'needs a terminal to be asked on.')
     elif risk in SKIPPABLE:
@@ -1108,6 +1116,8 @@ class Terminal:
             say_no = None
         if self._in_front(asked) is not FRONT:
             return None
+        if written_skill(_facts(interrupt)) is not None:
+            return self._ask_skill(asked, interrupt, number, total)
         lines = question_lines(interrupt, asked.calls.get(interrupt.get('toolCallId')), number, total, self.width(),
                                self.height(), self.colour())
         if not offered:
@@ -1157,7 +1167,65 @@ class Terminal:
                 return None
             said = line.strip() if isinstance(line, str) else ''
             return ev.resume_entry(interrupt['id'], payload={'optionId': chosen, **({'message': said} if said else {})})
-        return ev.resume_entry(interrupt['id'], payload={'optionId': chosen})
+        return self._ticked(asked, interrupt, chosen)
+
+    def _ticked(self, asked, interrupt, chosen: str) -> Optional[dict]:
+        """The resume entry of the option `chosen`: where the question has boxes (WP-312) and it was a yes, each is asked about,
+        and no is what Enter alone says. None once the answer is no longer wanted or the terminal went."""
+        boxes = boxes_of(_facts(interrupt))
+        if not boxes:
+            return ev.resume_entry(interrupt['id'], payload={'optionId': chosen})
+        ticked = []
+        for box in boxes if chosen not in SAYS_NO else ():
+            if box['id'] == SCRIPTS_BOX and written_skill(_facts(interrupt)) is not None:
+                words = _('Let its scripts run?')
+            else:
+                words = visible_line(str(box.get('label') or box['id'])).removesuffix('?') + '?'
+            yes = self._yes(asked, words)
+            if yes is None:
+                return None
+            if yes:
+                ticked.append(box['id'])
+        return ev.resume_entry(interrupt['id'], payload={'optionId': chosen, 'ticked': ticked})
+
+    def _yes(self, asked, words: str) -> Optional[bool]:
+        """A question of yes or no, where Enter alone, the end of input and a line never understood are no; None once the answer is
+        no longer wanted or the terminal went."""
+        for _try in range(TRIES):
+            line = self._line(asked, f'{words} [y/N] ')  # the letters are never translated
+            if line is _OVER or line is _GONE:
+                return None
+            given = line.strip().lower() if isinstance(line, str) and line is not _PART else None
+            if line is None or given in ('', 'n', 'no'):
+                return False
+            if given in ('y', 'yes'):
+                return True
+            self._say(_('Answer with one of {0}.').format('y, n'))
+        self._say(_('No answer was understood, so the answer is no.'))
+        return False
+
+    def _ask_skill(self, asked, interrupt, number: int, total: int) -> Optional[dict]:
+        """Whether a skill the agent wrote is installed (WP-312): the whole of it first (`skill_imports.draw_written`), its texts by
+        its call's arguments, then yes or no, and then its scripts. Where its texts cannot be shown the answer is no."""
+        from .skill_imports import Page, draw_written
+        facts, width = _facts(interrupt), self.width()
+        message = visible_line(str(interrupt.get('message') or ''))
+        lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
+        page = Page(width=width)
+        whole = draw_written(page, written_skill(facts) or {}, _arguments_of(
+            asked.calls.get(interrupt.get('toolCallId'))))
+        self._write(clean('\n'.join([*fitted(f'{PROGRAM}: ', lead, width), *page.lines, ''])) + '\n')
+        if not whole:
+            self._say(_('What the agent wrote cannot be shown here, so it is answered no.'))
+            return ev.resume_entry(interrupt['id'], payload={'optionId': REJECT_ONCE})
+        yes = self._yes(asked, _('Install it?'))
+        if yes is None:
+            return None
+        if not yes:
+            self._say(_('Answered: {0}.').format(_('no')))
+            return ev.resume_entry(interrupt['id'], payload={'optionId': REJECT_ONCE})
+        self._say(_('Answered: {0}.').format(_('yes, once')))
+        return self._ticked(asked, interrupt, ALLOW_ONCE)
 
     def _line(self, asked, prompt: str):
         """The prompt, after the input is flushed, and a line read (`_read_line`); `_OVER` or `_GONE` once the

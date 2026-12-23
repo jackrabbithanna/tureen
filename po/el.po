@@ -5639,6 +5639,10 @@ msgstr "Ο φάκελος από τον οποίο εγκαταστάθηκε η
 msgid "{0} is pinned at {1}. To move it, add it again from its address."
 msgstr "Η {0} είναι καρφιτσωμένη στο {1}. Για να τη μετακινήσετε, προσθέστε την ξανά από τη διεύθυνσή της."
 
+#: src/skills/words.py
+msgid "Made in Tureen, so there is nothing to look for. Ask an agent for a new version: Tureen asks before it replaces."
+msgstr "Φτιάχτηκε στο Tureen, οπότε δεν υπάρχει κάτι να αναζητηθεί. Ζητήστε νέα έκδοση από έναν πράκτορα: το Tureen ρωτά πριν την αντικαταστήσει."
+
 #. Translators: {0} is the name of a zip file or of a folder.
 #: src/skills/words.py
 #, python-brace-format
@@ -7930,6 +7934,10 @@ msgid "{0} needs to be asked about, and there is no terminal here to ask on."
 msgstr "Για το {0} πρέπει να γίνει ερώτηση, και εδώ δεν υπάρχει τερματικό για να γίνει."
 
 #: src/cli/approver.py
+msgid "A call of this tool is asked about every time, whatever is allowed, so it needs a terminal to be asked on."
+msgstr "Για μια κλήση αυτού του εργαλείου γίνεται ερώτηση κάθε φορά, ό,τι κι αν επιτρέπεται, οπότε χρειάζεται τερματικό για να γίνει."
+
+#: src/cli/approver.py
 msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
 msgstr "Για μια κλήση σε διεύθυνση σε αυτόν τον υπολογιστή ή στο τοπικό σας δίκτυο γίνεται ερώτηση κάθε φορά, οπότε χρειάζεται τερματικό για να γίνει."
 
@@ -8255,6 +8263,18 @@ msgstr "Απόρριψη"
 #: src/widgets/server_question.py
 msgid "The server’s words"
 msgstr "Τα λόγια του διακομιστή"
+
+#: src/cli/approver.py
+msgid "Install it?"
+msgstr "Να εγκατασταθεί;"
+
+#: src/cli/approver.py
+msgid "Let its scripts run?"
+msgstr "Να επιτραπεί η εκτέλεση των σεναρίων της;"
+
+#: src/cli/approver.py
+msgid "What the agent wrote cannot be shown here, so it is answered no."
+msgstr "Αυτό που έγραψε ο πράκτορας δεν μπορεί να εμφανιστεί εδώ, οπότε απαντάται αρνητικά."
 
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
@@ -11850,6 +11870,10 @@ msgstr "Ο πράκτορας αποθηκεύτηκε"
 #: src/widgets/agent_view.py src/widgets/agent_list.py
 msgid "This agent no longer exists."
 msgstr "Αυτός ο πράκτορας δεν υπάρχει πια."
+
+#: src/widgets/recipe_dialogs.py
+msgid "Create skills is left out: a recipe’s run never has it."
+msgstr "Η «Δημιουργία δεξιοτήτων» παραλείπεται: η εκτέλεση μιας συνταγής δεν την έχει ποτέ."
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -15723,6 +15747,41 @@ msgstr "Τα σενάρια δεν επιτρέπονται για μια νέα
 msgid "Review"
 msgstr "Επισκόπηση"
 
+#: src/run_words.py
+msgid "Create a Skill"
+msgstr "Δημιουργία δεξιότητας"
+
+#: src/agent/create_skill.py
+msgid "Create skills"
+msgstr "Δημιουργία δεξιοτήτων"
+
+#: src/agent/create_skill.py
+msgid "The agent may write a new skill for your library. You are asked about each one."
+msgstr "Ο πράκτορας μπορεί να γράψει μια νέα δεξιότητα για τη βιβλιοθήκη σας. Ερωτάστε για την καθεμία."
+
+#: src/agent/create_skill.py
+#, python-brace-format
+msgid "Install the skill {0}, which the agent wrote, in Tureen’s library?"
+msgstr "Να εγκατασταθεί η δεξιότητα {0}, που έγραψε ο πράκτορας, στη βιβλιοθήκη του Tureen;"
+
+#: src/agent/create_skill.py
+msgid "Its scripts may run"
+msgstr "Τα σενάριά της μπορούν να εκτελούνται"
+
+#: src/agent/create_skill.py
+msgid "A run that has loaded this skill may then run them. You can decide this later in the Skill Manager."
+msgstr "Μια εκτέλεση που έχει φορτώσει αυτή τη δεξιότητα μπορεί τότε να τα εκτελεί. Μπορείτε να το αποφασίσετε αργότερα στη Διαχείριση δεξιοτήτων."
+
+#. Translators: {0} is the path of a file.
+#: src/widgets/create_skill_card.py
+#, python-brace-format
+msgid "{0}, may be run by its own path"
+msgstr "{0}, μπορεί να εκτελεστεί με τη δική του διαδρομή"
+
+#: src/widgets/create_skill_card.py
+msgid "What the agent wrote cannot be shown here, so it cannot be installed from here."
+msgstr "Αυτό που έγραψε ο πράκτορας δεν μπορεί να εμφανιστεί εδώ, οπότε δεν μπορεί να εγκατασταθεί από εδώ."
+
 #: src/widgets/skill_import.py
 msgid "Install"
 msgstr "Εγκατάσταση"
@@ -15790,6 +15849,20 @@ msgstr "Σημείωση"
 msgid "It would hide the one in {0}."
 msgstr "Θα έκρυβε αυτήν στο {0}."
 
+#: src/skills/words.py
+msgid "A new skill."
+msgstr "Μια νέα δεξιότητα."
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It replaces the one made in the session {0}."
+msgstr "Αντικαθιστά αυτήν που φτιάχτηκε στη συνεδρία {0}."
+
+#: src/skills/words.py
+msgid "It replaces the one made in Tureen."
+msgstr "Αντικαθιστά αυτήν που φτιάχτηκε στο Tureen."
+
 #: src/widgets/skill_import.py
 msgid "It replaces the one in your library."
 msgstr "Αντικαθιστά αυτήν στη βιβλιοθήκη σας."
@@ -15850,6 +15923,20 @@ msgstr "Η παλιά {0} δεν ήταν δυνατό να μετακινηθε
 #: src/widgets/skill_manager.py
 msgid "Not everything was moved to the trash"
 msgstr "Δεν μετακινήθηκαν όλα στον κάδο"
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Made in Tureen, in the session {0}"
+msgstr "Φτιάχτηκε στο Tureen, στη συνεδρία {0}"
+
+#: src/skills/words.py
+msgid "Made in Tureen"
+msgstr "Φτιάχτηκε στο Tureen"
+
+#: src/skills/words.py
+msgid "made in Tureen"
+msgstr "φτιάχτηκε στο Tureen"
 
 #: src/skills/words.py
 msgid "from a folder"

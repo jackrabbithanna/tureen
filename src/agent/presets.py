@@ -36,7 +36,8 @@ TUREEN, OS = 'tureen', 'os'
 # no default.
 HOST = 'host'
 # The source of an agent's loop's own tools (`tools.registry.AGENTS`): the tools of sub-agents (`agent.subagents`,
-# WP-257), the agent's plan (`agent.plan`, WP-265) and its question to the person (`agent.ask_user`, WP-290); listed for an agent's run (`listed(agents=True)`), never a
+# WP-257), the agent's plan (`agent.plan`, WP-265) and its question to the person (`agent.ask_user`, WP-290) and the skill it
+# writes (`agent.create_skill`, WP-312); listed for an agent's run (`listed(agents=True)`), never a
 # recipe's, so no recipe names them. Which are on by default is each preset's (`Preset.own`), where the run's kind
 # offers them (`default_tools` with `agents`): never in a recipe's run. The tools of sub-agents (`subagents.NAMES`) go
 # together.
@@ -45,8 +46,16 @@ AGENT_TOOLS = ('spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_a
 PLAN = 'update_plan'
 # The agent's question to the person (WP-290): the run's first agent alone has it, never a sub-agent.
 ASK = 'ask_user'
-# Every tool of an agent's loop's own, in the order a default lists them.
+# The tools of an agent's loop's own that a default has, in the order it lists them.
 OWN_TOOLS = (PLAN, ASK, *AGENT_TOOLS)
+# The tool that writes a skill into Tureen's library (`agent.create_skill`, WP-312): the run's first agent alone has it, where
+# the run is offered skills and its model calls tools.
+CREATE_SKILL = 'create_skill'
+# The loop's own tools that are on in no default (`Preset.own` never names one): off in a new session, a saved agent and a draft
+# until the person switches one on.
+ASKED_FOR = (CREATE_SKILL,)
+# Every tool of the loop's own: never a recipe's, nor a step of one saved from a run.
+LOOP_TOOLS = (*OWN_TOOLS, *ASKED_FOR)
 # The tools of an agent's run that has a list of skills (`agent.skill_tools`, WP-299), by name: in no registry and no
 # default, and never a step of a recipe saved from a run.
 SKILL_TOOLS = ('load_skill', 'read_skill_resource', 'search_skills')

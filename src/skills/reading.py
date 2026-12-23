@@ -27,7 +27,7 @@ or no is made text with no warning, as the standard's own reader makes it; a lis
 **The description** is required, and given as one line: each run of white space made one space, and every control,
 invisible and direction-changing character (`hidden_text.hidden_character`) taken out, with a warning. **The name** that
 holds such a character, or an angle bracket, is refused, and the folder's own name is held to the same; a `name` valid by
-the standard (`_standard_name`) is the skill's, else the folder's name stands in for it (`skill_choice.usable_name`),
+the standard (`standard_name`) is the skill's, else the folder's name stands in for it (`skill_choice.usable_name`),
 with a warning. **Every other field** is kept as text or as a plain JSON value (`_plain`), bounded (`VALUE_MOST`,
 `VALUES_MOST`). Nothing here acts on any field: `allowed-tools`, a hook, a model, a sub-agent are kept to be shown."""
 import base64
@@ -448,7 +448,7 @@ def _one_line(text: str) -> tuple:
 
 # The fields.
 
-def _standard_name(text: str) -> tuple:
+def standard_name(text: str) -> tuple:
     """A `name` normalised as the standard's reader does (NFKC, white space at its ends taken off), and the first rule
     of the standard it breaks, None for none."""
     name = unicodedata.normalize('NFKC', text.strip())
@@ -507,7 +507,7 @@ def _name(fields: dict, folder: str, warnings: list) -> str:
     elif not isinstance(given, str):
         name, broken = '', 'name_not_text'
     else:
-        name, broken = _standard_name(given)
+        name, broken = standard_name(given)
     if broken is None:
         if name != stand_in:
             warnings.append(Note('name_not_folder', {'name': name, 'folder': folder_name}))

@@ -5652,6 +5652,10 @@ msgstr "Der Ordner, aus dem {0} installiert wurde, enthält jetzt einen Skill mi
 msgid "{0} is pinned at {1}. To move it, add it again from its address."
 msgstr "{0} ist auf {1} festgelegt. Um das zu ändern, fügen Sie den Skill erneut über seine Adresse hinzu."
 
+#: src/skills/words.py
+msgid "Made in Tureen, so there is nothing to look for. Ask an agent for a new version: Tureen asks before it replaces."
+msgstr "In Tureen erstellt, daher gibt es nichts zu suchen. Bitten Sie einen Agenten um eine neue Version: Tureen fragt, bevor es ersetzt."
+
 #. Translators: {0} is the name of a zip file or of a folder.
 #: src/skills/words.py
 #, python-brace-format
@@ -7943,6 +7947,10 @@ msgid "{0} needs to be asked about, and there is no terminal here to ask on."
 msgstr "{0} muss nachgefragt werden, und hier gibt es kein Terminal, auf dem gefragt werden kann."
 
 #: src/cli/approver.py
+msgid "A call of this tool is asked about every time, whatever is allowed, so it needs a terminal to be asked on."
+msgstr "Bei einem Aufruf dieses Werkzeugs wird jedes Mal nachgefragt, was auch immer erlaubt ist; er braucht daher ein Terminal, auf dem gefragt werden kann."
+
+#: src/cli/approver.py
 msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
 msgstr "Bei einem Aufruf an eine Adresse auf diesem Computer oder in Ihrem lokalen Netzwerk wird jedes Mal nachgefragt; er braucht daher ein Terminal, auf dem gefragt werden kann."
 
@@ -8268,6 +8276,18 @@ msgstr "Ablehnen"
 #: src/widgets/server_question.py
 msgid "The server’s words"
 msgstr "Die Worte des Servers"
+
+#: src/cli/approver.py
+msgid "Install it?"
+msgstr "Installieren?"
+
+#: src/cli/approver.py
+msgid "Let its scripts run?"
+msgstr "Seine Skripte ausführen lassen?"
+
+#: src/cli/approver.py
+msgid "What the agent wrote cannot be shown here, so it is answered no."
+msgstr "Was der Agent geschrieben hat, kann hier nicht angezeigt werden; die Frage wird daher mit Nein beantwortet."
 
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
@@ -11858,6 +11878,10 @@ msgstr "Agent gespeichert"
 #: src/widgets/agent_view.py src/widgets/agent_list.py
 msgid "This agent no longer exists."
 msgstr "Dieser Agent existiert nicht mehr."
+
+#: src/widgets/recipe_dialogs.py
+msgid "Create skills is left out: a recipe’s run never has it."
+msgstr "„Skills erstellen“ wird weggelassen: Der Lauf eines Rezepts hat es nie."
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -15731,6 +15755,41 @@ msgstr "Skripte sind für einen neuen nicht erlaubt, außer Sie haben sein Käst
 msgid "Review"
 msgstr "Durchsicht"
 
+#: src/run_words.py
+msgid "Create a Skill"
+msgstr "Einen Skill erstellen"
+
+#: src/agent/create_skill.py
+msgid "Create skills"
+msgstr "Skills erstellen"
+
+#: src/agent/create_skill.py
+msgid "The agent may write a new skill for your library. You are asked about each one."
+msgstr "Der Agent darf einen neuen Skill für Ihre Bibliothek schreiben. Sie werden zu jedem gefragt."
+
+#: src/agent/create_skill.py
+#, python-brace-format
+msgid "Install the skill {0}, which the agent wrote, in Tureen’s library?"
+msgstr "Den Skill {0}, den der Agent geschrieben hat, in der Bibliothek von Tureen installieren?"
+
+#: src/agent/create_skill.py
+msgid "Its scripts may run"
+msgstr "Seine Skripte dürfen laufen"
+
+#: src/agent/create_skill.py
+msgid "A run that has loaded this skill may then run them. You can decide this later in the Skill Manager."
+msgstr "Ein Lauf, der diesen Skill geladen hat, darf sie dann ausführen. Sie können dies später in der Skill-Verwaltung entscheiden."
+
+#. Translators: {0} is the path of a file.
+#: src/widgets/create_skill_card.py
+#, python-brace-format
+msgid "{0}, may be run by its own path"
+msgstr "{0}, kann über seinen eigenen Pfad ausgeführt werden"
+
+#: src/widgets/create_skill_card.py
+msgid "What the agent wrote cannot be shown here, so it cannot be installed from here."
+msgstr "Was der Agent geschrieben hat, kann hier nicht angezeigt und daher von hier aus nicht installiert werden."
+
 #: src/widgets/skill_import.py
 msgid "Install"
 msgstr "Installieren"
@@ -15798,6 +15857,20 @@ msgstr "Hinweis"
 msgid "It would hide the one in {0}."
 msgstr "Er würde den in {0} verdecken."
 
+#: src/skills/words.py
+msgid "A new skill."
+msgstr "Ein neuer Skill."
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It replaces the one made in the session {0}."
+msgstr "Er ersetzt den in der Sitzung {0} erstellten."
+
+#: src/skills/words.py
+msgid "It replaces the one made in Tureen."
+msgstr "Er ersetzt den in Tureen erstellten."
+
 #: src/widgets/skill_import.py
 msgid "It replaces the one in your library."
 msgstr "Er ersetzt den in Ihrer Bibliothek."
@@ -15858,6 +15931,20 @@ msgstr "Der alte Skill {0} konnte nicht in den Papierkorb verschoben werden und 
 #: src/widgets/skill_manager.py
 msgid "Not everything was moved to the trash"
 msgstr "Nicht alles wurde in den Papierkorb verschoben"
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Made in Tureen, in the session {0}"
+msgstr "In Tureen erstellt, in der Sitzung {0}"
+
+#: src/skills/words.py
+msgid "Made in Tureen"
+msgstr "In Tureen erstellt"
+
+#: src/skills/words.py
+msgid "made in Tureen"
+msgstr "in Tureen erstellt"
 
 #: src/skills/words.py
 msgid "from a folder"

@@ -17,7 +17,11 @@ A skill is a folder of instructions that an agent reads when a task calls for it
 
 A sub-agent has the list too, and loads what it needs itself: what another agent of the run has loaded is not loaded for it.
 
-So the description must be enough to choose by, and the body enough to begin with. A skill written now is in the list of a later run, once the person has switched it on.
+So the description must be enough to choose by, and the body enough to begin with. A skill written now is in the list of a later run, once the person has switched it on. One installed with `create_skill` is switched on already.
+
+## How to put it in the library
+
+If you have `create_skill`, use it: give the name, the description, the body and the other files, and expect the person to be shown all of it and asked. If you do not have it, say that the person can switch it on in the Tools page of the agent's tab, under **Create skills**.
 
 ## Before you write
 

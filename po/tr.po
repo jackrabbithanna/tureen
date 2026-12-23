@@ -5578,6 +5578,10 @@ msgstr "{0} becerisinin yüklendiği klasörde artık başka adlı bir beceri va
 msgid "{0} is pinned at {1}. To move it, add it again from its address."
 msgstr "{0}, {1} konumuna sabitlenmiş. Taşımak için adresinden yeniden ekleyin."
 
+#: src/skills/words.py
+msgid "Made in Tureen, so there is nothing to look for. Ask an agent for a new version: Tureen asks before it replaces."
+msgstr "Tureen’de yapıldı, bu yüzden aranacak bir şey yok. Yeni sürümü bir ajandan isteyin: Tureen değiştirmeden önce sorar."
+
 #. Translators: {0} is the name of a zip file or of a folder.
 #: src/skills/words.py
 #, python-brace-format
@@ -7869,6 +7873,10 @@ msgid "{0} needs to be asked about, and there is no terminal here to ask on."
 msgstr "{0} için sorulması gerekiyor ve burada sorulabilecek bir uçbirim yok."
 
 #: src/cli/approver.py
+msgid "A call of this tool is asked about every time, whatever is allowed, so it needs a terminal to be asked on."
+msgstr "Bu aracın çağrısı, neye izin verilmiş olursa olsun her seferinde sorulur, bu yüzden sorulabilecek bir uçbirim gerekir."
+
+#: src/cli/approver.py
 msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
 msgstr "Bu bilgisayardaki ya da yerel ağınızdaki bir adrese yapılan çağrı her seferinde sorulur, bu yüzden sorulabilecek bir uçbirim gerekir."
 
@@ -8194,6 +8202,18 @@ msgstr "Reddet"
 #: src/widgets/server_question.py
 msgid "The server’s words"
 msgstr "Sunucunun sözleri"
+
+#: src/cli/approver.py
+msgid "Install it?"
+msgstr "Yüklensin mi?"
+
+#: src/cli/approver.py
+msgid "Let its scripts run?"
+msgstr "Betiklerinin çalışmasına izin verilsin mi?"
+
+#: src/cli/approver.py
+msgid "What the agent wrote cannot be shown here, so it is answered no."
+msgstr "Ajanın yazdığı burada gösterilemiyor, bu yüzden hayır olarak yanıtlandı."
 
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
@@ -11774,6 +11794,10 @@ msgstr "Ajan kaydedildi"
 #: src/widgets/agent_view.py src/widgets/agent_list.py
 msgid "This agent no longer exists."
 msgstr "Bu ajan artık yok."
+
+#: src/widgets/recipe_dialogs.py
+msgid "Create skills is left out: a recipe’s run never has it."
+msgstr "“Beceri oluşturma” dışarıda bırakıldı: bir tarifin çalıştırmasında hiçbir zaman bulunmaz."
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -15647,6 +15671,41 @@ msgstr "Kutusunu işaretlemediyseniz yeni bir beceri için betiklere izin verilm
 msgid "Review"
 msgstr "İnceleme"
 
+#: src/run_words.py
+msgid "Create a Skill"
+msgstr "Beceri oluştur"
+
+#: src/agent/create_skill.py
+msgid "Create skills"
+msgstr "Beceri oluşturma"
+
+#: src/agent/create_skill.py
+msgid "The agent may write a new skill for your library. You are asked about each one."
+msgstr "Ajan kitaplığınız için yeni bir beceri yazabilir. Her biri size sorulur."
+
+#: src/agent/create_skill.py
+#, python-brace-format
+msgid "Install the skill {0}, which the agent wrote, in Tureen’s library?"
+msgstr "Ajanın yazdığı {0} becerisi Tureen kitaplığına yüklensin mi?"
+
+#: src/agent/create_skill.py
+msgid "Its scripts may run"
+msgstr "Betikleri çalışabilir"
+
+#: src/agent/create_skill.py
+msgid "A run that has loaded this skill may then run them. You can decide this later in the Skill Manager."
+msgstr "Bu beceriyi yüklemiş bir çalıştırma o zaman bunları çalıştırabilir. Buna daha sonra Beceri Yöneticisi’nde karar verebilirsiniz."
+
+#. Translators: {0} is the path of a file.
+#: src/widgets/create_skill_card.py
+#, python-brace-format
+msgid "{0}, may be run by its own path"
+msgstr "{0}, kendi yoluyla çalıştırılabilir"
+
+#: src/widgets/create_skill_card.py
+msgid "What the agent wrote cannot be shown here, so it cannot be installed from here."
+msgstr "Ajanın yazdığı burada gösterilemiyor, bu yüzden buradan yüklenemez."
+
 #: src/widgets/skill_import.py
 msgid "Install"
 msgstr "Yükle"
@@ -15714,6 +15773,20 @@ msgstr "Not"
 msgid "It would hide the one in {0}."
 msgstr "{0} içindekini gizler."
 
+#: src/skills/words.py
+msgid "A new skill."
+msgstr "Yeni bir beceri."
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It replaces the one made in the session {0}."
+msgstr "{0} oturumunda yapılanın yerine geçer."
+
+#: src/skills/words.py
+msgid "It replaces the one made in Tureen."
+msgstr "Tureen’de yapılanın yerine geçer."
+
 #: src/widgets/skill_import.py
 msgid "It replaces the one in your library."
 msgstr "Kitaplığınızdakinin yerine geçer."
@@ -15774,6 +15847,20 @@ msgstr "Eski {0} çöpe taşınamadı ve silindi."
 #: src/widgets/skill_manager.py
 msgid "Not everything was moved to the trash"
 msgstr "Her şey çöpe taşınamadı"
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Made in Tureen, in the session {0}"
+msgstr "Tureen’de, {0} oturumunda yapıldı"
+
+#: src/skills/words.py
+msgid "Made in Tureen"
+msgstr "Tureen’de yapıldı"
+
+#: src/skills/words.py
+msgid "made in Tureen"
+msgstr "Tureen’de yapıldı"
 
 #: src/skills/words.py
 msgid "from a folder"

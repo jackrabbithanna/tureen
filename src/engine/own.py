@@ -578,10 +578,12 @@ FLAG_OR_NULL = {'type': ['boolean', 'null']}
 # (a tag and a commit stay what they are), the commit whose files were installed, the skill's folder there, '' for its top, and
 # when they were fetched, in seconds since 1970; `pathCommit` (WP-310), the commit that last changed that folder,
 # where it is known, by which a check for an update tells whether there is anything newer; and `via`, where the address was a
-# result of a search of SkillsMP (WP-309), with its page there.
+# result of a search of SkillsMP (WP-309), with its page there. Of one an agent wrote (WP-312): the id of the session it was
+# made in, the session's title then, and when.
 SKILL_VIA = _object({'kind': {'const': 'skillsmp'}}, {'page': TEXT})
 SKILL_COMMIT = {'type': 'string', 'pattern': '^[0-9a-f]{40}$'}
-SKILL_SOURCE = {'oneOf': [_object({'kind': {'enum': ['zip', 'folder']}, 'name': TEXT}), _object({
+SKILL_SOURCE = {'oneOf': [_object({'kind': {'enum': ['zip', 'folder']}, 'name': TEXT}), _object(
+    {'kind': {'const': 'session'}, 'session': TEXT, 'title': TEXT, 'at': {'type': 'number'}}), _object({
     'kind': {'const': 'github'}, 'owner': ID, 'repo': ID, 'ref': ID, 'refKind': {'enum': ['branch', 'tag', 'commit']},
     'commit': SKILL_COMMIT, 'path': TEXT, 'at': {'type': 'number'}}, {'via': SKILL_VIA, 'pathCommit': SKILL_COMMIT})]}
 # What the last check for an update found of a skill (WP-310), null for one never checked since it was installed: nothing newer

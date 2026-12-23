@@ -211,6 +211,9 @@ class Words:
                 listed = [*listed, *(self.service.call(lambda engine: engine.list_tools(
                     {'preset': DEFAULT})).get('tools') or [])]
             self._titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed}
+            from ..agent.presets import CREATE_SKILL
+            from ..run_words import create_skill_title
+            self._titles[CREATE_SKILL] = create_skill_title()  # in no list: a saved agent may name it
         return self._titles
 
     def default(self) -> list:
@@ -218,9 +221,9 @@ class Words:
         agent's loop's own, which no recipe's run has, and the tools for files and commands for a recipe that works in
         no folder."""
         if self._default is None:
-            from ..agent.presets import FILE_TOOLS, OWN_TOOLS
+            from ..agent.presets import FILE_TOOLS, LOOP_TOOLS
             listed = self.service.call(lambda engine: engine.list_tools({'preset': DEFAULT})).get('tools') or []
-            self._default = [tool.get('name') for tool in listed if tool.get('name') not in OWN_TOOLS
+            self._default = [tool.get('name') for tool in listed if tool.get('name') not in LOOP_TOOLS
                              and (self.folder or tool.get('name') not in FILE_TOOLS)]
         return self._default
 

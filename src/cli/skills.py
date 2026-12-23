@@ -276,7 +276,8 @@ def about(skill: dict, others: list, text: bool, asked: bool = False) -> list:
         (_('Version'), skill['version']), (_('License'), skill['license']),
         (_('Compatibility'), skill['compatibility'])) if value]
     if skill['source']:
-        made.append(line(_('Installed from'), shown(source_words(skill['source']))))
+        made.append(line(_('Comes from') if skill['source']['kind'] == 'session' else _('Installed from'),
+                         shown(source_words(skill['source']))))
         made.append(line(_('Updates'), shown(update_words(skill))))
     if skill['changedSinceInstall']:
         made.append(_('Its files have changed since it was installed.'))

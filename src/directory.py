@@ -40,7 +40,9 @@ from typing import Any, Callable, Optional
 
 from gi.repository import GLib
 
+from .agent.presets import CREATE_SKILL
 from .engine import own
+from .run_words import create_skill_title
 from .tools import host_search
 from .engine.artifacts import write_whole
 from .engine.attach import HTTP_CHANGED
@@ -337,10 +339,13 @@ class Directory:
 
     def tool(self, name) -> Optional[dict]:
         """A tool as `tools/list` gives it; the search a model's host runs (`tools.host_search`), which that list never
-        holds, as its own listing says, so its calls are named by its title."""
+        holds, and the skill an agent writes (`agent.create_skill`), as its own listing says, so its calls are named by its
+        title."""
         found = next((tool for tool in self.tools or () if tool['name'] == name), None)
         if found is None and name == host_search.NAME:
             return host_search.listing()
+        if found is None and name == CREATE_SKILL:
+            return {'name': name, 'title': create_skill_title()}
         return found
 
     def collection(self, collection_id) -> Optional[dict]:

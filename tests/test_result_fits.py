@@ -22,7 +22,7 @@ from skill_kit import rows_of, write_skill
 from src.agent import ask_user as asks
 from src.agent import context as contexts
 from src.agent import plan as plans
-from src.agent import presets, skill_list, skill_tools
+from src.agent import create_skill, presets, skill_list, skill_tools
 from src.agent import recipe as recipes
 from src.agent import subagents
 from src.engine import events as ev
@@ -528,6 +528,7 @@ TABLE = {
     'git': ('FileRows', 'an output of 1 MB, git scripted: the runner\'s words as the git tool gives them'),
     'update_plan': ('AgentRows', 'its one sentence (`plan.UPDATED`): a plan is not given back'),
     'ask_user': ('AgentRows', 'four questions at their longest, each answered in words at their longest (WP-290)'),
+    'create_skill': ('AgentRows', 'what the check noted of a skill, 50 findings at their longest (WP-312)'),
     'spawn_agent': ('AgentRows', 'its id and name, and the note on a recipe\'s skills, the most it gives'),
     'wait_agent': ('AgentRows', '200 sub-agents ended with answers of 20,000 characters, each with a plan whose step in '
                                 'progress is 500 characters (WP-284)'),
@@ -992,6 +993,16 @@ class AgentRows(Rows):
                  'entry': ev.resume_entry('i-1', payload=written)}
         stand = Stand(asks.NAME, lambda args, ctx: asks.result(questions, reply))
         self.both(asks.NAME, [], [call(asks.NAME)], asks.ANSWERED, stands=[stand], reader=False)
+
+    def test_create_skill(self):
+        # Fifty findings, each naming as much as one may (WP-312).
+        finding = {'code': 'unused_fields', 'level': 'note', 'file': 'f' * 200, 'line': 4000,
+                   'facts': {'count': 5000, 'fields': ['k' * 200] * 20}}
+        shown = {'findings': [finding] * 50, 'moreFindings': 5000}
+        done = {'skill': {'on': False, 'hasScripts': True, 'scriptsAllowed': False}}
+        words = create_skill.result_words('n' * 64, done, shown)
+        stand = Stand(create_skill.NAME, lambda args, ctx: ToolResult(summary=words))
+        self.both(create_skill.NAME, [], [call(create_skill.NAME)], 'is installed in Tureen', stands=[stand], reader=False)
 
     def test_spawn_agent(self):
         stand = Stand('spawn_agent', lambda args, ctx: ToolResult(structured={'agent': str(uuid.uuid4()),

@@ -5612,6 +5612,10 @@ msgstr "Folda ambayo {0} ulisakinishwa kutoka kwake sasa ina ujuzi wa jina lingi
 msgid "{0} is pinned at {1}. To move it, add it again from its address."
 msgstr "{0} umebanwa kwenye {1}. Ili kuuhamisha, uongeze tena kutoka anwani yake."
 
+#: src/skills/words.py
+msgid "Made in Tureen, so there is nothing to look for. Ask an agent for a new version: Tureen asks before it replaces."
+msgstr "Umetengenezwa katika Tureen, kwa hiyo hakuna cha kutafuta. Mwombe wakala toleo jipya: Tureen huuliza kabla ya kubadilisha."
+
 #. Translators: {0} is the name of a zip file or of a folder.
 #: src/skills/words.py
 #, python-brace-format
@@ -7903,6 +7907,10 @@ msgid "{0} needs to be asked about, and there is no terminal here to ask on."
 msgstr "{0} kinahitaji kuulizwa, na hapa hakuna terminali ya kuulizia."
 
 #: src/cli/approver.py
+msgid "A call of this tool is asked about every time, whatever is allowed, so it needs a terminal to be asked on."
+msgstr "Mwito wa zana hii huulizwa kila mara, chochote kinachoruhusiwa, kwa hiyo unahitaji terminali ya kuulizia."
+
+#: src/cli/approver.py
 msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
 msgstr "Mwito kwa anwani iliyo kwenye kompyuta hii au mtandao wako wa ndani huulizwa kila mara, kwa hiyo unahitaji terminali ya kuulizia."
 
@@ -8228,6 +8236,18 @@ msgstr "Kataa"
 #: src/widgets/server_question.py
 msgid "The server’s words"
 msgstr "Maneno ya seva"
+
+#: src/cli/approver.py
+msgid "Install it?"
+msgstr "Usakinishwe?"
+
+#: src/cli/approver.py
+msgid "Let its scripts run?"
+msgstr "Ruhusu hati zake ziendeshwe?"
+
+#: src/cli/approver.py
+msgid "What the agent wrote cannot be shown here, so it is answered no."
+msgstr "Alichoandika wakala hakiwezi kuonyeshwa hapa, kwa hiyo limejibiwa hapana."
 
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
@@ -11813,6 +11833,10 @@ msgstr "Wakala amehifadhiwa"
 #: src/widgets/agent_view.py src/widgets/agent_list.py
 msgid "This agent no longer exists."
 msgstr "Wakala huyu hayupo tena."
+
+#: src/widgets/recipe_dialogs.py
+msgid "Create skills is left out: a recipe’s run never has it."
+msgstr "“Kuunda ujuzi” kumeachwa: uendeshaji wa mapishi hauna kamwe."
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -15686,6 +15710,41 @@ msgstr "Hati haziruhusiwi kwa ujuzi mpya isipokuwa umeweka alama kwenye kisanduk
 msgid "Review"
 msgstr "Mapitio"
 
+#: src/run_words.py
+msgid "Create a Skill"
+msgstr "Unda ujuzi"
+
+#: src/agent/create_skill.py
+msgid "Create skills"
+msgstr "Kuunda ujuzi"
+
+#: src/agent/create_skill.py
+msgid "The agent may write a new skill for your library. You are asked about each one."
+msgstr "Wakala anaweza kuandika ujuzi mpya kwa maktaba yako. Unaulizwa kuhusu kila mmoja."
+
+#: src/agent/create_skill.py
+#, python-brace-format
+msgid "Install the skill {0}, which the agent wrote, in Tureen’s library?"
+msgstr "Usakinishe ujuzi {0}, ulioandikwa na wakala, kwenye maktaba ya Tureen?"
+
+#: src/agent/create_skill.py
+msgid "Its scripts may run"
+msgstr "Hati zake zinaweza kuendeshwa"
+
+#: src/agent/create_skill.py
+msgid "A run that has loaded this skill may then run them. You can decide this later in the Skill Manager."
+msgstr "Uendeshaji uliopakia ujuzi huu unaweza basi kuziendesha. Unaweza kuamua hili baadaye kwenye Kidhibiti cha Ujuzi."
+
+#. Translators: {0} is the path of a file.
+#: src/widgets/create_skill_card.py
+#, python-brace-format
+msgid "{0}, may be run by its own path"
+msgstr "{0}, inaweza kuendeshwa kwa njia yake yenyewe"
+
+#: src/widgets/create_skill_card.py
+msgid "What the agent wrote cannot be shown here, so it cannot be installed from here."
+msgstr "Alichoandika wakala hakiwezi kuonyeshwa hapa, kwa hiyo hakiwezi kusakinishwa kutoka hapa."
+
 #: src/widgets/skill_import.py
 msgid "Install"
 msgstr "Sakinisha"
@@ -15753,6 +15812,20 @@ msgstr "Dokezo"
 msgid "It would hide the one in {0}."
 msgstr "Ungeficha ule ulio kwenye {0}."
 
+#: src/skills/words.py
+msgid "A new skill."
+msgstr "Ujuzi mpya."
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It replaces the one made in the session {0}."
+msgstr "Unachukua nafasi ya ule uliotengenezwa katika kipindi {0}."
+
+#: src/skills/words.py
+msgid "It replaces the one made in Tureen."
+msgstr "Unachukua nafasi ya ule uliotengenezwa katika Tureen."
+
 #: src/widgets/skill_import.py
 msgid "It replaces the one in your library."
 msgstr "Unachukua nafasi ya ule ulio kwenye maktaba yako."
@@ -15813,6 +15886,20 @@ msgstr "{0} wa zamani haukuweza kuhamishiwa kwenye taka na umefutwa."
 #: src/widgets/skill_manager.py
 msgid "Not everything was moved to the trash"
 msgstr "Si vyote vilivyohamishiwa kwenye taka"
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Made in Tureen, in the session {0}"
+msgstr "Umetengenezwa katika Tureen, katika kipindi {0}"
+
+#: src/skills/words.py
+msgid "Made in Tureen"
+msgstr "Umetengenezwa katika Tureen"
+
+#: src/skills/words.py
+msgid "made in Tureen"
+msgstr "umetengenezwa katika Tureen"
 
 #: src/skills/words.py
 msgid "from a folder"

@@ -219,6 +219,11 @@ and the call is checked again and run again with the answer (`ToolContext.reply`
 so an engine started again meanwhile loses nothing. With nobody to ask (`can_ask`) no question is put: the call is run
 again at once, its reply naming none.
 
+An approval's boxes (step 13, WP-312). A tool's preview may give boxes (`Preview.boxes`): the approval's metadata
+carries them (`boxes`, each `{id, label, detail}`), its schema takes `ticked`, the ids of those the person ticked, and
+the tool is told them (`ToolContext.ticked`). An answer that names another is none. An approval without boxes has
+neither member.
+
 The agents of one run (step 10, WP-259, `agent.owner`). A sub-agent's calls are decided as the run's first agent's
 are, by the same policy, and asked about whenever the run has somebody to ask; with nobody, refused as the first
 agent's are. Its question carries its id (`subagentRunId`, as its context writes every interrupt) and, among the facts,
@@ -558,10 +563,11 @@ class Round:
 @dataclass
 class _Asked:
     """An answer to an approval interrupt of the executor's: the option chosen (None for no answer, or one not
-    offered), the person's message, the options offered and the facts kept in the interrupt."""
+    offered), the person's message, the options offered and the facts kept in the interrupt, and the boxes ticked."""
     option: Optional[str]
     message: Optional[str]
     facts: dict
+    ticked: tuple = ()
 
 
 @dataclass
@@ -820,6 +826,22 @@ def _chosen(entry: Optional[dict], offered: Iterable[str]) -> tuple:
     if option not in offered:
         return None, None
     return option, message if isinstance(message, str) and message.strip() else None
+
+
+def _as_written(tools: ToolSet, name: str) -> bool:
+    """Whether no handle in the arguments of a call of `name` is replaced (`Tool.as_written`)."""
+    return getattr(tools.get(name), 'as_written', False) is True
+
+
+def _ticked(entry: Optional[dict], item: dict) -> Optional[tuple]:
+    """The ids of the boxes a resume entry says are ticked, of those the interrupt has (`boxes`); None where it names
+    another."""
+    payload = entry.get('payload') if entry is not None else None
+    given = payload.get('ticked') if isinstance(payload, dict) else None
+    if given is None:
+        return ()
+    asked = [box.get('id') for box in _ours(item).get('boxes') or () if isinstance(box, dict)]
+    return tuple(given) if isinstance(given, list) and all(each in asked for each in given) else None
 
 
 def _offered(item: dict) -> list:
@@ -1624,7 +1646,9 @@ class Executor:
             elif _approval_of(item):
                 offered = _offered(item)
                 option, message = _chosen(entries.get(item['id']), offered)
-                approvals[item['toolCallId']] = _Asked(option, message, _ours(item))
+                ticked = _ticked(entries.get(item['id']), item)
+                approvals[item['toolCallId']] = _Asked(option if ticked is not None else None, message, _ours(item),
+                                                       ticked or ())
             elif _question_of(item):
                 taken = (_ours(item), _picked(entries.get(item['id'])))
                 for call_id in [item['toolCallId'], *(_ours(item).get('calls') or ())]:
@@ -1910,7 +1934,7 @@ class Executor:
         arguments = _parsed(written.arguments)
         name = tools.repaired(written.name)
         try:
-            if name in tools and isinstance(arguments, dict) and not written.filled:
+            if name in tools and isinstance(arguments, dict) and not written.filled and not _as_written(tools, name):
                 arguments = handles.resolve_text(arguments, lookup)
             checked = tools.check_call({'function': {'name': name, 'arguments': arguments}})
             if checked.tool is None or checked.arguments is None or checked.error is not None:
@@ -1942,7 +1966,7 @@ class Executor:
         written = call.written
         arguments = _parsed(written.arguments)
         name = tools.repaired(written.name)  # an outside tool's `server.tool`, as a model may write it
-        if name in tools and isinstance(arguments, dict) and not written.filled:
+        if name in tools and isinstance(arguments, dict) and not written.filled and not _as_written(tools, name):
             try:
                 arguments = handles.resolve_text(arguments, lookup)
             except handles.HandleError as exc:
@@ -2232,14 +2256,19 @@ class Executor:
         if call.written.check:
             facts['check'] = True  # a recipe's check (WP-231): its card says so, and nothing else changes
         preview = self._preview(context, call, tool_context) if tool_context is not None else None
+        boxes: list = []
         if preview is not None:
             facts.update(preview.facts)
             notes += note_list(preview.words)
+            message = preview.message or message
+            boxes = [dict(box) for box in preview.boxes]
+        if boxes:
+            facts['boxes'] = boxes
         if notes:
             facts['notes'] = notes
             message = ' '.join([message, *(each['text'] for each in notes)])
         message = _named_by(context, message, facts)
-        return context.interrupt(ev.APPROVAL, message, call.written.call_id, ev.approval_schema(options), options,
+        return context.interrupt(ev.APPROVAL, message, call.written.call_id, ev.approval_schema(options, boxes), options,
                                  verdict.risk_class, metadata=facts)
 
     @staticmethod
@@ -2538,7 +2567,8 @@ class Executor:
             return self._ended(call, ev.ENDED_REFUSED, f'Nobody answered the request to run {name}, so it was not '
                                                        'run.', code=UNANSWERED)
         self._remember(context, call, asked)
-        words = f'The user did not allow the call to {name}, so it was not run.'
+        words = (getattr(call.tool, 'declined', None)
+                 or f'The user did not allow the call to {name}, so it was not run.')
         if asked.message:
             words = f'{words} They said: {asked.message}'
         return self._ended(call, ev.ENDED_REFUSED, words, code=REJECTED, answer=asked.option)
@@ -2704,7 +2734,8 @@ class Executor:
                       progress=_progress(context, call.written.call_id, call.source == OS),
                       call_id=call.written.call_id, whole_lines=call.written.block is not None,
                       answered=dict(call.asked.facts) if call.asked is not None and call.asked.option is not None
-                      and call.asked.option in policy.ALLOWING else None, reply=call.reply,
+                      and call.asked.option in policy.ALLOWING else None,
+                      ticked=call.asked.ticked if call.asked is not None else (), reply=call.reply,
                       seen=self._seen(context, tool_context.folders, call.written.call_id) if holding is not None
                       else None,
                       commands=None if call.written.check else tool_context.commands)  # a check is never kept
