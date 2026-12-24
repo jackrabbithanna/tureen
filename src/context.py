@@ -4,13 +4,15 @@ import json
 import math
 
 
+# model-updates: token-estimate
 def estimate_tokens(text):
     """UTF-8 bytes ÷ 4: close for English prose, low for dense text and many other languages."""
     return math.ceil(len(text.encode('utf-8')) / 4)
 
 
-def estimate_context(messages, wire, retrieval=None):
-    """`wire` is a WireOptions; a draft estimate passes unparsed tools and schema text."""
+def estimate_context(messages, wire, retrieval=None, page_tokens=0):
+    """`wire` is a WireOptions; a draft estimate passes unparsed tools and schema text. A message's PDFs
+    (`documents`, each with its `pages`) are counted by their pages at `page_tokens`, the host's type's figure."""
     def tokens(value):
         if not isinstance(value, str):
             value = json.dumps(value, ensure_ascii=False) if value else ''
@@ -20,7 +22,9 @@ def estimate_context(messages, wire, retrieval=None):
                  retrieval=sum(tokens(h.get('text', '')) for h in (retrieval or {}).get('hits', [])))
     visible = [m for m in messages if m.get('role') != 'system']
     for index, message in enumerate(visible):
-        parts['prompt' if index == len(visible) - 1 and message['role'] == 'user' else 'history'] += tokens(message.get('content', ''))
+        pages = sum((document.get('pages') or 1) for document in message.get('documents') or ())
+        parts['prompt' if index == len(visible) - 1 and message['role'] == 'user' else 'history'] += \
+            tokens(message.get('content', '')) + page_tokens * pages
         parts['history'] += tokens(message.get('thinking', message.get('thinking_content', ''))) + tokens(message.get('tool_calls'))
     options = wire.options
     reserve = max(0, options.get('num_predict') or 0)

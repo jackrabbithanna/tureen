@@ -1,6 +1,6 @@
 # Tool calling playground
 
-The tool calling playground lets you test how a model uses function tools. You define the tools, the model calls them, and you supply the results by hand. Tureen never executes functions or connects to MCP servers, so you can safely test any tool definition.
+The tool calling playground lets you test how a model uses function tools. You define the tools, the model calls them, and you supply the results by hand. The playground never executes the functions you define or connects to an MCP server, so you can safely test any tool definition. Tools that do run, Tureen's own and those of [outside MCP servers](mcp-client.md), are chosen in the **Tools** list under **Options** instead.
 
 Tool calling is available in Chat tabs on every host type, for models that support it.
 
@@ -40,3 +40,20 @@ Text, JSON, and JSON Schema output can all be combined with tools. Final-output 
 ## What to expect
 
 Tool-capability notices are advisory, so you can test how a server behaves. Model and server support vary: a model may answer without calling a tool, or a server may reject the `tools` parameter.
+
+## On Anthropic and Google Gemini hosts
+
+- **Anthropic** is sent your definitions as they are, and the model chooses whether to call. A chat begun on another host can go on here: each call's id is made to fit what the host takes as it is sent, and the history keeps the ids as they were.
+- **Google Gemini** is sent your definitions as they are; one the host refuses fails the request in the host's words, which name the field. Each call must go back with the model's reasoning, which Tureen keeps for it (see [Reasoning carried between turns](hosts-and-providers.md#reasoning-carried-between-turns)); where the host refuses a request for it, the request is sent once more with the calls written as text.
+
+## Results of Tureen's tools in a chat
+
+What a chat's model reads of one result of a tool that runs, Tureen's own or an outside server's, follows the context the model is loaded with, as an agent's does, by the same two settings in Preferences, on the **Tools** page under **Limits**: **Tool result share of the context (%)** and **Maximum tool result (tokens)** (see [Limits](agents.md#limits)). Where the model's context is not known, it is 4,096 tokens, or the maximum where that is lower.
+
+- **A result too large** to read whole is kept under a handle, such as `text#1`, and the model is given what fits and a note on how to read the rest.
+- **Read Stored Result** (`read_result`) reads such a result a page at a time. In a chat it is off, as each of Tureen's tools is, until you switch it on in the **Tools** list under **Options**. While it is off, the note tells the model to put the result into a later call's text instead.
+- **Find Tools** (`find_tools`), in a chat with more outside tools than are sent at once (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)), gives every tool that matched, whatever the model. Where a tool's whole definition does not fit what a small model reads, it gives the tool's name and as much of its description as fits, without its parameters; the tool is offered all the same from the next request, whole.
+
+## Tools an agent's run keeps to itself
+
+A few tools work on the agent's run that calls them, not on anything outside it, so they are in no list a chat, `tureen tools list` or a program that uses [Tureen's MCP server](mcp-server.md) sees: **Keep a Plan** (`update_plan`), which keeps the agent's plan, **Ask a Question** (`ask_user`), with which it asks you to choose, **Create a Skill** (`create_skill`), with which it writes a skill for Tureen's library and which is off until you switch it on, and the five tools of sub-agents, from **Start a Sub-agent** (`spawn_agent`) to **List Sub-agents** (`list_agents`), which start other agents of the same run and work with them. Outside an agent's run there is no plan to keep, nobody to ask, no skill to write and no agent to start, and `tureen tools call` with one of their names ends in words. The tools that load and read [skills](skills.md#how-a-run-uses-a-skill), `load_skill`, `read_skill_resource` and `search_skills`, are offered only to a run that has skills, and are in no list at all. In the same way, `command` (**Running Commands**), beside `shell` in a run with a working folder, works only on the commands its own run kept running. See [The plan](planning.md#the-plan), [Questions with options](planning.md#questions-with-options), [Sub-agents](agents.md#sub-agents) and [Commands that keep running](os-agent.md#commands-that-keep-running).

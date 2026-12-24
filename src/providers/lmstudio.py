@@ -8,6 +8,7 @@ from .openai import OpenAICompatibleProvider, effort, find, fingerprint, image_u
 from .transport import ProviderError, validate_url
 
 # The thinking settings as `reasoning_effort` takes them; it refuses "on" and "off".
+# model-updates: lmstudio-levels
 EFFORTS = {False: 'none', True: 'medium', 'low': 'low', 'medium': 'medium', 'high': 'high', 'max': 'xhigh'}
 # A model's `allowed_options`, as thinking settings. Any other is not offered.
 LEVELS = {'off': False, 'on': True, 'low': 'low', 'medium': 'medium', 'high': 'high'}

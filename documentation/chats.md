@@ -21,9 +21,42 @@ Attach one or more images to a prompt for vision-capable models.
 - Models that explicitly lack vision cannot receive new attachments. Earlier images stay visible and saved, but are left out of the history sent to those models, with a notice in the composer.
 - Hosts without capability metadata keep manual image support, marked as unknown.
 
+### Attaching a PDF
+
+On **Anthropic** and **Google Gemini** hosts, a chat can send PDFs to a model that reads documents: every Google Gemini chat model, and the Anthropic models whose details say so. No other host type reads them.
+
+- Attach one with the attach button (**Attach an Image or a PDF**, or **Attach a PDF** for a model that sees no images), or paste a copied PDF file into the composer. It shows as a chip with its name and its pages, such as **2 pages**. Only a chat takes a PDF: elsewhere a copied PDF file is pasted as its path.
+- A PDF is sent again with every later turn, as an image is, and counts in the context's estimate by its pages: 1,600 tokens a page on Anthropic, 520 on Google Gemini.
+- Refused where it is attached, in words: a file that is not a PDF, one that cannot be read (**This PDF cannot be read.**), and one with a password, an owner's password too (**This PDF has a password. Attach a copy without one.**). One PDF may be at most 50 MiB, as an image may.
+- The hosts' limits are checked before anything is sent, and said in words. On **Anthropic**: 600 pages in one request, counted over every PDF of the chat, or 100 where the model's context is under 1,000,000 tokens or not known; and 128 MB of PDFs and images in one request. On **Google Gemini**: 1,000 pages and 50 MB a PDF.
+- A model that reads no documents is offered none, and one pasted is refused: **This model does not read documents.** A turn that holds one is not sent: **Remove the PDFs or select a model that reads documents to send.** A later turn on such a model leaves the chat's earlier PDFs out and says so under the reply: **Earlier PDFs were left out: this model does not read documents.** A turn with PDFs cannot be run again on it: **This turn has PDFs: select a model that reads documents to run it again.**
+- A Markdown export holds a PDF as a link with the file in it, never as an image.
+
 ### Drafts
 
 Unsent text, images, and settings are saved after 500 ms and flushed when the tab closes. Reopen an existing chat to recover its draft, or open **Drafts** in the sidebar for unsent Chat, Response, and Comparison editors. **Discard Draft** removes the saved draft. Completed Response output stays temporary and is not saved to history.
+
+While you [edit a message](#run-again-and-edit), the draft that was in the composer is held aside, and that held draft is what is saved, even if the tab or Tureen is closed during the edit. **Cancel**, or sending the edit, puts it back in the composer.
+
+## Run Again and Edit
+
+In a chat, any turn can be asked again, as it was or changed:
+
+- **Run Again**, the round-arrow button beside **Copy Answer** under a reply, asks that turn's prompt again, with its attachments, its tools and its own knowledge search. The composer and its draft are not touched.
+- **Edit**, the pencil button under one of your messages, puts its text and attachments into the composer. A bar above the composer says **Editing a message. Send replaces its turn and every turn after it.**, with **Cancel**. Change the message, then send it as any message; send waits until its attachments are back in the composer.
+
+Either one uses the model and options the composer has as it stands, as a send does, and **replaces that turn and every turn after it**. On any turn but the last, it asks first, every time: **Replace Turns?**, saying how many turns it replaces, with **Cancel**, the default, and **Run Again**, or **Send Message** for an edit. For an edit, the question comes when you send it. A model that cannot see images cannot run a turn that has them again: **This turn has images: select a vision model to run it again.**
+
+The two buttons are off while the chat's run works or waits for an answer, while something is being sent, while an edit is held in the composer, and while the connection to Tureen's background service is lost. They are in chats only: not in a single response, a comparison, a model conversation, an agent's session, quick ask or the command line.
+
+### Earlier versions
+
+Nothing replaced is deleted. The chat shows the current turns only; under a turn that replaced others, a line says how many, **1 earlier version** or **2 earlier versions**, and opens **Earlier Versions**: each earlier version of that turn, newest first, headed **Asked at** and the time it was asked, with its question, its images and its replies, or how it failed. Nothing can be sent from there; **Copy Answer** copies a reply, and **Close** closes it. Tool calls of an earlier version are not drawn there.
+
+- **What a model is sent** with a later turn is the current turns only, never a replaced one.
+- **The sidebar's search** no longer finds the words of a replaced turn.
+- **A turn that ended before its host was asked**, such as one stopped while its knowledge sources were searched, has still replaced the turns after it. The chat draws it, with how it ended, the line to what it replaced, and its own **Run Again** and **Edit**. Its question was not sent to any model.
+- `tureen history show` prints every turn, a replaced one as any other, with no mark (see [history](command-line.md#history)).
 
 ## Chat Settings
 
@@ -36,15 +69,26 @@ Unsent text, images, and settings are saved after 500 ms and flushed when the ta
 
 Empty numeric fields keep the server defaults. Invalid values show an explanation beside the field.
 
+On an **Anthropic** host, Temperature, Top P and the seed are not sent, and the dialog says so beside them; **Maximum output tokens** left empty sends the model's own most, since that host refuses a request with no cap (see [Anthropic](hosts-and-providers.md#anthropic)).
+
 ![Chat Settings dialog with system instructions and generation limits](../screenshots/tureen-chat-settings.png)
 
 ## Reading responses
 
 - **Markdown and code**: responses render Markdown, with code syntax highlighting from GTKSourceView 5. Copy actions keep literal code, including fenced Markdown. **Preview Markdown** is an optional rendering of that source.
-- **Thinking**: models that think show their reasoning separately from the answer, with thinking controls that depend on the model.
-- **Statistics**: expand the details below an answer for generation statistics, including cached prompt tokens, the finish reason, tokens per second, and logprobs when requested.
+- **Thinking**: models that think show their reasoning separately from the answer, with thinking controls that depend on the model. On **Anthropic** and **Google Gemini** hosts, **Off** is not offered on a model whose thinking cannot be turned off, and **Model default** means what the host makes of it: on Anthropic the host's adaptive thinking, also on a model whose own default is none; on Google Gemini the model's own default. See [Anthropic](hosts-and-providers.md#anthropic) and [Google Gemini](hosts-and-providers.md#google-gemini).
+- **Statistics**: expand the details below an answer for generation statistics, including cached prompt tokens, the finish reason, tokens per second, and logprobs when requested. On a host that caches, **Cached: … tokens** is the part of the prompt read from the cache and **Written to cache: … tokens** the part written to it (see [Prompt caching](hosts-and-providers.md#prompt-caching)); **Web searches: …** counts the host's searches, and **Answered by: …** names the model that answered in place of the one asked.
 - **Stop**: stop a response at any time. The partial answer is kept in the chat history. Pending history writes finish before the application quits.
+- **A reply cut off as the model reasoned**: a reply that is only reasoning, cut off at its length limit before the model said anything, fails the turn at once and says why: **The reply was cut off at its length limit of 300 tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off.** The number is the chat's **Maximum output tokens**; where the chat set none, the words say the host cut it off. Where the reasoning held tool calls written as text, the words add that Tureen does not run them. The model is not asked again by itself. A single response ends the same way, quick ask says it with **Retry**, and `tureen chat` prints it and ends with status 1. A reply cut off after it said something is kept as an answer cut short, its finish reason `length`.
 - **Long answers**: chat bubbles resize with the window. API details wrap, while code keeps its formatting and scrolls horizontally only when a line is wider than the window.
+
+### A request the model declines
+
+On an **Anthropic** host, a model may decline to answer. Unless another model answers in its place (below), the turn then fails, keeping what was written before, with **The model declined to answer (category: …).**, or **The model declined to answer.** where the host gives no category. It is not asked again by itself.
+
+Where the host's switch **Let another model answer a declined request** is on, which it is unless you turn it off in **Manage Hosts**, and the model names another that may take over, the host passes the request to that model. The reply's statistics then end with **Answered by: …**. What the declined attempt used is not in Tureen's figures.
+
+On a **Google Gemini** host, a request or reply the host blocks fails with **The host blocked this request or its reply (…).**
 
 ### Math
 
@@ -53,6 +97,16 @@ TeX in responses is typeset as equations that follow the theme's text colour and
 - **Display equations** (`\[ … \]`, `$$ … $$`, a bare `\begin{…}` environment, or a line that is only TeX) are centred on their own line, with a button to copy the TeX source.
 - **Inline equations** (`\( … \)`, `$ … $`) are drawn within the text, including inside tables. Prices such as `$5` and anything in code are left as written.
 - Selecting and copying text copies a placeholder character for each inline equation rather than its TeX.
+
+## Web search by the host
+
+On **Anthropic** and **Google Gemini** hosts, the host can search the web as the model answers. Under **Options**, the switch **Let the host search the web** is shown for a model whose host can search, and is off to begin with: **The host runs each search and charges for it beside the tokens.**
+
+- **Asked once.** Before the first request that offers the search, the chat asks, as your **Network access** setting says: **Allow … to search the web as the model answers, in this run? The host charges for each search beside the tokens.**
+- **Each search is a tool call.** It shows with its query and what it found, and counts against **Maximum tool calls**: at most five searches in one request, and none once the count is spent.
+- **Sources.** The pages the reply cites are listed under it as links, under **Web sources**. On Google Gemini, Google's suggested searches follow under **Search suggestions from Google**, as links that open Google Search in your browser; Google's terms ask for them to be shown with such an answer, and Tureen shows them as links, not in Google's own styling. Both are kept with the reply and shown again when the chat is opened.
+- **Not counted.** A reply you stopped, or one that failed before its end, has its searches neither counted nor shown, though the host may still charge for them; a request tried again may search again.
+- **Cost.** Each search is charged by the host beside the tokens. What each company's page gives as its price, and where the words of a search go, is under [What each company keeps and sees](hosts-and-providers.md#what-each-company-keeps-and-sees).
 
 ## Long conversations
 
@@ -82,9 +136,11 @@ Search filters every category as you type, including entries hidden by the five-
 
 The conversation menu exports **Markdown** or versioned **JSON** after pending saves finish. JSON preserves settings, thinking, outcomes, tool rounds, retrieval snapshots, and embedded attachments. Credentials and their references are never included.
 
+A chat with [earlier versions](#earlier-versions) exports its current turns only as Markdown. Its JSON holds every message, and each message of a replaced turn has `"replacedBy"` with the id of the run that replaced it. `tureen history export` writes the same files.
+
 ## Navigation
 
-The header switches between four sections: **Chats**, **Decisions**, **Images**, and **Knowledge**. Chats, Decisions, and Images each have their own tabs and their own sidebar, with its own search and its own Drafts and Pinned groups. Starting or reopening a decision or an image shows its section.
+The header switches between five sections: **Chats**, **Decisions**, **Images**, **Agents**, and **Knowledge**. Chats, Decisions, Images, and [Agents](agents.md) each have their own tabs and their own sidebar, with its own search and its own Drafts and Pinned groups. Starting or reopening a decision, an image, or an agent run shows its section.
 
 - Tabs can be reordered and show a loading indicator while a response is running.
 - Sidebars collapse on narrow windows.

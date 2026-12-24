@@ -9,11 +9,12 @@ from dataclasses import dataclass
 from gettext import gettext as _
 
 from . import imaging, systemone
-from .base import Capabilities, named
+from .base import Capabilities, keep_refused, named, refused_before
 from .openai import (OpenAICompatibleProvider, find, fingerprint, image_url, narrowed, table, text, whole_calls,
                      wire_messages)
-from .transport import ProviderError, error_text
+from .transport import STATUS, ProviderError, RequestCancelled, error_text
 
+# model-updates: openai-api
 URL = 'https://api.openai.com'
 
 # What a reasoning model may be asked, measured on 2026-11-24 by sending each effort and setting to each model.
@@ -24,6 +25,7 @@ ALWAYS, DEFAULT, OFF, NEVER = 'always', 'default', 'off', 'never'
 TO_HIGH = ('low', 'medium', 'high')
 NONE_TO_XHIGH = ('none',) + TO_HIGH + ('xhigh',)
 TO_MAX = TO_HIGH + ('xhigh', 'max')
+# model-updates: openai-thinking
 MODELS = {
     'o3': (TO_HIGH, NEVER),
     'gpt-5': (('minimal',) + TO_HIGH, NEVER), 'gpt-5-mini': (('minimal',) + TO_HIGH, NEVER),
@@ -44,15 +46,29 @@ MODELS = {
     'gpt-4.1': ((), ALWAYS), 'gpt-4.1-mini': ((), ALWAYS), 'gpt-4.1-nano': ((), ALWAYS),
     'gpt-4o': ((), ALWAYS), 'gpt-4o-mini': ((), ALWAYS),
 }
-# Context and output limits where OpenAI documents them, by a model's base name; others are left out.
+# Context and output limits where OpenAI documents them, by a model's base name; from `gpt-5.4` on, the published
+# figures as OpenRouter's public list of models gave them for OpenAI's models on 2026-12-20.
+# model-updates: openai-limits
 LIMITS = {'gpt-4.1': (1047576, 32768), 'gpt-4.1-mini': (1047576, 32768), 'gpt-4.1-nano': (1047576, 32768),
           'gpt-4o': (128000, 16384), 'gpt-4o-mini': (128000, 16384), 'o3': (200000, 100000),
           **{name: (400000, 128000) for name in ('gpt-5', 'gpt-5-mini', 'gpt-5-nano', 'gpt-5-pro', 'gpt-5.1',
-                                                  'gpt-5.2', 'gpt-5.2-pro', 'gpt-5.3-codex')}}
+                                                  'gpt-5.2', 'gpt-5.2-pro', 'gpt-5.3-codex')},
+          **{name: (1050000, 128000) for name in ('gpt-5.4', 'gpt-5.4-pro', 'gpt-5.5', 'gpt-5.5-pro')},
+          **{name: (400000, 128000) for name in ('gpt-5.4-mini', 'gpt-5.4-nano', 'gpt-5.6-cyber')},
+          **{name + pro: (1050000, 128000) for pro in ('', '-pro') for name in (
+              'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol',
+              'gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol')},
+          'gpt-6.3-astra': (1050000, 128000)}
+# What a chat model the table does not name takes, so that one newer than the table is never of a context not known:
+# the least context of the current models above. A model smaller than this is sent a request its host refuses as too
+# long; an agent's run summarises and tries again on that refusal, and a chat shows the host's words.
+DEFAULT_LIMITS = (400000, 128000)
+# model-updates: openai-embedding-context
 EMBEDDING_CONTEXT = 8191
 
 # Models that do something other than chat, embed, or make images: speech, transcription, realtime, moderation,
 # and search, which needs a tool of its own.
+# model-updates: openai-kinds
 LEFT_OUT = re.compile(r'(^|-)(tts|whisper|transcribe|audio|realtime|live|moderation|search)(-|$)|^(tts|dall-e)')
 SNAPSHOT = re.compile(r'-\d{4}-\d{2}-\d{2}$')
 
@@ -60,6 +76,7 @@ SNAPSHOT = re.compile(r'-\d{4}-\d{2}-\d{2}$')
 LEVELS = ((False, 'none'), ('low', 'low'), ('medium', 'medium'), ('high', 'high'))
 
 # The image settings every gpt-image model takes, measured on 2026-11-24; aspect ratios are sent as a size.
+# model-updates: openai-images
 SIZES = {'1:1': '1024x1024', '3:2': '1536x1024', '2:3': '1024x1536'}
 IMAGE_SETTINGS: dict = {
     'aspect_ratio': {'type': 'enum', 'values': list(SIZES)},
@@ -74,9 +91,18 @@ OPAQUE = ('gpt-image-2',)
 
 # The models the Decisions API takes, by base name: the one its reference lists, and the only one of the listed
 # models it accepted on 2026-11-24. The model list does not say which decide.
+# model-updates: openai-deciders
 DECIDERS = ('gpt-6-luna',)
 # The application's question types as the Decisions API names them. It has no box questions.
 QUESTION_TYPES = {'noul': 'predicate', 'choice': 'choice', 'score': 'score'}
+
+# What a reply carries for the next request (`carried`): a reasoning item's encrypted content, asked for with
+# `include` on a model that reasons and nothing stored (measured on 2026-12-13, WP-242), and sent back as
+# `{type: "reasoning", encrypted_content, summary: []}`, its summary required and empty, with no id.
+REASONING = 'reasoning'
+ENCRYPTED = 'reasoning.encrypted_content'
+# The code of a request refused for a reasoning item another organisation's key made, or one changed.
+NOT_VERIFIED = 'invalid_encrypted_content'
 
 # Sampling options the Responses API takes, by the name the application uses. It has no seed or stop sequences.
 OPTION_NAMES = {'temperature': 'temperature', 'top_p': 'top_p', 'num_predict': 'max_output_tokens'}
@@ -133,10 +159,12 @@ def effort(thinking, efforts):
 
 
 def limits(name):
-    known = LIMITS.get(base_name(name))
+    """A model's context and most a reply may hold: the table's, else the default for a chat model."""
+    known = LIMITS.get(base_name(name)) or (DEFAULT_LIMITS if kind(name) == 'chat' else None)
     return {'context_length': known[0], 'max_completion_tokens': known[1]} if known else {}
 
 
+# model-updates: openai-capabilities
 def describe(model):
     """Details of a chat model, in the shape the other hosted types give."""
     efforts, sampling = model_settings(model['id'])
@@ -258,26 +286,60 @@ def system_one_result(raw, questions):
     return dict({key: copy.deepcopy(value) for key, value in raw.items() if key != 'answers'}, answers=named_answers)
 
 
-def input_items(messages, images=None):
-    """History in Ollama's shape as Responses input items; `images` go on a final user message."""
+def carried_items(message, calls):
+    """The reasoning items a reply carried, by their place: (those before its text, those before the first call,
+    {a call's place: those before that call}). A part with a call among the reply's `calls` goes before it; one with
+    no call before the text; one whose call is not there before the first call. A part refused before, or one whose
+    value is not a non-empty string (an empty one is refused), is left out."""
+    first: list = []
+    lost: list = []
+    by_call: dict = {}
+    for part in message.get('carried') or ():
+        value = table(part).get('value')
+        if not isinstance(value, str) or not value or refused_before(value):
+            continue
+        item = {'type': REASONING, 'encrypted_content': value, 'summary': []}
+        place = part.get('call')
+        if place is None:
+            first.append(item)
+        elif type(place) is int and 0 <= place < calls:
+            by_call.setdefault(place, []).append(item)
+        else:
+            lost.append(item)
+    return first, lost, by_call
+
+
+def input_items(messages, images=None, carry=True):
+    """History in Ollama's shape as Responses input items; `images` go on a final user message. What a reply carried
+    goes back at its place where `carry` (`carried_items`)."""
     items: list = []
-    for message in wire_messages(messages, images):
+    for given, message in zip(messages, wire_messages(messages, images)):
         role, content = message['role'], message.get('content')
         if role == 'tool':
             items.append({'type': 'function_call_output', 'call_id': message['tool_call_id'],
                           'output': content if isinstance(content, str) else json.dumps(content)})
             continue
+        calls = message.get('tool_calls') or []
+        first, lost, by_call = carried_items(given, len(calls)) if carry and role == 'assistant' else ([], [], {})
+        items += first
         if isinstance(content, list):
             kind = 'output_text' if role == 'assistant' else 'input_text'
             content = [{'type': kind, 'text': part['text']} if part['type'] == 'text'
                        else {'type': 'input_image', 'image_url': part['image_url']['url']} for part in content]
         if content or role != 'assistant':
             items.append({'role': role, 'content': content})
-        for call in message.get('tool_calls') or []:
+        items += lost
+        for place, call in enumerate(calls):
             function = call['function']
+            items += by_call.get(place, [])
             items.append({'type': 'function_call', 'call_id': call['id'], 'name': function['name'],
                           'arguments': function['arguments']})
     return items
+
+
+def holds_carried(data):
+    """Whether a request sends a reasoning item a reply carried."""
+    return any(table(item).get('type') == REASONING for item in data.get('input') or ())
 
 
 def flat_tools(tools):
@@ -292,10 +354,11 @@ def flat_tools(tools):
 
 
 def responses_body(model, messages, options=None, thinking=None, logprobs=False, top_logprobs=None,
-                   images=None, format=None, keep_alive=None, tools=None):
-    """A streamed Responses API request; nothing is kept on the server."""
+                   images=None, format=None, keep_alive=None, tools=None, carry=True):
+    """A streamed Responses API request; nothing is kept on the server. A model that reasons is asked for its
+    reasoning's encrypted content, and given back what its replies carried where `carry`."""
     efforts, _sampling = model_settings(model)
-    data: dict = {'model': model, 'input': input_items(messages, images), 'stream': True, 'store': False}
+    data: dict = {'model': model, 'input': input_items(messages, images, carry), 'stream': True, 'store': False}
     refused = sorted(set(options or {}) - set(OPTION_NAMES)) + (['keep_alive'] if keep_alive is not None else [])
     if refused:
         raise ProviderError(_('This server does not accept: {0}.').format(', '.join(refused)))
@@ -318,12 +381,17 @@ def responses_body(model, messages, options=None, thinking=None, logprobs=False,
             data['reasoning']['effort'] = effort(thinking, efforts)
     elif thinking not in (None, False):
         raise ProviderError(_('Invalid thinking setting'))
+    include = []
     if logprobs:
-        data['include'] = ['message.output_text.logprobs']
+        include.append('message.output_text.logprobs')
         if top_logprobs is not None:
             if not isinstance(top_logprobs, int) or not 0 <= top_logprobs <= 20:
                 raise ProviderError(_('Top logprobs must be between 0 and 20'))
             data['top_logprobs'] = top_logprobs
+    if efforts:
+        include.append(ENCRYPTED)
+    if include:
+        data['include'] = include
     if tools:
         data['tools'] = flat_tools(tools)
     return data
@@ -352,6 +420,25 @@ def decode_event(line):
 STOPPED = {'max_output_tokens': 'length', 'content_filter': 'content_filter'}
 
 
+def counts(usage, resent):
+    """The last chunk's figures: the prompt, the output (its reasoning within it), what was read from a cache, the
+    reasoning alone (`eval_reasoning_count`), and whether the request was sent again without what it carried
+    (`reasoning_resent_count`)."""
+    figures = (('prompt_eval_count', usage.get('input_tokens')), ('eval_count', usage.get('output_tokens')),
+               ('prompt_eval_cached_count', table(usage.get('input_tokens_details')).get('cached_tokens')),
+               ('eval_reasoning_count', table(usage.get('output_tokens_details')).get('reasoning_tokens')))
+    found = {key: value for key, value in figures if type(value) is int}
+    if resent:
+        found['reasoning_resent_count'] = resent
+    return found
+
+
+def _chain(first, lines):
+    if first is not None:
+        yield first
+    yield from lines
+
+
 @dataclass(frozen=True)
 class OpenAIProvider(OpenAICompatibleProvider):
     kind = 'openai_official'
@@ -360,13 +447,15 @@ class OpenAIProvider(OpenAICompatibleProvider):
     key_url = 'https://platform.openai.com/api-keys'
     fixed_url = URL
     requires_key = True
+    is_paid = True
     key_optional = False
     optional_suffix = ''
     # The Responses API has no seed and no stop sequences.
     capabilities = Capabilities(embeddings=True, thinking_levels=True, structured_output=True, tools=True,
                                 logprobs=True, thinking_text=True, image_generation=True, image_references=True,
                                 decisions=True, decision_images=True, decision_question_limit=400,
-                                decision_image_formats=systemone.ASSET_FORMATS, left_out=('seed', 'stop'))
+                                decision_image_formats=systemone.ASSET_FORMATS, left_out=('seed', 'stop'),
+                                carries_reasoning=True, carries_past_summary=True)
 
     @classmethod
     def check_url(cls, url):
@@ -463,19 +552,51 @@ class OpenAIProvider(OpenAICompatibleProvider):
             body, endpoint = {'model': model, 'prompt': prompt, **options}, '/images/generations'
         return imaging.post(self, lambda: self._address(endpoint), body, timeout, cancellable)
 
-    def chat(self, model, messages, options=None, thinking=None, logprobs=False,
-             top_logprobs=None, images=None, timeout=300, cancellable=None, format=None,
-             keep_alive=None, tools=None):
-        data = self.request_body(model, messages, options, thinking, logprobs, top_logprobs, images,
-                                 format, keep_alive, tools)
-        parts: dict = {}   # Calls by their place in the output.
-        summaries: set = set()  # (item, index) of each summary part begun.
-        finish: str | None = None
-        usage: dict = {}
+    def _stream(self, data, timeout, cancellable):
+        """(the event lines of a request, its first event): an HTTP error is raised before anything streamed."""
         lines = self.transport.stream_lines(lambda: self._address('/responses'), lambda: data,
                                             timeout, cancellable, decode=decode_event, **self._hooks())
         try:
-            for event in lines:
+            first = next(lines)
+        except StopIteration:
+            return lines, None  # A body with no event: the spent stream, closed as any other.
+        except BaseException:
+            lines.close()
+            raise
+        return lines, first
+
+    def chat(self, model, messages, options=None, thinking=None, logprobs=False,
+             top_logprobs=None, images=None, timeout=300, cancellable=None, format=None,
+             keep_alive=None, tools=None):
+        settings = (options, thinking, logprobs, top_logprobs, images, format, keep_alive, tools)
+        data = self.request_body(model, messages, *settings)
+        resent = 0
+        try:
+            lines, first = self._stream(data, timeout, cancellable)
+        except RequestCancelled:
+            raise
+        except ProviderError as exc:
+            # A reasoning item works only in the organisation that made it, and a host's key may change in place: a
+            # request refused for an item it carried is sent once more without any.
+            if exc.kind != STATUS or exc.status != 400 or exc.code != NOT_VERIFIED or not holds_carried(data):
+                raise
+            data = self.request_body(model, messages, *settings, carry=False)
+            resent = 1
+            lines, first = self._stream(data, timeout, cancellable)
+            keep_refused(messages)  # Taken without them: from now on they are not sent, and nothing is sent twice.
+        yield from self._read(lines, first, resent)
+
+    def _read(self, lines, first, resent):
+        """Tureen's chunks from the events of a reply: text, the reasoning's summary, calls, and a last chunk with
+        the finish reason, the figures, the calls and what the reply carried."""
+        parts: dict = {}   # Calls by their place in the output.
+        summaries: set = set()  # (item, index) of each summary part begun.
+        carried: list = []  # (a reasoning item's encrypted content, the output index of the call it came before).
+        waiting: list = []  # Of `carried`, the places of those since the last call or the text.
+        finish: str | None = None
+        usage: dict = {}
+        try:
+            for event in _chain(first, lines):
                 if event is None:
                     continue
                 kind = event.get('type')
@@ -494,10 +615,22 @@ class OpenAIProvider(OpenAICompatibleProvider):
                 elif kind in ('response.output_item.added', 'response.output_item.done'):
                     item = table(event.get('item'))
                     if item.get('type') == 'function_call':
-                        part = parts.setdefault(event.get('output_index'), {'id': '', 'name': '', 'arguments': ''})
+                        index = event.get('output_index')
+                        if index not in parts:
+                            for place in waiting:
+                                carried[place][1] = index  # Before this call: sent back before it.
+                            waiting = []
+                        part = parts.setdefault(index, {'id': '', 'name': '', 'arguments': ''})
                         part['id'] = text(item.get('call_id')) or part['id']
                         part['name'] = text(item.get('name')) or part['name']
                         part['arguments'] = text(item.get('arguments')) or part['arguments']
+                    elif item.get('type') == 'message':
+                        waiting = []  # Before the text: sent back before it.
+                    elif (kind == 'response.output_item.done' and item.get('type') == REASONING
+                          and isinstance(item.get('encrypted_content'), str) and item['encrypted_content']):
+                        # The summary is shown as the reply's thinking and not kept: only what was encrypted is.
+                        waiting.append(len(carried))
+                        carried.append([item['encrypted_content'], None])
                 elif kind == 'response.function_call_arguments.delta':
                     part = parts.setdefault(event.get('output_index'), {'id': '', 'name': '', 'arguments': ''})
                     part['arguments'] += text(event.get('delta'))
@@ -515,16 +648,18 @@ class OpenAIProvider(OpenAICompatibleProvider):
         finally:
             lines.close()
         last: dict = {'message': {'content': '', 'thinking': ''}}
+        placed = sorted(index for index in parts if isinstance(index, int))
         if parts:
-            last['message']['tool_calls'] = whole_calls(
-                {index: part for index, part in parts.items() if isinstance(index, int)})
+            last['message']['tool_calls'] = whole_calls({index: parts[index] for index in placed})
         if finish is None:
             # Ended early: hand over what arrived and let the caller report the missing end.
             if parts:
                 yield last
             return
+        if carried:
+            last['message']['carried'] = [
+                dict({'value': value, 'type': REASONING}, **({'call': placed.index(index)} if index in placed else {}))
+                for value, index in carried]
         last.update(done=True, done_reason=finish)
-        counts = (('prompt_eval_count', usage.get('input_tokens')), ('eval_count', usage.get('output_tokens')),
-                  ('prompt_eval_cached_count', table(usage.get('input_tokens_details')).get('cached_tokens')))
-        last.update({key: value for key, value in counts if type(value) is int})
+        last.update(counts(usage, resent))
         yield last

@@ -2,9 +2,11 @@
 from gettext import gettext as _
 import copy
 import json
+import re
 
 from .decision import EDGES, parse_questions, parse_result
 from .image_generation import LABELS, media_type
+from .run_words import plan_markdown
 
 
 def portable(value):
@@ -17,6 +19,10 @@ def portable(value):
     return value
 
 
+# A type the file names otherwise than the app does, as the files have named it since they were first written.
+FILE_KINDS = {'conversation': 'model_conversation'}
+
+
 def _portable(snapshot):
     """A decision's questions and answers, and an image's settings, are named by the user and hold no
     credential, so they are kept whole."""
@@ -27,8 +33,11 @@ def _portable(snapshot):
 
 
 def export_json(snapshot):
+    conversation = _portable(copy.deepcopy(snapshot))
+    if 'kind' in conversation:
+        conversation['kind'] = FILE_KINDS.get(conversation['kind'], conversation['kind'])
     return json.dumps({'format': 'tureen-conversation', 'version': 1,
-                       'conversation': _portable(copy.deepcopy(snapshot))}, ensure_ascii=False, indent=2) + '\n'
+                       'conversation': conversation}, ensure_ascii=False, indent=2) + '\n'
 
 
 def _image(index, encoded, kind=None, label='Attachment'):
@@ -137,12 +146,20 @@ def _image_run(run):
     return parts
 
 
+def _heading_name(name) -> str:
+    """A name a model chose (a sub-agent's), as a Markdown heading holds it: one line, with no character that
+    Markdown reads as markup."""
+    from .notifications import plain
+    text = ' '.join(plain(str(name or '')).split())
+    return ' '.join(re.sub(r'[\\`*_{}\[\]()<>#+!|~]', '', text).split()) or '?'
+
+
 def export_markdown(snapshot):
     snapshot = _portable(snapshot)
     parts = ['# ' + snapshot['title'], '']
     for run in snapshot.get('runs', []):
         parts += _image_run(run) if snapshot.get('kind') == 'image' else _decision_run(run)
-    model_conversation = snapshot.get('kind') == 'model_conversation'
+    model_conversation = snapshot.get('kind') == 'conversation'
     if model_conversation:
         settings = snapshot['options']
         parts += ['Rounds: ' + str(settings['rounds']), '', 'Status: ' + snapshot['run']['status'], '']
@@ -151,16 +168,38 @@ def export_markdown(snapshot):
                       participant['model'] + ' — ' + participant['host'], '',
                       participant.get('system') or '', '', '```json',
                       json.dumps(participant, ensure_ascii=False, indent=2), '```', '']
+    if snapshot.get('kind') == 'agent':
+        parts += ['Tools: ' + (', '.join(snapshot['tools']) or 'none'), '']
     if snapshot.get('system'):
         parts += ['## System', '', snapshot['system'], '']
     for message in snapshot.get('messages', []):
+        if 'replacedBy' in message:
+            continue  # a turn another took the place of: in the JSON file alone
         heading = message.get('model', message['role'].title())
+        if message['role'] == 'run':
+            heading = 'Run'  # the run's words to its agent: a sub-agent ended (`chat_run.transcript`)
+        elif message.get('agent'):
+            # A sub-agent's message, after the result of the call that started it: its name, then its model or what
+            # the message is (its task, a tool's result).
+            heading = 'Sub-agent {} · {}'.format(_heading_name(message['agent']),
+                                                 'Task' if message['role'] == 'user' else heading)
         if model_conversation and 'turn' in message:
             heading = 'Round {} · Model {} · Attempt {} · {}'.format(
                 message['turn'] // 2 + 1, 'A' if message['participant'] == 0 else 'B', message['attempt'], heading)
-        parts += ['## ' + heading, '', message.get('content', ''), '']
+        content = message.get('content', '')
+        if message['role'] == 'plan':
+            # An agent's plan (WP-265): a step a line, as a list, so that each stays a line of its own.
+            content = plan_markdown(content)
+        parts += ['## ' + heading, '', content, '']
+        tokens = (message.get('summary') or {}).get('tokens') if message['role'] == 'summary' else None
+        if isinstance(tokens, dict):
+            parts += ['Summarised to fit the model’s context: about {} tokens became about {}.'.format(
+                tokens.get('summarised'), tokens.get('summary')), '']
         for index, encoded in enumerate(message.get('images', [])):
             parts += [_image(index, encoded), '']
+        # A PDF as a link of its own type, never as an image; numbered after the message's images.
+        for index, encoded in enumerate(message.get('documents', []), len(message.get('images', []))):
+            parts += [f'[Attachment {index + 1}](data:application/pdf;base64,{encoded.rpartition(",")[2]})', '']
         metadata = message.get('response_metadata') or {}
         if metadata.get('status'):
             parts += ['Status: ' + metadata['status'], '']
@@ -170,8 +209,22 @@ def export_markdown(snapshot):
     return '\n'.join(parts)
 
 
-def choose_export(parent, context, chat_id, format):
+def session_snapshot(runs, read_artifact, host_name, session):
+    """What export writes of a listed session (a run store row), by its kind's `snapshot` over its runs, read from
+    the run store `runs`; `read_artifact` gives an artifact's bytes, `host_name` a host's name."""
+    from . import chat_run, comparison, decision_run, image_run, model_conversation
+    from .agent import loop
+    exports = {'decision': decision_run.snapshot, 'image': image_run.snapshot, 'comparison': comparison.snapshot,
+               'conversation': model_conversation.snapshot, 'chat': chat_run.snapshot, 'agent': loop.snapshot}
+    read, _before = runs.read_session(session['id'])
+    return exports[session['kind']](session, read, read_artifact, host_name)
+
+
+def choose_export(parent, engine, submit, chat_id, format):
+    """Ask where to save a listed session, exported as `format`. The engine writes the text as an artifact
+    (`sessions/export`); it is read back in pieces on a worker (`submit`) and saved where the user chose."""
     from gi.repository import Gtk, Gio, GLib
+    from .engine.artifacts import read_whole
     from .widgets.feedback import toast
     dialog = Gtk.FileDialog(title=_('Export Conversation'), initial_name='conversation.' + ('json' if format == 'json' else 'md'))
     def chosen(dialog, result):
@@ -179,18 +232,195 @@ def choose_export(parent, context, chat_id, format):
             file = dialog.save_finish(result)
         except GLib.Error:
             return
-        # The writer barrier and read transaction define a saved snapshot.
-        def ready():
+        def write():
+            try:
+                made = engine.export_session({'contextId': chat_id, 'format': format})
+                data, _type = read_whole(engine, made['artifactId'])
+                file.replace_contents(data, None, False, Gio.FileCreateFlags.REPLACE_DESTINATION, None)
+                GLib.idle_add(toast, parent, _('Conversation exported'))
+            except Exception as exc:
+                GLib.idle_add(toast, parent, str(exc))
+        submit(write)
+    dialog.save(parent, None, chosen)
+
+
+
+def recipe_json(document):
+    """A recipe's document as its file holds it: the document as stored, format 1, pretty-printed."""
+    return json.dumps(document, ensure_ascii=False, indent=2) + '\n'
+
+
+def agent_json(document):
+    """A saved agent's document as its file holds it: the document as stored, format 1, pretty-printed, as a
+    recipe's (`recipe_json`)."""
+    return recipe_json(document)
+
+
+# How many bytes of a recipe's or an agent's file's name its name may give, before `.json`.
+NAME_BYTES = 200
+# The most of a file read as a recipe or an agent: a pretty-printed export takes more than the compact document the
+# engine's check bounds (`agent.recipe.MOST_BYTES`, an agent's too), which judges the size of what is read.
+READ_TIMES = 4
+
+
+def _file_name(name, fallback):
+    kept = ''.join('_' if character in '/\\' or not character.isprintable() else character for character in name or '')
+    kept = kept.strip(' .')
+    cut = kept.encode('utf-8')[:NAME_BYTES].decode('utf-8', 'ignore').strip(' .')
+    return (cut or fallback) + '.json'
+
+
+def recipe_file_name(name):
+    """The name a recipe's file is offered under: its name, with nothing a file's name cannot hold, cut to
+    `NAME_BYTES` bytes of UTF-8 (never inside a character), and `.json`."""
+    return _file_name(name, 'recipe')
+
+
+def agent_file_name(name):
+    """The name a saved agent's file is offered under, made as a recipe's (`recipe_file_name`)."""
+    return _file_name(name, 'agent')
+
+
+def _most_read():
+    """The most bytes of a file read as a recipe or an agent."""
+    from .agent.recipe import MOST_BYTES
+    return READ_TIMES * MOST_BYTES
+
+
+def _read_document(data, larger, not_one):
+    """What a file holds: (a JSON object, None), or (None, words): `larger()` past `_most_read`, not text in UTF-8,
+    not JSON, or `not_one()` for JSON that is no object."""
+    if len(data) > _most_read():
+        return None, larger()
+    try:
+        text = data.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        return None, _('This file is not text in UTF-8.')
+    try:
+        found = json.loads(text)
+    except json.JSONDecodeError as exc:
+        return None, _('This file is not JSON: line {0}, column {1}.').format(exc.lineno, exc.colno)
+    except (ValueError, RecursionError):
+        return None, _('This file is not JSON.')
+    if not isinstance(found, dict):
+        return None, not_one()
+    return found, None
+
+
+def read_recipe(data):
+    """What a recipe's file holds: (the document, None), or (None, the words of why it cannot be a recipe): larger
+    than `READ_TIMES` times what a recipe may hold, not text in UTF-8, not JSON, or not a JSON object. Its size and
+    shape are otherwise the engine's checks' to judge."""
+    return _read_document(
+        data, lambda: _('This file is larger than {0} KiB: it cannot be a recipe.').format(_most_read() // 1024),
+        lambda: _('This file is not a recipe.'))
+
+
+def read_agent(data):
+    """What a saved agent's file holds, read as a recipe's is (`read_recipe`), in an agent's words."""
+    return _read_document(
+        data, lambda: _('This file is larger than {0} KiB: it cannot be an agent.').format(_most_read() // 1024),
+        lambda: _('This file is not an agent.'))
+
+
+def _choose_import(parent, submit, done, title, read_document):
+    """Ask which file to import from; read it on a worker (`submit`), at most one byte more than `read_document`
+    takes, and give `done(document, refusal)` on the main loop."""
+    from gi.repository import Gtk, GLib
+    most = _most_read()
+    dialog = Gtk.FileDialog(title=title)
+
+    def chosen(dialog, result):
+        try:
+            file = dialog.open_finish(result)
+        except GLib.Error:
+            return
+        if file is None:
+            return
+
+        def read():
+            try:
+                stream, pieces, size = file.read(None), [], 0
+                try:
+                    while size <= most:
+                        piece = stream.read_bytes(most + 1 - size, None).get_data() or b''
+                        if not piece:
+                            break
+                        pieces.append(piece)
+                        size += len(piece)
+                finally:
+                    stream.close(None)
+                made = read_document(b''.join(pieces))
+            except GLib.Error as exc:
+                made = (None, exc.message or _('Error occurred.'))
+            GLib.idle_add(lambda: done(*made) and False)
+        submit(read)
+    dialog.open(parent, None, chosen)
+
+
+def choose_recipe_import(parent, submit, done):
+    """Ask which file to import a recipe from; read it on a worker (`submit`), at most one byte more than
+    `read_recipe` takes, and give `done(document, refusal)` on the main loop."""
+    _choose_import(parent, submit, done, _('Import Recipe'), read_recipe)
+
+
+def choose_agent_import(parent, submit, done):
+    """Ask which file to import a saved agent from, read as a recipe's is (`choose_recipe_import`), with
+    `read_agent`."""
+    _choose_import(parent, submit, done, _('Import Agent'), read_agent)
+
+
+def _choose_export(parent, submit, get, title, file_name, exported, gone):
+    """Ask where to save what `get()` reads on a worker (`submit`), a stored record with its `name` and `document`
+    (None: gone), offering `file_name(name)`; it is written on a worker as JSON (`recipe_json`). What happens is said
+    in the window's plain words (`say`): `exported`, `gone`, or what went wrong."""
+    from gi.repository import Gio, GLib, Gtk
+
+    def say(words):
+        parent.say(words)
+        return False
+
+    def read():
+        try:
+            found, error = get(), None
+        except Exception as exc:
+            found, error = None, str(exc) or _('Error occurred.')
+        GLib.idle_add(lambda: ask(found, error) and False)
+
+    def ask(found, error):
+        if found is None:
+            say(error or gone)
+            return
+        dialog = Gtk.FileDialog(title=title, initial_name=file_name(found['name']))
+        text = recipe_json(found['document']).encode('utf-8')
+
+        def chosen(dialog, result):
+            try:
+                file = dialog.save_finish(result)
+            except GLib.Error:
+                return
+
             def write():
                 try:
-                    snapshot = context.storage.export_snapshot(chat_id)
-                    if snapshot is None:
-                        raise ValueError(_('Conversation no longer exists.'))
-                    text = export_json(snapshot) if format == 'json' else export_markdown(snapshot)
-                    file.replace_contents(text.encode('utf-8'), None, False, Gio.FileCreateFlags.REPLACE_DESTINATION, None)
-                    GLib.idle_add(toast, parent, _('Conversation exported'))
+                    file.replace_contents(text, None, False, Gio.FileCreateFlags.REPLACE_DESTINATION, None)
+                    GLib.idle_add(say, exported)
                 except Exception as exc:
-                    GLib.idle_add(toast, parent, str(exc))
-            context.services.control.submit(write)
-        context.storage.after_pending_writes(ready)
-    dialog.save(parent, None, chosen)
+                    GLib.idle_add(say, (exc.message if isinstance(exc, GLib.Error) else str(exc))
+                                  or _('Error occurred.'))
+            submit(write)
+        dialog.save(parent, None, chosen)
+    submit(read)
+
+
+def choose_recipe_export(parent, engine, submit, recipe_id):
+    """Ask where to save a stored recipe, offering its name; its document is read (`recipes/get`) and written as
+    `recipe_json` on a worker (`submit`). What happens is said in the window's plain words (`say`)."""
+    _choose_export(parent, submit, lambda: engine.get_recipe({'id': recipe_id}), _('Export Recipe'),
+                   recipe_file_name, _('Recipe exported'), _('This recipe no longer exists.'))
+
+
+def choose_agent_export(parent, engine, submit, agent_id):
+    """Ask where to save a saved agent, offering its name; its document is read (`agents/get`) and written as
+    `agent_json` on a worker (`submit`), as a recipe's is (`choose_recipe_export`)."""
+    _choose_export(parent, submit, lambda: engine.get_agent({'id': agent_id}), _('Export Agent'),
+                   agent_file_name, _('Agent exported'), _('This agent no longer exists.'))

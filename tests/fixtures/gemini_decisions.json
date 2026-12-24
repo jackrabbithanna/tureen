@@ -1,0 +1,231 @@
+{
+ "_note": "Kept from the real Decisions API on 2026-12-13 (WP-242, g4.py): each request's body and the reply or error it was given, with no header, key or id.",
+ "request": {
+  "model": "gemini-decision-1",
+  "input": [
+   {
+    "type": "text",
+    "text": "A customer sent this picture of the paint sample they received. They ordered green."
+   },
+   {
+    "type": "image",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGO4IydHEmIY1TCqYfhqAACaMxgQdGu1YAAAAABJRU5ErkJggg==",
+    "mime_type": "image/png"
+   }
+  ],
+  "questions": {
+   "is_red": {
+    "type": "noul",
+    "instructions": "Is the sample in the picture red?"
+   },
+   "colour": {
+    "type": "choice",
+    "instructions": "Which colour is the sample?",
+    "criteria": {
+     "red": "",
+     "green": "",
+     "blue": "",
+     "other": "Any other colour."
+    }
+   },
+   "mismatch": {
+    "type": "score",
+    "instructions": "How far is the sample from what was ordered?",
+    "criteria": [
+     "The same colour.",
+     "A near shade.",
+     "A different colour altogether."
+    ]
+   }
+  }
+ },
+ "reply": {
+  "answers": {
+   "is_red": {
+    "confidence": 0.9105660059172968,
+    "noul": 0.9105660059172968,
+    "type": "noul"
+   },
+   "colour": {
+    "confidence": 0.9746812402243407,
+    "choice": "red",
+    "probabilities": {
+     "red": 0.9746812402243407,
+     "blue": 0.0008023724754642493,
+     "green": 0.007188487924655304,
+     "other": 0.017327899375539725
+    },
+    "type": "choice"
+   },
+   "mismatch": {
+    "confidence": 0.9769008444830878,
+    "score": 1.9751081152421461,
+    "probabilities": {
+     "0": 0.0017927292409416005,
+     "1": 0.02130642627597064,
+     "2": 0.9769008444830878
+    },
+    "legend": {
+     "0": "The same colour.",
+     "2": "A different colour altogether.",
+     "1": "A near shade."
+    },
+    "type": "score"
+   }
+  },
+  "usage": {
+   "total_tokens": 1319,
+   "total_input_tokens": 1319,
+   "input_tokens_by_modality": [
+    {
+     "modality": "text",
+     "tokens": 230
+    },
+    {
+     "modality": "image",
+     "tokens": 1089
+    }
+   ],
+   "total_output_tokens": 0
+  }
+ },
+ "images": {
+  "gif": {
+   "request": {
+    "model": "gemini-decision-1",
+    "input": [
+     {
+      "type": "image",
+      "data": "R0lGODlhAQABAIAAAP8AAAAAACwAAAAAAQABAAACAkQBADs=",
+      "mime_type": "image/gif"
+     }
+    ],
+    "questions": {
+     "red": {
+      "type": "noul",
+      "instructions": "Is the picture mostly red?"
+     }
+    }
+   },
+   "reply": {
+    "answers": {
+     "red": {
+      "confidence": 0.8791308160844469,
+      "noul": 0.8791308160844469,
+      "type": "noul"
+     }
+    },
+    "usage": {
+     "total_tokens": 1179,
+     "total_input_tokens": 1179,
+     "input_tokens_by_modality": [
+      {
+       "modality": "text",
+       "tokens": 90
+      },
+      {
+       "modality": "image",
+       "tokens": 1089
+      }
+     ],
+     "total_output_tokens": 0
+    }
+   }
+  },
+  "webp": {
+   "request": {
+    "model": "gemini-decision-1",
+    "input": [
+     {
+      "type": "image",
+      "data": "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==",
+      "mime_type": "image/webp"
+     }
+    ],
+    "questions": {
+     "red": {
+      "type": "noul",
+      "instructions": "Is the picture mostly red?"
+     }
+    }
+   },
+   "reply": {
+    "answers": {
+     "red": {
+      "confidence": 0.8740018067176014,
+      "noul": 0.12599819328239864,
+      "type": "noul"
+     }
+    },
+    "usage": {
+     "total_tokens": 1179,
+     "total_input_tokens": 1179,
+     "input_tokens_by_modality": [
+      {
+       "modality": "text",
+       "tokens": 90
+      },
+      {
+       "modality": "image",
+       "tokens": 1089
+      }
+     ],
+     "total_output_tokens": 0
+    }
+   }
+  }
+ },
+ "errors": {
+  "box": {
+   "request": {
+    "model": "gemini-decision-1",
+    "input": [
+     {
+      "type": "text",
+      "text": "A customer sent this picture of the paint sample they received. They ordered green."
+     },
+     {
+      "type": "image",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGO4IydHEmIY1TCqYfhqAACaMxgQdGu1YAAAAABJRU5ErkJggg==",
+      "mime_type": "image/png"
+     }
+    ],
+    "questions": {
+     "where": {
+      "type": "box",
+      "instructions": "Where is the red area?"
+     }
+    }
+   },
+   "status": 400,
+   "body": {
+    "error": {
+     "message": "The value 'box' is not supported for 'type' at 'questions.where'. Supported values: 'choice', 'noul', 'score'.",
+     "code": "invalid_request"
+    }
+   },
+   "says": "The value 'box' is not supported for 'type' at 'questions.where'. Supported values: 'choice', 'noul', 'score'."
+  },
+  "store": {
+   "request": {
+    "model": "gemini-decision-1",
+    "store": false,
+    "input": "The mug arrived cracked.",
+    "questions": {
+     "damaged": {
+      "type": "noul",
+      "instructions": "Did the item arrive damaged?"
+     }
+    }
+   },
+   "status": 400,
+   "body": {
+    "error": {
+     "message": "Unknown parameter 'store'.",
+     "code": "invalid_request"
+    }
+   },
+   "says": "Unknown parameter 'store'."
+  }
+ }
+}

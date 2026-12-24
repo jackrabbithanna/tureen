@@ -9,6 +9,7 @@ from gi.repository import GLib
 from src.app_context import AppContext
 from src.providers import RequestCancelled
 from test_transport import Server
+import store_reads
 
 
 def pump_until(predicate, timeout=4):
@@ -17,7 +18,9 @@ def pump_until(predicate, timeout=4):
     while time.monotonic() < deadline:
         while context.pending():
             context.iteration(False)
-        if predicate():
+        # A worker hands its result to the main loop before it counts as done, so a predicate that sees the work
+        # done may be read before the result is taken: it holds only once nothing is left for the loop to run.
+        if predicate() and not context.pending():
             return
         time.sleep(0.005)
     raise AssertionError('Timed out waiting for background work')
@@ -77,11 +80,6 @@ class AppContextTests(unittest.TestCase):
         pump_until(lambda: bool(running))
         self.assertEqual(running[0], [{'response': 'partial'}])
 
-        first.resume_requests()
-        self.assertFalse(first.knowledge.closed)
-        ready = self.server('json')
-        ready.server.payload = {'version': '1.0'}
-        self.assertEqual(first.providers.ollama_at(ready.host).version(), '1.0')
 
     def test_shutdown_stops_active_inference(self):
         context = self.open()
@@ -97,7 +95,7 @@ class AppContextTests(unittest.TestCase):
         context = self.open()
         release, called = threading.Event(), []
         context.storage.submit(release.wait, 5)
-        context.storage.after_pending_writes(lambda: called.append(True))
+        store_reads.after_pending_writes(context.storage, lambda: called.append(True))
         with self.assertRaisesRegex(RuntimeError, 'unsaved'):
             context.shutdown()
         self.assertFalse(context.storage.writer.closed)
@@ -115,16 +113,16 @@ class AppContextTests(unittest.TestCase):
             if len(attempts) == 1:
                 raise OSError('disk full')
         context.storage.submit(write, on_done=lambda: saved.append(True))
-        chat = context.storage.create_chat('queued behind the failure')
+        store_reads.save_draft(context.storage, dict(id='queued', mode='chat', text='queued behind the failure', settings={}, revision=1))
         pump_until(lambda: bool(errors))
         self.assertEqual(str(errors[0]), 'disk full')
         with self.assertRaisesRegex(RuntimeError, 'unsaved'):
             context.shutdown()
-        self.assertIsNone(context.storage.get_chat(chat['id']))
+        self.assertIsNone(store_reads.get_draft(context.storage, 'queued'))
         context.storage.writer.retry()
         pump_until(lambda: bool(saved) and context.storage.writer.idle and context.idle)
         self.assertEqual(len(attempts), 2)
-        self.assertIsNotNone(context.storage.get_chat(chat['id']))
+        self.assertEqual(store_reads.get_draft(context.storage, 'queued')['text'], 'queued behind the failure')
         context.shutdown(wait=True)
 
 

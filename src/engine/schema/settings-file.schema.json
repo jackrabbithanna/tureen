@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jackrabbithanna/tureen/settings-file/v1",
+  "title": "Tureen's settings file",
+  "description": "What `settings/export` writes (`src/settings_file.py`): the settings set for every profile and for each one, the remembered answers to approvals, the models each profile may use, the roles' bindings, the hosts, the outside MCP servers and the granted folders. No local id: a host is named by its name and type, a server by its name, a folder by its path. A secret is never written: `{\"secret\": true}` stands in its place.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "exported", "tureen", "settings", "rules", "allowedModels", "roles", "hosts",
+               "mcpServers", "folders"],
+  "properties": {
+    "format": {"const": "tureen-settings"},
+    "version": {"type": "integer", "minimum": 1},
+    "exported": {"type": "string",
+                 "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d{1,9})?(Z|[+-]\\d\\d:\\d\\d)$"},
+    "tureen": {"type": ["string", "null"]},
+    "settings": {"type": "array", "items": {"$ref": "#/$defs/Setting"}},
+    "rules": {"type": "array", "items": {"$ref": "#/$defs/Rule"}},
+    "allowedModels": {"type": "array", "items": {"$ref": "#/$defs/Allowed"}},
+    "roles": {"type": "array", "items": {"$ref": "#/$defs/Role"}},
+    "hosts": {"type": "array", "items": {"$ref": "#/$defs/Host"}},
+    "mcpServers": {"type": "array", "items": {"$ref": "#/$defs/Server"}},
+    "folders": {"type": "array", "items": {"$ref": "#/$defs/Folder"}}
+  },
+  "$defs": {
+    "Name": {"type": "string", "minLength": 1},
+    "Path": {"type": "string", "minLength": 1, "pattern": "^/"},
+    "Secret": {
+      "description": "What stands in a secret's place: the value is in the keyring of the computer it was exported on.",
+      "type": "object", "additionalProperties": false, "required": ["secret"],
+      "properties": {"secret": {"const": true}}
+    },
+    "HostNamed": {
+      "description": "A host as another computer finds it: by its name and its type (`provider`).",
+      "additionalProperties": false, "required": ["name", "provider"],
+      "properties": {"name": {"$ref": "#/$defs/Name"}, "provider": {"$ref": "#/$defs/Name"}}
+    },
+    "Values": {
+      "description": "Environment values or headers: each name to its text, or a secret's marker.",
+      "type": "object",
+      "additionalProperties": {
+        "type": ["string", "object"], "additionalProperties": false, "required": ["secret"],
+        "properties": {"secret": {"const": true}}
+      }
+    },
+    "Setting": {
+      "description": "A value stored for every profile (`profile` empty) or for one. A setting left at its default is not written. A setting of kind `model` names its host as `HostNamed` does: `{\"host\", \"model\"}`.",
+      "type": "object", "additionalProperties": false, "required": ["key", "profile", "value"],
+      "properties": {
+        "key": {"$ref": "#/$defs/Name"},
+        "profile": {"enum": ["", "tab", "cli", "mcp", "agent"]},
+        "value": {}
+      }
+    },
+    "Rule": {
+      "description": "A remembered answer to approvals, whole: a tool of Tureen's on a host's model or on none, an outside server's tool, a command's first words, or a tool's calls to one site.",
+      "type": "object", "additionalProperties": false, "required": ["kind", "effect", "profile"],
+      "properties": {
+        "kind": {"enum": ["tool", "mcp_tool", "command", "site"]},
+        "effect": {"enum": ["allow", "deny"]},
+        "profile": {"enum": ["", "mcp"]},
+        "tool": {"$ref": "#/$defs/Name"},
+        "host": {"type": ["object", "null"], "$ref": "#/$defs/HostNamed"},
+        "model": {"type": ["string", "null"], "minLength": 1},
+        "server": {"$ref": "#/$defs/Name"},
+        "prefix": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Name"}},
+        "site": {"$ref": "#/$defs/Name"}
+      },
+      "allOf": [
+        {"if": {"properties": {"kind": {"const": "tool"}}, "required": ["kind"]},
+         "then": {"required": ["tool", "host", "model"], "additionalProperties": false,
+                  "properties": {"kind": true, "effect": true, "profile": true, "tool": true, "host": true,
+                                 "model": true},
+                  "if": {"properties": {"host": {"type": "null"}}, "required": ["host"]},
+                  "then": {"properties": {"model": {"type": "null"}}},
+                  "else": {"properties": {"model": {"type": "string"}}}}},
+        {"if": {"properties": {"kind": {"const": "mcp_tool"}}, "required": ["kind"]},
+         "then": {"required": ["tool", "server"], "additionalProperties": false,
+                  "properties": {"kind": true, "effect": true, "profile": true, "tool": true, "server": true}}},
+        {"if": {"properties": {"kind": {"const": "command"}}, "required": ["kind"]},
+         "then": {"required": ["prefix"], "additionalProperties": false,
+                  "properties": {"kind": true, "effect": true, "profile": true, "prefix": true}}},
+        {"if": {"properties": {"kind": {"const": "site"}}, "required": ["kind"]},
+         "then": {"required": ["tool", "site"], "additionalProperties": false,
+                  "properties": {"kind": true, "effect": true, "profile": true, "tool": true, "site": true}}}
+      ]
+    },
+    "Entry": {
+      "description": "An allowed model: a host's model, any model of a host (`model` null), or any host (both null).",
+      "type": "object", "additionalProperties": false, "required": ["host", "model"],
+      "properties": {
+        "host": {"type": ["object", "null"], "$ref": "#/$defs/HostNamed"},
+        "model": {"type": ["string", "null"], "minLength": 1}
+      },
+      "if": {"properties": {"host": {"type": "null"}}, "required": ["host"]},
+      "then": {"properties": {"model": {"type": "null"}}}
+    },
+    "Allowed": {
+      "description": "The models a profile may use, its whole list.",
+      "type": "object", "additionalProperties": false, "required": ["profile", "models"],
+      "properties": {
+        "profile": {"enum": ["tab", "cli", "mcp", "agent"]},
+        "models": {"type": "array", "items": {"$ref": "#/$defs/Entry"}}
+      }
+    },
+    "Role": {
+      "description": "A role, by its name and kind, and its binding for every session (null for none).",
+      "type": "object", "additionalProperties": false, "required": ["name", "kind", "binding"],
+      "properties": {
+        "name": {"$ref": "#/$defs/Name"},
+        "kind": {"enum": ["chat", "decision", "image", "embedding"]},
+        "binding": {
+          "type": ["object", "null"], "additionalProperties": false, "required": ["host", "model"],
+          "properties": {"host": {"type": "object", "$ref": "#/$defs/HostNamed"}, "model": {"$ref": "#/$defs/Name"}}
+        }
+      }
+    },
+    "Host": {
+      "description": "A host, its address with no user or password in it. `apiKey`: it had a key; `urlCredentials`: its address had a user and password; `refusalFallback`: another of its models may answer a request its model declines, where its type can (absent from a file made before Tureen kept it).",
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "shortName", "provider", "url", "isDefault", "paid"],
+      "properties": {
+        "name": {"$ref": "#/$defs/Name"},
+        "shortName": {"type": ["string", "null"]},
+        "provider": {"$ref": "#/$defs/Name"},
+        "url": {"$ref": "#/$defs/Name"},
+        "urlCredentials": {"$ref": "#/$defs/Secret"},
+        "isDefault": {"type": "boolean"},
+        "paid": {"type": "boolean"},
+        "refusalFallback": {"type": "boolean"},
+        "apiKey": {"$ref": "#/$defs/Secret"}
+      }
+    },
+    "Server": {
+      "description": "An outside MCP server, by the fields `servers/add` takes; its address with no user or password in it (`urlCredentials`: it had them).",
+      "type": "object", "additionalProperties": false, "required": ["name", "transport"],
+      "properties": {
+        "name": {"$ref": "#/$defs/Name"},
+        "transport": {"enum": ["stdio", "http"]},
+        "command": {"type": ["string", "null"]},
+        "arguments": {"type": "array", "items": {"type": "string"}},
+        "workingFolder": {"type": ["string", "null"]},
+        "environment": {"$ref": "#/$defs/Values"},
+        "url": {"type": ["string", "null"]},
+        "urlCredentials": {"$ref": "#/$defs/Secret"},
+        "headers": {"$ref": "#/$defs/Values"},
+        "isEnabled": {"type": "boolean"},
+        "isRequired": {"type": "boolean"},
+        "modelAnswers": {"type": "boolean"},
+        "trust": {"enum": ["ask", "ask_writes", "never_ask"]},
+        "startSeconds": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "callSeconds": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "contained": {"type": "boolean"},
+        "containedFolders": {
+          "type": "array",
+          "items": {"type": "object", "additionalProperties": false, "required": ["path", "write"],
+                    "properties": {"path": {"$ref": "#/$defs/Path"}, "write": {"type": "boolean"}}}
+        },
+        "containedNetwork": {"type": "boolean"},
+        "roots": {"type": "boolean"}
+      }
+    },
+    "Folder": {
+      "description": "A folder granted to the agent, by its real path.",
+      "type": "object", "additionalProperties": false, "required": ["path"],
+      "properties": {
+        "path": {"$ref": "#/$defs/Path"},
+        "trust": {"enum": ["read_only", "ask", "trusted"]},
+        "network": {"type": "boolean"},
+        "environment": {"$ref": "#/$defs/Values"},
+        "binds": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/Path"}},
+        "showSecrets": {"type": "boolean"}
+      }
+    }
+  }
+}

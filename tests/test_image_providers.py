@@ -15,6 +15,7 @@ from src.providers import (LMStudioProvider, OllamaCloudProvider, OllamaProvider
                            OpenRouterProvider, ProviderError, RequestCancelled, generates)
 from src.providers import imaging
 from src.providers.openai import fingerprint
+from src.providers.gemini import GeminiProvider
 from src.providers.openai_platform import OpenAIProvider
 from src.providers.vercel import VercelProvider
 from src.services import Services
@@ -24,6 +25,8 @@ ROUTER = json.loads((FIXTURES / 'images_openrouter.json').read_text())
 GATEWAY = json.loads((FIXTURES / 'images_vercel.json').read_text())
 OFFICIAL = json.loads((FIXTURES / 'images_openai.json').read_text())
 OPENAI_MODELS = json.loads((FIXTURES / 'openai_models.json').read_text())
+GOOGLE = json.loads((FIXTURES / 'gemini_images.json').read_text())
+GEMINI_MODELS = json.loads((FIXTURES / 'gemini_models.json').read_text())
 PNG = ROUTER['answer']['data'][0]['b64_json']
 JPEG = base64.b64encode(b'\xff\xd8\xff\xe0' + b'\0' * 16).decode()
 PROMPT = 'A small red apple on a white table'
@@ -493,3 +496,45 @@ class OpenAITests(Generating, unittest.TestCase):
             {'image_url': 'data:image/png;base64,' + PNG}, {'image_url': 'data:image/jpeg;base64,' + JPEG}]})
         with self.assertRaisesRegex(ProviderError, 'does not accept: seed'):
             self.generate(options={'seed': 1})
+
+
+class GeminiTests(Generating, unittest.TestCase):
+    KIND = GeminiProvider
+    PREFIX = '/gemini'
+    RECORDED = GOOGLE
+    MODEL = 'gemini-3.1-flash-lite-image'
+
+    def lists(self):
+        return {'/models?pageSize=1000': GEMINI_MODELS}
+
+    def answer(self):
+        return GOOGLE['reply']
+
+    def test_key_goes_with_the_request_and_is_kept_out_of_errors(self):
+        # The key goes as `x-goog-api-key`, not as a bearer token; its own tests are in test_gemini.
+        self.generate(provider=self.keyed())
+        self.assertEqual({request[2] for request in self.server.received}, {None})
+        self.server.status, self.server.body = 400, b'{"error": {"message": "no sk-secret", "code": "invalid_request"}}'
+        with self.assertRaises(ProviderError) as caught:
+            self.generate(provider=self.keyed())
+        self.assertEqual(str(caught.exception), 'no [redacted]')
+        self.server.status = 401
+        with self.assertRaisesRegex(ProviderError, 'rejected the API key, or requires one'):
+            self.generate(provider=self.keyed())
+
+    def test_image_models_come_from_the_one_list_by_name_and_one_request_makes_one_image(self):
+        provider = self.provider()
+        entries = {entry['name']: entry for entry in provider.list_image_models()}
+        self.assertEqual(self.paths(), ['/gemini/v1beta/models?pageSize=1000'])
+        self.assertEqual(len(entries), 9)
+        parameters = provider.image_parameters(entries[self.MODEL])
+        self.assertEqual(([option.name for option in parameters.options], parameters.count(), parameters.references),
+                         (['aspect_ratio', 'resolution', 'output_format'], (1, 1), 14))
+        answer = self.generate(options={'aspect_ratio': '1:1', 'resolution': '1K', 'output_format': 'jpeg'},
+                               references=[PNG])
+        self.assertEqual(self.paths()[-1], '/gemini/v1beta/interactions')
+        self.assertEqual(self.sent()['response_format'], {'type': 'image', 'aspect_ratio': '1:1', 'image_size': '1K',
+                                                          'mime_type': 'image/jpeg'})
+        result = image_generation.parse_result(answer)
+        self.assertEqual([image.media_type for image in result.images], ['image/jpeg'])
+        self.assertIsNone(result.cost)  # Google gives tokens, not a price.

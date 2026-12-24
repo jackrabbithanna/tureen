@@ -2,18 +2,8 @@
 <interface domain="tureen">
   <requires lib="gtk" version="4.18"/>
   <requires lib="Adw" version="1.9"/>
-  <template class="GenerationTab" parent="GtkBox">
+  <template class="ChatEditor" parent="GtkBox">
     <property name="orientation">vertical</property>
-    <child>
-      <object class="GtkButton" id="older_button">
-        <property name="label" translatable="yes">Load Older Messages</property>
-        <property name="visible">False</property>
-      </object>
-    </child>
-    <child>
-      <object class="MessageList" id="message_list">
-      </object>
-    </child>
     <child>
       <object class="ChatInput" id="chat_input">
       </object>
@@ -24,13 +14,20 @@
         <property name="margin-start">12</property>
         <property name="margin-end">12</property>
         <property name="child">
-          <object class="GtkBox" id="options_box">
-            <property name="orientation">vertical</property>
-            <property name="spacing">6</property>
-            <child>
-              <object class="OptionsPanel" id="options_panel">
+          <object class="GtkScrolledWindow" id="options_scroll">
+            <property name="hscrollbar-policy">never</property>
+            <property name="propagate-natural-height">True</property>
+            <property name="max-content-height">320</property>
+            <property name="child">
+              <object class="GtkBox" id="options_box">
+                <property name="orientation">vertical</property>
+                <property name="spacing">6</property>
+                <child>
+                  <object class="OptionsPanel" id="options_panel">
+                  </object>
+                </child>
               </object>
-            </child>
+            </property>
           </object>
         </property>
       </object>

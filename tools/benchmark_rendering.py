@@ -3,6 +3,7 @@
 import argparse
 import gettext
 import json
+import os
 import platform
 from pathlib import Path
 import statistics
@@ -10,6 +11,8 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# Settings live in memory only, never in the user's dconf.
+os.environ['GSETTINGS_BACKEND'] = 'memory'
 gettext.install('tureen')
 import gi
 gi.require_version('Gtk', '4.0')

@@ -1,7 +1,9 @@
-"""What the repositories share: the connection provider and rows read by several of them."""
-import base64
+"""What the repositories share: the connection provider, and a table of documents kept under names (the recipes', the
+saved agents')."""
 import json
+import time
 import uuid
+from typing import Optional
 
 
 class Repository:
@@ -14,106 +16,72 @@ class Repository:
         return self.connections.connection()
 
 
-def read_messages(conn, chat_id, limit=None, offset=0, include_ids=False):
-    messages = []
-    cursor = conn.execute("""
-        SELECT id, role, content, model, thinking_content, api_details, response_metadata,
-               tool_calls, tool_name, tool_call_id, uid, extra
-        FROM messages
-        WHERE chat_id = ?
-        ORDER BY order_index ASC LIMIT ? OFFSET ?
-    """, (chat_id, -1 if limit is None else limit, offset))
-    rows = cursor.fetchall()
-    for row in rows:
-        msg_id = row["id"]
-        msg = {
-            "role": row["role"],
-            "content": row["content"]
-        }
-        if row["model"] is not None:
-            msg["model"] = row["model"]
-        if row["thinking_content"] is not None:
-            msg["thinking_content"] = row["thinking_content"]
-        if row["api_details"] is not None:
-            try:
-                msg["api_details"] = json.loads(row["api_details"])
-            except Exception:
-                pass
+class NameTaken(ValueError):
+    """Another row of the table has this name, case set aside: `name` as that row has it, and its `id`."""
 
-        if row["response_metadata"]:
-            msg["response_metadata"] = json.loads(row["response_metadata"])
-        if row['tool_calls'] is not None:
-            msg['tool_calls'] = json.loads(row['tool_calls'])
-        for key in ('tool_name', 'tool_call_id'):
-            if row[key] is not None:
-                msg[key] = row[key]
-
-        # Fetch attached images
-        img_cursor = conn.execute("SELECT image_data FROM message_images WHERE message_id = ?", (msg_id,))
-        img_rows = img_cursor.fetchall()
-        if img_rows:
-            images_b64 = []
-            for img_row in img_rows:
-                img_bin = img_row["image_data"]
-                img_b64 = base64.b64encode(img_bin).decode("utf-8")
-                images_b64.append(img_b64)
-            msg["images"] = images_b64
-
-        msg.update(json.loads(row['extra'] or '{}'))
-        if include_ids:
-            msg['uid'] = row['uid']
-        messages.append(msg)
-    return messages
+    def __init__(self, name: str, row_id: str):
+        super().__init__(name)
+        self.name, self.id = name, row_id
 
 
-def append_messages(conn, chat_id, messages, start):
-    fields = ('role', 'content', 'model', 'thinking_content', 'api_details',
-              'response_metadata', 'tool_calls', 'tool_name', 'tool_call_id', 'extra')
-    json_fields = ('api_details', 'response_metadata', 'tool_calls')
-    known = set(fields) | {'images', 'uid'}
-    for index, message in enumerate(messages, start):
-        uid = message.get('uid')
-        old = conn.execute('SELECT * FROM messages WHERE chat_id=? AND (uid=? OR order_index=?)',
-                           (chat_id, uid, index)).fetchone()
-        values = {k: message.get(k) for k in fields}
-        values['content'] = message.get('content', '')
-        values['extra'] = json.dumps({k: v for k, v in message.items() if k not in known})
-        for key in json_fields:
-            values[key] = json.dumps(message[key]) if key in message and message[key] is not None else None
-        if old is None:
-            cursor = conn.execute('INSERT INTO messages(chat_id,uid,order_index,' + ','.join(fields)
-                + ') VALUES (' + ','.join('?' for _ in range(len(fields)+3)) + ')',
-                (chat_id, uid or str(uuid.uuid4()), index, *(values[k] for k in fields)))
-            id = cursor.lastrowid
-        else:
-            id = old['id']
-            if any(old[k] != values[k] for k in fields):
-                conn.execute('UPDATE messages SET ' + ','.join(k+'=?' for k in fields) + ' WHERE id=?',
-                             (*(values[k] for k in fields), id))
-        images = [base64.b64decode(image.split(',', 1)[-1], validate=True) for image in message.get('images', [])]
-        previous = [r[0] for r in conn.execute('SELECT image_data FROM message_images WHERE message_id=? ORDER BY id', (id,))] if old else []
-        if images != previous:
-            conn.execute('DELETE FROM message_images WHERE message_id=?', (id,))
-            conn.executemany('INSERT INTO message_images(message_id,image_data) VALUES (?,?)', [(id, raw) for raw in images])
+def _row(row) -> dict:
+    return {'id': row['id'], 'name': row['name'], 'document': json.loads(row['document']), 'format': row['format'],
+            'created_at': row['created_at'], 'updated_at': row['updated_at']}
 
 
-def save_messages(conn, chat_id, messages):
-    append_messages(conn, chat_id, messages, 0)
-    conn.execute('DELETE FROM messages WHERE chat_id=? AND order_index>=?', (chat_id, len(messages)))
+class NamedDocuments(Repository):
+    """A table (`table`) of JSON documents, each under a name no other row has, case set aside (`casefold`: "Daily" and
+    "daily" are one name): `id`, `name`, `document`, `format`, `created_at` and `updated_at`, and a unique index on the
+    folded name, which needs the connections' `casefold` function to write the table. A document is checked before it
+    is put; the table keeps it as it is given, with the format it was written in, and refuses a name another row holds.
+    Callers write on the writer thread."""
 
+    table = ''
 
-def read_draft(conn, id):
-    row = conn.execute('SELECT * FROM drafts WHERE id=?', (id,)).fetchone()
-    if row is None:
-        return None
-    draft = dict(row)
-    draft['settings'] = json.loads(draft['settings'])
-    draft['targets'] = json.loads(draft['targets'])
-    draft['images'] = [base64.b64encode(r[0]).decode('ascii') for r in conn.execute(
-        'SELECT image_data FROM draft_images WHERE draft_id=? ORDER BY position', (id,))]
-    return draft
+    def every(self) -> list:
+        """Every row, by name, case aside."""
+        with self._get_conn() as conn:
+            rows = conn.execute(f'SELECT * FROM {self.table} ORDER BY casefold(name), name').fetchall()
+        return [_row(row) for row in rows]
 
+    def get(self, row_id: str) -> Optional[dict]:
+        with self._get_conn() as conn:
+            row = conn.execute(f'SELECT * FROM {self.table} WHERE id=?', (row_id,)).fetchone()
+        return None if row is None else _row(row)
 
-def consume_draft(conn, id, revision=None):
-    if id:
-        conn.execute('DELETE FROM drafts WHERE id=? AND (? IS NULL OR revision<=?)', (id, revision, revision))
+    def named(self, name: str) -> Optional[dict]:
+        """The row of this name, case set aside."""
+        with self._get_conn() as conn:
+            row = conn.execute(f'SELECT * FROM {self.table} WHERE casefold(name)=casefold(?)', (name,)).fetchone()
+        return None if row is None else _row(row)
+
+    def put(self, document: dict, row_id: Optional[str] = None, at: Optional[float] = None) -> tuple:
+        """Store a checked document under its name: a new row, or with `row_id` the one of that id replaced (renamed
+        when its name is another, or the same in another case). Returns (the row, whether it is new). KeyError for an
+        id no row has; NameTaken for a name another row holds, case set aside."""
+        name, text = document['name'], json.dumps(document, ensure_ascii=False, separators=(',', ':'))
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            taken = conn.execute(f'SELECT id, name FROM {self.table} WHERE casefold(name)=casefold(?)',
+                                 (name,)).fetchone()
+            if taken is not None and taken[0] != row_id:
+                raise NameTaken(taken[1], taken[0])
+            if row_id is None:
+                row_id, created = str(uuid.uuid4()), True
+                conn.execute(f'INSERT INTO {self.table}(id, name, document, format, created_at, updated_at) '
+                             'VALUES (?, ?, ?, ?, ?, ?)', (row_id, name, text, document['format'], at, at))
+            else:
+                created = False
+                if conn.execute(f'UPDATE {self.table} SET name=?, document=?, format=?, updated_at=? WHERE id=?',
+                                (name, text, document['format'], at, row_id)).rowcount == 0:
+                    raise KeyError(row_id)
+            row = conn.execute(f'SELECT * FROM {self.table} WHERE id=?', (row_id,)).fetchone()
+            conn.commit()
+        return _row(row), created
+
+    def delete(self, row_id: str) -> bool:
+        with self._get_conn() as conn:
+            deleted = conn.execute(f'DELETE FROM {self.table} WHERE id=?', (row_id,)).rowcount > 0
+            conn.commit()
+        return deleted

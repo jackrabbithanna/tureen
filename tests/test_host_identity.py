@@ -1,18 +1,18 @@
 """A host is its type and address: caches and reservations never mix two types at one address."""
+import threading
 import unittest
-from types import SimpleNamespace
 from unittest.mock import patch
 
 from gi.repository import Gio
 
 from provider_fixture import LIMITED, OPTIONAL_KEY, limited_host, provider_patch
-from src.chat_controller import ChatController
-from src.comparison import ComparisonRun, prepare_run
+from src.comparison import check_targets
 from src.model_conversation import validate_participants
 from src.providers import OllamaProvider
 from src.providers.registry import PROVIDERS
 from src.records import ModelTarget, RequestSettings
-from src.services import host_key, model_key
+from src.sending import check_target
+from src.lanes import host_key, model_key
 import test_workspace
 
 URL = 'http://localhost:11434'
@@ -70,17 +70,19 @@ class HostIdentityTests(unittest.TestCase):
         models = self.context.services.models
         with patch.dict(PROVIDERS, LIMITED):
             local, again, limited = self.hosts()
-            controller = SimpleNamespace(services=self.context.services)
             self.assertTrue(models.reserve(local, 'model'))
+            # The window's model manager unloads it through the first record, as the engine reserves it.
+            unloading = self.context.directory.unloading_key(local, 'model')
+            self.context.directory.unloading.add(unloading)
             try:
                 # A second record of the type is the same server, however its address was typed.
                 self.assertFalse(models.reserve(again, 'model:latest'))
                 with self.assertRaisesRegex(ValueError, 'unloading'):
-                    ChatController.check_target(controller, again, 'model')
+                    check_target(self.context, again, 'model')
                 with self.assertRaisesRegex(ValueError, 'Wait for the model operation'):
                     with models.using(self.context.connection(again), 'model'):
                         pass
-                self.assertEqual(ChatController.check_target(controller, limited, 'model'), URL)
+                self.assertEqual(check_target(self.context, limited, 'model'), URL)
                 with models.using(self.context.connection(limited), 'model'):
                     self.assertTrue(models.busy(limited, 'model'))
                     self.assertFalse(models.busy(local, 'model'))
@@ -89,23 +91,55 @@ class HostIdentityTests(unittest.TestCase):
                 models.release(limited, 'model')
             finally:
                 models.release(local, 'model')
+                self.context.directory.unloading.discard(unloading)
             self.assertEqual(models.reserved, set())
             with models.using(self.context.connection(again), 'model'):
                 self.assertTrue(models.busy(local, 'model'))
                 self.assertFalse(models.busy(limited, 'model'))
 
-    def test_window_counts_a_request_as_busy_only_for_its_own_type(self):
-        from src.window import TureenWindow
+    def test_a_claim_counts_as_busy_only_for_its_own_type(self):
+        models = self.context.services.models
         with patch.dict(PROVIDERS, LIMITED):
             local, again, limited = self.hosts()
-            request = SimpleNamespace(connection=self.context.connection(limited),
-                                      settings=SimpleNamespace(target=ModelTarget(limited['id'], URL, 'model')))
-            window = SimpleNamespace(context=self.context, tabs=lambda: [SimpleNamespace(request=request)])
-            self.assertTrue(TureenWindow.is_model_busy(window, limited, 'model'))
-            self.assertFalse(TureenWindow.is_model_busy(window, local, 'model'))
-            request.connection = self.context.connection(again)
-            self.assertTrue(TureenWindow.is_model_busy(window, local, 'model:latest'))
-            self.assertFalse(TureenWindow.is_model_busy(window, limited, 'model'))
+            claim = models.claim(self.context.connection(limited), 'model')
+            self.assertTrue(models.busy(limited, 'model'))
+            self.assertFalse(models.busy(local, 'model'))
+            self.assertFalse(models.reserve(limited, 'model'))
+            self.assertTrue(models.reserve(local, 'model'))
+            models.release(local, 'model')
+            # Released from another thread, and again: only the first counts.
+            thread = threading.Thread(target=claim.release)
+            thread.start()
+            thread.join(2)
+            claim.release()
+            self.assertEqual(models.active, {})
+            claim = models.claim(self.context.connection(again), 'model')
+            self.assertTrue(models.busy(local, 'model:latest'))
+            self.assertFalse(models.busy(limited, 'model'))
+            claim.release()
+            self.assertFalse(models.busy(local, 'model'))
+
+    def test_a_reserved_model_can_be_claimed_but_not_used(self):
+        models = self.context.services.models
+        local = self.storage.get_all_hosts()[0]
+        self.assertTrue(models.reserve(local, 'model'))
+        # A run that starts meanwhile claims the model, and fails when it is sent.
+        claim = models.claim(local, 'model:latest')
+        with self.assertRaisesRegex(ValueError, 'Wait for the model operation'):
+            with models.using(self.context.connection(local), 'model'):
+                pass
+        claim.release()
+        models.release(local, 'model')
+        self.assertEqual((models.active, models.reserved), ({}, set()))
+        # A source that reports work elsewhere is part of the answer, and of reserving.
+        waiting = {('model', 'other')}
+        models.add_source(lambda host, model: (model, host['name']) in waiting if isinstance(host, dict) else False)
+        other = self.storage.add_host('other', 'http://other:11434')
+        self.assertTrue(models.busy(other, 'model'))
+        self.assertFalse(models.reserve(other, 'model'))
+        waiting.clear()
+        self.assertTrue(models.reserve(other, 'model'))
+        models.release(other, 'model')
 
     def test_validators_check_each_target_against_its_own_type(self):
         with patch.dict(PROVIDERS, LIMITED), provider_patch('list_models', side_effect=by_kind), \
@@ -113,7 +147,7 @@ class HostIdentityTests(unittest.TestCase):
             local, again, limited = self.hosts()
             def compare(first, second):
                 targets = [dict(host_id=local['id'], model=first), dict(host_id=limited['id'], model=second)]
-                return prepare_run(self.context, ComparisonRun(), 'question', [], RequestSettings(), targets, None, 0)
+                return check_targets(self.context, targets, RequestSettings().wire)
             def converse(first, second):
                 people = [RequestSettings(target=ModelTarget(local['id'], None, first)),
                           RequestSettings(target=ModelTarget(limited['id'], None, second))]
@@ -123,9 +157,9 @@ class HostIdentityTests(unittest.TestCase):
                     for first, second in (('only-limited', 'shared'), ('shared', 'only-ollama')):
                         with self.assertRaisesRegex(ValueError, 'no longer available'):
                             check(first, second)
-            self.assertEqual(len(compare('only-ollama', 'only-limited')['targets']), 2)
+            self.assertEqual(len(compare('only-ollama', 'only-limited')), 2)
             # One model on two types at one address is two targets.
-            self.assertEqual(len(compare('shared', 'shared')['targets']), 2)
+            self.assertEqual(len(compare('shared', 'shared')), 2)
             resolved, connections = converse('only-ollama', 'only-limited')
             self.assertEqual([host_key(c) for c in connections], [('ollama', URL), ('limited', URL)])
             self.assertEqual([s.target.url for s in resolved], [URL, URL])

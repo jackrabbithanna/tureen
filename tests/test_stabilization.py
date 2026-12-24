@@ -1,37 +1,16 @@
 """Behavioral regressions discovered during the stabilization review."""
-import tempfile
 import unittest
 from unittest.mock import patch
 
-from gi.repository import Gdk, Gtk
-from src.database import DatabaseManager
+from gi.repository import Gdk
 from src.markdown_view import MarkdownView
-from src.widgets.message_list import MessageList
-from src.bubbles import AiBubble
+from provider_fixture import provider_patch
 import test_ui
 from test_ui import pump_until
+import store_reads
 
 
 class CleanupTests(unittest.TestCase):
-    def test_collection_only_chat_survives_cleanup(self):
-        with tempfile.TemporaryDirectory() as directory:
-            db = DatabaseManager(directory + '/test.db')
-            db.chats.create_chat('configured', 'New Chat', 0, 0, '')
-            db.chats.save_tool_state('configured', options={'knowledge': {'selection': {}, 'collection_ids': ['manuals']}})
-            db.chats.create_chat('unused', 'New Chat', 0, 0, '')
-            db.chats.cleanup_empty_chats()
-            self.assertIsNotNone(db.chats.get_chat('configured'))
-            self.assertIsNone(db.chats.get_chat('unused'))
-
-    def test_scoped_cleanup_leaves_other_open_empty_chats(self):
-        with tempfile.TemporaryDirectory() as directory:
-            db = DatabaseManager(directory + '/test.db')
-            for chat_id in ('closing', 'open'):
-                db.chats.create_chat(chat_id, 'New Chat', 0, 0, '')
-            db.chats.cleanup_empty_chats('closing')
-            self.assertIsNone(db.chats.get_chat('closing'))
-            self.assertIsNotNone(db.chats.get_chat('open'))
-
     def test_fences_preserve_literal_content(self):
         class Parser:
             _parse_blocks = MarkdownView._parse_blocks
@@ -51,64 +30,35 @@ class LifecycleTests(unittest.TestCase):
     make_window = test_ui.UITests.make_window
 
     def test_collection_only_tab_survives_close(self):
+        # A tab never sent, with only its sources chosen, keeps them as a draft when it closes.
         window, tab = self.make_window()
         tab.knowledge_control.load({'collection_ids': ['manuals'], 'selection': {}})
-        tab._persist_tool_options()
+        tab.knowledge_control.toggle.set_active(True)  # its Use Knowledge check, clicked
         window.close_tab(tab)
-        pump_until(lambda: window.tab_view.get_n_pages() == 0 and self.storage.writer.idle)
-        self.assertIsNotNone(self.storage.get_chat(tab.strategy.chat_id))
+        pump_until(lambda: window.tab_view.get_n_pages() == 0 and store_reads.settled(self.storage))
+        draft = store_reads.get_draft(self.storage, tab.draft.id)
+        self.assertEqual((draft['settings']['knowledge']['collection_ids'], draft['settings']['knowledge']['enabled']),
+                         (['manuals'], True))
 
     def test_delete_requires_confirmation(self):
         window, tab = self.make_window()
-        pump_until(lambda: self.storage.writer.idle)
+        self.chat = self.stack.enter_context(provider_patch('chat', return_value=iter(
+            [{'message': {'content': 'Kept'}, 'done': True}])))
+        test_ui.UITests.sent(self, tab, 'Keep me')
+        session = tab.session_id
+        self.assertIsNotNone(store_reads.get_chat(self.storage, session))
         with patch('src.window.Adw.AlertDialog.present') as presented:
-            dialog = window.delete_chat(tab.strategy.chat_id)
+            dialog = window.delete_chat(session)
         self.assertTrue(presented.called)
-        self.assertIsNotNone(self.storage.get_chat(tab.strategy.chat_id))
         dialog.emit('response', 'cancel')
-        self.assertIsNotNone(self.storage.get_chat(tab.strategy.chat_id))
+        self.assertIsNotNone(store_reads.get_chat(self.storage, session))
         with patch('src.window.Adw.AlertDialog.present'):
-            dialog = window.delete_chat(tab.strategy.chat_id)
+            dialog = window.delete_chat(session)
         dialog.emit('response', 'delete')
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertIsNone(self.storage.get_chat(tab.strategy.chat_id))
+        pump_until(lambda: store_reads.settled(self.storage) and store_reads.get_chat(self.storage, session) is None)
 
-    def test_close_preserves_saved_metadata_and_ignores_localized_default_title(self):
-        for state, keep in (('pinned', True), ('renamed', True), ('localized', False)):
-            with self.subTest(state=state):
-                window, tab = self.make_window()
-                chat_id = tab.strategy.chat_id
-                if state == 'pinned':
-                    self.storage.update_chat_pinned(chat_id, True)
-                elif state == 'renamed':
-                    self.storage.update_title(chat_id, 'Keep this workspace')
-                else:
-                    tab.title = 'Nouvelle conversation'
-                window.close_tab(tab)
-                pump_until(lambda: window.tab_view.get_n_pages() == 0 and self.storage.writer.idle)
-                self.assertEqual(self.storage.get_chat(chat_id) is not None, keep)
 
-    def test_stream_follows_bottom_and_respects_reader(self):
-        window = Gtk.Window(default_width=500, default_height=300)
-        self.windows.append(window)
-        messages = MessageList()
-        window.set_child(messages)
-        window.present()
-        bubble = AiBubble(model_name='test')
-        messages.add_ai_bubble(bubble)
-        bubble.append_text('\n\n'.join('Paragraph ' + str(i) for i in range(30)))
-        adj = messages.get_vadjustment()
-        pump_until(lambda: adj.get_upper() > 600)
-        pump_until(lambda: abs(adj.get_value() - (adj.get_upper() - adj.get_page_size())) < 2)
-        old_upper = adj.get_upper()
-        bubble.append_text('\n\n' + '\n\n'.join('More ' + str(i) for i in range(30)))
-        pump_until(lambda: adj.get_upper() > old_upper + 300)
-        pump_until(lambda: abs(adj.get_value() - (adj.get_upper() - adj.get_page_size())) < 2)
-        adj.set_value(100)
-        old_upper = adj.get_upper()
-        bubble.append_text('\n\n' + '\n\n'.join('Last ' + str(i) for i in range(30)))
-        pump_until(lambda: adj.get_upper() > old_upper + 300)
-        self.assertAlmostEqual(adj.get_value(), 100, delta=2)
-        self.assertTrue(messages.jump_button.get_visible())
-        messages.jump_button.emit('clicked')
-        pump_until(lambda: abs(adj.get_value() - (adj.get_upper() - adj.get_page_size())) < 2)
+
+
+if __name__ == '__main__':
+    unittest.main()

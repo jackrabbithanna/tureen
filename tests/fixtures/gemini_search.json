@@ -1,0 +1,23 @@
+{
+ "found": [
+  "data: {\"interaction\": {\"object\": \"interaction\", \"model\": \"gemini-3.5-flash-lite\"}, \"event_type\": \"interaction.created\"}",
+  "data: {\"status\": \"in_progress\", \"event_type\": \"interaction.status_update\"}",
+  "data: {\"index\": 0, \"step\": {\"id\": \"call_test_s\", \"signature\": \"\", \"type\": \"google_search_call\", \"search_type\": \"web_search\"}, \"event_type\": \"step.start\"}",
+  "data: {\"index\": 0, \"delta\": {\"signature\": \"sig-g\", \"type\": \"google_search_call\", \"arguments\": {\"queries\": [\"tallest mountain in Norway\"]}}, \"event_type\": \"step.delta\"}",
+  "data: {\"index\": 0, \"event_type\": \"step.stop\"}",
+  "data: {\"index\": 1, \"step\": {\"call_id\": \"call_test_s\", \"signature\": \"\", \"type\": \"google_search_result\"}, \"event_type\": \"step.start\"}",
+  "data: {\"index\": 1, \"delta\": {\"signature\": \"sig-g\", \"type\": \"google_search_result\", \"result\": [{\"search_suggestions\": \"<style>\\n.chip {\\n  display: inline-block;\\n}\\n</style>\\n<div class=\\\"container\\\">\\n  <div class=\\\"headline\\\">\\n    <svg class=\\\"logo-light\\\"><path d=\\\"M0 0\\\" fill=\\\"#4285F4\\\"/></svg>\\n  </div>\\n  <div class=\\\"carousel\\\">\\n<a class=\\\"chip\\\" href=\\\"https://www.google.com/search?q=tallest+mountain+in+Norway&client=app-vertex-grounding&safesearch=active\\\">tallest mountain in Norway</a>\\n  </div>\\n</div>\\n\"}], \"is_error\": false}, \"event_type\": \"step.delta\"}",
+  "data: {\"index\": 1, \"event_type\": \"step.stop\"}",
+  "data: {\"index\": 2, \"step\": {\"type\": \"thought\"}, \"event_type\": \"step.start\"}",
+  "data: {\"index\": 2, \"delta\": {\"signature\": \"sig-g\", \"type\": \"thought_signature\"}, \"event_type\": \"step.delta\"}",
+  "data: {\"index\": 2, \"event_type\": \"step.stop\"}",
+  "data: {\"index\": 3, \"step\": {\"type\": \"model_output\"}, \"event_type\": \"step.start\"}",
+  "data: {\"index\": 3, \"delta\": {\"text\": \"The tallest\", \"type\": \"text\"}, \"event_type\": \"step.delta\"}",
+  "data: {\"index\": 3, \"delta\": {\"text\": \" mountain in Norway is Galdhøpiggen, standing at 2,46\", \"type\": \"text\"}, \"event_type\": \"step.delta\"}",
+  "data: {\"index\": 3, \"delta\": {\"text\": \"9 meters (8,100 feet) above sea level. Source: Wikipedia.\", \"type\": \"text\"}, \"event_type\": \"step.delta\"}",
+  "data: {\"index\": 3, \"delta\": {\"annotations\": [{\"start_index\": 0, \"end_index\": 102, \"url\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/test-1\", \"title\": \"lifeinnorway.net\", \"type\": \"url_citation\"}], \"type\": \"text_annotation_delta\"}, \"event_type\": \"step.delta\"}",
+  "data: {\"index\": 3, \"event_type\": \"step.stop\"}",
+  "data: {\"interaction\": {\"status\": \"completed\", \"usage\": {\"total_tokens\": 65, \"total_input_tokens\": 21, \"input_tokens_by_modality\": [{\"modality\": \"text\", \"tokens\": 21}], \"total_cached_tokens\": 0, \"total_output_tokens\": 44, \"total_tool_use_tokens\": 0, \"total_thought_tokens\": 0, \"grounding_tool_count\": [{\"type\": \"google_search\", \"count\": 1}], \"initial_input_tokens\": 21}, \"created\": \"2026-12-13T18:46:11Z\", \"updated\": \"2026-12-13T18:46:11Z\", \"service_tier\": \"standard\", \"object\": \"interaction\", \"model\": \"gemini-3.5-flash-lite\"}, \"event_type\": \"interaction.completed\"}",
+  "data: [DONE]"
+ ]
+}

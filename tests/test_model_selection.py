@@ -5,7 +5,6 @@ from unittest.mock import patch
 from gi.repository import Gdk, Gio, Gtk
 from src.providers import OllamaProvider, RequestCancelled
 from provider_fixture import provider_patch
-from src.widgets.chat_input import ChatInput
 import test_ui
 import test_workspace
 from test_ui import pump_until
@@ -107,10 +106,12 @@ class SelectorTests(unittest.TestCase):
     setUp = test_ui.UITests.setUp
     tearDown = test_ui.UITests.tearDown
     make_window = test_ui.UITests.make_window
+    picker = test_ui.UITests.picker
+    host_at = test_ui.UITests.host_at
+    known = test_ui.UITests.known
 
     def test_names_appear_before_capabilities_and_unselected_models_are_not_probed(self):
-        widget = ChatInput()
-        widget.services = self.context.services
+        widget = self.picker()
         started, release = threading.Event(), threading.Event()
         def show(*args, **kwargs):
             started.set()
@@ -119,7 +120,7 @@ class SelectorTests(unittest.TestCase):
         with provider_patch('list_models', return_value=['model-' + str(i) for i in range(100)]), \
                 provider_patch('show_model', side_effect=show) as details:
             try:
-                widget.fetch_models(OllamaProvider('http://models'))
+                widget.fetch_models(self.host_at('http://models'))
                 pump_until(lambda: widget.model_dropdown.get_model().get_n_items() == 100)
                 self.assertTrue(started.wait(1))
                 self.assertTrue(widget.capabilities_loading)
@@ -133,11 +134,11 @@ class SelectorTests(unittest.TestCase):
     def test_empty_selector_retries_on_mouse_and_keyboard_and_retains_saved_selection(self):
         for interaction in ('mouse', 'keyboard'):
             with self.subTest(interaction=interaction):
-                widget = ChatInput()
-                widget.services = self.context.services
+                widget = self.picker()
                 widget.pending_model_selection = 'saved'
+                host = self.host_at('http://' + interaction)
                 with provider_patch('list_models', side_effect=[[], ['first', 'saved']]) as tags:
-                    widget.fetch_models(OllamaProvider('http://' + interaction))
+                    widget.fetch_models(host)
                     pump_until(lambda: not widget._models_loading)
                     controllers = widget.model_dropdown.observe_controllers()
                     for i in range(controllers.get_n_items()):
@@ -164,19 +165,20 @@ class SelectorTests(unittest.TestCase):
             host = self.storage.get_all_hosts()[0]
             self.storage.update_host(host['id'], host['name'], 'http://changed:11434', True)
             tab.update_hosts()
-            pump_until(lambda: all(p.input._host.url == 'http://changed:11434' for p in tab.targets) and self.context.services.idle)
+            pump_until(lambda: all(p.input._host['hostname'] == 'http://changed:11434' for p in tab.targets)
+                       and self.context.services.idle)
             self.assertEqual(tab.targets[1].input.get_selected_model(), 'two')
             self.assertEqual(tags.call_count, 2)
             self.assertIsNone(tab.chat_input._host)
 
     def test_open_selector_does_not_keep_capabilities_past_catalog_expiry(self):
         import time
-        widget = ChatInput()
-        widget.services = self.context.services
+        widget = self.picker()
+        host = self.host_at('http://models')
         capabilities = ['completion', 'vision']
         with provider_patch('list_models', return_value=['one', 'two']), \
                 provider_patch('show_model', side_effect=lambda *a, **kw: {'capabilities': list(capabilities)}) as show:
-            widget.fetch_models(OllamaProvider('http://models'))
+            widget.fetch_models(host)
             pump_until(lambda: widget.get_selected_model() == 'one' and not widget.capabilities_loading)
             self.assertTrue(widget.image_support)
             capabilities.remove('vision')

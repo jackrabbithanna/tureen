@@ -89,6 +89,19 @@ def _bound(value):
     return value if type(value) is int else None
 
 
+def image_parameters(capabilities, entry):
+    """What one image model takes, from its entry in a host's list of image models and what the host's type can
+    be sent (`Provider.image_parameters`, which the window asks here with the type `hosts/list` gives).
+
+    Never more than the provider's own record: nothing without image generation, and no reference images where
+    the provider sends none.
+    """
+    if not capabilities.image_generation or not isinstance(entry, dict):
+        return ImageParameters()
+    return parameters_from_schema(entry.get('image_parameters'), capabilities.image_references,
+                                  entry.get('image_streaming') is True)
+
+
 def parameters_from_schema(schema, references=True, streaming=False):
     """The settings of a model from a map of names to specs: `{type: enum, values}`,
     `{type: range, min, max}`, or `{type: boolean}` where a value is taken without limits.
@@ -169,11 +182,17 @@ def media_type(data):
         head = base64.b64decode(data[:32] + '=' * (-len(data[:32]) % 4))
     except (ValueError, binascii.Error):
         head = b''
+    return told(head) or 'image/png'
+
+
+def told(data: bytes):
+    """The type of an image its bytes show, from how they begin; None where they show none."""
+    head = data[:24]
     if head[:4] == b'RIFF' and head[8:12] == b'WEBP':
         return 'image/webp'
     if head.lstrip()[:5] in (b'<?xml', b'<svg ') or head.lstrip()[:4] == b'<svg':
         return 'image/svg+xml'
-    return next((kind for magic, kind in MAGIC if head.startswith(magic)), 'image/png')
+    return next((kind for magic, kind in MAGIC if head.startswith(magic)), None)
 
 
 def extension(kind):

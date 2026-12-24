@@ -1,0 +1,528 @@
+"""What a tool is, what it is handed and what it returns. Every source of tools builds on these."""
+import json
+from dataclasses import dataclass, field
+from typing import Any, Callable, Optional, Union
+
+from .paths import Folders, Where
+
+# The risk classes: what a call may do. A tool gives one for each call, and the policy asks by class.
+READ = 'read'
+WRITE = 'write'
+EXECUTE = 'execute'
+NETWORK = 'network'
+PAID = 'paid'
+RISKS = (READ, WRITE, EXECUTE, NETWORK, PAID)
+# The `role` argument of Tureen's own tools that ask a model (conductor.md, its version 1): a tool whose schema's
+# `role` is this one names a role by it (`agent.saving` keeps it as one of a recipe's roles).
+ROLE = {'type': 'string', 'description': 'Role whose bound model does this, such as writer or judge.'}
+
+
+@dataclass(frozen=True)
+class Script:
+    """What a command names of the run's loaded skills whose scripts may run (`Risk.script`, step 13, WP-301): the skill
+    and the path as named that mark the call (`skill`, `path`: the first named that is a script, else the first file,
+    else the first path); that file's real path, None where it is no regular file; whether it is a script; and how many
+    more files of such skills the command names."""
+    skill: str
+    path: str
+    file: Optional[str] = None
+    is_script: bool = False
+    more: int = 0
+
+    def facts(self) -> dict:
+        """What the call's question and its result keep of it."""
+        return {'skill': self.skill, 'script': self.path, 'isScript': self.is_script, 'moreFiles': self.more}
+
+
+@dataclass(frozen=True)
+class Risk:
+    """A call's risk with what the policy needs beside its class. `always_ask` marks a call no setting, rule or
+    answer in the run may let through unasked (a private address); `site` is the host name a call reaches, kept in
+    lower case, for a `site` rule and the option that writes one. `host_id` and `model` are the host and model the
+    call will use, both or neither: what allowed models and `tool` rules are checked against.
+
+    An OS tool's call says where it works (step 7, WP-172). `where` is the path a file tool's call names, as
+    `ToolContext.folders.where` found it (`paths.Where`: inside a granted folder with its trust level, or outside, and
+    whether protected); for a command, the folder it runs in, which the policy does not weigh. `command` is the command
+    line a call runs (class `execute`), `contained` whether it runs in the sandbox, and `network` whether the
+    sandbox's network is on for it (its folder's switch); both are false for a call that runs no command. The policy
+    reads the rest from them: the blocked list, the unasked list and the prefix rules from the line
+    (`tools.commands`), the trust level and the protected paths from `where`. `ask_every` marks a call asked about
+    every time, offered once or no, unless it was typed: what a path outside the folders is, set by a tool for what
+    the policy cannot see (a secret file inside a folder, a listed command whose operand lies outside); `risk` or
+    `confirm` may set it. `ask_words` says why, in words a person reads, where that is not a file that holds secrets
+    (the git tool's `restore`, WP-178): its question asks to change the path and says them.
+
+    `reaches` marks a write that also reaches the network (the git tool's `pull`, WP-179): its folder's trust level
+    alone does not let it through, `--yes` must name the network too, and an answer covers it only from a call that
+    also reaches.
+
+    `names` is every path an OS tool's call names, as checked, where `where` is not all of them: `grep`'s several
+    `paths`, or a read-only git call's working folder, where `where` may be a file it names. The executor orders a
+    reply's calls by them with `where` (`executor._waits_for`); the policy never reads them, they are in no log,
+    interrupt or rule, and they take no part in comparing two risks.
+
+    `unasked` marks a call of the class `read` that the policy lets run unasked once the limits have been met, whatever
+    the profile and the asking (`policy.BY_RUNNING`): a look at, or a stop of, a command its run keeps running (the
+    `command` tool's wait, read and stop, WP-266), and a call of the tools of skills (`agent.skill_tools`, WP-299). It is counted toward Maximum tool calls and meets the limits as any
+    call; a switched-off tool and a deny rule refuse it as any. It takes no part in comparing two risks.
+
+    `carried` is what a tool's `confirm` worked out and `run` must use (`ToolContext.risk`), as `fetch_url` carries
+    the addresses it checked: the executor and the policy never read it, it is in no log, interrupt or rule, and it
+    takes no part in comparing two risks.
+
+    `changes` marks a call that changes something though its class is neither `write` nor `paid`: the git tool's
+    `fetch` and `push`, which change the repository's references or a remote's (step 12, WP-285). The policy refuses it
+    while the run plans first (`policy.PLANNING`) and reads it nowhere else; it is in no log, interrupt or rule, and it
+    takes no part in comparing two risks.
+
+    `script` is what a command names of a loaded skill whose scripts may run (`Script`): the call's question, its
+    result and its card say so. It changes no verdict of the policy, which reads it only to offer no answer that lasts
+    where it asks, and it takes no part in comparing two risks.
+
+    `named` is the name a call gave its model where the model it will ask is another, the one near name its host lists
+    (`tools.tureen`, WP-276): `model` is the model asked, which the policy, the rules and the question go by. The
+    question says the name given, and the result keeps it (`namedModel`); it is in no rule, and it takes no part in
+    comparing two risks."""
+    risk_class: str
+    always_ask: bool = False
+    site: Optional[str] = None
+    host_id: Optional[str] = None
+    model: Optional[str] = None
+    where: Optional[Where] = None
+    command: Optional[str] = None
+    contained: bool = False
+    network: bool = False
+    ask_every: bool = False
+    reaches: bool = False
+    ask_words: Optional[str] = field(default=None, compare=False)
+    names: tuple = field(default=(), compare=False)
+    unasked: bool = field(default=False, compare=False)
+    carried: Any = field(default=None, compare=False, repr=False)
+    named: Optional[str] = field(default=None, compare=False)
+    changes: bool = field(default=False, compare=False)
+    script: Optional[Script] = field(default=None, compare=False, repr=False)
+
+    def __post_init__(self):
+        if self.risk_class not in RISKS:
+            raise ValueError(f'Unknown risk class {self.risk_class!r}')
+        if not isinstance(self.always_ask, bool):
+            raise ValueError('always_ask is true or false')
+        if self.site is not None:
+            if not isinstance(self.site, str) or not self.site.strip():
+                raise ValueError('A site is a host name')
+            object.__setattr__(self, 'site', self.site.strip().lower())
+        if self.named is not None and (not isinstance(self.named, str) or not self.named or self.model is None):
+            raise ValueError('A name given is a non-empty string, beside the model asked')
+        if (self.host_id is None) != (self.model is None):
+            raise ValueError('A call names a host and a model, or neither')
+        if self.host_id is not None and not all(isinstance(v, str) and v for v in (self.host_id, self.model)):
+            raise ValueError('A host and a model are named by non-empty strings')
+        if self.where is not None and not isinstance(self.where, Where):
+            raise ValueError('Where a call works is a paths.Where')
+        if not (isinstance(self.contained, bool) and isinstance(self.network, bool)):
+            raise ValueError('contained and network are true or false')
+        if not isinstance(self.ask_every, bool):
+            raise ValueError('ask_every is true or false')
+        if not isinstance(self.changes, bool) or self.changes and (self.risk_class in (WRITE, PAID) or self.unasked):
+            raise ValueError('changes is for a call of a class that is neither write nor paid, and never unasked')
+        if not isinstance(self.unasked, bool) or self.unasked and (self.risk_class != READ or self.always_ask
+                                                                     or self.ask_every):
+            raise ValueError('unasked is for a read alone, and never with always_ask or ask_every')
+        if not isinstance(self.names, tuple) or not all(isinstance(name, str) and name for name in self.names):
+            raise ValueError('The paths a call names are a tuple of paths')
+        if not isinstance(self.reaches, bool) or self.reaches and (self.risk_class != WRITE or self.command is not None):
+            raise ValueError('Only a write that runs no command reaches the network besides')
+        if self.command is None:
+            if self.contained or self.network:
+                raise ValueError('Only a command runs contained or with the network')
+        elif not isinstance(self.command, str) or not self.command.strip() or self.risk_class != EXECUTE:
+            raise ValueError('A command is a line of text, run by a call of the class execute')
+        if self.script is not None and (self.command is None or not isinstance(self.script, Script)):
+            raise ValueError('Only a command names the script of a skill')
+
+
+def as_risk(value: Union[str, Risk]) -> Risk:
+    """What `Tool.risk` gave, as a `Risk`: a class alone, or a `Risk`. ValueError for anything else."""
+    if isinstance(value, Risk):
+        return value
+    if isinstance(value, str):
+        return Risk(value)
+    raise ValueError(f'Not a risk: {value!r}')
+
+
+# The kinds of artifact a tool makes; a tool that makes none has the kind None.
+ARTIFACT_KINDS = ('text', 'decision', 'image', 'passages')
+# The most a model reads of one result, in bytes as UTF-8, where the call has no figure of its own (`result_bytes`):
+# a run with no calling model (a `tool` run, an outside client of Tureen's MCP server), some four thousand tokens.
+# model-updates: tool-result-bytes
+RESULT_BYTES = 16 * 1024
+# The tool of Tureen's own that reads a stored result by its handle (`tools.tureen.ReadResult`, WP-277).
+READ_RESULT = 'read_result'
+
+
+@dataclass
+class ToolResult:
+    """The one result every tool returns. The model sees `summary` and `structured`, the timeline `content`
+    (MCP content parts), an MCP client `content`, `structured` and whether there is an `error`. `facts` are what the
+    record keeps of the call beside its words, in the result's metadata as they are, whatever its ending, and no model
+    reads them (`shell`'s exit code and where it ran)."""
+    artifact: Optional[str] = None  # the handle of what was stored, 'image#3'
+    content: list = field(default_factory=list)
+    structured: Optional[dict] = None
+    summary: str = ''  # short, for a model; never base64
+    host: str = ''
+    model: str = ''
+    cost: Optional[float] = None  # where the host reports it
+    elapsed_seconds: float = 0.0
+    error: Optional[str] = None  # words a model can read; is_error in MCP
+    code: Optional[str] = None  # with `error`, a short code for what failed, kept in the result's metadata as `code`
+    usage: Optional[dict] = None  # the tokens a model the tool asked used: one `events.token_usage` entry
+    facts: Optional[dict] = None  # kept in the result's metadata as `facts`, never read by a model
+    # the summary already gives what fits of a structured part too large to give whole, with its handle and how to
+    # read the rest (`search_collection`): the executor adds no note of its own
+    told: bool = False
+
+
+# The mark a result keeps in its `facts` when its call only waited and nothing it waited for came (`wait_agent` whose
+# seconds passed, or that a pause cut short, WP-257): no move of the model's for the stuck check (`agent.stuck`), and
+# not counted toward Maximum tool calls (`Executor._fold`).
+WAITING = 'waiting'
+
+
+def only_waited(ours: Any) -> bool:
+    """Whether a result's metadata under Tureen's key (`ours`) carries the `WAITING` mark in its facts."""
+    facts = ours.get('facts') if isinstance(ours, dict) else None
+    return isinstance(facts, dict) and facts.get(WAITING) is True
+
+
+# The mark a result keeps in its `facts` when its call kept the agent's plan (`update_plan`, WP-265, `agent.plan`): not
+# counted toward Maximum tool calls (`Executor._fold`); for the stuck check a call as any.
+PLAN = 'plan'
+
+
+def planned(ours: Any) -> bool:
+    """Whether a result's metadata under Tureen's key (`ours`) carries the `PLAN` mark in its facts."""
+    facts = ours.get('facts') if isinstance(ours, dict) else None
+    return isinstance(facts, dict) and facts.get(PLAN) is True
+
+
+# The mark a result keeps in its `facts` when its call asked the person a question of the agent's (`ask_user`, step 12,
+# WP-290, `agent.ask_user`): not counted toward Maximum tool calls (`Executor._fold`), as the plan is not.
+ASKED = 'asked'
+
+
+def uncounted(ours: Any) -> bool:
+    """Whether a result's metadata under Tureen's key (`ours`) is of a call of the loop's own that is never counted
+    toward Maximum tool calls: the plan (`PLAN`) or a question of the agent's (`ASKED`)."""
+    facts = ours.get('facts') if isinstance(ours, dict) else None
+    return planned(ours) or isinstance(facts, dict) and facts.get(ASKED) is True
+
+
+@dataclass(frozen=True)
+class Asking:
+    """What a tool gives back from `run` in place of a result where its call asks the person and waits for the answer
+    (`ask_user`, step 12, WP-290): the call waits on one `tureen:question` of the executor's that names it, its
+    `message` (translated), the answer's schema (`schema`) and `facts` kept beside them, and the stretch ends. The
+    question is read back from the log alone: in the stretch that takes it up, the call is checked again and run again
+    with the answer (`ToolContext.reply`), and gives its result then. With nobody to ask it is never put: the call is
+    run again at once with a reply that says so."""
+    message: str
+    schema: dict
+    facts: dict
+
+
+class ToolError(ValueError):
+    """Raised by `Tool.risk` for a call that cannot be made as it stands (a role with no binding, a host that does
+    not exist): the call ends as an error whose words, these alone, a model reads."""
+
+
+class RoleUnbound(ToolError):
+    """The `ToolError` of a call whose role (`role`, named or the tool's own, of the kind `kind`) is bound to no model
+    the run may use: a run with somebody to ask asks which model the role is to use (`executor`), and one with nobody
+    ends the call with these words."""
+
+    def __init__(self, words: str, role: str, kind: str):
+        super().__init__(words)
+        self.role, self.kind = role, kind
+
+
+@dataclass(frozen=True)
+class Preview:
+    """What a question about a call shows beyond the call's facts (`Tool.preview`): `facts` added to the question's
+    metadata as they are (a file tool's change under `change`), and `words`, sentences put after its message, shown to
+    a person and so translated. A sentence is a warning (`WARNING`) unless it is given with its kind (`note`). `message`,
+    where given, stands in the place of the executor's own ("Allow … to run?"). `boxes` are what the person may tick
+    beside a yes, none ticked for them, each `{id, label, detail}`, the words translated: the question carries them, and
+    `run` is told which were ticked (`ToolContext.ticked`; step 13, WP-312)."""
+    facts: dict
+    words: tuple = ()
+    message: Optional[str] = None
+    boxes: tuple = ()
+
+
+# The kinds of a sentence after a question (`Preview.words`, the executor's `notes`, step 7, WP-182): where a call
+# would run when nothing about that needs care (`WHERE`), a warning, the sentence that says what is sent to which model
+# on which host (`SENT`, a warning on every card), a plain fact (`INFO`), and the name a call gave its model where the
+# model asked is another (`NAMED`, `Risk.named`, WP-276).
+WHERE, WARNING, SENT, INFO, NAMED = 'where', 'warning', 'sent', 'info', 'named'
+NOTE_KINDS = (WHERE, WARNING, SENT, INFO, NAMED)
+
+
+def note(kind: str, text: str) -> tuple:
+    """A sentence of `Preview.words` with its kind."""
+    assert kind in NOTE_KINDS, kind
+    return (kind, text)
+
+
+def notes(words) -> list:
+    """`Preview.words` as the executor keeps them in `notes`: [{kind, text}], a bare sentence a warning."""
+    return [{'kind': word[0], 'text': word[1]} if isinstance(word, tuple) else {'kind': WARNING, 'text': word}
+            for word in words]
+
+
+@dataclass(frozen=True)
+class Caller:
+    """The model whose call a tool is running, as the kind that asked it knows it: its host and model, whether it
+    sees images (`providers.supports(details, 'vision')`: True, False, or None where its details are silent), and the
+    context it is loaded with, in tokens (`agent.context.window`'s `limit`), None where not known: what it may read of
+    a result follows it (`ToolContext.result_bytes`). A run with no calling model (a `tool` run) has none."""
+    host_id: str
+    model: str
+    sees_images: Optional[bool] = None
+    context: Optional[int] = None
+
+
+@dataclass
+class ToolContext:
+    """What a tool is handed for a call. Each part may be absent, as in a test.
+
+    `store_artifact(kind, *, text=None, data=None, media_type=None, structured=None) -> str` keeps what the tool made
+    as an artifact of the run and gives its handle (`text#1`), the next of `kind` (one of `ARTIFACT_KINDS`) in the
+    session, which the tool puts in `ToolResult.artifact`. It takes one of: `text`, kept as `text/plain`; `structured`,
+    any JSON value, kept as `application/json` (a decision's answers, passages); or `data`, bytes of `media_type`
+    (an image's, `image/...` for the kind `image`). What is stored is kept whole, whatever its size: the log's copy
+    of a result drops parts with bytes and structured values over its bound. ValueError for what does not fit.
+
+    `read_artifact(artifact_id) -> (bytes, media type)` reads an artifact of the session: what a `{"ref": handle}`
+    argument was replaced by names it by `artifactId` (`tools.handles`). KeyError for one it may not read.
+
+    `is_allowed(host_id, model) -> bool` says whether the run may use a model, by the lists the policy checks a call's
+    model against (the profile's, the session's, the request's). `resolve_role(name) -> (host id, model) or None` is
+    the binding of a role for the run, by the same layers (`SettingsDatabase.resolve_role`): None for a role with no
+    binding, or one bound to a model the run may not use. `caller` is the model whose call this is, when the kind
+    knows one (`Caller`).
+
+    `risk` is the `Risk` the policy checked for this call, given to `run` alone: a tool that asks a model asks the
+    host and model it names, and works out no other, so what runs is what was checked and approved.
+
+    `shared` is one dict the `confirm`s of a reply's calls share, so that two calls need not find the same thing
+    twice (`fetch_url` resolves a name once a round). A tool keys what it keeps there by its own name.
+
+    `progress(params)`, given to `run` alone, tells the run how far the call has come: `progress`, a number, with
+    `total` and `message` where they are known (MCP's progress notice, as an outside server sends it), and `output`,
+    the latest of a command's output, which takes the place of the one before (`tools.runner`). It may be called from
+    any thread, and as often as the tool likes: what reaches the run's log is thinned.
+
+    `folders` are the run's folders (`paths.Folders`): its working folder, the granted folders it may reach with their
+    trust levels, and Tureen's own folders; `folders.where(path)` says where a path lies. The executor fills it from
+    the run's request (`folder`, `allowedFolders`) and the granted folders (`agent_folders`). `works_in_folders` says
+    whether the run is one whose tools work in them, an agent's or a recipe's with a working folder
+    (`presets.works_in_folders`): only such a run's folders are told to an outside server that asks (WP-232,
+    `tools.mcp`).
+
+    `call_id`, given to `before_check`, `risk` and `run`, is the call's id in the run's log: what a file tool keeps a
+    change under (`file_changes`), and what a tool that asks a model remembers a call's check of its model's name by
+    (WP-276).
+    `whole_lines` marks a call of `edit` Tureen made for a search/replace block of the model's text (step 7, WP-181),
+    given to `run` and `preview`: its exact rung matches whole lines only, as D1 matched blocks.
+
+    `seen(path)`, given to `run` alone in a run of several agents (step 10, WP-260) and None in any other, says what
+    the agent whose call this is last saw of a file, from the run's log: for a resolved path, (when its latest call of
+    `read`, `edit` or `write` of it that ended ok was written, this call left out; the ids of its own calls in the run),
+    or None where it has none. `write` refuses to replace a file another agent changed since (`tools.os_write`).
+
+    `commands` are the run's commands kept running past their call, as the agent whose call this is reaches them
+    (`tools.running.Commands`, step 10, WP-266), where the run's tools have `command` on; None in any other call, and in a
+    recipe's check, whose command is ended at its time limit (`tools.os_shell`).
+
+    `reads_results` says whether the run has `read_result` (`READ_RESULT`) on, set by the executor for every call: a
+    note that names a stored result says how to read it by what the run has (`how_to_read`).
+
+    `result_bytes` is the most the calling model reads of one result, in bytes as UTF-8, set by the executor for every
+    call of a round from the caller's context and the run's `agent.result_share` and `agent.max_result_tokens`
+    (`agent.context.result_tokens`, WP-278); None where the run has no calling model: `RESULT_BYTES` then
+    (`result_bytes`). `context_known` says that the figure was worked out from a context the calling model is known to
+    be loaded with, not the fixed figure for a context not known: the file tools follow the one, and keep their own caps
+    for the other (`reading_bytes`, WP-279).
+
+    `skill_scripts(paths, inside)`, in a run whose log has a list of skills alone (step 13, WP-301) and None in any other,
+    says of each absolute path whether it lies in a skill of that list (none that ends where `inside(real)` says), and of
+    one that does whether the skill's scripts may run now, from the run's log, the store and the skill's files
+    (`agent.skill_scripts.Scripts`): an `In` for each, or None.
+    `skill_places()` gives the folders, beside those told by their name (`paths.SKILLS`), where skills are kept outside
+    a project, and those at the top of each folder of the run, as given and as each ends: what asks about a write into one
+    (`tools.os_write`); `skill_places(True)` those outside a project alone, which a sandbox hides (`tools.contain`).
+    `skill_scripts.shown()` gives the skills a sandbox shows, and `skill_scripts.unshown(why, name, most)` the words that
+    refuse a command which names one it does not (`tools.os_shell`)."""
+    profile: Optional[str] = None
+    session_id: Optional[str] = None
+    run_id: Optional[str] = None
+    settings: Optional[dict] = None  # the run's resolved settings
+    services: Any = None  # the app's services
+    store_artifact: Optional[Callable[..., str]] = None  # stores what a tool made and gives its handle
+    read_artifact: Optional[Callable[[str], tuple]] = None  # reads an artifact of the session by its id
+    is_allowed: Optional[Callable[[str, str], bool]] = None  # whether the run may use a model on a host
+    caller: Optional[Caller] = None  # the model whose call this is
+    resolve_role: Optional[Callable[[str], Optional[tuple]]] = None  # a role's (host id, model) for the run
+    risk: Optional[Risk] = None  # the risk the policy checked for this call, handed to `run`
+    shared: Optional[dict] = None  # what one reply's calls share: their `before_check`s, their confirms
+    progress: Optional[Callable[[dict], None]] = None  # how far the call has come, handed to `run`
+    folders: Optional[Folders] = None  # the run's working folder and the folders it may reach
+    works_in_folders: bool = False  # an agent's or a recipe's run with a working folder: its folders may be told
+    call_id: Optional[str] = None  # the call's id in the log, handed to `before_check`, `risk` and `run`
+    whole_lines: bool = False  # a block's edit: matched by whole lines (`tools.os_write.matched`)
+    # the facts of the question a person answered yes to for this call, handed to `run` (the git tool's push compares
+    # what it is about to push with them, WP-179); None where nobody was asked
+    answered: Optional[dict] = None
+    seen: Optional[Callable[[str], Optional[tuple]]] = None  # what this agent last saw of a file, handed to `run`
+    commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
+    reads_results: bool = False  # the run has `read_result` on
+    result_bytes: Optional[int] = None  # the most the calling model reads of one result, in bytes
+    context_known: bool = False  # `result_bytes` follows a context the calling model is known to be loaded with
+    planning: bool = False  # the run plans first and its plan is not approved (WP-285): commands hold its folders read-only
+    # the answer to the question the call asked (`Asking`, WP-290), handed to `run` when the call is run again:
+    # `{'asked': the interrupt, or None where nobody could be asked; 'entry': its resume entry, or None}`; None the
+    # first time the call runs
+    reply: Optional[dict] = None
+    ticked: tuple = ()  # the ids of the boxes ticked with that yes (`Preview.boxes`), handed to `run`
+    skill_scripts: Any = None  # what a path is of the run's skills (`agent.skill_scripts`)
+    skill_places: Optional[Callable[..., tuple]] = None  # the places skills are kept in besides, real paths
+
+
+def result_bytes(ctx: Optional[ToolContext]) -> int:
+    """The most a model reads of one result of the call `ctx`, in bytes as UTF-8: the call's own figure
+    (`ToolContext.result_bytes`), else `RESULT_BYTES`."""
+    return RESULT_BYTES if ctx is None or ctx.result_bytes is None else ctx.result_bytes
+
+
+def reading_bytes(ctx: Optional[ToolContext], today: int, twice: bool = False) -> int:
+    """The most bytes a file tool gives of one answer of the call `ctx` (WP-279), its cap of before being `today`: the
+    call's own figure (`result_bytes`), doubled for a tool whose whole purpose is reading (`twice`), where the calling
+    model's context is known (`ToolContext.context_known`); else `today`, or the figure where the person set a ceiling
+    that brings it under the fixed one (`RESULT_BYTES`), whichever is less. A call with no calling model (a `tool` run,
+    an outside client) gives `today`."""
+    if ctx is None or ctx.result_bytes is None:
+        return today
+    figure = ctx.result_bytes * (2 if twice else 1)
+    if ctx.context_known:
+        return figure
+    return today if ctx.result_bytes >= RESULT_BYTES else min(today, figure)
+
+
+def scaled(count: int, given: int, today: int) -> int:
+    """A count of lines or entries that goes with `given` bytes as `count` went with `today`'s, at least 1."""
+    return max(1, count * given // today)
+
+
+def dotted(handle: str, path: str) -> str:
+    """`handle` with `path` (`hits[3]`, `.title`) after it, as `{{handle.path}}` writes it."""
+    path = path.strip()
+    return handle + ('' if not path or path[0] in '.[' else '.') + path
+
+
+def how_to_read(handle: str, ctx: Optional[ToolContext], offset: Optional[int] = None,
+                path: Optional[str] = None) -> str:
+    """The sentence every note that names a stored result ends with: how the call's run reads it. With `read_result`
+    (`ToolContext.reads_results`), a call of it (from `offset`, or of one part by `path`) and `{{handle}}`; without it,
+    `{{handle}}` alone. Words a model reads: English."""
+    put = '{{' + (dotted(handle, path) if path else handle) + '}}'
+    if ctx is None or not ctx.reads_results:
+        return f'Write {put} in a later call to put {"that part of it" if path else "it"} into text.'
+    call: dict = {'result': {'ref': handle}}
+    if path:
+        call['path'] = path
+    elif offset is not None:
+        call['offset'] = offset
+    asked = f'{READ_RESULT} {json.dumps(call, ensure_ascii=False)}'
+    if path:
+        return f'{asked} reads one part of it, and {put} puts that part into a later call\'s text.'
+    if offset is not None:
+        return f'{asked} reads on, and {put} puts it whole into a later call\'s text.'
+    return f'{asked} reads it a page at a time, and {put} puts it into a later call\'s text.'
+
+
+class Tool:
+    """One tool. A subclass sets the attributes and gives `risk` and `run`.
+
+    `title` is translated, for the timeline and the approval card; `description` is for the model and is not.
+    `input_schema` is a JSON Schema of object type; `output_schema`, when set, is one too. `kind` is the kind
+    of artifact the tool makes (`ARTIFACT_KINDS`), or None. `read_only` says that every call of the tool only looks
+    things up, its risk `READ` whatever the arguments: MCP's `readOnlyHint`. A tool whose risk depends on the call
+    leaves it false. `server_id` is the outside MCP server a tool is from (`tools.mcp`); None for Tureen's own.
+    `by_host` marks a tool a model's host runs as it answers (`tools.host_search`): its definition is never offered as
+    a function, and a call of it is never run. `unasked` marks a tool of an agent's loop's own that changes nothing but
+    the run's own record (`update_plan`, WP-265; `ask_user`, WP-290): the policy lets its call run unasked, before the
+    limits (`policy.BY_OWN`), and the executor does not count it toward Maximum tool calls. `as_written` marks a tool
+    whose arguments are its own text (`create_skill`, WP-312): no `{{handle}}` in them is replaced, so that what the log
+    has of a call, which a question's card shows, is what the tool gets. `declined`, where given, is what the model reads
+    of a call a person answered no to, in place of the executor's words."""
+    name: str = ''
+    title: str = ''
+    description: str = ''
+    input_schema: dict = {}
+    output_schema: Optional[dict] = None
+    kind: Optional[str] = None
+    read_only: bool = False
+    server_id: Optional[str] = None
+    by_host: bool = False
+    unasked: bool = False
+    as_written: bool = False
+    declined: Optional[str] = None
+
+    def before_check(self, args: dict, ctx: ToolContext, cancel: Any) -> None:
+        """What this call needs from the network before it is checked, made ready: called by the executor for each call
+        of a round before it takes the lock the run's agents share, with the arguments as the tool will get them, the
+        context with the call's id (`ToolContext.call_id`), the round's `ToolContext.shared` (which the calls of one
+        reply share), and `cancel`, which the run's stop sets off. It may block, bounded, and must end soon after
+        `cancel` is. A tool that asks a model asks the host a call names for its list of models here, where the
+        catalogue holds none or the name is not in it (`tools.tureen`, WP-276), and keeps what it gave for `risk`. What
+        it raises is logged and set aside: it never ends a call. By default nothing."""
+        return None
+
+    def risk(self, args: dict, ctx: ToolContext) -> Union[str, Risk]:
+        """The risk of this call: its class, one of `RISKS`, or a `Risk` where the call is always asked about,
+        reaches a site, names a path or runs a command. `as_risk` reads either. It reaches no network, and is quick: it
+        runs for every call, before the policy, so for a call refused, asked about or over a limit as much as for one
+        that runs. What may only be learnt by reaching the network is `before_check`'s (before the call is checked) or
+        `confirm`'s (once it is allowed); a check the executor makes, with a call's id, never waits on it. A call
+        checked with no call id (a test, a preview) is the one exception: a tool that asks a model may then ask the
+        host for its list once itself (`tools.tureen`). ToolError, in words a model reads, for a call that cannot be
+        made."""
+        raise NotImplementedError
+
+    def confirm(self, args: dict, ctx: ToolContext, risk: Risk) -> Union[str, Risk]:
+        """The risk of a call the policy has just allowed on its `risk`, made exact: what may only be learnt by
+        reaching the network (`fetch_url` resolves its host name here and marks the call always-ask when it is
+        local), with what `run` must use in `Risk.carried`. Called by the executor only for an allowed call (by a
+        setting, a rule or a person's allowing answer), before it runs, never for one refused, asked about, over a
+        limit, rejected or unanswered; the policy then checks the call again on the risk it gives, and that verdict
+        stands. It may block, bounded (a few seconds), and has no cancel: the executor waits for it no longer than
+        the run's stop. ToolError, in words a model reads, ends the call. By default the risk as it was."""
+        return risk
+
+    def preview(self, args: dict, ctx: ToolContext, risk: Risk) -> Optional[Preview]:
+        """What a question about this call shows beyond its facts, as the question is put (`Preview`): a file tool's
+        change, its diff and warnings (`tools.os_write`). Called by the executor only for a call it asks about, on the
+        kind's thread; it may read files, never the network, and is quick. What it raises is logged, and the question
+        goes without it. None by default."""
+        return None
+
+    def trust(self) -> Optional[str]:
+        """An outside MCP server's tool's trust level as it stands now (`policy.TRUST`), which the policy reads in the
+        place of `approval.*` (L5); None for Tureen's own tools."""
+        return None
+
+    def run(self, args: dict, ctx: ToolContext, cancel: Any) -> ToolResult:
+        """Do the call. `cancel` is the run's stop: a `Gio.Cancellable`, or anything with `is_cancelled()`."""
+        raise NotImplementedError

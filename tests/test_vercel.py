@@ -8,10 +8,12 @@ from gi.repository import Gdk
 from src.credentials import CredentialError
 from src.host_manager import HostEditDialog
 from src.providers import PROVIDERS, ProviderError, supports
+from src.providers import vercel
 from src.providers.openai import fingerprint
 from src.providers.vercel import URL, VercelProvider, thinking_levels
 from test_lmstudio import SCHEMA, HostFixture, KeyChecks, Loopback
-from test_openai import USER, Handler, vectors
+from test_openai import DONE, PNG, USER, Handler, event, vectors
+from host_kit import host_types
 
 QWEN, LIGHTNING, BEAM = 'alibaba/qwen3.7-flash', 'nvidia/nemotron-3.5-lightning-free', 'reflection/beam-free'
 GLYPH, LING, NEMO = 'stealth/glyph-cluster', 'inclusionai/ling-3.0-flash', 'mistral/mistral-nemo'
@@ -260,7 +262,7 @@ class DeclarationTests(unittest.TestCase):
 
     @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
     def test_host_editor_fixes_the_address_and_demands_a_key(self):
-        dialog = HostEditDialog()
+        dialog = HostEditDialog(host_types())
         model = dialog.provider_dropdown.get_model()
         index = list(PROVIDERS).index('vercel')
         self.assertEqual(model.get_string(index), 'Vercel AI Gateway')
@@ -333,6 +335,127 @@ class PricingTests(Gateway, unittest.TestCase):
             with self.subTest(pricing=absent):
                 self.entry(NEMO)['pricing'] = absent
                 self.assertNotIn('pricing', show(NEMO))
+
+
+MARK = {'type': 'ephemeral'}
+SYSTEM = {'role': 'system', 'content': 'Be brief.'}
+CALLS = [{'role': 'assistant', 'content': '', 'tool_calls': [
+    {'id': 'toolu_1', 'function': {'name': 'ls', 'arguments': {}}}]},
+    {'role': 'tool', 'content': 'alpha.txt\nbeta.txt', 'tool_call_id': 'toolu_1'}]
+TOOLS = [{'type': 'function', 'function': {'name': 'ls', 'description': 'List the files of the folder.',
+                                           'parameters': {'type': 'object', 'properties': {}}}}]
+# The usage of the second request of a marked loop on Haiku 5.5 through the gateway, as kept (WP-242, `c1.py`): what
+# was written is at the top of the usage, not among the prompt's details.
+KEPT_USAGE = {'prompt_tokens': 2821, 'completion_tokens': 150, 'total_tokens': 2971, 'cost': 0.00010914,
+              'is_byok': False, 'prompt_tokens_details': {'cached_tokens': 2769, 'audio_tokens': 0, 'video_tokens': 0},
+              'cost_details': {'upstream_inference_cost': None, 'upstream_inference_prompt_cost': 0,
+                               'upstream_inference_completions_cost': 0},
+              'completion_tokens_details': {'reasoning_tokens': 99, 'image_tokens': 0},
+              'cache_creation_input_tokens': 50, 'market_cost': 0.00010914, 'gateway_cost': 0.00010914}
+
+
+class CacheTests(Gateway, unittest.TestCase):
+    """A prompt cache's markers on a text part, for Anthropic's models alone, and the count of what was written to a
+    cache (WP-251)."""
+    MARKED = ('anthropic/claude-haiku-5.5', FABLE)
+    PLAIN = ('google/gemini-3.1-flash-lite', 'openai/gpt-5.4-nano', 'mistral/mistral-5-nano', QWEN, 'test',
+             '~anthropic/claude-haiku-latest', 'anthropic', '')
+
+    def unmarked(self, model, messages, **kwargs):
+        with patch.object(VercelProvider, 'caches', lambda provider, model: False):
+            return self.provider().request_body(model, messages, **kwargs)
+
+    def test_the_constant_and_the_models_it_names(self):
+        self.assertEqual(vercel.CACHE_MARKED, ('anthropic/',))
+        provider = self.provider()
+        for model in self.MARKED:
+            with self.subTest(model=model):
+                self.assertIs(provider.caches(model), True)
+        # Not a Gemini model, which lets a marker pass through the gateway and caches by itself; no alias.
+        for model in self.PLAIN:
+            with self.subTest(model=model):
+                self.assertIs(provider.caches(model), False)
+
+    def test_the_system_message_and_a_last_user_message(self):
+        for model in self.MARKED:
+            with self.subTest(model=model):
+                body = self.provider().request_body(model, [SYSTEM] + USER, tools=TOOLS)
+                self.assertEqual(body['messages'], [
+                    {'role': 'system', 'content': [{'type': 'text', 'text': 'Be brief.', 'cache_control': MARK}]},
+                    {'role': 'user', 'content': [{'type': 'text', 'text': 'hello', 'cache_control': MARK}]}])
+                # Nothing else changes: no field at the top of the request, no `providerOptions`.
+                plain = self.unmarked(model, [SYSTEM] + USER, tools=TOOLS)
+                self.assertEqual(dict(body, messages=plain['messages']), plain)
+                self.assertEqual(list(body), list(plain))
+                self.assertEqual(json.dumps(body).count('cache_control'), 2)
+                self.assertNotIn('providerOptions', json.dumps(body))
+
+    def test_a_last_tool_message_as_the_kept_request_sent_it(self):
+        body = self.provider().request_body(FABLE, [SYSTEM] + USER + CALLS, tools=TOOLS)
+        self.assertEqual(body['messages'][1:], [
+            {'role': 'user', 'content': 'hello'},
+            {'role': 'assistant', 'content': '', 'tool_calls': [
+                {'id': 'toolu_1', 'type': 'function', 'function': {'name': 'ls', 'arguments': '{}'}}]},
+            {'role': 'tool', 'content': [{'type': 'text', 'text': 'alpha.txt\nbeta.txt', 'cache_control': MARK}],
+             'tool_call_id': 'toolu_1'}])
+
+    def test_a_last_message_whose_content_is_a_list_and_an_empty_text(self):
+        body = self.provider().request_body(FABLE, [SYSTEM, {'role': 'user', 'content': 'Look.', 'images': [PNG]}])
+        self.assertEqual(body['messages'][-1]['content'][0], {'type': 'text', 'text': 'Look.', 'cache_control': MARK})
+        self.assertNotIn('cache_control', body['messages'][-1]['content'][1])
+        for last in ({'role': 'user', 'content': ''}, {'role': 'user', 'content': '', 'images': [PNG]},
+                     {'role': 'tool', 'content': ' ', 'tool_call_id': 'toolu_1'}):
+            with self.subTest(last=last):
+                body = self.provider().request_body(FABLE, [SYSTEM, last])
+                self.assertEqual(body['messages'][1], self.unmarked(FABLE, [SYSTEM, last])['messages'][1])
+                self.assertEqual(json.dumps(body).count('cache_control'), 1)
+
+    def test_a_loop_s_second_request_sends_the_first_s_messages_and_moves_the_history_s_marker(self):
+        first = self.provider().request_body(self.MARKED[0], [SYSTEM] + USER, tools=TOOLS)
+        second = self.provider().request_body(self.MARKED[0], [SYSTEM] + USER + CALLS, tools=TOOLS)
+
+        def unmarked(message):
+            content = message['content']
+            if isinstance(content, list):
+                content = [{key: value for key, value in part.items() if key != 'cache_control'} for part in content]
+                if len(content) == 1 and content[0]['type'] == 'text':
+                    content = content[0]['text']  # a string made a part to be marked: the same text as sent
+            return dict(message, content=content)
+        self.assertEqual([unmarked(message) for message in second['messages'][:2]],
+                         [unmarked(message) for message in first['messages']])
+        # The system's marker where it was; the history's on the new last message, none on the one it was on.
+        self.assertEqual(second['messages'][0], first['messages'][0])
+        self.assertEqual(second['messages'][1], {'role': 'user', 'content': 'hello'})
+        self.assertIn('cache_control', json.dumps(first['messages'][1]))
+        self.assertEqual(second['messages'][-1]['content'][-1]['cache_control'], MARK)
+        self.assertEqual(json.dumps(second).count('cache_control'), 2)
+        self.assertEqual((second['tools'], len(second['messages'])), (first['tools'], 4))
+
+    def test_a_model_that_takes_none_is_sent_the_body_it_was_byte_for_byte(self):
+        for model in self.PLAIN:
+            for messages in ([SYSTEM] + USER, [SYSTEM] + USER + CALLS, USER):
+                with self.subTest(model=model, messages=len(messages)):
+                    body = self.provider().request_body(model, messages, tools=TOOLS, thinking='high')
+                    self.assertEqual(json.dumps(body), json.dumps(self.unmarked(model, messages, tools=TOOLS,
+                                                                                thinking='high')))
+                    self.assertNotIn('cache_control', json.dumps(body))
+
+    def test_the_written_count_from_the_kept_usage(self):
+        self.server.lines = [event({'role': 'assistant', 'content': 'OK'}), event({}, 'tool_calls', usage=KEPT_USAGE),
+                             DONE]
+        last = list(self.provider().chat(FABLE, [SYSTEM] + USER))[-1]
+        self.assertEqual((last['prompt_eval_count'], last['prompt_eval_cached_count'],
+                          last['prompt_eval_cache_write_count']), (2821, 2769, 50))
+        # Where the prompt's details say it, as OpenRouter's do, they are read first; a count that is not a whole
+        # number of zero or more is none.
+        top = 'cache_creation_input_tokens'
+        for usage, written in (({'prompt_tokens_details': {'cache_write_tokens': 7}, top: 9}, 7),
+                               ({'prompt_tokens_details': {'cache_write_tokens': None}, top: 9}, 9),
+                               ({top: 0}, 0), ({top: -1}, None), ({top: 2.5}, None), ({top: True}, None), ({}, None)):
+            with self.subTest(usage=usage):
+                self.server.lines = [event({}, 'stop', usage=dict(usage, prompt_tokens=10)), DONE]
+                last = list(self.provider().chat(FABLE, USER))[-1]
+                self.assertEqual(last.get('prompt_eval_cache_write_count'), written)
 
 
 if __name__ == '__main__':

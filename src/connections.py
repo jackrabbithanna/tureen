@@ -7,6 +7,9 @@ from typing import Iterator, Optional
 
 from .vectors import load_extension
 
+# How long a connection waits for another's lock before "database is locked".
+BUSY_TIMEOUT_MS = 5000
+
 
 class _Slot:
     """A thread's connection; it closes when the thread ends."""
@@ -40,7 +43,7 @@ class ConnectionProvider:
 
     def _open(self) -> sqlite3.Connection:
         # close() may run on another thread than the one that opened it.
-        conn = sqlite3.connect(self.path, check_same_thread=False)
+        conn = sqlite3.connect(self.path, timeout=BUSY_TIMEOUT_MS / 1000, check_same_thread=False)
         try:
             load_extension(conn)
             conn.execute('PRAGMA foreign_keys = ON;')

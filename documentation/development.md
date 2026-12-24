@@ -11,6 +11,7 @@ How to build Tureen natively, run its checks, and understand how it is put toget
 - libsecret 0.20+ with Secret 1 introspection
 - jsonschema 4.26+, pypdf, and Markdown
 - sqlite-vec 0.1.9, and SQLite 3.41+ with extension loading
+- [PyYAML](https://pyyaml.org) 6.0 (MIT), to read the header of a skill's `SKILL.md`
 - [GTKSourceView](https://wiki.gnome.org/Projects/GtkSourceView) 5, for code highlighting
 - [ziamath](https://ziamath.readthedocs.io) (in `requirements.lock`), with the librsvg introspection data (Rsvg 2.0) and pycairo, for math rendering
 
@@ -50,6 +51,7 @@ Run `meson test -C build --print-errorlogs` after building.
 - GTK tests require a display. Set `TUREEN_REQUIRE_DISPLAY=1` to reject missing GTK coverage, as CI does. `tools/ci-test.sh` runs the complete suite under Xvfb.
 - CI also runs `ruff check .` and `mypy`, configured in `pyproject.toml`, and fails on any finding. Install the versions pinned in `.github/workflows/validation.yml` to run them locally.
 - The CI matrix builds GNOME 51 Flatpaks on x86_64 and aarch64 and runs core compatibility tests on Python 3.11.
+- CI runs the regression tests in each Flatpak as two jobs, half of the test files each. `TUREEN_TEST_PART=1/2 meson test -C build` runs the first half here and `2/2` the second; the test files, sorted by name, are dealt out in turn, so a new file needs no list. Without the variable the whole suite runs. A run of more than one file ends with the seconds each file took.
 
 GNOME Builder builds the repository Flatpak manifest from the current checkout. For a command-line Flatpak build without installing, use:
 
@@ -58,6 +60,10 @@ flatpak-builder --user --force-clean /tmp/tureen-flatpak-build io.github.jackrab
 ```
 
 Translations have their own checks; see the [translation guide](../po/README.md).
+
+### Keeping up with new models
+
+Most of what Tureen knows of a model comes from the host's list at run time, but some tables and figures are kept by hand in the source, and go stale as providers ship models and change their APIs. [What to update as new models come out](model-updates.md) lists each one, where its truth is and how to check it without cost, with a prompt to give Claude Code from time to time to check them all.
 
 ## Architecture
 
