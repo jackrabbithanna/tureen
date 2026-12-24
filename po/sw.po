@@ -6717,6 +6717,13 @@ msgid "Open as Image"
 msgstr "Fungua kama picha"
 
 #: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} could not be put in. The tab holds its name as the agent wrote it."
+msgid_plural "{0} could not be put in. The tab holds their names as the agent wrote them."
+msgstr[0] "{0} haikuweza kuwekwa. Kichupo kina jina lake kama wakala alivyoliandika."
+msgstr[1] "{0} hazikuweza kuwekwa. Kichupo kina majina yao kama wakala alivyoyaandika."
+
+#: src/widgets/agent_view.py
 msgid "Waiting for an answer"
 msgstr "Inasubiri jibu"
 

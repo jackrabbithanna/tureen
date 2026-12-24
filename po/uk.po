@@ -6742,6 +6742,14 @@ msgid "Open as Image"
 msgstr "Відкрити як зображення"
 
 #: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} could not be put in. The tab holds its name as the agent wrote it."
+msgid_plural "{0} could not be put in. The tab holds their names as the agent wrote them."
+msgstr[0] "Не вдалося вставити {0}. Вкладка містить назву так, як її написав агент."
+msgstr[1] "Не вдалося вставити {0}. Вкладка містить назви так, як їх написав агент."
+msgstr[2] "Не вдалося вставити {0}. Вкладка містить назви так, як їх написав агент."
+
+#: src/widgets/agent_view.py
 msgid "Waiting for an answer"
 msgstr "Очікування відповіді"
 

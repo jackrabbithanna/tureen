@@ -14822,6 +14822,13 @@ msgstr ""
 msgid "Open as Image"
 msgstr ""
 
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} could not be put in. The tab holds its name as the agent wrote it."
+msgid_plural "{0} could not be put in. The tab holds their names as the agent wrote them."
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/widgets/agent_view.py:1835 src/widgets/mcp_servers.py:96
 msgid "Starting…"
 msgstr ""

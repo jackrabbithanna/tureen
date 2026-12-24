@@ -6744,6 +6744,13 @@ msgid "Open as Image"
 msgstr "Άνοιγμα ως εικόνα"
 
 #: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} could not be put in. The tab holds its name as the agent wrote it."
+msgid_plural "{0} could not be put in. The tab holds their names as the agent wrote them."
+msgstr[0] "Δεν ήταν δυνατή η εισαγωγή του {0}. Η καρτέλα περιέχει το όνομά του όπως το έγραψε ο πράκτορας."
+msgstr[1] "Δεν ήταν δυνατή η εισαγωγή των {0}. Η καρτέλα περιέχει τα ονόματά τους όπως τα έγραψε ο πράκτορας."
+
+#: src/widgets/agent_view.py
 msgid "Waiting for an answer"
 msgstr "Αναμονή για απάντηση"
 

@@ -62,7 +62,9 @@ call for each; what the run has not written, a plan of an earlier run, from the 
 called once when a session is opened in the tab and once when a run ends; an answer to an older call is not drawn.
 Its title carries the count while steps are left. A recipe's tab has no Plan page.
 """
+from collections import Counter
 from decimal import Decimal
+from functools import cache
 from gettext import gettext as _, ngettext
 import json
 import logging
@@ -70,7 +72,8 @@ import uuid
 from types import SimpleNamespace
 from typing import Callable, Optional
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
-from ..tools import host_search
+from ..artifact_ids import parse_artifact_url
+from ..tools import handles, host_search
 from ..agent import create_skill, presets
 from ..agent.request import RECIPE, recipe_params, send_params, steer_params
 from ..decision import Answer, parse_questions
@@ -79,6 +82,7 @@ from ..drafts import DraftController, read_draft, read_image
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
+from ..engine.artifacts import read_whole
 from ..engine.connection import ConnectionClosed
 from ..image_generation import OPTIONS as IMAGE_OPTIONS
 from ..model_summary import amount
@@ -100,7 +104,7 @@ from .chat_input import ChatInput
 from .chat_view import ChatReplyRow, ChatUserRow, find_sent
 from .decision_answers import CARDS, answer_card
 from .model_target import TargetPicker
-from . import reverting
+from . import feedback, reverting
 from .reverting import FILE_TOOLS, Reverting
 from .session_guards import ASKING, GuardPanel
 from .tool_switches import AgentSwitches, ToolSwitches, boxed
@@ -123,6 +127,10 @@ CHECK_STEP = CHECK_MARK = 'check'
 # The profile an agent's run starts from, and the role whose model is the orchestrator's (`settings_store`).
 AGENT_PROFILE = 'agent'
 ORCHESTRATOR = 'orchestrator'
+# What is put into one draft for the handles a call named (`AgentTab._opener`, WP-316): at most this much text in all,
+# in bytes, and how long its reading is waited for, in seconds.
+PUT_IN_BYTES = 1024 * 1024
+PUT_IN_SECONDS = 10
 # The tab's split (WP-237, `RunSplit`): the least height of the run's timeline, which shows an approval card's
 # buttons, and of the scroller of the form or of a page of the settings, a few lines of them, in pixels.
 RUN_AREA_LEAST = 160
@@ -272,6 +280,99 @@ def _arguments(fields):
     except (TypeError, ValueError):
         return {}
     return value if isinstance(value, dict) else {}
+
+
+def _handles_in(value) -> list:
+    """Each handle written in the text of a JSON value's strings (`handles.IN_TEXT`), as (handle, path), in order."""
+    if isinstance(value, str):
+        return [match.groups() for match in handles.IN_TEXT.finditer(value)]
+    inner = value.values() if isinstance(value, dict) else value if isinstance(value, list) else ()
+    return [found for each in inner for found in _handles_in(each)]
+
+
+def _put_in(value, texts: dict):
+    """A copy of `value` with each handle in its text replaced by its text of `texts`; one with none there is left as
+    it is written. What is put in is not read again for handles, and an object's keys are not read, as in a call."""
+    if isinstance(value, str):
+        return handles.IN_TEXT.sub(lambda match: texts.get(match.groups(), match.group(0)), value)
+    if isinstance(value, dict):
+        return {key: _put_in(inner, texts) for key, inner in value.items()}
+    if isinstance(value, list):
+        return [_put_in(inner, texts) for inner in value]
+    return value
+
+
+def _held(session) -> dict:
+    """The ids of the artifacts a session's runs name, by handle, as its reader (`SessionReader`) holds them: each
+    call's result (`artifact` with `artifactUrl`), a sub-agent's calls among them, and each sub-agent's own answer. A
+    handle is one artifact's in the whole session, whichever run or agent names it (`RunContext.artifact_named`)."""
+    held: dict = {}
+    for reader in session.runs.values() if session is not None else ():
+        for item in _walk(reader.root):
+            if item.kind == rd.TOOL_CALL:
+                handle, url = _ours(item.fields).get('artifact'), _ours(item.fields).get('artifactUrl')
+            elif item.kind == rd.SUBAGENT and isinstance(item.fields.get('result'), dict):
+                handle, url = item.fields['result'].get('handle'), item.fields['result'].get('artifactUrl')
+            else:
+                continue
+            if isinstance(handle, str) and isinstance(url, str):
+                try:
+                    held[handle] = parse_artifact_url(url)
+                except ValueError:
+                    pass
+    return held
+
+
+class _Opening:
+    """A call being opened as a tab of its own while what its handles name is read: `named`, how often each (handle,
+    path) is written; `texts`, what was read for them so far; `finish()`, called on the main loop once."""
+
+    def __init__(self, named: Counter, finish: Callable[[], None]) -> None:
+        self.named, self.finish = named, finish
+        self.texts: dict = {}
+        self.reading = self.ended = False
+        self.timer = 0
+
+    def end(self) -> None:
+        """Nothing more is read for it, and its deadline is no longer waited for."""
+        self.ended = True
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = 0
+
+    def read(self, engine, held: dict) -> None:
+        """On a worker: the texts of the handles, from the artifacts `held` names, as a call is given them
+        (`handles.text_of`). One that cannot be had, or would take the texts past `PUT_IN_BYTES`, has none."""
+        left = PUT_IN_BYTES
+        for handle in dict.fromkeys(handle for handle, _path in self.named):
+            if handle not in held or self.ended:
+                continue
+            try:
+                artifact = self._artifact(engine, handle, held[handle])
+            except Exception as exc:
+                log.warning('The artifact %s could not be read: %s', handle, exc)
+                continue
+            if artifact.size > PUT_IN_BYTES:
+                continue
+            for (name, path), times in self.named.items():
+                if name != handle or self.ended:
+                    continue
+                try:
+                    text = handles.text_of(artifact, path)
+                    size = len(text.encode('utf-8')) * times
+                except Exception as exc:  # no text, a path that leads nowhere, or its file gone or damaged
+                    log.info('%s%s could not be put in: %s', handle, path, exc)
+                    continue
+                if size <= left:
+                    left -= size
+                    self.texts[(name, path)] = text
+
+    @staticmethod
+    def _artifact(engine, handle: str, artifact_id: str) -> handles.Artifact:
+        """The artifact with its type and size as `artifacts/read` says them, its bytes read once, when wanted."""
+        known = engine.read_artifact({'artifactId': artifact_id, 'length': 0})
+        return handles.Artifact(handle, artifact_id, known['mediaType'], known['size'],
+                                cache(lambda: read_whole(engine, artifact_id)[0]))
 
 
 def _recipe_in_folder(recipe):
@@ -437,6 +538,7 @@ class AgentToolRow(tl.ToolRow):
         self.open_button.set_visible(found is not None)
         if found is not None:
             self.open_button.set_label(found[0])
+            self.open_button.set_sensitive(not said.get('opening'))
         changed = said.get('file')
         self.revert_button.set_visible(changed is not None and not changed['reverted'])
         if changed is not None:
@@ -605,13 +707,15 @@ class AgentRows:
     said nothing), and what each row is told (`labels`: a turn's heading and notes, a call's tool title, how it
     stands and the role, host and model it used, a reply's model, how a run ended, and a question's card).
 
-    Made with the window's `engine` and `directory` and `submit(work)`; `opener(name, arguments, ours)` is the tab's
-    (a call opened as a session of its own), None where nothing is opened. `answers` (`answering.Answering`) is
+    Made with the window's `engine` and `directory` and `submit(work)`; `opener(name, arguments, ours, row_id)`
+    is the tab's (a call opened as a session of its own), None where nothing is opened; `opening` holds the ids of the
+    rows whose call is being opened, their button off meanwhile. `answers` (`answering.Answering`) is
     given once the timeline is made; until then a question's card is told nothing. The owner calls `runs_changed()`
     as the timeline's runs change."""
 
     def __init__(self, engine, directory, submit: Callable, opener: Optional[Callable] = None) -> None:
         self.engine, self.directory, self.submit, self.opener = engine, directory, submit, opener
+        self.opening: set = set()
         self.timeline: Optional[tl.Timeline] = None
         self.answers: Optional[Answering] = None
         # The replies drawn as nothing (`_quiet`), by row id: one once quiet stays left out.
@@ -756,10 +860,12 @@ class AgentRows:
                 said['file'] = step
                 said['revert'] = lambda change=step['change']: self.reverting.revert(change)
         # Only a call that ended well asked something that reads: one refused or failed is not opened.
-        opened = (self.opener(name, arguments, ours) if self.opener is not None and fields.get('ending') == ev.ENDED_OK
-                  else None)
+        opened = (self.opener(name, arguments, ours, row.id)
+                  if self.opener is not None and fields.get('ending') == ev.ENDED_OK else None)
         if opened is not None:
             said['open'] = opened
+            if row.id in self.opening:
+                said['opening'] = True
         return said
 
     def labels(self, row):
@@ -936,11 +1042,14 @@ class AgentTab(Gtk.Box):
 
         # The session's runs as an agent's are drawn (`AgentRows`), a call that asked a model opened as a tab.
         self.rows = AgentRows(engine, context.directory, self._submit,
-                              lambda name, arguments, ours: self._opener(name, arguments, ours))
+                              lambda name, arguments, ours, row_id: self._opener(name, arguments, ours, row_id))
+        # The calls being opened as tabs while what their handles name is read (`_Opening`), by their rows' ids.
+        self._openings: dict = {}
         self.timeline = self.rows.make_timeline(vexpand=True)
         self.timeline.connect('run-changed', lambda *args: self._run_changed())
         self.timeline.connect('plan-changed', lambda *args: self._show_plan())
         self.timeline.connect('loaded', lambda *args: self._loaded())
+        self.timeline.connect('loaded', lambda *args: self._read_openings())
         # What the run asks, answered from its cards (`answering`).
         self.answers = self.rows.answers = Answering(
             engine, context.directory, self.timeline, self._call, session=lambda: self.strategy.chat_id,
@@ -3088,24 +3197,32 @@ class AgentTab(Gtk.Box):
 
     # A step opened as a session of its own.
 
-    def _opener(self, name, arguments, ours):
+    def _opener(self, name, arguments, ours, row_id=None):
         """(the button's words, what it does) for a call whose request can be opened in a tab of its own: a
-        `generate_text` as a chat, a `decide` as a decision, a `generate_image` as an image; None for any other."""
+        `generate_text` as a chat, a `decide` as a decision, a `generate_image` as an image; None for any other. A
+        handle in its text is replaced by what the call was given for it (`_open_call`); `row_id`, its row."""
         prompt = arguments.get('prompt') if isinstance(arguments.get('prompt'), str) else None
         host_id = ours.get('host') if isinstance(ours.get('host'), str) else None
         model = ours.get('model') if isinstance(ours.get('model'), str) else None
         target = dict(host_id=host_id, model=model) if host_id and model else None
+        # A recipe's step was filled before it was written: no handle in its text was replaced.
+        filled = ours.get('filled') is True
         if name == 'generate_text' and prompt:
             settings = dict(host_id=host_id, model=model) if target else {}
-            return _('Open as Chat'), lambda: self._open_draft('chat', dict(text=prompt, settings=settings))
+            return _('Open as Chat'), lambda: self._open_call(
+                'chat', prompt, lambda text: dict(text=text, settings=settings), row_id, filled)
         if name == 'decide' and isinstance(arguments.get('state'), str) and isinstance(arguments.get('questions'), dict):
             try:
-                questions = questions_from_decide(arguments['questions'])
+                questions_from_decide(arguments['questions'])
             except (KeyError, TypeError, AttributeError):
                 return None
-            settings = dict(questions=questions, state_mode='text', **({'target': target} if target else {}))
-            return _('Open as Decision'), lambda: self._open_draft('decision', dict(text=arguments['state'],
-                                                                                    settings=settings))
+
+            def decision(given):
+                settings = dict(questions=questions_from_decide(given['questions']), state_mode='text',
+                                **({'target': target} if target else {}))
+                return dict(text=given['state'], settings=settings)
+            asked = {key: arguments[key] for key in ('state', 'questions')}
+            return _('Open as Decision'), lambda: self._open_call('decision', asked, decision, row_id, filled)
         if name == 'generate_image' and prompt:
             given = arguments.get('options') if isinstance(arguments.get('options'), dict) else {}
             # Only settings of the image tab's, each a plain value: a bool is no count, nor any other setting.
@@ -3117,8 +3234,73 @@ class AgentTab(Gtk.Box):
             if isinstance(count, int) and not isinstance(count, bool) and count > 0:
                 options['n'] = count
             settings = dict(options=options, **({'target': target} if target else {}))
-            return _('Open as Image'), lambda: self._open_draft('image', dict(text=prompt, settings=settings))
+            return _('Open as Image'), lambda: self._open_call(
+                'image', prompt, lambda text: dict(text=text, settings=settings), row_id, filled)
         return None
+
+    def _open_call(self, mode, asked, values, row_id, filled):
+        """Open a tab of `mode` on what a call asked: `values(asked)` is its draft. Where the text of `asked` names
+        handles, what they stand for is read first on a worker, for `PUT_IN_SECONDS` at most, the row's button off
+        meanwhile; one that cannot be put in stays as it was written, and a toast names it."""
+        if row_id in self._openings:
+            return None
+        named = Counter([] if filled else _handles_in(asked))
+        if not named:
+            return self._open_draft(mode, values(asked))
+
+        def finish():
+            self._openings.pop(row_id, None)
+            self.rows.opening.discard(row_id)
+            self.timeline.relabel()
+            if self._shutting_down:
+                return
+            texts = dict(opening.texts)
+            try:
+                tab = self._open_draft(mode, values(_put_in(asked, texts)))
+            except Exception:  # what a model asked that the new tab cannot hold: nothing opened, and nothing raised
+                log.exception('A step could not be opened as a session of its own')
+                return
+            missing = list(dict.fromkeys(handle for handle, path in named if (handle, path) not in texts))
+            if tab is not None and missing:
+                feedback.toast(self, ngettext(
+                    '{0} could not be put in. The tab holds its name as the agent wrote it.',
+                    '{0} could not be put in. The tab holds their names as the agent wrote them.',
+                    len(missing)).format(', '.join(missing)))
+        opening = self._openings[row_id] = _Opening(named, finish)
+
+        def late():
+            opening.timer = 0
+            self._end_opening(opening)
+            return False
+        opening.timer = GLib.timeout_add(round(PUT_IN_SECONDS * 1000), late)
+        self.rows.opening.add(row_id)
+        self.timeline.relabel()
+        self._read_openings()
+        return None
+
+    def _read_openings(self):
+        """Read what the calls being opened name, once the timeline holds the results that gave it: at once, or,
+        while older runs are still being read, when the last of them is in."""
+        waiting = [opening for opening in self._openings.values() if not opening.reading]
+        held = _held(self.timeline.session) if waiting else {}
+        for opening in waiting:
+            if not self.timeline.complete and any(handle not in held for handle, _path in opening.named):
+                continue
+            opening.reading = True
+
+            def work(opening=opening):
+                try:
+                    opening.read(self.engine, held)
+                finally:
+                    GLib.idle_add(lambda: self._end_opening(opening) and False)
+            if not self._submit(work):
+                self._end_opening(opening)
+
+    def _end_opening(self, opening):
+        """The tab of a call being opened, with what was read by now; once, and not of a tab closed meanwhile."""
+        if not opening.ended:
+            opening.end()
+            opening.finish()
 
     def _open_draft(self, mode, values):
         """A new tab of `mode` holding a draft made of what a call asked: nothing is sent, and no run is written."""
@@ -3355,6 +3537,9 @@ class AgentTab(Gtk.Box):
                             pass  # it ended first
                 self._call(stop_working)
         self.closing, self._discard_on_close = True, delete
+        for opening in self._openings.values():
+            opening.end()
+        self._openings.clear()
         self._close_callback = on_done
         if self._tools_heard is not None:
             self._tools_heard()

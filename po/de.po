@@ -6757,6 +6757,13 @@ msgid "Open as Image"
 msgstr "Als Bild öffnen"
 
 #: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} could not be put in. The tab holds its name as the agent wrote it."
+msgid_plural "{0} could not be put in. The tab holds their names as the agent wrote them."
+msgstr[0] "{0} konnte nicht eingesetzt werden. Der Tab enthält den Namen, wie ihn der Agent geschrieben hat."
+msgstr[1] "{0} konnten nicht eingesetzt werden. Der Tab enthält die Namen, wie sie der Agent geschrieben hat."
+
+#: src/widgets/agent_view.py
 msgid "Waiting for an answer"
 msgstr "Wartet auf eine Antwort"
 

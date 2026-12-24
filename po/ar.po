@@ -6738,6 +6738,17 @@ msgid "Open as Image"
 msgstr "افتح كصورة"
 
 #: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} could not be put in. The tab holds its name as the agent wrote it."
+msgid_plural "{0} could not be put in. The tab holds their names as the agent wrote them."
+msgstr[0] "تعذّر إدراج {0}. يحتوي اللسان على اسمه كما كتبه الوكيل."
+msgstr[1] "تعذّر إدراج {0}. يحتوي اللسان على اسمه كما كتبه الوكيل."
+msgstr[2] "تعذّر إدراج {0}. يحتوي اللسان على اسميهما كما كتبهما الوكيل."
+msgstr[3] "تعذّر إدراج {0}. يحتوي اللسان على أسمائها كما كتبها الوكيل."
+msgstr[4] "تعذّر إدراج {0}. يحتوي اللسان على أسمائها كما كتبها الوكيل."
+msgstr[5] "تعذّر إدراج {0}. يحتوي اللسان على أسمائها كما كتبها الوكيل."
+
+#: src/widgets/agent_view.py
 msgid "Waiting for an answer"
 msgstr "في انتظار إجابة"
 

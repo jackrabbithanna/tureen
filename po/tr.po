@@ -6683,6 +6683,13 @@ msgid "Open as Image"
 msgstr "Görsel olarak aç"
 
 #: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} could not be put in. The tab holds its name as the agent wrote it."
+msgid_plural "{0} could not be put in. The tab holds their names as the agent wrote them."
+msgstr[0] "{0} yerleştirilemedi. Sekme, adını ajanın yazdığı gibi içeriyor."
+msgstr[1] "{0} yerleştirilemedi. Sekme, adlarını ajanın yazdığı gibi içeriyor."
+
+#: src/widgets/agent_view.py
 msgid "Waiting for an answer"
 msgstr "Yanıt bekleniyor"
 
