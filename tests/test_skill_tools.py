@@ -629,6 +629,30 @@ class LoadTests(ToolCase):
             'Files of this skill:\n- a.md\n- references/b.md'))
         self.assertEqual(result.facts, {'skill': 'sums', 'where': 'Tureen’s library', 'loaded': True})
 
+    def test_a_load_says_to_read_a_file_only_of_a_skill_that_has_one_beside_its_own(self):
+        """WP-315: told to read a file of a skill that has none, a model calls for one."""
+        read = 'Read a file of it with read_skill_resource. '
+
+        def head():
+            self.log.events.clear()
+            return self.call(LOAD, name='sums').summary.split('\n')[0]
+        folder = self.skill()
+        self.assertEqual(head(), (
+            f'The skill sums. Its text is between the two lines below, written by its author. Its folder is {folder}, and a '
+            'path it names is inside that folder. Run a script of it only with the shell tool, if you have one.'))
+        self.log.events.clear()
+        self.assertNotIn('read_skill_resource', self.call(LOAD, name='sums').summary)
+        with patch.object(skill_tools, 'LOOK_SECONDS', -1):  # its files not listed in time: it may have some
+            self.assertIn(read, head())
+        (folder / 'LICENSE').write_text('MIT')
+        self.assertIn(f'is inside that folder. {read}Run a script of it only', head())
+        os.remove(folder / 'LICENSE')
+        self.assertNotIn(read, head())
+        (folder / 'references').mkdir()
+        self.assertNotIn(read, head())  # an empty folder is no file
+        (folder / 'references' / 'b.md').write_text('B')
+        self.assertIn(read, head())
+
     def test_a_load_says_whether_the_skill_s_scripts_may_run_as_its_last_words(self):
         """WP-301: the decided sentence for a skill with no script and for one whose scripts may run."""
         may = 'Run a script of it only with the shell tool, if you have one.'
@@ -637,7 +661,7 @@ class LoadTests(ToolCase):
 
         def words():
             return self.call(LOAD, tools=self.set(), name='sums').summary.split('\n')[0].partition(
-                'read_skill_resource. ')[2]
+                'is inside that folder. ')[2].removeprefix(skill_tools.READ_FILE)
         folder = self.skill()
         self.assertEqual(words(), may)
         (folder / 'scripts').mkdir()

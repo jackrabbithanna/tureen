@@ -56,6 +56,10 @@ kept of it is `{content, given, left, more}` (`agent.summary`). Two make it:
 `SKILL.md`, read once, the names listed, the bound no path may leave and the path a load gives the model. A folder that
 is a link put elsewhere meanwhile changes none of them.
 
+**Its other files** (WP-315): a load says to read a file of the skill with `read_skill_resource` (`READ_FILE`) only where
+its folder holds one beside its `SKILL.md`, or where its files could not be listed, or not all of them. Its text that
+goes on past what was given is read on as its own note says, whatever files it has.
+
 **Its scripts** (WP-301): the last of a load's words says that they are not to be run (`MAY_NOT_RUN`) where the skill has
 some and they may not (`agent.skill_scripts.standing`) as it is loaded, or where that could not be told in time. Never of a
 project's skill, whose script is a file of the project.
@@ -120,9 +124,12 @@ LEFT_LEAST = 512
 ROOM, ABSENT, OFF, GONE, PATH = 'room', 'absent', 'off', 'gone', 'path'
 NO_SKILLS, NO_TOOLS = 'noSkills', 'noTools'
 
-# Words a model reads: English. `WORDS` was decided by the user (point 58 of step 13).
+# Words a model reads: English. `WORDS` and `READ_FILE` were decided by the user (point 58 of step 13). `READ_FILE` is
+# said only of a skill that has a file beside its own, or whose files could not all be listed (the user's word,
+# 2026-12-23): told to read a file of a skill that has none, two models of the step's real check called for one.
 WORDS = ('The skill {0}. Its text is between the two lines below, written by its author. Its folder is {1}, and a path '
-         'it names is inside that folder. Read a file of it with read_skill_resource. ')
+         'it names is inside that folder. ')
+READ_FILE = f'Read a file of it with {RESOURCE}. '
 # The last of them: where a skill has no script or its scripts may run, and where it has one that may not.
 MAY_RUN = 'Run a script of it only with the shell tool, if you have one.'
 MAY_NOT_RUN = ('The user has not allowed this skill\'s scripts to run: do not run them. Do by hand what the skill says a '
@@ -268,6 +275,11 @@ def _files(found: Any, beside: str, room: int) -> str:
     said = found if isinstance(found, str) else _listed(
         [file.name for file in found.files if file.name != beside], found.more, room - _size(head))
     return head + said if said and _size(head + said) <= room else ''
+
+
+def _others(found: Any, beside: str) -> bool:
+    """Whether what `_beside` gave holds a file but `beside`, or may: not all were looked at, or none could be."""
+    return isinstance(found, str) or found.more or any(file.name != beside for file in found.files)
 
 
 def _needs(text: str, room: int) -> str:
@@ -500,7 +512,8 @@ def _text(entry: dict, most: int, rows: Callable[[], list], holds: Callable[[str
     found, scripts = _beside(top, until)
     refused = scripts is not False and entry['place'] != PROJECT and skill_scripts.standing(
         entry, rows(), until)[0] not in (None, skill_scripts.NO_SCRIPT)
-    head = WORDS.format(name, _outside(paths.real(top))) + (MAY_NOT_RUN if refused else MAY_RUN)
+    head = WORDS.format(name, _outside(paths.real(top))) + (
+        READ_FILE if _others(found, os.path.basename(skill.file)) else '') + (MAY_NOT_RUN if refused else MAY_RUN)
 
     def note(offset):
         return (f'\n[Its text goes on: call {RESOURCE} with skill "{name}", path "{FILE}" and offset {offset} to read '
@@ -901,5 +914,5 @@ def offering(tools: ToolSet, value: Optional[dict], context: Any, store: Any, pr
 __all__ = ['ABSENT', 'AGAIN', 'AGAIN_LEFT', 'ALREADY', 'FILES_SHOWN', 'FILE_MOST', 'FOR_YOU', 'FOR_YOU_LEFT', 'GONE',
            'LOAD', 'LOADED', 'Load', 'LoadSkill', 'MAY_NOT_RUN', 'MAY_RUN', 'NO_SKILLS',
            'NO_TOOLS', 'OFF', 'PATH', 'RESOURCE', 'ROOM',
-           'ReadSkillResource', 'SEARCH', 'SOURCE', 'SearchSkills', 'WORDS', 'again', 'begins', 'by_name', 'ends',
+           'READ_FILE', 'ReadSkillResource', 'SEARCH', 'SOURCE', 'SearchSkills', 'WORDS', 'again', 'begins', 'by_name', 'ends',
            'give', 'loaded', 'mine', 'not_given', 'note_words', 'offering', 'unloaded']
