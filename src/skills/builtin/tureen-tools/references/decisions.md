@@ -12,7 +12,7 @@ Each question has a name of your own, a type, and criteria: one plain sentence t
 | box | nothing, but exactly one image in `decide.images` | a region: top, bottom, left and right, each a fraction of the image |
 
 - A score may fall between two levels: with four levels, 2.4 lies between the third and the fourth.
-- For a choice, add an option such as "none of these" where that can be true. The model can only pick from what you give.
+- A choice always names one of the options you give, even where none of them fits. Where that can happen, ask a yes or no question beside it in the same call, whether any of them fits, and read the choice only where that answer is a yes. This usually tells you more than an option such as "none of these".
 - Not every model answers a box question or takes images, and some limit the number of questions. `list_models`, with `list_models.kind` "decision", says so for each.
 
 ## A call
@@ -30,9 +30,10 @@ Call `decide` with:
       "options": [
         {"name": "billing", "description": "An invoice, a payment or a refund"},
         {"name": "fault", "description": "Something that does not work"},
-        {"name": "other"}
+        {"name": "delivery", "description": "An order that is late or did not arrive"}
       ]
     },
+    "listed": {"type": "noul", "criteria": "Is the letter about billing, a fault or a delivery?"},
     "tone": {
       "type": "score",
       "criteria": "How angry is the writer?",
@@ -48,14 +49,15 @@ The result is stored, for example as `decision#1`, and looks like this. The numb
 {
   "answers": {
     "urgent": {"type": "noul", "answer": 0.91},
-    "topic": {"type": "choice", "answer": "fault", "probabilities": {"billing": 0.08, "fault": 0.87, "other": 0.05}},
+    "topic": {"type": "choice", "answer": "fault", "probabilities": {"billing": 0.08, "fault": 0.87, "delivery": 0.05}},
+    "listed": {"type": "noul", "answer": 0.96},
     "tone": {"type": "score", "answer": 1.3}
   },
   "model": "judge-small"
 }
 ```
 
-A later call can use one answer in its text: `{{decision#1.answers.topic.answer}}`.
+Here the answer named "listed" is near 1, so the topic can be read. A later call can use one answer in its text: `{{decision#1.answers.topic.answer}}`.
 
 ## Reading an answer
 
