@@ -222,6 +222,29 @@ class AgentRefusedError(EngineError):
     code, name = -32075, 'AgentRefusedError'
 
 
+class SkillNotFoundError(EngineError):
+    """Tureen: no skill of that name in that place (step 13, WP-296); `data` names what was asked."""
+    code, name = -32076, 'SkillNotFoundError'
+
+
+class SkillRefusedError(EngineError):
+    """Tureen: a skill not switched, or its scripts not let run, as asked; the message says why, in words, and
+    `data.reason` is `reserved` (its name is kept for Tureen's built-in skills), `builtin` (a built-in skill's scripts
+    always may), `changed` (its files are not those the caller's `hash` is of), `noScripts`, `notWatched` (a change
+    to one of its files could go unseen) or `project` (a project's skills go by their folder's switch). Or a skill not
+    removed (WP-306): `place` (it is not in Tureen's library, or that is kept in another place's folder), `inside` (it is
+    not directly in it), `noTrash` (the trash refused, and the folder is as it was), `tooMuch` or `notDeleted` (nothing
+    went, and it is as it was; or a part is left, and its row is dropped: the message says which). Or skills not brought in
+    (WP-307): `archive` (it is not taken: `data.code` and `data.facts` are `skills.words.FAULTS`'), `notUnpacked`, `late`,
+    `stopped`, `tooMany` (previews held) and `place`; and, as the reason of one skill that failed in `skills/install`,
+    `exists`, `several`, `inside`, `taken`, `changed`, `noScripts` or `notInstalled`. Or one not updated or checked for an
+    update (WP-310): `pinned`, `notGitHub`, `renamed` (its folder there now holds a skill of another name) or `checking` (another
+    check is on its way). Or a search of SkillsMP
+    with no answer to give (WP-309): `search`, `data.code` and `data.facts` being `skills.words.FAULTS`' (`facts.said` is what
+    SkillsMP said), or `stopped`."""
+    code, name = -32077, 'SkillRefusedError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -236,7 +259,8 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           KnowledgeBusyError, KnowledgeRefusedError, RecipeNotFoundError,
                                           RecipeRefusedError, ServerNotFoundError, FolderRefusedError,
                                           FolderNotFoundError, ImportRefusedError, ImportNotFoundError,
-                                          AgentNotFoundError, AgentRefusedError)}
+                                          AgentNotFoundError, AgentRefusedError, SkillNotFoundError,
+                                          SkillRefusedError)}
 
 
 def from_error(error: dict) -> EngineError:

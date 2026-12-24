@@ -18,6 +18,23 @@ ROLE = {'type': 'string', 'description': 'Role whose bound model does this, such
 
 
 @dataclass(frozen=True)
+class Script:
+    """What a command names of the run's loaded skills whose scripts may run (`Risk.script`, step 13, WP-301): the skill
+    and the path as named that mark the call (`skill`, `path`: the first named that is a script, else the first file,
+    else the first path); that file's real path, None where it is no regular file; whether it is a script; and how many
+    more files of such skills the command names."""
+    skill: str
+    path: str
+    file: Optional[str] = None
+    is_script: bool = False
+    more: int = 0
+
+    def facts(self) -> dict:
+        """What the call's question and its result keep of it."""
+        return {'skill': self.skill, 'script': self.path, 'isScript': self.is_script, 'moreFiles': self.more}
+
+
+@dataclass(frozen=True)
 class Risk:
     """A call's risk with what the policy needs beside its class. `always_ask` marks a call no setting, rule or
     answer in the run may let through unasked (a private address); `site` is the host name a call reaches, kept in
@@ -47,7 +64,7 @@ class Risk:
 
     `unasked` marks a call of the class `read` that the policy lets run unasked once the limits have been met, whatever
     the profile and the asking (`policy.BY_RUNNING`): a look at, or a stop of, a command its run keeps running (the
-    `command` tool's wait, read and stop, WP-266). It is counted toward Maximum tool calls and meets the limits as any
+    `command` tool's wait, read and stop, WP-266), and a call of the tools of skills (`agent.skill_tools`, WP-299). It is counted toward Maximum tool calls and meets the limits as any
     call; a switched-off tool and a deny rule refuse it as any. It takes no part in comparing two risks.
 
     `carried` is what a tool's `confirm` worked out and `run` must use (`ToolContext.risk`), as `fetch_url` carries
@@ -58,6 +75,10 @@ class Risk:
     `fetch` and `push`, which change the repository's references or a remote's (step 12, WP-285). The policy refuses it
     while the run plans first (`policy.PLANNING`) and reads it nowhere else; it is in no log, interrupt or rule, and it
     takes no part in comparing two risks.
+
+    `script` is what a command names of a loaded skill whose scripts may run (`Script`): the call's question, its
+    result and its card say so. It changes no verdict of the policy, which reads it only to offer no answer that lasts
+    where it asks, and it takes no part in comparing two risks.
 
     `named` is the name a call gave its model where the model it will ask is another, the one near name its host lists
     (`tools.tureen`, WP-276): `model` is the model asked, which the policy, the rules and the question go by. The
@@ -80,6 +101,7 @@ class Risk:
     carried: Any = field(default=None, compare=False, repr=False)
     named: Optional[str] = field(default=None, compare=False)
     changes: bool = field(default=False, compare=False)
+    script: Optional[Script] = field(default=None, compare=False, repr=False)
 
     def __post_init__(self):
         if self.risk_class not in RISKS:
@@ -116,6 +138,8 @@ class Risk:
                 raise ValueError('Only a command runs contained or with the network')
         elif not isinstance(self.command, str) or not self.command.strip() or self.risk_class != EXECUTE:
             raise ValueError('A command is a line of text, run by a call of the class execute')
+        if self.script is not None and (self.command is None or not isinstance(self.script, Script)):
+            raise ValueError('Only a command names the script of a skill')
 
 
 def as_risk(value: Union[str, Risk]) -> Risk:
@@ -227,9 +251,14 @@ class RoleUnbound(ToolError):
 class Preview:
     """What a question about a call shows beyond the call's facts (`Tool.preview`): `facts` added to the question's
     metadata as they are (a file tool's change under `change`), and `words`, sentences put after its message, shown to
-    a person and so translated. A sentence is a warning (`WARNING`) unless it is given with its kind (`note`)."""
+    a person and so translated. A sentence is a warning (`WARNING`) unless it is given with its kind (`note`). `message`,
+    where given, stands in the place of the executor's own ("Allow … to run?"). `boxes` are what the person may tick
+    beside a yes, none ticked for them, each `{id, label, detail}`, the words translated: the question carries them, and
+    `run` is told which were ticked (`ToolContext.ticked`; step 13, WP-312)."""
     facts: dict
     words: tuple = ()
+    message: Optional[str] = None
+    boxes: tuple = ()
 
 
 # The kinds of a sentence after a question (`Preview.words`, the executor's `notes`, step 7, WP-182): where a call
@@ -325,7 +354,17 @@ class ToolContext:
     (`agent.context.result_tokens`, WP-278); None where the run has no calling model: `RESULT_BYTES` then
     (`result_bytes`). `context_known` says that the figure was worked out from a context the calling model is known to
     be loaded with, not the fixed figure for a context not known: the file tools follow the one, and keep their own caps
-    for the other (`reading_bytes`, WP-279)."""
+    for the other (`reading_bytes`, WP-279).
+
+    `skill_scripts(paths, inside)`, in a run whose log has a list of skills alone (step 13, WP-301) and None in any other,
+    says of each absolute path whether it lies in a skill of that list (none that ends where `inside(real)` says), and of
+    one that does whether the skill's scripts may run now, from the run's log, the store and the skill's files
+    (`agent.skill_scripts.Scripts`): an `In` for each, or None.
+    `skill_places()` gives the folders, beside those told by their name (`paths.SKILLS`), where skills are kept outside
+    a project, and those at the top of each folder of the run, as given and as each ends: what asks about a write into one
+    (`tools.os_write`); `skill_places(True)` those outside a project alone, which a sandbox hides (`tools.contain`).
+    `skill_scripts.shown()` gives the skills a sandbox shows, and `skill_scripts.unshown(why, name, most)` the words that
+    refuse a command which names one it does not (`tools.os_shell`)."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -356,6 +395,9 @@ class ToolContext:
     # `{'asked': the interrupt, or None where nobody could be asked; 'entry': its resume entry, or None}`; None the
     # first time the call runs
     reply: Optional[dict] = None
+    ticked: tuple = ()  # the ids of the boxes ticked with that yes (`Preview.boxes`), handed to `run`
+    skill_scripts: Any = None  # what a path is of the run's skills (`agent.skill_scripts`)
+    skill_places: Optional[Callable[..., tuple]] = None  # the places skills are kept in besides, real paths
 
 
 def result_bytes(ctx: Optional[ToolContext]) -> int:
@@ -421,7 +463,10 @@ class Tool:
     `by_host` marks a tool a model's host runs as it answers (`tools.host_search`): its definition is never offered as
     a function, and a call of it is never run. `unasked` marks a tool of an agent's loop's own that changes nothing but
     the run's own record (`update_plan`, WP-265; `ask_user`, WP-290): the policy lets its call run unasked, before the
-    limits (`policy.BY_OWN`), and the executor does not count it toward Maximum tool calls."""
+    limits (`policy.BY_OWN`), and the executor does not count it toward Maximum tool calls. `as_written` marks a tool
+    whose arguments are its own text (`create_skill`, WP-312): no `{{handle}}` in them is replaced, so that what the log
+    has of a call, which a question's card shows, is what the tool gets. `declined`, where given, is what the model reads
+    of a call a person answered no to, in place of the executor's words."""
     name: str = ''
     title: str = ''
     description: str = ''
@@ -432,6 +477,8 @@ class Tool:
     server_id: Optional[str] = None
     by_host: bool = False
     unasked: bool = False
+    as_written: bool = False
+    declined: Optional[str] = None
 
     def before_check(self, args: dict, ctx: ToolContext, cancel: Any) -> None:
         """What this call needs from the network before it is checked, made ready: called by the executor for each call

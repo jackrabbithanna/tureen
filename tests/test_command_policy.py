@@ -554,6 +554,14 @@ class ReadingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse(['ls'])
 
+    def test_every_word_of_what_a_line_runs_and_whether_it_is_surely_the_word(self):
+        self.assertEqual(list(commands.words(commands.parse("cat 'a $b' && ./x.sh -n"))), [
+            ('cat', True, True), ('a $b', False, True), ('./x.sh', True, True), ('-n', False, True)])
+        found = list(commands.words(commands.parse('sh -c "./in.sh $x" > out')))
+        self.assertIn(('./in.sh', True, False), found)
+        self.assertFalse([word for word in found if word[2]])
+        self.assertIn(('./y.sh', True, False), list(commands.words(commands.parse(r'find . -exec ./y.sh {} +'))))
+
     def test_each_kind_of_line_against_each_list(self):
         for text, blocked, unasked, prefix in LISTS:
             with self.subTest(text=text):

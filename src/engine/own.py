@@ -1,11 +1,11 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, saved agents, outside MCP servers, granted folders, tools and knowledge: the
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, saved agents, skills, SkillsMP, outside MCP servers, granted folders, tools and knowledge: the
 JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
 the records they share.
 
 Every record is plain JSON in lowerCamelCase: ids as text, times as RFC 3339 in UTC, a list's place as an opaque
 `cursor` (`nextCursor` absent at the end). Bytes cross as base64 in pieces (`artifacts/read`, `artifacts/write`),
-so that no line nears the socket's limits; no call takes or gives a file path but the granted folders' (`folders/*`)
-and the file changes' (`changes/*`), each a path as the daemon sees it.
+so that no line nears the socket's limits; no call takes or gives a file path but the granted folders' (`folders/*`),
+the file changes' (`changes/*`) and the skills' (`skills/*`), each a path as the daemon sees it.
 """
 import base64
 import binascii
@@ -27,7 +27,7 @@ from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
                     AGENTS_CHANGED, IMPORT_WAITING, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
-                    SETTINGS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
+                    SETTINGS_CHANGED, SKILLS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
 
 # Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
 # must not load a store; a test holds the two together).
@@ -214,7 +214,7 @@ DEFS.update({
     'Usage': _object({'documents': COUNT, 'indexes': COUNT, 'vectors': COUNT, 'collections': COUNT}),
     'Job': _object({'id': ID, 'kind': ID, 'title': TEXT, 'state': {'enum': list(JOB_STATES)}, 'done': COUNT,
                     'total': COUNT, 'createdAt': TIME},
-                   {'status': TEXT, 'hostId': ID, 'model': ID, 'error': TEXT, 'result': {},
+                   {'status': TEXT, 'hostId': ID, 'model': ID, 'error': TEXT, 'errorData': {'type': 'object'}, 'result': {},
                     'about': _object({}, {'documentId': ID, 'indexId': ID, 'collectionId': ID})}),
     # Hosts.
     'hosts/list#params': _object({}),
@@ -502,6 +502,9 @@ DEFS.update({
 # (WP-231): the command run in that folder as the run ends, and how many times a failure is given back to the model.
 FINDINGS = {'type': 'array', 'items': _object({'field': NAME, 'message': TEXT})}
 DOCUMENT = {'type': 'object'}
+# The skills a document from elsewhere names that are not on here, so that its runs go without them (WP-303); left out
+# where there is none.
+SKILLS_NOT_ON = {'type': 'array', 'items': NAME, 'minItems': 1}
 DEFS.update({
     'RecipeRow': _object({'id': ID, 'name': NAME, 'description': TEXT, 'kind': {'enum': list(recipe_forms.FORMS)},
                           'variables': COUNT, 'createdAt': TIME, 'updatedAt': TIME}),
@@ -525,7 +528,7 @@ DEFS.update({
     'recipes/delete#result': _object({'deleted': FLAG}),
     'recipes/import#params': _object({'document': DOCUMENT}, {'dryRun': FLAG}),
     'recipes/import#result': _object({'findings': FINDINGS, 'tightens': {'oneOf': [{'type': 'null'}, _ref('Tightens')]}},
-                                     {'recipe': _ref('RecipeRow'), 'created': FLAG}),
+                                     {'recipe': _ref('RecipeRow'), 'created': FLAG, 'skillsNotOn': SKILLS_NOT_ON}),
     RECIPES_CHANGED: _object({'recipeIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
@@ -544,8 +547,211 @@ DEFS.update({
     'agents/delete#params': _object({'id': ID}),
     'agents/delete#result': _object({'deleted': FLAG}),
     'agents/import#params': _object({'document': DOCUMENT}, {'dryRun': FLAG}),
-    'agents/import#result': _object({'findings': FINDINGS}, {'agent': _ref('AgentRow'), 'created': FLAG}),
+    'agents/import#result': _object({'findings': FINDINGS}, {'agent': _ref('AgentRow'), 'created': FLAG,
+                                                             'skillsNotOn': SKILLS_NOT_ON}),
     AGENTS_CHANGED: _object({'agentIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+})
+
+# Skills (`engine.skills`, step 13). Outside a project, one is named by its place, its name and, in a further folder the
+# person named, that folder's `path`. The places and what each is are `skills.places`' (`CODES`, `STATES`), written out:
+# the window's process loads this module and none of that one; a test holds the two together. A reason or a warning is a
+# code with its facts (`skills.reading`), and `skills.words` has the words. `hiddenBy` is the place of the skill that is on
+# under the same name, or the skill's own place for a second folder of its name there, which is never on; `changed`, that
+# its files are not those the person switched on; `scriptsAllowed`, whether its scripts may run now. `changed` and
+# `hasScripts` are null, and `scriptsAllowed` false, for a skill whose files there was no time to look at. One of a project (WP-304) has the
+# place `project`, is named with a `folder` of it, and is in the same form: on where the folder's switch reads the
+# project's, never hidden, reserved or changed, and its scripts allowed, as they are files of the project.
+SKILL_PLACES = ('library', 'agents', 'claude', 'codex', 'system', 'folder', 'builtin')
+SKILL_PLACE_STATES = ('read', 'missing', 'not_a_folder', 'unreadable', 'not_absolute')
+SKILL_NOTE = _object({'code': ID, 'facts': {'type': 'object'}})
+SKILL_NOTES = {'type': 'array', 'items': SKILL_NOTE}
+SKILL_PLACE = {'place': {'enum': list(SKILL_PLACES)}}
+SKILL_PATH = {'path': ID}
+SKILL_FOLDER = {'folder': {'type': 'string', 'pattern': '^/'}}
+SKILL_OR_PROJECT = {'place': {'enum': [*SKILL_PLACES, 'project']}}
+SKILL_HASH = {'type': 'string', 'pattern': '^([0-9a-f]{64})?$'}
+FLAG_OR_NULL = {'type': ['boolean', 'null']}
+# Of a skill Tureen installed (WP-307): where it came from; how much the check found (`skills.check`), and each finding, whose
+# words `skills.words` has; and `changedSinceInstall`, whether its files are still those installed. Null for one put there
+# by hand, and where its files were not looked at.
+# Of one from GitHub (WP-308): the repository as GitHub named it, the ref as given or the default branch's name, what that is
+# (a tag and a commit stay what they are), the commit whose files were installed, the skill's folder there, '' for its top, and
+# when they were fetched, in seconds since 1970; `pathCommit` (WP-310), the commit that last changed that folder,
+# where it is known, by which a check for an update tells whether there is anything newer; and `via`, where the address was a
+# result of a search of SkillsMP (WP-309), with its page there. Of one an agent wrote (WP-312): the id of the session it was
+# made in, the session's title then, and when.
+SKILL_VIA = _object({'kind': {'const': 'skillsmp'}}, {'page': TEXT})
+SKILL_COMMIT = {'type': 'string', 'pattern': '^[0-9a-f]{40}$'}
+SKILL_SOURCE = {'oneOf': [_object({'kind': {'enum': ['zip', 'folder']}, 'name': TEXT}), _object(
+    {'kind': {'const': 'session'}, 'session': TEXT, 'title': TEXT, 'at': {'type': 'number'}}), _object({
+    'kind': {'const': 'github'}, 'owner': ID, 'repo': ID, 'ref': ID, 'refKind': {'enum': ['branch', 'tag', 'commit']},
+    'commit': SKILL_COMMIT, 'path': TEXT, 'at': {'type': 'number'}}, {'via': SKILL_VIA, 'pathCommit': SKILL_COMMIT})]}
+# What the last check for an update found of a skill (WP-310), null for one never checked since it was installed: nothing newer
+# on its branch, something newer with its `commit`, the repository, the branch or the folder no longer there, or that it was
+# taken at a tag or a commit and stays there, for which nothing is asked. `checked`, when, in seconds since 1970.
+SKILL_UPDATE = _object({'state': {'enum': ['current', 'update', 'gone', 'pinned']}, 'checked': {'type': 'number'}},
+                       {'commit': SKILL_COMMIT})
+SKILL_COUNTS = _object({'warnings': COUNT, 'notes': COUNT})
+SKILL_FINDINGS = {'type': 'array', 'maxItems': 200, 'items': _object(
+    {'code': ID, 'level': {'enum': ['warning', 'note']}, 'file': TEXT, 'facts': {'type': 'object'}}, {'line': COUNT})}
+# A further folder's path is given for a further folder alone.
+PATH_OF_FOLDER = {'if': {'properties': {'place': {'const': 'folder'}}, 'required': ['place']},
+                  'then': {'required': ['path']}, 'else': {'properties': {'path': False}}}
+PROJECT_FOLDER = {'if': {'properties': {'place': {'const': 'project'}}, 'required': ['place']},
+                  'then': {}, 'else': {'properties': {'folder': False}}}
+SKILL_ROW = {**SKILL_PLACE, 'name': ID, 'description': TEXT, 'folder': TEXT, 'on': FLAG, 'reserved': FLAG,
+             'hiddenBy': {'oneOf': [{'type': 'null'}, {**_object(SKILL_PLACE, SKILL_PATH), **PATH_OF_FOLDER}]},
+             'changed': FLAG_OR_NULL, 'hasScripts': FLAG_OR_NULL, 'scriptsAllowed': FLAG, 'version': TEXT, 'license': TEXT,
+             'warnings': SKILL_NOTES, 'source': {'oneOf': [{'type': 'null'}, SKILL_SOURCE]},
+             'findings': {'oneOf': [{'type': 'null'}, SKILL_COUNTS]}, 'changedSinceInstall': FLAG_OR_NULL,
+             'update': {'oneOf': [{'type': 'null'}, SKILL_UPDATE]}}
+# A skill of a preview (WP-307), which is not in the library yet: its `folder` is its path in the archive, '' for its top;
+# `on`, as it will be once installed. `replaces`: the library's skill of its name, whether that one is `on` now, which the
+# new one keeps, and what installing it would change of it, by the names of files, 50 of each kind and how many `more`;
+# `compared` false where not every file could be looked at. `hides`: the places whose skill of its name is on and would be
+# hidden.
+SKILL_PREVIEW = {**SKILL_ROW, 'place': {'const': 'library'}, 'source': SKILL_SOURCE, 'findings': SKILL_COUNTS,
+                 'fileCount': COUNT, 'size': COUNT,
+                 'hides': {'type': 'array', 'items': {**_object(SKILL_PLACE, SKILL_PATH), **PATH_OF_FOLDER}},
+                 'replaces': {'oneOf': [{'type': 'null'}, _object({
+                     'folder': TEXT, 'on': FLAG, 'compared': FLAG, 'changedSinceInstall': FLAG_OR_NULL,
+                     **{kind: {'type': 'array', 'items': TEXT, 'maxItems': 50} for kind in ('added', 'removed', 'changed')},
+                     'more': COUNT})]}}
+# What an update would change, beside `replaces`, in the preview of its one skill whole (WP-310): `from`, the commit the skill
+# there was installed at; `lines`, the lines of `SKILL.md` that differ with three round each, every hidden character shown and
+# each cut at 500 characters, `skipped` being how many lines that are the same were passed over before one, and null where the
+# texts are too long to be compared line by line; `more`, how many lines past those given; `findingsBefore`, what the check
+# found of the one there as it was installed; `changedHere`, `changedSinceInstall` of it; and `scriptsAllowed`, whether its
+# scripts may run now, which the update's may not unless that is said again.
+SKILL_UPDATES = _object({
+    'from': SKILL_COMMIT, 'more': COUNT, 'findingsBefore': SKILL_FINDINGS, 'changedHere': FLAG_OR_NULL, 'scriptsAllowed': FLAG,
+    'lines': {'oneOf': [{'type': 'null'}, {'type': 'array', 'maxItems': 400, 'items': _object(
+        {'kind': {'enum': ['same', 'added', 'removed']}, 'text': TEXT}, {'skipped': COUNT})}]}})
+# A skill whole, its place, `findings` and what is kept with it aside.
+SKILL_WHOLE = {'compatibility': TEXT,
+               'metadata': {'type': 'object', 'additionalProperties': TEXT}, 'unused': {'type': 'object'},
+               'file': TEXT, 'size': COUNT, 'longer': FLAG, 'bodySize': COUNT, 'text': TEXT,
+               'files': {'type': 'array', 'items': _object({'name': TEXT, 'size': COUNT}), 'maxItems': 256},
+               'fileCount': COUNT, 'moreFiles': FLAG, 'hash': SKILL_HASH,
+               'watched': FLAG, 'watchedWhole': FLAG}
+DEFS.update({
+    'SkillRow': {**_object(SKILL_ROW, SKILL_PATH), **PATH_OF_FOLDER},
+    # `size` and `bodySize` are in bytes, `size` the file's on disk; `longer`: the file is longer than what was read, and
+    # `text` is cut there. `unused` holds the fields Tureen does not act on. `files` names the first 256 of `fileCount`,
+    # `moreFiles` that there are more than were counted. `hash` is of the files as they are now, empty for a built-in
+    # skill; `watched`, that no change of them can go unseen, without which no script may run; `watchedWhole`, that every
+    # file's content is in the hash.
+    # `findings` are whole here, of the files as they were installed, null with `checkVersion` where it was never checked.
+    # `installedAt`, when Tureen installed it, in seconds since 1970; null for one it did not install.
+    'Skill': {**_object({**SKILL_ROW, **SKILL_OR_PROJECT, **SKILL_WHOLE, 'checkVersion': {'type': ['integer', 'null']},
+                         'installedAt': {'type': ['number', 'null']},
+                         'findings': {'oneOf': [{'type': 'null'}, SKILL_FINDINGS]}}, SKILL_PATH), **PATH_OF_FOLDER},
+    # `folder`: also the skills of the project there, as an agent's run working in it would find them.
+    'skills/list#params': _object({}, SKILL_FOLDER),
+    # `unread`: the folders that hold a skill's file and are no skill, or cannot be looked into, each with its reason.
+    # A place's `path` is its folder; `cut`: its walk ended at a bound, and there may be more in it. `project` is there
+    # where a `folder` was asked about, null where no granted folder holds it: `state`, that grant's switch for its
+    # project's skills (`skills` of `folders/list`), and `grant`, its path; the skills found, the nearest to `folder` first,
+    # none at `no`, where nothing is looked for; the names `hidden` by a nearer one and those `reserved` for Tureen's
+    # built-in ones; how many folders `above` were not looked in; and `cut`, that some were not read.
+    'skills/list#result': _object({
+        'skills': {'type': 'array', 'items': _ref('SkillRow')},
+        'unread': {'type': 'array', 'items': {**_object({**SKILL_PLACE, 'folder': TEXT, 'reason': SKILL_NOTE,
+                                                         'warnings': SKILL_NOTES}, SKILL_PATH), **PATH_OF_FOLDER}},
+        'places': {'type': 'array', 'items': _object({**SKILL_PLACE, 'path': TEXT,
+                                                      'state': {'enum': list(SKILL_PLACE_STATES)}, 'cut': FLAG})}},
+        {'project': {'oneOf': [{'type': 'null'}, _object({
+            'state': {'enum': ['ask', 'yes', 'no']}, 'grant': TEXT,
+            'skills': {'type': 'array', 'items': _object({**SKILL_ROW, 'place': {'const': 'project'}})},
+            'hidden': {'type': 'array', 'items': TEXT}, 'reserved': {'type': 'array', 'items': TEXT}, 'above': COUNT,
+            'cut': FLAG})]}}),
+    'skills/get#params': {**_object({**SKILL_OR_PROJECT, 'name': ID}, {**SKILL_PATH, **SKILL_FOLDER}), **PATH_OF_FOLDER,
+                          'allOf': [{**PROJECT_FOLDER, 'then': {'required': ['folder']}}]},
+    'skills/get#result': {'oneOf': [{'type': 'null'}, _ref('Skill')]},
+    # `hash`: what `skills/get` gave when the person looked; with files that have changed since, nothing is written.
+    # One of a project is refused in words: its folder's switch is the one it goes by.
+    'skills/update#params': {**_object({**SKILL_OR_PROJECT, 'name': ID},
+                                       {**SKILL_PATH, **SKILL_FOLDER, 'on': FLAG, 'scripts': FLAG, 'hash': SKILL_HASH}),
+                             **PATH_OF_FOLDER, 'allOf': [PROJECT_FOLDER], 'anyOf': [{'required': ['on']}, {'required': ['scripts']}]},
+    'skills/update#result': _object({'skill': _ref('SkillRow')}),
+    # `folder` is the row's own, as `skills/list` gave it, by which one of two folders of a name is told; it is compared, and
+    # never opened. Any place but the library is refused in words, so each may be named. `delete`: for good, not to the trash.
+    'skills/remove#params': _object({**SKILL_OR_PROJECT, 'name': ID, 'folder': TEXT}, {**SKILL_PATH, 'delete': FLAG}),
+    # `link`: it was a link, which alone went, to no trash.
+    'skills/remove#result': _object({'removed': {'const': True}}, {'link': {'const': True}}),
+    # `artifact`: a zip, written with `artifacts/write` and let go once read. `name`: the archive's own, or the folder's it was
+    # packed from, which is `kind` `folder`. `refused`: the skills not taken, by their folder in the archive, each with why;
+    # `more`, how many it holds past those offered; `left`, the paths passed over, and `moreLeft`, how many past those. The `id` holds nothing where no skill
+    # stands.
+    'skills/unpack#params': _object({'artifact': ID, 'name': ID}, {'kind': {'enum': ['zip', 'folder']}}),
+    # `github`, of one fetched from there: how many questions GitHub still answers this hour, and when that ends, in seconds since
+    # 1970, where it is known.
+    'SkillImport': _object({
+        'id': ID, 'name': TEXT, 'skills': {'type': 'array', 'items': _object(SKILL_PREVIEW)},
+        'refused': {'type': 'array', 'items': _object({'folder': TEXT, 'reason': SKILL_NOTE})}, 'more': COUNT,
+        'left': {'type': 'array', 'maxItems': 1000, 'items': TEXT}, 'moreLeft': COUNT},
+        # `update`: it is of `skills/fetch`'s `update`, and its one skill is that skill's.
+        {'github': _object({'remaining': COUNT, 'reset': COUNT}), 'update': {'const': True}}),
+    'skills/unpack#result': _ref('SkillImport'),
+    # `address`: a public repository's, or a folder's of one, on GitHub (`skills.github_address`). The job, of the kind
+    # `skillFetch`, ends with `{id}`, the preview's; failed, its `errorData` is what SkillRefusedError's `data` would be,
+    # with `github` as above.
+    # `via`: that the address is a result of SkillsMP's, kept with each skill installed; its `page` where that is SkillsMP's.
+    # `update`, in place of an address: the name of a skill of the library that came from a branch on GitHub, fetched again from
+    # there; what it was `via` is kept.
+    'skills/fetch#params': {**_object({}, {'address': {'type': 'string', 'minLength': 1, 'maxLength': 8192}, 'via': SKILL_VIA,
+                                           'update': ID}),
+                            'oneOf': [{'required': ['address']}, {'required': ['update'], 'properties': {'via': False}}]},
+    'skills/fetch#result': _object({'jobId': ID}),
+    # Whether the library's skills from GitHub have an update: those of `names`, or every one. The job, of the kind `skillCheck`,
+    # ends with `{checked, updates, current, gone, pinned, notAsked}`, each a count, `checked` being those GitHub was asked
+    # about and said something of; with `github` as above, and `message`, in words, where some were not asked about.
+    'skills/check#params': _object({}, {'names': {'type': 'array', 'minItems': 1, 'maxItems': 1000, 'items': ID}}),
+    'skills/check#result': _object({'jobId': ID}),
+    # Without `name`, the preview as `skills/unpack` gives it. `updates` is an update's.
+    'skills/preview#params': _object({'id': ID}, {'name': ID}),
+    # `moreFindings`: how many past those given.
+    'skills/preview#result': {'oneOf': [_ref('SkillImport'), _object({
+        **SKILL_PREVIEW, **SKILL_WHOLE, 'findings': SKILL_FINDINGS, 'moreFindings': COUNT, 'checkVersion': COUNT,
+        'addresses': {'type': 'array', 'maxItems': 100, 'items': _object({'address': TEXT, 'file': TEXT})}},
+        {'updates': SKILL_UPDATES})]},
+    # `scripts`: whether its scripts may run, no unless said; `replace`: that the library's skill of its name is replaced.
+    'skills/install#params': _object({'id': ID, 'skills': {'type': 'array', 'minItems': 1, 'maxItems': 64, 'items': _object(
+        {'name': ID}, {'scripts': FLAG, 'replace': FLAG})}}),
+    # `old`: what became of the one replaced (`skills.installing.OLD`): `left`, that neither the trash nor a deletion took it,
+    # and it stays in the library as `NAME (replaced)`, no skill: `message` says where. `held`: whether the preview has skills
+    # left to install.
+    'skills/install#result': _object({
+        'installed': {'type': 'array', 'items': _object({
+            'skill': _ref('SkillRow'), 'replaced': FLAG, 'old': {'enum': [None, 'trash', 'deleted', 'unlinked', 'left']}},
+            {'message': TEXT})},
+        'failed': {'type': 'array', 'items': _object({'name': TEXT, 'reason': ID, 'message': TEXT})}, 'held': FLAG}),
+    'skills/discard#params': _object({'id': ID}),
+    'skills/discard#result': _object({'discarded': FLAG}),
+    SKILLS_CHANGED: _object({}),
+})
+
+# SkillsMP (WP-309, `engine.skillsmp`). `left`: how many searches SkillsMP last said are left of the day, and of how many. The
+# token goes in and never comes back.
+SKILLSMP_LEFT = _object({'remaining': COUNT}, {'limit': COUNT})
+DEFS.update({
+    'SkillsMPStatus': _object({'hasToken': FLAG, 'keyring': {'enum': list(KEYRING)}}, {'left': SKILLSMP_LEFT}),
+    'skillsmp/status#params': _object({}),
+    'skillsmp/status#result': _ref('SkillsMPStatus'),
+    'skillsmp/setToken#params': {'oneOf': [_object({'token': {'type': 'string', 'minLength': 1, 'maxLength': 4096}}),
+                                           _object({'clear': {'const': True}})]},
+    'skillsmp/setToken#result': _ref('SkillsMPStatus'),
+    'skillsmp/search#params': _object({'q': {'type': 'string', 'maxLength': 8192}},
+                                      {'sort': {'enum': ['stars', 'recent']},
+                                       'page': {'type': 'integer', 'minimum': 1, 'maximum': 1000}}),
+    # `page` of a result: SkillsMP's own; `address`: one that `skills/fetch` takes, without which it cannot be installed.
+    # `dropped`: how many results were left out, which had no name. `without`: the search went without the token, the keyring
+    # being locked.
+    'skillsmp/search#result': _object({
+        'results': {'type': 'array', 'maxItems': 50, 'items': _object({'name': ID}, {
+            'author': TEXT, 'description': TEXT, 'stars': COUNT, 'updated': {'type': 'string', 'pattern': '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'},
+            'page': TEXT, 'address': TEXT})},
+        'page': COUNT, 'more': FLAG, 'dropped': COUNT}, {'left': SKILLSMP_LEFT, 'without': {'const': 'locked'}}),
 })
 
 # Outside MCP servers (`engine.servers`): a server as a call gives it and as a record shows it. A secret environment
@@ -637,6 +843,11 @@ FOLDER_PATH = {'type': 'string', 'minLength': 1, 'pattern': '^/'}
 FOLDER_BINDS = {'type': 'array', 'items': FOLDER_PATH, 'uniqueItems': True}
 # Whether an agent's run in the folder reads its project's instructions file (WP-264): asked, read, not read.
 FOLDER_INSTRUCTIONS = ('ask', 'yes', 'no')
+# Whether an agent's run in the folder is offered its project's skills (WP-302): asked, read, not read.
+FOLDER_SKILLS = ('ask', 'yes', 'no')
+# What the folder keeps of skills by name (WP-305), which `folders/update` alone takes, whole; how many names and what a
+# name is are the store's to say (`agent_folders`).
+FOLDER_SKILL_CHOICES = {'type': 'object', 'additionalProperties': {'enum': ['off', 'always']}}
 FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                 'environment': SERVER_VALUES_IN, 'binds': FOLDER_BINDS, 'showSecrets': FLAG}
 # `showSecrets`: whether contained commands in the folder may read its files that may hold secrets, which are
@@ -661,7 +872,9 @@ FOLDER_REMOTES = {'type': 'array', 'items': _object({'repository': FOLDER_PATH,
 DEFS.update({
     'Folder': _object({'id': ID, 'path': FOLDER_PATH, 'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                        'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'showSecrets': FLAG,
-                       'instructions': {'enum': list(FOLDER_INSTRUCTIONS)}, 'addedBy': {'enum': list(ADDED_BY)},
+                       'instructions': {'enum': list(FOLDER_INSTRUCTIONS)}, 'skills': {'enum': list(FOLDER_SKILLS)},
+                       'skillChoices': FOLDER_SKILL_CHOICES,
+                       'addedBy': {'enum': list(ADDED_BY)},
                        'addedRef': NULL_TEXT, 'addedAt': TIME,
                        'repositories': {'type': ['array', 'null'], 'items': FOLDER_PATH},
                        'gitHeld': {'type': 'array', 'items': TEXT}, 'suggestedBinds': FOLDER_BINDS,
@@ -689,7 +902,9 @@ DEFS.update({
                                                           'shown': FOLDER_PATH}),
     'folders/add#result': _ref('Folder'),
     'folders/update#params': {**_object({'id': ID}, {**FOLDER_GIVEN, 'repositories': {'enum': ['rescan']},
-                                                       'instructions': {'enum': list(FOLDER_INSTRUCTIONS)}}),
+                                                       'instructions': {'enum': list(FOLDER_INSTRUCTIONS)},
+                                                       'skills': {'enum': list(FOLDER_SKILLS)},
+                                                       'skillChoices': FOLDER_SKILL_CHOICES}),
                               'minProperties': 2},
     'folders/update#result': _ref('Folder'),
     'folders/remove#params': _object({'id': ID}),
@@ -896,6 +1111,11 @@ CALLS = {
     'recipes/put': 'put_recipe', 'recipes/delete': 'delete_recipe', 'recipes/import': 'import_recipe',
     'agents/list': 'list_agents', 'agents/get': 'get_agent', 'agents/put': 'put_agent',
     'agents/delete': 'delete_agent', 'agents/import': 'import_agent',
+    'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
+    'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
+    'skills/check': 'check_skills', 'skills/preview': 'preview_skill',
+    'skills/install': 'install_skills', 'skills/discard': 'discard_skills',
+    'skillsmp/status': 'skillsmp_status', 'skillsmp/setToken': 'set_skillsmp_token', 'skillsmp/search': 'search_skillsmp',
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
     'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
@@ -905,7 +1125,7 @@ CALLS = {
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
 # The calls that carry a key or a secret value inwards: a refusal of their params never quotes what was sent.
 SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'folders/add',
-          'folders/update'}
+          'folders/update', 'skillsmp/setToken'}
 
 
 @lru_cache(maxsize=None)
@@ -1088,7 +1308,7 @@ def read_capabilities(value: dict) -> Capabilities:
 
 class Part:
     """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
-    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `tools`)."""
+    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `skills`, `skillsmp`, `tools`)."""
     storage: Any
     context: Any
     run_store: Any
@@ -1096,6 +1316,7 @@ class Part:
     rule_store: Any
     recipe_store: Any
     agent_store: Any
+    skill_store: Any
     server_store: Any
     folder_store: Any
     containment: Any
@@ -1106,6 +1327,7 @@ class Part:
     connections: Any
     queue_limit: int
     _lock: Any
+    _skills_lock: Any
     _ids: Any
     _stopped: bool
     _deleted: set
@@ -1118,6 +1340,7 @@ class Part:
     _delete_session: Callable[..., bool]
     _delete_if: Callable[..., bool]
     kept: Callable[[str], None]
+    _skills_not_on: Callable[[Any], dict]
     later: Callable[..., None]
     _exports: set
     _drop_export: Callable[[str], None]

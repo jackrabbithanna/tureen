@@ -211,6 +211,9 @@ class Words:
                 listed = [*listed, *(self.service.call(lambda engine: engine.list_tools(
                     {'preset': DEFAULT})).get('tools') or [])]
             self._titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed}
+            from ..agent.presets import CREATE_SKILL
+            from ..run_words import create_skill_title
+            self._titles[CREATE_SKILL] = create_skill_title()  # in no list: a saved agent may name it
         return self._titles
 
     def default(self) -> list:
@@ -218,9 +221,9 @@ class Words:
         agent's loop's own, which no recipe's run has, and the tools for files and commands for a recipe that works in
         no folder."""
         if self._default is None:
-            from ..agent.presets import FILE_TOOLS, OWN_TOOLS
+            from ..agent.presets import FILE_TOOLS, LOOP_TOOLS
             listed = self.service.call(lambda engine: engine.list_tools({'preset': DEFAULT})).get('tools') or []
-            self._default = [tool.get('name') for tool in listed if tool.get('name') not in OWN_TOOLS
+            self._default = [tool.get('name') for tool in listed if tool.get('name') not in LOOP_TOOLS
                              and (self.folder or tool.get('name') not in FILE_TOOLS)]
         return self._default
 
@@ -381,8 +384,8 @@ def show_recipe(arguments, service) -> int:
 
 
 def shown(document: dict, words: Words, check: dict) -> list:
-    """A recipe's head in words: its name, form, description, variables, roles, tools, what it does with nobody to
-    ask, its result, and for a command what its checks find or what it tightens."""
+    """A recipe's head in words: its name, form, description, variables, roles, tools, skills, what it does with nobody
+    to ask, its result, and for a command what its checks find or what it tightens."""
     from ..agent import recipe as recipes
     made = [said(_('Name'), document.get('name')), said(_('Form'), recipes.form_words(recipes.form(document)))]
     if document.get('description'):
@@ -397,6 +400,8 @@ def shown(document: dict, words: Words, check: dict) -> list:
     every = _('All of Tureen’s tools, and those for files and commands') if recipes.works_in_folder(document) else \
         _('All of Tureen’s tools')
     made += ['', said(_('Tools'), words.tools(tools) if tools is not None else every)]
+    if document.get('skills'):
+        made.append(said(_('Skills'), ', '.join(document['skills'])))
     made.append(_('With nobody to ask, a call that needs an answer fails the run.')
                 if recipes.when_unattended(document) == 'fail' else
                 _('With nobody to ask, a call that needs an answer is refused.'))
@@ -436,6 +441,9 @@ def import_recipe(arguments, service) -> int:
     else:
         made = [_('Imported {0}.').format(cell_text(name))]
     made += words.tightens_lines(found.get('tightens'))
+    if found.get('skillsNotOn'):
+        from ..import_words import not_on_words
+        made.append(cell_text(not_on_words(found['skillsNotOn'])))
     for line in made:
         output.answer(line)
     return statuses.OK

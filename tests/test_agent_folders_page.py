@@ -516,6 +516,54 @@ class EditorTests(FoldersPageCase):
         pump_until(lambda: editor.folder['instructions'] == 'yes' and row.get_selected() == 1, timeout=WAIT)
         self.assertEqual(self.stored(folder['id'])['instructions'], 'yes')
 
+    def test_the_skills_choice_writes_and_reads_back(self):
+        """WP-302: as the project instructions' choice, beside it and apart from it."""
+        folder = self.granted(self.work)
+        self.page.refresh()
+        editor = self.editor(folder)
+        row = editor.skills
+        model = row.get_model()
+        self.assertEqual((row.get_title(), row.get_subtitle(), row.get_selected()),
+                         ('Skills', 'Whether an agent’s run in this folder is offered the project’s skills.', 0))
+        self.assertEqual([model.get_string(index) for index in range(model.get_n_items())],
+                         ['Ask', 'Read', 'Do Not Read'])
+        self.assertEqual(self.stored(folder['id'])['skills'], 'ask')
+        for index, value in ((1, 'yes'), (2, 'no')):
+            row.set_selected(index)
+            pump_until(lambda value=value: self.stored(folder['id'])['skills'] == value and not editor.busy
+                       and editor.folder['skills'] == value, timeout=WAIT)
+            self.assertIsNone(editor.question)
+        # A run keeps an answer: read again, and shown.
+        self.written(self.store.keep_skills, int(folder['id']), 'yes')
+        pump_until(lambda: editor.folder['skills'] == 'yes' and row.get_selected() == 1, timeout=WAIT)
+        self.assertEqual((self.stored(folder['id'])['skills'], self.stored(folder['id'])['instructions']), ('yes', 'ask'))
+        self.assertEqual(editor.instructions.get_selected(), 0)
+
+    def test_what_the_folder_keeps_of_skills_is_named_by_state_and_cleared(self):
+        """WP-305: kept by a tab's Skills page; read again on the notice as the page's other rows are."""
+        folder = self.granted(self.work)
+        other = self.granted(self.other)
+        self.page.refresh()
+        editor = self.editor(folder)
+        row, clear = editor.kept_skills, editor.clear_skills
+        nothing = 'Nothing chosen. A tab’s Skills page keeps a choice for a folder.'
+        self.assertEqual((row.get_title(), row.get_subtitle(), row.get_use_markup(), clear.get_label(),
+                          clear.get_sensitive()), ('Skills Chosen for This Folder', nothing, False, 'Clear', False))
+        for kept, said in (({'b': 'off', 'c': 'always', 'a': 'off'}, 'Off: b, a. Always loaded: c.'),
+                           ({'c': 'always'}, 'Always loaded: c.'), ({'b\u3164': 'off'}, 'Off: b⟨U+3164⟩.'),
+                           ({f's{number}': 'off' for number in range(12)},
+                            'Off: s0, s1, s2, s3, s4, s5, s6, s7 and 4 more.')):
+            with self.subTest(kept=len(kept), said=said):
+                self.engine.update_folder({'id': folder['id'], 'skillChoices': kept})
+                pump_until(lambda said=said: row.get_subtitle() == said and clear.get_sensitive(), timeout=WAIT)
+        self.engine.update_folder({'id': other['id'], 'skillChoices': {'c': 'off'}})
+        clear.emit('clicked')
+        pump_until(lambda: self.stored(folder['id'])['skillChoices'] == {} and not editor.busy
+                   and row.get_subtitle() == nothing, timeout=WAIT)
+        self.assertIsNone(editor.question)
+        self.assertFalse(clear.get_sensitive())
+        self.assertEqual(self.stored(other['id'])['skillChoices'], {'c': 'off'})
+
     def save(self, editor, name, value, secret=False):
         editor.name_row.set_text(name)
         editor.secret_switch.set_active(secret)

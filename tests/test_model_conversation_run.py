@@ -961,6 +961,8 @@ def chat(host=None, **kwargs):
     yield dict(message={'content': 'Half'}, done=False)
     threading.Event().wait(60)
 provider_patch('chat', side_effect=chat).start()
+import runner_home
+runner_home.skills_of_a_child()
 runtime = Runtime(sys.argv[2]).start()
 patch.object(runtime.context.services.catalog, 'models', return_value=[('one', None), ('two', None)]).start()
 host = runtime.context.storage.get_all_hosts()[0]
@@ -1055,7 +1057,7 @@ class UpgradeTests(unittest.TestCase):
         self.addCleanup(upgraded.close)
         self.assertIn('Upgrading the database to version 12…', progress)
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 40)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 45)
             for table in ('model_conversation_runs', 'model_conversation_attempts'):
                 self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (table,)).fetchone())
         with sqlite3.connect(upgraded.backup_path) as backup:

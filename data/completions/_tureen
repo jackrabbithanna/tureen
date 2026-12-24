@@ -2,9 +2,10 @@
 #
 # zsh completion for tureen, Tureen's command line. Installed where zsh looks for completion functions
 # (data/meson.build). The commands and their options are fixed text, kept in step with the command line's parsers
-# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings, recipes, saved agents, a
-# recipe's variables and the roles the user added come from `tureen complete`, which asks a Tureen that is running and
-# never starts one: with none running, nothing is offered. compadd quotes each name as one word as it inserts it.
+# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings, recipes, saved agents,
+# skills, a recipe's variables and the roles the user added come from `tureen complete`, which asks a Tureen that is
+# running and never starts one: with none running, nothing is offered. compadd quotes each name as one word as it
+# inserts it.
 
 # The names of $1, from a Tureen that is running.
 _tureen_names() {
@@ -84,6 +85,7 @@ _tureen() {
         'run:give a model a task to work on with Tureen'\''s tools'
         'search:search a collection for passages'
         'settings:list, read, export and import the settings'
+        'skills:list, add, update and remove skills, and switch them on and off'
         'tools:list and call tools'
       )
       _describe -t commands command commands
@@ -391,6 +393,8 @@ _tureen__run() {
     '--max-turns=[the most turns, no more than the setting]:number: ' \
     '--max-minutes=[the most minutes of work, no more than the setting]:number: ' \
     '--plan-first[plan first, and wait for the plan to be approved]' \
+    '--no-skills[give the run no skills]' \
+    '*--skill=[a skill to load for this run]:skill:_tureen_names skills' \
     '--folder=[work in this folder, with the tools for files and commands]:folder:_files -/' \
     '*--allow-folder=[a further folder the run may use]:folder:_files -/' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
@@ -446,6 +450,100 @@ _tureen__settings_import() {
     '(- : *)--help[show this help and exit]' \
     '--json[print the result as JSON]' \
     '1:file:_files'
+}
+
+_tureen__skills() {
+  _tureen_group skills list show on off add update remove check search
+}
+
+_tureen__skills_list() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--place=[only this place]:place:(library agents claude codex system folder builtin project)' \
+    '--folder=[also the skills of the project in this folder]:folder:_files -/' \
+    '--json[print the result as JSON]'
+}
+
+_tureen__skills_show() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--place=[only this place]:place:(library agents claude codex system folder builtin project)' \
+    '--folder=[also the skills of the project in this folder]:folder:_files -/' \
+    '--no-text[leave out the text of SKILL.md]' \
+    '--json[print the result as JSON]' \
+    '1:skill:_tureen_names skills'
+}
+
+_tureen__skills_on() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--place=[only this place]:place:(library agents claude codex system folder builtin)' \
+    '--json[print the result as JSON]' \
+    '1:skill:_tureen_names skills'
+}
+
+_tureen__skills_off() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--place=[only this place]:place:(library agents claude codex system folder builtin)' \
+    '--json[print the result as JSON]' \
+    '1:skill:_tureen_names skills'
+}
+
+_tureen__skills_add() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--from=[what the source is]:source:(zip folder github)' \
+    '*--skill=[only the skill of this name]:skill: ' \
+    '--yes[install without asking, unless the check warns of a skill]' \
+    '--replace[with --yes, also replace a skill of the same name]' \
+    '--no-text[leave out the text of SKILL.md]' \
+    '--json[print the result as JSON]' \
+    '1:file or folder:_files'
+}
+
+_tureen__skills_update() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--yes[install without asking, unless the check warns of a skill]' \
+    '--replace[with --yes, also replace a skill changed on this computer]' \
+    '--no-text[leave out the text of SKILL.md]' \
+    '--json[print the result as JSON]' \
+    '1:skill:_tureen_names library-skills'
+}
+
+_tureen__skills_remove() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--yes[remove it without asking]' \
+    '--delete[delete it for good where the trash does not take it]' \
+    '--json[print the result as JSON]' \
+    '1:skill:_tureen_names library-skills'
+}
+
+_tureen__skills_check() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--json[print the result as JSON]' \
+    '*:skill:_tureen_names library-skills'
+}
+
+_tureen__skills_search() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--sort=[the order of the results]:order:(stars recent)' \
+    '--page=[which page of the results]:page: ' \
+    '--json[print the result as JSON]' \
+    '*:words: '
 }
 
 _tureen__tools() {

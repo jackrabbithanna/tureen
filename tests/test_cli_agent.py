@@ -23,6 +23,7 @@ from unittest.mock import patch
 import test_cli_chat
 import test_tool_run
 from engine_kind import until
+from skill_kit import giving, write_skill
 from src import run_words
 from src.agent import loop, presets, subagents
 from src.agent import plan as plans
@@ -108,6 +109,48 @@ class AnswerTests(Case):
                          ('agent', False, rec.target('a41d', 'one')))
         self.assertEqual(self.engine.get_session({'contextId': task['contextId']})['origin'], 'cli')
         self.assertEqual(self.answer_text(task['id']), [rec.text_part('All done.')])
+
+    def test_how_many_skills_the_run_was_offered_is_a_line_at_its_head(self):
+        """WP-298: its words alone, never the list the model is given; and in what `tureen history show` prints."""
+        write_skill(self.db.skills.library, 'sums', {'name': 'sums', 'description': 'SKILL-TEXT'})
+        self.db.skills.say('library', 'sums', on=True, files='0' * 64)
+        self.replies([piece('All done.'), done()])
+        status, out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'All done.\n'))
+        self.assertEqual(err, 'tureen: Offered 1 skill.\ntureen: Turn 1\n')
+        self.assertIn('- sums: SKILL-TEXT', self.given(0)[0]['content'])
+        _status, out, err = self.tureen('history', 'show', self.task_of()['contextId'])
+        self.assertIn('Offered 1 skill.', out + err)
+        self.assertNotIn('SKILL-TEXT', out + err)
+
+    def test_the_skills_tureen_loaded_for_the_run_are_a_line_at_its_head(self):
+        """WP-300: their names alone, never a skill's text; and in what `tureen history show` prints."""
+        write_skill(self.db.skills.library, 'sums', {'name': 'sums', 'description': 'Adds.'}, 'BODY-TEXT\n')
+        self.db.skills.say('library', 'sums', on=True, files='0' * 64)
+        self.replies([piece('All done.'), done()])
+        with giving('sums', 'late'):
+            status, out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'All done.\n'))
+        words = 'Loaded the skill sums. Not loaded: late (not offered to this run).'
+        self.assertEqual(err, f'tureen: Offered 1 skill.\ntureen: {words}\ntureen: Turn 1\n')
+        self.assertIn('BODY-TEXT', self.given(0)[1]['content'])
+        _status, out, err = self.tureen('history', 'show', self.task_of()['contextId'])
+        self.assertIn(words, out + err)
+        self.assertNotIn('BODY-TEXT', out + err)
+
+    def test_a_skill_loaded_is_a_line_with_its_name_and_place_and_never_its_text(self):
+        """WP-299: as the run goes, and in what `tureen history show` prints of its step."""
+        write_skill(self.db.skills.library, 'sums', {'name': 'sums', 'description': 'Adds.'}, 'BODY-TEXT\n')
+        self.db.skills.say('library', 'sums', on=True, files='0' * 64)
+        load = {'function': {'name': 'load_skill', 'arguments': {'name': 'sums'}}}
+        self.replies([piece(calls=[load]), done()], [piece('All done.'), done()])
+        status, _out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual(status, statuses.OK)
+        self.assertIn('\ntureen: Turn 1: load_skill: done · sums · Tureen’s library\n', err)
+        self.assertNotIn('BODY-TEXT', err)
+        self.assertIn('BODY-TEXT', self.given(1)[-1]['content'])
+        _status, out, _err = self.tureen('history', 'show', self.task_of()['contextId'])
+        self.assertIn('Step: sums · Tureen’s library', out)
 
     def test_on_a_terminal_the_step_under_way_is_one_line_rewritten_in_place(self):
         self.replies([piece('Reading.', calls=[call('kit_read', key='a')]), done(10, 2)],
@@ -286,6 +329,14 @@ class TurnTests(Case):
         self.assertEqual((status, out), (statuses.OK, 'Done.\n'))
         self.assertEqual(self.request()['overrides'], {'limits.max_turns': 5, 'limits.max_minutes': 30})
         self.assertEqual(self.request()['settings']['limits.max_minutes'], {'value': 30, 'layer': 'request'})
+
+    def test_no_skills_switches_them_off_for_the_run_alone(self):
+        self.replies([piece('Done.'), done()], [piece('Done.'), done()])
+        for argv, kept in (((), None), (('--no-skills',), {'on': False})):
+            with self.subTest(argv=argv):
+                status, out, err = self.ask(*MODEL, *argv, 'Do it.')
+                self.assertEqual((status, out), (statuses.OK, 'Done.\n'), err)
+                self.assertEqual(self.request().get('skills'), kept)
 
     def test_plan_first_switches_it_on_and_with_no_terminal_ends_with_the_plan_and_says_what_lets_it_be_approved(self):
         # WP-285: the request's own layer; nobody to ask, the run ends with its answer, the status for a refusal.

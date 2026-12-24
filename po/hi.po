@@ -1801,6 +1801,14 @@ msgid "How long commands and tool runs are kept before they are removed. 0 keeps
 msgstr "कमांड और टूल रन हटाए जाने से पहले कितने समय तक रखे जाते हैं। 0 उन्हें हमेशा के लिए रखता है।"
 
 #: src/settings_registry.py
+msgid "Further folders of skills"
+msgstr "स्किल के अन्य फ़ोल्डर"
+
+#: src/settings_registry.py
+msgid "Folders where skills are looked for, beside Tureen’s library and the folders of other programs. Each is a full path, or begins with ~ for the home folder. A skill found in one is off until you switch it on."
+msgstr "वे फ़ोल्डर जिनमें स्किल खोजे जाते हैं, Tureen की लाइब्रेरी और दूसरे प्रोग्रामों के फ़ोल्डरों के अलावा। हर एक पूरा पथ है, या होम फ़ोल्डर के लिए ~ से शुरू होता है। इनमें मिला स्किल तब तक बंद रहता है जब तक आप उसे चालू न करें।"
+
+#: src/settings_registry.py
 msgid "Agent instructions"
 msgstr "एजेंट के निर्देश"
 
@@ -5439,6 +5447,1182 @@ msgstr[1] "{0} टूल"
 msgid "Search tools"
 msgstr "टूल खोजें"
 
+#: src/widgets/skills_page.py
+msgid "Off, a run is offered no skills and loads none."
+msgstr "बंद होने पर, रन को कोई स्किल नहीं दिया जाता और वह कोई लोड नहीं करता।"
+
+#: src/widgets/skills_page.py
+msgid "Search skills"
+msgstr "स्किल खोजें"
+
+#: src/widgets/skills_page.py src/widgets/skill_view.py
+msgid "Try Again"
+msgstr "फिर से प्रयास करें"
+
+#: src/widgets/skills_page.py
+msgid "Not installed, or switched off in the library"
+msgstr "इंस्टॉल नहीं है, या लाइब्रेरी में बंद है"
+
+#: src/widgets/skills_page.py
+msgid "This folder’s skills are not read. Preferences has the folder’s switch."
+msgstr "इस फ़ोल्डर के स्किल नहीं पढ़े जाते। फ़ोल्डर का स्विच वरीयताओं में है।"
+
+#: src/widgets/skills_page.py
+msgid "The next run in this folder asks whether to read these."
+msgstr "इस फ़ोल्डर में अगला रन पूछता है कि इन्हें पढ़ना है या नहीं।"
+
+#. Translators: {0} is the heading of a group of skills: where they are kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Hidden by the skill of the same name under “{0}”."
+msgstr "“{0}” के अंतर्गत उसी नाम के स्किल ने इसे छिपाया है।"
+
+#. Translators: the heading of the skills chosen by name, for this session or for its folder, that are not on this computer, or are switched off.
+#: src/widgets/skills_page.py
+msgid "Chosen and Not Here"
+msgstr "चुने गए, पर यहाँ नहीं"
+
+#: src/widgets/skills_page.py
+msgid "This folder"
+msgstr "यह फ़ोल्डर"
+
+#: src/window.ui
+#: src/widgets/skill_manager.py
+#: src/widgets/skills_page.py
+msgid "Skill Manager"
+msgstr "स्किल प्रबंधक"
+
+#: src/widgets/skills_page.py
+msgid "Every skill outside a project: switch it, look at it, or remove it."
+msgstr "प्रोजेक्ट के बाहर का हर स्किल: उसे चालू या बंद करें, देखें या हटाएँ।"
+
+#: src/widgets/skill_manager.py
+msgid "From GitHub…"
+msgstr "GitHub से…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Zip…"
+msgstr "Zip से…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Folder…"
+msgstr "फ़ोल्डर से…"
+
+#: src/widgets/skill_manager.py
+msgid "Search SkillsMP…"
+msgstr "SkillsMP में खोजें…"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Tureen’s library has no skill named {0}."
+msgstr "Tureen की लाइब्रेरी में {0} नाम का कोई स्किल नहीं है।"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} did not come from GitHub, so Tureen cannot look for an update of it."
+msgstr "{0} GitHub से नहीं आया, इसलिए Tureen उसका अपडेट नहीं खोज सकता।"
+
+#: src/engine/skill_updates.py
+msgid "Tureen is checking for updates already. Wait for that to end, or cancel it."
+msgstr "Tureen पहले से अपडेट जाँच रहा है। उसके पूरा होने की प्रतीक्षा करें या उसे रद्द करें।"
+
+#: src/engine/skill_updates.py
+msgid "Checking skills for updates"
+msgstr "स्किल के अपडेट जाँचे जा रहे हैं"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Asking GitHub about {0} of {1}…"
+msgstr "GitHub से {1} में से {0} के बारे में पूछा जा रहा है…"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} skill was not checked."
+msgid_plural "{0} skills were not checked."
+msgstr[0] "{0} स्किल नहीं जाँचा गया।"
+msgstr[1] "{0} स्किल नहीं जाँचे गए।"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "GitHub’s hour of questions is used up: {0} skill was not asked about."
+msgid_plural "GitHub’s hour of questions is used up: {0} skills were not asked about."
+msgstr[0] "GitHub के इस घंटे के प्रश्न समाप्त हो गए: {0} स्किल के बारे में नहीं पूछा गया।"
+msgstr[1] "GitHub के इस घंटे के प्रश्न समाप्त हो गए: {0} स्किल के बारे में नहीं पूछा गया।"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "The folder {0} was installed from now holds a skill of another name, {1}. To have that one, add it from its address."
+msgstr "जिस फ़ोल्डर से {0} इंस्टॉल हुआ था, उसमें अब दूसरे नाम का स्किल है, {1}। उसे पाने के लिए उसके पते से जोड़ें।"
+
+#. Translators: {0} is the name of a skill, {1} a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} is pinned at {1}. To move it, add it again from its address."
+msgstr "{0} को {1} पर पिन किया गया है। उसे बदलने के लिए उसके पते से फिर जोड़ें।"
+
+#: src/skills/words.py
+msgid "Made in Tureen, so there is nothing to look for. Ask an agent for a new version: Tureen asks before it replaces."
+msgstr "Tureen में बना, इसलिए खोजने को कुछ नहीं है। किसी एजेंट से नया संस्करण माँगें: Tureen बदलने से पहले पूछता है।"
+
+#. Translators: {0} is the name of a zip file or of a folder.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Installed from {0}. To update it, add the new file or folder: Tureen asks before it replaces."
+msgstr "{0} से इंस्टॉल हुआ। अपडेट करने के लिए नई फ़ाइल या फ़ोल्डर जोड़ें: Tureen बदलने से पहले पूछता है।"
+
+#: src/skills/words.py
+msgid "Not checked for an update yet."
+msgstr "अपडेट के लिए अभी तक जाँचा नहीं गया।"
+
+#: src/skills/words.py
+msgid "No update was found."
+msgstr "कोई अपडेट नहीं मिला।"
+
+#: src/skills/words.py
+msgid "It is no longer found on GitHub: the repository, the branch or the folder is not there."
+msgstr "यह अब GitHub पर नहीं मिलता: रिपॉज़िटरी, शाखा या फ़ोल्डर वहाँ नहीं है।"
+
+#. Translators: {0} is a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "An update was found, at {0}."
+msgstr "{0} पर एक अपडेट मिला।"
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Last checked: {0}."
+msgstr "पिछली जाँच: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} update found."
+msgid_plural "{0} updates found."
+msgstr[0] "{0} अपडेट मिला।"
+msgstr[1] "{0} अपडेट मिले।"
+
+#: src/skills/words.py
+msgid "No updates found."
+msgstr "कोई अपडेट नहीं मिले।"
+
+#. Translators: {0} is a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "pinned at {0}"
+msgstr "{0} पर पिन किया हुआ"
+
+#: src/skills/words.py
+msgid "update available"
+msgstr "अपडेट उपलब्ध"
+
+#: src/skills/words.py
+msgid "no longer on GitHub"
+msgstr "अब GitHub पर नहीं"
+
+#: src/widgets/skill_import.py
+msgid "New"
+msgstr "नया"
+
+#: src/widgets/skill_import.py
+msgid "The texts are too long to compare line by line. The whole of the new one is below."
+msgstr "पाठ इतने लंबे हैं कि पंक्ति-दर-पंक्ति तुलना नहीं हो सकती। नया पूरा पाठ नीचे है।"
+
+#: src/widgets/skill_import.py
+msgid "No line of it differs."
+msgstr "इसकी कोई पंक्ति अलग नहीं है।"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "⋯ {0} line that is the same"
+msgid_plural "⋯ {0} lines that are the same"
+msgstr[0] "⋯ {0} समान पंक्ति"
+msgstr[1] "⋯ {0} समान पंक्तियाँ"
+
+#: src/widgets/skill_import.py
+msgid "SKILL.md, Line by Line"
+msgstr "SKILL.md, पंक्ति-दर-पंक्ति"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more line is not shown here."
+msgid_plural "{0} more lines are not shown here."
+msgstr[0] "{0} और पंक्ति यहाँ नहीं दिखाई गई है।"
+msgstr[1] "{0} और पंक्तियाँ यहाँ नहीं दिखाई गई हैं।"
+
+#: src/widgets/skill_import.py
+msgid "Changed on this computer"
+msgstr "इस कंप्यूटर पर बदला गया"
+
+#: src/widgets/skill_import.py
+msgid "You changed this skill on this computer since it was installed. An update replaces your changes; the one there is moved to the trash."
+msgstr "इंस्टॉल होने के बाद आपने इस स्किल को इस कंप्यूटर पर बदला है। अपडेट आपके बदलावों की जगह ले लेता है; वहाँ वाला कूड़ेदान में भेजा जाता है।"
+
+#. Translators: {0} is the name of a skill, {1} and {2} are commits.
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "An update of {0}, from {1} to {2}"
+msgstr "{0} का अपडेट, {1} से {2} तक"
+
+#: src/widgets/skill_import.py
+msgid "Its scripts were allowed. An update switches that off unless you tick the box."
+msgstr "इसकी स्क्रिप्ट को अनुमति थी। जब तक आप बॉक्स पर निशान न लगाएँ, अपडेट उसे बंद कर देता है।"
+
+#: src/widgets/skill_import.py
+msgid "Update Anyway"
+msgstr "फिर भी अपडेट करें"
+
+#: src/widgets/skill_update.py
+msgid "The check was cancelled."
+msgstr "जाँच रद्द की गई।"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_update.py
+#, python-brace-format
+msgid "Update of {0}"
+msgstr "{0} का अपडेट"
+
+#: src/widgets/skill_update.py
+msgid "This review is out of date. Begin the update again."
+msgstr "यह समीक्षा अब पुरानी है। अपडेट फिर से शुरू करें।"
+
+#: src/widgets/skill_manager.py
+msgid "Check for Updates"
+msgstr "अपडेट जाँचें"
+
+#: src/widgets/skill_manager.py
+msgid "Update…"
+msgstr "अपडेट करें…"
+
+#: src/cli/skills.py src/widgets/skill_manager.py
+msgid "Updates"
+msgstr "अपडेट"
+
+#: src/widgets/skill_import.py
+msgid "Update"
+msgstr "अपडेट करें"
+
+#: src/engine/skillsmp.py
+msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
+msgstr "कोई कीरिंग नहीं मिल सकी, और Tureen टोकन कहीं और नहीं रखता।"
+
+#: src/engine/skillsmp.py
+msgid "The keyring did not take the change. Unlock it and try again."
+msgstr "कीरिंग ने बदलाव स्वीकार नहीं किया। उसे अनलॉक करें और फिर से प्रयास करें।"
+
+#: src/engine/skillsmp.py
+msgid "The search was stopped."
+msgstr "खोज रोक दी गई।"
+
+#. Translators: {0} is a sentence of Tureen's, {1} what the site SkillsMP answered, in its own words.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} SkillsMP says: {1}"
+msgstr "{0} SkillsMP कहता है: {1}"
+
+#: src/skills/words.py
+msgid "SkillsMP takes no more searches for now: its limit is reached."
+msgstr "SkillsMP अभी और खोजें नहीं लेता: उसकी सीमा पूरी हो गई है।"
+
+#: src/skills/words.py
+msgid "SkillsMP does not say when it ends."
+msgstr "SkillsMP नहीं बताता कि यह कब समाप्त होगी।"
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It ends at {0}."
+msgstr "यह {0} पर समाप्त होगी।"
+
+#: src/skills/words.py
+msgid "Type the words to search for."
+msgstr "खोजने के लिए शब्द लिखें।"
+
+#: src/skills/words.py
+msgid "SkillsMP takes 200 characters of words at most."
+msgstr "SkillsMP अधिकतम 200 अक्षरों के शब्द लेता है।"
+
+#: src/skills/words.py
+msgid "SkillsMP did not take these words."
+msgstr "SkillsMP ने ये शब्द स्वीकार नहीं किए।"
+
+#: src/skills/words.py
+msgid "SkillsMP refused the token."
+msgstr "SkillsMP ने टोकन अस्वीकार कर दिया।"
+
+#: src/skills/words.py
+msgid "SkillsMP asks for a token for this."
+msgstr "SkillsMP इसके लिए टोकन माँगता है।"
+
+#: src/skills/words.py
+msgid "SkillsMP’s search has moved; this version of Tureen does not know its new place."
+msgstr "SkillsMP की खोज का स्थान बदल गया है; Tureen का यह संस्करण उसका नया स्थान नहीं जानता।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP is not answering now (code {0})."
+msgstr "SkillsMP अभी उत्तर नहीं दे रहा (कोड {0})।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP refused the search, with the code {0}."
+msgstr "SkillsMP ने कोड {0} के साथ खोज अस्वीकार कर दी।"
+
+#: src/skills/words.py
+msgid "SkillsMP sent the request elsewhere, which Tureen does not follow."
+msgstr "SkillsMP ने अनुरोध कहीं और भेज दिया, जिसका Tureen अनुसरण नहीं करता।"
+
+#: src/skills/words.py
+msgid "SkillsMP answered in a form Tureen does not know."
+msgstr "SkillsMP ने ऐसे रूप में उत्तर दिया जिसे Tureen नहीं जानता।"
+
+#: src/skills/words.py
+msgid "SkillsMP sent more than Tureen takes for one page of results."
+msgstr "SkillsMP ने परिणामों के एक पृष्ठ के लिए Tureen की सीमा से अधिक भेजा।"
+
+#: src/skills/words.py
+msgid "SkillsMP cannot be reached: skillsmp.com did not answer."
+msgstr "SkillsMP तक नहीं पहुँचा जा सकता: skillsmp.com ने उत्तर नहीं दिया।"
+
+#: src/skills/words.py
+msgid "SkillsMP was too slow: skillsmp.com did not answer in time."
+msgstr "SkillsMP बहुत धीमा था: skillsmp.com ने समय पर उत्तर नहीं दिया।"
+
+#: src/skills/words.py
+msgid "skillsmp.com could not prove that it is SkillsMP: its certificate is not trusted."
+msgstr "skillsmp.com साबित नहीं कर सका कि वह SkillsMP है: उसका प्रमाणपत्र विश्वसनीय नहीं है।"
+
+#: src/skills/words.py
+msgid "skillsmp.com leads to an address of this computer or its network, which is not SkillsMP’s."
+msgstr "skillsmp.com इस कंप्यूटर या इसके नेटवर्क के पते पर ले जाता है, जो SkillsMP का नहीं है।"
+
+#: src/skills/words.py
+msgid "Your search words are sent to skillsmp.com. SkillsMP lists skills it found on GitHub and verifies none of them; Tureen checks what it can read before you install one."
+msgstr "आपके खोज शब्द skillsmp.com को भेजे जाते हैं। SkillsMP GitHub पर मिले कौशलों की सूची देता है और उनमें से किसी का सत्यापन नहीं करता; आपके इंस्टॉल करने से पहले Tureen वह जाँचता है जो वह पढ़ सकता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} search left today"
+msgid_plural "{0} searches left today"
+msgstr[0] "आज {0} खोज शेष है"
+msgstr[1] "आज {0} खोजें शेष हैं"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} result was left out: it has no name."
+msgid_plural "{0} results were left out: they have no name."
+msgstr[0] "{0} परिणाम छोड़ दिया गया: उसका कोई नाम नहीं है।"
+msgstr[1] "{0} परिणाम छोड़ दिए गए: उनका कोई नाम नहीं है।"
+
+#. Translators: {0} is a person's or an organization's name.
+#: src/skills/words.py
+#, python-brace-format
+msgid "by {0}"
+msgstr "{0} द्वारा"
+
+#. Translators: the stars people gave a repository on GitHub.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} star"
+msgid_plural "{0} stars"
+msgstr[0] "{0} सितारा"
+msgstr[1] "{0} सितारे"
+
+#. Translators: {0} is a date, such as 2026-11-02.
+#: src/skills/words.py
+#, python-brace-format
+msgid "updated {0}"
+msgstr "{0} को अपडेट किया गया"
+
+#. Translators: {0} is where a skill came from; {1} is the address of the page that listed it.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP: {1}"
+msgstr "{0}. SkillsMP की सूची में: {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP."
+msgstr "{0}. SkillsMP की सूची में।"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skillsmp_page.py
+#, python-brace-format
+msgid "Install {0}"
+msgstr "{0} इंस्टॉल करें"
+
+#: src/widgets/skillsmp_page.py
+msgid "It has no address on GitHub that Tureen can fetch from."
+msgstr "इसका GitHub पर ऐसा कोई पता नहीं है जहाँ से Tureen ला सके।"
+
+#: src/widgets/skillsmp_page.py
+msgid "Search SkillsMP"
+msgstr "SkillsMP में खोजें"
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP token (optional)"
+msgstr "SkillsMP टोकन (वैकल्पिक)"
+
+#: src/widgets/skillsmp_page.py
+msgid "A token is kept in the keyring. It is never shown again."
+msgstr "एक टोकन कीरिंग में रखा है। वह फिर कभी नहीं दिखाया जाता।"
+
+#: src/widgets/skillsmp_page.py
+msgid "Words to search for"
+msgstr "खोजने के शब्द"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Stars"
+msgstr "सबसे अधिक सितारे"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Recent"
+msgstr "सबसे नए"
+
+#: src/widgets/skillsmp_page.py
+msgid "Order"
+msgstr "क्रम"
+
+#: src/widgets/skillsmp_page.py
+msgid "The stars are the repository’s stars on GitHub."
+msgstr "सितारे GitHub पर रिपॉज़िटरी के सितारे हैं।"
+
+#: src/widgets/skillsmp_page.py
+msgid "Searching…"
+msgstr "खोजा जा रहा है…"
+
+#: src/widgets/skillsmp_page.py
+msgid "Clear the Token"
+msgstr "टोकन हटाएँ"
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: a search goes without the token until it is unlocked."
+msgstr "कीरिंग लॉक है: उसके अनलॉक होने तक खोज टोकन के बिना होती है।"
+
+#: src/widgets/skillsmp_page.py
+msgid "No keyring could be reached: a token cannot be saved. The search works without one."
+msgstr "कोई कीरिंग नहीं मिल सकी: टोकन सहेजा नहीं जा सकता। खोज उसके बिना काम करती है।"
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: this search went without the token."
+msgstr "कीरिंग लॉक है: यह खोज टोकन के बिना हुई।"
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP found nothing for these words."
+msgstr "SkillsMP को इन शब्दों के लिए कुछ नहीं मिला।"
+
+#: src/widgets/skill_manager.py
+msgid "Not Read"
+msgstr "नहीं पढ़े गए"
+
+#: src/widgets/skill_manager.py
+msgid "Use This Skill"
+msgstr "इस स्किल का उपयोग करें"
+
+#: src/widgets/skill_manager.py
+msgid "Off, no run is offered it."
+msgstr "बंद होने पर यह किसी रन को नहीं दिया जाता।"
+
+#: src/widgets/skill_manager.py
+msgid "Scripts May Run"
+msgstr "स्क्रिप्ट चल सकती हैं"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may run its scripts. A change to its files switches this off."
+msgstr "जिस रन ने यह स्किल लोड किया है वह इसकी स्क्रिप्ट चला सकता है। इसकी फ़ाइलों में बदलाव इसे बंद कर देता है।"
+
+#: src/widgets/skill_manager.py
+msgid "Open Folder"
+msgstr "फ़ोल्डर खोलें"
+
+#: src/widgets/skill_manager.py
+msgid "Remove…"
+msgstr "हटाएँ…"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} is another folder of this name in the same place, and is not used. The skill below is the one that is."
+msgstr "{0} उसी स्थान पर इसी नाम का दूसरा फ़ोल्डर है, और उपयोग में नहीं है। नीचे दिया स्किल उपयोग में है।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Let the scripts of {0} run?"
+msgstr "{0} की स्क्रिप्ट चलने दें?"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may then run its scripts. Each command is still asked about or contained as the run’s other commands are. A change to the skill’s files switches this off again."
+msgstr "तब जिस रन ने यह स्किल लोड किया है वह इसकी स्क्रिप्ट चला सकेगा। हर कमांड के लिए अब भी वैसे ही पूछा जाता है या उसे सीमित रखा जाता है जैसे रन के दूसरे कमांड को। स्किल की फ़ाइलों में बदलाव इसे फिर बंद कर देता है।"
+
+#: src/widgets/skill_manager.py
+msgid "Let Them Run"
+msgstr "चलने दें"
+
+#: src/widgets/skill_manager.py
+msgid "Its files changed since this page was read. Look at it again, then decide."
+msgstr "यह पेज पढ़े जाने के बाद इसकी फ़ाइलें बदल गईं। इसे फिर से देखें, फिर तय करें।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Move {0} to the trash?"
+msgstr "{0} को कूड़ेदान में भेजें?"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} leaves Tureen’s library, and no run is offered the skill."
+msgstr "फ़ोल्डर {0} Tureen की लाइब्रेरी से हट जाता है, और यह स्किल किसी रन को नहीं दिया जाता।"
+
+#: src/widgets/skill_manager.py
+msgid "Move to Trash"
+msgstr "कूड़ेदान में भेजें"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was removed."
+msgstr "{0} हटा दिया गया।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} could not be moved to the trash. Delete it for good?"
+msgstr "{0} को कूड़ेदान में नहीं भेजा जा सका। इसे हमेशा के लिए मिटाएँ?"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} is deleted with all it holds. This cannot be undone."
+msgstr "फ़ोल्डर {0} अपनी सारी सामग्री सहित मिटा दिया जाता है। इसे वापस नहीं लाया जा सकता।"
+
+#: src/skills/words.py
+msgid "This folder cannot be read."
+msgstr "यह फ़ोल्डर पढ़ा नहीं जा सकता।"
+
+#: src/skills/words.py
+msgid "This is not a full path, nor one that begins with ~."
+msgstr "यह न पूरा पथ है, न ~ से शुरू होने वाला पथ।"
+
+#: src/engine/skills.py
+msgid "Tureen removes skills from its own library alone. This one is kept somewhere else."
+msgstr "Tureen केवल अपनी लाइब्रेरी से स्किल हटाता है। यह स्किल कहीं और रखा है।"
+
+#: src/engine/skills.py
+msgid "This skill lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not remove it."
+msgstr "यह स्किल Tureen की लाइब्रेरी के अंदर एक फ़ोल्डर में है, सीधे लाइब्रेरी में नहीं, इसलिए Tureen इसे नहीं हटाता।"
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be moved to the trash: {0}"
+msgstr "यह स्किल कूड़ेदान में नहीं भेजा जा सका: {0}"
+
+#: src/engine/skills.py
+msgid "This skill’s folder holds too much for Tureen to delete. Delete it in your file manager."
+msgstr "इस स्किल के फ़ोल्डर में इतना कुछ है कि Tureen उसे नहीं मिटा सकता। उसे अपने फ़ाइल प्रबंधक में मिटाएँ।"
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted: {0}"
+msgstr "यह स्किल मिटाया नहीं जा सका: {0}"
+
+#: src/cli/skills.py
+msgid "Installed from"
+msgstr "यहाँ से इंस्टॉल किया गया"
+
+#: src/cli/skills.py
+msgid "Its files have changed since it was installed."
+msgstr "इंस्टॉल होने के बाद इसकी फ़ाइलें बदल गई हैं।"
+
+#: src/cli/skills.py
+msgid "Found when it was installed"
+msgstr "इंस्टॉल करते समय मिला"
+
+#: src/engine/skill_imports.py
+msgid "Too many archives of skills are waiting for review. Install or close some, then try again."
+msgstr "स्किल के बहुत ज़्यादा आर्काइव समीक्षा की प्रतीक्षा में हैं। कुछ इंस्टॉल करें या बंद करें, फिर दोबारा कोशिश करें।"
+
+#: src/engine/skill_imports.py
+msgid "These skills are no longer held for review. Choose the archive again."
+msgstr "ये स्किल अब समीक्षा के लिए नहीं रखे गए हैं। आर्काइव फिर से चुनें।"
+
+#: src/engine/skill_imports.py
+msgid "This archive cannot be read. Choose it again."
+msgstr "यह आर्काइव पढ़ा नहीं जा सकता। इसे फिर से चुनें।"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "This archive could not be unpacked: {0}."
+msgstr "यह आर्काइव खोला नहीं जा सका: {0}।"
+
+#: src/engine/skill_imports.py
+msgid "This archive took longer than a minute to unpack and look at."
+msgstr "इस आर्काइव को खोलने और देखने में एक मिनट से ज़्यादा लगा।"
+
+#: src/engine/skill_imports.py
+msgid "Skill from GitHub"
+msgstr "GitHub से स्किल"
+
+#: src/engine/skill_imports.py
+msgid "Asking GitHub…"
+msgstr "GitHub से पूछा जा रहा है…"
+
+#: src/engine/skill_imports.py
+msgid "None of the skills found can be taken."
+msgstr "मिले हुए स्किल में से कोई नहीं लिया जा सकता।"
+
+#: src/engine/skill_imports.py
+msgid "Fetching the whole repository…"
+msgstr "पूरी रिपॉज़िटरी लाई जा रही है…"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Fetching {0} of {1} file…"
+msgid_plural "Fetching {0} of {1} files…"
+msgstr[0] "{1} में से {0} फ़ाइल लाई जा रही है…"
+msgstr[1] "{1} में से {0} फ़ाइलें लाई जा रही हैं…"
+
+#: src/engine/skill_imports.py
+msgid "There is too little room on the disk to unpack this archive."
+msgstr "इस आर्काइव को खोलने के लिए डिस्क पर बहुत कम जगह है।"
+
+#: src/engine/skill_imports.py
+msgid "Tureen’s library is on another disk than Tureen’s own data, so Tureen cannot install into it."
+msgstr "Tureen की लाइब्रेरी Tureen के अपने डेटा से अलग डिस्क पर है, इसलिए Tureen उसमें इंस्टॉल नहीं कर सकता।"
+
+#: src/engine/skill_imports.py
+msgid "The unpacking of this archive was stopped."
+msgstr "इस आर्काइव को खोलना रोक दिया गया।"
+
+#: src/engine/skill_imports.py
+msgid "The archive has no such skill to install, or it was installed already."
+msgstr "आर्काइव में इंस्टॉल करने के लिए ऐसा कोई स्किल नहीं है, या वह पहले ही इंस्टॉल हो चुका है।"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library of skills could not be opened: {0}."
+msgstr "Tureen की स्किल लाइब्रेरी खोली नहीं जा सकी: {0}।"
+
+#. Translators: {0} is a folder.
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen installs nothing in it."
+msgstr "Tureen की लाइब्रेरी {0} में रखी है, जिसका उपयोग दूसरे प्रोग्राम भी करते हैं, इसलिए Tureen उसमें कुछ इंस्टॉल नहीं करता।"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library already has a skill named {0}."
+msgstr "Tureen की लाइब्रेरी में {0} नाम का स्किल पहले से है।"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library has several folders of a skill named {0}. Remove all but one first."
+msgstr "Tureen की लाइब्रेरी में {0} नाम के स्किल के कई फ़ोल्डर हैं। पहले एक को छोड़कर बाकी सब हटाएँ।"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "The skill named {0} lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not replace it."
+msgstr "स्किल {0} Tureen की लाइब्रेरी के अंदर एक फ़ोल्डर में है, सीधे लाइब्रेरी में नहीं, इसलिए Tureen उसे नहीं बदलता।"
+
+#: src/engine/skill_imports.py
+msgid "The unpacked files are not those that were looked at. Choose the archive again."
+msgstr "खोली गई फ़ाइलें वे नहीं हैं जो देखी गई थीं। आर्काइव फिर से चुनें।"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library has something else named {0}."
+msgstr "Tureen की लाइब्रेरी में {0} नाम की कोई और चीज़ है।"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "This skill could not be put in Tureen’s library: {0}"
+msgstr "यह स्किल Tureen की लाइब्रेरी में नहीं रखा जा सका: {0}"
+
+#. Translators: {0} is a folder.
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "The skill that was replaced could not be moved to the trash or deleted. It is still in {0}, and no agent uses it."
+msgstr "बदला गया स्किल न कूड़ेदान में भेजा जा सका, न हटाया जा सका। वह अब भी {0} में है, और कोई एजेंट उसका उपयोग नहीं करता।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds two files of one name: {0}."
+msgstr "इसमें एक ही नाम की दो फ़ाइलें हैं: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds two names that are the same but for the case of their letters, or of a file and a folder: {0} and {1}."
+msgstr "इसमें दो नाम हैं जो केवल छोटे-बड़े अक्षरों में अलग हैं, या एक फ़ाइल और एक फ़ोल्डर के हैं: {0} और {1}।"
+
+#: src/skills/words.py
+msgid "This is not a zip archive."
+msgstr "यह ज़िप आर्काइव नहीं है।"
+
+#: src/skills/words.py
+msgid "This zip archive is damaged and cannot be read."
+msgstr "यह ज़िप आर्काइव ख़राब है और पढ़ा नहीं जा सकता।"
+
+#: src/skills/words.py
+msgid "This zip archive is one part of several."
+msgstr "यह ज़िप आर्काइव कई हिस्सों में से एक है।"
+
+#: src/skills/words.py
+msgid "This archive is larger than 50 MiB."
+msgstr "यह आर्काइव 50 MiB से बड़ा है।"
+
+#: src/skills/words.py
+msgid "This archive holds more than 10,000 files and folders, or too many long names."
+msgstr "इस आर्काइव में 10,000 से ज़्यादा फ़ाइलें और फ़ोल्डर हैं, या बहुत ज़्यादा लंबे नाम हैं।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a full path, which would be written outside its folder: {0}"
+msgstr "इस आर्काइव में एक पूरा पथ है, जो इसके फ़ोल्डर के बाहर लिखा जाता: {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a path with “..” in it, which could lead outside its folder: {0}"
+msgstr "इस आर्काइव में “..” वाला एक पथ है, जो इसके फ़ोल्डर के बाहर ले जा सकता है: {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a name with a backslash in it: {0}"
+msgstr "इस आर्काइव में बैकस्लैश वाला एक नाम है: {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a name with a control character in it: {0}"
+msgstr "इस आर्काइव में नियंत्रण वर्ण वाला एक नाम है: {0}"
+
+#: src/skills/words.py
+msgid "This archive is locked with a password."
+msgstr "यह आर्काइव पासवर्ड से लॉक है।"
+
+#: src/skills/words.py
+msgid "This archive holds no skill: no folder in it has a SKILL.md."
+msgstr "इस आर्काइव में कोई स्किल नहीं है: इसके किसी फ़ोल्डर में SKILL.md नहीं है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds a link: {0}."
+msgstr "इसमें एक लिंक है: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds a device, a pipe or a socket: {0}."
+msgstr "इसमें एक डिवाइस, पाइप या सॉकेट है: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is locked with a password: {0}."
+msgstr "इसकी एक फ़ाइल पासवर्ड से लॉक है: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is packed in a way Tureen does not read: {0}."
+msgstr "इसकी एक फ़ाइल ऐसे तरीके से पैक की गई है जिसे Tureen नहीं पढ़ता: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is damaged: {0}."
+msgstr "इसकी एक फ़ाइल ख़राब है: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds more than 256 files; the first past that is {0}."
+msgstr "इसमें 256 से ज़्यादा फ़ाइलें हैं; उससे आगे की पहली फ़ाइल {0} है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds more than 256 folders, or folders more than 32 deep: {0}."
+msgstr "इसमें 256 से ज़्यादा फ़ोल्डर हैं, या 32 स्तर से गहरे फ़ोल्डर हैं: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is larger than 1 MiB: {0}."
+msgstr "इसकी एक फ़ाइल 1 MiB से बड़ी है: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its files are larger than 8 MiB in all; the first past that is {0}."
+msgstr "इसकी फ़ाइलें कुल मिलाकर 8 MiB से बड़ी हैं; उससे आगे की पहली फ़ाइल {0} है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it could not be written: {0}: {1}."
+msgstr "इसकी एक फ़ाइल लिखी नहीं जा सकी: {0}: {1}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its name, {0}, begins with tureen-, which is kept for Tureen’s built-in skills."
+msgstr "इसका नाम, {0}, tureen- से शुरू होता है, जो Tureen के अंतर्निहित स्किल के लिए आरक्षित है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Another skill of this archive has the same name, {0}."
+msgstr "इस आर्काइव के एक और स्किल का नाम भी {0} है।"
+
+#: src/skills/words.py
+msgid "This archive unpacks to more than 64 MiB; this skill was not unpacked."
+msgstr "यह आर्काइव खुलने पर 64 MiB से बड़ा है; यह स्किल नहीं खोला गया।"
+
+#: src/skills/words.py
+msgid "Too much is waiting for review. Install or close some, then choose this archive again."
+msgstr "समीक्षा की प्रतीक्षा में बहुत ज़्यादा सामग्री है। कुछ इंस्टॉल करें या बंद करें, फिर यह आर्काइव दोबारा चुनें।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds a link, which Tureen does not import: {0}."
+msgstr "इस फ़ोल्डर में एक लिंक है, जिसे Tureen आयात नहीं करता: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds a device, a pipe or a socket: {0}."
+msgstr "इस फ़ोल्डर में एक डिवाइस, पाइप या सॉकेट है: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds a name that is not UTF-8: {0}."
+msgstr "इस फ़ोल्डर में एक नाम है जो UTF-8 नहीं है: {0}।"
+
+#: src/skills/words.py
+msgid "This folder holds more than 5,000 files or folders."
+msgstr "इस फ़ोल्डर में 5,000 से ज़्यादा फ़ाइलें या फ़ोल्डर हैं।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds folders more than 64 deep: {0}."
+msgstr "इस फ़ोल्डर में 64 स्तर से गहरे फ़ोल्डर हैं: {0}।"
+
+#: src/skills/words.py
+msgid "This folder holds more than 50 MiB."
+msgstr "इस फ़ोल्डर में 50 MiB से ज़्यादा सामग्री है।"
+
+#: src/skills/words.py
+msgid "GitHub answers about 60 questions an hour for one address with no key, and those are used up."
+msgstr "GitHub बिना कुंजी वाले एक पते के लिए एक घंटे में लगभग 60 प्रश्नों के उत्तर देता है, और वे पूरे हो चुके हैं।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It answers again at {0}."
+msgstr "यह {0} बजे फिर उत्तर देगा।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub asks for a pause: try again in {0} second."
+msgid_plural "GitHub asks for a pause: try again in {0} seconds."
+msgstr[0] "GitHub रुकने को कहता है: {0} सेकंड में फिर कोशिश करें।"
+msgstr[1] "GitHub रुकने को कहता है: {0} सेकंड में फिर कोशिश करें।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "There is no skill in {0}: no folder there has a SKILL.md."
+msgstr "{0} में कोई स्किल नहीं है: वहाँ किसी फ़ोल्डर में SKILL.md नहीं है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The repository holds skills in: {0}."
+msgstr "रिपॉज़िटरी में स्किल यहाँ हैं: {0}।"
+
+#: src/skills/words.py
+msgid "This is not the address of a repository on GitHub. Give one such as https://github.com/owner/repo, or owner/repo."
+msgstr "यह GitHub की किसी रिपॉज़िटरी का पता नहीं है। https://github.com/owner/repo या owner/repo जैसा पता दें।"
+
+#: src/skills/words.py
+msgid "This does not say which part is the repository. Give the full address, which begins with https://github.com/."
+msgstr "इससे पता नहीं चलता कि रिपॉज़िटरी कौन-सा भाग है। पूरा पता दें, जो https://github.com/ से शुरू होता है।"
+
+#: src/skills/words.py
+msgid "Tureen fetches over HTTPS: give the repository’s address on github.com."
+msgstr "Tureen HTTPS से लाता है: github.com पर रिपॉज़िटरी का पता दें।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Tureen fetches skills from GitHub alone in this version, and not from {0}."
+msgstr "इस संस्करण में Tureen स्किल केवल GitHub से लाता है, {0} से नहीं।"
+
+#: src/skills/words.py
+msgid "This is a gist. Tureen fetches skills from repositories alone."
+msgstr "यह एक gist है। Tureen स्किल केवल रिपॉज़िटरी से लाता है।"
+
+#: src/skills/words.py
+msgid "This page of GitHub is no repository, no folder of one and no SKILL.md."
+msgstr "GitHub का यह पेज न रिपॉज़िटरी है, न उसका फ़ोल्डर और न SKILL.md।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub has no repository {0}, or it is private: Tureen reads public repositories alone."
+msgstr "GitHub पर {0} रिपॉज़िटरी नहीं है, या वह निजी है: Tureen केवल सार्वजनिक रिपॉज़िटरी पढ़ता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} has no branch, tag or commit {1}."
+msgstr "{0} में {1} नाम की कोई ब्रांच, टैग या कमिट नहीं है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "No branch or tag of {0} begins {1}."
+msgstr "{0} की कोई ब्रांच या टैग {1} के आरंभ में नहीं है।"
+
+#: src/skills/words.py
+msgid "This repository holds no skill: no folder in it has a SKILL.md."
+msgstr "इस रिपॉज़िटरी में कोई स्किल नहीं है: इसके किसी फ़ोल्डर में SKILL.md नहीं है।"
+
+#: src/skills/words.py
+msgid "This repository holds too many files to list. Give the address of the skill’s own folder in it."
+msgstr "इस रिपॉज़िटरी में इतनी फ़ाइलें हैं कि सूची नहीं बन सकती। इसमें स्किल के अपने फ़ोल्डर का पता दें।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds another repository, which Tureen does not fetch: {0}."
+msgstr "इसमें एक और रिपॉज़िटरी है, जिसे Tureen नहीं लाता: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent a file whose size is not what it said: {0}."
+msgstr "GitHub ने ऐसी फ़ाइल भेजी जिसका आकार बताए गए आकार जैसा नहीं है: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub cannot be reached: {0} did not answer."
+msgstr "GitHub तक नहीं पहुँचा जा सका: {0} ने उत्तर नहीं दिया।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} could not prove that it is GitHub: its certificate is not trusted."
+msgstr "{0} साबित नहीं कर सका कि वह GitHub है: उसका प्रमाणपत्र विश्वसनीय नहीं है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} leads to an address of this computer or its network, which is not GitHub’s."
+msgstr "{0} इस कंप्यूटर या इसके नेटवर्क के पते पर ले जाता है, जो GitHub का नहीं है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub was too slow: {0} did not answer in time."
+msgstr "GitHub बहुत धीमा था: {0} ने समय पर उत्तर नहीं दिया।"
+
+#: src/skills/words.py
+msgid "Fetching from GitHub took too long and was ended."
+msgstr "GitHub से लाने में बहुत समय लगा, इसलिए उसे रोक दिया गया।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent the request on to {0}, which is not one of GitHub’s names Tureen fetches from."
+msgstr "GitHub ने अनुरोध {0} पर भेज दिया, जो GitHub के उन नामों में से नहीं है जिनसे Tureen लाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} refused the request, with the code {1}."
+msgstr "{0} ने कोड {1} के साथ अनुरोध अस्वीकार कर दिया।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} gave an answer Tureen does not understand."
+msgstr "{0} ने ऐसा उत्तर दिया जिसे Tureen नहीं समझता।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub answers {0} more question before {1}."
+msgid_plural "GitHub answers {0} more questions before {1}."
+msgstr[0] "GitHub {1} से पहले {0} और प्रश्न का उत्तर देगा।"
+msgstr[1] "GitHub {1} से पहले {0} और प्रश्नों के उत्तर देगा।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1}"
+msgstr "{0}, {1} पर"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "tag {0}"
+msgstr "टैग {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "branch {0}"
+msgstr "ब्रांच {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1} ({2})"
+msgstr "{0}, {1} पर ({2})"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} cannot be read: {1}."
+msgstr "{0} पढ़ा नहीं जा सकता: {1}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds {0} character that cannot be seen: {1}."
+msgid_plural "It holds {0} characters that cannot be seen: {1}."
+msgstr[0] "इसमें {0} ऐसा वर्ण है जो दिखाई नहीं देता: {1}।"
+msgstr[1] "इसमें {0} ऐसे वर्ण हैं जो दिखाई नहीं देते: {1}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The check did not finish: {0} file was not read."
+msgid_plural "The check did not finish: {0} files were not read."
+msgstr[0] "जाँच पूरी नहीं हुई: {0} फ़ाइल नहीं पढ़ी गई।"
+msgstr[1] "जाँच पूरी नहीं हुई: {0} फ़ाइलें नहीं पढ़ी गईं।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It names {0} address outside this computer."
+msgid_plural "It names {0} addresses outside this computer."
+msgstr[0] "इसमें इस कंप्यूटर के बाहर का {0} पता है।"
+msgstr[1] "इसमें इस कंप्यूटर के बाहर के {0} पते हैं।"
+
+#: src/skills/words.py
+msgid "It holds a comment that is not shown when the text is displayed, and that a model reads."
+msgstr "इसमें एक टिप्पणी है जो टेक्स्ट दिखाए जाने पर नज़र नहीं आती, पर मॉडल उसे पढ़ता है।"
+
+#: src/skills/words.py
+msgid "It holds a long stretch of spaces or empty lines, which can keep what follows out of sight."
+msgstr "इसमें खाली जगहों या खाली पंक्तियों का एक लंबा हिस्सा है, जो आगे की बात को नज़र से दूर रख सकता है।"
+
+#: src/skills/words.py
+msgid "It downloads something and runs it at once."
+msgstr "यह कुछ डाउनलोड करके उसे तुरंत चलाता है।"
+
+#: src/skills/words.py
+msgid "It holds a long piece of encoded text, whose content cannot be read as it stands."
+msgstr "इसमें एन्कोड किए गए टेक्स्ट का एक लंबा टुकड़ा है, जिसकी सामग्री इस रूप में नहीं पढ़ी जा सकती।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It names keys, passwords or the files they are kept in: {0}."
+msgstr "इसमें कुंजियों, पासवर्ड या उन्हें रखने वाली फ़ाइलों के नाम हैं: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This file is a program, not text ({0})."
+msgstr "यह फ़ाइल एक प्रोग्राम है, टेक्स्ट नहीं ({0})।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This file is an archive locked with a password ({0}); what is in it was not looked at."
+msgstr "यह फ़ाइल पासवर्ड से लॉक किया गया आर्काइव है ({0}); इसके अंदर क्या है, यह नहीं देखा गया।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This file is an archive ({0}); what is in it was not looked at."
+msgstr "यह फ़ाइल एक आर्काइव है ({0}); इसके अंदर क्या है, यह नहीं देखा गया।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds words that tell an agent to get round its rules: “{0}”."
+msgstr "इसमें ऐसे शब्द हैं जो एजेंट से अपने नियमों से बच निकलने को कहते हैं: “{0}”।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its name looks like one of Tureen’s built-in skills and is not: {0}."
+msgstr "इसका नाम Tureen के अंतर्निहित स्किल जैसा दिखता है, पर वैसा है नहीं: {0}।"
+
+#: src/skills/words.py
+msgid "It holds a line longer than 64 KiB, of which the rest was not looked at."
+msgstr "इसमें 64 KiB से लंबी एक पंक्ति है, जिसका बाकी हिस्सा नहीं देखा गया।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its header has fields Tureen does not act on: {0}."
+msgstr "इसके हेडर में ऐसे फ़ील्ड हैं जिन पर Tureen अमल नहीं करता: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It has scripts: {0}."
+msgstr "इसमें स्क्रिप्ट हैं: {0}।"
+
+#: src/skills/words.py
+msgid "This file is not UTF-8 text."
+msgstr "यह फ़ाइल UTF-8 टेक्स्ट नहीं है।"
+
+#. Translators: {0} is a file’s name.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, line {1}"
+msgstr "{0}, पंक्ति {1}"
+
+#. Translators: {0} is the name of a zip file.
+#: src/skills/words.py
+#, python-brace-format
+msgid "The zip {0}"
+msgstr "ज़िप {0}"
+
+#. Translators: {0} is the name of a folder.
+#: src/skills/words.py
+#, python-brace-format
+msgid "The folder {0}"
+msgstr "फ़ोल्डर {0}"
+
+#. Translators: {0} is the system's words, {1} a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted whole: {0}. What is left of it is in {1}."
+msgstr "यह स्किल पूरी तरह नहीं मिटाया जा सका: {0}। इसका जो हिस्सा बचा है वह {1} में है।"
+
+#. Translators: {0} is a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen removes nothing from it."
+msgstr "Tureen की लाइब्रेरी {0} में रखी है, जिसका उपयोग दूसरे प्रोग्राम भी करते हैं, इसलिए Tureen उसमें से कुछ नहीं हटाता।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The link {0} was removed. The folder it led to is as it was."
+msgstr "लिंक {0} हटा दिया गया। जिस फ़ोल्डर पर वह ले जाता था वह जैसा था वैसा ही है।"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Another folder named {0} is the one in use, and it was switched."
+msgstr "{0} नाम का दूसरा फ़ोल्डर उपयोग में है, और उसी को चालू या बंद किया गया।"
+
+#: src/widgets/skills_page.py
+msgid "Keep for This Folder"
+msgstr "इस फ़ोल्डर के लिए रखें"
+
+#: src/widgets/skills_page.py
+msgid "Keep"
+msgstr "रखें"
+
+#. Translators: {0} is a folder; “these choices” are those of the page, of each skill.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Runs in {0} and the folders in it start with these choices."
+msgstr "{0} और उसके भीतर के फ़ोल्डरों में रन इन चुनावों से शुरू होते हैं।"
+
+#: src/widgets/skills_page.py
+msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
+msgstr "चुनाव दिए गए फ़ोल्डर के लिए रखे जाते हैं। पहले फ़ोल्डर पेज पर एक कार्य फ़ोल्डर चुनें।"
+
+#: src/widgets/skills_page.py
+msgid "No granted folder holds the working folder, so no choice can be kept for it."
+msgstr "कोई दिया गया फ़ोल्डर कार्य फ़ोल्डर को नहीं रखता, इसलिए उसके लिए चुनाव नहीं रखा जा सकता।"
+
+#. Translators: {0} is a folder, whose choice of skills was kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Kept for {0}."
+msgstr "{0} के लिए रखा गया।"
+
+#: src/widgets/skills_page.py
+msgid "No skill holds these words."
+msgstr "किसी स्किल में ये शब्द नहीं हैं।"
+
+#: src/widgets/skills_page.py
+msgid "No skill is switched on."
+msgstr "कोई स्किल चालू नहीं है।"
+
+#. Translators: at the end of a list of skills too long to draw; {0} is how many are not drawn.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "{0} more. Find one by its name."
+msgstr "{0} और। किसी को उसके नाम से खोजें।"
+
+#. Translators: ends a list of a skill’s files; {0} is how many files are not named.
+#: src/widgets/skill_view.py
+#, python-brace-format
+msgid "and {0} more"
+msgstr "और {0} अन्य"
+
 #: src/widgets/agent_view.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
@@ -5479,6 +6663,13 @@ msgstr "निर्णय के रूप में खोलें"
 #: src/widgets/agent_view.py
 msgid "Open as Image"
 msgstr "छवि के रूप में खोलें"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} could not be put in. The tab holds its name as the agent wrote it."
+msgid_plural "{0} could not be put in. The tab holds their names as the agent wrote them."
+msgstr[0] "{0} को डाला नहीं जा सका। टैब में इसका नाम वैसा ही है जैसा एजेंट ने लिखा था।"
+msgstr[1] "{0} को डाला नहीं जा सका। टैब में इनके नाम वैसे ही हैं जैसे एजेंट ने लिखे थे।"
 
 #: src/widgets/agent_view.py
 msgid "Waiting for an answer"
@@ -6671,6 +7862,10 @@ msgid "{0} needs to be asked about, and there is no terminal here to ask on."
 msgstr "{0} के बारे में पूछना ज़रूरी है, और यहाँ पूछने के लिए कोई टर्मिनल नहीं है।"
 
 #: src/cli/approver.py
+msgid "A call of this tool is asked about every time, whatever is allowed, so it needs a terminal to be asked on."
+msgstr "इस टूल की कॉल के बारे में हर बार पूछा जाता है, चाहे कुछ भी अनुमत हो, इसलिए पूछने के लिए टर्मिनल चाहिए।"
+
+#: src/cli/approver.py
 msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
 msgstr "इस कंप्यूटर या आपके लोकल नेटवर्क के किसी पते पर कॉल के बारे में हर बार पूछा जाता है, इसलिए पूछने के लिए टर्मिनल चाहिए।"
 
@@ -6729,6 +7924,14 @@ msgstr "हाँ, इसे पढ़ें"
 #: src/cli/approver.py
 msgid "no, do not read it"
 msgstr "नहीं, इसे न पढ़ें"
+
+#: src/cli/approver.py
+msgid "yes, read them"
+msgstr "हाँ, इन्हें पढ़ें"
+
+#: src/cli/approver.py
+msgid "no, do not read them"
+msgstr "नहीं, इन्हें न पढ़ें"
 
 #: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
@@ -6988,6 +8191,18 @@ msgstr "अस्वीकार करें"
 #: src/widgets/server_question.py
 msgid "The server’s words"
 msgstr "सर्वर के शब्द"
+
+#: src/cli/approver.py
+msgid "Install it?"
+msgstr "इसे इंस्टॉल करें?"
+
+#: src/cli/approver.py
+msgid "Let its scripts run?"
+msgstr "इसकी स्क्रिप्ट चलने दें?"
+
+#: src/cli/approver.py
+msgid "What the agent wrote cannot be shown here, so it is answered no."
+msgstr "एजेंट ने जो लिखा वह यहाँ नहीं दिखाया जा सकता, इसलिए उत्तर नहीं माना गया है।"
 
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
@@ -9292,6 +10507,14 @@ msgid "The most tokens of one tool result a model is given, whatever its context
 msgstr "एक टूल परिणाम के अधिकतम टोकन जो मॉडल को दिए जाते हैं, उसका संदर्भ जो भी हो। खाली स्वचालित है: 32,768। जहाँ मॉडल का संदर्भ ज्ञात नहीं है, वहाँ परिणाम 4,096 टोकन पर काटा जाता है, या इस मान पर जहाँ यह कम हो।"
 
 #: src/settings_registry.py
+msgid "Skill list share of the context (%)"
+msgstr "संदर्भ में स्किल सूची का हिस्सा (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context the list of skills may fill as an agent’s run begins, as a percent. A longer list has its descriptions cut, then names alone, then only how many skills there are. Where a model’s context is not known, the list may take 16,000 characters."
+msgstr "एजेंट का रन शुरू होने पर स्किल की सूची मॉडल के संदर्भ का कितना भाग भर सकती है, प्रतिशत में। इससे लंबी सूची में विवरण छोटे किए जाते हैं, फिर केवल नाम रहते हैं, फिर केवल स्किल की संख्या। जहाँ मॉडल का संदर्भ ज्ञात नहीं है, सूची 16,000 वर्ण ले सकती है।"
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "स्वचालित"
 
@@ -9468,6 +10691,11 @@ msgstr "{field}: एक JSON ऑब्जेक्ट होना चाहि�
 msgid "{field}: must be refuse or fail."
 msgstr "{field}: refuse या fail होना चाहिए।"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be off, choose or always."
+msgstr "{field}: off, choose या always होना चाहिए।"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this field is needed."
@@ -9527,6 +10755,16 @@ msgstr "{field}: एक रेसिपी को चरण या प्रॉ�
 #, python-brace-format
 msgid "{field}: a system prompt goes with a prompt, not with steps."
 msgstr "{field}: सिस्टम प्रॉम्प्ट प्रॉम्प्ट के साथ जाता है, चरणों के साथ नहीं।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: skills go with a prompt, not with steps."
+msgstr "{field}: स्किल प्रॉम्प्ट के साथ जाते हैं, चरणों के साथ नहीं।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a skill’s name: 1 to 64 letters, digits, hyphens, underscores and dots, not beginning with a dot."
+msgstr "{field}: किसी स्किल का नाम होना चाहिए: 1 से 64 अक्षर, अंक, हाइफ़न, अंडरस्कोर और बिंदु, जो बिंदु से शुरू न हो।"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9864,6 +11102,11 @@ msgid "{path} is already granted."
 msgstr "{path} पहले से दिया जा चुका है।"
 
 #: src/agent_folders.py
+#, python-brace-format
+msgid "A folder keeps a choice for at most {most} skills."
+msgstr "एक फ़ोल्डर अधिकतम {most} स्किल के लिए चुनाव रखता है।"
+
+#: src/agent_folders.py
 msgid "The trust level is one of read_only, ask and trusted."
 msgstr "भरोसे का स्तर read_only, ask या trusted में से एक है।"
 
@@ -10161,6 +11404,34 @@ msgstr "ऐसी कोई रेसिपी नहीं है।"
 #: src/engine/agents.py
 msgid "There is no such agent."
 msgstr "ऐसा कोई एजेंट नहीं है।"
+
+#: src/engine/skills.py
+msgid "There is no such skill."
+msgstr "ऐसा कोई स्किल नहीं है।"
+
+#: src/engine/skills.py
+msgid "Names that begin with tureen- are kept for Tureen’s built-in skills, so this skill cannot be used."
+msgstr "tureen- से शुरू होने वाले नाम Tureen के अंतर्निहित स्किल के लिए आरक्षित हैं, इसलिए इस स्किल का उपयोग नहीं किया जा सकता।"
+
+#: src/engine/skills.py
+msgid "The scripts of a built-in skill may always run."
+msgstr "अंतर्निहित स्किल की स्क्रिप्ट हमेशा चल सकती हैं।"
+
+#: src/engine/skills.py
+msgid "A project’s skills are switched together, by the switch of their folder: in Preferences, on the Folders page."
+msgstr "प्रोजेक्ट के स्किल एक साथ चालू या बंद होते हैं, उनके फ़ोल्डर की सेटिंग से: वरीयताएँ में, फ़ोल्डर पेज पर।"
+
+#: src/engine/skills.py
+msgid "This skill has no scripts."
+msgstr "इस स्किल में कोई स्क्रिप्ट नहीं है।"
+
+#: src/engine/skills.py
+msgid "This skill’s files have changed since you looked at it. Look at it again before you switch it."
+msgstr "आपके देखने के बाद से इस स्किल की फ़ाइलें बदल गई हैं। इसे चालू या बंद करने से पहले फिर से देखें।"
+
+#: src/engine/skills.py
+msgid "Tureen cannot watch every file of this skill for changes, so its scripts cannot be allowed."
+msgstr "Tureen इस स्किल की हर फ़ाइल में बदलावों पर नज़र नहीं रख सकता, इसलिए इसकी स्क्रिप्ट की अनुमति नहीं दी जा सकती।"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -10514,6 +11785,10 @@ msgid "This agent no longer exists."
 msgstr "यह एजेंट अब मौजूद नहीं है।"
 
 #: src/widgets/recipe_dialogs.py
+msgid "Create skills is left out: a recipe’s run never has it."
+msgstr "“स्किल बनाना” छोड़ दिया गया है: रेसिपी के रन में यह कभी नहीं होता।"
+
+#: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
 msgstr "रेसिपी के रूप में सहेजें"
 
@@ -10722,6 +11997,431 @@ msgstr "एक सहेजा गया एजेंट हटाएँ; इस
 #, python-brace-format
 msgid "There is no agent named {0}. tureen agents list gives the agents."
 msgstr "{0} नाम का कोई एजेंट नहीं है। tureen agents list एजेंट देता है।"
+
+#: src/cli/skills.py
+msgid "List, add, update and remove skills, and switch them on and off"
+msgstr "स्किल सूचीबद्ध करें, जोड़ें, अपडेट करें और हटाएँ, और उन्हें चालू और बंद करें"
+
+#: src/cli/skills.py
+msgid "Add skills from a zip, a folder or GitHub"
+msgstr "zip, फ़ोल्डर या GitHub से स्किल जोड़ें"
+
+#: src/cli/skills.py
+msgid "Add skills to Tureen’s library from a zip or .skill file, a folder, or a public repository on GitHub. What each skill is, what the check found in it and its SKILL.md are printed first, then you are asked. Its scripts may not run until you let them in the Skill Manager."
+msgstr "zip या .skill फ़ाइल, फ़ोल्डर, या GitHub के सार्वजनिक रिपॉज़िटरी से Tureen की लाइब्रेरी में स्किल जोड़ें। पहले यह छपता है कि हर स्किल क्या है, जाँच में उसमें क्या मिला, और उसका SKILL.md, फिर आपसे पूछा जाता है। उसकी स्क्रिप्ट तब तक नहीं चल सकतीं जब तक आप स्किल प्रबंधक में अनुमति न दें।"
+
+#: src/cli/skills.py
+msgid "SOURCE"
+msgstr "स्रोत"
+
+#: src/cli/skills.py
+msgid "A file, a folder, or an address on GitHub such as owner/repo. What begins with ./, ../, / or ~, or is there under that name, is a file or a folder"
+msgstr "एक फ़ाइल, एक फ़ोल्डर, या GitHub का पता जैसे owner/repo। जो ./, ../, / या ~ से शुरू होता है, या उस नाम से मौजूद है, वह फ़ाइल या फ़ोल्डर है"
+
+#: src/cli/skills.py
+msgid "What SOURCE is, where it could be more than one"
+msgstr "स्रोत क्या है, जहाँ वह एक से अधिक चीज़ें हो सकता है"
+
+#: src/cli/skills.py
+msgid "Only the skill of this name; give it again for another"
+msgstr "केवल इस नाम का स्किल; दूसरे के लिए इसे फिर दें"
+
+#: src/cli/skills.py
+msgid "With --yes, also replace a skill of the same name in the library"
+msgstr "--yes के साथ, लाइब्रेरी में उसी नाम के स्किल को भी बदलें"
+
+#: src/cli/skills.py
+msgid "Update a skill from GitHub"
+msgstr "GitHub से एक स्किल अपडेट करें"
+
+#: src/cli/skills.py
+msgid "Fetch a skill of Tureen’s library again from where on GitHub it came from. What would change and the whole review are printed first, then you are asked. An update switches off its scripts."
+msgstr "Tureen की लाइब्रेरी के स्किल को GitHub पर जहाँ से वह आया था वहाँ से फिर लाएँ। पहले यह छपता है कि क्या बदलेगा और पूरी समीक्षा, फिर आपसे पूछा जाता है। अपडेट उसकी स्क्रिप्ट बंद कर देता है।"
+
+#: src/cli/skills.py
+msgid "With --yes, also replace a skill that was changed on this computer"
+msgstr "--yes के साथ, इस कंप्यूटर पर बदले गए स्किल को भी बदलें"
+
+#: src/cli/skills.py
+msgid "Remove a skill"
+msgstr "एक स्किल हटाएँ"
+
+#: src/cli/skills.py
+msgid "Move a skill of Tureen’s library to the trash. You are asked first."
+msgstr "Tureen की लाइब्रेरी के एक स्किल को कूड़ेदान में भेजें। पहले आपसे पूछा जाता है।"
+
+#: src/cli/skills.py
+msgid "Remove it without asking"
+msgstr "बिना पूछे इसे हटाएँ"
+
+#: src/cli/skills.py
+msgid "Delete it for good where the trash does not take it"
+msgstr "जहाँ कूड़ेदान इसे न ले, वहाँ हमेशा के लिए मिटाएँ"
+
+#: src/cli/skills.py
+msgid "Check skills for updates"
+msgstr "स्किल के अपडेट जाँचें"
+
+#: src/cli/skills.py
+msgid "Ask GitHub whether the skills of Tureen’s library that came from there have anything newer. Nothing is updated."
+msgstr "GitHub से पूछें कि Tureen की लाइब्रेरी के जो स्किल वहाँ से आए हैं, उनका कुछ नया है या नहीं। कुछ भी अपडेट नहीं होता।"
+
+#: src/cli/skills.py
+msgid "Only these skills; every one from GitHub without it"
+msgstr "केवल ये स्किल; इसके बिना GitHub से आए सभी"
+
+#: src/cli/skills.py
+msgid "Search SkillsMP for skills"
+msgstr "SkillsMP में स्किल खोजें"
+
+#: src/cli/skills.py
+msgid "Search skillsmp.com for skills. Your words are sent there. Each result is shown with the address tureen skills add takes, where it has one."
+msgstr "skillsmp.com पर स्किल खोजें। आपके शब्द वहाँ भेजे जाते हैं। हर परिणाम उस पते के साथ दिखता है जिसे tureen skills add लेता है, जहाँ उसका पता हो।"
+
+#: src/cli/skills.py
+msgid "The words to search for"
+msgstr "खोजने के शब्द"
+
+#: src/cli/skills.py
+msgid "The order: most stars first, as without it, or most recent"
+msgstr "क्रम: पहले सबसे अधिक सितारे, जैसा इसके बिना, या सबसे हाल के"
+
+#: src/cli/skills.py
+msgid "Which page of the results; the first without it"
+msgstr "परिणामों का कौन-सा पृष्ठ; इसके बिना पहला"
+
+#: src/cli/skills.py
+msgid "Install without asking, unless the check warns of a skill"
+msgstr "बिना पूछे इंस्टॉल करें, जब तक जाँच किसी स्किल के बारे में चेतावनी न दे"
+
+#. Translators: {0} is a folder the person added, {1} why, a sentence.
+#: src/cli/skills.py
+#, python-brace-format
+msgid "The further folder {0} was not read: {1}"
+msgstr "अतिरिक्त फ़ोल्डर {0} नहीं पढ़ा गया: {1}"
+
+#: src/skills/words.py
+msgid "not checked"
+msgstr "नहीं जाँचा गया"
+
+#. Translators: of a skill, that nothing newer was found on GitHub.
+#: src/skills/words.py
+msgid "current"
+msgstr "नवीनतम"
+
+#: src/cli/skill_imports.py
+msgid "Its scripts may run now. An update switches that off."
+msgstr "इसकी स्क्रिप्ट अभी चल सकती हैं। अपडेट उसे बंद कर देता है।"
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There is no file or folder {0} here. {1}"
+msgstr "यहाँ {0} नाम की कोई फ़ाइल या फ़ोल्डर नहीं है। {1}"
+
+#: src/cli/skill_imports.py
+msgid "It may have been done all the same: tureen skills list shows what the library holds."
+msgstr "हो सकता है यह फिर भी हो गया हो: tureen skills list दिखाता है कि लाइब्रेरी में क्या है।"
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. It offers: {2}"
+msgstr "{1} में {0} नाम का कोई स्किल नहीं है। इसमें ये हैं: {2}"
+
+#: src/cli/skill_imports.py
+msgid "Nothing was installed."
+msgstr "कुछ भी इंस्टॉल नहीं हुआ।"
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "--yes does not install a skill the check warns of: {0}."
+msgstr "--yes ऐसा स्किल इंस्टॉल नहीं करता जिसके बारे में जाँच चेतावनी देती है: {0}।"
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "{0} was changed on this computer since it was installed: say --replace too to have the update replace it."
+msgstr "{0} इंस्टॉल होने के बाद इस कंप्यूटर पर बदला गया है: अपडेट से उसे बदलने के लिए --replace भी दें।"
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Your library already has {0}: say --replace too to have it replaced."
+msgstr "आपकी लाइब्रेरी में {0} पहले से है: उसे बदलने के लिए --replace भी दें।"
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Replaced in your library: {0}."
+msgstr "आपकी लाइब्रेरी में बदले जाएँगे: {0}।"
+
+#: src/cli/skill_imports.py
+msgid "It was changed on this computer since it was installed."
+msgstr "यह इंस्टॉल होने के बाद इस कंप्यूटर पर बदला गया है।"
+
+#: src/cli/skill_imports.py
+msgid "There is nobody to ask: say --yes to install without asking."
+msgstr "पूछने के लिए कोई नहीं है: बिना पूछे इंस्टॉल करने के लिए --yes दें।"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "The check warns of {0}. Update anyway?"
+msgstr "जाँच {0} के बारे में चेतावनी देती है। फिर भी अपडेट करें?"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Update {0}?"
+msgstr "{0} अपडेट करें?"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "The check warns of {0}. Install anyway?"
+msgstr "जाँच {0} के बारे में चेतावनी देती है। फिर भी इंस्टॉल करें?"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install {0}?"
+msgstr "{0} इंस्टॉल करें?"
+
+#: src/cli/skill_imports.py
+msgid "The Skill Manager, in Tureen’s window, lets them."
+msgstr "Tureen की विंडो का स्किल प्रबंधक इसकी अनुमति देता है।"
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library holds several folders of a skill named {0}: {1}. Remove the one you mean in the Skill Manager."
+msgstr "Tureen की लाइब्रेरी में {0} नाम के स्किल के कई फ़ोल्डर हैं: {1}। जिसे हटाना है उसे स्किल प्रबंधक में हटाएँ।"
+
+#: src/cli/skill_imports.py
+msgid "Nothing was removed."
+msgstr "कुछ भी नहीं निकाला गया।"
+
+#: src/cli/skill_imports.py
+msgid "There is nobody to ask: say --yes to remove it without asking."
+msgstr "पूछने के लिए कोई नहीं है: बिना पूछे इसे हटाने के लिए --yes दें।"
+
+#: src/cli/skill_imports.py
+msgid "Say --delete to delete it for good where the trash does not take it."
+msgstr "जहाँ कूड़ेदान इसे न ले, वहाँ हमेशा के लिए मिटाने के लिए --delete दें।"
+
+#: src/cli/skill_imports.py
+msgid "The check was stopped. What was found by then is kept."
+msgstr "जाँच रोक दी गई। तब तक जो मिला वह रखा गया है।"
+
+#: src/cli/skill_imports.py
+msgid "No skill of Tureen’s library came from GitHub, so none was asked about."
+msgstr "Tureen की लाइब्रेरी का कोई स्किल GitHub से नहीं आया, इसलिए किसी के बारे में नहीं पूछा गया।"
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "--page is a number from 1 to {0}."
+msgstr "--page 1 से {0} तक की एक संख्या है।"
+
+#. Translators: --page is an option, written as it is; {0} is a number.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There are more: --page {0}"
+msgstr "और भी हैं: --page {0}"
+
+#. Translators: a question; {0} is how many skills of {1} have warnings.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install these {1} skills? {0} has warnings. Install anyway?"
+msgid_plural "Install these {1} skills? {0} have warnings. Install anyway?"
+msgstr[0] "ये {1} स्किल इंस्टॉल करें? {0} में चेतावनियाँ हैं। फिर भी इंस्टॉल करें?"
+msgstr[1] "ये {1} स्किल इंस्टॉल करें? {0} में चेतावनियाँ हैं। फिर भी इंस्टॉल करें?"
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install this {0} skill?"
+msgid_plural "Install these {0} skills?"
+msgstr[0] "यह {0} स्किल इंस्टॉल करें?"
+msgstr[1] "ये {0} स्किल इंस्टॉल करें?"
+
+#: src/cli/skills.py
+msgid "Skills: folders of instructions an agent reads when a task calls for them. These commands are for the skills outside a project: Tureen’s library, the folders other programs keep, each further folder, and the built-in ones."
+msgstr "स्किल: निर्देशों के फ़ोल्डर जिन्हें एजेंट तब पढ़ता है जब किसी कार्य को उनकी ज़रूरत हो। ये कमांड प्रोजेक्ट के बाहर के स्किल के लिए हैं: Tureen की लाइब्रेरी, दूसरे प्रोग्रामों के फ़ोल्डर, हर अतिरिक्त फ़ोल्डर, और अंतर्निहित स्किल।"
+
+#: src/cli/skills.py
+msgid "List the skills"
+msgstr "स्किल सूचीबद्ध करें"
+
+#: src/cli/skills.py
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description. With --folder, those of the project there too."
+msgstr "प्रोजेक्ट के बाहर का हर स्किल उसके स्थान के अनुसार सूचीबद्ध करें: उसका नाम, वह चालू है या नहीं, कोई दूसरा उसे छिपाता है या नहीं, और उसका विवरण। --folder के साथ, वहाँ के प्रोजेक्ट के स्किल भी।"
+
+#: src/cli/skills.py
+msgid "Show a skill"
+msgstr "एक स्किल दिखाएँ"
+
+#: src/cli/skills.py
+msgid "Show one skill: where it is, whether it is on, its files, what Tureen warns of, and the text of its SKILL.md."
+msgstr "एक स्किल दिखाएँ: वह कहाँ है, चालू है या नहीं, उसकी फ़ाइलें, Tureen किस बारे में चेतावनी देता है, और उसके SKILL.md का टेक्स्ट।"
+
+#: src/cli/skills.py
+msgid "Leave out the text of SKILL.md"
+msgstr "SKILL.md का टेक्स्ट छोड़ दें"
+
+#: src/cli/skills.py
+msgid "Also the skills of the project in this folder, one a granted folder holds"
+msgstr "इस फ़ोल्डर के प्रोजेक्ट के स्किल भी, जो किसी दिए गए फ़ोल्डर में हो"
+
+#: src/cli/skills.py
+msgid "--place project needs --folder: a folder of the project."
+msgstr "--place project को --folder चाहिए: प्रोजेक्ट का एक फ़ोल्डर।"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No granted folder holds {0}, so no project’s skills are looked for there."
+msgstr "कोई दिया गया फ़ोल्डर {0} को नहीं रखता, इसलिए वहाँ प्रोजेक्ट के स्किल नहीं खोजे जाते।"
+
+#: src/cli/skills.py
+msgid "Switch a skill on"
+msgstr "एक स्किल चालू करें"
+
+#: src/cli/skills.py
+msgid "Switch a skill on. Where skills in several places have its name, --place says which."
+msgstr "एक स्किल चालू करें। जहाँ कई स्थानों के स्किल का यही नाम हो, वहाँ --place बताता है कि कौन-सा।"
+
+#: src/cli/skills.py
+msgid "Switch a skill off"
+msgstr "एक स्किल बंद करें"
+
+#: src/cli/skills.py
+msgid "Switch a skill off. Where skills in several places have its name, --place says which."
+msgstr "एक स्किल बंद करें। जहाँ कई स्थानों के स्किल का यही नाम हो, वहाँ --place बताता है कि कौन-सा।"
+
+#: src/cli/skills.py
+msgid "The skill’s name, as tureen skills list gives it"
+msgstr "स्किल का नाम, जैसा tureen skills list देता है"
+
+#: src/cli/skills.py
+msgid "PLACE"
+msgstr "स्थान"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Only this place: {0}, or the path of a further folder"
+msgstr "केवल यह स्थान: {0}, या किसी अतिरिक्त फ़ोल्डर का पथ"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
+msgstr "{0} में कोई स्किल नहीं रखे जाते। इनमें से कोई स्थान, या किसी अतिरिक्त फ़ोल्डर का पथ दें: {1}"
+
+#: src/skills/words.py
+msgid "name kept for Tureen’s built-in skills"
+msgstr "नाम Tureen के अंतर्निहित स्किल के लिए आरक्षित"
+
+#: src/skills/words.py
+msgid "hidden by another folder of this name in the same place"
+msgstr "उसी स्थान में इसी नाम के दूसरे फ़ोल्डर से छिपा"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "hidden by {0}"
+msgstr "{0} से छिपा"
+
+#: src/skills/words.py
+msgid "changed"
+msgstr "बदला हुआ"
+
+#: src/skills/words.py
+msgid "has scripts, which may run"
+msgstr "इसमें स्क्रिप्ट हैं, जो चल सकती हैं"
+
+#: src/skills/words.py
+msgid "has scripts, which may not run"
+msgstr "इसमें स्क्रिप्ट हैं, जो नहीं चल सकतीं"
+
+#: src/cli/skills.py
+msgid "Place"
+msgstr "स्थान"
+
+#: src/cli/skills.py
+msgid "Version"
+msgstr "संस्करण"
+
+#: src/cli/skills.py
+msgid "Compatibility"
+msgstr "संगतता"
+
+#: src/cli/skills.py
+msgid "Another folder of this name in the same place"
+msgstr "उसी स्थान में इसी नाम का दूसरा फ़ोल्डर"
+
+#: src/cli/skills.py
+msgid "Also in"
+msgstr "यहाँ भी"
+
+#: src/cli/skills.py
+msgid "Other fields"
+msgstr "अन्य फ़ील्ड"
+
+#: src/cli/skills.py
+msgid "Tureen acts on none of these."
+msgstr "Tureen इनमें से किसी का उपयोग नहीं करता।"
+
+#: src/cli/skills.py
+msgid "The skill has more files than these."
+msgstr "स्किल में इनसे अधिक फ़ाइलें हैं।"
+
+#: src/cli/skills.py
+msgid "Warnings"
+msgstr "चेतावनियाँ"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skill was found. Skills are looked for in: {0}"
+msgstr "कोई स्किल नहीं मिला। स्किल यहाँ खोजे जाते हैं: {0}"
+
+#: src/cli/skills.py
+msgid "No skill was found."
+msgstr "कोई स्किल नहीं मिला।"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} holds no skill: {1}"
+msgstr "{0} में कोई स्किल नहीं है: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Not all of {0} was looked through, as it holds too much or took too long: a skill there may be missing from this list."
+msgstr "{0} को पूरा नहीं देखा गया, क्योंकि उसमें बहुत कुछ है या बहुत समय लगा: वहाँ का कोई स्किल इस सूची में छूटा हो सकता है।"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0}. tureen skills list gives the skills."
+msgstr "{0} नाम का कोई स्किल नहीं है। tureen skills list स्किल देता है।"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. tureen skills list gives the skills."
+msgstr "{1} में {0} नाम का कोई स्किल नहीं है। tureen skills list स्किल देता है।"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} is in more than one place. Give --place with one of these: {1}"
+msgstr "{0} एक से अधिक स्थानों में है। इनमें से एक के साथ --place दें: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is on."
+msgstr "{1} में {0} चालू है।"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is off."
+msgstr "{1} में {0} बंद है।"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "It is hidden by the skill of the same name in {0}."
+msgstr "इसे {0} में इसी नाम का स्किल छिपाता है।"
+
+#: src/cli/skills.py
+msgid "It has scripts, and they may not run."
+msgstr "इसमें स्क्रिप्ट हैं, और वे नहीं चल सकतीं।"
 
 #: src/cli/agents.py src/widgets/agent_list.py
 #, python-brace-format
@@ -11099,6 +12799,236 @@ msgstr "प्रोजेक्ट के निर्देश, AGENTS.md, क
 msgid "Read the project’s instructions, AGENTS.md ({0})."
 msgstr "प्रोजेक्ट के निर्देश, AGENTS.md, पढ़े गए ({0})।"
 
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Told of {0} skill, which is too long to list for this model."
+msgid_plural "Told of {0} skills, which are too many to list for this model."
+msgstr[0] "{0} स्किल के बारे में बताया गया, जो इस मॉडल को सूची में देने के लिए बहुत लंबा है।"
+msgstr[1] "{0} स्किल के बारे में बताया गया, जो इस मॉडल को सूची में देने के लिए बहुत अधिक हैं।"
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Offered {0} skill by name alone: its description is too long for this model."
+msgid_plural "Offered {0} skills by name alone: there are too many to describe to this model."
+msgstr[0] "{0} स्किल केवल नाम से दिया गया: इसका विवरण इस मॉडल के लिए बहुत लंबा है।"
+msgstr[1] "{0} स्किल केवल नाम से दिए गए: इस मॉडल को विवरण देने के लिए ये बहुत अधिक हैं।"
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Offered {0} skill."
+msgid_plural "Offered {0} skills."
+msgstr[0] "{0} स्किल दिया गया।"
+msgstr[1] "{0} स्किल दिए गए।"
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} is the project’s."
+msgid_plural "{0} are the project’s."
+msgstr[0] "{0} प्रोजेक्ट का है।"
+msgstr[1] "{0} प्रोजेक्ट के हैं।"
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Hidden by a skill of the same name nearer the working folder: {0}."
+msgstr "कार्य फ़ोल्डर के ज़्यादा पास मौजूद उसी नाम के स्किल ने इन्हें छिपाया: {0}।"
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
+msgstr "प्रोजेक्ट के स्किल में से छोड़े गए, क्योंकि ये नाम Tureen के अंतर्निहित स्किल के लिए सुरक्षित हैं: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} folder farther up was not looked in for skills."
+msgid_plural "{0} folders farther up were not looked in for skills."
+msgstr[0] "ऊपर के {0} फ़ोल्डर में स्किल नहीं खोजे गए।"
+msgstr[1] "ऊपर के {0} फ़ोल्डरों में स्किल नहीं खोजे गए।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
+msgstr "प्रोजेक्ट के कुछ स्किल नहीं पढ़े गए: वे {0} से ज़्यादा हैं, या उन्हें पढ़ने में बहुत समय लगा।"
+
+#: src/agent/skill_tools.py
+msgid "Load Skill"
+msgstr "स्किल लोड करें"
+
+#: src/agent/skill_tools.py
+msgid "Read Skill File"
+msgstr "स्किल की फ़ाइल पढ़ें"
+
+#: src/agent/skill_tools.py
+msgid "Search Skills"
+msgstr "स्किल खोजें"
+
+#. Translators: {0} is the name of a skill, or the names of several with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Loaded the skill {0}."
+msgid_plural "Loaded the skills {0}."
+msgstr[0] "स्किल {0} लोड किया गया।"
+msgstr[1] "स्किल {0} लोड किए गए।"
+
+#: src/agent/skill_tools.py
+msgid "no room for its text"
+msgstr "इसके पाठ के लिए जगह नहीं"
+
+#: src/agent/skill_tools.py
+msgid "not offered to this run"
+msgstr "इस रन को नहीं दिया गया"
+
+#: src/agent/skill_tools.py
+msgid "switched off"
+msgstr "बंद है"
+
+#: src/agent/skill_tools.py
+msgid "no longer in its folder"
+msgstr "अब अपने फ़ोल्डर में नहीं है"
+
+#: src/agent/skill_list.py
+msgid "not installed"
+msgstr "इंस्टॉल नहीं है"
+
+#: src/agent/skill_list.py
+msgid "could not be read"
+msgstr "पढ़ा नहीं जा सका"
+
+#: src/agent/skill_list.py
+msgid "its name is kept for Tureen’s built-in skills"
+msgstr "इसका नाम Tureen के अंतर्निहित स्किल के लिए सुरक्षित है"
+
+#. Translators: skills a recipe names that its run is not offered, each as NAME (why), with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Not offered: {0}."
+msgstr "नहीं दिए गए: {0}।"
+
+#: src/import_words.py
+msgid "Model Chooses"
+msgstr "मॉडल चुनता है"
+
+#: src/import_words.py
+msgid "Always Loaded"
+msgstr "हमेशा लोड"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Names skills that are not on here, and runs without them: {0}."
+msgstr "ऐसे स्किल के नाम देता है जो यहाँ चालू नहीं हैं, और उनके बिना चलता है: {0}।"
+
+#: src/cli/run.py
+msgid "Give the run no skills, whatever is switched on"
+msgstr "रन को कोई स्किल न दें, चाहे जो भी चालू हो"
+
+#: src/cli/run.py
+msgid "A skill to load for this run before it begins, by its name; may be given more than once"
+msgstr "इस रन के शुरू होने से पहले लोड किया जाने वाला स्किल, उसके नाम से; एक से अधिक बार दिया जा सकता है"
+
+#: src/cli/run.py
+msgid "--skill cannot be given with --no-skills."
+msgstr "--skill को --no-skills के साथ नहीं दिया जा सकता।"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--skill takes at most {0} skills for one run."
+msgstr "--skill एक रन के लिए अधिकतम {0} स्किल लेता है।"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "There is no skill named {0} that is on. tureen skills list gives the skills."
+msgstr "{0} नाम का कोई चालू स्किल नहीं है। tureen skills list स्किल देता है।"
+
+#: src/agent/skill_tools.py
+msgid "the path of its folder is too long"
+msgstr "इसके फ़ोल्डर का पथ बहुत लंबा है"
+
+#: src/agent/skill_tools.py
+msgid "skills are off for this session"
+msgstr "इस सत्र के लिए स्किल बंद हैं"
+
+#: src/agent/skill_tools.py
+msgid "this model cannot call tools"
+msgstr "यह मॉडल टूल कॉल नहीं कर सकता"
+
+#. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Not loaded: {0}."
+msgstr "लोड नहीं हुए: {0}।"
+
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "{0} more was not loaded."
+msgid_plural "{0} more were not loaded."
+msgstr[0] "{0} और लोड नहीं हुआ।"
+msgstr[1] "{0} और लोड नहीं हुए।"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Skill: {0}"
+msgstr "स्किल: {0}"
+
+#: src/tools/os_write.py
+msgid "It is inside a folder of skills, which a later run may read as instructions."
+msgstr "यह स्किल के एक फ़ोल्डर के अंदर है, जिसे बाद का कोई रन निर्देशों के रूप में पढ़ सकता है।"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Runs a script of the skill {0}"
+msgstr "स्किल {0} की एक स्क्रिप्ट चलाता है"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Names a file of the skill {0}"
+msgstr "स्किल {0} की एक फ़ाइल का नाम लेता है"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "and {0} more file of skills"
+msgid_plural "and {0} more files of skills"
+msgstr[0] "और स्किल की {0} और फ़ाइल"
+msgstr[1] "और स्किल की {0} और फ़ाइलें"
+
+#: src/widgets/approval_card.py
+msgid "Text of the script"
+msgstr "स्क्रिप्ट का पाठ"
+
+#: src/widgets/approval_card.py
+msgid "Text of the file"
+msgstr "फ़ाइल का पाठ"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "and {0} more byte"
+msgid_plural "and {0} more bytes"
+msgstr[0] "और {0} बाइट"
+msgstr[1] "और {0} बाइट"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Kept in: {0}"
+msgstr "यहाँ रखा है: {0}"
+
+#: src/cli/runner.py src/widgets/tool_view.py
+msgid "Already loaded."
+msgstr "पहले से लोड है।"
+
+#: src/cli/runner.py src/widgets/tool_view.py
+#, python-brace-format
+msgid "Found {0} skill."
+msgid_plural "Found {0} skills."
+msgstr[0] "{0} स्किल मिला।"
+msgstr[1] "{0} स्किल मिले।"
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} more was left out."
+msgid_plural "{0} more were left out."
+msgstr[0] "{0} और छोड़ दिया गया।"
+msgstr[1] "{0} और छोड़ दिए गए।"
+
 #: src/agent/instructions.py
 #, python-brace-format
 msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
@@ -11120,6 +13050,20 @@ msgstr "इसे पढ़ें"
 #: src/agent/instructions.py
 msgid "Do Not Read It"
 msgstr "इसे न पढ़ें"
+
+#. Translators: {0} is a folder, {1} the names of skills with commas between them.
+#: src/agent/project_skills.py
+#, python-brace-format
+msgid "{0} has skills its project wrote for agents: {1}. An agent may follow what they say, and their scripts are files of the project, which run as its other commands do. Offer them to this run?"
+msgstr "{0} में इसके प्रोजेक्ट के एजेंटों के लिए लिखे स्किल हैं: {1}। एजेंट इनकी बातों का पालन कर सकता है, और इनकी स्क्रिप्ट प्रोजेक्ट की फ़ाइलें हैं, जो इसके बाकी कमांड की तरह चलती हैं। क्या इन्हें इस रन को दिया जाए?"
+
+#: src/agent/project_skills.py
+msgid "Read Them"
+msgstr "इन्हें पढ़ें"
+
+#: src/agent/project_skills.py
+msgid "Do Not Read Them"
+msgstr "इन्हें न पढ़ें"
 
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
@@ -11705,9 +13649,29 @@ msgstr "कमांड को गुप्त फ़ाइलें पढ़�
 msgid "Project Instructions"
 msgstr "प्रोजेक्ट के निर्देश"
 
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Skills"
+msgstr "स्किल"
+
 #: src/widgets/agent_folders.py
 msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
 msgstr "क्या इस फ़ोल्डर में एजेंट का रन इसकी AGENTS.md फ़ाइल पढ़ता है।"
+
+#: src/widgets/agent_folders.py
+msgid "Whether an agent’s run in this folder is offered the project’s skills."
+msgstr "क्या इस फ़ोल्डर में एजेंट के रन को प्रोजेक्ट के स्किल दिए जाते हैं।"
+
+#: src/widgets/agent_folders.py
+msgid "Skills Chosen for This Folder"
+msgstr "इस फ़ोल्डर के लिए चुने गए स्किल"
+
+#: src/widgets/agent_folders.py
+msgid "Clear"
+msgstr "साफ़ करें"
+
+#: src/widgets/agent_folders.py
+msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
+msgstr "कुछ नहीं चुना गया। टैब का स्किल पेज किसी फ़ोल्डर के लिए चुनाव रखता है।"
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -13375,3 +15339,570 @@ msgstr "आपकी फ़ाइलों पर भी काम करता 
 #: src/widgets/workspace_section.py
 msgid "Saved Agents"
 msgstr "सहेजे गए एजेंट"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md is not valid YAML, at line {0}: {1}"
+msgstr "SKILL.md का हेडर मान्य YAML नहीं है, पंक्ति {0} पर: {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md is not valid YAML: {0}"
+msgstr "SKILL.md का हेडर मान्य YAML नहीं है: {0}"
+
+#: src/skills/words.py
+msgid "This folder does not exist."
+msgstr "यह फ़ोल्डर मौजूद नहीं है।"
+
+#: src/skills/words.py
+msgid "This is not a folder."
+msgstr "यह फ़ोल्डर नहीं है।"
+
+#: src/skills/words.py
+msgid "This is a skill that was replaced. It can be moved to the trash."
+msgstr "यह एक ऐसा स्किल है जिसे बदल दिया गया है। इसे कूड़ेदान में भेजा जा सकता है।"
+
+#: src/skills/words.py
+msgid "This folder has no SKILL.md."
+msgstr "इस फ़ोल्डर में SKILL.md नहीं है।"
+
+#: src/skills/words.py
+msgid "SKILL.md here is a folder, not a file."
+msgstr "यहाँ SKILL.md एक फ़ोल्डर है, फ़ाइल नहीं।"
+
+#: src/skills/words.py
+msgid "SKILL.md here is a device, a pipe or a socket, not a file."
+msgstr "यहाँ SKILL.md एक डिवाइस, पाइप या सॉकेट है, फ़ाइल नहीं।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SKILL.md is a link that leads out of the skill’s folder, to {0}."
+msgstr "SKILL.md एक लिंक है जो स्किल के फ़ोल्डर से बाहर {0} तक जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill cannot be read: {0}."
+msgstr "स्किल पढ़ा नहीं जा सकता: {0}।"
+
+#: src/skills/words.py
+msgid "SKILL.md does not begin with a header: its first line is not ---."
+msgstr "SKILL.md हेडर से शुरू नहीं होता: इसकी पहली पंक्ति --- नहीं है।"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md has no closing --- line."
+msgstr "SKILL.md के हेडर में बंद करने वाली --- पंक्ति नहीं है।"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md is longer than 8,192 characters."
+msgstr "SKILL.md का हेडर 8,192 वर्णों से लंबा है।"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md is nested too deeply to read."
+msgstr "SKILL.md का हेडर पढ़ने के लिए बहुत गहराई तक नेस्टेड है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md holds a value that cannot be read: {0}"
+msgstr "SKILL.md के हेडर में ऐसा मान है जिसे पढ़ा नहीं जा सकता: {0}"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md does not hold named fields."
+msgstr "SKILL.md के हेडर में नाम वाले फ़ील्ड नहीं हैं।"
+
+#: src/skills/words.py
+msgid "The skill has no description."
+msgstr "स्किल का कोई विवरण नहीं है।"
+
+#: src/skills/words.py
+msgid "The skill’s description is empty."
+msgstr "स्किल का विवरण खाली है।"
+
+#: src/skills/words.py
+msgid "The skill’s description is not text."
+msgstr "स्किल का विवरण टेक्स्ट नहीं है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill’s name holds {0}, a character a name may not hold."
+msgstr "स्किल के नाम में {0} है, एक ऐसा वर्ण जो नाम में नहीं हो सकता।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The folder’s name holds {0}, a character a name may not hold."
+msgstr "फ़ोल्डर के नाम में {0} है, एक ऐसा वर्ण जो नाम में नहीं हो सकता।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill has no usable name: neither its name nor its folder’s name, {0}, is one a skill may have."
+msgstr "स्किल का कोई उपयोगी नाम नहीं है: न उसका नाम और न उसके फ़ोल्डर का नाम, {0}, स्किल का नाम हो सकता है।"
+
+#: src/skills/words.py
+msgid "The file is named skill.md, not SKILL.md."
+msgstr "फ़ाइल का नाम skill.md है, SKILL.md नहीं।"
+
+#: src/skills/words.py
+msgid "SKILL.md holds bytes that are not UTF-8; they were replaced."
+msgstr "SKILL.md में ऐसे बाइट हैं जो UTF-8 नहीं हैं; उन्हें बदल दिया गया।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SKILL.md is {0}; only its first 256 KiB were read."
+msgstr "SKILL.md {0} का है; केवल इसके पहले 256 KiB पढ़े गए।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header is valid YAML only once a value that holds a colon is put in quotes, at line {0}."
+msgstr "हेडर तभी मान्य YAML है जब कोलन वाले मान को उद्धरण चिह्नों में रखा जाए, पंक्ति {0} पर।"
+
+#: src/skills/words.py
+msgid "The description is a number, a date or a yes or no, not text; it is read as text."
+msgstr "विवरण टेक्स्ट नहीं, बल्कि एक संख्या, तिथि या हाँ या नहीं है; इसे टेक्स्ट के रूप में पढ़ा जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Characters that cannot be seen, controls and direction marks were taken out of the description: {0}."
+msgstr "विवरण से न दिखने वाले वर्ण, नियंत्रण वर्ण और दिशा चिह्न हटा दिए गए: {0}।"
+
+#: src/skills/words.py
+msgid "The description is longer than 1,024 characters."
+msgstr "विवरण 1,024 वर्णों से लंबा है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header has no name; the folder’s name, {0}, is used."
+msgstr "हेडर में कोई नाम नहीं है; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is not text; the folder’s name, {0}, is used."
+msgstr "नाम टेक्स्ट नहीं है; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is empty; the folder’s name, {0}, is used."
+msgstr "नाम खाली है; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is longer than 64 characters; the folder’s name, {0}, is used."
+msgstr "नाम 64 वर्णों से लंबा है; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name has capital letters; the folder’s name, {0}, is used."
+msgstr "नाम में बड़े अक्षर हैं; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name holds characters other than letters, digits and hyphens; the folder’s name, {0}, is used."
+msgstr "नाम में अक्षरों, अंकों और हाइफ़न के अलावा अन्य वर्ण हैं; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name begins or ends with a hyphen; the folder’s name, {0}, is used."
+msgstr "नाम हाइफ़न से शुरू या समाप्त होता है; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name has two hyphens in a row; the folder’s name, {0}, is used."
+msgstr "नाम में लगातार दो हाइफ़न हैं; फ़ोल्डर का नाम, {0}, उपयोग किया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name {0} is not the folder’s name, {1}."
+msgstr "नाम {0} फ़ोल्डर का नाम, {1}, नहीं है।"
+
+#: src/skills/words.py
+msgid "The compatibility field is not text."
+msgstr "compatibility फ़ील्ड टेक्स्ट नहीं है।"
+
+#: src/skills/words.py
+msgid "The compatibility field is longer than 500 characters."
+msgstr "compatibility फ़ील्ड 500 वर्णों से लंबा है।"
+
+#: src/skills/words.py
+msgid "The license field is not text."
+msgstr "license फ़ील्ड टेक्स्ट नहीं है।"
+
+#: src/skills/words.py
+msgid "The metadata field does not hold named values; it is left out."
+msgstr "metadata फ़ील्ड में नाम वाले मान नहीं हैं; इसे छोड़ दिया जाता है।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Values of the metadata field that are not text are read as text: {0}."
+msgstr "metadata फ़ील्ड के जो मान टेक्स्ट नहीं हैं, उन्हें टेक्स्ट के रूप में पढ़ा जाता है: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header has fields the standard does not have, kept to be shown and acted on by nothing: {0}."
+msgstr "हेडर में ऐसे फ़ील्ड हैं जो मानक में नहीं हैं, जिन्हें दिखाने के लिए रखा जाता है और जिनका कोई उपयोग नहीं करता: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The value of {0} is too long to keep, and is left out."
+msgstr "{0} का मान रखने के लिए बहुत लंबा है, और इसे छोड़ दिया जाता है।"
+
+#: src/skills/words.py
+msgid "Tureen’s library"
+msgstr "Tureen की लाइब्रेरी"
+
+#: src/skills/words.py
+msgid "The project"
+msgstr "प्रोजेक्ट"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} are offered the skills of its project."
+msgstr "{0} में रन को उसके प्रोजेक्ट के स्किल दिए जाते हैं।"
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Off: {0}."
+msgstr "बंद: {0}।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Always loaded: {0}."
+msgstr "हमेशा लोड: {0}।"
+
+#. Translators: {0} is a granted folder; {1} is one or two sentences, such as “Off: a, b. Always loaded: c.”
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Runs in {0} start with these choices. {1}"
+msgstr "{0} में रन इन चुनावों से शुरू होते हैं। {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A run in {0} asks first whether to read the skills of its project."
+msgstr "{0} में रन पहले पूछता है कि उसके प्रोजेक्ट के स्किल पढ़ने हैं या नहीं।"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} do not read the skills of its project."
+msgstr "{0} में रन उसके प्रोजेक्ट के स्किल नहीं पढ़ते।"
+
+#: src/widgets/skill_import.py
+msgid "Skill archives"
+msgstr "स्किल आर्काइव"
+
+#: src/widgets/skill_import.py
+msgid "Choose a Skill Archive"
+msgstr "स्किल आर्काइव चुनें"
+
+#: src/widgets/skill_import.py
+msgid "This folder has no path on this computer, so it cannot be read."
+msgstr "इस कंप्यूटर पर इस फ़ोल्डर का कोई पथ नहीं है, इसलिए इसे पढ़ा नहीं जा सकता।"
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Choose the file again."
+msgstr "यह समीक्षा पुरानी हो चुकी है। फ़ाइल फिर से चुनें।"
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Fetch the skill again."
+msgstr "यह समीक्षा अब पुरानी है। स्किल फिर से लाएँ।"
+
+#: src/widgets/skill_import.py
+msgid "The fetch was cancelled."
+msgstr "लाना रद्द किया गया।"
+
+#: src/widgets/skill_import.py
+msgid "From GitHub"
+msgstr "GitHub से"
+
+#: src/widgets/skill_import.py
+msgid "A public repository’s address, or owner/repo. Tureen asks GitHub for it; nothing else is sent."
+msgstr "किसी सार्वजनिक रिपॉज़िटरी का पता, या owner/repo। Tureen उसे GitHub से माँगता है; और कुछ नहीं भेजा जाता।"
+
+#: src/widgets/skill_import.py
+msgid "Fetch"
+msgstr "लाएँ"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Left out: {0}."
+msgstr "छोड़ा गया: {0}।"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0}?"
+msgstr "{0} को बदलें?"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays on."
+msgstr "आपकी लाइब्रेरी वाला कूड़ेदान में भेजा जाता है। उसका स्विच बना रहता है: वह चालू रहता है।"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays off."
+msgstr "आपकी लाइब्रेरी वाला कूड़ेदान में भेजा जाता है। उसका स्विच बना रहता है: वह बंद रहता है।"
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for the new one unless you ticked the box."
+msgstr "जब तक आपने बॉक्स पर निशान न लगाया हो, नए के लिए स्क्रिप्ट की अनुमति नहीं है।"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0} skill?"
+msgid_plural "Replace {0} skills?"
+msgstr[0] "{0} स्किल बदलें?"
+msgstr[1] "{0} स्किल बदलें?"
+
+#: src/widgets/skill_import.py
+msgid "Those in your library are moved to the trash. Each keeps its switch: one that is off stays off."
+msgstr "आपकी लाइब्रेरी वाले कूड़ेदान में भेजे जाते हैं। हर एक का स्विच बना रहता है: जो बंद है वह बंद रहता है।"
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for a new one unless you ticked its box."
+msgstr "जब तक आपने उसके बॉक्स पर निशान न लगाया हो, किसी नए के लिए स्क्रिप्ट की अनुमति नहीं है।"
+
+#: src/widgets/skill_import.py
+msgid "Review"
+msgstr "समीक्षा"
+
+#: src/run_words.py
+msgid "Create a Skill"
+msgstr "एक स्किल बनाएँ"
+
+#: src/agent/create_skill.py
+msgid "Create skills"
+msgstr "स्किल बनाना"
+
+#: src/agent/create_skill.py
+msgid "The agent may write a new skill for your library. You are asked about each one."
+msgstr "एजेंट आपकी लाइब्रेरी के लिए नया स्किल लिख सकता है। हर एक के बारे में आपसे पूछा जाता है।"
+
+#: src/agent/create_skill.py
+#, python-brace-format
+msgid "Install the skill {0}, which the agent wrote, in Tureen’s library?"
+msgstr "एजेंट का लिखा स्किल {0} Tureen की लाइब्रेरी में इंस्टॉल करें?"
+
+#: src/agent/create_skill.py
+msgid "Its scripts may run"
+msgstr "इसकी स्क्रिप्ट चल सकेंगी"
+
+#: src/agent/create_skill.py
+msgid "A run that has loaded this skill may then run them. You can decide this later in the Skill Manager."
+msgstr "तब जिस रन ने यह स्किल लोड किया है वह इन्हें चला सकता है। आप यह बाद में स्किल प्रबंधक में तय कर सकते हैं।"
+
+#. Translators: {0} is the path of a file.
+#: src/widgets/create_skill_card.py
+#, python-brace-format
+msgid "{0}, may be run by its own path"
+msgstr "{0}, अपने पाथ से सीधे चलाया जा सकता है"
+
+#: src/widgets/create_skill_card.py
+msgid "What the agent wrote cannot be shown here, so it cannot be installed from here."
+msgstr "एजेंट ने जो लिखा वह यहाँ नहीं दिखाया जा सकता, इसलिए उसे यहाँ से इंस्टॉल नहीं किया जा सकता।"
+
+#: src/widgets/skill_import.py
+msgid "Install"
+msgstr "इंस्टॉल करें"
+
+#: src/widgets/skill_import.py
+msgid "Install Anyway"
+msgstr "फिर भी इंस्टॉल करें"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Install {0} Skill"
+msgid_plural "Install {0} Skills"
+msgstr[0] "{0} स्किल इंस्टॉल करें"
+msgstr[1] "{0} स्किल इंस्टॉल करें"
+
+#: src/widgets/skill_import.py
+msgid "Not Offered"
+msgstr "पेश नहीं किए गए"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more skill was found than Tureen offers at once."
+msgid_plural "{0} more skills were found than Tureen offers at once."
+msgstr[0] "Tureen एक बार में जितने पेश करता है उससे {0} स्किल अधिक मिला।"
+msgstr[1] "Tureen एक बार में जितने पेश करता है उससे {0} स्किल अधिक मिले।"
+
+#: src/widgets/skill_import.py
+msgid "What the Check Found"
+msgstr "जाँच में क्या मिला"
+
+#: src/widgets/skill_import.py
+msgid "Addresses It Names"
+msgstr "इसमें दिए गए पते"
+
+#: src/widgets/skill_import.py
+msgid "What Would Change"
+msgstr "क्या बदलेगा"
+
+#: src/widgets/skill_import.py
+msgid "Its Scripts May Run"
+msgstr "इसकी स्क्रिप्ट चल सकती हैं"
+
+#: src/widgets/skill_import.py
+msgid "A run that has loaded this skill may then run them. You can decide this later on the skill’s page."
+msgstr "तब जिस रन ने यह स्किल लोड किया है वह इन्हें चला सकता है। आप यह बाद में स्किल के पेज पर तय कर सकते हैं।"
+
+#: src/skills/words.py
+msgid "The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a skill is safe."
+msgstr "जाँच कुछ ज्ञात संकेत खोजती है। जिसे वह नहीं जानती उसमें कोई दोष नहीं बताती, और वह यह नहीं कहती कि कोई स्किल सुरक्षित है।"
+
+#: src/widgets/skill_import.py
+msgid "The check found none of the signs it looks for."
+msgstr "जाँच को वह कोई संकेत नहीं मिला जिसे वह खोजती है।"
+
+#: src/widgets/skill_import.py
+msgid "Warning"
+msgstr "चेतावनी"
+
+#: src/widgets/skill_import.py
+msgid "Note"
+msgstr "नोट"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "It would hide the one in {0}."
+msgstr "यह {0} वाले को छिपा देगा।"
+
+#: src/skills/words.py
+msgid "A new skill."
+msgstr "एक नया स्किल।"
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It replaces the one made in the session {0}."
+msgstr "यह सत्र {0} में बने स्किल की जगह लेता है।"
+
+#: src/skills/words.py
+msgid "It replaces the one made in Tureen."
+msgstr "यह Tureen में बने स्किल की जगह लेता है।"
+
+#: src/widgets/skill_import.py
+msgid "It replaces the one in your library."
+msgstr "यह आपकी लाइब्रेरी वाले की जगह लेता है।"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library was changed since it was installed."
+msgstr "आपकी लाइब्रेरी वाला इंस्टॉल होने के बाद बदला गया है।"
+
+#: src/widgets/skill_import.py
+msgid "Not every file of the two could be compared."
+msgstr "दोनों की हर फ़ाइल की तुलना नहीं हो सकी।"
+
+#: src/widgets/skill_import.py
+msgid "Files added"
+msgstr "जोड़ी गई फ़ाइलें"
+
+#: src/widgets/skill_import.py
+msgid "Files removed"
+msgstr "हटाई गई फ़ाइलें"
+
+#: src/widgets/skill_import.py
+msgid "Files changed"
+msgstr "बदली गई फ़ाइलें"
+
+#: src/widgets/skill_import.py
+msgid "Its files are the same."
+msgstr "इसकी फ़ाइलें वही हैं।"
+
+#: src/widgets/skill_view.py
+msgid "Comes from"
+msgstr "स्रोत"
+
+#: src/widgets/skill_manager.py
+msgid "Installed on"
+msgstr "इंस्टॉल की तारीख"
+
+#: src/widgets/skill_manager.py
+msgid "Checked as it was installed."
+msgstr "इंस्टॉल होते समय जाँचा गया।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed."
+msgstr "{0} इंस्टॉल हो गया।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} skill was installed."
+msgid_plural "{0} skills were installed."
+msgstr[0] "{0} स्किल इंस्टॉल हो गया।"
+msgstr[1] "{0} स्किल इंस्टॉल हो गए।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The old {0} could not be moved to the trash and was deleted."
+msgstr "पुराना {0} कूड़ेदान में नहीं भेजा जा सका और मिटा दिया गया।"
+
+#: src/widgets/skill_manager.py
+msgid "Not everything was moved to the trash"
+msgstr "सब कुछ कूड़ेदान में नहीं भेजा गया"
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Made in Tureen, in the session {0}"
+msgstr "Tureen में बना, सत्र {0} में"
+
+#: src/skills/words.py
+msgid "Made in Tureen"
+msgstr "Tureen में बना"
+
+#: src/skills/words.py
+msgid "made in Tureen"
+msgstr "Tureen में बना"
+
+#: src/skills/words.py
+msgid "from a folder"
+msgstr "एक फ़ोल्डर से"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "from {0}"
+msgstr "{0} से"
+
+#: src/skills/words.py
+msgid "changed since it was installed"
+msgstr "इंस्टॉल होने के बाद बदला हुआ"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} warning"
+msgid_plural "{0} warnings"
+msgstr[0] "{0} चेतावनी"
+msgstr[1] "{0} चेतावनियाँ"
+
+#: src/skills/words.py
+msgid "has scripts"
+msgstr "इसमें स्क्रिप्ट हैं"
+
+#: src/skills/words.py
+msgid "replaces the one in your library"
+msgstr "आपकी लाइब्रेरी वाले की जगह लेता है"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "would hide the one in {0}"
+msgstr "{0} वाले को छिपा देगा"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed. It is off, as the one it replaced was."
+msgstr "{0} इंस्टॉल हो गया। यह बंद है, जैसे वह था जिसकी जगह इसने ली।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} of them is off, as the one it replaced was."
+msgid_plural "{0} of them are off, as those they replaced were."
+msgstr[0] "इनमें से {0} बंद है, जैसे वह था जिसकी जगह इसने ली।"
+msgstr[1] "इनमें से {0} बंद हैं, जैसे वे थे जिनकी जगह इन्होंने ली।"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} replaced skill could not be moved to the trash and was deleted."
+msgid_plural "{0} replaced skills could not be moved to the trash and were deleted."
+msgstr[0] "बदला गया {0} स्किल कूड़ेदान में नहीं भेजा जा सका और मिटा दिया गया।"
+msgstr[1] "बदले गए {0} स्किल कूड़ेदान में नहीं भेजे जा सके और मिटा दिए गए।"
+
+#: src/skills/words.py
+msgid "scripts allowed"
+msgstr "स्क्रिप्ट की अनुमति है"

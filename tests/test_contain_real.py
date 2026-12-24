@@ -164,10 +164,11 @@ class RealCase(unittest.TestCase):
         return path
 
     def run_contained(self, command, grants=None, network=False, hide_home=True, own=None, home=None,
-                      seconds=SECONDS, rules=contain.Rules(), variables=None) -> runner.Ran:
+                      seconds=SECONDS, rules=contain.Rules(), variables=None, places=(), skills=()) -> runner.Ran:
         folders = Folders(self.work, tuple(grants or (Grant(self.work, 'trusted'),)),
                           (self.data,) if own is None else tuple(own))
-        made = contain.form(Call(folders, home or self.home, network=network, hide_home=hide_home, rules=rules))
+        made = contain.form(Call(folders, home or self.home, network=network, hide_home=hide_home, rules=rules,
+                                 places=tuple(places), skills=tuple(skills)))
         return runner.run(command, self.work, form=made, seconds=seconds, variables=variables)
 
 
@@ -212,6 +213,43 @@ class RealSandboxTests(RealCase):
         self.assertFalse(os.path.lexists(target))
         self.assertFalse(os.path.lexists(os.path.join(self.work, '.git-moved')))
         self.assertEqual(Path(self.work, '.git', 'HEAD').read_text(), 'ref: refs/heads/main\n')
+
+    def test_it_sees_the_skills_shown_and_no_other_and_changes_none(self):
+        """WP-301. The script is two lines of `sh` the test writes, gone with its folder."""
+        kept = {'library': ('data', 'skills'), 'system': ('etc', 'codex', 'skills'), 'further': ('more',),
+                'home': ('home', '.agents', 'skills')}
+        places = [self.folder(*parts) for name, parts in kept.items() if name != 'library']
+        for name, parts in kept.items():
+            for skill in ('shown', 'other'):
+                script = os.path.join(self.folder(*parts, skill), 'say.sh')
+                Path(script).write_text('#!/bin/sh\necho ran\n')
+                os.chmod(script, 0o700)
+        for name, parts in kept.items():
+            for hide_home in (True, False):
+                shown, other = (os.path.join(self.root, *parts, skill) for skill in ('shown', 'other'))
+                given = {'places': places, 'skills': [shown], 'hide_home': hide_home}
+                with self.subTest(place=name, hide_home=hide_home):
+                    ran = self.run_contained(shlex.quote(os.path.join(shown, 'say.sh')), **given)
+                    self.assertEqual((ran.code, ran.tail), (0, 'ran\n'))
+                    ran = self.run_contained(f'ls {shlex.quote(os.path.dirname(shown))}; ls {shlex.quote(other)}', **given)
+                    self.assertEqual(ran.tail.splitlines()[0], 'shown')
+                    self.assertIn('No such file', ran.tail)
+                    ran = self.run_contained(f'echo x >> {shlex.quote(shown)}/say.sh; touch {shlex.quote(shown)}/new',
+                                             **given)
+                    self.assertEqual(ran.tail.count('Read-only file system'), 2, ran.tail)
+                    self.assertEqual(os.listdir(shown), ['say.sh'])
+
+    def test_it_reads_a_folder_of_skills_in_its_folder_and_cannot_write_there(self):
+        skills = self.folder('work', '.agents', 'skills')
+        Path(skills, 'kept').write_text('kept\n')
+        ran = self.run_contained('cat .agents/skills/kept; touch .agents/skills/new; mv .agents .moved || echo stayed; '
+                                 'rm -rf .agents/skills; touch .agents/other beside')
+        self.assertTrue(ran.tail.startswith('kept\n'), ran.tail)
+        self.assertIn('Read-only file system', ran.tail)
+        self.assertIn('stayed', ran.tail)
+        self.assertEqual((os.listdir(skills), Path(skills, 'kept').read_text()), (['kept'], 'kept\n'))
+        self.assertEqual(sorted(os.listdir(os.path.join(self.work, '.agents'))), ['other', 'skills'])
+        self.assertTrue(os.path.exists(os.path.join(self.work, 'beside')))
 
     def test_it_cannot_write_a_bare_repository_found_or_recorded(self):
         found = self.folder('work', 'remote.git')

@@ -11,6 +11,9 @@ A document is a JSON object:
 - `roles`, the roles it uses, each bound `{hostId, model}` or null (saved null);
 - `settings`, limits and approval values, which may only tighten (`settings_store.check_recipe`);
 - `allowedModels` and `tools`, which may only narrow;
+- `skills` (step 13, WP-303), with a `prompt` alone: the names of the skills its run is offered, at most `MOST_SKILLS`,
+  those of them that are on where it runs; with none named its run has no skills. A name is checked for its form alone,
+  so that a skill switched off since keeps no recipe from running;
 - `steps`, each `{tool, args}`, replayed with no model; or `prompt` and an optional `system`, an agent's run. Not both;
 - `result`, a JSON Schema the final answer must fit; `whenUnattended`, `refuse` (the default) or `fail`;
 - `check` (step 9, WP-231), for a recipe that works in a folder alone: `{command, tries?}`, a command run in the run's
@@ -49,6 +52,7 @@ from typing import Any, Callable, Iterable, Optional
 
 from ..allowed_entries import merged
 from ..settings_descriptors import SettingRefused, finite_number
+from ..skill_choice import usable_name
 from ..structured import schema_validator
 from ..tools import commands, handles
 from ..tools.registry import check_arguments
@@ -62,6 +66,8 @@ MOST_VARIABLES = 50
 MOST_CHOICES = 100
 # And how many tools, allowed models and roles it may name.
 MOST_ITEMS = 100
+# And how many skills.
+MOST_SKILLS = 64
 # The longest a recipe's name, a variable's label and a choice may be, in characters; each is one line.
 MOST_NAME = 100
 # The longest a check's command may be, in characters; one line.
@@ -85,7 +91,7 @@ TYPES = ('text', 'number', 'yes_no', 'choice', 'file')
 UNATTENDED = ('refuse', 'fail')
 REFUSE = 'refuse'
 FIELDS = ('format', 'name', 'description', 'preset', 'variables', 'roles', 'settings', 'allowedModels', 'tools',
-          'steps', 'prompt', 'system', 'result', 'check', 'whenUnattended')
+          'skills', 'steps', 'prompt', 'system', 'result', 'check', 'whenUnattended')
 # The presets a document of before may name (`agent.presets`).
 RECIPE_PRESETS = (CONDUCTOR, AGENT)
 VARIABLE_FIELDS = ('name', 'type', 'label', 'default', 'choices')
@@ -629,6 +635,7 @@ class _Check:
         self._roles(entries)
         self._settings()
         tools = self._tools()
+        self._skills()
         self._body(tools)
         self._result()
         self._check(tools)
@@ -932,6 +939,20 @@ class _Check:
                     self._no_tool(field, name)
         return seen
 
+    def _skills(self) -> None:
+        """The skills the recipe names, each a skill's name by its form (`skill_choice.usable_name`) and named once."""
+        names = self._list('skills', MOST_SKILLS)
+        for number, name in enumerate(names or (), 1):
+            field = f'skills[{number}]'
+            if not usable_name(name):
+                self._no_name(field)
+            elif name in (names or ())[:number - 1]:
+                self.add(field, _('{field}: this is named twice.'))
+
+    def _no_name(self, field: str) -> None:
+        self.add(field, _('{field}: must be a skill’s name: 1 to 64 letters, digits, hyphens, underscores and dots, '
+                          'not beginning with a dot.'))
+
     def _listed(self) -> list:
         """The tools the document may name: those a recipe's run may."""
         return self.tools.listed(sources())
@@ -967,6 +988,8 @@ class _Check:
             return
         if 'system' in document:
             self.add('system', _('{field}: a system prompt goes with a prompt, not with steps.'))
+        if 'skills' in document:
+            self.add('skills', _('{field}: skills go with a prompt, not with steps.'))
         steps = self._list('steps', MOST_STEPS)
         if steps is None:
             return

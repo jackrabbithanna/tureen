@@ -299,6 +299,34 @@ class CommandCardTests(unittest.TestCase):
         card = self.card(command_question(notes=(where,), contained=False, network=True))
         self.assertIn('warning', styled(card.details, where))
 
+    def test_a_skill_s_script_is_named_and_its_text_is_behind_a_row_closed_at_first(self):
+        """WP-301: the text as the question keeps it, whatever the file holds by now."""
+        fields = command_question(command='sh x/say.sh', notes=())
+        fields['metadata'].update(skill='sums', script='x/sa\ny.sh', scriptText='#!/bin/sh\necho \u202eran', scriptMore=7,
+                                  isScript=True, moreFiles=2)
+        card = self.card(fields)
+        seen = texts(card.details)
+        self.assertIn(_('Runs a script of the skill {0}').format('sums'), seen)
+        self.assertIn(_('File: {0}').format('x/sa⟨U+000A⟩y.sh'), seen)
+        self.assertIn(ngettext('and {0} more file of skills', 'and {0} more files of skills', 2).format(2), seen)
+        row, = [widget for widget in all_widgets(card.details) if isinstance(widget, Gtk.Expander)]
+        self.assertEqual((row.get_expanded(), row.get_child()), (False, None))
+        row.set_expanded(True)
+        opened = texts(row.get_child())
+        self.assertEqual(opened, ['#!/bin/sh', 'echo ⟨U+202E⟩ran',
+                                  ngettext('and {0} more byte', 'and {0} more bytes', 7).format(7)])
+        raw(self, card.details)
+        fields['metadata'].update(isScript=False, moreFiles=0)  # a file that is no script
+        other = self.card(fields)
+        self.assertIn(_('Names a file of the skill {0}').format('sums'), texts(other.details))
+        row, = [widget for widget in all_widgets(other.details) if isinstance(widget, Gtk.Expander)]
+        self.assertEqual(row.get_label(), _('Text of the file'))
+        for gone in ('scriptText', 'skill'):  # a file that is no text; a command that names no skill
+            del fields['metadata'][gone]
+            other = self.card(fields)
+            self.assertFalse([widget for widget in all_widgets(other.details) if isinstance(widget, Gtk.Expander)])
+        self.assertNotIn(_('Names a file of the skill {0}').format('sums'), texts(other.details))
+
     def test_the_rule_choices_name_the_prefix_they_cover(self):
         card = self.card(command_question(command='git log --oneline -n 5', prefix=['git', 'log']))
         labels = [button.get_label() for button in card.buttons]
@@ -592,6 +620,30 @@ class OutputTests(unittest.TestCase):
         self.assertEqual(styled(note, words), {'dim-label'})
         raw(self, note)
 
+    def test_the_note_of_the_skills_offered_shows_its_words_and_no_skill_s(self):
+        """WP-298: the note at the head of the run, plain, its words alone."""
+        note = self.note()
+        words = 'Offered 1 skill.'
+        note.bind(tl.Row('t/custom:s', tl.NOTE, 't', {'name': ev.SKILLS, 'value': {
+            'form': 'whole', 'content': 'BLOCK-TEXT', 'count': 1, 'left': 0, 'text': words,
+            'skills': [{'name': 'sums', 'description': 'SKILL-TEXT', 'place': 'library', 'folder': WORK}]}}))
+        self.assertEqual((note.title.get_text(), note.content.get_text()), (_('Skills'), words))
+        self.assertFalse([label for label in find_labels(note)
+                          if 'BLOCK-TEXT' in label.get_text() or 'SKILL-TEXT' in label.get_text()])
+        self.assertEqual(styled(note, words), {'dim-label'})
+        raw(self, note)
+
+    def test_the_note_of_the_skills_tureen_loaded_shows_its_words_and_no_skill_s(self):
+        """WP-300: the note where they were loaded, plain, its words alone."""
+        note = self.note()
+        words = 'Loaded the skill sums.'
+        note.bind(tl.Row('t/custom:g', tl.NOTE, 't', {'name': ev.SKILLS_GIVEN, 'value': {
+            'content': 'SKILL-TEXT', 'given': ['sums'], 'left': [], 'more': 0, 'text': words}}))
+        self.assertEqual((note.title.get_text(), note.content.get_text()), (_('Skills'), words))
+        self.assertFalse([label for label in find_labels(note) if 'SKILL-TEXT' in label.get_text()])
+        self.assertEqual(styled(note, words), {'dim-label'})
+        raw(self, note)
+
     def test_output_shows_marks_and_controls_as_code_points_and_keeps_tabs_and_newlines(self):
         note = self.note()
         note.bind(tl.Row('t/activity:c-1-progress', tl.NOTE, 't', self.progress('a\tb\u202ec\x1b[0m\r\nd\n')))
@@ -678,6 +730,15 @@ class StepResultTests(unittest.TestCase):
         self.assertIn('warning', styled(made, _('Exit code {0}').format(2)))
         self.open_whole(made, _('Open Whole Output'))
 
+    def test_a_command_that_ran_a_skill_s_script_says_whose_it_is(self):
+        facts = {'where': 'here', 'contained': True, 'network': False, 'exitCode': 0, 'skill': 'su\u202ems',
+                 'script': 'say.sh', 'isScript': True, 'moreFiles': 0}
+        words = _('Runs a script of the skill {0}').format('su⟨U+202E⟩ms')
+        for tool in ('shell', 'command'):
+            self.assertIn(words, texts(self.draw(result_fields(tool, 'Exit code 0.', facts))))
+            plain = texts(self.draw(result_fields(tool, 'Exit code 0.', {'contained': True, 'exitCode': 0})))
+            self.assertFalse([text for text in plain if 'su' in text])
+
     def test_a_command_stopped_at_its_limit_not_contained_that_left_processes_says_each(self):
         facts = {'where': 'on this computer', 'contained': False, 'network': True, 'exitCode': None, 'signal': 15,
                  'timedOut': True, 'cancelled': False, 'stoppable': False, 'left': [41, 42], 'seconds': 0.2}
@@ -701,6 +762,36 @@ class StepResultTests(unittest.TestCase):
         self.assertIn(_('Operation: git {0}').format('commit'), shown_texts)
         self.assertIn(_('It ran on this computer, outside the sandbox.'), shown_texts)
         self.assertEqual(styled(made, _('Exit code {0}').format(0)), {'dim-label'})
+
+    def test_a_skill_s_step_shows_its_name_place_or_file_and_its_text_only_when_opened(self):
+        """WP-299: the text the model read, which others wrote, is behind Show more, set as it is opened."""
+        search = {'query': 'trip <b>report</b>', 'matched': 3}
+        for name, facts, words in (
+                ('load_skill', {'skill': 'sums', 'where': '~/.agents/skills', 'loaded': True},
+                 [_('Skill: {0}').format('sums'), _('Kept in: {0}').format('~/.agents/skills')]),
+                ('load_skill', {'skill': 'sums', 'where': '/srv/a\u202eb', 'already': True},
+                 [_('Skill: {0}').format('sums'), _('Kept in: {0}').format('/srv/a⟨U+202E⟩b'), _('Already loaded.')]),
+                ('read_skill_resource', {'skill': 'sums', 'where': '~/.agents/skills', 'path': 'references/a.md'},
+                 [_('Skill: {0}').format('sums'), _('File: {0}').format('references/a.md'),
+                  _('Kept in: {0}').format('~/.agents/skills')]),
+                ('search_skills', search, [_('Search query: {0}').format(search['query']),
+                                           ngettext('Found {0} skill.', 'Found {0} skills.', 3).format(3)])):
+            with self.subTest(name=name, facts=facts):
+                made = self.draw(result_fields(name, 'SKILL-TEXT <b>x</b>\u202e', facts))
+                expander = next(widget for widget in all_widgets(made) if isinstance(widget, Gtk.Expander))
+                self.assertEqual([said for said in texts(made) if said != _('Show more')], words)
+                self.assertIsNone(expander.get_child())
+                expander.set_expanded(True)
+                view = next(widget for widget in all_widgets(expander) if isinstance(widget, Gtk.TextView))
+                buffer = view.get_buffer()
+                self.assertEqual(buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), True),
+                                 'SKILL-TEXT <b>x</b>⟨U+202E⟩')
+                self.assertEqual(expander.get_label(), _('Show less'))
+
+    def test_a_skill_s_step_that_failed_shows_its_words(self):
+        for facts in (None, {'skill': 'sums'}):
+            made = self.draw(result_fields('load_skill', 'There is no skill named x.', facts, ending=ev.ENDED_ERROR))
+            self.assertEqual(texts(made), ['There is no skill named x.'])
 
 
 if __name__ == '__main__':

@@ -219,6 +219,11 @@ and the call is checked again and run again with the answer (`ToolContext.reply`
 so an engine started again meanwhile loses nothing. With nobody to ask (`can_ask`) no question is put: the call is run
 again at once, its reply naming none.
 
+An approval's boxes (step 13, WP-312). A tool's preview may give boxes (`Preview.boxes`): the approval's metadata
+carries them (`boxes`, each `{id, label, detail}`), its schema takes `ticked`, the ids of those the person ticked, and
+the tool is told them (`ToolContext.ticked`). An answer that names another is none. An approval without boxes has
+neither member.
+
 The agents of one run (step 10, WP-259, `agent.owner`). A sub-agent's calls are decided as the run's first agent's
 are, by the same policy, and asked about whenever the run has somebody to ask; with nobody, refused as the first
 agent's are. Its question carries its id (`subagentRunId`, as its context writes every interrupt) and, among the facts,
@@ -272,6 +277,7 @@ import contextlib
 import json
 import logging
 import math
+import os
 import re
 import threading
 import time
@@ -557,10 +563,11 @@ class Round:
 @dataclass
 class _Asked:
     """An answer to an approval interrupt of the executor's: the option chosen (None for no answer, or one not
-    offered), the person's message, the options offered and the facts kept in the interrupt."""
+    offered), the person's message, the options offered and the facts kept in the interrupt, and the boxes ticked."""
     option: Optional[str]
     message: Optional[str]
     facts: dict
+    ticked: tuple = ()
 
 
 @dataclass
@@ -617,6 +624,7 @@ class _Log:
     stretches: dict = field(default_factory=dict)  # a stretch's id: [its first event's time, its last's]
     plan_begun: bool = False  # the run began by planning (`agent.plan_first.begun`, WP-285)
     plan_approved: bool = False  # the run's plan was approved in it (`agent.plan_first`, WP-285)
+    skills: Optional[dict] = None  # the list of skills the run was given (`agent.skill_list.kept`, WP-298)
     planning: bool = False  # the run plans first and its plan is not approved (`_planning`), set as a round settles
 
 
@@ -818,6 +826,22 @@ def _chosen(entry: Optional[dict], offered: Iterable[str]) -> tuple:
     if option not in offered:
         return None, None
     return option, message if isinstance(message, str) and message.strip() else None
+
+
+def _as_written(tools: ToolSet, name: str) -> bool:
+    """Whether no handle in the arguments of a call of `name` is replaced (`Tool.as_written`)."""
+    return getattr(tools.get(name), 'as_written', False) is True
+
+
+def _ticked(entry: Optional[dict], item: dict) -> Optional[tuple]:
+    """The ids of the boxes a resume entry says are ticked, of those the interrupt has (`boxes`); None where it names
+    another."""
+    payload = entry.get('payload') if entry is not None else None
+    given = payload.get('ticked') if isinstance(payload, dict) else None
+    if given is None:
+        return ()
+    asked = [box.get('id') for box in _ours(item).get('boxes') or () if isinstance(box, dict)]
+    return tuple(given) if isinstance(given, list) and all(each in asked for each in given) else None
 
 
 def _offered(item: dict) -> list:
@@ -1068,7 +1092,8 @@ def _work(risk: Risk) -> dict:
     """What an OS tool's call keeps in its question beside its class (step 7, WP-172), as the card shows it and a
     later stretch compares it: the path it names, or for a command the folder it runs in (`path`), the granted folder
     that holds that (`folder`, None outside) with its trust level, whether it is `outside` the run's folders and why it
-    is `protected`; the `command` with whether it is `contained` and has the `network`."""
+    is `protected`; the `command` with whether it is `contained` and has the `network`, and the skill and the script it
+    names (`Risk.script`)."""
     facts: dict = {}
     where = risk.where
     if where is not None:
@@ -1080,6 +1105,8 @@ def _work(risk: Risk) -> dict:
         facts['askEvery'] = True
     if risk.reaches:
         facts['reaches'] = True
+    if risk.script is not None:  # a script of a loaded skill (WP-301): its question, its card and its result say so
+        facts.update(risk.script.facts())
     return facts
 
 
@@ -1293,13 +1320,15 @@ class Executor:
     """Made once from the application's parts: `settings` (a `SettingsDatabase`), `rules` (a `RuleDatabase`),
     `runs` (the `RunDatabase`, for the session's settings and the run's log as stored), the app's `services`,
     handed to each tool, `hosts` (a `HostDatabase`, for a host's name on a question), `connection` (a host
-    record's connection, for the host's lists of models as the catalog holds them) and `folders` (an
-    `AgentFolderDatabase`, for the folders a run may reach). Holds no run's state. `clock` gives the present in the
+    record's connection, for the host's lists of models as the catalog holds them), `folders` (an
+    `AgentFolderDatabase`, for the folders a run may reach) and `skills` (a `SkillDatabase`, for what the person said of
+    the skills of a run's list). Holds no run's state. `clock` gives the present in the
     scale of the log's own times (`run_events.at`), for the time a run has worked; a test hands it another."""
 
-    def __init__(self, settings, rules, runs, services=None, hosts=None, connection=None, folders=None):
+    def __init__(self, settings, rules, runs, services=None, hosts=None, connection=None, folders=None,
+                 skills=None):
         self.settings, self.rules, self.runs, self.services, self.hosts = settings, rules, runs, services, hosts
-        self.connection, self.folders = connection, folders
+        self.connection, self.folders, self.skills = connection, folders, skills
         self.clock: Callable[[], float] = time.time
 
     def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None,
@@ -1617,7 +1646,9 @@ class Executor:
             elif _approval_of(item):
                 offered = _offered(item)
                 option, message = _chosen(entries.get(item['id']), offered)
-                approvals[item['toolCallId']] = _Asked(option, message, _ours(item))
+                ticked = _ticked(entries.get(item['id']), item)
+                approvals[item['toolCallId']] = _Asked(option if ticked is not None else None, message, _ours(item),
+                                                       ticked or ())
             elif _question_of(item):
                 taken = (_ours(item), _picked(entries.get(item['id'])))
                 for call_id in [item['toolCallId'], *(_ours(item).get('calls') or ())]:
@@ -1726,7 +1757,10 @@ class Executor:
                                    commands=None if found.planning else self._commands(context, tools),
                                    planning=found.planning,
                                    result_bytes=kept if kept is not None else self._result_bytes(context, caller),
-                                   context_known=known if kept is not None else _known(caller))
+                                   context_known=known if kept is not None else _known(caller),
+                                   skill_scripts=self._skill_scripts(context, found))
+        tool_context = replace(tool_context, skill_places=lambda outside=False: self.skill_places(
+            None if outside else tool_context.folders))
         # Whether the run reads a stored result with `read_result`, for every note that names one (`how_to_read`).
         tool_context = replace(tool_context, reads_results=READ_RESULT in tools and not tools.is_off(READ_RESULT)
                                and not outside_off(tool_context, READ_RESULT))
@@ -1900,7 +1934,7 @@ class Executor:
         arguments = _parsed(written.arguments)
         name = tools.repaired(written.name)
         try:
-            if name in tools and isinstance(arguments, dict) and not written.filled:
+            if name in tools and isinstance(arguments, dict) and not written.filled and not _as_written(tools, name):
                 arguments = handles.resolve_text(arguments, lookup)
             checked = tools.check_call({'function': {'name': name, 'arguments': arguments}})
             if checked.tool is None or checked.arguments is None or checked.error is not None:
@@ -1932,7 +1966,7 @@ class Executor:
         written = call.written
         arguments = _parsed(written.arguments)
         name = tools.repaired(written.name)  # an outside tool's `server.tool`, as a model may write it
-        if name in tools and isinstance(arguments, dict) and not written.filled:
+        if name in tools and isinstance(arguments, dict) and not written.filled and not _as_written(tools, name):
             try:
                 arguments = handles.resolve_text(arguments, lookup)
             except handles.HandleError as exc:
@@ -2175,7 +2209,9 @@ class Executor:
             if verdict.risk_class == READ and caller is not None:
                 message += ' ' + _('What it holds will be sent to {0} on {1}.').format(
                     clean(caller.model), clean(self._host_name(caller.host_id)))
-            elif risk is not None and risk.ask_every and caller is not None:
+            # Not of a write asked about for its own reason alone (`ask_words`), but of git's `restore` as before.
+            elif risk is not None and risk.ask_every and caller is not None and (risk.ask_words is None
+                                                                                 or call.tool.name == GIT):
                 notes.append({'kind': SENT, 'text': _('The change comes from {0} on {1}; what the file holds is not '
                                                       'sent to it.').format(
                     clean(caller.model), clean(self._host_name(caller.host_id)))})
@@ -2220,14 +2256,19 @@ class Executor:
         if call.written.check:
             facts['check'] = True  # a recipe's check (WP-231): its card says so, and nothing else changes
         preview = self._preview(context, call, tool_context) if tool_context is not None else None
+        boxes: list = []
         if preview is not None:
             facts.update(preview.facts)
             notes += note_list(preview.words)
+            message = preview.message or message
+            boxes = [dict(box) for box in preview.boxes]
+        if boxes:
+            facts['boxes'] = boxes
         if notes:
             facts['notes'] = notes
             message = ' '.join([message, *(each['text'] for each in notes)])
         message = _named_by(context, message, facts)
-        return context.interrupt(ev.APPROVAL, message, call.written.call_id, ev.approval_schema(options), options,
+        return context.interrupt(ev.APPROVAL, message, call.written.call_id, ev.approval_schema(options, boxes), options,
                                  verdict.risk_class, metadata=facts)
 
     @staticmethod
@@ -2526,7 +2567,8 @@ class Executor:
             return self._ended(call, ev.ENDED_REFUSED, f'Nobody answered the request to run {name}, so it was not '
                                                        'run.', code=UNANSWERED)
         self._remember(context, call, asked)
-        words = f'The user did not allow the call to {name}, so it was not run.'
+        words = (getattr(call.tool, 'declined', None)
+                 or f'The user did not allow the call to {name}, so it was not run.')
         if asked.message:
             words = f'{words} They said: {asked.message}'
         return self._ended(call, ev.ENDED_REFUSED, words, code=REJECTED, answer=asked.option)
@@ -2692,7 +2734,8 @@ class Executor:
                       progress=_progress(context, call.written.call_id, call.source == OS),
                       call_id=call.written.call_id, whole_lines=call.written.block is not None,
                       answered=dict(call.asked.facts) if call.asked is not None and call.asked.option is not None
-                      and call.asked.option in policy.ALLOWING else None, reply=call.reply,
+                      and call.asked.option in policy.ALLOWING else None,
+                      ticked=call.asked.ticked if call.asked is not None else (), reply=call.reply,
                       seen=self._seen(context, tool_context.folders, call.written.call_id) if holding is not None
                       else None,
                       commands=None if call.written.check else tool_context.commands)  # a check is never kept
@@ -2930,6 +2973,9 @@ class Executor:
                     found.plan_approved = True
                 elif plan_first.begun(event):
                     found.plan_begun = True
+            elif kind == ev.CUSTOM and event.get('name') == ev.SKILLS:
+                from ..agent import skill_list  # as `plan_first`
+                found.skills = found.skills or skill_list.kept((event,))
             elif kind == ev.RUN_FINISHED:
                 outcome = event.get('outcome') or {}
                 asked = outcome.get('interrupts') if outcome.get('type') == 'interrupt' else None
@@ -3005,6 +3051,41 @@ class Executor:
         if presets.COMMAND not in tools.names() or tools.source(presets.COMMAND) != OS:
             return None
         return running.commands(context.task_id, owners.of(context), lambda: self._last_handle(context))
+
+    def _skill_scripts(self, context, found: _Log) -> Optional[Callable]:
+        """What the paths a command of the agent of `context` names are of the run's skills
+        (`ToolContext.skill_scripts`, WP-301): None in a run whose log has no list of them."""
+        if found.skills is None:
+            return None
+        from ..agent import skill_scripts
+        return skill_scripts.offered(found.skills, context, self.skills, self.project(context))
+
+    def project(self, context):
+        """The project whose skills the run of `context` may read (`project_of`)."""
+        return self.project_of(context.request)
+
+    def project_of(self, record: dict):
+        """The project whose skills a run of `record` may read (`agent.project_skills.Project`, WP-302), those of a place
+        skills are kept in outside a project never among them."""
+        from ..agent import project_skills
+        return project_skills.Project(record, self.folders, lambda: self.skill_places(None))
+
+    def skill_places(self, folders: Optional[paths.Folders]) -> tuple:
+        """The folders skills are kept in, as given and as each ends (`ToolContext.skill_places`), so that one that is a
+        link is known by its real path too: the home folder's, the administrator's, the further ones of the setting as it
+        is now, and those of each granted folder of the run (`paths.SKILLS` at its top; none with no `folders`). Tureen's library is its own
+        folder, whose write is refused before anything is asked."""
+        from ..skills import offered
+        kept = dict.fromkeys(offered.outside(self.settings, self.skills))
+        for path in (os.path.join(grant.path, *parts) for grant in (folders.granted if folders is not None else ())
+                     for parts in paths.SKILLS):
+            if os.path.isabs(path):
+                kept[path] = None
+                try:
+                    kept[paths.resolve(path)] = None
+                except ValueError:  # no path a file system can have
+                    pass
+        return tuple(kept)
 
     def _last_handle(self, context) -> int:
         """The highest number of a kept command's handle the run's results name (`running.FACT` in their facts), 0

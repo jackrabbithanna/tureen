@@ -16,11 +16,14 @@ from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
+from skill_kit import write_skill
 from src.agent import presets
 from src.agent import recipe as recipes
 from src.engine import records as rec
 from src.export import NAME_BYTES, READ_TIMES, recipe_file_name
+from src.import_words import not_on_words
 from src.settings_registry import default_registry
+from src.skills import places
 from src.tools import READ, ToolResult, contain
 from src.widgets import timeline as tl
 from src.widgets.agent_view import FORM_LEAST, RUN_AREA_LEAST, RunSplit
@@ -238,6 +241,21 @@ class RecipeViewTests(AgentCase):
             'again.'), timeout=WAIT)
         self.assertFalse(again.save_run_button.get_sensitive())
         self.assertIsNone(again.save_run())
+
+    def test_a_skill_the_run_loaded_is_no_step(self):
+        """WP-299: the tools of skills are the run's own, and a recipe has none."""
+        db = self.storage.db
+        write_skill(db.skills.library, 'sums', {'name': 'sums', 'description': 'Adds.'}, 'Add.')
+        db.skills.say('library', 'sums', on=True, files='0' * 64)
+        window, _first = self.window()
+        tab = self.conductor(window)
+        load = {'function': {'name': 'load_skill', 'arguments': {'name': 'sums'}}}
+        self.begin(tab, 'Keep it.', calls(load), calls(made('kit_store', kind='text', text='Kept')), answer('Kept.'),
+                   tools=('kit_store',))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        dialog = self.save_dialog(tab, tab.save_run_button)
+        self.assertEqual([call.tool for call in dialog.steps], ['kit_store'])
 
     def test_a_handle_no_kept_step_made_cannot_be_saved_unless_it_is_a_variable(self):
         window, _first = self.window()
@@ -500,6 +518,45 @@ class RecipeViewTests(AgentCase):
         self.assertIn('kit_wait', self.offered())
         users = [self.widget(ran, row).label.get_text() for row in self.rows(ran, tl.USER)]
         self.assertIn('Shorter, please.', users)
+
+    def test_a_task_saved_after_a_run_names_the_skills_its_agent_loaded_and_an_import_says_which_are_not_on(self):
+        """WP-303: those the run's first agent loaded, by its model or by Tureen, once each, shown and written; an import
+        of the recipe where one is not on says so beside what it tightens, and switches nothing on."""
+        skills = self.storage.db.skills
+        for name in ('sums', 'tidy', 'more'):
+            write_skill(skills.library, name, {'name': name, 'description': f'What {name} does.'}, 'BODY\n')
+            skills.say(places.LIBRARY, name, on=True, files='0' * 64)
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Go.', calls(*({'function': {'name': 'load_skill', 'arguments': {'name': name}}}
+                                       for name in ('sums', 'sums', 'nowhere'))), answer('Done.'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        tab.chat_input.entry.restore_draft('Do sums.')
+        tab.draft.changed()
+        dialog = self.save_dialog(tab, tab.save_task_button)
+        self.assertEqual(self.titles(dialog.skills), [('sums', '')])
+        dialog.name_row.set_text('Summer')
+        pump_until(lambda: dialog.action_button.get_sensitive(), timeout=WAIT)
+        self.click(dialog.action_button)
+        pump_until(lambda: dialog.closed, timeout=WAIT)
+        stored, = self.stored()
+        document = self.document(stored['id'])
+        self.assertEqual(document['skills'], ['sums'])
+        self.runtime.engine.delete_recipe({'id': stored['id']})
+        pump_until(lambda: not window.recipes.items, timeout=WAIT)
+        skills.say(places.LIBRARY, 'sums', on=False)
+        path = os.path.join(self.temp.name, 'summer.json')
+        with open(path, 'w', encoding='utf-8') as stream:
+            json.dump(document, stream)
+        self.import_file(window, path)
+        pump_until(lambda: window.recipes.dialog is not None and window.recipes.dialog.clean, timeout=WAIT)
+        dialog = window.recipes.dialog
+        self.assertIn((_('Skills'), 'sums'), self.titles(dialog.summary))
+        self.assertIn((not_on_words(['sums']), ''), self.titles(dialog.changes))
+        self.click(dialog.action_button)
+        pump_until(lambda: dialog.closed and len(self.stored()) == 1, timeout=WAIT)
+        self.assertFalse([row for row in skills.rows() if row['name'] == 'sums' and row.get('on')])
 
     # Roles.
 

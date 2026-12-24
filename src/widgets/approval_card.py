@@ -18,7 +18,7 @@ in the same words.
 - `CompactToolRow`, the small form, a timeline's row for `row_widgets[TOOL]` (the chat's): the call in one line, its
   approval's question and buttons on it. The plan's question of a run that plans first is drawn on a card of its own
   (`plan_question.PlanQuestionCard`, WP-285), and so are the agent's questions with options
-  (`ask_question.AskQuestionCard`, WP-290).
+  (`ask_question.AskQuestionCard`, WP-290) and a skill the agent wrote (`create_skill_card.CreateSkillCard`, WP-312).
 - What both forms read: `executors(fields)`, `options_of(options)`, `option_button`, `fact_lines`, `expires_words`,
   `chosen` (a choice kept until the run's other questions have theirs) and the timeline's `answered_words`.
 
@@ -35,10 +35,12 @@ from gi.repository import GLib, Gtk, Pango
 
 from ..engine import events as ev
 from ..engine import reader as rd
-from ..rule_words import covers_folder, covers_folder_words, risk_words
+from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
+from ..run_words import boxes_of
 from . import timeline as tl
 from .json_view import diff_view, lines_view
 from .ask_question import AskQuestionCard, ask_question
+from .create_skill_card import CreateSkillCard, TickBoxes, written_question
 from .plan_question import PlanQuestionCard, plan_question
 from .server_question import ServerQuestionCard, server_question
 from .timeline import plain
@@ -72,8 +74,8 @@ def role_payload(binding: tuple, remember: str) -> dict:
 
 
 def answer_payload(choice) -> dict:
-    """The answer a choice kept until the run's other questions have theirs makes: a role's model chosen or a
-    server's question answered (a dict, as the card made it), or an option's id."""
+    """The answer a choice kept until the run's other questions have theirs makes: a role's model chosen, a
+    server's question answered or an option with its boxes (a dict, as the card made it), or an option's id."""
     return dict(choice) if isinstance(choice, dict) else {'optionId': choice}
 
 
@@ -337,7 +339,8 @@ def change_parts(fields: dict, arguments: dict) -> List[Gtk.Widget]:
 def command_parts(fields: dict) -> List[Gtk.Widget]:
     """What a command's question shows of it: the command line whole, in a fixed-width font, wrapped, selectable,
     scrolled when it is long, never cut, every character that could change how it reads shown as its code point
-    (`timeline.visible`: a newline is a line break, a tab a tab); how many lines it has when more than one."""
+    (`timeline.visible`: a newline is a line break, a tab a tab); how many lines it has when more than one; and for the
+    script of a skill, whose it is and its text (`script_parts`)."""
     command = (fields.get('metadata') or {}).get('command')
     text = command if isinstance(command, str) else ''
     label = tl._label(label=tl.visible(text), css_classes=['monospace'])
@@ -349,7 +352,37 @@ def command_parts(fields: dict) -> List[Gtk.Widget]:
     count = len(tl.visible(text).rstrip('\n').split('\n'))
     if count > 1:
         made.append(_line(ngettext('{0} line', '{0} lines', count).format(count), 'warning'))
-    return made + [scrolled]
+    return made + [scrolled, *script_parts(fields.get('metadata') or {})]
+
+
+def script_parts(ours: dict) -> List[Gtk.Widget]:
+    """What a command's question shows of the skill whose file it names (WP-301): the skill, the file as named, how many
+    more such files the command names, and behind a row that opens, closed at first, its text as it was when the question was asked, kept in the question, so
+    that an answered one shows the same whatever the file holds now."""
+    said = skill_file_words(ours, tl.visible_line)
+    if not said or not isinstance(ours.get('script'), str):
+        return []
+    said.insert(1, _('File: {0}').format(tl.visible_line(ours['script'])))
+    made: List[Gtk.Widget] = [_line(words) for words in said]
+    text, more = ours.get('scriptText'), ours.get('scriptMore')
+    if not isinstance(text, str) or not text:
+        return made
+    title = _('Text of the script') if ours.get('isScript') else _('Text of the file')
+    expander = Gtk.Expander(label=title)
+
+    def opened(*_args):
+        if not expander.get_expanded() or expander.get_child() is not None:
+            return
+        shown, left = bounded(text)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        if left > 0:
+            box.append(more_line(left))
+        box.append(lines_view(shown, title))
+        if isinstance(more, int) and more > 0:
+            box.append(_line(ngettext('and {0} more byte', 'and {0} more bytes', more).format(more), 'warning'))
+        expander.set_child(box)
+    expander.connect('notify::expanded', opened)
+    return [*made, expander]
 
 
 def git_parts(fields: dict) -> List[Gtk.Widget]:
@@ -510,13 +543,14 @@ class ApprovalCard(Gtk.Box):
         self.prefix_text = tl._label(css_classes=['monospace'])
         self.prefix_text.set_direction(Gtk.TextDirection.LTR)
         self.prefix.append(self.prefix_text)
+        self.boxes = TickBoxes()  # what an approval asks beside its options (WP-312)
         self.actions = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=6,
                                    max_children_per_line=7, homogeneous=False)
         self.chosen = tl._label(css_classes=['dim-label'])
         self.answered = tl._label(css_classes=['dim-label'])
         for widget in (self.kind, top, self.message, self.facts, self.details, self.arguments_heading, self.arguments,
                        self.expires,
-                       self.choice, self.prefix, self.actions, self.chosen, self.answered):
+                       self.choice, self.prefix, self.boxes, self.actions, self.chosen, self.answered):
             self.append(widget)
         self.buttons: List[Gtk.Button] = []  # the answers, then Stop Run when offered
         self.stop_button: Optional[Gtk.Button] = None
@@ -571,6 +605,10 @@ class ApprovalCard(Gtk.Box):
             if button is not self.stop_button:
                 button.set_sensitive(False)  # at once: one press answers; the owner says when they may be pressed again
         self._answer(option_id)
+
+    def payload(self, option_id: str) -> dict:
+        """The answer that gives an option of the question drawn, with the boxes ticked where it has any."""
+        return self.boxes.payload(option_id)
 
     def _show_arguments(self, whole: str) -> None:
         if whole == self._arguments:
@@ -651,6 +689,7 @@ class ApprovalCard(Gtk.Box):
                 self.buttons.append(self.stop_button)
         ready = self._ready = bool(said.get('ready'))
         choice = said.get('choice') if waiting else None
+        self.boxes.draw(fields.get('interruptId'), boxes_of(ours) if offer else [], ready)
         for button, option_id in zip(self.buttons, self._ids):
             button.set_sensitive(ready)
             tl.mark(button, option_id == choice)
@@ -682,12 +721,13 @@ class ApprovalRow(tl.InterruptRow):
 
     def __init__(self, timeline: tl.Timeline) -> None:
         super().__init__(timeline)
-        self.large = ApprovalCard(lambda option_id: self._send({'optionId': option_id}), self._stop, self._send,
+        self.large = ApprovalCard(lambda option_id: self._send(self.large.payload(option_id)), self._stop, self._send,
                                   self._picker)
         self.append(self.large)
         self.server: Optional[ServerQuestionCard] = None  # made for a server's question
         self.planned: Optional[PlanQuestionCard] = None  # made for the plan's question (WP-285)
         self.agent: Optional[AskQuestionCard] = None  # made for the agent's questions (WP-290)
+        self.skill: Optional[CreateSkillCard] = None  # made for a skill the agent wrote (WP-312)
 
     def _picker(self, kind: str, role: str, interrupt_id: str):
         """The owner's picker for a role's question (`timeline.pickers`, a callable of the kind, the role and the
@@ -708,7 +748,13 @@ class ApprovalRow(tl.InterruptRow):
             self.append(self.agent)
         if self.agent is not None:
             self.agent.set_visible(agent)
-        if plan or agent:
+        skill = written_question(fields)
+        if skill and self.skill is None:
+            self.skill = CreateSkillCard(self._send, self._stop)
+            self.append(self.skill)
+        if self.skill is not None:
+            self.skill.set_visible(skill)
+        if plan or agent or skill:
             self.card.set_visible(False)
             self.large.set_visible(False)
             if self.server is not None:
@@ -716,6 +762,9 @@ class ApprovalRow(tl.InterruptRow):
             if plan:
                 assert self.planned is not None
                 self.planned.draw(fields, said)
+            elif skill:
+                assert self.skill is not None
+                self.skill.draw(fields, said.get('call'), said)
             else:
                 assert self.agent is not None
                 self.agent.draw(fields, said)

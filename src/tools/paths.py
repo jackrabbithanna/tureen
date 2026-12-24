@@ -28,6 +28,10 @@ part at a time from `/`, each with `O_NOFOLLOW`: a part that became a link since
 something else, fails (`PathChanged`), and nothing is opened through it. What this does not close is written in
 the open function's own words.
 
+**Another's links** (`follow`): a path in a folder another person wrote, a skill's, is followed here and not by
+`os.path.realpath`, which has no bound of links and calls itself for each: at most `LINKS_MOST` of them, the kernel's
+own, in a time, and never by recursion.
+
 **The Flatpak's document portal** (WP-186): a folder chosen in the file dialog is opened at another path than its
 real one (`seen`, under the portal's mount), and every path a person or a model reads is the real one. The daemon's
 table of (real, seen) pairs is the granted folders' (`set_views`, kept by the store of folders, `agent_folders`), and
@@ -39,6 +43,8 @@ Natively the table is empty and nothing is mapped."""
 import errno
 import os
 import pwd
+import stat
+import time
 from dataclasses import dataclass, field
 from typing import Iterable, Mapping, Optional
 
@@ -47,6 +53,13 @@ from .. import flatpak
 TRUST = ('read_only', 'ask', 'trusted')
 GIT = 'git'
 TUREEN = 'tureen'
+# The folders programs keep skills in, in a project and in the home folder alike, each as the parts of its path (step
+# 13): `skills.places` takes them from here, the agents', Claude's and Codex's in this order.
+SKILLS = (('.agents', 'skills'), ('.claude', 'skills'), ('.codex', 'skills'))
+# Where an administrator keeps skills for every user, Codex's folder for them; and the folder of Tureen's data folder that
+# is its library of skills (`skill_store`).
+SYSTEM_SKILLS = '/etc/codex/skills'
+LIBRARY = 'skills'
 # Tureen's own folders under each base: XDG's variable, and its default under the home folder.
 BASES = (('XDG_DATA_HOME', ('.local', 'share')), ('XDG_CONFIG_HOME', ('.config',)),
          ('XDG_STATE_HOME', ('.local', 'state')), ('XDG_CACHE_HOME', ('.cache',)))
@@ -138,9 +151,61 @@ def resolve(path: str, working: Optional[str] = None) -> str:
     return real(os.path.realpath(seen(path)))
 
 
+# The links followed for one path, the kernel's own bound; the longest path taken, in bytes; and the time it may take.
+LINKS_MOST = 40
+PATH_MOST = 4096
+FOLLOW_SECONDS = 2.0
+
+
+def follow(path: str, strict: bool = False, end: Optional[float] = None) -> str:
+    """`path` with every link and `..` followed, as `os.path.realpath` gives it, within a bound (see the module). An
+    OSError past it: ELOOP past `LINKS_MOST` links, a ring among them; ENAMETOOLONG for a path past `PATH_MOST`;
+    TimeoutError past `FOLLOW_SECONDS`, or past `end`, a time of `time.monotonic()`, where that is sooner. With
+    `strict`, a part that is not there is an OSError too; without, what follows it is taken as written."""
+    if len(os.fsencode(path)) >= PATH_MOST:
+        raise OSError(errno.ENAMETOOLONG, os.strerror(errno.ENAMETOOLONG))
+    late = time.monotonic() + FOLLOW_SECONDS
+    late = late if end is None else min(late, end)
+    rest = (path if os.path.isabs(path) else os.path.join(os.getcwd(), path)).split('/')[::-1]
+    at, links = '/', 0
+    while rest:
+        if time.monotonic() > late:
+            raise TimeoutError(errno.ETIMEDOUT, 'its links could not be followed in time')
+        part = rest.pop()
+        if part in ('', '.'):
+            continue
+        if part == '..':
+            at = os.path.dirname(at)
+            continue
+        found = os.path.join(at, part)
+        try:
+            target = os.readlink(found) if stat.S_ISLNK(os.lstat(found).st_mode) else None
+        except OSError:
+            if strict:
+                raise
+            target = None
+        if target is None:
+            at = found
+            continue
+        links += 1
+        if links > LINKS_MOST:
+            raise OSError(errno.ELOOP, os.strerror(errno.ELOOP))
+        rest += target.split('/')[::-1]
+        at = '/' if target.startswith('/') else at
+    return at
+
+
 def is_git(path: str) -> bool:
     """Whether a resolved path is `.git` or under one, at any depth (case aside, for a file system that ignores it)."""
     return any(part.casefold() == '.git' for part in path.split('/'))
+
+
+def in_skills(path: str, places: Iterable[str] = ()) -> bool:
+    """Whether an absolute, normalised path is a folder of skills or in one: two of its parts are one of `SKILLS`, one
+    after the other, at any depth (case aside, on every file system, as `is_git`), or it is or lies in one of `places`,
+    where skills are kept besides."""
+    parts = [part.casefold() for part in path.split('/')]
+    return any(pair in SKILLS for pair in zip(parts, parts[1:])) or any(within(path, place) for place in places)
 
 
 def home_folder(environ: Optional[Mapping[str, str]] = None) -> str:

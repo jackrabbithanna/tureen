@@ -111,6 +111,20 @@ def profile_words(profile: str) -> str:
             'agent': lambda: _('agent runs')}.get(profile, lambda: profile)()
 
 
+def skills_words(value: Mapping) -> tuple:
+    """What a saved agent chooses of skills (`skill_choice`): (whether its runs have any; each skill it chooses for and
+    the choice, by the choice's label)."""
+    from .skill_choice import ALWAYS, CHOOSE, OFF, choices, is_on
+    words = {OFF: _('Off'), CHOOSE: _('Model Chooses'), ALWAYS: _('Always Loaded')}
+    return (_('On') if is_on(value) else _('Off'),
+            [_('{0}: {1}').format(name, words[choice]) for name, choice in choices(value).items()])
+
+
+def not_on_words(names: Iterable[str]) -> str:
+    """What an import says of the skills its document names that are not on here (WP-303)."""
+    return _('Names skills that are not on here, and runs without them: {0}.').format(', '.join(names))
+
+
 def _plain(value: Any) -> str:
     """A field's value in words: yes or no, none, a secret as kept secret, a list or values joined."""
     if value == SECRET:

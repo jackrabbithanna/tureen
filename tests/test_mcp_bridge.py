@@ -49,7 +49,8 @@ BRIDGE_MODULES = sorted([
     'tureen.cli.statuses', 'tureen.engine', 'tureen.engine.attach', 'tureen.engine.connection',
     'tureen.engine.errors', 'tureen.engine.events', 'tureen.engine.lock', 'tureen.engine.names', 'tureen.engine.peer',
     'tureen.engine.records', 'tureen.engine.schema', 'tureen.engine.server', 'tureen.engine.wire',
-    'tureen.settings_descriptors', 'tureen.settings_policy'])
+    'tureen.settings_descriptors', 'tureen.settings_policy',
+    'tureen.skill_choice'])  # the form of a request's `skills` (WP-303), for the records; it loads nothing
 NEVER = ('gi', 'gi.repository.GLib', 'gi.repository.Gio', 'jsonschema', 'asyncio', 'argparse', 'tureen.engine.client',
          'tureen.engine.feed', 'tureen.cli.main', 'tureen.cli.service')
 INITIALIZE = {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize',

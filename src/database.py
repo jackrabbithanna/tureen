@@ -8,7 +8,8 @@ from typing import Callable, List, Optional, Union
 
 from . import legacy_tables
 from .agent_folders import (AgentFolderDatabase, migrate_folder_instructions, migrate_folder_repositories,
-                            migrate_folder_secrets, migrate_folder_seen)
+                            migrate_folder_secrets, migrate_folder_seen, migrate_folder_skill_choices,
+                            migrate_folder_skills)
 from .agent_store import AgentDatabase, migrate_agents
 from .artifact_store import ArtifactDatabase
 from .collections_store import MIGRATION as COLLECTIONS_MIGRATION
@@ -25,6 +26,7 @@ from .rule_store import RuleDatabase, migrate_rules
 from .run_store import (CONDUCTOR_MARKS, RunDatabase, migrate_artifact_pages, migrate_plan_approval, migrate_quick_origin,
                         migrate_runs)
 from .settings_store import SettingsDatabase, migrate_planner, migrate_refusal_fallback, migrate_roles, migrate_settings
+from .skill_store import SkillDatabase, migrate_skills, migrate_skills_installed, migrate_skills_updates
 from .vectors import load_extension, migrate_vectors, preflight_legacy_vectors
 from .web_store import MIGRATION as WEB_MIGRATION
 
@@ -121,6 +123,16 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_plan_approval,
     # Version 40: the planner, a built-in role, unbound (WP-289).
     migrate_planner,
+    # Version 41: what the person said of each skill outside a project (WP-296).
+    migrate_skills,
+    # Version 42: whether an agent's run in each granted folder is offered its project's skills; asked for every folder.
+    migrate_folder_skills,
+    # Version 43: what each granted folder keeps of skills by name; nothing for every folder.
+    migrate_folder_skill_choices,
+    # Version 44: what each skill Tureen installed was as it was installed (WP-307); nothing for every row.
+    migrate_skills_installed,
+    # Version 45: what the last check for an update of each skill found (WP-310); nothing for every row.
+    migrate_skills_updates,
 ]
 # The migrations that make again a table other tables' foreign keys name: run with foreign keys off, so that dropping
 # the old table deletes nothing that names it. Each checks the keys that name it before it commits.
@@ -158,6 +170,7 @@ class DatabaseManager:
         self.agents = AgentDatabase(self.connections)
         self.servers = McpServerDatabase(self.connections, self.settings)
         self.folders = AgentFolderDatabase(self.connections, os.path.dirname(os.path.abspath(db_path)))
+        self.skills = SkillDatabase(self.connections, os.path.dirname(os.path.abspath(db_path)))
         self.changes = FileChangeDatabase(self.connections, self.artifacts)
         try:
             self._prepare_upgrade()

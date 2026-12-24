@@ -16,13 +16,15 @@ default.
 
 What a session records for its next run is in its settings' `request`, in the request record's fields for kind `agent`:
 `tools` (the names switched on), `system`, `thinking`, its folders: `folder`, the working folder, and `allowedFolders`,
-the further ones, and `agentRecipes`, the ids of the saved prompt recipes its runs' sub-agents may run. A run records
-what it uses in its own record, fixed as it starts (`loop.AgentKind.fill`). Pure and light."""
+the further ones, `agentRecipes`, the ids of the saved prompt recipes its runs' sub-agents may run, and `skills`, what
+is chosen of skills (`skill_choice`). A run records what it uses in its own record, fixed as it starts
+(`loop.AgentKind.fill`). Pure and light."""
 from dataclasses import dataclass
 from typing import Any, Optional
 
 from .. import flatpak
 from ..settings_registry import AGENT_PROMPT
+from ..skill_choice import reads as reads_skills
 
 CONDUCTOR = 'conductor'
 AGENT = 'agent'
@@ -34,7 +36,8 @@ TUREEN, OS = 'tureen', 'os'
 # no default.
 HOST = 'host'
 # The source of an agent's loop's own tools (`tools.registry.AGENTS`): the tools of sub-agents (`agent.subagents`,
-# WP-257), the agent's plan (`agent.plan`, WP-265) and its question to the person (`agent.ask_user`, WP-290); listed for an agent's run (`listed(agents=True)`), never a
+# WP-257), the agent's plan (`agent.plan`, WP-265) and its question to the person (`agent.ask_user`, WP-290) and the skill it
+# writes (`agent.create_skill`, WP-312); listed for an agent's run (`listed(agents=True)`), never a
 # recipe's, so no recipe names them. Which are on by default is each preset's (`Preset.own`), where the run's kind
 # offers them (`default_tools` with `agents`): never in a recipe's run. The tools of sub-agents (`subagents.NAMES`) go
 # together.
@@ -43,8 +46,19 @@ AGENT_TOOLS = ('spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_a
 PLAN = 'update_plan'
 # The agent's question to the person (WP-290): the run's first agent alone has it, never a sub-agent.
 ASK = 'ask_user'
-# Every tool of an agent's loop's own, in the order a default lists them.
+# The tools of an agent's loop's own that a default has, in the order it lists them.
 OWN_TOOLS = (PLAN, ASK, *AGENT_TOOLS)
+# The tool that writes a skill into Tureen's library (`agent.create_skill`, WP-312): the run's first agent alone has it, where
+# the run is offered skills and its model calls tools.
+CREATE_SKILL = 'create_skill'
+# The loop's own tools that are on in no default (`Preset.own` never names one): off in a new session, a saved agent and a draft
+# until the person switches one on.
+ASKED_FOR = (CREATE_SKILL,)
+# Every tool of the loop's own: never a recipe's, nor a step of one saved from a run.
+LOOP_TOOLS = (*OWN_TOOLS, *ASKED_FOR)
+# The tools of an agent's run that has a list of skills (`agent.skill_tools`, WP-299), by name: in no registry and no
+# default, and never a step of a recipe saved from a run.
+SKILL_TOOLS = ('load_skill', 'read_skill_resource', 'search_skills')
 SHELL = 'shell'
 # The OS tool that works with a command kept running past its `shell` call (`tools.os_shell.Command`, WP-266): offered
 # wherever `shell` is, and nowhere it is not.
@@ -170,8 +184,8 @@ def names(value: Any) -> Optional[list]:
 
 def requested(settings: Any) -> dict:
     """What an agent session's settings (`sessions.settings`) name for its next run: `tools`, `system`, `thinking`,
-    `folder`, `allowedFolders` and `agentRecipes` from their `request`, and `preset` where old data holds it, each when
-    it reads as the request record takes it; a session's request is not checked when it is written
+    `folder`, `allowedFolders`, `agentRecipes` and `skills` from their `request`, and `preset` where old data
+    holds it, each when it reads as the request record takes it; a session's request is not checked when it is written
     (`settings_store.check_session`), so one that does not read is left out."""
     request = settings.get('request') if isinstance(settings, dict) else None
     if not isinstance(request, dict):
@@ -194,6 +208,8 @@ def requested(settings: Any) -> dict:
     recipes = names(request.get('agentRecipes'))
     if recipes is not None:
         found['agentRecipes'] = recipes
+    if reads_skills(request.get('skills')):
+        found['skills'] = request['skills']
     return found
 
 

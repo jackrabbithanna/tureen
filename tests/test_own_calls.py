@@ -34,6 +34,9 @@ from src.engine.errors import (ArtifactDamagedError, ArtifactMissingError, Artif
                                SessionNotFoundError, UnsupportedOperationError, UploadNotFoundError)
 from src.engine.server import READ, WINDOW, Server
 from src.export import export_json, export_markdown
+from archive_kit import archive, skill
+from host_kit import MemoryKeys
+from skill_kit import write_skill
 from test_socket import Checker
 from tool_kit import kit_tools
 
@@ -70,6 +73,20 @@ SOME = {
     # Saved agents (`test_agent_calls` makes them work): a document no check passes, stored by none.
     'agents/list': {}, 'agents/get': {'id': 'x'}, 'agents/put': {'document': {}}, 'agents/delete': {'id': 'x'},
     'agents/import': {'document': {}},
+    # Skills outside a project (`test_skill_calls` makes them work): none of this name in the run's own home folder.
+    'skills/list': {'folder': '/nowhere'}, 'skills/get': {'place': 'agents', 'name': 'x'},
+    'skills/update': {'place': 'agents', 'name': 'x', 'on': True},
+    'skills/remove': {'place': 'library', 'name': 'x', 'folder': '/nowhere/x'},
+    # From an archive (`test_skill_imports` makes them work): no artifact of this id, and no preview.
+    'skills/unpack': {'artifact': '00000000-0000-4000-8000-000000000000', 'name': 'x.zip'},
+    'skills/preview': {'id': 'x', 'name': 'x'}, 'skills/install': {'id': 'x', 'skills': [{'name': 'x'}]},
+    'skills/discard': {'id': 'x'},
+    # From GitHub (`test_skill_github` makes it work): an address that is not taken.
+    'skills/fetch': {'address': 'https://example.org/owner/repo'},
+    # Whether one of the library has something newer (`test_skill_updates` makes it work): none of this name.
+    'skills/check': {'names': ['x']},
+    # On SkillsMP (`test_skillsmp` makes them work): no words, and what is no token. The keys are in memory.
+    'skillsmp/status': {}, 'skillsmp/setToken': {'token': 'not one'}, 'skillsmp/search': {'q': ' '},
     # Outside MCP servers (`test_mcp_servers` makes them work): none of this id, and one no row could hold.
     'servers/list': {}, 'servers/get': {'id': 'x'}, 'servers/add': {'name': 'tureen', 'transport': 'stdio'},
     'servers/update': {'id': 'x', 'trust': 'ask'}, 'servers/remove': {'id': 'x'},
@@ -108,12 +125,14 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
           'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import', 'settings/import', 'agents/delete',
-          'agents/import'}
+          'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview',
+          'skills/install', 'skills/discard', 'skillsmp/search'}
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
                 'servers/log', 'folders/add', 'folders/update', 'folders/remove', 'changes/revert', 'modelSettings/set',
-                'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put'}
+                'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
+                'skillsmp/setToken'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
 WINDOW_UNLESS_OWN = {'roles/set', 'roles/clear', 'allowedModels/set'}
 
@@ -593,6 +612,11 @@ engine_modes.over_socket(globals(), OwnCase, EXCLUDED)
 class AccessTests(test_engine.EngineCase):
     """Over the socket alone: who may make each call, and every message checked."""
 
+    def open(self):
+        runtime = super().open()
+        runtime.context.storage.credentials = MemoryKeys()  # SkillsMP's calls ask the keyring
+        return runtime
+
     def connect(self, marked, kind='window'):
         folder = tempfile.mkdtemp(prefix='tc')
         self.addCleanup(shutil.rmtree, folder, True)
@@ -676,16 +700,40 @@ class AccessTests(test_engine.EngineCase):
         recipe = {'format': 1, 'name': 'Ask', 'prompt': 'Say hi.'}
         client.check_recipe({'document': recipe})
         client.import_recipe({'document': recipe, 'dryRun': True})
+        found = client.import_recipe({'document': dict(recipe, skills=['gone']), 'dryRun': True})
+        self.assertEqual(found['skillsNotOn'], ['gone'])
         made = client.put_recipe({'document': recipe})['recipe']
         client.list_recipes()
         client.get_recipe({'name': 'Ask'})
         client.delete_recipe({'id': made['id']})
         agent = {'format': 1, 'name': 'Reviewer', 'thinking': True}
         client.import_agent({'document': agent, 'dryRun': True})
+        found = client.import_agent({'document': dict(agent, skills={'choices': {'gone': 'always'}}), 'dryRun': True})
+        self.assertEqual(found['skillsNotOn'], ['gone'])
         made = client.put_agent({'document': agent})['agent']
         client.list_agents()
         client.get_agent({'name': 'Reviewer'})
         client.delete_agent({'id': made['id']})
+        self.db.skills.environ = {'HOME': os.path.join(self.folder, 'home')}
+        write_skill(os.path.join(self.folder, 'home', '.agents', 'skills'), 'sums', {'description': 'Adds.'}, 'Add.\n')
+        self.assertEqual([skill['name'] for skill in client.list_skills()['skills']], ['sums'])
+        client.update_skill({'place': 'agents', 'name': 'sums', 'on': True})
+        client.get_skill({'place': 'agents', 'name': 'sums'})
+        self.db.skills.say('library', 'gone', on=True)
+        client.remove_skill({'place': 'library', 'name': 'gone', 'folder': os.path.join(self.db.skills.library, 'gone')})
+        packed = write_whole(client, archive(*skill('two', 'two'), *skill('three', 'three')), 'application/zip')
+        held = client.unpack_skills({'artifact': packed['artifactId'], 'name': 'x.zip'})
+        client.preview_skill({'id': held['id'], 'name': 'two'})
+        client.preview_skill({'id': held['id']})
+        client.fetch_skills({'address': 'owner/repo'})  # its job fails: no test reaches GitHub (`skills.github.TESTS`)
+        client.install_skills({'id': held['id'], 'skills': [{'name': 'two'}, {'name': 'none'}]})
+        client.check_skills()  # none of the library came from GitHub: nothing is asked
+        client.discard_skills({'id': held['id']})
+        client.skillsmp_status()
+        client.set_skillsmp_token({'token': 'made-up'})
+        client.set_skillsmp_token({'clear': True})
+        with self.assertRaises(EngineError):  # no test reaches SkillsMP (`skills.reaching.TESTS`)
+            client.search_skillsmp({'q': 'sums'})
         # A server with no secret: the keyring is not asked.
         server = client.add_server({'name': 'notes', 'transport': 'stdio', 'command': 'notes-server'})
         client.list_servers()

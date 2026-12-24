@@ -9,7 +9,13 @@ asked every time; a typed call is not asked, and none of the refusals is lifted 
 that is, or goes through, a link leading out of them is refused, typed or not: only that path named itself is asked
 about as any path outside. A file whose name matches a pattern of files that hold secrets (`tools.os.secret`, with the
 user's patterns, resolved or as asked) is asked about every time, as `read` asks, and none of its lines reaches the
-model or a question: counts alone, no diff kept, and an edit that does not match names none of its lines. A question
+model or a question: counts alone, no diff kept, and an edit that does not match names none of its lines. **A path in a
+folder of skills** (step 13, WP-301: `.agents/skills`, `.claude/skills` or `.codex/skills` at any depth, as given or as
+it ends, or a place skills are kept in besides, `ToolContext.skill_places`) is asked about every time too, in words of
+its own (`in_skills_words`), since a later run may read what is written there as instructions: its change is shown as any, and
+one that is also a secret file's is a secret file's. Such a folder that is itself a link is known by its real path as
+well, the home folder's and those at the top of each granted folder; a single skill that is a link to a folder elsewhere
+is not: a write that names that folder by its own path is any write. A question
 about a call carries what it would change (`preview`, kept under `change` in the question's facts), and nothing of it
 is stored: the diff cut at `DIFF_LINES` lines or `DIFF_BYTES` (`diff`, `cut`, `lines`, the whole diff's length), its
 counts (`added`, `removed`), `hidden` (`secret`, or `tooLarge` past `DIFF_MOST_LINES` lines or `DIFF_MOST_BYTES`,
@@ -69,6 +75,7 @@ from dataclasses import dataclass
 from gettext import gettext as _
 from typing import Any, Callable, Optional
 
+from .. import line_diff
 from ..cli.output import MARK, clean
 from ..knowledge import image_mime
 from . import files, paths
@@ -450,8 +457,7 @@ def _changed(before: Optional[bytes], after: bytes, shown: str, links: int, said
         added, removed = _counts(old_lines, new_lines)
     else:
         named = shown if named is None else named
-        diff = list(difflib.unified_diff(old_lines, new_lines, f'a/{named}' if before is not None else '/dev/null',
-                                         f'b/{named}', n=3, lineterm=''))
+        diff = line_diff.unified(old_lines, new_lines, f'a/{named}' if before is not None else '/dev/null', f'b/{named}')
         added, removed = diff_counts(diff)
     if hidden == SECRET:
         said.append('Its name matches a pattern of files that hold secrets, so no line of it is shown or kept.')
@@ -527,7 +533,9 @@ class _FileTool(Tool):
             raise ToolError(f'{reading._name(given)} is a link, or goes through one, that leads to '
                             f'{reading._name(where.path)}, outside the folders this run may use, so {self.name} does '
                             f'not write through it. If {reading._name(where.path)} is meant, name that path itself.')
-        return Risk(WRITE, where=where, ask_every=_secret(args['path'], where, ctx))
+        secret = _secret(args['path'], where, ctx)
+        skills = not secret and where.inside and where.protected is None and _in_skills(given, where, ctx)
+        return Risk(WRITE, where=where, ask_every=secret or skills, ask_words=in_skills_words() if skills else None)
 
     def _plan(self, args: dict, before: Optional[bytes], shown: str, secret: bool, cancel: Any,
               whole_lines: bool = False) -> tuple:
@@ -578,7 +586,7 @@ class _FileTool(Tool):
         if where is None or where.protected is not None:
             return None
         shown = reading._name(where.path)
-        secret = risk.ask_every
+        secret = risk.ask_every and _secret(args['path'], where, ctx)
         try:
             parent, name = paths.open_parent(where.path)
         except (OSError, paths.PathError):
@@ -626,7 +634,7 @@ class _FileTool(Tool):
             where.path.encode('utf-8')
         except UnicodeEncodeError:
             return ToolResult(error=f'{shown} has a name that is not UTF-8, which {self.name} does not change.')
-        secret = ctx.risk.ask_every if ctx.risk is not None else _secret(args['path'], where, ctx)
+        secret = _secret(args['path'], where, ctx)  # asked again: a folder of skills is asked every time and is none
         try:
             with files.held(where.path):
                 done = self._change(args, ctx, where, shown, cancel, secret)
@@ -725,6 +733,17 @@ def _secret(path: str, where: paths.Where, ctx: ToolContext) -> bool:
     with the user's patterns), as `read` asks."""
     extra = reading._added(ctx)
     return reading.secret(where.path, extra) or reading.secret(reading._given(path, ctx), extra)
+
+
+def in_skills_words() -> str:
+    """Why a change in a folder of skills is asked about every time, for a person."""
+    return _('It is inside a folder of skills, which a later run may read as instructions.')
+
+
+def _in_skills(given: str, where: paths.Where, ctx: ToolContext) -> bool:
+    """Whether a path, as given or as it ends, is in a folder of skills (see the module)."""
+    places = ctx.skill_places() if ctx.skill_places is not None else ()
+    return paths.in_skills(given, places) or paths.in_skills(where.path, places)
 
 
 class Write(_FileTool):

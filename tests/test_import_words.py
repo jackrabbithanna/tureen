@@ -207,3 +207,14 @@ class RealImportTests(ImportCase):
         self.assertEqual(seen, set(words.KINDS))
         for found in made['applied']:
             self.assertNotEqual(words.applied_words(found, registry), '')
+
+
+class SkillWordsTests(unittest.TestCase):
+    def test_what_an_agent_chooses_of_skills_and_which_are_not_on(self):
+        for value, said in (({}, ('On', [])), ({'on': False}, ('Off', [])),
+                            ({'choices': {'a': 'always', 'b': 'off', 'c': 'choose'}},
+                             ('On', ['a: Always Loaded', 'b: Off', 'c: Model Chooses']))):
+            with self.subTest(value=value):
+                self.assertEqual(words.skills_words(value), said)
+        self.assertEqual(words.not_on_words(['a', 'b']),
+                         'Names skills that are not on here, and runs without them: a, b.')

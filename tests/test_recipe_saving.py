@@ -154,6 +154,12 @@ class PiecesTests(unittest.TestCase):
                          ({'writer': None}, ['kit_wait'], 'Be {{tone}}.'))
         self.assertNotIn('preset', document)
 
+    def test_the_skills_of_its_run_are_named_after_its_tools_and_none_writes_no_field(self):
+        document = prompt_document('Sums', '', 'Do sums.', tools=['read'], skills=['sums', 'tidy'])
+        self.assertEqual(document['skills'], ['sums', 'tidy'])
+        self.assertEqual(recipes.check(document), [])
+        self.assertNotIn('skills', prompt_document('Sums', '', 'Do sums.', skills=()))
+
     def test_a_task_in_a_folder_is_a_recipe_that_works_in_one_and_its_folder_is_not_saved(self):
         """WP-230, WP-270: no preset written; the tools for files and commands it names make it work in a folder; no
         field holds a folder."""

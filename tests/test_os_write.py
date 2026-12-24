@@ -41,6 +41,7 @@ from src.engine.connection import Connection, hello
 from src.engine.errors import ClientNotPermittedError, InvalidParamsError
 from src.engine.server import Server
 from src.file_changes import KEPT, MOVED, PROTECTED
+from src.settings_policy import ASKING
 from src.tools import EXECUTE, READ, WRITE, Caller, Risk, Tool, ToolResult, executor, files, os_write
 from src.tools.executor import LIMIT_RAISE
 from src.tools.os_write import BLANK_ENDS, EXACT, INDENT, MISSING, TWICE, EditFailed, matched
@@ -999,6 +1000,114 @@ class AskingTests(WriteCase):
         self.assertEqual(typed.ending, 'error')
         self.assertNotIn('KEY', typed.content.replace(path, ''))
         self.assertIn('hold secrets', typed.content)
+
+    # A folder of skills (step 13, WP-301).
+
+    IN_SKILLS = 'It is inside a folder of skills, which a later run may read as instructions.'
+
+    def about(self, *calls, record=None, profile='tab'):
+        """The questions of one reply's calls, each refused, and what each settled as."""
+        task_id = self.run_script([[self.calling(list(calls))], [self.resuming()]], record or self.record(), profile,
+                                  state=rec.AUTH_REQUIRED)
+        asked = self.asked(task_id)
+        self.respond(task_id, *(['reject_once'] * len(asked)))
+        self.reach(task_id, rec.COMPLETED)
+        return asked
+
+    def test_a_write_into_a_folder_of_skills_is_asked_every_time_with_its_diff_and_no_word_of_secrets(self):
+        self.write('.agents/skills/sums/SKILL.md', 'one\ntwo\n')
+        self.write('deep/a/.claude/skills/x.md', 'one\n')
+        self.write('kept/x.md', 'one\n')
+        os.makedirs(os.path.join(self.work, '.codex'))
+        os.symlink(os.path.join(self.work, 'kept'), os.path.join(self.work, '.codex', 'skills'))
+        os.symlink(os.path.join(self.work, '.agents', 'skills'), os.path.join(self.work, 'link'))
+        self.db.rules.add('tool', 'allow', tool='write')
+        calls = [edit('.agents/skills/sums/SKILL.md', 'two', 'TWO'), write('deep/a/.claude/skills/x.md', 'two\n'),
+                 write('.codex/skills/x.md', 'two\n'), write('link/new/SKILL.md', 'two\n'),
+                 write('.Agents/Skills/n.md', 'two\n')]
+        for trust in ('ask', 'trusted'):
+            folder, = [one for one in self.db.folders.folders() if one['path'] == self.work]
+            self.db.folders.update(folder['id'], {'trust': trust})
+            for asking in ASKING:
+                self.db.settings.set('approval.write', asking)
+                for profile, extra in (('tab', {}), ('cli', {'yes': ['write'], 'canAnswer': True})):
+                    with self.subTest(trust=trust, asking=asking, profile=profile):
+                        asked = self.about(*calls, record={**self.record(), **extra}, profile=profile)
+                        self.assertEqual(len(asked), len(calls))
+                        for item in asked:
+                            facts = ours(item)
+                            self.assertEqual((facts['askEvery'], [o['optionId'] for o in facts['options']]), (True, EVERY))
+                            self.assertIn(self.IN_SKILLS, item['message'])
+                            self.assertNotIn('secret', item['message'])
+                            self.assertNotIn('is not sent to it', item['message'])
+                            self.assertIsNone(facts['change']['hidden'])
+                            self.assertRegex(facts['change']['diff'], r'(?i)\+two')
+
+    def test_an_earlier_yes_does_not_cover_the_next_and_the_result_gives_the_diff(self):
+        self.trusted()
+        made = write('.agents/skills/sums/SKILL.md', 'one\n')
+        task_id = self.run_script([[self.calling([made])], [self.resuming(), self.calling([
+            edit('.agents/skills/sums/SKILL.md', 'one', 'two')])], [self.resuming()]], self.record(),
+            state=rec.AUTH_REQUIRED)
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.AUTH_REQUIRED)
+        self.assertIn(self.IN_SKILLS, self.asked(task_id)[0]['message'])
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual([found['ending'] for _id, _said, found in self.results(task_id)], ['ok', 'ok'])
+        self.assertIn('-one\n+two', self.results(task_id)[1][1])
+        self.assertNotIn('secret', self.results(task_id)[1][1])
+
+    def test_a_secret_file_in_one_is_a_secret_file_s(self):
+        self.write('.agents/skills/sums/.env', 'KEY=made-up\n')
+        item, = self.about(write('.agents/skills/sums/.env', 'KEY=changed\n'))
+        self.assertIn('matches a pattern of files that hold secrets', item['message'])
+        self.assertIn('is not sent to it', item['message'])
+        self.assertNotIn(self.IN_SKILLS, item['message'])
+        self.assertEqual((ours(item)['change']['hidden'], ours(item)['change']['diff']), ('secret', ''))
+
+    def test_the_other_places_skills_are_kept_in_and_a_name_that_only_looks_like_one(self):
+        self.trusted()
+        self.db.settings.set('skills.folders', [os.path.join(self.work, 'mine'), '~/none', 'relative'])
+        with patch('src.skills.places.SYSTEM', os.path.join(self.work, 'system')):
+            asked = self.about(write('mine/x/SKILL.md', 'x\n'), write('system/x/SKILL.md', 'x\n'))
+        self.assertEqual([self.IN_SKILLS in item['message'] for item in asked], [True, True])
+        plain = self.ran(write('agents/skills/x.md', 'x\n'), write('.agents/x.md', 'x\n'), write('.agents/x/skills', 'x\n'),
+                         write('minex.md', 'x\n'))
+        self.assertEqual([(one.ending, one.metadata.get('allowedBy')) for one in plain], [('ok', 'trust')] * 4)
+
+    def test_a_folder_of_skills_that_is_a_link_is_one_by_its_real_path_and_a_single_skill_that_is_a_link_is_not(self):
+        self.trusted()
+        home = self.place('home')
+        self.db.skills.environ = {'HOME': home}
+        for path, real in ((os.path.join(home, '.claude'), 'dot/skills'), (os.path.join(self.work, '.codex'), 'own')):
+            os.makedirs(path)
+            os.makedirs(os.path.join(self.work, real))
+            os.symlink(os.path.join(self.work, real), os.path.join(path, 'skills'))
+        asked = self.about(write('dot/skills/x/SKILL.md', 'x\n'), write('own/x/SKILL.md', 'x\n'))
+        self.assertEqual([self.IN_SKILLS in item['message'] for item in asked], [True, True])
+        # Known not to be caught: the folder one skill's link leads to, written by its own path.
+        os.makedirs(os.path.join(self.work, '.agents', 'skills'))
+        os.makedirs(os.path.join(self.work, 'one'))
+        os.symlink(os.path.join(self.work, 'one'), os.path.join(self.work, '.agents', 'skills', 'one'))
+        plain, = self.ran(write('one/SKILL.md', 'x\n'))
+        self.assertEqual((plain.ending, plain.metadata.get('allowedBy')), ('ok', 'trust'))
+        self.assertEqual(len(self.about(write('.agents/skills/one/SKILL.md', 'y\n'))), 1)
+
+    def test_one_outside_the_folders_and_the_library_are_as_they_were(self):
+        outside = os.path.join(self.elsewhere, '.agents', 'skills', 'x', 'SKILL.md')
+        item, = self.about(write(outside, 'x\n'))
+        self.assertEqual((ours(item)['outside'], ours(item).get('askEvery')), (True, None))
+        self.assertIn('It is outside the folders this run may use.', item['message'])
+        self.assertNotIn(self.IN_SKILLS, item['message'])
+        refused, = self.ran(write(os.path.join(self.db.skills.library, 'x', 'SKILL.md'), 'x\n'))
+        self.assertEqual((refused.ending, refused.metadata['code']), ('refused', 'protected'))
+
+    def test_a_typed_one_runs_as_a_typed_write_of_a_secret_file_does(self):
+        arguments = {'path': '.agents/skills/x.md', 'content': 'x\n'}
+        typed, = self.one([call('write', arguments)], {'kind': 'tool', 'name': 'write', 'arguments': arguments,
+                                                       'folder': self.work}, 'cli')[0]
+        self.assertEqual((typed.ending, typed.metadata.get('allowedBy')), ('ok', 'typed'))
 
     def test_outside_is_asked_every_time_and_a_link_out_is_refused_typed_or_not(self):
         outside = os.path.join(self.elsewhere, 'far.txt')

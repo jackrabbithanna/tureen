@@ -11,6 +11,7 @@ How to build Tureen natively, run its checks, and understand how it is put toget
 - libsecret 0.20+ with Secret 1 introspection
 - jsonschema 4.26+, pypdf, and Markdown
 - sqlite-vec 0.1.9, and SQLite 3.41+ with extension loading
+- [PyYAML](https://pyyaml.org) 6.0 (MIT), to read the header of a skill's `SKILL.md`
 - [GTKSourceView](https://wiki.gnome.org/Projects/GtkSourceView) 5, for code highlighting
 - [ziamath](https://ziamath.readthedocs.io) (in `requirements.lock`), with the librsvg introspection data (Rsvg 2.0) and pycairo, for math rendering
 

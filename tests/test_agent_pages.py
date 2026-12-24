@@ -130,9 +130,9 @@ class AgentPagesTests(AgentCase):
         tab = self.ready(self.opened(window.new_agent_tab()))
         pump_until(lambda: tab.guards.roles is not None and tab.guards.pickers, timeout=WAIT)
         self.assertEqual(list(tab.page_scrollers),
-                         ['folders', 'tools', 'agents', 'models', 'asking', 'instructions', 'plan'])
+                         ['folders', 'tools', 'agents', 'skills', 'models', 'asking', 'instructions', 'plan'])
         self.assertEqual([tab.pages.get_page(scroller).get_title() for scroller in tab.page_scrollers.values()][2:],
-                         [_('Sub-agents'), _('Models'), _('Asking'), _('Instructions'), _('Plan')])
+                         [_('Sub-agents'), _('Skills'), _('Models'), _('Asking'), _('Instructions'), _('Plan')])
         self.assertIs(tab.switcher.get_stack(), tab.pages)
         for name, scroller in tab.page_scrollers.items():
             with self.subTest(page=name):

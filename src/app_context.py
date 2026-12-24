@@ -26,7 +26,7 @@ class AppContext:
         self.tools = ToolRegistry()
         db = self.storage.db
         self.executor = Executor(db.settings, db.rules, db.runs, self.services, db.hosts, self.providers.connection,
-                                 db.folders)
+                                 db.folders, db.skills)
         # The outside MCP servers' tools in that registry, registered by `Runtime` as it starts and called over the
         # daemon's connections once it attaches them.
         self.outside_tools = OutsideTools(self.tools, db.servers, lambda job: write_guarded(self.storage.writer, job),

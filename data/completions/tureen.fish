@@ -1,16 +1,17 @@
 # fish completion for tureen, Tureen's command line. Installed where fish looks for vendors' completions
 # (data/meson.build). The commands and their options are fixed text, kept in step with the command line's parsers
-# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings, recipes, saved agents, a
-# recipe's variables and the roles the user added come from `tureen complete`, which asks a Tureen that is running and
-# never starts one: with none running, nothing is offered. fish escapes each name as one word as it inserts it.
+# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings, recipes, saved agents,
+# skills, a recipe's variables and the roles the user added come from `tureen complete`, which asks a Tureen that is
+# running and never starts one: with none running, nothing is offered. fish escapes each name as one word as it
+# inserts it.
 
 # Whether the command line is at the command PATH (the command, and the command of a group: "collections add"),
 # with COUNT arguments typed after it: a number, or +N for N or more; any number when COUNT is not given. --file
-# takes a value but in `recipe run`, where it says that the argument is a file.
+# takes a value but in `recipe run`, where it says that the argument is a file; --yes, but in `skills`.
 function __tureen_at
     set -l words (commandline -opc)
     set -e words[1]
-    set -l groups agents collections history hosts recipe rules settings tools
+    set -l groups agents collections history hosts recipe rules settings skills tools
     set -l path
     set -l count 0
     set -l skip 0
@@ -22,9 +23,12 @@ function __tureen_at
         if test "$word" = --file; and test "$path" = 'recipe run'
             continue
         end
+        if test "$word" = --yes; and test "$path[1]" = skills
+            continue
+        end
         switch $word
             case '--*=*'
-            case --agent --allow-folder --args --budget --continue --count --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --profile --query --question --role --schema --state --system --tool --tools --var --yes
+            case --agent --allow-folder --args --budget --continue --count --document --file --folder --format --from --host --image --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --schema --skill --sort --state --system --tool --tools --var --yes
                 set skip 1
             case '-*'
             case '*'
@@ -111,6 +115,7 @@ complete -c tureen -n '__tureen_at ""' -a rules -d 'List the remembered answers 
 complete -c tureen -n '__tureen_at ""' -a run -d 'Give a model a task to work on with Tureen’s tools'
 complete -c tureen -n '__tureen_at ""' -a search -d 'Search a collection for passages'
 complete -c tureen -n '__tureen_at ""' -a settings -d 'List, read, export and import the settings'
+complete -c tureen -n '__tureen_at ""' -a skills -d 'List, add, update and remove skills, and switch them on and off'
 complete -c tureen -n '__tureen_at ""' -a tools -d 'List and call tools'
 
 # What every command that starts a run takes.
@@ -124,7 +129,7 @@ for command in chat decide image models 'recipe run' run search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end
 # What every command and every command of a group takes.
-for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history export' hosts 'hosts list' 'hosts test' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings export' 'settings import' tools 'tools list' 'tools call'
+for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history export' hosts 'hosts list' 'hosts test' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
 end
 
@@ -253,6 +258,8 @@ complete -c tureen -n '__tureen_at "run"' -l system -x -d 'What to tell the mode
 complete -c tureen -n '__tureen_at "run"' -l max-turns -x -d 'The most turns, no more than the setting'
 complete -c tureen -n '__tureen_at "run"' -l max-minutes -x -d 'The most minutes of work, no more than the setting'
 complete -c tureen -n '__tureen_at "run"' -l plan-first -d 'Plan first, and wait for the plan to be approved'
+complete -c tureen -n '__tureen_at "run"' -l no-skills -d 'Give the run no skills'
+complete -c tureen -n '__tureen_at "run"' -l skill -x -a '(__tureen_names skills)' -d 'A skill to load for this run'
 complete -c tureen -n '__tureen_at "run"' -l folder -x -a '(__fish_complete_directories)' -d 'Work in this folder, with the tools for files and commands'
 complete -c tureen -n '__tureen_at "run"' -l allow-folder -x -a '(__fish_complete_directories)' -d 'A further folder the run may use'
 complete -c tureen -n '__tureen_at "run"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
@@ -277,6 +284,52 @@ complete -c tureen -n '__tureen_at "settings get" 0' -a '(__tureen_names setting
 complete -c tureen -n '__tureen_at "settings export"' -s o -l output -r -F -d 'A new file, or a folder'
 complete -c tureen -n '__tureen_at "settings import"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "settings import" 0' -F
+
+# tureen skills
+complete -c tureen -n '__tureen_at "skills"' -a list -d 'List the skills'
+complete -c tureen -n '__tureen_at "skills"' -a show -d 'Show a skill'
+complete -c tureen -n '__tureen_at "skills"' -a on -d 'Switch a skill on'
+complete -c tureen -n '__tureen_at "skills"' -a off -d 'Switch a skill off'
+complete -c tureen -n '__tureen_at "skills"' -a add -d 'Add skills from a zip, a folder or GitHub'
+complete -c tureen -n '__tureen_at "skills"' -a update -d 'Update a skill from GitHub'
+complete -c tureen -n '__tureen_at "skills"' -a remove -d 'Remove a skill'
+complete -c tureen -n '__tureen_at "skills"' -a check -d 'Check skills for updates'
+complete -c tureen -n '__tureen_at "skills"' -a search -d 'Search SkillsMP for skills'
+complete -c tureen -n '__tureen_at "skills list"' -l place -x -a 'library agents claude codex system folder builtin project' -d 'Only this place'
+complete -c tureen -n '__tureen_at "skills list"' -l folder -x -a '(__fish_complete_directories)' -d 'Also the skills of the project in this folder'
+complete -c tureen -n '__tureen_at "skills list"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "skills show"' -l place -x -a 'library agents claude codex system folder builtin project' -d 'Only this place'
+complete -c tureen -n '__tureen_at "skills show"' -l folder -x -a '(__fish_complete_directories)' -d 'Also the skills of the project in this folder'
+complete -c tureen -n '__tureen_at "skills show"' -l no-text -d 'Leave out the text of SKILL.md'
+complete -c tureen -n '__tureen_at "skills show"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "skills show" 0' -a '(__tureen_names skills)'
+complete -c tureen -n '__tureen_at "skills on"' -l place -x -a 'library agents claude codex system folder builtin' -d 'Only this place'
+complete -c tureen -n '__tureen_at "skills on"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "skills on" 0' -a '(__tureen_names skills)'
+complete -c tureen -n '__tureen_at "skills off"' -l place -x -a 'library agents claude codex system folder builtin' -d 'Only this place'
+complete -c tureen -n '__tureen_at "skills off"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "skills off" 0' -a '(__tureen_names skills)'
+complete -c tureen -n '__tureen_at "skills add"' -l from -x -a 'zip folder github' -d 'What the source is'
+complete -c tureen -n '__tureen_at "skills add"' -l skill -x -d 'Only the skill of this name'
+complete -c tureen -n '__tureen_at "skills add"' -l yes -d 'Install without asking, unless the check warns of a skill'
+complete -c tureen -n '__tureen_at "skills add"' -l replace -d 'With --yes, also replace a skill of the same name'
+complete -c tureen -n '__tureen_at "skills add"' -l no-text -d 'Leave out the text of SKILL.md'
+complete -c tureen -n '__tureen_at "skills add"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "skills add" 0' -F
+complete -c tureen -n '__tureen_at "skills update"' -l yes -d 'Install without asking, unless the check warns of a skill'
+complete -c tureen -n '__tureen_at "skills update"' -l replace -d 'With --yes, also replace a skill changed on this computer'
+complete -c tureen -n '__tureen_at "skills update"' -l no-text -d 'Leave out the text of SKILL.md'
+complete -c tureen -n '__tureen_at "skills update"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "skills update" 0' -a '(__tureen_names library-skills)'
+complete -c tureen -n '__tureen_at "skills remove"' -l yes -d 'Remove it without asking'
+complete -c tureen -n '__tureen_at "skills remove"' -l delete -d 'Delete it for good where the trash does not take it'
+complete -c tureen -n '__tureen_at "skills remove"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "skills remove" 0' -a '(__tureen_names library-skills)'
+complete -c tureen -n '__tureen_at "skills check"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "skills check" +0' -a '(__tureen_names library-skills)'
+complete -c tureen -n '__tureen_at "skills search"' -l sort -x -a 'stars recent' -d 'The order of the results'
+complete -c tureen -n '__tureen_at "skills search"' -l page -x -d 'Which page of the results'
+complete -c tureen -n '__tureen_at "skills search"' -l json -d 'Print the result as JSON'
 
 # tureen tools
 complete -c tureen -n '__tureen_at "tools"' -a list -d 'List the tools'

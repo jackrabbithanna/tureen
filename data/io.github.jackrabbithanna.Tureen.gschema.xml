@@ -3,7 +3,7 @@
   <!-- The window's state, and nothing else: only the window reads these, and losing them costs nothing. -->
   <schema id="io.github.jackrabbithanna.Tureen" path="/io/github/jackrabbithanna/Tureen/">
     <key name="window-width" type="i">
-      <default>1000</default>
+      <default>1280</default>
       <summary>Window width</summary>
       <description>The width of the main window when it is not maximized.</description>
     </key>

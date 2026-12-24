@@ -97,7 +97,9 @@ def primary(marker, with_main):
     runtime = None
     if with_main:
         from provider_fixture import provider_patch
+        import runner_home
         from src.runtime import Runtime
+        runner_home.skills_of_a_child()
         for name, value in [('list_models', ['test']), ('show_model', {'capabilities': ['completion']}),
                             ('list_decision_models', []), ('list_image_models', []), ('running', [])]:
             provider_patch(name, return_value=value).start()

@@ -27,7 +27,7 @@ An agent's run can use Tureen's own tools:
 
 It can also use the tools of outside MCP servers you added in Preferences, chosen for each session: see [Outside MCP servers](mcp-client.md). Their calls are asked about by each server's trust level. A run with a working folder also has the tools that list, search, read, write and edit files, run commands and use git, in the folders you grant it: see [Files, commands and git](os-agent.md). What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
 
-An agent's run also has tools of its own, which work on the run itself rather than on anything outside it: **Keep a Plan** (`update_plan`), with which the orchestrator keeps a list of its steps (see [The plan](planning.md#the-plan)), **Ask a Question** (`ask_user`), with which the orchestrator asks you to choose (see [Questions with options](planning.md#questions-with-options)), and five tools that start other agents of the run and work with them (see [Sub-agents](#sub-agents)). They are switches of their own, the plan's on the tab's **Plan** page, the question's on its **Asking** page and the five on its **Sub-agents** page, and are never offered in a chat, to a recipe's run, or to a program that uses [Tureen's MCP server](mcp-server.md).
+An agent's run also has tools of its own, which work on the run itself rather than on anything outside it: **Keep a Plan** (`update_plan`), with which the orchestrator keeps a list of its steps (see [The plan](planning.md#the-plan)), **Ask a Question** (`ask_user`), with which the orchestrator asks you to choose (see [Questions with options](planning.md#questions-with-options)), **Create a Skill** (`create_skill`), with which the orchestrator writes a skill for Tureen's library once you have read it and said yes (see [A skill the agent writes](skills.md#a-skill-the-agent-writes)), and five tools that start other agents of the run and work with them (see [Sub-agents](#sub-agents)). They are switches of their own, the plan's on the tab's **Plan** page, the question's on its **Asking** page, the skill's on its **Tools** page (**Create skills**, off until you switch it on) and the five on its **Sub-agents** page, and are never offered in a chat, to a recipe's run, or to a program that uses [Tureen's MCP server](mcp-server.md). A run that is offered skills also has the tools that load and read them, which are on no page: see [How a run uses a skill](skills.md#how-a-run-uses-a-skill).
 
 ### Web search by the host
 
@@ -52,18 +52,21 @@ The tab is split in two by a handle you can drag: the run above, and below it wh
 | Page | What it holds |
 | --- | --- |
 | **Folders** | **Working Folder**, **No folder chosen** to begin with, with **Choose Folder…**; **Further Folders**, a line for each one chosen, with **Add Folder…**; and, where the working folder is the Flatpak's workspace, **Workspace Files**. See [Granting a folder](os-agent.md#granting-a-folder) |
-| **Tools** | **Search tools**, then a switch for each of Tureen's tools; **Files and Commands**, the tools that work on files, under one switch that turns them all on or off; and each outside server's tools under its name (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)). Once the tools are read, its title says how many are on, such as **Tools: 16/17** |
+| **Tools** | **Search tools**, then a switch for each of Tureen's tools, **Create skills** among them; **Files and Commands**, the tools that work on files, under one switch that turns them all on or off; and each outside server's tools under its name (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)). Once the tools are read, its title says how many are on, such as **Tools: 16/18** |
 | **Sub-agents** | **Sub-agents** (see [Sub-agents](#sub-agents)); and while that is on, **Recipes sub-agents may run** |
+| **Skills** | **Skills**, a switch for all of them; **Search skills**, by name or description; then each skill a run would be offered, by the place it is kept in, the working folder's project first, with a choice for this session: **Off**, **Model Chooses** or **Always Loaded**. Click a skill to read it |
 | **Models** | **Roles** and **Allowed Models**, for this session (see [Session settings](#session-settings)) |
 | **Asking** | **Ask a Question**, when to ask for each class of call, **Maximum reply length (tokens)**, **Tool result share of the context (%)** and **Maximum tool result (tokens)**, for this session (see [Session settings](#session-settings)) |
 | **Instructions** | The orchestrator's instructions for this tab (see [The instructions](#the-instructions)) |
 | **Plan** | **Plan tool**, the plan's switch, and **Plan first**; the session's plan as it stands, and each sub-agent's (see [The Plan page](planning.md#the-plan-page)). While steps are left, its title says how many are done, such as **Plan 2/5** |
 
+**A skill by its name.** A task that begins with `/` and a skill's name loads that skill for the run. The names are offered as you type: Up and Down move, Enter or Tab takes one, Escape closes the list. A skill set to **Off** on the Skills page can be named so too, but not while **Skills** is off. See [Skills](skills.md).
+
 **In a new tab** every tool is on but **Web search by the host** and the outside servers' tools, **Plan tool** and **Sub-agents** are on, and no folder is chosen. **A file tool needs a working folder:** while one of **Files and Commands** is on and no folder is chosen, **Run** is off, and the line under the task says **A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page.**, or, with no folder granted yet, **No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page.** A run with no file tool on needs no folder, and has none. A run with a working folder is described in [Files, commands and git](os-agent.md#a-run-in-a-folder).
 
 The run's turns appear above the lower half as they happen. Each turn is a heading, **Turn 1**, **Turn 2** and so on, with the orchestrator's text and a card for each tool call: its title, the role, host and model it used, its arguments (collapsed), and its result drawn as the tool's own result, such as a decision's answers, an image, a list of passages or text. A turn that showed nothing says under its heading what happened instead: the reply held only reasoning and the model was asked again, the reply was empty and the model was nudged, the reply was cut off as the model reasoned and the model was told, or the request failed.
 
-A call to **Generate Text**, **Decide** or **Generate Image** has a button to open what it asked in a tab of its own: **Open as Chat**, **Open as Decision** or **Open as Image**. The new tab holds a draft with the prompt (or the text and questions) and the model; nothing is sent.
+A call to **Generate Text**, **Decide** or **Generate Image** has a button to open what it asked in a tab of its own: **Open as Chat**, **Open as Decision** or **Open as Image**. The new tab holds a draft with the prompt (or the text and questions) and the model; nothing is sent. A stored result the call named by its handle, such as `{{text#1}}`, is put in as its text. One that cannot be put in is left as the agent wrote it, and the window says so. Images are not carried.
 
 Clicking **Run** again in the same tab, once a run has ended, adds another run to the same session. The model is sent the earlier tasks, with their calls and results, as a chat's earlier turns are sent.
 
@@ -146,6 +149,7 @@ When a call needs a role that has no model, the run asks on a **Model needed** c
 | **Maximum reply length (tokens)** (`agent.max_output_tokens`) | Automatic | Each reply of the orchestrator. Empty is automatic, 0 leaves it to the host, a number is a fixed cap |
 | **Tool result share of the context (%)** (`agent.result_share`) | Automatic | What a model reads of one tool's result, as a percent of its context, from 1 to 100. Empty is automatic: 12.5, an eighth |
 | **Maximum tool result (tokens)** (`agent.max_result_tokens`) | Automatic | What a model reads of one tool's result, whatever its context, at least 256. Empty is automatic: 32,768 |
+| **Skill list share of the context (%)** (`skills.list_share`) | 2 | What the list of skills may fill of a model's context as an agent's run begins, as a percent, from 1 to 10. A longer list has its descriptions cut, then gives names alone, then only how many skills there are. Where a model's context is not known, the list may take 16,000 characters |
 
 They are on the **Tools** page of Preferences under **Limits**. A [recipe](recipes.md) may lower them for its own runs.
 
@@ -301,6 +305,7 @@ A *saved agent* is a name, a few words of description, and what a tab is set to,
 - the **Instructions**, where the tab has its own;
 - the tools on the **Tools** page, and **Plan tool** and **Sub-agents**, where they differ from a new tab's;
 - the recipes sub-agents may run, by their names;
+- what the **Skills** page says of [skills](skills.md#choosing), by their names;
 - the session's **Roles** and **Allowed Models**, and its own settings, those of the **Asking** page among them.
 
 **It holds no folder and no task.** The working folder and the further folders are chosen in the tab each time, and a task kept with its settings is a [recipe](recipes.md).

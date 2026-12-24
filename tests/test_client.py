@@ -459,13 +459,21 @@ class DeadlineTests(ClientCase):
         self.assertEqual(found.pop('changes/revert'), 4 * os_write.KEEP_SECONDS + CALL_SECONDS)
         # An export of the Flatpak's workspace copies up to half a gigabyte into a folder of the document portal.
         self.assertEqual(found.pop('workspace/export'), client_module.EXPORT_SECONDS)
+        # A skill's removal walks the library, then waits for the desktop's trash.
+        self.assertEqual(found.pop('skills/remove'), client_module.REMOVE_SKILL_SECONDS)
+        # An archive of skills is unpacked in a minute at most, and as many skills as it offers may be installed at once.
+        for method in ('skills/unpack', 'skills/install'):
+            self.assertEqual(found.pop(method), 120.0)
+        # SkillsMP's token goes to the keyring, and a search there has half a minute.
+        self.assertEqual(found.pop('skillsmp/setToken'), client_module.KEYRING_SECONDS)
+        self.assertEqual(found.pop('skillsmp/search'), 45.0)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 92)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
+        self.assertEqual(len(found), 100)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
         # tools/list, models/resolve, the roles' 3, the allowed models' 2, the recipes' 6, the saved agents' 5, the
-        # servers' 2 reads, and
-        # their test (a job: the call returns at once), accept, setTool and log, the granted folders' 4, the workspace's
+        # skills' 3 beside their removal, a fetch of one from GitHub and a check for updates (jobs), a preview of an import and its letting go,
+        # the servers' 2 reads, and their test (a job: the call returns at once), accept, setTool and log, the granted folders' 4, the workspace's
         # list, and the file changes' 2, and a model's own settings' 2, and the settings file's export, its import and
-        # the list of imports that wait, and the session's plan (`sessions/plan`)
+        # the list of imports that wait, and the session's plan (`sessions/plan`), and SkillsMP's status
 
 
 class LostTests(ClientCase):

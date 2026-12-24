@@ -32,7 +32,7 @@ from src import flatpak
 from src.tools import READ, ToolResult, paths
 from src.widgets import timeline as tl
 from src.settings_descriptors import reach_words
-from src.widgets import agent_folders
+from src.widgets import agent_folders, agent_view
 from src.widgets.agent_folders import AgentFolders, workspace_words
 from src.widgets.agent_view import FORM_LEAST, AgentTab, decide_result
 from src.widgets.approval_card import ApprovalCard
@@ -44,7 +44,7 @@ from test_chat_view import (ALLOW, GIF, ToolCase, answer, calls, cut_reasoning, 
                             silent, texts)
 from provider_fixture import provider_patch
 from test_ui import pump_until
-from tool_kit import KitTool, Roled, kit_tools
+from tool_kit import Keep, KitTool, Roled, kit_tools
 
 WAIT = 15
 # What a stuck loop's closing says (`agent.stuck.note`), and the turn limit's setting.
@@ -765,6 +765,7 @@ class AgentViewTests(AgentCase):
         self.assertIs(tab.folders.note.get_parent(), editor)
         self.assertTrue(tab.pages.is_ancestor(editor) and tab.switcher.is_ancestor(editor))
         for name, each in (('folders', tab.folders), ('tools', tab.tools_list), ('agents', tab.agents_list),
+                           ('skills', tab.skills_page),
                            ('models', tab.guards.models_page), ('asking', tab.guards.asking_page),
                            ('instructions', tab.instructions), ('plan', tab.plan_page)):
             self.assertTrue(each.is_ancestor(tab.page_scrollers[name]))
@@ -2818,6 +2819,303 @@ class SubagentPanelTests(AgentCase):
         del tab._newest  # the tab's own again: it has no run
         tab.rows.agents = {}
         tab._changed()
+
+STORY = 'A dolphin met an antelope.\nThey spoke of {{ rivers }} & the <sea>.'
+DECIDED = {'answers': {'topic': {'type': 'choice', 'answer': 'friendship'}, 'fit': {'type': 'noul', 'answer': 0.5}}}
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class PutInTests(AgentCase):
+    """A call opened as a tab of its own holds what its handles stood for (WP-316)."""
+
+    def setUp(self):
+        super().setUp()
+        self.drafts, self.toasts, self.gates = [], [], []
+        self.runtime.context.tools.register('keep', [Keep()])
+        self.context.directory.apply_tools(self.runtime.engine.list_tools())
+        self.stack.enter_context(provider_patch('list_decision_models', return_value=[]))
+        self.addCleanup(self.close_drafts)
+
+    def close_drafts(self):
+        for gate in self.gates:
+            gate.set()
+        for draft in self.drafts:
+            draft.draft.close(discard=True)
+
+    def session(self, *stores, then=()):
+        """A window, and an agent's tab whose run stored `stores` (each the arguments of a `kit_store`) in order,
+        then went on with the replies `then`; the toasts the window shows are kept in `toasts`."""
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.stack.enter_context(patch.object(window.toast_overlay, 'add_toast', side_effect=self.toasts.append))
+        self.begin(tab, 'Look into it.', *[calls(made('kit_store', **each)) for each in stores], *then,
+                   answer('All done.'), tools=('kit_store',))
+        self.assertEqual(self.reach(tab, rec.COMPLETED)['status']['state'], rec.COMPLETED)
+        self.settled(tab)
+        return window, tab
+
+    def act(self, tab, name, **arguments):
+        """What the button of a call of `name` does, its row's id `call`."""
+        ours = {'host': self.storage.get_all_hosts()[0]['id'], 'model': 'test'}
+        return tab._opener(name, arguments, ours, 'call')[1]
+
+    def new_tab(self, window, before):
+        pump_until(lambda: len(set(window.tabs()) - before) == 1, timeout=WAIT)
+        opened, = set(window.tabs()) - before
+        self.drafts.append(opened)
+        return opened
+
+    def opens(self, window, tab, name, **arguments):
+        """The tab a call opens, once it is there."""
+        before = set(window.tabs())
+        self.act(tab, name, **arguments)()
+        return self.new_tab(window, before)
+
+    def written(self, chat, text):
+        pump_until(lambda: chat.chat_input.entry.read_draft() == text, timeout=WAIT)
+
+    def said(self):
+        return [toast.get_title() for toast in self.toasts]
+
+    def one(self, *names):
+        return _('{0} could not be put in. The tab holds its name as the agent wrote it.').format(*names)
+
+    def artifact_file(self, tab, handle):
+        engine = self.runtime.engine
+        return engine.artifact_store._path(engine.artifact_store.find(tab.strategy.chat_id, handle)['id'])
+
+    def held_read(self, tab):
+        """The reads of artifacts held until the gate given back is set, and an event set as one arrives."""
+        gate, reached, read = threading.Event(), threading.Event(), self.runtime.engine.read_artifact
+        self.gates.append(gate)
+
+        def waits(params):
+            reached.set()
+            gate.wait(WAIT)
+            return read(params)
+        self.stack.enter_context(patch.object(self.runtime.engine, 'read_artifact', side_effect=waits))
+        return gate, reached
+
+    def test_a_decision_s_card_opens_with_the_text_in_its_state_and_its_questions(self):
+        questions = {
+            'kind': {'type': 'choice', 'criteria': 'What is {{text#1}}?',
+                     'options': [{'name': 'fable', 'description': 'As {{ text#1 }}'}, {'name': 'news'}]},
+            'length': {'type': 'score', 'criteria': 'How long?', 'levels': ['short', '{{text#1}}']}}
+        # A result the kit gives as `decide` would, on a card named so.
+        class Asked(Decided):
+            name = 'kit_asked'
+        self.runtime.context.tools.register('asked', [Asked()])
+        self.context.directory.apply_tools(self.runtime.engine.list_tools())
+        opener = AgentTab._opener
+
+        def as_decide(tab, name, arguments, ours, row_id=None):
+            return opener(tab, 'decide' if name == 'kit_asked' else name, arguments, ours, row_id)
+        with patch.object(AgentTab, '_opener', as_decide):
+            window, _first = self.window()
+            tab = self.conductor(window)
+            self.begin(tab, 'Judge it.', calls(made('kit_store', kind='text', text='A tale.')),
+                       calls(made('kit_asked', state='{{text#1}}', questions=questions)), answer('Judged.'),
+                       tools=('kit_store', 'kit_asked'))
+            self.reach(tab, rec.COMPLETED)
+            self.settled(tab)
+            card = self.card(tab, 'kit_asked')
+            pump_until(card.open_button.get_visible, timeout=WAIT)
+            before = set(window.tabs())
+            self.click(card.open_button)
+            decision = self.new_tab(window, before)
+        self.assertIsInstance(decision, DecisionTab)
+        pump_until(lambda: decision.state_text() == 'A tale.', timeout=WAIT)
+        self.assertEqual(decision.form.value(), {
+            'kind': {'type': 'choice', 'instructions': 'What is A tale.?',
+                     'criteria': {'fable': 'As A tale.', 'news': None}},
+            'length': {'type': 'score', 'instructions': 'How long?', 'criteria': ['short', 'A tale.']}})
+        # The call itself was given the same.
+        given, = self.runtime.context.tools.tool_set(['kit_asked']).get('kit_asked').calls
+        self.assertEqual(given['state'], 'A tale.')
+
+    def test_each_kind_of_call_opens_with_what_its_handles_stood_for(self):
+        window, tab = self.session(dict(kind='text', text=STORY), dict(kind='decision', structured=DECIDED),
+                                   dict(kind='passages', structured={'hits': [{'title': 'Sea', 'text': 'Salt.'}]}))
+        chat = self.opens(window, tab, 'generate_text',
+                          prompt='On {{text#1}}: {{decision#1.answers.topic.answer}}, {{passages#1.hits[0].text}}')
+        self.assertIsInstance(chat, ChatTab)
+        # Word for word, and what is put in is not read again: its own braces stay.
+        self.written(chat, f'On {STORY}: friendship, Salt.')
+        decision = self.opens(window, tab, 'decide', state='{{decision#1}}', questions={
+            'q': {'type': 'noul', 'criteria': 'Is it {{decision#1.answers.topic.answer}}?'}})
+        pump_until(lambda: decision.state_text() == json.dumps(DECIDED['answers'], separators=(',', ':')), timeout=WAIT)
+        self.assertEqual(decision.form.value(), {'q': {'type': 'noul', 'instructions': 'Is it friendship?'}})
+        image = self.opens(window, tab, 'generate_image', prompt='Draw {{text#1}}')
+        self.assertIsInstance(image, ImageTab)
+        pump_until(lambda: image.prompt() == f'Draw {STORY}', timeout=WAIT)
+        self.assertEqual(self.said(), [])
+
+    def test_what_cannot_be_put_in_stays_and_is_said_once(self):
+        window, tab = self.session(dict(kind='text', text='Gone.'), dict(kind='text', text='Damaged.'),
+                                   dict(kind='image', data=GIF, media_type='image/png'),
+                                   dict(kind='text', text='Here.'),
+                                   dict(kind='decision', structured=DECIDED))
+        os.remove(self.artifact_file(tab, 'text#1'))
+        damaged = self.artifact_file(tab, 'text#2')
+        os.chmod(damaged, 0o600)
+        with open(damaged, 'wb') as file:
+            file.write(b'DAMAGED.')
+        for token, handle in (('{{text#9}}', 'text#9'), ('{{text#1}}', 'text#1'), ('{{text#2}}', 'text#2'),
+                              ('{{image#1}}', 'image#1'), ('{{ text#3.nowhere }}', 'text#3'),
+                              ('{{decision#1.answers.none}}', 'decision#1')):
+            with self.subTest(token=token):
+                self.toasts.clear()
+                chat = self.opens(window, tab, 'generate_text', prompt=f'{token}, {token} and {{{{text#3}}}}')
+                self.written(chat, f'{token}, {token} and Here.')
+                pump_until(lambda: self.toasts, timeout=WAIT)
+                self.assertEqual(self.said(), [self.one(handle)])
+                self.assertFalse(self.toasts[0].get_use_markup())
+        self.toasts.clear()
+        with patch.object(self.runtime.engine, 'read_artifact', side_effect=RuntimeError('No answer')):
+            chat = self.opens(window, tab, 'generate_text', prompt='{{text#3}}')
+        self.written(chat, '{{text#3}}')
+        pump_until(lambda: self.said() == [self.one('text#3')], timeout=WAIT)
+        self.toasts.clear()
+        chat = self.opens(window, tab, 'generate_text', prompt='{{text#9}} {{ name }} {{image#1}} {{text#9.a}} {{x#y}}')
+        self.written(chat, '{{text#9}} {{ name }} {{image#1}} {{text#9.a}} {{x#y}}')
+        pump_until(lambda: self.toasts, timeout=WAIT)
+        self.assertEqual(self.said(), [_('{0} could not be put in. The tab holds their names as the agent wrote '
+                                         'them.').format('text#9, image#1')])
+
+    def test_the_text_put_into_one_draft_has_a_bound(self):
+        window, tab = self.session(dict(kind='text', text='x' * 11), dict(kind='text', text='é' * 4),
+                                   dict(kind='text', text='ab'), dict(kind='text', text='cde'))
+        read = agent_view.read_whole
+        with patch.object(agent_view, 'PUT_IN_BYTES', 10), \
+                patch.object(agent_view, 'read_whole', side_effect=read) as whole:
+            # The first is over by itself; the second and third fill the bound; the fourth would pass it.
+            chat = self.opens(window, tab, 'generate_text', prompt='{{text#1}} {{text#2}} {{text#3}} {{text#4}}')
+            self.written(chat, '{{text#1}} éééé ab {{text#4}}')
+            self.assertEqual(whole.call_count, 3)  # what its size says is over is not read
+            pump_until(lambda: self.toasts, timeout=WAIT)
+            self.assertIn('text#1, text#4', self.said()[0])
+            # Each place a text goes counts.
+            chat = self.opens(window, tab, 'generate_text', prompt='{{text#4}}' * 4)
+            self.written(chat, '{{text#4}}' * 4)
+            chat = self.opens(window, tab, 'generate_text', prompt='{{text#4}}' * 3)
+            self.written(chat, 'cde' * 3)
+
+    def test_a_call_with_no_handle_opens_at_once_and_reads_nothing(self):
+        window, tab = self.session(dict(kind='text', text='Here.'))
+        with patch.object(agent_view, 'read_whole') as whole, \
+                patch.object(self.runtime.engine, 'read_artifact') as read:
+            for prompt in ('Write a line.', 'Dear {{ name }}, {{x#y}} {text#1}'):
+                chat = self.act(tab, 'generate_text', prompt=prompt)()
+                self.drafts.append(chat)
+                self.assertIsInstance(chat, ChatTab)
+                self.written(chat, prompt)
+            # A recipe's step was filled before it was written: what it holds is what it was given.
+            _label, act = tab._opener('generate_text', {'prompt': '{{text#1}}'}, {'filled': True}, 'call')
+            chat = act()
+            self.drafts.append(chat)
+            self.written(chat, '{{text#1}}')
+        whole.assert_not_called()
+        read.assert_not_called()
+        self.assertEqual(self.said(), [])
+
+    def test_while_it_reads_the_button_is_off_and_a_second_press_opens_nothing(self):
+        host = self.storage.get_all_hosts()[0]['name']
+        window, tab = self.session(
+            dict(kind='text', text='Here.'),
+            then=(calls(made('generate_text', model={'host': host, 'name': 'test'}, prompt='Say {{text#1}}')),
+                  answer('Said.')))
+        card = self.card(tab, 'generate_text')
+        pump_until(card.open_button.get_visible, timeout=WAIT)
+        gate, reached = self.held_read(tab)
+        before = set(window.tabs())
+        self.click(card.open_button)
+        pump_until(reached.is_set, timeout=WAIT)
+        self.assertFalse(card.open_button.get_sensitive())
+        card._open()
+        self.assertEqual((set(window.tabs()), len(tab._openings)), (before, 1))
+        gate.set()
+        chat = self.new_tab(window, before)
+        self.written(chat, 'Say Here.')
+        pump_until(lambda: self.context.services.idle and card.open_button.get_sensitive(), timeout=WAIT)
+        self.assertEqual((set(window.tabs()) - before, self.said(), tab._openings), ({chat}, [], {}))
+
+    def test_a_read_that_is_late_opens_with_the_name_and_says_so(self):
+        window, tab = self.session(dict(kind='text', text='Here.'))
+        gate, reached = self.held_read(tab)
+        with patch.object(agent_view, 'PUT_IN_SECONDS', 0.3):
+            chat = self.opens(window, tab, 'generate_text', prompt='Say {{text#1}}')
+        self.written(chat, 'Say {{text#1}}')
+        pump_until(lambda: self.said() == [self.one('text#1')], timeout=WAIT)
+        tabs = set(window.tabs())
+        gate.set()  # what comes after it opens nothing more
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        settled = []
+        GLib.idle_add(lambda: settled.append(True) and False)
+        pump_until(lambda: settled, timeout=WAIT)
+        self.assertEqual((set(window.tabs()), len(self.toasts)), (tabs, 1))
+
+    def test_a_tab_closed_while_it_reads_opens_nothing(self):
+        window, tab = self.session(dict(kind='text', text='Here.'))
+        gate, reached = self.held_read(tab)
+        self.act(tab, 'generate_text', prompt='Say {{text#1}}')()
+        pump_until(reached.is_set, timeout=WAIT)
+        opening, = tab._openings.values()
+        with patch.object(tab, '_open_draft') as opened:
+            self.close_agent(tab)
+            self.assertEqual((opening.ended, opening.timer, tab._openings), (True, 0, {}))
+            gate.set()
+            pump_until(lambda: self.context.services.idle, timeout=WAIT)
+            settled = []
+            GLib.idle_add(lambda: settled.append(True) and False)
+            pump_until(lambda: settled, timeout=WAIT)
+        opened.assert_not_called()
+        self.assertEqual(self.said(), [])
+
+    def test_a_handle_of_a_run_not_read_yet_waits_for_it(self):
+        window, tab = self.session(dict(kind='text', text='Here.'))
+        session, before = tab.timeline.session, set(window.tabs())
+        with patch.object(tab.timeline, 'complete', False), \
+                patch.object(tab.timeline, 'session', type('Part', (), {'runs': {}})()):
+            self.act(tab, 'generate_text', prompt='Say {{text#1}}')()
+            opening, = tab._openings.values()
+            self.assertFalse(opening.reading)
+        self.assertIs(tab.timeline.session, session)
+        tab.timeline.emit('loaded')
+        self.written(self.new_tab(window, before), 'Say Here.')
+        self.assertEqual(self.said(), [])
+
+    def test_a_sub_agent_s_call_names_the_session_s_artifacts_and_its_answer_is_one(self):
+        from test_agent_subagents import spawn, wait
+        host = {'host': self.storage.get_all_hosts()[0]['name'], 'name': 'test'}
+        parent = iter([calls(made('kit_store', kind='text', text='The parent’s.')),
+                       calls(spawn('Look around.', name='scout')), calls(wait(seconds=30))])
+        child = iter([calls(made('kit_store', kind='text', text='The child’s.')),
+                      calls(made('generate_text', model=host, prompt='Say {{text#1}}')), answer('Found it.')])
+
+        def chat(**kwargs):
+            offered = [tool['function']['name'] for tool in kwargs.get('tools') or ()]
+            if 'spawn_agent' in offered:
+                return next(parent, answer('All done.'))(**kwargs)
+            return (next(child) if offered else answer('Said.'))(**kwargs)
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.stack.enter_context(patch.object(window.toast_overlay, 'add_toast', side_effect=self.toasts.append))
+        tab.agent_switches.switch.set_active(True)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Look for it.', tools=('kit_store',))
+        self.assertEqual(self.reach(tab, rec.COMPLETED)['status']['state'], rec.COMPLETED)
+        self.settled(tab)
+        card = self.card(tab, 'generate_text')
+        self.assertTrue(card.row.fields.get('owner'))
+        pump_until(card.open_button.get_visible, timeout=WAIT)
+        before = set(window.tabs())
+        self.click(card.open_button)
+        self.written(self.new_tab(window, before), 'Say The parent’s.')
+        # What the child stored, what its writer said, and its own answer, kept as its run ended.
+        self.written(self.opens(window, tab, 'generate_text', prompt='{{text#2}} {{text#3}} {{text#4}}'),
+                     'The child’s. Said. Found it.')
+        self.assertEqual(self.said(), [])
+
 
 # The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
 # guarded. Those of sessions, drafts, settings and roles; `test_window_modes` holds the tables to the tests.

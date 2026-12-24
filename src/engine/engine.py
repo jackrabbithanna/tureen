@@ -65,6 +65,11 @@ from .schema import SchemaViolation
 from .sessions import SessionCalls, quick_refusal
 from .settings import SettingCalls
 from .settings_import import SettingImportCalls
+from .skill_imports import SkillImportCalls
+from .skill_making import SkillMakingCalls
+from .skill_updates import SkillUpdateCalls
+from .skillsmp import SkillsMPCalls
+from .skills import SkillCalls
 from .tools import ToolCalls
 from .upkeep import UpkeepCalls
 
@@ -1125,14 +1130,14 @@ class _Timers:
 
 
 class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
-             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, ServerCalls, FolderCalls, ChangeCalls,
-             ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
+             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, SkillCalls, SkillImportCalls, SkillUpdateCalls,
+             SkillMakingCalls, SkillsMPCalls, ServerCalls, FolderCalls, ChangeCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
     Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, saved agents,
-    outside MCP servers, granted folders, file changes, tools, the knowledge library and the store itself are its too
-    (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `settings_import`, `rules`, `roles`,
-    `recipes`, `agents`, `servers`, `folders`, `changes`, `tools`,
+    skills, outside MCP servers, granted folders, file changes, tools, the knowledge library and the store itself are
+    its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `settings_import`, `rules`, `roles`,
+    `recipes`, `agents`, `skills`, `skill_imports`, `skill_updates`, `skill_making`, `skillsmp`, `servers`, `folders`, `changes`, `tools`,
     `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
@@ -1145,7 +1150,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self.run_store, self.settings_store, self.artifact_store = stores.runs, stores.settings, stores.artifacts
         self.connections, self.host_store, self.rule_store = stores.connections, stores.hosts, stores.rules
         self.recipe_store, self.server_store, self.folder_store = stores.recipes, stores.servers, stores.folders
-        self.agent_store = stores.agents
+        self.agent_store, self.skill_store = stores.agents, stores.skills
         self.change_store = stores.changes
         if hasattr(self.folder_store, 'changed'):
             self.folder_store.changed = self._folders_changed
@@ -1155,6 +1160,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self.round_trip = round_trip
         self._kinds: dict = {}
         self._lock = threading.Lock()
+        self._skills_lock = threading.Lock()  # `engine.skills`: one change of a skill at a time
         self._runs: dict = {}
         self._feeds: dict = {}
         self._subscriptions: dict = {}  # id -> (Feed or None, Outbox)
@@ -1198,6 +1204,9 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._init_settings()
         self._init_setting_imports()
         self._init_imports()
+        self._init_skill_imports()
+        self._init_skill_updates()
+        self._init_skillsmp()
         self._init_servers()
         self._init_upkeep()
         if context is not None:
@@ -1283,6 +1292,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             outbox.end(STOPPED)
         self._sweep_uploads(every=True)
         self._sweep_previews(every=True)
+        self._sweep_imports(every=True)
+        self._stop_skillsmp()
         self._cancel_searches(every=True)
         if self.storage.writer.error is None:
             self._drop_exports()  # the timer that would have removed them has stopped
@@ -1297,6 +1308,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         if left:
             log.warning('Engine threads still running after stop: %s', ', '.join(left))
         self._remove_downloads()  # once the fetches that wrote there have ended
+        self._remove_scratch()
         return left
 
     @property
@@ -2353,6 +2365,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                     except jsonschema.ValidationError as exc:
                         raise invalid(f"The answer to {entry['interruptId']} does not fit its schema: {exc.message}",
                                       ('message', 'parts')) from None
+                    if ev.ticks_unasked(asked[entry['interruptId']], entry.get('payload')):
+                        raise invalid(f"The approval {entry['interruptId']} has no boxes to tick", ('message', 'parts'))
             return
         if entries or not results:
             raise invalid('The run waits for the results of tool calls', ('message', 'parts'))

@@ -717,11 +717,14 @@ COMMAND_MODULES = sorted(PARSER_MODULES + [
     'src.attach_failure', 'src.cli.agents', 'src.cli.chat', 'src.cli.collections', 'src.cli.decide', 'src.cli.files', 'src.cli.folders',
     'src.cli.history', 'src.cli.hosts',
     'src.cli.image', 'src.cli.model_options', 'src.cli.models', 'src.cli.options', 'src.cli.recipe', 'src.cli.rules',
-    'src.cli.run', 'src.cli.search', 'src.cli.service', 'src.cli.settings', 'src.cli.tools', 'src.engine', 'src.engine.attach',
+    'src.cli.run', 'src.cli.search', 'src.cli.service', 'src.cli.settings', 'src.cli.skills', 'src.cli.tools', 'src.engine', 'src.engine.attach',
     'src.engine.client', 'src.engine.connection', 'src.engine.errors', 'src.engine.events', 'src.engine.feed',
     'src.engine.lock', 'src.engine.names', 'src.engine.peer', 'src.engine.records', 'src.engine.schema',
-    'src.engine.server', 'src.engine.wire', 'src.flatpak', 'src.run_words', 'src.sent_files', 'src.settings_descriptors',
-    'src.settings_policy'])  # `SKIPPABLE`, for a request's `yes` (WP-82); it loads no more than its descriptors
+    'src.engine.server', 'src.engine.wire', 'src.flatpak',
+    'src.hidden_text',  # what `tureen skills` shows by its code point (WP-304); it loads nothing
+    'src.run_words', 'src.sent_files', 'src.settings_descriptors',
+    'src.settings_policy',  # `SKIPPABLE`, for a request's `yes` (WP-82); it loads no more than its descriptors
+    'src.skill_choice'])  # the form of a request's `skills` (WP-303), for the records; it loads nothing
 # What a command that starts a run loads besides (`tools call`): the runner, and the reader it follows the run with.
 RUN_MODULES = sorted(COMMAND_MODULES + ['src.artifact_ids', 'src.cli.runner', 'src.engine.reader'])
 # What `tureen complete` loads besides the parser: itself, the socket's client half and the runtime folder's rules
@@ -729,7 +732,8 @@ RUN_MODULES = sorted(COMMAND_MODULES + ['src.artifact_ids', 'src.cli.runner', 's
 COMPLETE_MODULES = sorted(PARSER_MODULES + [
     'src.cli.complete', 'src.engine', 'src.engine.attach', 'src.engine.connection', 'src.engine.errors',
     'src.engine.events', 'src.engine.lock', 'src.engine.names', 'src.engine.peer', 'src.engine.records',
-    'src.engine.schema', 'src.engine.server', 'src.engine.wire', 'src.settings_descriptors', 'src.settings_policy'])
+    'src.engine.schema', 'src.engine.server', 'src.engine.wire', 'src.settings_descriptors', 'src.settings_policy',
+    'src.skill_choice'])
 # Every command's module, and the model options the commands that ask a model share.
 COMMANDS = tuple(f'src.cli.{name}' for name in (*names.COMMANDS, 'model_options'))
 # Never loaded by a command.

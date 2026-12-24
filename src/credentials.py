@@ -24,6 +24,9 @@ SERVER_PARTS = ('environment', 'headers')
 # A granted folder's secret environment values (step 7, WP-175), given to the commands run in it: under a schema of
 # their own, named by the folder's id and the value's name.
 FOLDER_SCHEMA = 'io.github.jackrabbithanna.Tureen.FolderSecret'
+# SkillsMP's one token (step 13, WP-309), the person's own, for its searches alone: under a schema of its own too.
+SKILLSMP_SCHEMA = 'io.github.jackrabbithanna.Tureen.SkillsMPToken'
+SKILLSMP_ATTRIBUTES = {'service': 'skillsmp'}
 
 
 def _state(error):
@@ -51,6 +54,8 @@ class CredentialStore:
         self.folder_schema = Secret.Schema.new(FOLDER_SCHEMA, Secret.SchemaFlags.NONE,
                                                {'folder': Secret.SchemaAttributeType.STRING,
                                                 'name': Secret.SchemaAttributeType.STRING})
+        self.skillsmp_schema = Secret.Schema.new(SKILLSMP_SCHEMA, Secret.SchemaFlags.NONE,
+                                                 {'service': Secret.SchemaAttributeType.STRING})
 
     validate = staticmethod(check_key)
 
@@ -237,3 +242,70 @@ class CredentialStore:
         self.keyring = LOCKED if remaining else AVAILABLE
         if remaining:
             raise CredentialError('The keyring could not remove the values')
+
+    def has_skillsmp_token(self, cancellable=None):
+        """Whether the keyring keeps a token of SkillsMP's, told without reading it, so that no unlock is asked for.
+        `keyring` then says whether that one is locked, or, where there is none, the collection it would be kept in.
+        CredentialError when the keyring could not be asked."""
+        try:
+            found = Secret.password_search_sync(self.skillsmp_schema, dict(SKILLSMP_ATTRIBUTES), Secret.SearchFlags.NONE,
+                                                cancellable)
+        except GLib.Error as error:
+            self.keyring = _state(error)
+            raise CredentialError('The keyring could not be read') from None
+        # An item of the keyring's service says whether it is locked; one of the portal's own file has no such state.
+        locked = isinstance(found[0], Secret.Item) and found[0].get_locked() if found else self._default_locked(cancellable)
+        self.keyring = LOCKED if locked else AVAILABLE
+        return bool(found)
+
+    @staticmethod
+    def _default_locked(cancellable):
+        """Whether the keyring's default collection is locked, asked without an unlock. No for one that cannot be asked, as the
+        portal's own file, or that is not made yet: a save then says how it is."""
+        try:
+            found = Secret.Collection.for_alias_sync(None, Secret.COLLECTION_DEFAULT, Secret.CollectionFlags.NONE, cancellable)
+        except GLib.Error:
+            return False
+        return found is not None and found.get_locked()
+
+    def skillsmp_token(self, cancellable=None):
+        """SkillsMP's token as the keyring keeps it, or None when it keeps none. CredentialError when the keyring could not
+        be read, `keyring` then saying whether it is locked or absent; a locked one is not asked to be unlocked, as a search
+        goes on without the token. The token is in no message."""
+        if not self.has_skillsmp_token(cancellable):
+            return None
+        if self.keyring == LOCKED:
+            raise CredentialError('The keyring could not be read')
+        try:
+            found = Secret.password_lookup_sync(self.skillsmp_schema, dict(SKILLSMP_ATTRIBUTES), cancellable)
+        except GLib.Error as error:
+            self.keyring = _state(error)
+            raise CredentialError('The keyring could not be read') from None
+        return found or None
+
+    def save_skillsmp_token(self, token, cancellable=None):
+        """Keep `token` as SkillsMP's, in place of any kept before; CredentialError when the keyring could not keep it,
+        `keyring` saying why."""
+        try:
+            saved = Secret.password_store_sync(self.skillsmp_schema, dict(SKILLSMP_ATTRIBUTES), Secret.COLLECTION_DEFAULT,
+                                               'Tureen SkillsMP token', token, cancellable)
+            self.keyring = AVAILABLE if saved else LOCKED
+            if saved:
+                return
+        except GLib.Error as error:
+            self.keyring = _state(error)
+        raise CredentialError('The keyring could not keep the token')
+
+    def clear_skillsmp_token(self, cancellable=None):
+        """Remove SkillsMP's token. CredentialError when the keyring could not (a locked item stays), `keyring` saying
+        why."""
+        try:
+            Secret.password_clear_sync(self.skillsmp_schema, dict(SKILLSMP_ATTRIBUTES), cancellable)
+            remaining = Secret.password_search_sync(self.skillsmp_schema, dict(SKILLSMP_ATTRIBUTES), Secret.SearchFlags.ALL,
+                                                    cancellable)
+        except GLib.Error as error:
+            self.keyring = _state(error)
+            raise CredentialError('The keyring could not remove the token') from None
+        self.keyring = LOCKED if remaining else AVAILABLE
+        if remaining:
+            raise CredentialError('The keyring could not remove the token')

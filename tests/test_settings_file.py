@@ -403,6 +403,10 @@ class CheckTests(unittest.TestCase):
         self.refused(self.changed(lambda made: made['rules'][1].pop('host')), 'rules[2].host',
                      'this field is needed.')
         self.refused(self.changed(lambda made: made.pop('folders')), 'folders', 'this field is needed.')
+        # What a folder keeps of skills, which only the window gives it (WP-305).
+        for name in ('skillChoices', 'skill_choices'):
+            self.refused(self.changed(lambda made, name=name: made['folders'][0].update({name: {'sums': 'always'}})),
+                         f'folders[1].{name}', 'there is no such field here.')
 
     def test_a_wrong_type_is_refused_by_its_name_and_a_key_in_a_marker_s_place_is_never_quoted(self):
         self.refused(self.changed(lambda made: made['hosts'][0].update(isDefault='yes')), 'hosts[1].isDefault',
@@ -438,10 +442,11 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(tuple(defs['Folder']['properties']['trust']['enum']), paths.TRUST)
         self.assertEqual(settings_file.SERVER_FIELDS, server_calls.FIELDS)
         self.assertEqual(set(defs['Server']['properties']) - {'urlCredentials'}, set(server_calls.FIELDS))
-        # A folder's switch for its instructions file (WP-264) is no member: a file never answers that question.
+        # A folder's switches for its instructions file (WP-264) and its project's skills (WP-302), and what it keeps of
+        # skills by name (WP-305), are no members: a file never answers those questions, nor chooses for a folder.
         self.assertEqual(set(defs['Folder']['properties']),
                          {'path', 'showSecrets', *(field for field in agent_folders.FIELDS
-                                                   if field not in ('show_secrets', 'instructions'))})
+                                                   if field not in ('show_secrets', 'instructions', 'skills', 'skill_choices'))})
         self.assertEqual(settings_file.SECRET, mcp_servers.SECRET)
 
 

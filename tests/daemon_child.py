@@ -31,6 +31,9 @@ a desktop's.
 With `--http-token` MCP over HTTP takes the token given (`daemon.HTTP_TOKEN`), a test's own; without it the token is
 the one kept in memory for the keyring, made as HTTP is switched on (`mcp.http_token`), which a test reads as the window
 does (`daemon/httpToken`), never on a command line.
+With `--github PORT:CERTIFICATE` a skill's fetch from GitHub goes to that server of the test's own (`github_kit.GitHub.option`);
+without it, nowhere: it connects to nothing (`skills.reaching.TESTS`). With `--skillsmp PORT:CERTIFICATE` a search of
+SkillsMP goes to that one (`skillsmp_kit.SkillsMP.option`), and without it nowhere.
 
 `--version` is the version the daemon says it is: a test's "old" daemon is this one with an earlier version, as
 there is no earlier release with a daemon. With `--ignore-exit` it answers `daemon/exit` as accepted and does
@@ -78,6 +81,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if __name__ == '__main__':
     sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 
+import runner_home  # noqa: E402
 import socket_daemon  # noqa: E402
 from src.engine import events as ev  # noqa: E402
 from src.engine.run import Finish, Paused  # noqa: E402
@@ -320,7 +324,7 @@ def models_patched():
 
 def keys_in_memory(keyring: Optional[str] = None):
     """Every runtime's keys kept in memory (`host_kit.MemoryKeys`), whatever the kinds: no daemon of the tests reads
-    or writes the desktop's keyring, MCP over HTTP's token among them. `keyring` is what it was last found to be;
+    or writes the desktop's keyring, MCP over HTTP's token and SkillsMP's among them. `keyring` is what it was last found to be;
     locked or absent, the token can be neither read nor kept (`MemoryKeys.refusing`) until `test/keyring` says."""
     from host_kit import MemoryKeys
     from src.runtime import Runtime
@@ -544,12 +548,12 @@ def methods(daemon):
 
     def keyring(_caller, params):
         # The keyring found locked, absent or available from now on, by MCP over HTTP's token; `token` says whether
-        # it keeps one (never what).
+        # it keeps one (never what), `skillsmp` whether one of SkillsMP's.
         keys = daemon.runtime.context.credentials
         state = params.get('state')
         if state is not None:
             keys.refusing = None if state == 'available' else state
-        return {'reads': keys.token_reads, 'kept': keys.token is not None}
+        return {'reads': keys.token_reads, 'kept': keys.token is not None, 'skillsmp': keys.skillsmp is not None}
 
     def mcp_start(_caller, params):
         row = {'id': params['id'], 'name': params.get('name', 'scripted'), 'transport': 'stdio',
@@ -622,6 +626,8 @@ def main(argv):
     parser.add_argument('--bus', default='')
     parser.add_argument('--http-token')
     parser.add_argument('--flatpak', action='store_true')
+    parser.add_argument('--github')
+    parser.add_argument('--skillsmp')
     options, rest = parser.parse_known_args(argv)
     # Not in the Flatpak (CF4) though the tests run in its build folder, unless `--flatpak` says it is.
     from src import flatpak
@@ -644,6 +650,13 @@ def main(argv):
         Runtime.stop = _delayed(Runtime.stop, options.stop_delay)
     import signal
     signal.alarm(int(options.life))
+    runner_home.skills_of_a_child()
+    if options.github:
+        import github_kit
+        github_kit.aim(options.github)
+    if options.skillsmp:
+        import skillsmp_kit
+        skillsmp_kit.aim(options.skillsmp)
     if options.listen_fd is not None:
         if options.listen_fd != 3:
             os.dup2(options.listen_fd, 3)

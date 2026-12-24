@@ -411,6 +411,19 @@ class PresetTests(Fixture):
                 with self.subTest(field=name, value=value):
                     self.refused(self.agent(**{name: value}), name, 'a recipe has no such field')
 
+    def test_a_prompt_may_name_skills_by_their_form_alone_and_steps_none(self):
+        self.assertEqual(recipe.FIELDS.index('skills'), recipe.FIELDS.index('tools') + 1)
+        for named in ([], ['not-here'], [f's{n}' for n in range(64)]):
+            with self.subTest(skills=len(named)):
+                self.assertEqual(self.found(changed(PROMPT, skills=named)), [])
+        for named, field, words in (('sums', 'skills', 'must be a list'), ([f's{n}' for n in range(65)], 'skills', '64'),
+                                    (['a', 'b', 'a'], 'skills[3]', ''), (['.a'], 'skills[1]', 'must be a skill’s name'),
+                                    ([3], 'skills[1]', 'must be a skill’s name')):
+            with self.subTest(skills=str(named)[:40]):
+                self.refused(changed(PROMPT, skills=named), field, words)
+        found = self.refused(changed(STEPS, skills=['sums']), 'skills', 'go with a prompt')
+        self.assertEqual(found[0]['message'], 'skills: skills go with a prompt, not with steps.')
+
     def test_any_recipe_may_name_the_os_tools(self):
         for document in (self.agent(tools=['kit_read', 'read']), changed(PROMPT, tools=['kit_read', 'read']),
                          changed(PROMPT, preset='conductor', tools=['read'])):
@@ -918,7 +931,7 @@ class MigrationTests(Fixture):
             return conn.execute('PRAGMA user_version').fetchone()[0]
 
     def test_a_new_database_has_the_table_as_written(self):
-        self.assertEqual(self.version(self.path), 40)
+        self.assertEqual(self.version(self.path), 45)
         with self.db._get_conn() as conn:
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes'").fetchone()[0]
             index = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes_folded_name'").fetchone()[0]
@@ -947,9 +960,9 @@ class MigrationTests(Fixture):
         old.close()
         self.assertEqual(self.version(self.path), 21)
         upgraded = self.open()
-        self.assertIn('.pre-v40-', upgraded.backup_path)
+        self.assertIn('.pre-v45-', upgraded.backup_path)
         self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (40, 21, 21))
+                         (45, 21, 21))
         with upgraded._get_conn() as conn:
             after = {table: [tuple(row) for row in conn.execute(f'SELECT {names} FROM {table} ORDER BY 1')]
                      for table, names in columns.items()}

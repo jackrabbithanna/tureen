@@ -93,6 +93,9 @@ NOTE = 'tureen:note'
 # The origin `context_of` gives the note of the session's plan a run of an agent was given (`agent.plan.given`,
 # WP-282), followed by the run's id: no message row holds it, and `agent.summary` reads its sequence from its event.
 GIVEN = 'tureen:planGiven:'
+# The origin it gives a note of skills Tureen loaded for a run (`events.SKILLS_GIVEN`, WP-300), followed by the run's id,
+# a colon and the event's sequence.
+SKILLS_GIVEN = 'tureen:skillsGiven:'
 # The `code` of a call's result at the round limit: the turn ended, and the call was not run.
 ROUNDS_CODE = 'rounds'
 # The `code` of a playground call's result when the turn ended before it was left to the user (`ChatKind._ended`).
@@ -491,7 +494,7 @@ def attached_kinds(message):
 
 # The context of a turn.
 
-def _not_asked_runs(details):
+def not_asked_runs(details):
     """The runs that ended before their host was asked. Each closing event with Tureen's metadata says whether
     the host had been asked by then (`asked: false`, or anything else for yes); a bare one, as the engine writes
     for a stop of a run that waits, says what the one before it said. A restart that closed a run which had
@@ -599,7 +602,10 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     The session's plan a run was given as it began (`events.PLAN_GIVEN`, `agent.plan.given`, WP-282) follows that run's
     first message from the user, its words as the event keeps them, as the user's words marked `NOTE`, joined to the
     message before it: the same bytes in every request that sends the run, its own and a later run's, the earlier
-    runs' messages before it as they were. Its origin is `GIVEN` and the run's id.
+    runs' messages before it as they were. Its origin is `GIVEN` and the run's id. The skills Tureen loaded for a run
+    (`events.SKILLS_GIVEN`, `agent.skill_tools.give`, WP-300) are such a note too, one for each event, after the run's
+    last message from the user before the event, and after the plan's note where both follow one message; one whose words are empty
+    is none.
 
     The person's answer to a plan's question (`events.PLAN_ANSWERED`, `agent.plan_first`, WP-285) follows the reply
     that ended planning, as what the model was told after it (`notes`) is, after any such words: approved, or sent
@@ -613,6 +619,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     comparison's columns do, in sessions of their own that no request reads this way)."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
     parts, ends, summary, planned, approvals = {}, {}, None, {}, {}
+    skilled = []  # the notes of skills Tureen loaded: (the run's id, the event's sequence, the words)
     asked, thought = {}, {}  # each run's model as its log last said it (WP-289), and each reply's where it said one
     for index, event in enumerate(details['events']):
         kind = event['type']
@@ -631,6 +638,10 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
         elif kind == ev.CUSTOM and event.get('name') == ev.PLAN_GIVEN:
             if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str):
                 planned.setdefault(event['run_id'], event['ours']['content'])
+        elif kind == ev.CUSTOM and event.get('name') == ev.SKILLS_GIVEN:
+            if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str) \
+                    and event['ours']['content']:  # empty where Tureen loaded none and says so to the person alone
+                skilled.append((event['run_id'], event['sequence'], event['ours']['content']))
         elif kind == ev.CUSTOM and event.get('name') == ev.PLAN_ANSWERED:
             ours = event.get('ours') if isinstance(event.get('ours'), dict) else {}
             if isinstance(ours.get('messageId'), str) and isinstance(ours.get('content'), str) and ours['content']:
@@ -658,7 +669,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
         # ask's, stopped before it said anything, which nothing is sent of.
         if text and stretch in last and stretch not in moved:
             thinking[last[stretch]] = thinking.get(last[stretch], '') + text
-    dropped = _not_asked_runs(details)
+    dropped = not_asked_runs(details)
     state = details['runs']
     ordered = message_order(details)
     first = {}
@@ -675,6 +686,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     for message_id, words in approvals.items():  # what the person's answer to the plan said, after that answer
         told = {**told, message_id: [*told.get(message_id, ()), *words]}
     maker = _makers(details)
+    loads = _after_users(details, [row for row in ordered if owners.mine(maker(row), owner)], skilled) if skilled else {}
     for row in ordered:
         if row['run_id'] in dropped or (before is not None and first[row['run_id']] > before):
             continue
@@ -797,6 +809,11 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             made[GIVEN + row['run_id']] = note
             origin[id(note)] = GIVEN + row['run_id']
             order.append(GIVEN + row['run_id'])
+        for sequence, words in loads.get(uid, ()):
+            note = {'role': 'user', 'content': words, NOTE: True}
+            made[f'{SKILLS_GIVEN}{row["run_id"]}:{sequence}'] = note
+            origin[id(note)] = f'{SKILLS_GIVEN}{row["run_id"]}:{sequence}'
+            order.append(f'{SKILLS_GIVEN}{row["run_id"]}:{sequence}')
     # A call sent with no result is answered, so that a host is never sent a call left open.
     for call_id, model_id in sent_ids.items():
         if call_id not in answered and holder.get(call_id) in made:
@@ -816,6 +833,22 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     if origins is not None:
         origins.extend(origin[id(message)] for message in messages)
     return messages, retrieval
+
+
+def _after_users(details, ordered, notes):
+    """The notes of a run (`notes`, each (its run's id, its event's sequence, its words)) by the uid of the message row
+    of the user's each follows: the last of its run before the event, else the run's first; as (sequence, words)."""
+    said = dict(details.get('given') or {})
+    for event in details['events']:
+        if event['type'] == ev.TEXT_MESSAGE_START and event['role'] == 'user':
+            said.setdefault(event['message_id'], event['sequence'])
+    found = {}
+    for run_id, sequence, words in notes:
+        rows = [row['uid'] for row in ordered if row['run_id'] == run_id and row['role'] == 'user']
+        if rows:
+            uid = next((uid for uid in reversed(rows) if said.get(uid, 0) < sequence), rows[0])
+            found.setdefault(uid, []).append((sequence, words))
+    return found
 
 
 def _by_host(started):
@@ -964,7 +997,7 @@ def retrieval_of(tree):
 
 
 def asked(fields, replied=lambda: True):
-    """Whether a run's host was asked, from its run item's fields as a reader folds them: `_not_asked_runs`'
+    """Whether a run's host was asked, from its run item's fields as a reader folds them: `not_asked_runs`'
     rule, for a reader of the log. A refused run, one whose closing event says it had not been asked yet, and one
     a restart closed before it began a reply (`replied()` says whether it had one) were not; any other was, or
     still may be."""

@@ -262,6 +262,15 @@ class ArtifactDatabase(Repository):
             raise ArtifactDamaged(artifact_id)
         return row
 
+    def opened(self, artifact_id):
+        """The artifact's file, checked against its row (`verify`) and open to read, for one read in pieces and never held
+        whole; the caller closes it."""
+        self.verify(artifact_id)
+        try:
+            return open(self._path(artifact_id), 'rb')
+        except FileNotFoundError:
+            raise ArtifactMissing(artifact_id) from None
+
     # Removing: the rows, then the files.
 
     def remove(self, artifact_id):

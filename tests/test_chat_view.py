@@ -80,6 +80,8 @@ from src.runtime import Runtime
 from src.drafts import attach
 
 provider_patch('chat', side_effect=lambda **kwargs: iter(())).start()
+import runner_home
+runner_home.skills_of_a_child()
 runtime = Runtime(sys.argv[2]).start()
 patch.object(runtime.context.services.catalog, 'models', return_value=[('one', None)]).start()
 patch.object(runtime.context.services.catalog, 'details', return_value=None).start()

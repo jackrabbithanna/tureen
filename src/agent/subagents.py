@@ -163,6 +163,15 @@ whole plan instead where steps are not completed (`plan.list`, the steps as writ
 result must be cut to fit, to its steps not completed, the first that fit, with how many were left out (`leftOut`).
 `list_agents` gives the count alone.
 
+**A sub-agent's skills** (step 13, WP-303). A child of a run that has a list of skills is sent the list, and has the
+tools that load and read them beside its own (`agent.loop.AgentKind._with_skills`), whatever its spawn's `tools` names;
+a recipe run as a sub-agent has neither, and where it names skills the spawn's result says so (`SKILLS_NOTE`).
+`spawn_agent` takes `skills`, at most `MOST_SKILLS` names of that list, refused in words with a recipe and for a name
+the run is not offered (`Agents.skills`), before anything is asked. They are kept in the child's record and loaded for
+it before its first request, once (`AgentKind._give_skills`). The run's own `skills`, what its session always loads
+among them, is no part of a child's record (`Agents._record`). The definition the model is sent has `skills` only once
+the run has a list (`SpawnAgent`), so that a run with none sends what it did.
+
 **Known limits.** The cost budget is checked against the log before each request and as calls are checked, so the
 requests in flight in other agents may pass it, each by what one request costs; it is not held. A `wait_agent` call in
 flight is held as one call toward Maximum tool calls until its result says it waited for nothing. A sub-agent
@@ -184,6 +193,7 @@ from ..engine import events as ev
 from ..engine import records as rec
 from ..engine.run import Ask, Cancel, Fail, Finish, Paused, Stopped
 from ..settings_policy import AGENTS_AT_ONCE
+from ..skill_choice import ALWAYS, NAME_MOST
 from ..structured import parse_json
 from ..tools import handles, policy, running
 from ..tools.os import Read
@@ -194,6 +204,7 @@ from . import owner as owners
 from . import plan as plans
 from . import presets
 from . import recipe as recipes
+from . import skill_list
 
 log = logging.getLogger(__name__)
 
@@ -261,12 +272,24 @@ PLAN_CUT = ('Its plan, with steps not completed ({left} of {count}), is too long
 # Why a spawn's `plan` is refused (WP-284): no child is started. Words a model reads, in English.
 PLAN_RECIPE = 'A recipe\'s run keeps no plan: leave plan out.'
 PLAN_OFF = 'The plan is switched off for this run: leave plan out.'
+# Why a spawn's `skills` are refused (WP-303), no child started; and what the result of one that started a recipe which
+# names skills says. Words a model reads, in English.
+SKILLS_RECIPE = 'skills is not given with a recipe: the recipe says its own.'
+SKILLS_NONE = 'This run has no skills: leave skills out.'
+SKILLS_TWICE = 'skills names {name} twice: name each skill once.'
+SKILLS_UNKNOWN = 'There is no skill named {name} in this run\'s list, so a sub-agent cannot be given it.'
+SKILLS_NOTE = 'The recipe names skills, which a recipe run as a sub-agent is not offered.'
+# The most skills a spawn gives a child loaded, and the most characters of the list's names a refusal says.
+MOST_SKILLS, SKILLS_SAID = 8, 1000
 # What a parent offered recipes is told of them, after its words, each recipe on its lines below (proposed by the lead
 # for WP-261; the user reads them at the stop).
 RECIPES = ('Recipes: in place of a task, spawn_agent can start a sub-agent that runs a saved recipe. Give recipe, its '
            'name, and variables, an object of its variables\' values; a file is a path in your folders, or a handle '
            'such as text#1. A recipe has its own instructions, tools and model, and where it has a schema its answer is '
            'JSON that fits it. The recipes you may start:')
+# What a child's record never has of its parent's as it stands: a preset a run of before kept, what the run chooses of
+# skills, and the skills loaded for the run's first agent by name (WP-304).
+OWN = ('preset', 'skills', 'loadSkills')
 # What a run's record keeps of its folders: a recipe that works in no folder, run as a sub-agent, is given none
 # (`agent.player`).
 FOLDERS = ('folder', 'allowedFolders', 'runGrants')
@@ -278,7 +301,7 @@ RUN_LIMITS = (policy.MAX_TOOL_CALLS, policy.COST_BUDGET, policy.MAX_MINUTES, AGE
 
 # Exactly one of `task` and `recipe` (WP-261): said in the words, since a host takes no `oneOf` at the top of a tool's
 # schema; both or neither is the call's error in words.
-SPAWN_INPUT = {
+SPAWN_INPUT: dict = {
     'type': 'object',
     'properties': {
         'task': {'type': 'string', 'minLength': 1,
@@ -298,9 +321,15 @@ SPAWN_INPUT = {
         # Held to the bounds of `update_plan` by its own check (`plan.from_texts`), whose words say which.
         'plan': {'type': 'array', 'items': {'type': 'string'},
                  'description': 'With task: its first plan, the texts of its steps in order, each pending. The '
-                                'sub-agent keeps it with update_plan as its own. An empty list is no plan.'}},
+                                'sub-agent keeps it with update_plan as its own. An empty list is no plan.'},
+        'skills': {'type': 'array', 'items': {'type': 'string', 'minLength': 1}, 'maxItems': MOST_SKILLS,
+                   'description': 'With task: skills it begins with loaded, by their exact names in your list of '
+                                  'skills. It has the list too, and can load others itself.'}},
     'additionalProperties': False,
 }
+# The same in a run with no list of skills, byte for byte as before there was one.
+SPAWN_INPUT_NO_SKILLS = {**SPAWN_INPUT, 'properties': {key: value for key, value in SPAWN_INPUT['properties'].items()
+                                                       if key != 'skills'}}
 WAIT_INPUT = {
     'type': 'object',
     'properties': {
@@ -383,7 +412,8 @@ def _failed_words(message: Optional[str], metadata: Optional[dict], record: Opti
 
 class SpawnAgent(_AsksAModel):
     """`spawn_agent`: the placeholder with no `Agents`, the live tool with one. Its model is the caller's, the
-    parent's, unless the call names a role or a model, checked as `generate_text`'s."""
+    parent's, unless the call names a role or a model, checked as `generate_text`'s. `skills`: whether its definition
+    has that argument; a call may name it either way, and is answered in words."""
     name = SPAWN
     description = ('Start a sub-agent: another agent of this run that works on its task while you go on, and sees '
                    'nothing of this conversation but its task. Its model is yours unless role or model names another; '
@@ -396,9 +426,11 @@ class SpawnAgent(_AsksAModel):
     model_kind = 'chat'
     near_names = True
 
-    def __init__(self, app=None, settings=None, agents: Optional['Agents'] = None):
+    def __init__(self, app=None, settings=None, agents: Optional['Agents'] = None, skills: bool = True):
         super().__init__(app, settings)
         self.agents = agents
+        if not skills:
+            self.input_schema = SPAWN_INPUT_NO_SKILLS
         self.title = _('Start a Sub-agent')
 
     def risk(self, args, ctx: ToolContext):
@@ -406,6 +438,8 @@ class SpawnAgent(_AsksAModel):
             raise ToolError(placeholder(self.name))
         if 'plan' in args:
             self.agents.planned(args)  # one that does not fit is refused before anything is asked
+        if 'skills' in args:
+            self.agents.skills(args)
         if 'recipe' in args:
             return self.agents.recipe(args, ctx).risk(self.settings)
         if 'task' not in args:
@@ -817,13 +851,14 @@ class Agents:
     # The tools.
 
     def tools(self) -> list:
-        return [SpawnAgent(self.kind.app, self.kind.settings, self), WaitAgent(self),
+        return [SpawnAgent(self.kind.app, self.kind.settings, self, bool(self._listed_skills())), WaitAgent(self),
                 SendInput(self.kind.settings, self), CloseAgent(self), ListAgents(self)]
 
     def offered(self, names) -> None:
         """The parent's tools switched on in this stretch: what a child's `tools` may name, but these five and the
-        agent's question to the person (`presets.ASK`, WP-290), which a sub-agent never has."""
-        self.parent_tools = [name for name in names if name not in NAMES and name != presets.ASK]
+        agent's question to the person (`presets.ASK`, WP-290) and the skill it writes (`presets.ASKED_FOR`, WP-312), which a
+        sub-agent never has."""
+        self.parent_tools = [name for name in names if name not in (*NAMES, presets.ASK, *presets.ASKED_FOR)]
 
     # What the log holds.
 
@@ -960,10 +995,13 @@ class Agents:
                 child.told = True
 
     def _record(self, ours: dict) -> dict:
-        """A child's record: the parent's (but a preset a run of before kept), with the child's target and tools; a
-        recipe's as `_recipe_record` makes it. A child works in its parent's folders, where the parent has one."""
-        made = {**{key: value for key, value in self.context.request.items() if key != 'preset'},
+        """A child's record: the parent's (but `OWN`), with
+        the child's target and tools, and the skills its spawn named, as ones always loaded (`skill_choice`); a recipe's
+        as `_recipe_record` makes it. A child works in its parent's folders, where the parent has one."""
+        made = {**{key: value for key, value in self.context.request.items() if key not in OWN},
                 'target': ours.get('target'), 'tools': list(ours.get('tools') or ())}
+        if ours.get('skills'):
+            made['skills'] = {'choices': dict.fromkeys(ours['skills'], ALWAYS)}
         document = ours.get('document')
         return self._recipe_record(made, document, ours) if isinstance(document, dict) else made
 
@@ -1170,9 +1208,10 @@ class Agents:
         self.start_again()  # its count is of children that run
         kept: dict = {}
         try:
-            plan = self.planned(args)
+            plan, skills = self.planned(args), self.skills(args)
         except ToolError as exc:
             return ToolResult(error=str(exc))
+        said: dict = {}
         if 'recipe' in args:
             try:
                 prepared = self.recipe(args, ctx)
@@ -1187,6 +1226,8 @@ class Agents:
             row = prepared.row
             kept = {'recipe': {'id': row['id'], 'name': row['name'], 'updatedAt': rec.timestamp(row['updated_at'])},
                     'document': prepared.document, 'values': prepared.shown}
+            if prepared.document.get('skills'):
+                said = {'note': SKILLS_NOTE}
         else:
             task = args['task']
             named = args.get('tools')
@@ -1215,7 +1256,8 @@ class Agents:
                 name = f'agent-{free}'
             child_id = str(uuid.uuid4())
             target = rec.target(host['id'], model, host.get('name'), host.get('hostname'))
-            ours = {'name': name, 'number': number, 'target': target, 'tools': names, **kept}
+            ours = {'name': name, 'number': number, 'target': target, 'tools': names, **kept,
+                    **({'skills': skills} if skills else {})}
             # What the call named its model by, where it was not the model itself, for a failure's words
             # (`_failed_words`): the role it named, or the name it gave a model its host lists otherwise (WP-276).
             if isinstance(args.get('role'), str) and args.get('model') is None and 'recipe' not in args:
@@ -1235,7 +1277,7 @@ class Agents:
                 child.state = FAILED
             raise
         self._begin(child, self._record(ours), task)
-        return ToolResult(structured={'agent': child_id, 'name': name}, host=host['id'], model=model)
+        return ToolResult(structured={'agent': child_id, 'name': name, **said}, host=host['id'], model=model)
 
     def planned(self, args: dict) -> Optional[dict]:
         """The plan a `spawn_agent` call gives its child (`plan`, WP-284) as the activity's content, but its `callId`
@@ -1250,6 +1292,33 @@ class Agents:
         if plans.NAME not in self.parent_tools or self.kind.plan_denied(self.context):
             raise ToolError(PLAN_OFF)
         return plans.from_texts(texts)
+
+    def _listed_skills(self) -> list:
+        """The names of the skills the run is offered (`agent.skill_list`), those at `off` for it left out."""
+        kept = skill_list.kept(event for _sequence, event in self.context.history())
+        return [entry['name'] for entry in kept['skills'] if skill_list.given(entry)] if kept is not None else []
+
+    def skills(self, args: dict) -> list:
+        """The skills a `spawn_agent` call gives its child loaded (`skills`, WP-303); none for none or an empty list.
+        ToolError, in words a model reads, for some given with a recipe, or in a run with no list, for one named twice,
+        and for one the run is not offered. One switched off or gone since is not looked for: its child starts without
+        it, and its log says so."""
+        names = args.get('skills')
+        if not names:
+            return []
+        if 'recipe' in args:
+            raise ToolError(SKILLS_RECIPE)
+        listed = self._listed_skills()
+        if not listed:
+            raise ToolError(SKILLS_NONE)
+        for number, name in enumerate(names):
+            if name in names[:number]:
+                raise ToolError(SKILLS_TWICE.format(name=name))
+            if name not in listed:
+                there = ', '.join(listed)
+                raise ToolError(SKILLS_UNKNOWN.format(name=recipes.shown(name, NAME_MOST))
+                                + (f' Its skills are: {there}.' if len(there) <= SKILLS_SAID else ''))
+        return list(names)
 
     def _first_plan(self, child_id: str, content: dict, call_id: Optional[str]) -> None:
         """The plan a spawn gave, written as the child's first, under its id, as `update_plan` writes one (its

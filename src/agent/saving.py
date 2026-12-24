@@ -35,7 +35,7 @@ import math
 import re
 from dataclasses import dataclass
 from gettext import gettext as _
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 from ..tools import handles
 from ..tools.types import ROLE
@@ -289,10 +289,12 @@ def placeholders(*texts: str) -> list:
 
 def prompt_document(name: str, description: str, prompt: str, system: Optional[str] = None,
                     tools: Optional[list] = None, settings: Optional[dict] = None,
-                    allowed: Optional[list] = None, roles=(), variables: Optional[dict] = None) -> dict:
+                    allowed: Optional[list] = None, roles=(), variables: Optional[dict] = None,
+                    skills: Iterable[str] = ()) -> dict:
     """The prompt recipe of a tab's task: `variables` gives each placeholder's `{label, type, default?}`, by name;
     one it does not give is text with no default. `allowed` are the allowed models as `{hostId, model}`, None for no
-    narrowing; `roles` the roles saved unbound. No preset and no folder is written."""
+    narrowing; `roles` the roles saved unbound; `skills` the names of those its run is offered. No preset and no folder
+    is written."""
     variables = variables or {}
     document: dict = {'format': recipes.FORMAT, 'name': name}
     if description:
@@ -316,6 +318,8 @@ def prompt_document(name: str, description: str, prompt: str, system: Optional[s
         document['allowedModels'] = [dict(entry) for entry in allowed]
     if tools is not None:
         document['tools'] = list(tools)
+    if skills:
+        document['skills'] = list(skills)
     document['prompt'] = prompt
     if system:
         document['system'] = system

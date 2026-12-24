@@ -731,6 +731,8 @@ patch.object(OllamaProvider, 'capabilities', replace(OllamaProvider.capabilities
 provider_patch('list_image_models', return_value=[{'name': 'painter', 'capabilities': ['image'],
                                                    'image_parameters': {}}]).start()
 provider_patch('generate_image', side_effect=generate).start()
+import runner_home
+runner_home.skills_of_a_child()
 runtime = Runtime(sys.argv[2]).start()
 host = runtime.context.storage.get_all_hosts()[0]
 settings = ImageSettings(ModelTarget(host['id'], model='painter'), {})

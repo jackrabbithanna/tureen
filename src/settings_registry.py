@@ -78,6 +78,14 @@ MCP_MAX_TOOLS = 'mcp_client.max_tools'
 # `tools.os.SECRET_PATTERNS`), and whose content `grep` skips: added to it, never in its place. Global only, read at
 # each call (`tools.os`); Preferences shows it with the folders (WP-183, as names separated by commas).
 SECRET_PATTERNS = 'agent.guarded_files'
+# The further folders skills are looked for in (step 13, WP-296), beside Tureen's library and other programs' folders:
+# paths, `~` the home folder, in the order a name is taken from. Read as skills are listed (`engine.skills`,
+# `skills.places`); a skill found in one is off until switched on. Its row is the Skill Manager's, not one of Preferences.
+SKILL_FOLDERS = 'skills.folders'
+# The share of a model's context the list of skills may take in an agent's system prompt (step 13, WP-298), a percent.
+# Read from the run's settings as its list is taken, once, before its first request (`agent.skill_list`).
+LIST_SHARE = 'skills.list_share'
+DEFAULT_LIST_SHARE = 2
 # A command's time limit (step 7, WP-175): what it has unless its call asks for longer, and the most a call may ask
 # for. Global only, read as each command starts (`tools.runner.limit`); Preferences shows them with the folders
 # (WP-183).
@@ -189,6 +197,13 @@ DESCRIPTORS = (
                               'tokens, or to this where it is lower.'),
                empty=lambda: _('Automatic'),
                per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+    Descriptor(LIST_SHARE, 'number', DEFAULT_LIST_SHARE, minimum=1, maximum=10,
+               label=lambda: _('Skill list share of the context (%)'),
+               help=lambda: _('How much of a model’s context the list of skills may fill as an agent’s run begins, as a '
+                              'percent. A longer list has its descriptions cut, then names alone, then only how many '
+                              'skills there are. Where a model’s context is not known, the list may take 16,000 '
+                              'characters.'),
+               per_profile=True, group=LIMITS, shown=True, imports='confirm'),
     Descriptor(MCP_TOOLS, 'names', [],
                label=lambda: _('Tools switched off for MCP clients'),
                help=lambda: _('The tools programs that reach Tureen over MCP may neither list nor call.'),
@@ -253,6 +268,12 @@ DESCRIPTORS = (
                help=lambda: _('The most time the agent may ask for one command. Where it is below the time for a '
                               'command, the lower of the two holds.'),
                group=FOLDER_COMMANDS, shown=True, imports='confirm'),
+    Descriptor(SKILL_FOLDERS, 'names', [],
+               label=lambda: _('Further folders of skills'),
+               help=lambda: _('Folders where skills are looked for, beside Tureen’s library and the folders of other '
+                              'programs. Each is a full path, or begins with ~ for the home folder. A skill found in '
+                              'one is off until you switch it on.'),
+               imports='confirm'),
     Descriptor(AGENT_PROMPT, 'text', DEFAULT_AGENT_PROMPT,
                label=lambda: _('Agent instructions'),
                help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.'),

@@ -72,6 +72,15 @@ EXPORT_SECONDS = 600.0
 # writer, and a host's or a server's may wait for the keyring to be unlocked once: its deadline is that prompt's and ten
 # minutes beside it, far past what as many small writes take, though one too slow is still noticed.
 CONFIRM_IMPORT_SECONDS = KEYRING_SECONDS + 600.0
+# Removing a skill looks through the library, which may be large, then waits for the desktop's trash, from the Flatpak its
+# portal.
+REMOVE_SKILL_SECONDS = 2 * CALL_SECONDS
+# An archive of skills may take the engine a minute to unpack and look at (`skill_imports.UNPACK_SECONDS`), once its artifact
+# was read; an install may let as many skills go to the trash as an archive offers, and looks through the places twice.
+UNPACK_SKILLS_SECONDS = 120.0
+INSTALL_SKILLS_SECONDS = 120.0
+# A search of SkillsMP has thirty seconds (`skills.skillsmp.REQUEST_SECONDS`), once its name was looked up.
+SKILLSMP_SECONDS = 45.0
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
             'hosts/test': HOST_CALL_SECONDS, 'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
@@ -86,7 +95,9 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'documents/extract': LIBRARY_WRITE_SECONDS, HTTP_TOKEN: KEYRING_SECONDS, NEW_HTTP_TOKEN: KEYRING_SECONDS,
             'servers/add': KEYRING_SECONDS, 'servers/update': KEYRING_SECONDS, 'servers/remove': KEYRING_SECONDS,
             'changes/revert': REVERT_SECONDS, 'workspace/export': EXPORT_SECONDS,
-            'settings/confirmImport': CONFIRM_IMPORT_SECONDS}
+            'settings/confirmImport': CONFIRM_IMPORT_SECONDS, 'skills/remove': REMOVE_SKILL_SECONDS,
+            'skills/unpack': UNPACK_SKILLS_SECONDS, 'skills/install': INSTALL_SKILLS_SECONDS,
+            'skillsmp/setToken': KEYRING_SECONDS, 'skillsmp/search': SKILLSMP_SECONDS}
 
 # The engine's public members a client has, and those it has not, with why. A test holds these to `Engine`.
 MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', 'subscribe_events', 'unsubscribe',
@@ -112,6 +123,11 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'list_recipes', 'get_recipe', 'check_recipe', 'put_recipe', 'delete_recipe', 'import_recipe',
             # On saved agents.
             'list_agents', 'get_agent', 'put_agent', 'delete_agent', 'import_agent',
+            # On skills outside a project.
+            'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'fetch_skills', 'check_skills',
+            'preview_skill', 'install_skills', 'discard_skills',
+            # On SkillsMP.
+            'skillsmp_status', 'set_skillsmp_token', 'search_skillsmp',
             # On outside MCP servers.
             'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server', 'test_server',
             'accept_server_tools', 'set_server_tool', 'server_log',
@@ -133,6 +149,8 @@ NOT_MIRRORED = {
     'register': 'Kinds are made where the engine runs; the Agent Card lists them, one skill each.',
     'kind': 'The same: a kind is code in the daemon.',
     'write': "The engine's storage writer.",
+    'look_at_made': "The `create_skill` tool's, in the daemon: a skill of its arguments looked at before a person is asked.",
+    'install_made': 'The same: installed once a person said yes to the approval, which is the only way to it.',
     'submit': "The engine's storage writer.",
     'published': "The engine's hand-over from the writer to a run's feed.",
     'ended': "The engine's table of runs in memory.",
@@ -148,6 +166,7 @@ NOT_MIRRORED = {
     'rule_store': 'A view never opens the store.',
     'recipe_store': 'A view never opens the store.',
     'agent_store': 'A view never opens the store.',
+    'skill_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
     'folder_store': 'A view never opens the store.',
     'change_store': 'A view never opens the store.',
@@ -474,6 +493,51 @@ class EngineClient:
 
     def import_agent(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('agents/import', params, timeout)
+
+    # On skills outside a project (`engine.skills`).
+
+    def list_skills(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/list', params or {}, timeout)
+
+    def get_skill(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('skills/get', params, timeout)
+
+    def update_skill(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/update', params, timeout)
+
+    def remove_skill(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/remove', params, timeout)
+
+    # On bringing skills in from an archive or from GitHub (`engine.skill_imports`).
+
+    def unpack_skills(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/unpack', params, timeout)
+
+    def fetch_skills(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/fetch', params, timeout)
+
+    def check_skills(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/check', params or {}, timeout)
+
+    def preview_skill(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/preview', params, timeout)
+
+    def install_skills(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/install', params, timeout)
+
+    def discard_skills(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skills/discard', params, timeout)
+
+    # On SkillsMP (`engine.skillsmp`).
+
+    def skillsmp_status(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('skillsmp/status', params or {}, timeout)
+
+    def set_skillsmp_token(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skillsmp/setToken', params, timeout)
+
+    def search_skillsmp(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('skillsmp/search', params, timeout)
 
     # On outside MCP servers (`engine.servers`).
 

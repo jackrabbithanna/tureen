@@ -27,7 +27,7 @@ With a
 .IR COMMAND ,
 it does from a terminal or a script what the window does: it asks a model, makes a decision or an image, searches
 a collection, gives a model a task to work on with Tureen's tools, runs recipes, lists hosts, models, tools,
-sessions, settings, rules and saved agents, and exports and imports the settings and saved agents.
+sessions, settings, rules, saved agents and skills, and exports and imports the settings and saved agents.
 .PP
 Every command is a client of Tureen's background service, the daemon that the window uses too.
 The command opens no database and reads no keyring: it asks the daemon.
@@ -572,6 +572,26 @@ Its plan is approved, sent back with words or the run stopped on the terminal, o
 .BR \-\-ask\-window ;
 with no one to ask, the run ends with the plan as its answer, and the status is 3.
 .TP
+.B \-\-no\-skills
+Give the run no skills, whatever is switched on, and whatever the agent of
+.B \-\-agent
+says of them.
+.TP
+.BI \-\-skill " NAME"
+Load this skill for the run before it begins, for this run alone, whatever the agent of
+.B \-\-agent
+says of it.
+It may be given up to eight times.
+The name is one of a skill that is on, or of one of the project in the folder of
+.B \-\-folder
+where that folder is granted and its switch lets a run read them; any other is bad arguments, said before anything is
+sent.
+A prompt that begins with a skill's name after a slash,
+.BR "tureen run \(dq/NAME the task\(dq" ,
+loads it too, and the name is taken off the prompt; where no such skill is on, the prompt is sent as it is.
+It cannot be given with
+.BR \-\-no\-skills .
+.TP
 .BI \-\-folder " PATH"
 Work in this folder, with the tools that list, search, read, write and edit files and run commands, and git.
 The path is taken against the current directory and resolved, and that is the folder shown and used.
@@ -675,6 +695,202 @@ file changes nothing here; the status is 0 either way.
 A file that is not a settings file this version reads, or one larger than 1 MiB, is said, naming the field, and
 nothing is changed, with status 2; so is any file while eight imports wait to be confirmed already.
 A command Tureen's agent started may not import.
+.PP
+.BR \-\-json .
+.SS "tureen skills list"
+List the skills outside a project, in the order a name is taken from: those of Tureen's library, of
+.IR ~/.agents/skills ,
+.IR ~/.claude/skills ,
+.I ~/.codex/skills
+and
+.IR /etc/codex/skills ,
+of each folder the setting
+.B skills.folders
+names, and the built-in ones.
+Each has a line: its name, whether it is on, what else there is to say of it, and its description; what other programs
+keep is off until it is switched on.
+A skill that is on is hidden by one of its name that is on in an earlier place.
+Not in a terminal, each line begins with the skill's place, and its cells are parted by tabs.
+Of a skill Tureen installed it is said where it came from, whether it changed since, and whether it has an update or is
+pinned.
+The folders that hold a
+.I SKILL.md
+and no skill are said on standard error, each with why, and so are the further folders that could not be read.
+.TP
+.BI \-\-place " PLACE"
+Only the skills of this place:
+.BR library ,
+.BR agents ,
+.BR claude ,
+.BR codex ,
+.B system
+.RI ( /etc/codex/skills ),
+.B folder
+(every further folder) or
+.BR builtin ,
+or the path of a further folder.
+With
+.BR \-\-folder ,
+.B project
+gives the project's alone.
+.TP
+.BI \-\-folder " PATH"
+Also the skills of the project in this folder, last, as an agent's run there would find them, with what the switch of
+the granted folder that holds it says of them.
+Where no granted folder holds it, that is said on standard error.
+No command switches them: the folder's switch, in Preferences, is for all of them.
+.PP
+.BR \-\-json .
+.SS "tureen skills show NAME"
+Show one skill: its place and folder, whether it is on, its description, version, licence and compatibility, the
+fields Tureen does not act on, its files, what Tureen warns of, and the text of its
+.IR SKILL.md .
+Of several skills with the name, it is the one that is on and hidden by no other, else the first, and the places of the
+others are named.
+.TP
+.BI \-\-place " PLACE"
+The skill of this place;
+.B project
+needs
+.BR \-\-folder .
+.TP
+.BI \-\-folder " PATH"
+Look among the skills of the project in this folder too, one a granted folder holds.
+.TP
+.B \-\-no\-text
+Leave out the text of
+.IR SKILL.md .
+.PP
+.B \-\-json
+prints the skill whole, its text too.
+.SS "tureen skills on NAME"
+Switch a skill on, and print what is now so: also where another skill of its name hides it, and where it has scripts
+that may not run.
+A name in several places is bad arguments without
+.BR \-\-place .
+A name that begins with
+.B tureen\-
+is kept for the built-in skills: elsewhere it is refused, with status 3.
+.TP
+.BI \-\-place " PLACE"
+The skill of this place.
+.PP
+.BR \-\-json .
+.SS "tureen skills off NAME"
+Switch a skill off.
+It takes
+.B \-\-place
+and
+.B \-\-json
+as
+.B on
+does.
+.PP
+A command Tureen's agent started may list and show skills, and is refused every other command of
+.BR skills ,
+with status 3.
+.SS "tureen skills add SOURCE"
+Add skills to Tureen's library from a zip or
+.I .skill
+file, a folder, or a public repository on GitHub, or a folder of one, by its address or as
+.IR owner/repo .
+What begins with
+.IR ./ ", " ../ ", " / " or " ~ ,
+or is there under that name, is a file or a folder.
+.PP
+The review is printed on standard error first, always: of each skill its name, description and source, what the check
+found, warnings first, the addresses it names, what it would replace or hide, and its
+.IR SKILL.md ,
+each line of it after a
+.B |
+and every hidden character shown by its code point; then the skills not offered, with why.
+The check looks for a few known signs, and does not say that a skill is safe.
+Then it asks once; Enter alone is no, with status 1.
+With no terminal there is nobody to ask, and nothing is installed, with status 2, unless
+.B \-\-yes
+is given.
+.PP
+The scripts of what was installed may not run until the Skill Manager lets them; no command does.
+.TP
+.BI \-\-from " KIND"
+What the source is, where it could be more than one:
+.BR zip ,
+.B folder
+or
+.BR github .
+.TP
+.BI \-\-skill " NAME"
+Only the skill of this name.
+It may be given again.
+.TP
+.B \-\-yes
+Install without asking.
+It installs no skill the check warns of, and none that would replace one of the library without
+.BR \-\-replace :
+nothing is installed then, with status 3.
+.TP
+.B \-\-replace
+With
+.BR \-\-yes ,
+replace a skill of the same name.
+.TP
+.B \-\-no\-text
+Leave out the text of
+.IR SKILL.md .
+.PP
+.B \-\-json
+prints the install's result on standard output.
+.SS "tureen skills update NAME"
+Fetch a skill of the library again from the branch on GitHub it came from, print what would change (from which commit to
+which, its files,
+.I SKILL.md
+line by line, and which findings are new) and the review, and ask as
+.B add
+does.
+It takes
+.BR \-\-yes ,
+.BR \-\-replace ,
+.B \-\-no\-text
+and
+.BR \-\-json ;
+.B \-\-yes
+is enough to replace the skill, but for one that was changed on this computer, which needs
+.B \-\-replace
+too.
+A skill taken at a tag or a commit, and one that did not come from GitHub, are refused, with status 3.
+.SS "tureen skills remove NAME"
+Move a skill of the library to the trash, once asked.
+A link goes alone.
+.TP
+.B \-\-yes
+Remove it without asking; without a terminal it is needed.
+.TP
+.B \-\-delete
+Delete it for good where the trash does not take it; without this, a terminal is asked, and nothing is removed where there
+is none.
+.PP
+.BR \-\-json .
+.SS "tureen skills check [NAME...]"
+Ask GitHub whether the skills of the library that came from there, or those named, have anything newer, and print how each
+stands.
+Nothing is updated, and the status is 0 whatever was found.
+.B \-\-json
+prints the counts and what is known of each skill.
+.SS "tureen skills search WORDS"
+Search skillsmp.com for skills.
+It says first that the words are sent there, and that SkillsMP verifies none of the skills it lists.
+Each result has the address
+.B "tureen skills add"
+takes, where it has one.
+A token kept in the Skill Manager is used, and never printed.
+.TP
+.BI \-\-sort " ORDER"
+.B stars
+(without it) or
+.BR recent .
+.TP
+.BI \-\-page " N"
+Which page of the results.
 .PP
 .BR \-\-json .
 .SS "tureen tools list"
@@ -875,14 +1091,22 @@ The request failed: the host, the model, or a tool failed; a reply did not fit i
 or its answer did not fit its result; a host did not answer
 .RB ( "hosts test" );
 a file was not added, or a document is not ready
-.RB ( collections ).
+.RB ( collections );
+or the answer to
+.BR "skills add" ,
+.B update
+or
+.B remove
+was no.
 .TP
 .B 2
-Bad arguments, found by the command or by the daemon before a run started.
+Bad arguments, found by the command or by the daemon before a run started; or a command of
+.B skills
+had nobody to ask.
 .TP
 .B 3
 Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because
-the command was started by Tureen's agent.
+the command was started by Tureen's agent; or a skill that may not be switched on, installed, updated or removed as asked.
 .TP
 .B 4
 A limit on the run was reached; or an agent's run
@@ -970,7 +1194,7 @@ in the Flatpak,
 .TQ
 .I /usr/share/fish/vendor_completions.d/tureen.fish
 Completion for bash, zsh and fish, under the install's prefix.
-They complete the names of hosts, collections, tools, sessions, settings, recipes and saved agents, and a recipe's
+They complete the names of hosts, collections, tools, sessions, settings, recipes, saved agents and skills, and a recipe's
 variables,
 from a daemon that is running, and
 never start one.

@@ -1,4 +1,6 @@
 """Multiline text input with an explicit draft interface and IME-safe sending."""
+from typing import Callable, Optional
+
 from gi.repository import Gtk, Gdk, GObject, Pango
 
 
@@ -23,6 +25,9 @@ class Composer(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, **kwargs)
         self._preedit = False
         self.send_on_enter = True
+        # Asked first of a key pressed (its value and the modifiers), but one an input method composes with: whether it
+        # was taken (`skill_completion`). None for every field but an agent's message.
+        self.keys_first: Optional[Callable[[int, Gdk.ModifierType], bool]] = None
         self.view = Gtk.TextView(hexpand=True, wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=8, bottom_margin=8,
                                  left_margin=8, right_margin=8, accepts_tab=False)
         self.view.connect('preedit-changed', lambda view, text: setattr(self, '_preedit', bool(text)))
@@ -43,6 +48,8 @@ class Composer(Gtk.Box):
         self.view.add_controller(self.keys)
 
     def _key_pressed(self, controller, keyval, keycode, state):
+        if self.keys_first is not None and not self._preedit and self.keys_first(keyval, state):
+            return True
         if keyval not in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) or self._preedit:
             return False
         if state & Gdk.ModifierType.SHIFT_MASK:

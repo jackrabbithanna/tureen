@@ -47,7 +47,10 @@ REVIEWER = {'format': 1, 'name': 'Reviewer', 'description': 'Reads a change.', '
             'thinking': True, 'system': 'Be exact.\nBe brief.', 'tools': ['kit_read', 'kit_counted'],
             'agentRecipes': ['Summarise'], 'roles': {'writer': dict(LOCAL), 'orchestrator': None},
             'allowedModels': [{'hostId': 'a41d', 'model': None}],
+            'skills': {'choices': {'sums': 'always', 'tidy': 'off', 'far': 'choose'}},
             'settings': {'limits.max_turns': 5, 'approval.read': 'always'}}
+# What an import of it says: none of these is on.
+NOT_ON = 'Names skills that are not on here, and runs without them: sums, far.\n'
 # The words `delete` asks with.
 DELETE_PROMPT = 'Type its name'
 
@@ -123,6 +126,7 @@ class ListShowTests(Case):
         for words in ('Name: Reviewer', 'Description: Reads a change.', 'Model: two on Local', 'Thinking: On',
                       'Tools: Look, Counted', 'Recipes sub-agents may run: Summarise', 'Roles', '  writer: one on Local',
                       '  orchestrator: Not bound', 'Allowed Models', '  Every model of Local', 'Settings',
+                      'Skills: On', '  sums: Always Loaded', '  tidy: Off', '  far: Model Chooses',
                       '  limits.max_turns: 5', 'Instructions', '  Be exact.', '  Be brief.'):
             self.assertIn(words, lines)
         self.assertTrue(any(line.startswith('  approval.read: ') for line in lines), lines)
@@ -138,6 +142,7 @@ class ListShowTests(Case):
         titles = {tool['name']: tool['title'] for tool in self.command_client.list_tools({'preset': 'agent'})['tools']}
         self.assertIn('Model: The model bound to the role orchestrator', lines)
         self.assertIn('Thinking: Off', lines)
+        self.assertFalse([line for line in lines if line.startswith('Skills')])
         self.assertIn(f"Tools: {', '.join(titles.values())} (Default)", lines)
         self.assertEqual(lines[lines.index('Allowed Models') + 1], '  None')
         self.assertEqual(lines[-2:], ['Instructions', '  Left empty, Tureen’s default instructions for an agent are '
@@ -168,10 +173,10 @@ class ExportImportTests(Case):
         # Elsewhere: no agent of that name; checked first, then kept.
         self.engine.delete_agent({'id': stored['id']})
         status, out, err = self.tureen('agents', 'import', path, '--dry-run')
-        self.assertEqual((status, out, err), (statuses.OK, 'Reviewer can be imported. Nothing was kept.\n', ''))
+        self.assertEqual((status, out, err), (statuses.OK, 'Reviewer can be imported. Nothing was kept.\n' + NOT_ON, ''))
         self.assertEqual(self.agents(), [])
         status, out, err = self.tureen('agents', 'import', path)
-        self.assertEqual((status, out, err), (statuses.OK, 'Imported Reviewer.\n', ''))
+        self.assertEqual((status, out, err), (statuses.OK, 'Imported Reviewer.\n' + NOT_ON, ''))
         self.assertEqual(self.engine.get_agent({'name': 'Reviewer'})['document'], document)
         # Imported again, its name is another agent's.
         status, out, err = self.tureen('agents', 'import', path, '--json')
@@ -332,7 +337,7 @@ class ElsewhereTests(Case):
             db.hosts.add_host('a41d', 'Local', 'http://127.0.0.1:9', False)
             engine.put_recipe({'document': {'format': 1, 'name': 'summarise', 'prompt': 'Sum it up.'}})
             status, out, err = self.tureen('agents', 'import', path)
-            self.assertEqual((status, out, err), (statuses.OK, 'Imported Reviewer.\n', ''))
+            self.assertEqual((status, out, err), (statuses.OK, 'Imported Reviewer.\n' + NOT_ON, ''))
             there = engine.get_agent({'name': 'Reviewer'})
             self.assertEqual(there['document'], document)
             self.assertEqual(set(there['document']), set(saved.FIELDS))
@@ -361,7 +366,8 @@ class RunTests(Case):
         stored = self.put(REVIEWER)
         self.replies([piece('Done.'), done()])
         status, out, err = self.ask('--agent', 'reviewer', 'Do it.')
-        self.assertEqual((status, out, err), (statuses.OK, 'Done.\n', 'tureen: Turn 1\n'))
+        self.assertEqual((status, out, err), (statuses.OK, 'Done.\n', 'tureen: Not loaded: sums (not offered to this run).\n'
+                                                             'tureen: Turn 1\n'))
         request = self.request()
         self.assertEqual((request['target'], request['thinking'], request['system'], request['tools']),
                          (rec.target('a41d', 'two'), True, 'Be exact.\nBe brief.', ['kit_read', 'kit_counted']))
@@ -378,19 +384,24 @@ class RunTests(Case):
             'roles': {'writer': LOCAL}, 'allowedModels': REVIEWER['allowedModels'], 'overrides': REVIEWER['settings'],
             'agent': {'id': stored['id'], 'name': 'Reviewer', 'updatedAt': stored['updatedAt']},
             'request': {'kind': 'agent', 'tools': ['kit_read', 'kit_counted'], 'thinking': True,
-                        'system': 'Be exact.\nBe brief.'}})
+                        'system': 'Be exact.\nBe brief.', 'skills': REVIEWER['skills']}})
         self.assertEqual(presets.requested(session['settings']), {'tools': ['kit_read', 'kit_counted'],
-                                                                  'system': 'Be exact.\nBe brief.', 'thinking': True})
+                                                                  'system': 'Be exact.\nBe brief.', 'thinking': True,
+                                                                  'skills': REVIEWER['skills']})
         self.assertEqual(request['settings']['limits.max_turns'], {'value': 5, 'layer': 'session'})
 
     def test_the_new_session_s_request_is_what_the_run_is_sent_and_a_run_without_it_sends_no_session_settings(self):
         self.put(REVIEWER)
         self.put({'format': 1, 'name': 'Default', 'target': LOCAL})
-        self.replies(*[[piece('Done.'), done()]] * 4)
+        self.replies(*[[piece('Done.'), done()]] * 5)
         for argv, kept in ((('--agent', 'Reviewer', '--tools', 'kit_read', '--system', 'Other.'),
-                            {'tools': ['kit_read'], 'system': 'Other.', 'thinking': True}),
+                            {'tools': ['kit_read'], 'system': 'Other.', 'thinking': True, 'skills': REVIEWER['skills']}),
+                           (('--agent', 'Reviewer', '--tools', 'none', '--no-skills'),
+                            {'tools': [], 'system': 'Be exact.\nBe brief.', 'thinking': True,
+                             'skills': {**REVIEWER['skills'], 'on': False}}),
                            (('--agent', 'Reviewer', '--tools', 'none'),
-                            {'tools': [], 'system': 'Be exact.\nBe brief.', 'thinking': True}),
+                            {'tools': [], 'system': 'Be exact.\nBe brief.', 'thinking': True,
+                             'skills': REVIEWER['skills']}),
                            # One that names no tools, no instructions and no Thinking: the one default, nothing kept.
                            (('--agent', 'Default'), None)):
             with self.subTest(argv=argv):

@@ -18,9 +18,11 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from provider_fixture import provider_patch
+from skill_kit import rows_of, write_skill
 from src.agent import ask_user as asks
 from src.agent import context as contexts
 from src.agent import plan as plans
+from src.agent import create_skill, presets, skill_list, skill_tools
 from src.agent import recipe as recipes
 from src.agent import subagents
 from src.engine import events as ev
@@ -33,6 +35,7 @@ from src.tools import git as git_tools
 from src.tools import os_shell, runner, web
 from src.tools import tureen as tureen_module
 from src.tools.os import files_alone
+from src.tools.registry import ToolSet
 from src.tools.tureen import ReadResult
 from src.tools.types import READ, READ_RESULT, how_to_read, result_bytes
 from test_agent_subagents import RecipeChildCase, SubagentCase, recipe_doc, spawn, spawn_recipe, wait
@@ -501,8 +504,8 @@ class FitsCase(ExecutorCase):
                 self.assertIn(name, names, f'{name} is named but the run does not have it')
 
 
-# One row for every tool the app registers that is not an outside server's, and `find_tools`, which no registry
-# holds: the class whose test drives it to its largest answer, and what that is.
+# One row for every tool the app registers that is not an outside server's, and `find_tools` and the tools of skills,
+# which no registry holds: the class whose test drives it to its largest answer, and what that is.
 TABLE = {
     'search_collection': ('ProductRows', 'a search at its default budget, 8,000 tokens of passages'),
     'list_models': ('ProductRows', 'a catalogue of 5,000 chat models over eight hosts (WP-275 fits it)'),
@@ -525,13 +528,18 @@ TABLE = {
     'git': ('FileRows', 'an output of 1 MB, git scripted: the runner\'s words as the git tool gives them'),
     'update_plan': ('AgentRows', 'its one sentence (`plan.UPDATED`): a plan is not given back'),
     'ask_user': ('AgentRows', 'four questions at their longest, each answered in words at their longest (WP-290)'),
-    'spawn_agent': ('AgentRows', 'its id and name, the most it gives'),
+    'create_skill': ('AgentRows', 'what the check noted of a skill, 50 findings at their longest (WP-312)'),
+    'spawn_agent': ('AgentRows', 'its id and name, and the note on a recipe\'s skills, the most it gives'),
     'wait_agent': ('AgentRows', '200 sub-agents ended with answers of 20,000 characters, each with a plan whose step in '
                                 'progress is 500 characters (WP-284)'),
     'send_input': ('AgentRows', 'its state, the most it gives'),
     'close_agent': ('AgentRows', 'its state, the most it gives'),
     'list_agents': ('AgentRows', '200 sub-agents, each with a plan whose step in progress is 500 characters'),
     'find_tools': ('AgentRows', 'matches among 200 outside tools with long descriptions'),
+    'load_skill': ('SkillRows', 'a SKILL.md of 256 KiB with a compatibility line at its longest, and a folder of 20,000 '
+                                'names beside it'),
+    'read_skill_resource': ('SkillRows', 'the pages of that SKILL.md, and the folder\'s 20,000 names'),
+    'search_skills': ('SkillRows', 'a list of 2,000 skills with long descriptions, all of which match'),
 }
 
 
@@ -542,7 +550,7 @@ class GuardTests(FitsCase):
                     and not finding.is_outside(registry.get(name))]
         # This case's kit holds a `shell` of its own (`test_tool_executor.Push`) in place of the app's.
         self.assertEqual(registry.source('shell'), 'kit')
-        self.assertEqual(sorted(TABLE), sorted([*built_in, 'shell', finding.NAME]))
+        self.assertEqual(sorted(TABLE), sorted([*built_in, 'shell', finding.NAME, *presets.SKILL_TOOLS]))
         for name, (case, why) in TABLE.items():
             self.assertTrue(why)
             if case is not None:
@@ -986,9 +994,20 @@ class AgentRows(Rows):
         stand = Stand(asks.NAME, lambda args, ctx: asks.result(questions, reply))
         self.both(asks.NAME, [], [call(asks.NAME)], asks.ANSWERED, stands=[stand], reader=False)
 
+    def test_create_skill(self):
+        # Fifty findings, each naming as much as one may (WP-312).
+        finding = {'code': 'unused_fields', 'level': 'note', 'file': 'f' * 200, 'line': 4000,
+                   'facts': {'count': 5000, 'fields': ['k' * 200] * 20}}
+        shown = {'findings': [finding] * 50, 'moreFindings': 5000}
+        done = {'skill': {'on': False, 'hasScripts': True, 'scriptsAllowed': False}}
+        words = create_skill.result_words('n' * 64, done, shown)
+        stand = Stand(create_skill.NAME, lambda args, ctx: ToolResult(summary=words))
+        self.both(create_skill.NAME, [], [call(create_skill.NAME)], 'is installed in Tureen', stands=[stand], reader=False)
+
     def test_spawn_agent(self):
         stand = Stand('spawn_agent', lambda args, ctx: ToolResult(structured={'agent': str(uuid.uuid4()),
-                                                                              'name': 'agent-200'}))
+                                                                              'name': 'agent-200',
+                                                                              'note': subagents.SKILLS_NOTE}))
         self.both('spawn_agent', [], [call('spawn_agent')], 'agent-200', stands=[stand], reader=False)
 
     def test_wait_agent(self):
@@ -1065,6 +1084,86 @@ class AgentRows(Rows):
             tool.description = f'Tool {number} finds words. ' + 'Long words here. ' * 200
         self.both(finding.NAME, [], [call(finding.NAME, {'query': 'finds words'})], '"name":"server__tool',
                   stands=[finding.FindTools(pool)], reader=False)
+
+
+class SkillRows(Rows):
+    """The tools of skills (WP-299), over a skill and a list made as large as they come, at each context: a load and a
+    page within twice the figure, as `read`, and a search within the figure, each with all that stands around it. They
+    name no stored result, so nothing names `read_result`."""
+
+    def setUp(self):
+        super().setUp()
+        temp = tempfile.TemporaryDirectory(prefix='tureen-fits-skill-')
+        self.addCleanup(temp.cleanup)
+        header = {'name': 'sums', 'description': 'Adds.', 'compatibility': '😀' * 500}
+        self.folder = write_skill(temp.name, 'sums', header, '')
+        with open(self.folder / 'SKILL.md', 'a', encoding='utf-8') as stream:
+            stream.write(lines(256 * 1024 - stream.tell()))
+        (self.folder / 'many').mkdir()
+        for number in range(20_000):
+            (self.folder / 'many' / f'{number:05d}-{"n" * 40}').touch()
+        self.log = []
+        # Where the list has the folder: its own path, a long one, and one of control characters, three bytes each shown.
+        self.at = [str(self.folder)]
+        for part in ('d' * 220, '\x01' * 130):
+            deep = os.path.join(temp.name, *[part] * 4)
+            os.makedirs(deep)
+            os.symlink(self.folder, os.path.join(deep, 'sums'))
+            self.at.append(os.path.join(deep, 'sums'))
+
+    def stands(self, form=skill_list.WHOLE, more=(), folder=None):
+        value = {'form': form, 'skills': [{'name': 'sums', 'description': 'Adds.', 'place': 'library',
+                                           'folder': folder or self.at[0]}, *more]}
+        context = SimpleNamespace(task_id='run', context_details=lambda: {
+            'messages': [], 'runs': {}, 'given': {}, 'events': rows_of(self.log)})
+        made = skill_tools.offering(ToolSet([], {}), value, context, self.db.skills)
+        return [made.get(name) for name in made.names()]
+
+    def loaded(self):
+        ours = ev.tureen_metadata(ending=ev.ENDED_OK, facts={'skill': 'sums', skill_tools.LOADED: True})
+        return [ev.tool_call_start('c1', skill_tools.LOAD), ev.tool_call_result('m1', 'c1', '', metadata=ours)]
+
+    def rows(self, name, args, part, twice=True, **given):
+        for context in CONTEXTS:
+            with self.subTest(context=context):
+                most = figure(context, os_tools.READ_BYTES if twice else result_bytes(None), twice)
+                made = self.both(name, [], lambda _reads: [call(name, args)], part, by=caller(context), most=most,
+                                 reader=False, stands=self.stands(**given)) if name != skill_tools.LOAD else [
+                    self.both_loads(args, part, context, most, given)]
+                for one in made:
+                    self.assertLessEqual(len(one.content.encode('utf-8')), most)
+                yield context, made[0].content
+
+    def both_loads(self, args, part, context, most, given):
+        """One run with a stretch's own tools: a second run of the same set would find the skill loaded."""
+        self.session = str(uuid.uuid4())
+        tools = self.tools([skill_tools.LOAD], self.stands(**given))
+        (one,), = self.replies(tools, [call(skill_tools.LOAD, args)], by=caller(context))
+        self.assertEqual(one.ending, 'ok', one.content[:500])
+        self.assert_fits(one.content, [skill_tools.LOAD], part, most)
+        return one
+
+    def test_load_skill(self):
+        for folder in self.at:
+            for _context, content in self.rows('load_skill', {'name': 'sums'}, 'line 0 ', folder=folder):
+                self.assertIn('\n[Its text goes on: call read_skill_resource with skill "sums", path "SKILL.md" and '
+                              'offset ', content)
+                self.assertIn('\nIts author says of what it needs: 😀', content)
+                self.assertRegex(content, r'\nand (at least )?\d+ more$')
+
+    def test_read_skill_resource(self):
+        self.log = self.loaded()
+        for _context, content in self.rows('read_skill_resource', {'skill': 'sums', 'path': 'SKILL.md'}, 'line 0 '):
+            self.assertRegex(content, r'\n\[More follows: call read_skill_resource again with offset \d+ to go on\.\]$')
+        for _context, content in self.rows('read_skill_resource', {'skill': 'sums', 'path': 'many'}, '- many/00000-'):
+            self.assertRegex(content, r'\nand (at least )?\d+ more$')
+
+    def test_search_skills(self):
+        more = [{'name': f's{number:04d}', 'description': 'finds words ' + 'long ' * 200, 'place': 'library',
+                 'folder': '/none'} for number in range(1999)]
+        for _context, content in self.rows('search_skills', {'query': 'finds long words'}, '- s0000: finds words',
+                                           twice=False, form=skill_list.COUNT, more=more):
+            self.assertIn('1999 skills match, the best first. The best ', content)
 
 
 class StoringTests(FitsCase):

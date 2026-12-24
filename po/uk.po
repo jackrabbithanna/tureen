@@ -1830,6 +1830,14 @@ msgid "How long commands and tool runs are kept before they are removed. 0 keeps
 msgstr "Скільки зберігаються команди та запуски інструментів, перш ніж їх буде видалено. 0 зберігає їх назавжди."
 
 #: src/settings_registry.py
+msgid "Further folders of skills"
+msgstr "Додаткові теки навичок"
+
+#: src/settings_registry.py
+msgid "Folders where skills are looked for, beside Tureen’s library and the folders of other programs. Each is a full path, or begins with ~ for the home folder. A skill found in one is off until you switch it on."
+msgstr "Теки, у яких шукають навички, окрім бібліотеки Tureen і тек інших програм. Кожна — це повний шлях або починається з ~ для домашньої теки. Знайдена там навичка вимкнена, доки ви її не ввімкнете."
+
+#: src/settings_registry.py
 msgid "Agent instructions"
 msgstr "Інструкції агента"
 
@@ -5502,6 +5510,1196 @@ msgstr[2] "{0} інструментів"
 msgid "Search tools"
 msgstr "Шукати інструменти"
 
+#: src/widgets/skills_page.py
+msgid "Off, a run is offered no skills and loads none."
+msgstr "Коли вимкнено, запуску не пропонуються навички, і він не завантажує жодної."
+
+#: src/widgets/skills_page.py
+msgid "Search skills"
+msgstr "Шукати навички"
+
+#: src/widgets/skills_page.py src/widgets/skill_view.py
+msgid "Try Again"
+msgstr "Спробувати знову"
+
+#: src/widgets/skills_page.py
+msgid "Not installed, or switched off in the library"
+msgstr "Не встановлено або вимкнено в бібліотеці"
+
+#: src/widgets/skills_page.py
+msgid "This folder’s skills are not read. Preferences has the folder’s switch."
+msgstr "Навички цієї теки не читаються. Перемикач теки є в Параметрах."
+
+#: src/widgets/skills_page.py
+msgid "The next run in this folder asks whether to read these."
+msgstr "Наступний запуск у цій теці спитає, чи читати їх."
+
+#. Translators: {0} is the heading of a group of skills: where they are kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Hidden by the skill of the same name under “{0}”."
+msgstr "Приховано навичкою з такою самою назвою в групі «{0}»."
+
+#. Translators: the heading of the skills chosen by name, for this session or for its folder, that are not on this computer, or are switched off.
+#: src/widgets/skills_page.py
+msgid "Chosen and Not Here"
+msgstr "Вибрані, яких тут немає"
+
+#: src/widgets/skills_page.py
+msgid "This folder"
+msgstr "Ця тека"
+
+#: src/window.ui
+#: src/widgets/skill_manager.py
+#: src/widgets/skills_page.py
+msgid "Skill Manager"
+msgstr "Керування навичками"
+
+#: src/widgets/skills_page.py
+msgid "Every skill outside a project: switch it, look at it, or remove it."
+msgstr "Усі навички поза проєктом: увімкніть чи вимкніть, перегляньте або вилучіть."
+
+#: src/widgets/skill_manager.py
+msgid "From GitHub…"
+msgstr "З GitHub…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Zip…"
+msgstr "Із Zip-файлу…"
+
+#: src/widgets/skill_manager.py
+msgid "From a Folder…"
+msgstr "З теки…"
+
+#: src/widgets/skill_manager.py
+msgid "Search SkillsMP…"
+msgstr "Шукати на SkillsMP…"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Tureen’s library has no skill named {0}."
+msgstr "У бібліотеці Tureen немає навички з назвою {0}."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} did not come from GitHub, so Tureen cannot look for an update of it."
+msgstr "{0} походить не з GitHub, тому Tureen не може шукати її оновлення."
+
+#: src/engine/skill_updates.py
+msgid "Tureen is checking for updates already. Wait for that to end, or cancel it."
+msgstr "Tureen уже перевіряє оновлення. Зачекайте, доки це завершиться, або скасуйте."
+
+#: src/engine/skill_updates.py
+msgid "Checking skills for updates"
+msgstr "Перевірка оновлень навичок"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "Asking GitHub about {0} of {1}…"
+msgstr "Запит до GitHub: {0} із {1}…"
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "{0} skill was not checked."
+msgid_plural "{0} skills were not checked."
+msgstr[0] "Не перевірено {0} навичку."
+msgstr[1] "Не перевірено {0} навички."
+msgstr[2] "Не перевірено {0} навичок."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "GitHub’s hour of questions is used up: {0} skill was not asked about."
+msgid_plural "GitHub’s hour of questions is used up: {0} skills were not asked about."
+msgstr[0] "Запити цієї години до GitHub вичерпано: про {0} навичку не запитано."
+msgstr[1] "Запити цієї години до GitHub вичерпано: про {0} навички не запитано."
+msgstr[2] "Запити цієї години до GitHub вичерпано: про {0} навичок не запитано."
+
+#: src/engine/skill_updates.py
+#, python-brace-format
+msgid "The folder {0} was installed from now holds a skill of another name, {1}. To have that one, add it from its address."
+msgstr "Тека, з якої встановлено {0}, тепер містить навичку з іншою назвою, {1}. Щоб мати її, додайте її за її адресою."
+
+#. Translators: {0} is the name of a skill, {1} a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} is pinned at {1}. To move it, add it again from its address."
+msgstr "{0} закріплено на {1}. Щоб змінити це, додайте навичку знову за її адресою."
+
+#: src/skills/words.py
+msgid "Made in Tureen, so there is nothing to look for. Ask an agent for a new version: Tureen asks before it replaces."
+msgstr "Створено в Tureen, тож шукати нічого. Попросіть агента про нову версію: Tureen запитує перед заміною."
+
+#. Translators: {0} is the name of a zip file or of a folder.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Installed from {0}. To update it, add the new file or folder: Tureen asks before it replaces."
+msgstr "Встановлено з {0}. Щоб оновити, додайте новий файл або теку: Tureen запитує перед заміною."
+
+#: src/skills/words.py
+msgid "Not checked for an update yet."
+msgstr "Оновлення ще не перевірялося."
+
+#: src/skills/words.py
+msgid "No update was found."
+msgstr "Оновлення не знайдено."
+
+#: src/skills/words.py
+msgid "It is no longer found on GitHub: the repository, the branch or the folder is not there."
+msgstr "Її більше немає на GitHub: репозиторію, гілки або теки там немає."
+
+#. Translators: {0} is a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "An update was found, at {0}."
+msgstr "Знайдено оновлення, на {0}."
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Last checked: {0}."
+msgstr "Остання перевірка: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} update found."
+msgid_plural "{0} updates found."
+msgstr[0] "Знайдено {0} оновлення."
+msgstr[1] "Знайдено {0} оновлення."
+msgstr[2] "Знайдено {0} оновлень."
+
+#: src/skills/words.py
+msgid "No updates found."
+msgstr "Оновлень не знайдено."
+
+#. Translators: {0} is a tag or a commit.
+#: src/skills/words.py
+#, python-brace-format
+msgid "pinned at {0}"
+msgstr "закріплено на {0}"
+
+#: src/skills/words.py
+msgid "update available"
+msgstr "доступне оновлення"
+
+#: src/skills/words.py
+msgid "no longer on GitHub"
+msgstr "більше немає на GitHub"
+
+#: src/widgets/skill_import.py
+msgid "New"
+msgstr "Нове"
+
+#: src/widgets/skill_import.py
+msgid "The texts are too long to compare line by line. The whole of the new one is below."
+msgstr "Тексти задовгі для порядкового порівняння. Новий текст повністю наведено нижче."
+
+#: src/widgets/skill_import.py
+msgid "No line of it differs."
+msgstr "Жоден рядок не відрізняється."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "⋯ {0} line that is the same"
+msgid_plural "⋯ {0} lines that are the same"
+msgstr[0] "⋯ {0} однаковий рядок"
+msgstr[1] "⋯ {0} однакові рядки"
+msgstr[2] "⋯ {0} однакових рядків"
+
+#: src/widgets/skill_import.py
+msgid "SKILL.md, Line by Line"
+msgstr "SKILL.md, рядок за рядком"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more line is not shown here."
+msgid_plural "{0} more lines are not shown here."
+msgstr[0] "Ще {0} рядок тут не показано."
+msgstr[1] "Ще {0} рядки тут не показано."
+msgstr[2] "Ще {0} рядків тут не показано."
+
+#: src/widgets/skill_import.py
+msgid "Changed on this computer"
+msgstr "Змінено на цьому комп’ютері"
+
+#: src/widgets/skill_import.py
+msgid "You changed this skill on this computer since it was installed. An update replaces your changes; the one there is moved to the trash."
+msgstr "Ви змінили цю навичку на цьому комп’ютері після встановлення. Оновлення замінить ваші зміни; наявну буде переміщено до смітника."
+
+#. Translators: {0} is the name of a skill, {1} and {2} are commits.
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "An update of {0}, from {1} to {2}"
+msgstr "Оновлення {0}, з {1} до {2}"
+
+#: src/widgets/skill_import.py
+msgid "Its scripts were allowed. An update switches that off unless you tick the box."
+msgstr "Її скрипти було дозволено. Оновлення вимкне це, якщо ви не поставите позначку."
+
+#: src/widgets/skill_import.py
+msgid "Update Anyway"
+msgstr "Усе одно оновити"
+
+#: src/widgets/skill_update.py
+msgid "The check was cancelled."
+msgstr "Перевірку скасовано."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_update.py
+#, python-brace-format
+msgid "Update of {0}"
+msgstr "Оновлення {0}"
+
+#: src/widgets/skill_update.py
+msgid "This review is out of date. Begin the update again."
+msgstr "Цей перегляд уже неактуальний. Почніть оновлення ще раз."
+
+#: src/widgets/skill_manager.py
+msgid "Check for Updates"
+msgstr "Перевірити оновлення"
+
+#: src/widgets/skill_manager.py
+msgid "Update…"
+msgstr "Оновити…"
+
+#: src/cli/skills.py src/widgets/skill_manager.py
+msgid "Updates"
+msgstr "Оновлення"
+
+#: src/widgets/skill_import.py
+msgid "Update"
+msgstr "Оновити"
+
+#: src/engine/skillsmp.py
+msgid "No keyring could be reached, and Tureen keeps a token nowhere else."
+msgstr "Не вдалося дістатися жодної в’язки ключів, а більше ніде Tureen токен не зберігає."
+
+#: src/engine/skillsmp.py
+msgid "The keyring did not take the change. Unlock it and try again."
+msgstr "Сховище ключів не прийняло зміну. Розблокуйте його та спробуйте ще раз."
+
+#: src/engine/skillsmp.py
+msgid "The search was stopped."
+msgstr "Пошук зупинено."
+
+#. Translators: {0} is a sentence of Tureen's, {1} what the site SkillsMP answered, in its own words.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} SkillsMP says: {1}"
+msgstr "{0} SkillsMP повідомляє: {1}"
+
+#: src/skills/words.py
+msgid "SkillsMP takes no more searches for now: its limit is reached."
+msgstr "SkillsMP поки що не приймає більше пошуків: його обмеження вичерпано."
+
+#: src/skills/words.py
+msgid "SkillsMP does not say when it ends."
+msgstr "SkillsMP не каже, коли воно закінчиться."
+
+#. Translators: {0} is a time, such as 14:32, or a date and a time.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It ends at {0}."
+msgstr "Воно закінчиться о {0}."
+
+#: src/skills/words.py
+msgid "Type the words to search for."
+msgstr "Введіть слова для пошуку."
+
+#: src/skills/words.py
+msgid "SkillsMP takes 200 characters of words at most."
+msgstr "SkillsMP приймає щонайбільше 200 символів слів."
+
+#: src/skills/words.py
+msgid "SkillsMP did not take these words."
+msgstr "SkillsMP не прийняв цих слів."
+
+#: src/skills/words.py
+msgid "SkillsMP refused the token."
+msgstr "SkillsMP відхилив токен."
+
+#: src/skills/words.py
+msgid "SkillsMP asks for a token for this."
+msgstr "SkillsMP вимагає для цього токен."
+
+#: src/skills/words.py
+msgid "SkillsMP’s search has moved; this version of Tureen does not know its new place."
+msgstr "Пошук SkillsMP переїхав; ця версія Tureen не знає його нового місця."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP is not answering now (code {0})."
+msgstr "SkillsMP зараз не відповідає (код {0})."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SkillsMP refused the search, with the code {0}."
+msgstr "SkillsMP відхилив пошук із кодом {0}."
+
+#: src/skills/words.py
+msgid "SkillsMP sent the request elsewhere, which Tureen does not follow."
+msgstr "SkillsMP переспрямував запит деінде, а Tureen за цим не йде."
+
+#: src/skills/words.py
+msgid "SkillsMP answered in a form Tureen does not know."
+msgstr "SkillsMP відповів у формі, якої Tureen не знає."
+
+#: src/skills/words.py
+msgid "SkillsMP sent more than Tureen takes for one page of results."
+msgstr "SkillsMP надіслав більше, ніж Tureen приймає для однієї сторінки результатів."
+
+#: src/skills/words.py
+msgid "SkillsMP cannot be reached: skillsmp.com did not answer."
+msgstr "SkillsMP недоступний: skillsmp.com не відповів."
+
+#: src/skills/words.py
+msgid "SkillsMP was too slow: skillsmp.com did not answer in time."
+msgstr "SkillsMP відповідав надто повільно: skillsmp.com не відповів вчасно."
+
+#: src/skills/words.py
+msgid "skillsmp.com could not prove that it is SkillsMP: its certificate is not trusted."
+msgstr "skillsmp.com не може довести, що це SkillsMP: його сертифікат не є довіреним."
+
+#: src/skills/words.py
+msgid "skillsmp.com leads to an address of this computer or its network, which is not SkillsMP’s."
+msgstr "skillsmp.com веде до адреси цього комп’ютера або його мережі, яка не належить SkillsMP."
+
+#: src/skills/words.py
+msgid "Your search words are sent to skillsmp.com. SkillsMP lists skills it found on GitHub and verifies none of them; Tureen checks what it can read before you install one."
+msgstr "Ваші слова для пошуку надсилаються на skillsmp.com. SkillsMP наводить навички, знайдені на GitHub, і не перевіряє жодної з них; Tureen перевіряє те, що може прочитати, перш ніж ви встановите якусь."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} search left today"
+msgid_plural "{0} searches left today"
+msgstr[0] "Сьогодні залишився {0} пошук"
+msgstr[1] "Сьогодні залишилося {0} пошуки"
+msgstr[2] "Сьогодні залишилося {0} пошуків"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} result was left out: it has no name."
+msgid_plural "{0} results were left out: they have no name."
+msgstr[0] "{0} результат пропущено: він не має назви."
+msgstr[1] "{0} результати пропущено: вони не мають назви."
+msgstr[2] "{0} результатів пропущено: вони не мають назви."
+
+#. Translators: {0} is a person's or an organization's name.
+#: src/skills/words.py
+#, python-brace-format
+msgid "by {0}"
+msgstr "автор: {0}"
+
+#. Translators: the stars people gave a repository on GitHub.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} star"
+msgid_plural "{0} stars"
+msgstr[0] "{0} зірка"
+msgstr[1] "{0} зірки"
+msgstr[2] "{0} зірок"
+
+#. Translators: {0} is a date, such as 2026-11-02.
+#: src/skills/words.py
+#, python-brace-format
+msgid "updated {0}"
+msgstr "оновлено {0}"
+
+#. Translators: {0} is where a skill came from; {1} is the address of the page that listed it.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP: {1}"
+msgstr "{0}. Наведено на SkillsMP: {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}. Listed by SkillsMP."
+msgstr "{0}. Наведено на SkillsMP."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skillsmp_page.py
+#, python-brace-format
+msgid "Install {0}"
+msgstr "Встановити {0}"
+
+#: src/widgets/skillsmp_page.py
+msgid "It has no address on GitHub that Tureen can fetch from."
+msgstr "Немає адреси на GitHub, з якої Tureen може отримати файли."
+
+#: src/widgets/skillsmp_page.py
+msgid "Search SkillsMP"
+msgstr "Пошук на SkillsMP"
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP token (optional)"
+msgstr "Токен SkillsMP (необов’язково)"
+
+#: src/widgets/skillsmp_page.py
+msgid "A token is kept in the keyring. It is never shown again."
+msgstr "Токен зберігається у сховищі ключів. Його більше ніколи не буде показано."
+
+#: src/widgets/skillsmp_page.py
+msgid "Words to search for"
+msgstr "Слова для пошуку"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Stars"
+msgstr "Найбільше зірок"
+
+#: src/widgets/skillsmp_page.py
+msgid "Most Recent"
+msgstr "Найновіші"
+
+#: src/widgets/skillsmp_page.py
+msgid "Order"
+msgstr "Порядок"
+
+#: src/widgets/skillsmp_page.py
+msgid "The stars are the repository’s stars on GitHub."
+msgstr "Зірки — це зірки репозиторію на GitHub."
+
+#: src/widgets/skillsmp_page.py
+msgid "Searching…"
+msgstr "Пошук…"
+
+#: src/widgets/skillsmp_page.py
+msgid "Clear the Token"
+msgstr "Очистити токен"
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: a search goes without the token until it is unlocked."
+msgstr "Сховище ключів заблоковано: доки його не розблоковано, пошук виконується без токена."
+
+#: src/widgets/skillsmp_page.py
+msgid "No keyring could be reached: a token cannot be saved. The search works without one."
+msgstr "Не вдалося дістатися жодної в’язки ключів: токен не можна зберегти. Пошук працює і без нього."
+
+#: src/widgets/skillsmp_page.py
+msgid "The keyring is locked: this search went without the token."
+msgstr "Сховище ключів заблоковано: цей пошук виконано без токена."
+
+#: src/widgets/skillsmp_page.py
+msgid "SkillsMP found nothing for these words."
+msgstr "SkillsMP нічого не знайшов за цими словами."
+
+#: src/widgets/skill_manager.py
+msgid "Not Read"
+msgstr "Не прочитано"
+
+#: src/widgets/skill_manager.py
+msgid "Use This Skill"
+msgstr "Використовувати цю навичку"
+
+#: src/widgets/skill_manager.py
+msgid "Off, no run is offered it."
+msgstr "Вимкнену навичку не пропонують жодному запуску."
+
+#: src/widgets/skill_manager.py
+msgid "Scripts May Run"
+msgstr "Скрипти можна виконувати"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may run its scripts. A change to its files switches this off."
+msgstr "Запуск, що завантажив цю навичку, може виконувати її скрипти. Зміна її файлів вимикає це."
+
+#: src/widgets/skill_manager.py
+msgid "Open Folder"
+msgstr "Відкрити теку"
+
+#: src/widgets/skill_manager.py
+msgid "Remove…"
+msgstr "Вилучити…"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} is another folder of this name in the same place, and is not used. The skill below is the one that is."
+msgstr "{0} — інша тека з цією назвою в тому самому місці, і вона не використовується. Використовується навичка, наведена нижче."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Let the scripts of {0} run?"
+msgstr "Дозволити виконання скриптів {0}?"
+
+#: src/widgets/skill_manager.py
+msgid "A run that has loaded this skill may then run its scripts. Each command is still asked about or contained as the run’s other commands are. A change to the skill’s files switches this off again."
+msgstr "Тоді запуск, що завантажив цю навичку, зможе виконувати її скрипти. Про кожну команду, як і раніше, запитують або її ізолюють так само, як інші команди запуску. Зміна файлів навички знову вимикає це."
+
+#: src/widgets/skill_manager.py
+msgid "Let Them Run"
+msgstr "Дозволити"
+
+#: src/widgets/skill_manager.py
+msgid "Its files changed since this page was read. Look at it again, then decide."
+msgstr "Її файли змінилися, відколи прочитано цю сторінку. Перегляньте її ще раз, а потім вирішуйте."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Move {0} to the trash?"
+msgstr "Перемістити {0} до смітника?"
+
+#. Translators: {0} is a folder.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} leaves Tureen’s library, and no run is offered the skill."
+msgstr "Тека {0} зникає з бібліотеки Tureen, і навичку не пропонують жодному запуску."
+
+#: src/widgets/skill_manager.py
+msgid "Move to Trash"
+msgstr "Перемістити до смітника"
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was removed."
+msgstr "{0} вилучено."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} could not be moved to the trash. Delete it for good?"
+msgstr "Не вдалося перемістити {0} до смітника. Видалити остаточно?"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The folder {0} is deleted with all it holds. This cannot be undone."
+msgstr "Теку {0} буде видалено з усім умістом. Цю дію не можна скасувати."
+
+#: src/skills/words.py
+msgid "This folder cannot be read."
+msgstr "Цю теку неможливо прочитати."
+
+#: src/skills/words.py
+msgid "This is not a full path, nor one that begins with ~."
+msgstr "Це не повний шлях і не шлях, що починається з ~."
+
+#: src/engine/skills.py
+msgid "Tureen removes skills from its own library alone. This one is kept somewhere else."
+msgstr "Tureen вилучає навички лише з власної бібліотеки. Ця зберігається деінде."
+
+#: src/engine/skills.py
+msgid "This skill lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not remove it."
+msgstr "Ця навичка лежить у теці всередині бібліотеки Tureen, а не в самій бібліотеці, тому Tureen її не вилучає."
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be moved to the trash: {0}"
+msgstr "Не вдалося перемістити цю навичку до смітника: {0}"
+
+#: src/engine/skills.py
+msgid "This skill’s folder holds too much for Tureen to delete. Delete it in your file manager."
+msgstr "Тека цієї навички містить забагато, щоб Tureen міг її видалити. Видаліть її у своєму файловому менеджері."
+
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted: {0}"
+msgstr "Не вдалося видалити цю навичку: {0}"
+
+#: src/cli/skills.py
+msgid "Installed from"
+msgstr "Встановлено з"
+
+#: src/cli/skills.py
+msgid "Its files have changed since it was installed."
+msgstr "Її файли змінилися відтоді, як її встановлено."
+
+#: src/cli/skills.py
+msgid "Found when it was installed"
+msgstr "Знайдено під час встановлення"
+
+#: src/engine/skill_imports.py
+msgid "Too many archives of skills are waiting for review. Install or close some, then try again."
+msgstr "Забагато архівів навичок очікують на перегляд. Встановіть або закрийте деякі, а тоді спробуйте ще раз."
+
+#: src/engine/skill_imports.py
+msgid "These skills are no longer held for review. Choose the archive again."
+msgstr "Ці навички більше не утримуються для перегляду. Виберіть архів ще раз."
+
+#: src/engine/skill_imports.py
+msgid "This archive cannot be read. Choose it again."
+msgstr "Цей архів не вдається прочитати. Виберіть його ще раз."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "This archive could not be unpacked: {0}."
+msgstr "Цей архів не вдалося розпакувати: {0}."
+
+#: src/engine/skill_imports.py
+msgid "This archive took longer than a minute to unpack and look at."
+msgstr "Розпакування й перегляд цього архіву тривали понад хвилину."
+
+#: src/engine/skill_imports.py
+msgid "Skill from GitHub"
+msgstr "Навичка з GitHub"
+
+#: src/engine/skill_imports.py
+msgid "Asking GitHub…"
+msgstr "Запит до GitHub…"
+
+#: src/engine/skill_imports.py
+msgid "None of the skills found can be taken."
+msgstr "Жодну зі знайдених навичок не можна взяти."
+
+#: src/engine/skill_imports.py
+msgid "Fetching the whole repository…"
+msgstr "Отримання всього сховища…"
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Fetching {0} of {1} file…"
+msgid_plural "Fetching {0} of {1} files…"
+msgstr[0] "Отримання {0} з {1} файлу…"
+msgstr[1] "Отримання {0} з {1} файлів…"
+msgstr[2] "Отримання {0} з {1} файлів…"
+
+#: src/engine/skill_imports.py
+msgid "There is too little room on the disk to unpack this archive."
+msgstr "На диску замало місця, щоб розпакувати цей архів."
+
+#: src/engine/skill_imports.py
+msgid "Tureen’s library is on another disk than Tureen’s own data, so Tureen cannot install into it."
+msgstr "Бібліотека Tureen лежить на іншому диску, ніж власні дані Tureen, тому Tureen не може нічого в неї встановити."
+
+#: src/engine/skill_imports.py
+msgid "The unpacking of this archive was stopped."
+msgstr "Розпакування цього архіву зупинено."
+
+#: src/engine/skill_imports.py
+msgid "The archive has no such skill to install, or it was installed already."
+msgstr "В архіві немає такої навички для встановлення, або її вже встановлено."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library of skills could not be opened: {0}."
+msgstr "Бібліотеку навичок Tureen не вдалося відкрити: {0}."
+
+#. Translators: {0} is a folder.
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen installs nothing in it."
+msgstr "Бібліотека Tureen зберігається в {0}, яку використовують також інші програми, тому Tureen нічого в неї не встановлює."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library already has a skill named {0}."
+msgstr "Бібліотека Tureen уже має навичку з назвою {0}."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library has several folders of a skill named {0}. Remove all but one first."
+msgstr "Бібліотека Tureen має кілька тек навички з назвою {0}. Спершу вилучіть усі, крім однієї."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "The skill named {0} lies in a folder inside Tureen’s library, not in the library itself, so Tureen does not replace it."
+msgstr "Навичка {0} лежить у теці всередині бібліотеки Tureen, а не в самій бібліотеці, тому Tureen її не замінює."
+
+#: src/engine/skill_imports.py
+msgid "The unpacked files are not those that were looked at. Choose the archive again."
+msgstr "Розпаковані файли — не ті, які було переглянуто. Виберіть архів ще раз."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library has something else named {0}."
+msgstr "Бібліотека Tureen має щось інше з назвою {0}."
+
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "This skill could not be put in Tureen’s library: {0}"
+msgstr "Цю навичку не вдалося помістити в бібліотеку Tureen: {0}"
+
+#. Translators: {0} is a folder.
+#: src/engine/skill_imports.py
+#, python-brace-format
+msgid "The skill that was replaced could not be moved to the trash or deleted. It is still in {0}, and no agent uses it."
+msgstr "Замінену навичку не вдалося ні перемістити до смітника, ні видалити. Вона досі в {0}, і жоден агент її не використовує."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds two files of one name: {0}."
+msgstr "Вона містить два файли з однією назвою: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds two names that are the same but for the case of their letters, or of a file and a folder: {0} and {1}."
+msgstr "Вона містить дві назви, що відрізняються лише регістром літер або належать файлу й теці: {0} і {1}."
+
+#: src/skills/words.py
+msgid "This is not a zip archive."
+msgstr "Це не zip-архів."
+
+#: src/skills/words.py
+msgid "This zip archive is damaged and cannot be read."
+msgstr "Цей zip-архів пошкоджено, і його не вдається прочитати."
+
+#: src/skills/words.py
+msgid "This zip archive is one part of several."
+msgstr "Цей zip-архів — одна з кількох частин."
+
+#: src/skills/words.py
+msgid "This archive is larger than 50 MiB."
+msgstr "Цей архів більший за 50 МіБ."
+
+#: src/skills/words.py
+msgid "This archive holds more than 10,000 files and folders, or too many long names."
+msgstr "Цей архів містить понад 10 000 файлів і тек або забагато довгих назв."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a full path, which would be written outside its folder: {0}"
+msgstr "Цей архів містить повний шлях, який було б записано поза його текою: {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a path with “..” in it, which could lead outside its folder: {0}"
+msgstr "Цей архів містить шлях із «..», який може вивести за межі його теки: {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a name with a backslash in it: {0}"
+msgstr "Цей архів містить назву зі зворотною скісною рискою: {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This archive holds a name with a control character in it: {0}"
+msgstr "Цей архів містить назву з керівним символом: {0}"
+
+#: src/skills/words.py
+msgid "This archive is locked with a password."
+msgstr "Цей архів заблоковано паролем."
+
+#: src/skills/words.py
+msgid "This archive holds no skill: no folder in it has a SKILL.md."
+msgstr "Цей архів не містить навичок: у жодній його теці немає SKILL.md."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds a link: {0}."
+msgstr "Вона містить посилання: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds a device, a pipe or a socket: {0}."
+msgstr "Вона містить пристрій, канал або сокет: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is locked with a password: {0}."
+msgstr "Один із її файлів заблоковано паролем: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is packed in a way Tureen does not read: {0}."
+msgstr "Один із її файлів запаковано способом, який Tureen не читає: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is damaged: {0}."
+msgstr "Один із її файлів пошкоджено: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds more than 256 files; the first past that is {0}."
+msgstr "Вона містить понад 256 файлів; перший понад цю межу — {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds more than 256 folders, or folders more than 32 deep: {0}."
+msgstr "Вона містить понад 256 тек або теки глибше ніж на 32 рівні: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it is larger than 1 MiB: {0}."
+msgstr "Один із її файлів більший за 1 МіБ: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its files are larger than 8 MiB in all; the first past that is {0}."
+msgstr "Її файли разом більші за 8 МіБ; перший понад цю межу — {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A file of it could not be written: {0}: {1}."
+msgstr "Не вдалося записати один із її файлів: {0}: {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its name, {0}, begins with tureen-, which is kept for Tureen’s built-in skills."
+msgstr "Її назва, {0}, починається з tureen-, що зарезервовано для вбудованих навичок Tureen."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Another skill of this archive has the same name, {0}."
+msgstr "Інша навичка цього архіву має таку саму назву, {0}."
+
+#: src/skills/words.py
+msgid "This archive unpacks to more than 64 MiB; this skill was not unpacked."
+msgstr "Цей архів у розпакованому вигляді більший за 64 МіБ; цю навичку не розпаковано."
+
+#: src/skills/words.py
+msgid "Too much is waiting for review. Install or close some, then choose this archive again."
+msgstr "Забагато всього очікує на перегляд. Встановіть або закрийте дещо, а тоді виберіть цей архів ще раз."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds a link, which Tureen does not import: {0}."
+msgstr "Ця тека містить посилання, яке Tureen не імпортує: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds a device, a pipe or a socket: {0}."
+msgstr "Ця тека містить пристрій, канал або сокет: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds a name that is not UTF-8: {0}."
+msgstr "Ця тека містить назву не в UTF-8: {0}."
+
+#: src/skills/words.py
+msgid "This folder holds more than 5,000 files or folders."
+msgstr "Ця тека містить понад 5000 файлів або тек."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This folder holds folders more than 64 deep: {0}."
+msgstr "Ця тека містить теки глибше ніж на 64 рівні: {0}."
+
+#: src/skills/words.py
+msgid "This folder holds more than 50 MiB."
+msgstr "Ця тека містить понад 50 МіБ."
+
+#: src/skills/words.py
+msgid "GitHub answers about 60 questions an hour for one address with no key, and those are used up."
+msgstr "GitHub відповідає приблизно на 60 запитів на годину для однієї адреси без ключа, і їх вичерпано."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It answers again at {0}."
+msgstr "Він знову відповідатиме о {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub asks for a pause: try again in {0} second."
+msgid_plural "GitHub asks for a pause: try again in {0} seconds."
+msgstr[0] "GitHub просить зачекати: спробуйте ще раз через {0} секунду."
+msgstr[1] "GitHub просить зачекати: спробуйте ще раз через {0} секунди."
+msgstr[2] "GitHub просить зачекати: спробуйте ще раз через {0} секунд."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "There is no skill in {0}: no folder there has a SKILL.md."
+msgstr "У {0} немає навички: у жодній теці там немає SKILL.md."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The repository holds skills in: {0}."
+msgstr "Сховище містить навички в: {0}."
+
+#: src/skills/words.py
+msgid "This is not the address of a repository on GitHub. Give one such as https://github.com/owner/repo, or owner/repo."
+msgstr "Це не адреса сховища на GitHub. Вкажіть адресу на зразок https://github.com/owner/repo або owner/repo."
+
+#: src/skills/words.py
+msgid "This does not say which part is the repository. Give the full address, which begins with https://github.com/."
+msgstr "Звідси не видно, яка частина є сховищем. Вкажіть повну адресу, що починається з https://github.com/."
+
+#: src/skills/words.py
+msgid "Tureen fetches over HTTPS: give the repository’s address on github.com."
+msgstr "Tureen отримує файли через HTTPS: вкажіть адресу сховища на github.com."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Tureen fetches skills from GitHub alone in this version, and not from {0}."
+msgstr "У цій версії Tureen отримує навички лише з GitHub, а не з {0}."
+
+#: src/skills/words.py
+msgid "This is a gist. Tureen fetches skills from repositories alone."
+msgstr "Це gist. Tureen отримує навички лише зі сховищ."
+
+#: src/skills/words.py
+msgid "This page of GitHub is no repository, no folder of one and no SKILL.md."
+msgstr "Ця сторінка GitHub не є ні сховищем, ні його текою, ні файлом SKILL.md."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub has no repository {0}, or it is private: Tureen reads public repositories alone."
+msgstr "На GitHub немає сховища {0}, або воно приватне: Tureen читає лише загальнодоступні сховища."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} has no branch, tag or commit {1}."
+msgstr "У {0} немає гілки, мітки або коміту {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "No branch or tag of {0} begins {1}."
+msgstr "Жодна гілка чи мітка {0} не стоїть на початку {1}."
+
+#: src/skills/words.py
+msgid "This repository holds no skill: no folder in it has a SKILL.md."
+msgstr "Це сховище не містить навичок: у жодній його теці немає SKILL.md."
+
+#: src/skills/words.py
+msgid "This repository holds too many files to list. Give the address of the skill’s own folder in it."
+msgstr "Це сховище містить забагато файлів, щоб скласти перелік. Вкажіть адресу теки самої навички в ньому."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds another repository, which Tureen does not fetch: {0}."
+msgstr "Вона містить інше сховище, яке Tureen не отримує: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent a file whose size is not what it said: {0}."
+msgstr "GitHub надіслав файл, розмір якого не такий, як було вказано: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub cannot be reached: {0} did not answer."
+msgstr "Не вдається зв’язатися з GitHub: {0} не відповідає."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} could not prove that it is GitHub: its certificate is not trusted."
+msgstr "{0} не може довести, що це GitHub: його сертифікат не є довіреним."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} leads to an address of this computer or its network, which is not GitHub’s."
+msgstr "{0} веде до адреси цього комп’ютера або його мережі, яка не належить GitHub."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub was too slow: {0} did not answer in time."
+msgstr "GitHub відповідав надто повільно: {0} не відповів вчасно."
+
+#: src/skills/words.py
+msgid "Fetching from GitHub took too long and was ended."
+msgstr "Отримання з GitHub тривало надто довго, і його припинено."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub sent the request on to {0}, which is not one of GitHub’s names Tureen fetches from."
+msgstr "GitHub переспрямував запит на {0}, а це не одне з імен GitHub, з яких отримує Tureen."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} refused the request, with the code {1}."
+msgstr "{0} відхилив запит із кодом {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} gave an answer Tureen does not understand."
+msgstr "{0} дав відповідь, якої Tureen не розуміє."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "GitHub answers {0} more question before {1}."
+msgid_plural "GitHub answers {0} more questions before {1}."
+msgstr[0] "GitHub відповість ще на {0} запит до {1}."
+msgstr[1] "GitHub відповість ще на {0} запити до {1}."
+msgstr[2] "GitHub відповість ще на {0} запитів до {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1}"
+msgstr "{0}, на {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "tag {0}"
+msgstr "мітка {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "branch {0}"
+msgstr "гілка {0}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, at {1} ({2})"
+msgstr "{0}, на {1} ({2})"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} cannot be read: {1}."
+msgstr "{0} не вдається прочитати: {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds {0} character that cannot be seen: {1}."
+msgid_plural "It holds {0} characters that cannot be seen: {1}."
+msgstr[0] "Вона містить {0} символ, якого не видно: {1}."
+msgstr[1] "Вона містить {0} символи, яких не видно: {1}."
+msgstr[2] "Вона містить {0} символів, яких не видно: {1}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The check did not finish: {0} file was not read."
+msgid_plural "The check did not finish: {0} files were not read."
+msgstr[0] "Перевірку не завершено: {0} файл не прочитано."
+msgstr[1] "Перевірку не завершено: {0} файли не прочитано."
+msgstr[2] "Перевірку не завершено: {0} файлів не прочитано."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It names {0} address outside this computer."
+msgid_plural "It names {0} addresses outside this computer."
+msgstr[0] "Вона називає {0} адресу поза цим комп’ютером."
+msgstr[1] "Вона називає {0} адреси поза цим комп’ютером."
+msgstr[2] "Вона називає {0} адрес поза цим комп’ютером."
+
+#: src/skills/words.py
+msgid "It holds a comment that is not shown when the text is displayed, and that a model reads."
+msgstr "Вона містить коментар, якого не видно, коли текст показано, і який модель читає."
+
+#: src/skills/words.py
+msgid "It holds a long stretch of spaces or empty lines, which can keep what follows out of sight."
+msgstr "Вона містить довгий проміжок із пробілів або порожніх рядків, через який подальше може лишитися поза увагою."
+
+#: src/skills/words.py
+msgid "It downloads something and runs it at once."
+msgstr "Вона завантажує щось і відразу запускає."
+
+#: src/skills/words.py
+msgid "It holds a long piece of encoded text, whose content cannot be read as it stands."
+msgstr "Вона містить довгий фрагмент закодованого тексту, вміст якого не можна прочитати як він є."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It names keys, passwords or the files they are kept in: {0}."
+msgstr "Вона називає ключі, паролі або файли, де їх зберігають: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This file is a program, not text ({0})."
+msgstr "Цей файл — програма, а не текст ({0})."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This file is an archive locked with a password ({0}); what is in it was not looked at."
+msgstr "Цей файл — архів, заблокований паролем ({0}); його вміст не переглянуто."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "This file is an archive ({0}); what is in it was not looked at."
+msgstr "Цей файл — архів ({0}); його вміст не переглянуто."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It holds words that tell an agent to get round its rules: “{0}”."
+msgstr "Вона містить слова, які кажуть агентові обійти його правила: «{0}»."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its name looks like one of Tureen’s built-in skills and is not: {0}."
+msgstr "Її назва схожа на назву вбудованої навички Tureen, але нею не є: {0}."
+
+#: src/skills/words.py
+msgid "It holds a line longer than 64 KiB, of which the rest was not looked at."
+msgstr "Вона містить рядок, довший за 64 КіБ, решту якого не переглянуто."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Its header has fields Tureen does not act on: {0}."
+msgstr "Її заголовок має поля, на які Tureen не зважає: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "It has scripts: {0}."
+msgstr "Вона має скрипти: {0}."
+
+#: src/skills/words.py
+msgid "This file is not UTF-8 text."
+msgstr "Цей файл — не текст UTF-8."
+
+#. Translators: {0} is a file’s name.
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0}, line {1}"
+msgstr "{0}, рядок {1}"
+
+#. Translators: {0} is the name of a zip file.
+#: src/skills/words.py
+#, python-brace-format
+msgid "The zip {0}"
+msgstr "Zip-архів {0}"
+
+#. Translators: {0} is the name of a folder.
+#: src/skills/words.py
+#, python-brace-format
+msgid "The folder {0}"
+msgstr "Тека {0}"
+
+#. Translators: {0} is the system's words, {1} a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "This skill could not be deleted whole: {0}. What is left of it is in {1}."
+msgstr "Не вдалося повністю видалити цю навичку: {0}. Те, що від неї лишилося, — у {1}."
+
+#. Translators: {0} is a folder.
+#: src/engine/skills.py
+#, python-brace-format
+msgid "Tureen’s library is kept in {0}, which other programs use too, so Tureen removes nothing from it."
+msgstr "Бібліотека Tureen зберігається в {0}, яку використовують також інші програми, тому Tureen нічого з неї не вилучає."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The link {0} was removed. The folder it led to is as it was."
+msgstr "Посилання {0} вилучено. Тека, до якої воно вело, лишилася без змін."
+
+#. Translators: {0} is the name of a skill.
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "Another folder named {0} is the one in use, and it was switched."
+msgstr "Використовується інша тека з назвою {0}, і перемкнуто саме її."
+
+#: src/widgets/skills_page.py
+msgid "Keep for This Folder"
+msgstr "Зберегти для цієї теки"
+
+#: src/widgets/skills_page.py
+msgid "Keep"
+msgstr "Зберегти"
+
+#. Translators: {0} is a folder; “these choices” are those of the page, of each skill.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Runs in {0} and the folders in it start with these choices."
+msgstr "Запуски у {0} та теках у ній починаються з цього вибору."
+
+#: src/widgets/skills_page.py
+msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
+msgstr "Вибір зберігається для наданої теки. Спершу виберіть робочу теку на сторінці «Теки»."
+
+#: src/widgets/skills_page.py
+msgid "No granted folder holds the working folder, so no choice can be kept for it."
+msgstr "Жодна надана тека не містить робочої теки, тому вибір для неї зберегти не можна."
+
+#. Translators: {0} is a folder, whose choice of skills was kept.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "Kept for {0}."
+msgstr "Збережено для {0}."
+
+#: src/widgets/skills_page.py
+msgid "No skill holds these words."
+msgstr "Жодна навичка не містить цих слів."
+
+#: src/widgets/skills_page.py
+msgid "No skill is switched on."
+msgstr "Жодної навички не ввімкнено."
+
+#. Translators: at the end of a list of skills too long to draw; {0} is how many are not drawn.
+#: src/widgets/skills_page.py
+#, python-brace-format
+msgid "{0} more. Find one by its name."
+msgstr "Ще {0}. Знайдіть навичку за назвою."
+
+#. Translators: ends a list of a skill’s files; {0} is how many files are not named.
+#: src/widgets/skill_view.py
+#, python-brace-format
+msgid "and {0} more"
+msgstr "і ще {0}"
+
 #: src/widgets/agent_view.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
@@ -5542,6 +6740,14 @@ msgstr "Відкрити як рішення"
 #: src/widgets/agent_view.py
 msgid "Open as Image"
 msgstr "Відкрити як зображення"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} could not be put in. The tab holds its name as the agent wrote it."
+msgid_plural "{0} could not be put in. The tab holds their names as the agent wrote them."
+msgstr[0] "Не вдалося вставити {0}. Вкладка містить назву так, як її написав агент."
+msgstr[1] "Не вдалося вставити {0}. Вкладка містить назви так, як їх написав агент."
+msgstr[2] "Не вдалося вставити {0}. Вкладка містить назви так, як їх написав агент."
 
 #: src/widgets/agent_view.py
 msgid "Waiting for an answer"
@@ -6734,6 +7940,10 @@ msgid "{0} needs to be asked about, and there is no terminal here to ask on."
 msgstr "Про {0} треба запитати, а тут немає термінала, де можна запитати."
 
 #: src/cli/approver.py
+msgid "A call of this tool is asked about every time, whatever is allowed, so it needs a terminal to be asked on."
+msgstr "Про виклик цього інструмента питають щоразу, хоч би що було дозволено, тож потрібен термінал, де можна запитати."
+
+#: src/cli/approver.py
 msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
 msgstr "Про виклик адреси на цьому комп’ютері або у вашій локальній мережі питають щоразу, тож потрібен термінал, де можна запитати."
 
@@ -6792,6 +8002,14 @@ msgstr "так, прочитати"
 #: src/cli/approver.py
 msgid "no, do not read it"
 msgstr "ні, не читати"
+
+#: src/cli/approver.py
+msgid "yes, read them"
+msgstr "так, прочитати їх"
+
+#: src/cli/approver.py
+msgid "no, do not read them"
+msgstr "ні, не читати їх"
 
 #: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
@@ -7052,6 +8270,18 @@ msgstr "Відхилити"
 #: src/widgets/server_question.py
 msgid "The server’s words"
 msgstr "Слова сервера"
+
+#: src/cli/approver.py
+msgid "Install it?"
+msgstr "Встановити її?"
+
+#: src/cli/approver.py
+msgid "Let its scripts run?"
+msgstr "Дозволити виконувати її скрипти?"
+
+#: src/cli/approver.py
+msgid "What the agent wrote cannot be shown here, so it is answered no."
+msgstr "Написане агентом не можна показати тут, тому відповідь — ні."
 
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
@@ -9358,6 +10588,14 @@ msgid "The most tokens of one tool result a model is given, whatever its context
 msgstr "Найбільше токенів одного результату інструмента, які отримує модель, хоч би яким був її контекст. Порожнє — автоматично: 32 768. Де контекст моделі невідомий, результат обрізається до 4096 токенів або до цього значення, де воно менше."
 
 #: src/settings_registry.py
+msgid "Skill list share of the context (%)"
+msgstr "Частка контексту для списку навичок (%)"
+
+#: src/settings_registry.py
+msgid "How much of a model’s context the list of skills may fill as an agent’s run begins, as a percent. A longer list has its descriptions cut, then names alone, then only how many skills there are. Where a model’s context is not known, the list may take 16,000 characters."
+msgstr "Яку частину контексту моделі може заповнити список навичок на початку запуску агента, у відсотках. У довшому списку описи скорочуються, далі лишаються самі назви, а далі — лише кількість навичок. Якщо контекст моделі невідомий, список може займати 16 000 символів."
+
+#: src/settings_registry.py
 msgid "Automatic"
 msgstr "Автоматично"
 
@@ -9536,6 +10774,11 @@ msgstr "{field}: має бути об’єктом JSON."
 msgid "{field}: must be refuse or fail."
 msgstr "{field}: має бути refuse або fail."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be off, choose or always."
+msgstr "{field}: має бути off, choose або always."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this field is needed."
@@ -9595,6 +10838,16 @@ msgstr "{field}: рецепт потребує кроків або запиту.
 #, python-brace-format
 msgid "{field}: a system prompt goes with a prompt, not with steps."
 msgstr "{field}: системний запит іде із запитом, а не з кроками."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: skills go with a prompt, not with steps."
+msgstr "{field}: навички йдуть із запитом, а не з кроками."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a skill’s name: 1 to 64 letters, digits, hyphens, underscores and dots, not beginning with a dot."
+msgstr "{field}: має бути назвою навички: від 1 до 64 літер, цифр, дефісів, підкреслень і крапок, не з крапки на початку."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9932,6 +11185,11 @@ msgid "{path} is already granted."
 msgstr "{path} уже надано."
 
 #: src/agent_folders.py
+#, python-brace-format
+msgid "A folder keeps a choice for at most {most} skills."
+msgstr "Тека зберігає вибір щонайбільше для {most} навичок."
+
+#: src/agent_folders.py
 msgid "The trust level is one of read_only, ask and trusted."
 msgstr "Рівень довіри — read_only, ask або trusted."
 
@@ -10229,6 +11487,34 @@ msgstr "Такого рецепта немає."
 #: src/engine/agents.py
 msgid "There is no such agent."
 msgstr "Такого агента немає."
+
+#: src/engine/skills.py
+msgid "There is no such skill."
+msgstr "Такої навички немає."
+
+#: src/engine/skills.py
+msgid "Names that begin with tureen- are kept for Tureen’s built-in skills, so this skill cannot be used."
+msgstr "Назви, що починаються з tureen-, зарезервовано для вбудованих навичок Tureen, тому цю навичку не можна використовувати."
+
+#: src/engine/skills.py
+msgid "The scripts of a built-in skill may always run."
+msgstr "Скрипти вбудованої навички завжди можна виконувати."
+
+#: src/engine/skills.py
+msgid "A project’s skills are switched together, by the switch of their folder: in Preferences, on the Folders page."
+msgstr "Навички проєкту вмикаються разом, перемикачем їхньої теки: у Параметрах, на сторінці «Теки»."
+
+#: src/engine/skills.py
+msgid "This skill has no scripts."
+msgstr "Ця навичка не має скриптів."
+
+#: src/engine/skills.py
+msgid "This skill’s files have changed since you looked at it. Look at it again before you switch it."
+msgstr "Файли цієї навички змінилися, відколи ви її переглядали. Перегляньте її ще раз, перш ніж перемикати."
+
+#: src/engine/skills.py
+msgid "Tureen cannot watch every file of this skill for changes, so its scripts cannot be allowed."
+msgstr "Tureen не може стежити за змінами в усіх файлах цієї навички, тому її скрипти не можна дозволити."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -10582,6 +11868,10 @@ msgid "This agent no longer exists."
 msgstr "Цього агента більше немає."
 
 #: src/widgets/recipe_dialogs.py
+msgid "Create skills is left out: a recipe’s run never has it."
+msgstr "«Створення навичок» пропущено: запуск рецепта ніколи його не має."
+
+#: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
 msgstr "Зберегти як рецепт"
 
@@ -10790,6 +12080,433 @@ msgstr "Видалити збереженого агента; сеанси, ст
 #, python-brace-format
 msgid "There is no agent named {0}. tureen agents list gives the agents."
 msgstr "Немає агента з назвою {0}. tureen agents list дає агентів."
+
+#: src/cli/skills.py
+msgid "List, add, update and remove skills, and switch them on and off"
+msgstr "Перелічити, додати, оновити й вилучити навички, увімкнути й вимкнути їх"
+
+#: src/cli/skills.py
+msgid "Add skills from a zip, a folder or GitHub"
+msgstr "Додати навички із zip, теки або GitHub"
+
+#: src/cli/skills.py
+msgid "Add skills to Tureen’s library from a zip or .skill file, a folder, or a public repository on GitHub. What each skill is, what the check found in it and its SKILL.md are printed first, then you are asked. Its scripts may not run until you let them in the Skill Manager."
+msgstr "Додати навички до бібліотеки Tureen із файлу zip чи .skill, теки або загальнодоступного репозиторію на GitHub. Спершу буде показано, що це за навичка, що в ній знайшла перевірка, та її SKILL.md, а потім вас запитають. Її скрипти не можна виконувати, доки ви не дозволите це в Керуванні навичками."
+
+#: src/cli/skills.py
+msgid "SOURCE"
+msgstr "ДЖЕРЕЛО"
+
+#: src/cli/skills.py
+msgid "A file, a folder, or an address on GitHub such as owner/repo. What begins with ./, ../, / or ~, or is there under that name, is a file or a folder"
+msgstr "Файл, тека або адреса на GitHub, як-от owner/repo. Те, що починається з ./, ../, / чи ~ або існує під цією назвою, — це файл або тека"
+
+#: src/cli/skills.py
+msgid "What SOURCE is, where it could be more than one"
+msgstr "Чим є ДЖЕРЕЛО, якщо це може бути не одне"
+
+#: src/cli/skills.py
+msgid "Only the skill of this name; give it again for another"
+msgstr "Лише навичка з цією назвою; для іншої вкажіть ще раз"
+
+#: src/cli/skills.py
+msgid "With --yes, also replace a skill of the same name in the library"
+msgstr "Разом із --yes замінити й навичку з такою самою назвою в бібліотеці"
+
+#: src/cli/skills.py
+msgid "Update a skill from GitHub"
+msgstr "Оновити навичку з GitHub"
+
+#: src/cli/skills.py
+msgid "Fetch a skill of Tureen’s library again from where on GitHub it came from. What would change and the whole review are printed first, then you are asked. An update switches off its scripts."
+msgstr "Знову отримати навичку бібліотеки Tureen звідти на GitHub, звідки вона походить. Спершу буде показано, що зміниться, і весь огляд, а потім вас запитають. Оновлення вимикає її скрипти."
+
+#: src/cli/skills.py
+msgid "With --yes, also replace a skill that was changed on this computer"
+msgstr "Разом із --yes замінити й навичку, змінену на цьому комп’ютері"
+
+#: src/cli/skills.py
+msgid "Remove a skill"
+msgstr "Вилучити навичку"
+
+#: src/cli/skills.py
+msgid "Move a skill of Tureen’s library to the trash. You are asked first."
+msgstr "Перемістити навичку бібліотеки Tureen до смітника. Спершу вас запитають."
+
+#: src/cli/skills.py
+msgid "Remove it without asking"
+msgstr "Вилучити без запитання"
+
+#: src/cli/skills.py
+msgid "Delete it for good where the trash does not take it"
+msgstr "Видалити остаточно, якщо смітник її не приймає"
+
+#: src/cli/skills.py
+msgid "Check skills for updates"
+msgstr "Перевірити оновлення навичок"
+
+#: src/cli/skills.py
+msgid "Ask GitHub whether the skills of Tureen’s library that came from there have anything newer. Nothing is updated."
+msgstr "Запитати GitHub, чи є щось новіше для навичок бібліотеки Tureen, які походять звідти. Нічого не оновлюється."
+
+#: src/cli/skills.py
+msgid "Only these skills; every one from GitHub without it"
+msgstr "Лише ці навички; без цього — усі з GitHub"
+
+#: src/cli/skills.py
+msgid "Search SkillsMP for skills"
+msgstr "Шукати навички на SkillsMP"
+
+#: src/cli/skills.py
+msgid "Search skillsmp.com for skills. Your words are sent there. Each result is shown with the address tureen skills add takes, where it has one."
+msgstr "Шукати навички на skillsmp.com. Ваші слова надсилаються туди. Кожен результат показано з адресою, яку приймає tureen skills add, якщо вона є."
+
+#: src/cli/skills.py
+msgid "The words to search for"
+msgstr "Слова для пошуку"
+
+#: src/cli/skills.py
+msgid "The order: most stars first, as without it, or most recent"
+msgstr "Порядок: спершу з найбільшою кількістю зірок, як без цього, або найновіші"
+
+#: src/cli/skills.py
+msgid "Which page of the results; the first without it"
+msgstr "Яка сторінка результатів; без цього — перша"
+
+#: src/cli/skills.py
+msgid "Install without asking, unless the check warns of a skill"
+msgstr "Встановити без запитання, якщо перевірка не попереджає про навичку"
+
+#. Translators: {0} is a folder the person added, {1} why, a sentence.
+#: src/cli/skills.py
+#, python-brace-format
+msgid "The further folder {0} was not read: {1}"
+msgstr "Додаткову теку {0} не прочитано: {1}"
+
+#: src/skills/words.py
+msgid "not checked"
+msgstr "не перевірено"
+
+#. Translators: of a skill, that nothing newer was found on GitHub.
+#: src/skills/words.py
+msgid "current"
+msgstr "актуальна"
+
+#: src/cli/skill_imports.py
+msgid "Its scripts may run now. An update switches that off."
+msgstr "Її скрипти зараз можна виконувати. Оновлення вимикає це."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There is no file or folder {0} here. {1}"
+msgstr "Тут немає файлу чи теки {0}. {1}"
+
+#: src/cli/skill_imports.py
+msgid "It may have been done all the same: tureen skills list shows what the library holds."
+msgstr "Можливо, це все ж виконано: tureen skills list показує, що є в бібліотеці."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. It offers: {2}"
+msgstr "У {1} немає навички з назвою {0}. Доступні: {2}"
+
+#: src/cli/skill_imports.py
+msgid "Nothing was installed."
+msgstr "Нічого не встановлено."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "--yes does not install a skill the check warns of: {0}."
+msgstr "--yes не встановлює навичку, про яку попереджає перевірка: {0}."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "{0} was changed on this computer since it was installed: say --replace too to have the update replace it."
+msgstr "{0} змінено на цьому комп’ютері після встановлення: укажіть також --replace, щоб оновлення замінило її."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Your library already has {0}: say --replace too to have it replaced."
+msgstr "У вашій бібліотеці вже є {0}: щоб замінити, укажіть також --replace."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Replaced in your library: {0}."
+msgstr "Замінюються у вашій бібліотеці: {0}."
+
+#: src/cli/skill_imports.py
+msgid "It was changed on this computer since it was installed."
+msgstr "Її змінено на цьому комп’ютері після встановлення."
+
+#: src/cli/skill_imports.py
+msgid "There is nobody to ask: say --yes to install without asking."
+msgstr "Немає кого запитати: укажіть --yes, щоб встановити без запитання."
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "The check warns of {0}. Update anyway?"
+msgstr "Перевірка попереджає про {0}. Усе одно оновити?"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Update {0}?"
+msgstr "Оновити {0}?"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "The check warns of {0}. Install anyway?"
+msgstr "Перевірка попереджає про {0}. Усе одно встановити?"
+
+#. Translators: a question; {0} is the name of a skill.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install {0}?"
+msgstr "Встановити {0}?"
+
+#: src/cli/skill_imports.py
+msgid "The Skill Manager, in Tureen’s window, lets them."
+msgstr "Це дозволяє Керування навичками у вікні Tureen."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Tureen’s library holds several folders of a skill named {0}: {1}. Remove the one you mean in the Skill Manager."
+msgstr "Бібліотека Tureen має кілька тек навички з назвою {0}: {1}. Вилучіть потрібну в Керуванні навичками."
+
+#: src/cli/skill_imports.py
+msgid "Nothing was removed."
+msgstr "Нічого не вилучено."
+
+#: src/cli/skill_imports.py
+msgid "There is nobody to ask: say --yes to remove it without asking."
+msgstr "Немає кого запитати: укажіть --yes, щоб вилучити її без запитання."
+
+#: src/cli/skill_imports.py
+msgid "Say --delete to delete it for good where the trash does not take it."
+msgstr "Укажіть --delete, щоб видалити її остаточно, якщо смітник її не приймає."
+
+#: src/cli/skill_imports.py
+msgid "The check was stopped. What was found by then is kept."
+msgstr "Перевірку зупинено. Знайдене до того збережено."
+
+#: src/cli/skill_imports.py
+msgid "No skill of Tureen’s library came from GitHub, so none was asked about."
+msgstr "Жодна навичка бібліотеки Tureen не походить з GitHub, тож про жодну не запитано."
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "--page is a number from 1 to {0}."
+msgstr "--page — це число від 1 до {0}."
+
+#. Translators: --page is an option, written as it is; {0} is a number.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "There are more: --page {0}"
+msgstr "Є ще: --page {0}"
+
+#. Translators: a question; {0} is how many skills of {1} have warnings.
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install these {1} skills? {0} has warnings. Install anyway?"
+msgid_plural "Install these {1} skills? {0} have warnings. Install anyway?"
+msgstr[0] "Встановити ці навички ({1})? {0} має попередження. Усе одно встановити?"
+msgstr[1] "Встановити ці навички ({1})? {0} мають попередження. Усе одно встановити?"
+msgstr[2] "Встановити ці навички ({1})? {0} мають попередження. Усе одно встановити?"
+
+#: src/cli/skill_imports.py
+#, python-brace-format
+msgid "Install this {0} skill?"
+msgid_plural "Install these {0} skills?"
+msgstr[0] "Встановити цю {0} навичку?"
+msgstr[1] "Встановити ці {0} навички?"
+msgstr[2] "Встановити ці {0} навичок?"
+
+#: src/cli/skills.py
+msgid "Skills: folders of instructions an agent reads when a task calls for them. These commands are for the skills outside a project: Tureen’s library, the folders other programs keep, each further folder, and the built-in ones."
+msgstr "Навички: теки з інструкціями, які агент читає, коли цього потребує завдання. Ці команди — для навичок поза проєктом: бібліотеки Tureen, тек інших програм, кожної додаткової теки та вбудованих."
+
+#: src/cli/skills.py
+msgid "List the skills"
+msgstr "Перелічити навички"
+
+#: src/cli/skills.py
+msgid "List every skill outside a project, by the place it is kept in: its name, whether it is on, whether another hides it, and its description. With --folder, those of the project there too."
+msgstr "Перелічити кожну навичку поза проєктом за місцем, де вона зберігається: її назву, чи вона ввімкнена, чи приховує її інша, та її опис. З --folder також навички тамтешнього проєкту."
+
+#: src/cli/skills.py
+msgid "Show a skill"
+msgstr "Показати навичку"
+
+#: src/cli/skills.py
+msgid "Show one skill: where it is, whether it is on, its files, what Tureen warns of, and the text of its SKILL.md."
+msgstr "Показати одну навичку: де вона, чи ввімкнена, її файли, про що попереджає Tureen, і текст її SKILL.md."
+
+#: src/cli/skills.py
+msgid "Leave out the text of SKILL.md"
+msgstr "Не показувати текст SKILL.md"
+
+#: src/cli/skills.py
+msgid "Also the skills of the project in this folder, one a granted folder holds"
+msgstr "Також навички проєкту в цій теці, що міститься в наданій теці"
+
+#: src/cli/skills.py
+msgid "--place project needs --folder: a folder of the project."
+msgstr "--place project потребує --folder: теки проєкту."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No granted folder holds {0}, so no project’s skills are looked for there."
+msgstr "Жодна надана тека не містить {0}, тому навички проєкту там не шукаються."
+
+#: src/cli/skills.py
+msgid "Switch a skill on"
+msgstr "Увімкнути навичку"
+
+#: src/cli/skills.py
+msgid "Switch a skill on. Where skills in several places have its name, --place says which."
+msgstr "Увімкнути навичку. Якщо її назву мають навички в кількох місцях, --place каже, котра з них."
+
+#: src/cli/skills.py
+msgid "Switch a skill off"
+msgstr "Вимкнути навичку"
+
+#: src/cli/skills.py
+msgid "Switch a skill off. Where skills in several places have its name, --place says which."
+msgstr "Вимкнути навичку. Якщо її назву мають навички в кількох місцях, --place каже, котра з них."
+
+#: src/cli/skills.py
+msgid "The skill’s name, as tureen skills list gives it"
+msgstr "Назва навички, як її дає tureen skills list"
+
+#: src/cli/skills.py
+msgid "PLACE"
+msgstr "МІСЦЕ"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Only this place: {0}, or the path of a further folder"
+msgstr "Лише це місце: {0} або шлях до додаткової теки"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skills are kept in {0}. Give one of these places, or the path of a further folder: {1}"
+msgstr "У {0} не зберігають навичок. Укажіть одне з цих місць або шлях до додаткової теки: {1}"
+
+#: src/skills/words.py
+msgid "name kept for Tureen’s built-in skills"
+msgstr "назву зарезервовано для вбудованих навичок Tureen"
+
+#: src/skills/words.py
+msgid "hidden by another folder of this name in the same place"
+msgstr "прихована іншою текою з цією назвою в тому самому місці"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "hidden by {0}"
+msgstr "прихована: {0}"
+
+#: src/skills/words.py
+msgid "changed"
+msgstr "змінена"
+
+#: src/skills/words.py
+msgid "has scripts, which may run"
+msgstr "має скрипти, які можна виконувати"
+
+#: src/skills/words.py
+msgid "has scripts, which may not run"
+msgstr "має скрипти, які не можна виконувати"
+
+#: src/cli/skills.py
+msgid "Place"
+msgstr "Місце"
+
+#: src/cli/skills.py
+msgid "Version"
+msgstr "Версія"
+
+#: src/cli/skills.py
+msgid "Compatibility"
+msgstr "Сумісність"
+
+#: src/cli/skills.py
+msgid "Another folder of this name in the same place"
+msgstr "Інша тека з цією назвою в тому самому місці"
+
+#: src/cli/skills.py
+msgid "Also in"
+msgstr "Також у"
+
+#: src/cli/skills.py
+msgid "Other fields"
+msgstr "Інші поля"
+
+#: src/cli/skills.py
+msgid "Tureen acts on none of these."
+msgstr "Tureen не використовує жодного з них."
+
+#: src/cli/skills.py
+msgid "The skill has more files than these."
+msgstr "Навичка має більше файлів, ніж ці."
+
+#: src/cli/skills.py
+msgid "Warnings"
+msgstr "Попередження"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "No skill was found. Skills are looked for in: {0}"
+msgstr "Не знайдено жодної навички. Навички шукають у: {0}"
+
+#: src/cli/skills.py
+msgid "No skill was found."
+msgstr "Не знайдено жодної навички."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} holds no skill: {1}"
+msgstr "{0} не містить навички: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Not all of {0} was looked through, as it holds too much or took too long: a skill there may be missing from this list."
+msgstr "{0} переглянуто не повністю, бо там забагато всього або це тривало надто довго: якоїсь навички звідти може бракувати в цьому списку."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0}. tureen skills list gives the skills."
+msgstr "Немає навички з назвою {0}. tureen skills list дає навички."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "There is no skill named {0} in {1}. tureen skills list gives the skills."
+msgstr "Немає навички з назвою {0} у {1}. tureen skills list дає навички."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} is in more than one place. Give --place with one of these: {1}"
+msgstr "{0} є в кількох місцях. Укажіть --place з одним із них: {1}"
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is on."
+msgstr "{0} у {1} увімкнено."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "{0} in {1} is off."
+msgstr "{0} у {1} вимкнено."
+
+#: src/cli/skills.py
+#, python-brace-format
+msgid "It is hidden by the skill of the same name in {0}."
+msgstr "Її приховує навичка з такою самою назвою у {0}."
+
+#: src/cli/skills.py
+msgid "It has scripts, and they may not run."
+msgstr "Вона має скрипти, і їх не можна виконувати."
 
 #: src/cli/agents.py src/widgets/agent_list.py
 #, python-brace-format
@@ -11167,6 +12884,247 @@ msgstr "Прочитано перші {0} інструкцій проєкту, A
 msgid "Read the project’s instructions, AGENTS.md ({0})."
 msgstr "Прочитано інструкції проєкту, AGENTS.md ({0})."
 
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Told of {0} skill, which is too long to list for this model."
+msgid_plural "Told of {0} skills, which are too many to list for this model."
+msgstr[0] "Повідомлено про {0} навичку, яких забагато, щоб перелічити цій моделі."
+msgstr[1] "Повідомлено про {0} навички, яких забагато, щоб перелічити цій моделі."
+msgstr[2] "Повідомлено про {0} навичок, яких забагато, щоб перелічити цій моделі."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Offered {0} skill by name alone: its description is too long for this model."
+msgid_plural "Offered {0} skills by name alone: there are too many to describe to this model."
+msgstr[0] "Запропоновано {0} навичку лише за назвою: описи задовгі для цієї моделі."
+msgstr[1] "Запропоновано {0} навички лише за назвою: їх забагато, щоб описати цій моделі."
+msgstr[2] "Запропоновано {0} навичок лише за назвою: їх забагато, щоб описати цій моделі."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Offered {0} skill."
+msgid_plural "Offered {0} skills."
+msgstr[0] "Запропоновано {0} навичку."
+msgstr[1] "Запропоновано {0} навички."
+msgstr[2] "Запропоновано {0} навичок."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} is the project’s."
+msgid_plural "{0} are the project’s."
+msgstr[0] "{0} належить проєкту."
+msgstr[1] "{0} належать проєкту."
+msgstr[2] "{0} належать проєкту."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Hidden by a skill of the same name nearer the working folder: {0}."
+msgstr "Приховано навичкою з такою самою назвою, ближчою до робочої теки: {0}."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Left out of the project’s, as the names are kept for Tureen’s built-in skills: {0}."
+msgstr "Пропущено серед навичок проєкту, бо назви зарезервовано для вбудованих навичок Tureen: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} folder farther up was not looked in for skills."
+msgid_plural "{0} folders farther up were not looked in for skills."
+msgstr[0] "Навички не шукали в {0} теці вище."
+msgstr[1] "Навички не шукали в {0} теках вище."
+msgstr[2] "Навички не шукали в {0} теках вище."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Some of the project’s skills were not read: there are more than {0}, or reading them took too long."
+msgstr "Деякі навички проєкту не прочитано: їх більше ніж {0} або читання тривало надто довго."
+
+#: src/agent/skill_tools.py
+msgid "Load Skill"
+msgstr "Завантажити навичку"
+
+#: src/agent/skill_tools.py
+msgid "Read Skill File"
+msgstr "Читати файл навички"
+
+#: src/agent/skill_tools.py
+msgid "Search Skills"
+msgstr "Шукати навички"
+
+#. Translators: {0} is the name of a skill, or the names of several with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Loaded the skill {0}."
+msgid_plural "Loaded the skills {0}."
+msgstr[0] "Завантажено навичку {0}."
+msgstr[1] "Завантажено навички {0}."
+msgstr[2] "Завантажено навички {0}."
+
+#: src/agent/skill_tools.py
+msgid "no room for its text"
+msgstr "немає місця для її тексту"
+
+#: src/agent/skill_tools.py
+msgid "not offered to this run"
+msgstr "не запропонована цьому запуску"
+
+#: src/agent/skill_tools.py
+msgid "switched off"
+msgstr "вимкнена"
+
+#: src/agent/skill_tools.py
+msgid "no longer in its folder"
+msgstr "її більше немає в її теці"
+
+#: src/agent/skill_list.py
+msgid "not installed"
+msgstr "не встановлено"
+
+#: src/agent/skill_list.py
+msgid "could not be read"
+msgstr "не вдалося прочитати"
+
+#: src/agent/skill_list.py
+msgid "its name is kept for Tureen’s built-in skills"
+msgstr "її назву зарезервовано для вбудованих навичок Tureen"
+
+#. Translators: skills a recipe names that its run is not offered, each as NAME (why), with commas between them.
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "Not offered: {0}."
+msgstr "Не запропоновано: {0}."
+
+#: src/import_words.py
+msgid "Model Chooses"
+msgstr "Вибирає модель"
+
+#: src/import_words.py
+msgid "Always Loaded"
+msgstr "Завжди завантажена"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Names skills that are not on here, and runs without them: {0}."
+msgstr "Називає навички, які тут не ввімкнено, і працює без них: {0}."
+
+#: src/cli/run.py
+msgid "Give the run no skills, whatever is switched on"
+msgstr "Не давати запуску навичок, хоч би що було ввімкнено"
+
+#: src/cli/run.py
+msgid "A skill to load for this run before it begins, by its name; may be given more than once"
+msgstr "Навичка, яку завантажити для цього запуску перед його початком, за назвою; можна вказати кілька разів"
+
+#: src/cli/run.py
+msgid "--skill cannot be given with --no-skills."
+msgstr "--skill не можна вказувати разом із --no-skills."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--skill takes at most {0} skills for one run."
+msgstr "--skill приймає щонайбільше {0} навичок для одного запуску."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "There is no skill named {0} that is on. tureen skills list gives the skills."
+msgstr "Немає ввімкненої навички з назвою {0}. tureen skills list дає навички."
+
+#: src/agent/skill_tools.py
+msgid "the path of its folder is too long"
+msgstr "шлях до її теки задовгий"
+
+#: src/agent/skill_tools.py
+msgid "skills are off for this session"
+msgstr "навички вимкнено для цього сеансу"
+
+#: src/agent/skill_tools.py
+msgid "this model cannot call tools"
+msgstr "ця модель не може викликати інструменти"
+
+#. Translators: skills not loaded for a run, each as NAME (why), with commas between them.
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "Not loaded: {0}."
+msgstr "Не завантажено: {0}."
+
+#: src/agent/skill_tools.py
+#, python-brace-format
+msgid "{0} more was not loaded."
+msgid_plural "{0} more were not loaded."
+msgstr[0] "Ще {0} не завантажено."
+msgstr[1] "Ще {0} не завантажено."
+msgstr[2] "Ще {0} не завантажено."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Skill: {0}"
+msgstr "Навичка: {0}"
+
+#: src/tools/os_write.py
+msgid "It is inside a folder of skills, which a later run may read as instructions."
+msgstr "Він у теці навичок, яку пізніший запуск може прочитати як вказівки."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Runs a script of the skill {0}"
+msgstr "Запускає скрипт навички {0}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Names a file of the skill {0}"
+msgstr "Називає файл навички {0}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "and {0} more file of skills"
+msgid_plural "and {0} more files of skills"
+msgstr[0] "і ще {0} файл навичок"
+msgstr[1] "і ще {0} файли навичок"
+msgstr[2] "і ще {0} файлів навичок"
+
+#: src/widgets/approval_card.py
+msgid "Text of the script"
+msgstr "Текст скрипта"
+
+#: src/widgets/approval_card.py
+msgid "Text of the file"
+msgstr "Текст файлу"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "and {0} more byte"
+msgid_plural "and {0} more bytes"
+msgstr[0] "і ще {0} байт"
+msgstr[1] "і ще {0} байти"
+msgstr[2] "і ще {0} байтів"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Kept in: {0}"
+msgstr "Зберігається в: {0}"
+
+#: src/cli/runner.py src/widgets/tool_view.py
+msgid "Already loaded."
+msgstr "Уже завантажено."
+
+#: src/cli/runner.py src/widgets/tool_view.py
+#, python-brace-format
+msgid "Found {0} skill."
+msgid_plural "Found {0} skills."
+msgstr[0] "Знайдено {0} навичку."
+msgstr[1] "Знайдено {0} навички."
+msgstr[2] "Знайдено {0} навичок."
+
+#: src/agent/skill_list.py
+#, python-brace-format
+msgid "{0} more was left out."
+msgid_plural "{0} more were left out."
+msgstr[0] "Ще {0} пропущено."
+msgstr[1] "Ще {0} пропущено."
+msgstr[2] "Ще {0} пропущено."
+
 #: src/agent/instructions.py
 #, python-brace-format
 msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
@@ -11188,6 +13146,20 @@ msgstr "Прочитати"
 #: src/agent/instructions.py
 msgid "Do Not Read It"
 msgstr "Не читати його"
+
+#. Translators: {0} is a folder, {1} the names of skills with commas between them.
+#: src/agent/project_skills.py
+#, python-brace-format
+msgid "{0} has skills its project wrote for agents: {1}. An agent may follow what they say, and their scripts are files of the project, which run as its other commands do. Offer them to this run?"
+msgstr "{0} містить навички, які його проєкт написав для агентів: {1}. Агент може виконувати те, що в них сказано, а їхні скрипти є файлами проєкту й запускаються, як інші його команди. Запропонувати їх цьому запуску?"
+
+#: src/agent/project_skills.py
+msgid "Read Them"
+msgstr "Прочитати їх"
+
+#: src/agent/project_skills.py
+msgid "Do Not Read Them"
+msgstr "Не читати їх"
 
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
@@ -11786,9 +13758,29 @@ msgstr "Дозволити командам читати секретні фай
 msgid "Project Instructions"
 msgstr "Інструкції проєкту"
 
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Skills"
+msgstr "Навички"
+
 #: src/widgets/agent_folders.py
 msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
 msgstr "Чи читає запуск агента в цій теці її файл AGENTS.md."
+
+#: src/widgets/agent_folders.py
+msgid "Whether an agent’s run in this folder is offered the project’s skills."
+msgstr "Чи пропонуються запуску агента в цій теці навички проєкту."
+
+#: src/widgets/agent_folders.py
+msgid "Skills Chosen for This Folder"
+msgstr "Навички, вибрані для цієї теки"
+
+#: src/widgets/agent_folders.py
+msgid "Clear"
+msgstr "Очистити"
+
+#: src/widgets/agent_folders.py
+msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
+msgstr "Нічого не вибрано. Сторінка «Навички» вкладки зберігає вибір для теки."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -13471,3 +15463,577 @@ msgstr "Також працює з вашими файлами в теках, д
 #: src/widgets/workspace_section.py
 msgid "Saved Agents"
 msgstr "Збережені агенти"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md is not valid YAML, at line {0}: {1}"
+msgstr "Заголовок SKILL.md не є дійсним YAML, у рядку {0}: {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md is not valid YAML: {0}"
+msgstr "Заголовок SKILL.md не є дійсним YAML: {0}"
+
+#: src/skills/words.py
+msgid "This folder does not exist."
+msgstr "Ця тека не існує."
+
+#: src/skills/words.py
+msgid "This is not a folder."
+msgstr "Це не тека."
+
+#: src/skills/words.py
+msgid "This is a skill that was replaced. It can be moved to the trash."
+msgstr "Це навичка, яку було замінено. Її можна перемістити до смітника."
+
+#: src/skills/words.py
+msgid "This folder has no SKILL.md."
+msgstr "У цій теці немає SKILL.md."
+
+#: src/skills/words.py
+msgid "SKILL.md here is a folder, not a file."
+msgstr "SKILL.md тут — тека, а не файл."
+
+#: src/skills/words.py
+msgid "SKILL.md here is a device, a pipe or a socket, not a file."
+msgstr "SKILL.md тут — пристрій, канал або сокет, а не файл."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SKILL.md is a link that leads out of the skill’s folder, to {0}."
+msgstr "SKILL.md — посилання, що веде за межі теки навички, до {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill cannot be read: {0}."
+msgstr "Навичку не вдається прочитати: {0}."
+
+#: src/skills/words.py
+msgid "SKILL.md does not begin with a header: its first line is not ---."
+msgstr "SKILL.md не починається із заголовка: його перший рядок не ---."
+
+#: src/skills/words.py
+msgid "The header of SKILL.md has no closing --- line."
+msgstr "Заголовок SKILL.md не має завершального рядка ---."
+
+#: src/skills/words.py
+msgid "The header of SKILL.md is longer than 8,192 characters."
+msgstr "Заголовок SKILL.md довший за 8192 символи."
+
+#: src/skills/words.py
+msgid "The header of SKILL.md is nested too deeply to read."
+msgstr "Заголовок SKILL.md надто глибоко вкладений, щоб його прочитати."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header of SKILL.md holds a value that cannot be read: {0}"
+msgstr "Заголовок SKILL.md містить значення, яке не вдається прочитати: {0}"
+
+#: src/skills/words.py
+msgid "The header of SKILL.md does not hold named fields."
+msgstr "Заголовок SKILL.md не містить іменованих полів."
+
+#: src/skills/words.py
+msgid "The skill has no description."
+msgstr "Навичка не має опису."
+
+#: src/skills/words.py
+msgid "The skill’s description is empty."
+msgstr "Опис навички порожній."
+
+#: src/skills/words.py
+msgid "The skill’s description is not text."
+msgstr "Опис навички не є текстом."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill’s name holds {0}, a character a name may not hold."
+msgstr "Назва навички містить {0} — символ, якого назва містити не може."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The folder’s name holds {0}, a character a name may not hold."
+msgstr "Назва теки містить {0} — символ, якого назва містити не може."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The skill has no usable name: neither its name nor its folder’s name, {0}, is one a skill may have."
+msgstr "Навичка не має придатної назви: ні її назва, ні назва її теки, {0}, не може бути назвою навички."
+
+#: src/skills/words.py
+msgid "The file is named skill.md, not SKILL.md."
+msgstr "Файл називається skill.md, а не SKILL.md."
+
+#: src/skills/words.py
+msgid "SKILL.md holds bytes that are not UTF-8; they were replaced."
+msgstr "SKILL.md містить байти, що не є UTF-8; їх замінено."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "SKILL.md is {0}; only its first 256 KiB were read."
+msgstr "SKILL.md має розмір {0}; прочитано лише перші 256 КіБ."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header is valid YAML only once a value that holds a colon is put in quotes, at line {0}."
+msgstr "Заголовок стає дійсним YAML лише після того, як значення з двокрапкою взято в лапки, у рядку {0}."
+
+#: src/skills/words.py
+msgid "The description is a number, a date or a yes or no, not text; it is read as text."
+msgstr "Опис — це число, дата або так чи ні, а не текст; його прочитано як текст."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Characters that cannot be seen, controls and direction marks were taken out of the description: {0}."
+msgstr "З опису вилучено невидимі символи, керівні символи та позначки напрямку: {0}."
+
+#: src/skills/words.py
+msgid "The description is longer than 1,024 characters."
+msgstr "Опис довший за 1024 символи."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header has no name; the folder’s name, {0}, is used."
+msgstr "Заголовок не має назви; використано назву теки, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is not text; the folder’s name, {0}, is used."
+msgstr "Назва не є текстом; використано назву теки, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is empty; the folder’s name, {0}, is used."
+msgstr "Назва порожня; використано назву теки, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name is longer than 64 characters; the folder’s name, {0}, is used."
+msgstr "Назва довша за 64 символи; використано назву теки, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name has capital letters; the folder’s name, {0}, is used."
+msgstr "Назва містить великі літери; використано назву теки, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name holds characters other than letters, digits and hyphens; the folder’s name, {0}, is used."
+msgstr "Назва містить символи, відмінні від літер, цифр і дефісів; використано назву теки, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name begins or ends with a hyphen; the folder’s name, {0}, is used."
+msgstr "Назва починається або закінчується дефісом; використано назву теки, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name has two hyphens in a row; the folder’s name, {0}, is used."
+msgstr "Назва містить два дефіси поспіль; використано назву теки, {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The name {0} is not the folder’s name, {1}."
+msgstr "Назва {0} не збігається з назвою теки, {1}."
+
+#: src/skills/words.py
+msgid "The compatibility field is not text."
+msgstr "Поле compatibility не є текстом."
+
+#: src/skills/words.py
+msgid "The compatibility field is longer than 500 characters."
+msgstr "Поле compatibility довше за 500 символів."
+
+#: src/skills/words.py
+msgid "The license field is not text."
+msgstr "Поле license не є текстом."
+
+#: src/skills/words.py
+msgid "The metadata field does not hold named values; it is left out."
+msgstr "Поле metadata не містить іменованих значень; його пропущено."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Values of the metadata field that are not text are read as text: {0}."
+msgstr "Значення поля metadata, що не є текстом, прочитано як текст: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The header has fields the standard does not have, kept to be shown and acted on by nothing: {0}."
+msgstr "Заголовок має поля, яких немає в стандарті; їх збережено для показу, і ніщо їх не використовує: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "The value of {0} is too long to keep, and is left out."
+msgstr "Значення {0} задовге, щоб його зберегти, тому його пропущено."
+
+#: src/skills/words.py
+msgid "Tureen’s library"
+msgstr "Бібліотека Tureen"
+
+#: src/skills/words.py
+msgid "The project"
+msgstr "Проєкт"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} are offered the skills of its project."
+msgstr "Запускам у {0} пропонуються навички його проєкту."
+
+#. Translators: {0} is the names of skills, with commas between them.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Off: {0}."
+msgstr "Вимкнено: {0}."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Always loaded: {0}."
+msgstr "Завжди завантажено: {0}."
+
+#. Translators: {0} is a granted folder; {1} is one or two sentences, such as “Off: a, b. Always loaded: c.”
+#: src/cli/skills.py
+#, python-brace-format
+msgid "Runs in {0} start with these choices. {1}"
+msgstr "Запуски у {0} починаються з цього вибору. {1}"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "A run in {0} asks first whether to read the skills of its project."
+msgstr "Запуск у {0} спершу питає, чи читати навички його проєкту."
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "Runs in {0} do not read the skills of its project."
+msgstr "Запуски в {0} не читають навичок його проєкту."
+
+#: src/widgets/skill_import.py
+msgid "Skill archives"
+msgstr "Архіви навичок"
+
+#: src/widgets/skill_import.py
+msgid "Choose a Skill Archive"
+msgstr "Вибрати архів навичок"
+
+#: src/widgets/skill_import.py
+msgid "This folder has no path on this computer, so it cannot be read."
+msgstr "Ця тека не має шляху на цьому комп’ютері, тому її не можна прочитати."
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Choose the file again."
+msgstr "Цей огляд застарів. Виберіть файл ще раз."
+
+#: src/widgets/skill_import.py
+msgid "This review is out of date. Fetch the skill again."
+msgstr "Цей перегляд уже неактуальний. Отримайте навичку ще раз."
+
+#: src/widgets/skill_import.py
+msgid "The fetch was cancelled."
+msgstr "Отримання скасовано."
+
+#: src/widgets/skill_import.py
+msgid "From GitHub"
+msgstr "З GitHub"
+
+#: src/widgets/skill_import.py
+msgid "A public repository’s address, or owner/repo. Tureen asks GitHub for it; nothing else is sent."
+msgstr "Адреса загальнодоступного сховища або owner/repo. Tureen запитує його в GitHub; більше нічого не надсилається."
+
+#: src/widgets/skill_import.py
+msgid "Fetch"
+msgstr "Отримати"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Left out: {0}."
+msgstr "Пропущено: {0}."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0}?"
+msgstr "Замінити {0}?"
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays on."
+msgstr "Навичку з вашої бібліотеки буде переміщено до смітника. Її перемикач зберігається: вона лишається увімкненою."
+
+#: src/widgets/skill_import.py
+msgid "The one in your library is moved to the trash. It keeps its switch: it stays off."
+msgstr "Навичку з вашої бібліотеки буде переміщено до смітника. Її перемикач зберігається: вона лишається вимкненою."
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for the new one unless you ticked the box."
+msgstr "Скрипти для нової не дозволено, якщо ви не поставили позначку."
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Replace {0} skill?"
+msgid_plural "Replace {0} skills?"
+msgstr[0] "Замінити {0} навичку?"
+msgstr[1] "Замінити {0} навички?"
+msgstr[2] "Замінити {0} навичок?"
+
+#: src/widgets/skill_import.py
+msgid "Those in your library are moved to the trash. Each keeps its switch: one that is off stays off."
+msgstr "Навички з вашої бібліотеки буде переміщено до смітника. Кожна зберігає свій перемикач: вимкнена лишається вимкненою."
+
+#: src/widgets/skill_import.py
+msgid "Scripts are not allowed for a new one unless you ticked its box."
+msgstr "Скрипти для нової не дозволено, якщо ви не поставили її позначку."
+
+#: src/widgets/skill_import.py
+msgid "Review"
+msgstr "Огляд"
+
+#: src/run_words.py
+msgid "Create a Skill"
+msgstr "Створити навичку"
+
+#: src/agent/create_skill.py
+msgid "Create skills"
+msgstr "Створення навичок"
+
+#: src/agent/create_skill.py
+msgid "The agent may write a new skill for your library. You are asked about each one."
+msgstr "Агент може написати нову навичку для вашої бібліотеки. Про кожну вас запитують."
+
+#: src/agent/create_skill.py
+#, python-brace-format
+msgid "Install the skill {0}, which the agent wrote, in Tureen’s library?"
+msgstr "Встановити навичку {0}, яку написав агент, до бібліотеки Tureen?"
+
+#: src/agent/create_skill.py
+msgid "Its scripts may run"
+msgstr "Її скрипти зможуть виконуватися"
+
+#: src/agent/create_skill.py
+msgid "A run that has loaded this skill may then run them. You can decide this later in the Skill Manager."
+msgstr "Запуск, що завантажив цю навичку, зможе їх виконувати. Ви можете вирішити це пізніше в «Керуванні навичками»."
+
+#. Translators: {0} is the path of a file.
+#: src/widgets/create_skill_card.py
+#, python-brace-format
+msgid "{0}, may be run by its own path"
+msgstr "{0}, можна виконати за власним шляхом"
+
+#: src/widgets/create_skill_card.py
+msgid "What the agent wrote cannot be shown here, so it cannot be installed from here."
+msgstr "Написане агентом не можна показати тут, тож звідси його не можна встановити."
+
+#: src/widgets/skill_import.py
+msgid "Install"
+msgstr "Встановити"
+
+#: src/widgets/skill_import.py
+msgid "Install Anyway"
+msgstr "Усе одно встановити"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "Install {0} Skill"
+msgid_plural "Install {0} Skills"
+msgstr[0] "Встановити {0} навичку"
+msgstr[1] "Встановити {0} навички"
+msgstr[2] "Встановити {0} навичок"
+
+#: src/widgets/skill_import.py
+msgid "Not Offered"
+msgstr "Не пропонуються"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "{0} more skill was found than Tureen offers at once."
+msgid_plural "{0} more skills were found than Tureen offers at once."
+msgstr[0] "Знайдено на {0} навичку більше, ніж Tureen пропонує за раз."
+msgstr[1] "Знайдено на {0} навички більше, ніж Tureen пропонує за раз."
+msgstr[2] "Знайдено на {0} навичок більше, ніж Tureen пропонує за раз."
+
+#: src/widgets/skill_import.py
+msgid "What the Check Found"
+msgstr "Що знайшла перевірка"
+
+#: src/widgets/skill_import.py
+msgid "Addresses It Names"
+msgstr "Адреси, які вона називає"
+
+#: src/widgets/skill_import.py
+msgid "What Would Change"
+msgstr "Що зміниться"
+
+#: src/widgets/skill_import.py
+msgid "Its Scripts May Run"
+msgstr "Її скрипти можна виконувати"
+
+#: src/widgets/skill_import.py
+msgid "A run that has loaded this skill may then run them. You can decide this later on the skill’s page."
+msgstr "Запуск, що завантажив цю навичку, зможе їх виконувати. Ви можете вирішити це пізніше на сторінці навички."
+
+#: src/skills/words.py
+msgid "The check looks for a few known signs. It finds no fault with what it does not know, and it does not say a skill is safe."
+msgstr "Перевірка шукає кілька відомих ознак. Вона не має зауважень до того, чого не знає, і не каже, що навичка безпечна."
+
+#: src/widgets/skill_import.py
+msgid "The check found none of the signs it looks for."
+msgstr "Перевірка не знайшла жодної з ознак, які шукає."
+
+#: src/widgets/skill_import.py
+msgid "Warning"
+msgstr "Попередження"
+
+#: src/widgets/skill_import.py
+msgid "Note"
+msgstr "Примітка"
+
+#: src/widgets/skill_import.py
+#, python-brace-format
+msgid "It would hide the one in {0}."
+msgstr "Вона приховає ту, що в {0}."
+
+#: src/skills/words.py
+msgid "A new skill."
+msgstr "Нова навичка."
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "It replaces the one made in the session {0}."
+msgstr "Вона замінює ту, що створена в сеансі {0}."
+
+#: src/skills/words.py
+msgid "It replaces the one made in Tureen."
+msgstr "Вона замінює ту, що створена в Tureen."
+
+#: src/widgets/skill_import.py
+msgid "It replaces the one in your library."
+msgstr "Вона замінює ту, що у вашій бібліотеці."
+
+#: src/widgets/skill_import.py
+msgid "The one in your library was changed since it was installed."
+msgstr "Навичку у вашій бібліотеці змінено після встановлення."
+
+#: src/widgets/skill_import.py
+msgid "Not every file of the two could be compared."
+msgstr "Не всі файли обох вдалося порівняти."
+
+#: src/widgets/skill_import.py
+msgid "Files added"
+msgstr "Додані файли"
+
+#: src/widgets/skill_import.py
+msgid "Files removed"
+msgstr "Вилучені файли"
+
+#: src/widgets/skill_import.py
+msgid "Files changed"
+msgstr "Змінені файли"
+
+#: src/widgets/skill_import.py
+msgid "Its files are the same."
+msgstr "Її файли такі самі."
+
+#: src/widgets/skill_view.py
+msgid "Comes from"
+msgstr "Походить із"
+
+#: src/widgets/skill_manager.py
+msgid "Installed on"
+msgstr "Дата встановлення"
+
+#: src/widgets/skill_manager.py
+msgid "Checked as it was installed."
+msgstr "Перевірено під час встановлення."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed."
+msgstr "{0} встановлено."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} skill was installed."
+msgid_plural "{0} skills were installed."
+msgstr[0] "Встановлено {0} навичку."
+msgstr[1] "Встановлено {0} навички."
+msgstr[2] "Встановлено {0} навичок."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "The old {0} could not be moved to the trash and was deleted."
+msgstr "Стару {0} не вдалося перемістити до смітника, тож її видалено."
+
+#: src/widgets/skill_manager.py
+msgid "Not everything was moved to the trash"
+msgstr "Не все переміщено до смітника"
+
+#. Translators: {0} is the title of a conversation with an agent.
+#: src/skills/words.py
+#, python-brace-format
+msgid "Made in Tureen, in the session {0}"
+msgstr "Створено в Tureen, у сеансі {0}"
+
+#: src/skills/words.py
+msgid "Made in Tureen"
+msgstr "Створено в Tureen"
+
+#: src/skills/words.py
+msgid "made in Tureen"
+msgstr "створено в Tureen"
+
+#: src/skills/words.py
+msgid "from a folder"
+msgstr "з теки"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "from {0}"
+msgstr "з {0}"
+
+#: src/skills/words.py
+msgid "changed since it was installed"
+msgstr "змінена після встановлення"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "{0} warning"
+msgid_plural "{0} warnings"
+msgstr[0] "{0} попередження"
+msgstr[1] "{0} попередження"
+msgstr[2] "{0} попереджень"
+
+#: src/skills/words.py
+msgid "has scripts"
+msgstr "має скрипти"
+
+#: src/skills/words.py
+msgid "replaces the one in your library"
+msgstr "замінює ту, що у вашій бібліотеці"
+
+#: src/skills/words.py
+#, python-brace-format
+msgid "would hide the one in {0}"
+msgstr "приховає ту, що в {0}"
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} was installed. It is off, as the one it replaced was."
+msgstr "{0} встановлено. Вона вимкнена, як і та, яку вона замінила."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} of them is off, as the one it replaced was."
+msgid_plural "{0} of them are off, as those they replaced were."
+msgstr[0] "{0} з них вимкнена, як і та, яку вона замінила."
+msgstr[1] "{0} з них вимкнені, як і ті, які вони замінили."
+msgstr[2] "{0} з них вимкнено, як і ті, які вони замінили."
+
+#: src/widgets/skill_manager.py
+#, python-brace-format
+msgid "{0} replaced skill could not be moved to the trash and was deleted."
+msgid_plural "{0} replaced skills could not be moved to the trash and were deleted."
+msgstr[0] "{0} замінену навичку не вдалося перемістити до смітника, тож її видалено."
+msgstr[1] "{0} замінені навички не вдалося перемістити до смітника, тож їх видалено."
+msgstr[2] "{0} замінених навичок не вдалося перемістити до смітника, тож їх видалено."
+
+#: src/skills/words.py
+msgid "scripts allowed"
+msgstr "скрипти дозволено"

@@ -58,6 +58,19 @@ UNCOMMITTED = TUREEN + ':uncommitted'
 # its size as read (`bytes`), whether it was `cut`, the `content` every request of the run sends in its system prompt,
 # and the words a person reads (`text`). The run's own, never a message to the model; no view shows its `content`.
 INSTRUCTIONS = TUREEN + ':instructions'
+# The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the list of the skills
+# it is offered (`agent.skill_list`, step 13, WP-298): its `value` names the list's `form`, holds the `content` every
+# request of the run sends in its system prompt, how many skills are offered (`count`) and how many more were not
+# (`left`), each offered skill (`skills`), and the words a person reads (`text`); `project` too where its project's skills
+# were read (WP-302), how many are offered and what of them was left out. Never a message to the model; a view shows its
+# words alone.
+SKILLS = TUREEN + ':skills'
+# The name of the `CUSTOM` event by which an agent's run keeps the skills Tureen itself loaded for it before a request
+# (`agent.skill_tools.give`, step 13, WP-300), one event for the skills given together: its `value` holds the words every
+# request of the run sends after the person's message (`content`), the names of the skills given whole (`given`), those
+# not given, each with why (`left`), and how many more were not (`more`), and the words a person reads (`text`). A view
+# shows its words alone.
+SKILLS_GIVEN = TUREEN + ':skillsGiven'
 # The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the session's plan of
 # an earlier run it is given (`agent.plan.given`, step 12, WP-282): its `value` holds the plan as written (`plan`), the
 # run it was written in (`taskId`), how many steps are completed of how many (`done`, `count`) and the words every
@@ -352,11 +365,22 @@ def permission_option(option_id: str, name: str, kind: str) -> dict:
     return {'optionId': option_id, 'name': name, 'kind': kind}
 
 
-def approval_schema(options: Iterable[dict]) -> dict:
-    """The `responseSchema` of an approval: one of the options, with an optional message to the model."""
-    return {'type': 'object', 'required': ['optionId'],
-            'properties': {'optionId': {'enum': [option['optionId'] for option in options]},
-                           'message': {'type': 'string'}}}
+def approval_schema(options: Iterable[dict], boxes: Iterable[dict] = ()) -> dict:
+    """The `responseSchema` of an approval: one of the options, with an optional message to the model; and, for one that
+    carries `boxes` (each `{id, label, detail}`, beside the options in its metadata), the ids of those `ticked`."""
+    made: dict = {'type': 'object', 'required': ['optionId'],
+                  'properties': {'optionId': {'enum': [option['optionId'] for option in options]},
+                                 'message': {'type': 'string'}}}
+    ids = [box['id'] for box in boxes]
+    if ids:
+        made['properties']['ticked'] = {'type': 'array', 'uniqueItems': True, 'items': {'enum': ids}}
+    return made
+
+
+def ticks_unasked(item: dict, payload: Any) -> bool:
+    """Whether an answer to the approval `item` says boxes are ticked where it has none."""
+    return (item.get('reason') == APPROVAL and isinstance(payload, dict) and 'ticked' in payload
+            and 'ticked' not in ((item.get('responseSchema') or {}).get('properties') or {}))
 
 
 def interrupt(interrupt_id: str, reason: str, message=None, tool_call_id=None, response_schema=None,

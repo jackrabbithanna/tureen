@@ -19,6 +19,7 @@ from .tool_run import ToolKind
 from .agent.loop import AgentKind
 from .agent.player import RecipeKind
 from .agent.ask_user import ask_tools
+from .agent.create_skill import create_tools
 from .agent.plan import plan_tools
 from .agent.subagents import agent_tools
 from .tools import git as git_tools
@@ -110,8 +111,8 @@ class Runtime:
                                      [*tureen_tools.tureen_tools(self._context), *web_tools.web_tools()])
         # The search a model's host runs (WP-254): listed for an agent's run alone, never offered as a function.
         self._context.tools.register(host_search.SOURCE, host_search.host_tools())
-        # The placeholders of an agent's loop's own tools (WP-257, WP-265, WP-290): the loop puts its own in their place.
-        self._context.tools.register(AGENTS, [*plan_tools(), *ask_tools(), *agent_tools()])
+        # The placeholders of an agent's loop's own tools (WP-257, WP-265, WP-290, WP-312): the loop puts its own in their place.
+        self._context.tools.register(AGENTS, [*plan_tools(), *ask_tools(), *create_tools(), *agent_tools()])
         # The OS tools (step 7), listed only for a run with a working folder and offered to no MCP client: a typed
         # call reaches them (`ToolRegistry.listed`).
         storage = self._context.storage

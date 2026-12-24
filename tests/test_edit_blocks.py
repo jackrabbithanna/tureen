@@ -323,6 +323,19 @@ class PolicyTests(BlockCase):
         self.assertNotIn('KEPT-OUT', result[3])
         self.assertNotIn('PUT-IN', result[3])
 
+    def test_a_block_in_a_folder_of_skills_is_asked_about_every_time_with_its_diff(self):
+        self.form(blocks.BLOCK)
+        os.makedirs(os.path.join(self.work, '.agents', 'skills', 'sums'))
+        self.write('.agents/skills/sums/SKILL.md', 'one\ntwo\n')
+        task = self.new_agent([piece(block('.agents/skills/sums/SKILL.md', 'two\n', 'TWO\n')), done()],
+                              [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        facts = self.ours(self.asked(task['id']))
+        self.assertEqual((facts['tool'], facts.get('askEvery'), facts['change']['hidden']), ('edit', True, None))
+        self.assertIn('-two\n+TWO', facts['change']['diff'])
+        self.assertEqual(self.respond(task['id'], 'allow_once')['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.text('.agents/skills/sums/SKILL.md'), b'one\nTWO\n')
+
     def test_revert_puts_back_a_change_a_block_made(self):
         self.form(blocks.BLOCK)
         task = self.new_agent([piece(block('notes.txt', 'two\n', 'TWO\n')), done()], [piece('Done.'), done()])

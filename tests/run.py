@@ -10,7 +10,9 @@ sys.dont_write_bytecode = True
 root = Path(sys.argv[1])
 sys.path.insert(0, str(root))
 sys.path.insert(0, str(root / 'tests'))
-with tempfile.TemporaryDirectory(prefix='tureen-tests-') as temp:
+with tempfile.TemporaryDirectory(prefix='tureen-tests-', ignore_cleanup_errors=True) as temp:
+    import runner_home
+    runner_home.take(temp)
     os.environ['XDG_DATA_HOME'] = temp
     os.environ['XDG_CONFIG_HOME'] = temp
     # Settings live in memory only, never in the user's dconf; the schema is the one compiled into the build.
@@ -35,6 +37,8 @@ with tempfile.TemporaryDirectory(prefix='tureen-tests-') as temp:
     # says it is, with a file of its own (`flatpak.FLATPAK_INFO`).
     from src import flatpak
     flatpak.FLATPAK_INFO = os.path.join(temp, 'no-flatpak-info')
+    runner_home.no_system_skills()
+    runner_home.no_builtin_skills()
     from src.window_state import window_settings
     window_state = window_settings()
 

@@ -154,7 +154,7 @@ def _stream(engine, subscribe, notice) -> Callable:
 
 
 # Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, saved
-# agents, outside MCP servers, granted folders and knowledge, by class
+# agents, skills, outside MCP servers, granted folders and knowledge, by class
 # (engine-protocol.md, "The calls, written out").
 OWN_ACCESS = {
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
@@ -187,6 +187,12 @@ OWN_ACCESS = {
     # Saved agents (step 11) as recipes, but that only the window stores one as the person set it, not narrowed: an
     # import, which only narrows and tightens, is any writer's.
     'agents/list': READ, 'agents/get': READ, 'agents/put': WINDOW, 'agents/delete': WRITE, 'agents/import': WRITE,
+    # Skills outside a project (step 13): a command may switch one, as `tureen skills on` does, and a marked one not, so
+    # that no agent's own command switches a skill on, lets its scripts run, removes one or brings one in.
+    'skills/list': READ, 'skills/get': READ, 'skills/update': WRITE, 'skills/remove': WRITE,
+    'skills/unpack': WRITE, 'skills/fetch': WRITE, 'skills/check': WRITE, 'skills/preview': WRITE, 'skills/install': WRITE,
+    'skills/discard': WRITE,
+    'skillsmp/status': READ, 'skillsmp/setToken': WINDOW, 'skillsmp/search': WRITE,
     # Outside MCP servers: anyone may read the list; only the window may change it, as it does hosts.
     'servers/list': READ, 'servers/get': READ, 'servers/add': WINDOW, 'servers/update': WINDOW,
     'servers/remove': WINDOW, 'servers/accept': WINDOW, 'servers/setTool': WINDOW,
@@ -224,7 +230,9 @@ def own_methods(engine) -> list:
              'roles/set': engine.set_role,
              'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,
              'recipes/check': engine.check_recipe, 'recipes/put': engine.put_recipe,
-             'recipes/import': engine.import_recipe}
+             'recipes/import': engine.import_recipe, 'skills/unpack': engine._unpack_skills,
+             'skills/fetch': engine._fetch_skills, 'skills/preview': engine._preview_skill, 'skills/install': engine._install_skills,
+             'skills/discard': engine._discard_skills}
     made = [Method(method, OWN_ACCESS[method], _own(engine, name)) for method, name in own.CALLS.items()
             if method not in owned]
     # An upload, a preview and a named search are their connection's: only it may use them, and they are dropped
@@ -343,6 +351,7 @@ class EngineService(Service):
             changes = self.engine.listen_changes(functools.partial(_change, caller, notify), closed)
         except UnsupportedOperationError:
             return None  # the engine has stopped: there is nothing to be told of
+        self.engine._import_owner(caller)  # who may hold skills of an archive, until it is detached
         # A connection that may write is known to the engine as a holder: who starts a run and may answer it beside
         # a window, who is attached to be asked, and a command's sessions not kept. A marked one may only read.
         holder = None if caller.marked else self.engine.holder(caller.kind)
@@ -362,5 +371,6 @@ class EngineService(Service):
             self.engine.unsubscribe(changes)
             self.engine._sweep_uploads(owner=caller)  # what this connection was uploading
             self.engine._sweep_previews(owner=caller)  # and holding for review
+            self.engine._sweep_imports(owner=caller)  # and the skills of archives it was
             self.engine._cancel_searches(owner=caller)  # and searching
         return detach

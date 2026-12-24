@@ -23,7 +23,7 @@ from gi.repository import Adw, Gio, GLib, Gtk, Pango
 from ..agent.presets import AGENT
 from ..agent.recipe import ORCHESTRATOR
 from ..engine.errors import EngineError
-from ..import_words import value_words
+from ..import_words import not_on_words, skills_words, value_words
 from ..settings_registry import default_registry
 from .recipe_dialogs import RecipeDialog, short
 from .recipe_form import Listed, PresetTitles, models_words, plain_row, tools_words
@@ -252,7 +252,8 @@ def _setting_words(key: str, value) -> str:
 def agent_rows(document: dict, directory, default: Optional[list]) -> list:
     """A saved agent's document in short, a row each: its name, description, model (the role orchestrator's where it
     names none), Thinking, how many tools and which (the default's, `default`, where it names none), the recipes its
-    sub-agents may run, its roles, allowed models and settings, and its instructions. Plain text."""
+    sub-agents may run, what it chooses of skills, its roles, allowed models and settings, and its instructions. Plain
+    text."""
     rows = [plain_row(_('Name'), document.get('name'))]
     if document.get('description'):
         rows.append(plain_row(_('Description'), short(document['description'], 600)))
@@ -268,6 +269,9 @@ def agent_rows(document: dict, directory, default: Optional[list]) -> list:
     if document.get('agentRecipes'):
         rows.append(plain_row(_('Recipes sub-agents may run'), ', '.join(plain(name)
                                                                            for name in document['agentRecipes'])))
+    if 'skills' in document:
+        whole, chosen = skills_words(document['skills'])
+        rows.append(plain_row(_('Skills'), short(' · '.join([whole, *([', '.join(chosen)] if chosen else [])]), 600)))
     roles = document.get('roles') or {}
     if roles:
         rows.append(plain_row(_('Roles'), ', '.join(
@@ -330,7 +334,10 @@ class ImportAgentDialog(RecipeDialog):
         self.clean = not result.get('findings')
         self.action_button.set_visible(self.clean)
         self.action_button.set_sensitive(self.clean)
-        self.summary.set_rows(agent_rows(self.document, self.directory, self.preset_tools) if self.clean else [])
+        rows = agent_rows(self.document, self.directory, self.preset_tools) if self.clean else []
+        if result.get('skillsNotOn'):
+            rows.append(plain_row(not_on_words(result['skillsNotOn'])))
+        self.summary.set_rows(rows)
 
     def act(self) -> None:
         if not self.clean or self.busy:

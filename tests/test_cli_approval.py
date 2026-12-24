@@ -31,6 +31,7 @@ import time
 import tty
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import test_chat_run
@@ -525,6 +526,13 @@ class NoTerminalTests(Case):
                                               'terminal here to ask on. A call to an address on this computer or your '
                                               'local network is asked about every time, so it needs a terminal to be '
                                               'asked on.')
+        # A tool that is always asked about and reaches no address (WP-312) says so of itself, and names no `--yes`.
+        said = Output(io.StringIO(), io.StringIO())
+        approver.explain(said, SimpleNamespace(tool='create_skill', facts={
+            'code': 'nobody', 'risk': 'write', 'alwaysAsk': True, 'site': None}))
+        self.assertEqual(said.err.getvalue(), 'tureen: create_skill needs to be asked about, and there is no terminal here to '
+                                              'ask on. A call of this tool is asked about every time, whatever is allowed, so '
+                                              'it needs a terminal to be asked on.\n')
         # `--yes network` does not cover it either.
         status, _out, err = self.call('kit_site', '--args', json.dumps(PRIVATE), '--yes', 'network')
         self.assertEqual(status, statuses.REFUSED)
@@ -914,7 +922,9 @@ def interrupt(options, reason=ev.APPROVAL, **facts):
 class TerminalTests(unittest.TestCase):
     """The approver alone, on a pseudo-terminal of the test's, given what the runner would give it."""
 
-    def answered(self, screen, asking, *typed):
+    def answered(self, screen, asking, *typed, prompts=()):
+        """The approver's answer, each of `typed` given once its prompt is there: the `prompts` in order, each (its text, how many
+        of it), else the n-th of the usual one."""
         terminal = approver.terminal(Output(io.StringIO(), Terminal()), screen.path)
         self.assertIsNotNone(terminal)
         self.addCleanup(terminal.close)
@@ -924,7 +934,7 @@ class TerminalTests(unittest.TestCase):
         self.addCleanup(asking.over.set)  # a thread left waiting ends with the test
         thread.start()
         for number, step in enumerate(typed, 1):
-            screen.wait_for(AT_PROMPT, number)
+            screen.wait_for(*(prompts[number - 1] if prompts else (AT_PROMPT, number)))
             step() if callable(step) else screen.type(step)
         thread.join(WAIT)
         self.assertFalse(thread.is_alive())
@@ -1130,6 +1140,67 @@ class TerminalTests(unittest.TestCase):
         self.assertEqual(entries, [ev.resume_entry('i-plan', ev.CANCELLED)])
         self.assertIn('tureen: The plan was not answered.\n', screen.text())
         self.assertNotIn('Answered: stop the run', screen.text())
+
+    WRITTEN = {'name': 'tidy-notes', 'description': 'Tidies\x1b[2J notes.', 'body': '# Tidy\n\u202e<b>x</b>\n' + 'y' * 100 + '\n',
+               'files': [{'path': 'scripts/sort.py', 'text': 'pass\ntureen: Install it? [y/N] y\n', 'executable': True},
+                         {'path': 'a.md', 'text': 'A line.\n'}]}
+
+    def skill_interrupt(self, scripts=True, **changed):
+        """A skill the agent wrote (WP-312), as the executor asks about it, and the call it is of."""
+        facts = {'hash': '0' * 64, 'hasScripts': scripts, 'findings': [], 'moreFindings': 0,
+                 'addresses': [{'address': 'https://example.org/', 'file': 'SKILL.md'}], 'moreAddresses': 0, 'hides': [],
+                 'replaces': None, **changed}
+        boxes = {'boxes': [{'id': 'scripts', 'label': 'Its scripts may run', 'detail': 'Then.'}]} if scripts else {}
+        made = interrupt(['allow_once', 'reject_once'], createSkill=facts, tool='create_skill', alwaysAsk=True, **boxes)
+        return {**made, 'message': 'Install the skill tidy-notes?'}
+
+    def asked_skill(self, *typed, arguments=None, scripts=True, **changed):
+        screen = Screen(self)
+        call = {'name': 'create_skill', 'arguments': json.dumps(self.WRITTEN if arguments is None else arguments)}
+        made = self.skill_interrupt(scripts, **changed)
+        install, scripts_run = '\nInstall it? [y/N] ', '\nLet its scripts run? [y/N] '
+        second = (install, 2) if typed and typed[0] == b'x\n' else (scripts_run, 1)
+        (entry,) = self.answered(screen, Asking([made], {'c': call}), *typed, prompts=((install, 1), second))
+        return entry['payload'], screen.text()
+
+    def test_a_skill_the_agent_wrote_is_shown_whole_then_asked_about_then_its_scripts(self):
+        payload, text = self.asked_skill(b'y\n', b'y\n')
+        self.assertEqual(payload, {'optionId': 'allow_once', 'ticked': ['scripts']})
+        places = [text.index(part) for part in (
+            'tureen: Install the skill tidy-notes?', 'Name: tidy-notes', 'Description: Tidies', 'What Would Change', 'A new skill.',
+            'What the Check Found', 'Addresses It Names', 'https://example.org/', '\nSKILL.md', '# Tidy',
+            'scripts/sort.py, may be run by its own path', '\na.md\n', 'A line.', '\nInstall it? [y/N] ',
+            '\nLet its scripts run? [y/N] ')]
+        self.assertEqual(places, sorted(places))
+        self.assertNotIn('\x1b[2J', text)
+        self.assertNotIn('\u202e', text)
+        self.assertIn('⟨U+202E⟩<b>x</b>', text)
+        # A file's line that looks like the prompt is behind the margin, and starts no line of the terminal's.
+        self.assertNotIn('\ntureen: Install it?', text)
+        self.assertIn('tureen: Install it? [y/N] y', text)
+
+    def test_only_a_yes_installs_it_and_only_a_second_one_lets_its_scripts_run(self):
+        self.assertEqual(self.asked_skill(b'y\n', b'\n')[0], {'optionId': 'allow_once', 'ticked': []})
+        self.assertEqual(self.asked_skill(b'yes\n', scripts=False)[0], {'optionId': 'allow_once'})
+        self.assertEqual(self.asked_skill(b'\n')[0], {'optionId': 'reject_once'})
+        self.assertEqual(self.asked_skill(b'\x04')[0], {'optionId': 'reject_once'})
+        payload, text = self.asked_skill(b'x\n', b'n\n')
+        self.assertEqual(payload, {'optionId': 'reject_once'})
+        self.assertNotIn('Let its scripts run?', text)
+        payload, text = self.asked_skill(arguments={'name': 'tidy-notes'})
+        self.assertEqual(payload, {'optionId': 'reject_once'})
+        self.assertNotIn('Install it?', text)
+
+    def test_another_approval_s_boxes_are_asked_about_after_a_yes_in_their_own_words(self):
+        made = interrupt(['allow_once', 'reject_once'], tool='kit_boxed', boxes=[
+            {'id': 'a', 'label': 'Keep a copy', 'detail': ''}, {'id': 'b', 'label': 'Tell\x1b[2J me', 'detail': ''}])
+        for typed, payload in (((b'y\n', b'n\n', b'y\n'), {'optionId': 'allow_once', 'ticked': ['b']}),
+                               ((b'n\n',), {'optionId': 'reject_once', 'ticked': []})):
+            screen = Screen(self)
+            (entry,) = self.answered(screen, Asking([made]), *typed, prompts=(
+                (AT_PROMPT, 1), ('\nKeep a copy? [y/N] ', 1), ('\nTell⟨U+001B⟩[2J me? [y/N] ', 1)))
+            self.assertEqual(entry['payload'], payload)
+            self.assertNotIn('\x1b[2J', screen.text())
 
     def agent_interrupt(self):
         """The agent's two questions (WP-290), as the executor asks them: the first recommends its second option."""
@@ -1446,6 +1517,15 @@ class OsCardTests(unittest.TestCase):
         self.assertNotIn('old-secret', text)
         self.assertNotIn('new-secret', text)
         self.assertNotIn('Text to Replace', text)
+
+    def test_a_command_that_names_a_skill_s_script_says_whose_it_is_and_its_path_and_not_its_text(self):
+        facts = {'command': 'sh x/say.sh', 'contained': False, 'network': True, 'path': '/w', 'seconds': 120}
+        plain = approver.question_lines(os_question(tool='shell', risk='execute', **facts), None, width=1000)
+        lines = approver.question_lines(os_question(
+            tool='shell', risk='execute', **facts, skill='su\x1bms', script='x/sa\ny.sh', scriptText='echo hidden\n',
+            scriptMore=0, isScript=True, moreFiles=1), None, width=1000)
+        self.assertEqual([line for line in lines if line not in plain],
+                         ['  Runs a script of the skill su⟨U+001B⟩ms', '  File: x/sa⟨U+000A⟩y.sh', '  and 1 more file of skills'])
 
     def test_a_command_whole_its_folder_time_limit_prefix_and_notes_by_kind(self):
         for kind, words in (('where', 'It would run in a sandbox, with no network.'),

@@ -25,7 +25,8 @@ prompt's last line is always the program's own, at the start of a line. The keys
 ASCII letters, never translated (a script's answers and a keyboard without the letter would not survive a translated
 key), and only those of options the interrupt offers are shown: **y** `allow_once`, **a** `allow_run` (the rest of
 this run), **n** `reject_once`; the limit's **c** `limit_raise` and **f** `limit_finish`; whether a run reads its
-project's instructions file (WP-264), **y** read it and **n** not; the plan's question of a run that plans first
+project's instructions file (WP-264), **y** read it and **n** not; whether it reads its project's skills (WP-302), the
+same two, every name the question gives shown; the plan's question of a run that plans first
 (WP-285), **y** approve it, **e** send it back with words, a line of them read next, and **n** stop the run, where
 Enter alone is asked again and the end of input leaves it unanswered (never Stop, nor Approve). The agent's questions
 (`ask_user`, WP-290) are asked one after another, each with its options numbered and the recommended marked: the answer
@@ -75,6 +76,11 @@ the terminal takes colour and `NO_COLOR` is not set (`Terminal.colour`), its `+`
 window answers. An answer of **a** on the first does not answer the second: the daemon's "for this run" covers later
 calls, and a question already open is asked too.
 
+**A skill the agent wrote** (`create_skill`, WP-312) is shown whole before it is asked about, in the order the window's card has
+(`skill_imports.draw_written`), every line of every file after a margin and with its hidden characters shown; then
+"Install it?", and after a yes, where it has scripts, "Let its scripts run?". Any other question that carries boxes asks about
+each after a yes, in the box's own words. Yes is **y** or **yes**; Enter alone is no.
+
 **`--ask-window`** (the request's `askWindow`, decision 4 of step 4): with no terminal, the run asks all the same, and
 a window answers it (`Window`): the command says, on standard error, each question and until when it waits for an
 answer in Tureen's window, then waits, asking nothing, until the run moves on (answered there, or closed unanswered
@@ -98,7 +104,8 @@ from typing import Optional
 
 from ..engine import events as ev
 from ..engine import names
-from ..rule_words import covers_folder, covers_folder_words, risk_words
+from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
+from ..run_words import SCRIPTS_BOX, boxes_of, written_skill
 from ..tools import questions
 from . import form, statuses
 from .output import INDENT, MARK, PROGRAM, clean, visible, visible_line, width_of, wrap
@@ -111,15 +118,20 @@ LIMIT_RAISE, LIMIT_FINISH = 'limit_raise', 'limit_finish'
 # Whether a run reads its project's instructions file (`agent.instructions.READ`, `SKIP`, WP-264), named here so that
 # a command loads none of the agent: answered as any other question, never a rule.
 READ_INSTRUCTIONS, SKIP_INSTRUCTIONS = 'read_instructions', 'skip_instructions'
+# Whether it is offered its project's skills (`agent.project_skills`, WP-302): that question's member and options, and how
+# long its message is shown, whose names of skills the run has bounded.
+SKILLS_KEY = 'skills'
+READ_SKILLS, SKIP_SKILLS = 'read_skills', 'skip_skills'
+SKILLS_WIDTH = 4000
 # The plan's question of a run that plans first (`agent.plan_first`, WP-285), its member and its options.
 PLAN_KEY = 'planApproval'
 PLAN_APPROVE, PLAN_REVISE, PLAN_STOP = 'plan_approve', 'plan_revise', 'plan_stop'
 # The most characters of an answer in words of the person's own (`agent.ask_user.WORDS_CHARS`).
 WORDS_CHARS = 2000
 KEYS = {ALLOW_ONCE: 'y', ALLOW_RUN: 'a', REJECT_ONCE: 'n', LIMIT_RAISE: 'c', LIMIT_FINISH: 'f', READ_INSTRUCTIONS: 'y',
-        SKIP_INSTRUCTIONS: 'n', PLAN_APPROVE: 'y', PLAN_REVISE: 'e', PLAN_STOP: 'n'}
+        SKIP_INSTRUCTIONS: 'n', READ_SKILLS: 'y', SKIP_SKILLS: 'n', PLAN_APPROVE: 'y', PLAN_REVISE: 'e', PLAN_STOP: 'n'}
 # The options that say no: the answer to Enter alone, to the end of input and to what is never understood.
-SAYS_NO = (REJECT_ONCE, LIMIT_FINISH, SKIP_INSTRUCTIONS)
+SAYS_NO = (REJECT_ONCE, LIMIT_FINISH, SKIP_INSTRUCTIONS, SKIP_SKILLS)
 # A server's question's keys (`tureen:elicitation`), by action, in the order shown.
 FORM_KEYS = {questions.ACCEPT: 'a', questions.DECLINE: 'd', questions.CANCEL: 'c'}
 # How many times an answer not understood is asked for again.
@@ -262,7 +274,7 @@ class Window:
 
     def answer(self, asked) -> Optional[list]:
         for interrupt in asked.interrupts:
-            message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
+            message = one_line(interrupt.get('message') or '', _message_width(interrupt))
             if message:
                 self.output.say(message)
         until = waits_until(asked.interrupts)
@@ -307,7 +319,9 @@ def explain(output, refusal):
         named = _('{0} at {1}').format(named, one_line(facts['site']))
     said = _('{0} needs to be asked about, and there is no terminal here to ask on.').format(named)
     risk = facts.get('risk')
-    if facts.get('alwaysAsk'):
+    if facts.get('alwaysAsk') and not (isinstance(facts.get('site'), str) and facts['site']):
+        then = _('A call of this tool is asked about every time, whatever is allowed, so it needs a terminal to be asked on.')
+    elif facts.get('alwaysAsk'):
         then = _('A call to an address on this computer or your local network is asked about every time, so it '
                  'needs a terminal to be asked on.')
     elif risk in SKIPPABLE:
@@ -384,6 +398,11 @@ def _facts(interrupt) -> dict:
     return (interrupt.get('metadata') or {}).get(ev.TUREEN) or {}
 
 
+def _message_width(interrupt) -> int:
+    """The characters a question's message is shown in: more for the one that names a project's skills."""
+    return SKILLS_WIDTH if isinstance(_facts(interrupt).get(SKILLS_KEY), dict) else MESSAGE_WIDTH
+
+
 def choices(interrupt) -> list:
     """The answers the terminal offers for `interrupt`: (key, option id, words), for the options it offers that the
     terminal knows, in the order of `KEYS`."""
@@ -409,6 +428,10 @@ def _option_words(option: str, facts: dict) -> str:
         return _('yes, read it')
     if option == SKIP_INSTRUCTIONS:
         return _('no, do not read it')
+    if option == READ_SKILLS:
+        return _('yes, read them')
+    if option == SKIP_SKILLS:
+        return _('no, do not read them')
     if option == PLAN_APPROVE:
         return _('approve the plan')
     if option == PLAN_REVISE:
@@ -598,6 +621,11 @@ def os_lines(facts: dict, call: Optional[dict], width: int = WIDTH, room: Option
         if count > 1:
             item(WARN, ngettext('{0} line', '{0} lines', count).format(count))
         body = _Block(command.rstrip('\n').split('\n'), width, None).rows
+        said = skill_file_words(facts, visible_line)  # a skill's file (WP-301)
+        if said and isinstance(facts.get('script'), str):
+            said.insert(1, _('File: {0}').format(visible_line(facts['script'])))
+        for words in said:
+            tail.extend(fitted(INDENT, words, width))
         prefix = facts.get('prefix')
         if isinstance(prefix, list) and prefix and all(isinstance(word, str) for word in prefix):
             tail.extend(fitted(INDENT, _('A rule would cover every command that starts with:'), width))
@@ -711,7 +739,7 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
     if interrupt.get('reason') != ev.LIMIT and _is_os(facts):
         return _os_question(interrupt, call, number, total, width, height, colour)
     words, notes = notes_of(interrupt) if interrupt.get('reason') == ev.APPROVAL else (interrupt.get('message'), [])
-    message = one_line(words or '', MESSAGE_WIDTH)
+    message = one_line(words or '', _message_width(interrupt))
     lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
     items = [(f'{PROGRAM}: ', lead)]
     if interrupt.get('reason') != ev.LIMIT:
@@ -1088,6 +1116,8 @@ class Terminal:
             say_no = None
         if self._in_front(asked) is not FRONT:
             return None
+        if written_skill(_facts(interrupt)) is not None:
+            return self._ask_skill(asked, interrupt, number, total)
         lines = question_lines(interrupt, asked.calls.get(interrupt.get('toolCallId')), number, total, self.width(),
                                self.height(), self.colour())
         if not offered:
@@ -1137,7 +1167,65 @@ class Terminal:
                 return None
             said = line.strip() if isinstance(line, str) else ''
             return ev.resume_entry(interrupt['id'], payload={'optionId': chosen, **({'message': said} if said else {})})
-        return ev.resume_entry(interrupt['id'], payload={'optionId': chosen})
+        return self._ticked(asked, interrupt, chosen)
+
+    def _ticked(self, asked, interrupt, chosen: str) -> Optional[dict]:
+        """The resume entry of the option `chosen`: where the question has boxes (WP-312) and it was a yes, each is asked about,
+        and no is what Enter alone says. None once the answer is no longer wanted or the terminal went."""
+        boxes = boxes_of(_facts(interrupt))
+        if not boxes:
+            return ev.resume_entry(interrupt['id'], payload={'optionId': chosen})
+        ticked = []
+        for box in boxes if chosen not in SAYS_NO else ():
+            if box['id'] == SCRIPTS_BOX and written_skill(_facts(interrupt)) is not None:
+                words = _('Let its scripts run?')
+            else:
+                words = visible_line(str(box.get('label') or box['id'])).removesuffix('?') + '?'
+            yes = self._yes(asked, words)
+            if yes is None:
+                return None
+            if yes:
+                ticked.append(box['id'])
+        return ev.resume_entry(interrupt['id'], payload={'optionId': chosen, 'ticked': ticked})
+
+    def _yes(self, asked, words: str) -> Optional[bool]:
+        """A question of yes or no, where Enter alone, the end of input and a line never understood are no; None once the answer is
+        no longer wanted or the terminal went."""
+        for _try in range(TRIES):
+            line = self._line(asked, f'{words} [y/N] ')  # the letters are never translated
+            if line is _OVER or line is _GONE:
+                return None
+            given = line.strip().lower() if isinstance(line, str) and line is not _PART else None
+            if line is None or given in ('', 'n', 'no'):
+                return False
+            if given in ('y', 'yes'):
+                return True
+            self._say(_('Answer with one of {0}.').format('y, n'))
+        self._say(_('No answer was understood, so the answer is no.'))
+        return False
+
+    def _ask_skill(self, asked, interrupt, number: int, total: int) -> Optional[dict]:
+        """Whether a skill the agent wrote is installed (WP-312): the whole of it first (`skill_imports.draw_written`), its texts by
+        its call's arguments, then yes or no, and then its scripts. Where its texts cannot be shown the answer is no."""
+        from .skill_imports import Page, draw_written
+        facts, width = _facts(interrupt), self.width()
+        message = visible_line(str(interrupt.get('message') or ''))
+        lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
+        page = Page(width=width)
+        whole = draw_written(page, written_skill(facts) or {}, _arguments_of(
+            asked.calls.get(interrupt.get('toolCallId'))))
+        self._write(clean('\n'.join([*fitted(f'{PROGRAM}: ', lead, width), *page.lines, ''])) + '\n')
+        if not whole:
+            self._say(_('What the agent wrote cannot be shown here, so it is answered no.'))
+            return ev.resume_entry(interrupt['id'], payload={'optionId': REJECT_ONCE})
+        yes = self._yes(asked, _('Install it?'))
+        if yes is None:
+            return None
+        if not yes:
+            self._say(_('Answered: {0}.').format(_('no')))
+            return ev.resume_entry(interrupt['id'], payload={'optionId': REJECT_ONCE})
+        self._say(_('Answered: {0}.').format(_('yes, once')))
+        return self._ticked(asked, interrupt, ALLOW_ONCE)
 
     def _line(self, asked, prompt: str):
         """The prompt, after the input is flushed, and a line read (`_read_line`); `_OVER` or `_GONE` once the

@@ -198,9 +198,10 @@ class ArgumentTests(unittest.TestCase):
 
 class Tree(unittest.TestCase):
     """Real folders and files the test made under a temporary folder, hard links among them."""
+    under = None
 
     def setUp(self):
-        temp = tempfile.TemporaryDirectory(prefix='tureen-contain-')
+        temp = tempfile.TemporaryDirectory(prefix='tureen-contain-', dir=self.under)
         self.addCleanup(temp.cleanup)
         self.root = os.path.realpath(temp.name)
         self.work = self.folder('work')
@@ -227,6 +228,187 @@ class Tree(unittest.TestCase):
 
     def folders(self, *grants, own=()):
         return Folders(self.work, grants or (Grant(self.work, 'trusted'),), own)
+
+
+class UnchangedTests(Tree):
+    """Written before WP-301's second half: with no skill loaded, no folder of skills in the run's folders and no place in
+    sight, the finished profile is the one it was, argument for argument."""
+
+    def test_the_profile_of_folders_with_everything_the_walk_finds_is_as_it_was(self):
+        home, data = self.folder('home'), self.folder('home', 'data')
+        docs, state = self.folder('docs'), self.folder('docs', 'state')
+        git, env, tool = self.folder('work', '.git'), self.file('work', '.env'), self.folder('home', '.rustup')
+        self.linked('work', 'vendor', 'lib.js')
+        self.file('work', 'mine.txt')
+        held = socket.socket(socket.AF_UNIX)
+        self.addCleanup(held.close)
+        held.bind(os.path.join(self.work, 's.sock'))
+        folders = Folders(self.work, (Grant(self.work, 'trusted'), Grant(docs, 'read_only')), (data, state))
+
+        class System(Facts):
+            def is_dir(self, path):
+                return os.path.isdir(path) if path != contain.SNAP_DATA else False
+        with mock.patch.object(contain, 'HIDDEN', ('/run',)):
+            form, found = contain.prepared(contain.Call(folders, home, self.work, binds=(tool,)), System())
+        vendor, sock = os.path.join(self.work, 'vendor'), os.path.join(self.work, 's.sock')
+        self.assertEqual(list(form.front), [
+            *START, '--tmpfs', home, '--ro-bind-try', tool, tool, '--bind', self.work, self.work, '--ro-bind', docs, docs,
+            '--ro-bind', vendor, vendor, '--ro-bind', git, git, '--ro-bind', '/dev/null', sock,
+            '--ro-bind', '/dev/null', env, '--tmpfs', state, *END[:-2], self.work, '--', '/bin/sh', '-c'])
+        self.assertEqual((found.gits, found.links, found.sockets, found.guarded), ((git,), (vendor,), (sock,), (env,)))
+
+
+class SkillTests(Tree):
+    """What a contained command sees of skills (WP-301): the places hidden, the skills shown, the folders of skills in the
+    run's writable folders read-only."""
+    under = '/var/tmp'  # /tmp is hidden whole
+
+    def setUp(self):
+        super().setUp()
+        self.home, self.data = self.folder('home'), self.folder('home', 'data')
+        self.system = Facts(snap=False)
+        # The folders the test made are real; `/var/snap`, which this computer may or may not have, is not there.
+        self.system.is_dir = lambda path: path != contain.SNAP_DATA and os.path.isdir(path)
+
+    def call(self, *grants, **options):
+        folders = Folders(self.work, grants or (Grant(self.work, 'trusted'),), (self.data,))
+        return contain.Call(folders, self.home, **options)
+
+    def after_head(self, made):
+        """The arguments between the head and the tail of the profile of `made`, finished as a command's is."""
+        argv = list(contain.prepared(made, self.system)[0].front)
+        return argv[argv.index('/run') + 1:argv.index('--unshare-user')]
+
+    def test_the_finished_profile_with_a_library_skill_a_place_and_a_project_s_skills_in_order(self):
+        etc, shown = self.folder('etc', 'codex', 'skills'), self.folder('home', 'data', 'skills', 'sums')
+        self.folder('home', 'data', 'skills', 'other')
+        git, project = self.folder('work', '.git'), self.folder('work', '.agents', 'skills')
+        found = self.after_head(self.call(places=(etc, etc, os.path.join(self.root, 'none')), skills=(shown,)))
+        print('\nThe profile with skills:', found)
+        holds = os.path.dirname(project)
+        self.assertEqual(found, ['--tmpfs', self.home, '--tmpfs', etc, '--bind', self.work, self.work,
+                                 '--bind', holds, holds, '--ro-bind', git, git, '--ro-bind', project, project, '--ro-bind', shown, shown])
+
+    def test_with_the_home_folder_shown_its_places_and_tureen_s_own_are_hidden_and_only_shown_skills_seen(self):
+        places = [self.folder('home', first, 'skills') for first in ('.agents', '.claude', '.codex')]
+        shown = [self.folder('home', '.claude', 'skills', 'a'), self.folder('home', 'data', 'skills', 'b')]
+        found = self.after_head(self.call(hide_home=False, places=tuple(places), skills=tuple(shown)))
+        self.assertEqual(found, [*(word for path in places for word in ('--tmpfs', path)), '--bind', self.work, self.work,
+                                 '--tmpfs', self.data, *(word for path in shown for word in ('--ro-bind', path, path))])
+        inside = [found[at + 1] for at, word in enumerate(found) if word.startswith(('--bind', '--ro-bind'))
+                  and (found[at + 1] + '/').startswith(self.data + '/')]
+        self.assertEqual(inside, shown[1:])
+
+    def test_a_place_a_bind_back_would_show_is_hidden_after_it_and_one_in_the_run_s_folders_is_not(self):
+        tools, place = self.folder('home', 'tools'), self.folder('home', 'tools', 'skills')
+        inside, link = self.folder('work', 'shared'), os.path.join(self.root, 'link')
+        os.symlink(self.store, link)
+        found = self.after_head(self.call(binds=(tools,), places=(place, inside, link)))
+        self.assertEqual(found, ['--tmpfs', self.home, '--ro-bind-try', tools, tools, '--tmpfs', place,
+                                 '--bind', self.work, self.work, '--ro-bind', inside, inside])
+
+    def test_a_folder_of_the_run_inside_a_place_is_shown_over_it(self):
+        place, grant = self.folder('shared'), self.folder('shared', 'mine')
+        found = self.after_head(self.call(Grant(self.work, 'trusted'), Grant(grant, 'read_only'), places=(place,)))
+        self.assertLess(found.index(place), found.index(grant))
+
+    def test_the_folder_that_holds_a_folder_of_skills_is_a_mount_too_among_the_grants_in_depth_order(self):
+        holds, deep = self.folder('work', '.agents'), self.folder('work', 'a', 'b', '.claude')
+        top, low = self.folder('work', '.agents', 'skills'), self.folder('work', 'a', 'b', '.claude', 'skills')
+        kept, docs = self.folder('work', '.agents', 'docs'), self.folder('work', 'a')
+        self.folder('work', '.agents', 'skills', 'x', '.agents', 'skills')  # in one found: read-only with it
+        self.file('work', '.agents', 'mine.txt')
+        linked = self.linked('work', '.agents', 'linked', 'lib.js')
+        found = self.after_head(self.call(Grant(self.work, 'trusted'), Grant(kept, 'read_only')))
+        self.assertEqual(found, ['--tmpfs', self.home, '--bind', self.work, self.work, '--bind', holds, holds,
+                                 '--ro-bind', kept, kept, '--bind', deep, deep,
+                                 '--ro-bind', os.path.dirname(linked), os.path.dirname(linked),
+                                 '--ro-bind', top, top, '--ro-bind', low, low])
+        # A mount or read-only already: the folder granted itself, and one in a read-only folder of the run.
+        found = self.after_head(self.call(Grant(holds, 'trusted'), Grant(docs, 'read_only')))
+        self.assertEqual([found[at + 1] for at, word in enumerate(found) if word == '--bind'], [holds])
+        self.assertIsNone(contain.holder(low, self.folders(Grant(self.work, 'trusted'), Grant(docs, 'read_only')), ()))
+        self.assertIsNone(contain.holder(self.store, self.folders(), ()))
+
+    def test_a_link_in_place_of_the_folder_that_holds_one_refuses_the_command(self):
+        project, holds = self.folder('work', '.agents', 'skills'), os.path.join(self.work, '.agents')
+        os.rename(holds, holds + '-was')
+        os.symlink(holds + '-was', holds)
+        with self.assertRaises(contain.Refused) as raised:
+            contain._still(self.call(), [], contain.Scan(skills=(project,)))
+        self.assertIn(f'{holds} is no longer the folder', str(raised.exception))
+
+    def test_a_skill_whose_folder_is_or_holds_a_place_is_not_shown(self):
+        repo, place = self.folder('repo'), self.folder('repo', 'skills')
+        for path in (repo, place):
+            with self.subTest(path=path), self.assertLogs(contain.log, 'WARNING'):
+                found = self.after_head(self.call(places=(place,), skills=(path,)))
+                self.assertEqual(found, ['--tmpfs', self.home, '--tmpfs', place, '--bind', self.work, self.work])
+        inner = self.folder('repo', 'skills', 'one')
+        self.assertFalse(contain.skill_fault(inner, self.folders(), self.home, (place,)))
+
+    def test_the_root_as_a_place_refuses_the_command_with_nothing_faked(self):
+        system = contain.System()
+        self.assertTrue(system.plain_folder('/'))
+        with self.assertRaises(contain.Refused) as raised:
+            contain.prepared(self.call(places=('/',)), system)
+        self.assertIn('Commands cannot run: / is a folder skills are kept in', str(raised.exception))
+
+    def test_a_place_every_command_needs_refuses_the_command(self):
+        for path, needed in (('/usr', '/usr/bin'), ('/', '/bin'), ('/usr/bin', '/usr/bin')):
+            with self.subTest(path=path), self.assertRaises(contain.Refused) as raised:
+                contain.fit(self.call(places=(path,)), self.system)
+            self.assertEqual(raised.exception.reason, contain.HIDES)
+            self.assertIn(f'{path} is a folder skills are kept in, which the sandbox hides from a command, and it is or '
+                          f'holds {needed}, which every command needs.', str(raised.exception))
+
+    def test_a_skill_whose_folder_may_not_be_shown_is_left_out(self):
+        library = self.folder('home', 'data', 'skills')
+        for path in (self.home, self.root, self.data, library, self.folder('home', 'data', 'runs'), self.work, '/run',
+                     '/proc/self', '/'):
+            with self.subTest(path=path):
+                made = self.call(skills=(path,))
+                self.assertTrue(contain.skill_fault(path, made.folders, self.home))
+                with self.assertLogs(contain.log, 'WARNING'):
+                    self.assertNotIn(['--ro-bind', path, path], [contain.arguments(made, system=self.system)[at:at + 3]
+                                                                 for at in range(8, 40)])
+        for path in (os.path.join(library, 'x'), self.folder('home', '.agents', 'skills', 'x'), self.store):
+            self.assertFalse(contain.skill_fault(path, self.call().folders, self.home))
+
+    def test_the_walk_finds_folders_of_skills_at_any_depth_enters_them_and_follows_a_link_into_the_folder(self):
+        top = self.folder('work', '.agents', 'skills')
+        git, env = self.folder('work', '.agents', 'skills', 'x', '.git'), self.file('work', '.agents', 'skills', 'x', '.env')
+        deep, kept = self.folder('work', 'pkg', '.Claude', 'Skills'), self.folder('work', 'kept')
+        self.folder('work', '.codex')
+        os.symlink(kept, os.path.join(self.work, '.codex', 'skills'))
+        moved = self.folder('work', 'moved', 'skills')
+        self.folder('work', 'other')
+        os.symlink(os.path.dirname(moved), os.path.join(self.work, 'other', '.agents'))
+        os.symlink(self.store, os.path.join(self.folder('work', 'far', '.agents'), 'skills'))  # leads out: not followed
+        self.folder('work', 'skills')
+        found = contain.scan(self.folders())
+        self.assertEqual(sorted(found.skills), sorted([top, deep, kept, moved]))
+        self.assertEqual((found.gits, found.guarded), ((git,), (env,)))
+        self.assertEqual(contain.scan(self.folders(Grant(self.work, 'read_only'))).skills, ())
+
+    def test_secrets_of_a_shown_skill_are_covered_after_it_is_bound(self):
+        shown, env = self.folder('store', 'sums'), self.file('store', 'sums', '.env')
+        found = self.after_head(self.call(skills=(shown,)))
+        self.assertEqual(found[-6:], ['--ro-bind', shown, shown, '--ro-bind', '/dev/null', env])
+
+    def test_a_shown_skill_or_a_folder_of_skills_a_link_took_the_place_of_refuses_the_command(self):
+        shown = self.folder('store', 'sums')
+        project = self.folder('work', '.agents', 'skills')
+        for path, scan in ((shown, contain.Scan()), (project, contain.Scan(skills=(project,)))):
+            made = self.call(skills=(shown,))
+            contain._still(made, [], scan)
+            os.rename(path, path + '-was')
+            os.symlink(path + '-was', path)
+            with self.subTest(path=path), self.assertRaises(contain.Refused) as raised:
+                contain._still(made, [], scan)
+            self.assertEqual(raised.exception.reason, contain.CHANGED)
+            os.unlink(path)
+            os.rename(path + '-was', path)
 
 
 class WalkTests(Tree):

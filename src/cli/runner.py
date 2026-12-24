@@ -91,7 +91,7 @@ import signal
 import threading
 import time
 import uuid
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Any, Callable, NamedTuple, Optional, Protocol
 
 from ..engine import events as ev
@@ -343,12 +343,16 @@ def step_lead(name) -> str:
 
 
 # The OS tools whose steps say what they changed or ran (`ran_words`), named here so that a command loads none of them.
-FILE_TOOLS, SHELL_TOOL, GIT_TOOL = ('write', 'edit'), 'shell', 'git'
+FILE_TOOLS, SHELL_TOOL, GIT_TOOL, COMMAND_TOOL = ('write', 'edit'), 'shell', 'git', 'command'
+# The tools of skills (`agent.presets.SKILL_TOOLS`, WP-299), whose steps say the skill, the file or the search.
+SKILL_TOOLS = ('load_skill', 'read_skill_resource', 'search_skills')
 # The most characters of a command a step's line shows (its head and tail, `approver.middle_cut`).
 COMMAND_CHARS = 200
 # The notes a run gives a person and never its model (`events.UNCOMMITTED`, `events.EDIT_FORMAT`), said as notes; and
-# that it read its project's instructions file (`events.INSTRUCTIONS`, WP-264), its words alone, never the file's text.
-NOTES = (ev.UNCOMMITTED, ev.EDIT_FORMAT, ev.INSTRUCTIONS)
+# that it read its project's instructions file (`events.INSTRUCTIONS`, WP-264) and how many skills it was offered
+# (`events.SKILLS`, WP-298) and which Tureen loaded for it (`events.SKILLS_GIVEN`, WP-300), their words alone, never the
+# text the model is given.
+NOTES = (ev.UNCOMMITTED, ev.EDIT_FORMAT, ev.INSTRUCTIONS, ev.SKILLS, ev.SKILLS_GIVEN)
 
 
 def _arguments(text) -> dict:
@@ -359,14 +363,35 @@ def _arguments(text) -> dict:
     return found if isinstance(found, dict) else {}
 
 
+def skill_words(facts: dict) -> Optional[str]:
+    """A call of a tool of skills on one line, from its result's facts: the skill loaded and where it is kept, the skill
+    and the file read of it, or the words searched for and how many skills they found; never a skill's text."""
+    skill, path, where, query, matched = (facts.get(key) for key in ('skill', 'path', 'where', 'query', 'matched'))
+    if isinstance(skill, str):
+        if isinstance(path, str):
+            return _('{0}: {1}').format(visible_line(skill), visible_line(path))
+        said = [visible_line(skill), *([visible_line(where)] if isinstance(where, str) else []),
+                *([_('Already loaded.')] if facts.get('already') is True else [])]
+        return ' · '.join(said)
+    if isinstance(query, str) and isinstance(matched, int):
+        return ' · '.join((_('Search query: {0}').format(visible_line(query)),
+                           ngettext('Found {0} skill.', 'Found {0} skills.', matched).format(matched)))
+    return None
+
+
 def ran_words(name, arguments, facts) -> Optional[str]:
     """An OS tool's step on one line, as a run's steps and `tureen history` say it (step 7, WP-184): a file's
-    change, its path and its counts; a command, and how it ended; a git operation, and how it ended. `arguments` are
-    the call's (JSON text, or a dict), `facts` its result's (`ToolResult.facts`). None for any other call, or one whose
+    change, its path and its counts; a command, the skill whose file it names and how it ended; a git operation, and how
+    it ended; and a call of a tool of skills (`skill_words`). `arguments` are the call's (JSON text, or a dict), `facts` its result's (`ToolResult.facts`). None for any other call, or one whose
     result says nothing of it (it failed before it ran). What came from the run is shown on one line, every mark and
     control as its code point (`output.visible_line`)."""
+    from ..rule_words import skill_file_words
     from .approver import counts_words, middle_cut
     facts = facts if isinstance(facts, dict) else {}
+    if name in SKILL_TOOLS:
+        return skill_words(facts)
+    if name == COMMAND_TOOL:  # only what the command it works with names of a skill (WP-301)
+        return ' · '.join(skill_file_words(facts, visible_line)) or None
     if name in FILE_TOOLS:
         path, added, removed = facts.get('path'), facts.get('added'), facts.get('removed')
         if not isinstance(path, str) or not isinstance(added, int) or not isinstance(removed, int):
@@ -377,6 +402,7 @@ def ran_words(name, arguments, facts) -> Optional[str]:
         if not isinstance(command, str) or not facts:
             return None
         said = [middle_cut(visible_line(command), COMMAND_CHARS)]
+        said += skill_file_words(facts, visible_line)
     elif name == GIT_TOOL and isinstance(facts.get('operation'), str):
         said = [_('Operation: git {0}').format(visible_line(facts['operation']))]
     else:
@@ -395,8 +421,8 @@ def ran_words(name, arguments, facts) -> Optional[str]:
 
 def note_text(event: dict) -> Optional[str]:
     """The words of a note a run gives a person (`NOTES`: uncommitted changes where it started, the other edit
-    format, the project's instructions file read; and where the orchestrator's model takes over at a plan's approval,
-    `run_words.took_over_words`, WP-289), or None for any other event."""
+    format, the project's instructions file read, the skills offered and those Tureen loaded; and where the
+    orchestrator's model takes over at a plan's approval, `run_words.took_over_words`, WP-289), or None for any other event."""
     if event.get('type') == ev.CUSTOM and event.get('name') == ev.STRETCH_MODEL:
         from ..run_words import took_over_words
         return took_over_words(event)

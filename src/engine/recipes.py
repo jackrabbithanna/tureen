@@ -117,7 +117,8 @@ class RecipeCalls(own.Part):
         """`recipes/import`: a document from elsewhere, checked and kept as a new recipe when the checks find
         nothing; `{findings, tightens}`, and `recipe` and `created` when it was kept. A name another recipe has is a
         finding (case set aside, naming the recipe as it is named). With `dryRun`, it is only checked: nothing is
-        stored."""
+        stored. Where nothing was found wrong, `skillsNotOn` has the skills it names that are not on here
+        (`Engine._skills_not_on`), which its runs go without."""
         params = own.params('recipes/import', self._in(params))
         document = params['document']
         found, tightens = self._recipe_checked(document, caller)
@@ -130,4 +131,6 @@ class RecipeCalls(own.Part):
                 made['recipe'], made['created'] = self._recipe_put(document, None)
             except NameTaken as exc:  # stored by another between the look and the write
                 made.update(findings=[_taken(exc.name)], tightens=None)
+        if not made['findings']:
+            made.update(self._skills_not_on(document.get('skills') or ()))
         return self._out(made)

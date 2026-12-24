@@ -34,7 +34,7 @@ WAIT = 10.0
 FACTS = host.Facts(snap=True, resolv='/run/systemd/resolve/stub-resolv.conf', python=True, git=(2, 43, 0),
                    landlock=6, documents=5)
 PROBED = (b'snap=1\nresolv=/run/systemd/resolve/stub-resolv.conf\npython=1\nlandlock=6\ngit=git version 2.43.0\n'
-          b'end=1\n')
+          b'skills=none\nend=1\n')
 HOST_MODE = contain.Check(contain.CONTAINED, sentence=host.sentence(FACTS), landlock=6, kind=contain.HOST,
                           facts=FACTS)
 
@@ -246,6 +246,52 @@ class GuardTests(HostCase):
                 self.assertIsNotNone(why)
                 self.assertIn(words, why)
         self.assertIsNone(host.invariants(good, self.home, False, writable, []))
+
+    def test_with_no_skill_and_no_place_the_finished_profile_is_as_it_was(self):
+        """Written before WP-301's second half."""
+        call = contain.Call(self.folders(), self.home, self.work)
+        # The test's folders are under /tmp, which the profile hides: another folder stands for it.
+        with mock.patch.object(contain, 'HIDDEN', ('/run',)):
+            sent, found, _where = host.prepared(call, FACTS)
+        git = os.path.join(self.work, '.git')
+        self.assertEqual(host.arguments(host.Contained(sent, found, 'ls', FACTS)), [
+            '/usr/bin/bwrap', '--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp', '--tmpfs',
+            '/run', '--tmpfs', self.home, '--tmpfs', '/var/snap', '--bind', self.work, self.work, '--ro-bind', git, git,
+            '--unshare-user', '--unshare-pid', '--unshare-net', '--unshare-ipc', '--new-session', '--die-with-parent',
+            '--cap-drop', 'ALL', '--chdir', self.work, '--', '/bin/sh', '-c', 'ls'])
+
+    def test_a_shown_skill_a_place_and_a_project_s_skills_pass_the_guard_which_is_told_of_each(self):
+        shown, project = os.path.join(self.own, 'skills', 'sums'), os.path.join(self.work, '.agents', 'skills')
+        for folder in (shown, project):
+            os.makedirs(folder)
+        facts = FACTS._replace(skills='/etc/codex/skills')
+        call = contain.Call(self.folders(), self.home, self.work, places=('/usr/share/skills',), skills=(shown,))
+        with mock.patch.object(contain, 'HIDDEN', ('/run',)):
+            sent, found, _where = host.prepared(call, facts)
+        made = host.arguments(host.Contained(sent, found, 'ls', facts))
+        print('\nThe host form with skills:', made)
+        git, holds = os.path.join(self.work, '.git'), os.path.dirname(project)
+        self.assertEqual(made[8:made.index('--unshare-user')], [
+            '--tmpfs', '/tmp', '--tmpfs', '/run', '--tmpfs', self.home, '--tmpfs', '/var/snap', '--tmpfs',
+            '/etc/codex/skills', '--bind', self.work, self.work, '--bind', holds, holds, '--ro-bind', git, git, '--ro-bind', project, project,
+            '--ro-bind', shown, shown])
+        given = (made, self.home, False, [self.work], [])
+        self.assertIsNone(host.invariants(*given, extra=[shown], own=[self.own]))
+        self.assertIn(f'{shown} is bound, and is not a folder of the run', host.invariants(*given, own=[self.own]))
+        # The library whole, or Tureen's data, is never one of them.
+        for bad in (os.path.dirname(shown), self.own):
+            wrong = [word if word != shown else bad for word in made]
+            self.assertIsNotNone(host.invariants(wrong, self.home, False, [self.work], [], extra=[shown], own=[self.own]))
+        os.rename(shown, shown + '-was')
+        os.symlink(shown + '-was', shown)
+        with mock.patch.object(contain, 'HIDDEN', ('/run',)), self.assertRaises(contain.Refused) as raised:
+            host.prepared(call, facts)
+        self.assertEqual(raised.exception.reason, contain.CHANGED)
+
+    def test_the_runtime_s_own_folders_are_no_places_of_this_computer(self):
+        system = host.HostSystem(FACTS._replace(skills='/srv/skills'))
+        self.assertEqual([system.plain_folder(path) for path in ('/usr', '/usr/lib', '/etc', '/srv/skills', self.work)],
+                         [False, False, False, True, True])
 
     def test_nothing_but_a_contained_call_or_a_git_operation_is_started(self):
         bus = FakeBus(lambda *_: None)
@@ -685,8 +731,12 @@ class CheckTests(HostCase):
 
     def test_the_probe_s_output_is_read_as_facts_and_nothing_else_is(self):
         self.assertEqual(host.facts_of(PROBED), FACTS._replace(documents=0))
-        none = b'snap=0\nresolv=/etc/resolv.conf\npython=0\nlandlock=0\ngit=none\nend=1\n'
+        none = b'snap=0\nresolv=/etc/resolv.conf\npython=0\nlandlock=0\ngit=none\nskills=none\nend=1\n'
         self.assertEqual(host.facts_of(none), host.Facts())
+        self.assertEqual(host.facts_of(PROBED.replace(b'skills=none', b'skills=/srv/skills')).skills, '/srv/skills')
+        for path in (b'/srv/comp\xc3\xa9tences', b'/srv/\xff', b'/srv/a b\\n'):
+            found = host.facts_of(PROBED.replace(b'skills=none', b'skills=' + path)).skills
+            self.assertEqual((os.fsencode(found), found), (path, os.fsdecode(path)))
         self.assertFalse(host.Facts(git=(2, 30, 1)).has_git)
         self.assertFalse(host.Facts().has_git)
         self.assertTrue(FACTS.has_git)
@@ -703,6 +753,11 @@ class CheckTests(HostCase):
                            ('landlock negative', PROBED.replace(b'landlock=6', b'landlock=-1')),
                            ('landlock huge', PROBED.replace(b'landlock=6', b'landlock=600')),
                            ('landlock without python', PROBED.replace(b'python=1', b'python=0')),
+                           ('skills relative', PROBED.replace(b'skills=none', b'skills=srv')),
+                           ('skills on two lines', PROBED.replace(b'skills=none', b'skills=/a\n/b')),
+                           ('skills with a control character', PROBED.replace(b'skills=none', b'skills=/a\x1bb')),
+                           ('skills not named', PROBED.replace(b'skills=none', b'sk\xc3\xa9=/a')),
+                           ('skills with ..', PROBED.replace(b'skills=none', b'skills=/x/../srv')),
                            ('git empty', PROBED.replace(b'git=git version 2.43.0', b'git=')),
                            ('git other', PROBED.replace(b'git=git version 2.43.0', b'git=fatal: x')),
                            ('a control character', PROBED.replace(b'2.43.0', b'2.43.0\x1b[0m')),

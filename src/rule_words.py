@@ -1,8 +1,9 @@
 """A remembered answer to approvals (`rules/list`'s rule) in the words a person reads, for Preferences' list and for
 `tureen rules list`, and a call's class of risk as a question about it says it, for the terminal's and the window's
-approval, with what allowing a file change in an Ask Before Writing folder covers; no widgets."""
+approval, with what allowing a file change in an Ask Before Writing folder covers, and what says a command names a file of
+a skill whose scripts may run; no widgets."""
 import shlex
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Callable, Optional
 
 _CLASSES = {'read': lambda: _('reads, and changes nothing'), 'write': lambda: _('changes files or data'),
@@ -74,3 +75,16 @@ def rule_words(rule: dict, tool_title: Callable, host_name: Callable, shown: Cal
         # The words as a shell reads them, so that a word holding a space shows as one.
         return words.format(prefix=shown(shlex.join(rule['prefix'])))
     return (_('Always allow {tool}') if allow else _('Never allow {tool}')).format(tool=tool)
+
+
+def skill_file_words(facts: dict, shown: Callable[[str], str]) -> list:
+    """What a command's question and its step say of a file of a loaded skill it names (step 13, WP-301,
+    `tools.types.Script`), from the call's `facts`: whose it is, and whether it is a script; then how many more such files
+    the command names, where it does. Nothing for a command that names none. `shown` gives a name as each shows one."""
+    if not isinstance(facts.get('skill'), str):
+        return []
+    whose = _('Runs a script of the skill {0}') if facts.get('isScript') else _('Names a file of the skill {0}')
+    more = facts.get('moreFiles')
+    said = [ngettext('and {0} more file of skills', 'and {0} more files of skills', more).format(more)] if (
+        isinstance(more, int) and more > 0) else []
+    return [whose.format(shown(facts['skill'])), *said]

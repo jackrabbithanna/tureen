@@ -525,7 +525,7 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'Maximum turns', 'Tool calls at once', 'Agents at once', 'Cost budget',
                                           'Run time limit', 'Rounds of tool calls in a chat',
                                           'Maximum reply length (tokens)', 'Tool result share of the context (%)',
-                                          'Maximum tool result (tokens)',
+                                          'Maximum tool result (tokens)', 'Skill list share of the context (%)',
                                           *[tool['title'] for tool in self.context.directory.tools],
                                           *[host['name'] for host in self.context.directory.hosts],
                                           *asking, 'Maximum tool calls', 'Cost budget', 'MCP over HTTP',
@@ -748,7 +748,8 @@ class ToolsPageTests(PageCase):
                           settings_registry.KEEP_DAYS]
                          + [key for key in shown if key.startswith('approval.')]
                          + [key for key in shown if key.startswith('limits.')]
-                         + [settings_registry.MAX_OUTPUT, settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT]
+                         + [settings_registry.MAX_OUTPUT, settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT,
+                            settings_registry.LIST_SHARE]
                          + [settings_registry.MCP_HTTP, settings_registry.MCP_HTTP_PORT]
                          + [settings_registry.MCP_START_SECONDS, settings_registry.MCP_CALL_SECONDS,
                             settings_registry.MCP_IDLE_SECONDS]
@@ -759,13 +760,15 @@ class ToolsPageTests(PageCase):
         self.assertNotIn('approval.remember', self.settings.registry)  # removed: an answer says how long it holds
         self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS, *FOLDERS_GROUPS])
         # The agent's output cap is the registry's, on the limits' group after the policy's, and what a model reads of
-        # a tool's result after it (WP-278).
-        shown.extend([settings_registry.MAX_OUTPUT, settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT])
+        # a tool's result after it (WP-278), then what the list of skills may take (WP-298).
+        shown.extend([settings_registry.MAX_OUTPUT, settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT,
+                      settings_registry.LIST_SHARE])
         limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
         self.assertEqual(limits, ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
                                   'limits.agents_at_once', 'limits.cost_budget', 'limits.max_minutes',
                                   'limits.chat_tool_rounds', settings_registry.MAX_OUTPUT,
-                                  settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT])
+                                  settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT,
+                                  settings_registry.LIST_SHARE])
         for key in shown:
             with self.subTest(key=key):
                 descriptor = self.settings.registry.get(key)

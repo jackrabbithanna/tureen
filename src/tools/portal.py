@@ -36,8 +36,11 @@ starts; each writable folder by `sandbox-expose-fd` and each read-only one by `s
 descriptor of each opened once with no link followed at its end and checked to be the very folder or file the caller
 checked (`expected`, the identity its `lstat` gave), which is the descriptor sent, and which the portal shows inside
 at the same path (the
-`.git` folders and the folders of linked files the walk finds, `tools.contain.scan`, are the read-only ones inside
-the writable workspace); standard input `/dev/null` (a pipe where the call keeps it open, WP-266), standard output and
+`.git` folders, the folders of skills and the folders of linked files the walk finds, `tools.contain.scan`, are the
+read-only ones inside the writable workspace; a folder of skills by way of the whole `.agents`, `.claude` or `.codex`
+that holds it, which a command could else move aside, so it cannot write that folder's other files either; the skills whose scripts may run are given read-only after them, as many
+as `MOST_EXPOSED` leaves room for, WP-301); standard input `/dev/null` (a pipe where the call keeps it open, WP-266),
+standard output and
 error one pipe of the runner's; the command
 as `env -i PATH=/app/bin:/usr/bin HOME=… LANG=C.UTF-8 … <the folder's variables> /bin/sh -c COMMAND`
 (`arguments`), since the portal's own flag that clears the environment fails on Flatpak 1.16.6 (D3) and without one
@@ -855,10 +858,10 @@ def run(command: str, folder: str, *, where: str, cwd: Optional[str] = None,
                             'can carry; it was not run.', runner.UNFIT)
     if len(writable) + len(read_only) > MOST_EXPOSED:
         raise runner.NotRun(f'This command would give the Flatpak\'s sandbox {len(writable) + len(read_only)} folders '
-                            f'({len(writable)} writable, {len(read_only)} read-only: the .git folders and folders of '
-                            f'linked files in its folders), more than the {MOST_EXPOSED} one start can carry over '
-                            'the session bus, so it was not run. Fewer folders, repositories or linked files let it '
-                            'run.', runner.UNSTARTED)
+                            f'({len(writable)} writable, {len(read_only)} read-only: the .git folders, folders of '
+                            f'skills and folders of linked files in its folders), more than the {MOST_EXPOSED} one start '
+                            'can carry over the session bus, so it was not run. Fewer folders, repositories, folders of '
+                            'skills or linked files let it run.', runner.UNSTARTED)
     if _still_unended(folder):
         raise runner.NotRun(f'A command in {folder} may still be running in the Flatpak\'s sandbox, unseen since '
                             'Tureen lost sight of it, so no other command runs there until it is seen to have ended'

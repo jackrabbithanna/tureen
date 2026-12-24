@@ -25,7 +25,7 @@ from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.errors import TaskGenerationMismatchError
-from ..run_words import walk
+from ..run_words import boxes_of, walk
 from .approval_card import answer_payload, chosen, executors, role_chosen, role_question
 from .role_picker import Pickers, session_picker
 from .ask_question import ask_question, is_answer as agent_answer
@@ -197,6 +197,8 @@ class Answering:
             option = payload.get('optionId') if isinstance(payload, dict) else None
             if not isinstance(option, str):
                 return
+            if boxes_of(item.fields.get('metadata')):
+                option = {'optionId': option, 'ticked': list(payload.get('ticked') or [])}
         choices = self.choices.setdefault(task_id, {})
         choices[interrupt_id] = option
         if any(each.fields.get('interruptId') not in choices for each in asked):
@@ -270,7 +272,7 @@ class Answering:
         choice = choices.get(row.fields.get('interruptId'))
         if isinstance(choice, dict) and server_question(row.fields):
             return server_chosen(choice)
-        if isinstance(choice, dict) and plan_question(row.fields):
+        if isinstance(choice, dict) and (plan_question(row.fields) or boxes_of(row.fields.get('metadata'))):
             interrupt_id = row.fields.get('interruptId')
             return chosen({interrupt_id: choice.get('optionId')}, interrupt_id, row.fields.get('options'))
         if isinstance(choice, dict) and ask_question(row.fields):

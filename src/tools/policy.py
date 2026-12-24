@@ -17,8 +17,8 @@ the folder's trust level instead (S20);
 A call marked always-ask passes 1 to 4 like any other and is then always asked, offered once or no. A call of a tool
 that changes nothing but the run's own record (`Tool.unasked`: the agent's plan, `update_plan`) passes 1 to 3 and is
 then allowed (`by` `own`), before the limits and whatever the asking: no profile or setting makes it ask. A call
-marked so itself (`Risk.unasked`: a look at, or a stop of, a command its run keeps running, WP-266) passes 1 to 4 and is
-then allowed (`by` `running`): it is counted and meets the limits as any call, and is never asked about.
+marked so itself (`Risk.unasked`: a look at, or a stop of, a command its run keeps running, WP-266; a read of a skill of
+the run's list, WP-299) passes 1 to 4 and is then allowed (`by` `running`): it is counted and meets the limits as any call, and is never asked about.
 
 Step 5 has two answers of "no need" before the setting's, each with its own `by`: the call the user typed (`typed`:
 the one call of a `tool` run a command started, which the daemon marks, of any class, decision 6 of steps 6 and 7),
@@ -46,7 +46,8 @@ besides: a `trusted` folder lets it through only as `approval.network` would, `-
 runs when each of its pieces is covered by an `allow` rule of its words or by the unasked list, one rule at least
 covers one, and no piece a rule covers is fed by a pipe (`echo x | make check -f -` asks; `make check | tail` does
 not) (`by` `rule`); then `approval.execute` and the run's answers; else it asks, offering "always" and "never"
-only where the line has a prefix to remember (`commands.prefix`, in `Ask.prefix`). A `tool` rule's allow is not read
+only where the line has a prefix to remember (`commands.prefix`, in `Ask.prefix`), and never where it names a file of a
+skill (`Risk.script`, WP-301), offered once or no: the rule would outlive the check of whose scripts may run. A `tool` rule's allow is not read
 for a command: no rule allows every command. Not contained, it is the same from the unasked list on, but in a folder
 made `read_only`: a command run there that is not on the unasked list is asked about every time, offered once or no,
 whatever the rules, `approval.execute` or earlier answers say (typed, it runs). Contained, the sandbox holds that
@@ -108,7 +109,9 @@ BY_TRUST = 'trust'  # an outside tool's trust level, or a granted folder's, asks
 BY_CONTAINED = 'contained'  # a command contained with the network off
 BY_UNASKED = 'unasked'  # a command on the unasked list
 BY_OWN = 'own'  # a tool of an agent's loop's own that changes nothing but the run's record (`Tool.unasked`)
-BY_RUNNING = 'running'  # a look at, or a stop of, a command the run keeps running (`Risk.unasked`, WP-266)
+# A look at, or a stop of, a command the run keeps running (`Risk.unasked`, WP-266), or a read of a skill of its list
+# (WP-299).
+BY_RUNNING = 'running'
 
 # Which step refused a call.
 SWITCHED_OFF = 'switched_off'
@@ -387,12 +390,13 @@ def edit_limit(failures: Mapping[str, int], raised: Mapping[str, float]) -> Opti
 def _ask(call: Call, risk: Risk, every: bool = False, line: Optional[commands.Line] = None) -> Verdict:
     """Ask, or refuse with nobody to ask. `every`: the call is asked every time, as an always-ask call is, offered
     once or no (a path outside the folders, or `Risk.ask_every`). `line`: the command the call runs, offered "always"
-    and "never" for its prefix alone, and not at all without one."""
+    and "never" for its prefix alone, and not at all without one; one that names a file of a skill (`Risk.script`) is
+    offered once or no, as whether that skill's scripts may run is asked again at each command."""
     name = call.tool.name
     if not call.can_ask:
         return Refuse(NOBODY, f'The call to {name} needs approval, and nobody is there to approve it.')
     found = commands.prefix(line) if line is not None else None
-    if risk.always_ask or every:
+    if risk.always_ask or every or risk.script is not None:
         options: tuple = (ALLOW_ONCE, REJECT_ONCE)
     elif call.profile == 'cli':
         options = TERMINAL_OPTIONS
@@ -498,7 +502,7 @@ def check(call: Call) -> Verdict:
     reached = _limit(call)
     if reached is not None:
         return reached
-    if risk.unasked:  # a look at, or a stop of, a command the run keeps running (WP-266): never asked about
+    if risk.unasked:  # a command the run keeps running (WP-266), a skill of its list (WP-299): never asked about
         return Allow(BY_RUNNING)
     if risk.always_ask:
         return _ask(call, risk, line=line)

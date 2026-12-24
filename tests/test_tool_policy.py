@@ -118,6 +118,14 @@ def rows():
          ('allow', BY_RULE, None, (1,), None)),
         ('7 nothing allows: ask', call(), asks()),
         ('7 nobody to ask: refuse', call(can_ask=False), refused(NOBODY)),
+        # Asked every time, by its tool's mark: no setting, rule, answer or `--yes` lets it through, and a typed call runs.
+        *((f'every time under {asking}', call(Risk(WRITE, ask_every=True), tool=TOOLS[WRITE], values=settings(write=asking)),
+           asks(WRITE, BARE)) for asking in ASKING),
+        ('every time beats a rule and an answer', call(Risk(WRITE, ask_every=True), tool=TOOLS[WRITE], rules=(rule(1),),
+                                                       answers=(answer(ALLOW_RUN, WRITE),)), asks(WRITE, BARE)),
+        ('every time beats yes', call(Risk(WRITE, ask_every=True), tool=TOOLS[WRITE], profile='cli',
+                                      yes=frozenset({WRITE})), asks(WRITE, BARE)),
+        ('every time, typed', call(Risk(WRITE, ask_every=True), tool=TOOLS[WRITE], **TYPED), BY_TYPING),
         # Each profile, with and without somebody to ask.
         *((f'{profile} can ask {can}', call(NETWORK, profile=profile, can_ask=can),
            asks(NETWORK, TERMINAL if profile == 'cli' else PLAIN) if can else refused(NOBODY))
