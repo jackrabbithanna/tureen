@@ -1623,6 +1623,22 @@ msgid "How many times a chat’s model may call tools in one turn before the tur
 msgstr "チャットのモデルが1回のターンでツールを呼び出せる回数。これを超えるとターンは終わります。空欄は制限なしを意味します。"
 
 #: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "1 回のリクエストでのホストのウェブ検索"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "モデルのホストが 1 回のリクエストで行えるウェブ検索の数。ツール呼び出しの上限を超えることはありません。既定は 5 です。大きい値では 1 つの返信がより多く検索でき、費用も増えます。"
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "実行中に動かし続けるコマンド"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "1 つの実行のコマンドのうち、制限時間を過ぎても同時に動き続けられる数。既定は 4 です。小さい値では、より多くのコマンドが制限時間で止められます。"
+
+#: src/settings_policy.py
 msgid "Unlimited"
 msgstr "無制限"
 
@@ -10477,6 +10493,54 @@ msgstr "想定するコンテキストサイズ（トークン）"
 #: src/settings_registry.py
 msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
 msgstr "ホストもあなたも示していない場合に、モデルが持つとみなすコンテキスト。「モデルを管理」でモデル自身のコンテキストサイズを指定すると、そちらが使われます。"
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "ほぼ満杯とみなすコンテキストの割合 (%)"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
+msgstr "モデルのコンテキストがどこまで埋まったら、実行やチャットの見積もりが警告するか (パーセント)。既定は 80 です。小さい値ほど早く警告します。"
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "自動の返信がコンテキストに占める割合 (%)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "返信の最大長が自動のとき、モデルのコンテキストのどれだけを返信用に空けておくか (パーセント)。既定は 25 です。大きい値ではより長い返信ができ、その前の作業に使える余地が減ります。"
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "自動の返信の最大 (トークン)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "返信の最大長が自動のとき、モデルのコンテキストにかかわらず 1 つの返信に入る最大のトークン数。既定は 32,768 です。大きい値では、コンテキストの大きいモデルがより長い返信をできます。"
+
+#: src/settings_registry.py
+msgid "Recent work a summary keeps (%)"
+msgstr "要約が残す最近の作業 (%)"
+
+#: src/settings_registry.py
+msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
+msgstr "これまでの作業を要約するとき、最近の作業がコンテキストの余地のどれだけを一字一句そのまま保ってよいか (パーセント)。既定は 50 です。大きい値ではより多くが残り、次の要約までの余地が減ります。"
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "読み取りツールの結果 (ツール結果の倍数)"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "モデルがファイル、ウェブページ、スキルを読むときに、1 つのツール結果の大きさの何倍が渡されるか。既定は 2 です。大きい値では長いテキストを少ない呼び出しで読め、コンテキストが早く埋まります。"
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "プロジェクトの指示の最大 (KiB)"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "プロジェクトの AGENTS.md のどれだけを、リクエストごとにエージェントに渡すか。既定は 32 です。大きい値では長いファイルのより多くが渡され、作業に使える余地が減ります。"
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

@@ -1683,6 +1683,22 @@ msgid "How many times a chat’s model may call tools in one turn before the tur
 msgstr "عدد المرات التي يمكن فيها لنموذج المحادثة استدعاء الأدوات في دور واحد قبل أن ينتهي الدور. الفراغ يعني بلا حد."
 
 #: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "عمليات بحث المضيف في الويب لكل طلب"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "كم عملية بحث في الويب قد يجريها مضيف النموذج لطلب واحد، ولا تزيد أبدًا على الحد الأقصى لاستدعاءات الأدوات. الافتراضي 5؛ والقيمة الأكبر تتيح للرد الواحد بحثًا أكثر وتكلفة أكبر."
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "الأوامر التي تُترك جارية في التشغيل"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "كم أمرًا من تشغيل واحد قد يستمر في الوقت نفسه بعد مهلته. الافتراضي 4؛ ومع قيمة أصغر يُوقَف عدد أكبر من الأوامر عند مهلتها."
+
+#: src/settings_policy.py
 msgid "Unlimited"
 msgstr "غير محدود"
 
@@ -10742,6 +10758,54 @@ msgstr "حجم السياق المفترض (رموز)"
 #: src/settings_registry.py
 msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
 msgstr "السياق الذي يُفترض أن النموذج يملكه حيث لا يذكره المضيف ولا أنت. ويحل محله حجم السياق الخاص بالنموذج في «إدارة النماذج»."
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "شبه ممتلئ عند هذه الحصة من السياق (%)"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
+msgstr "إلى أي حد قد يمتلئ سياق النموذج قبل أن ينبّه إليه التشغيل أو تقدير المحادثة، كنسبة مئوية. الافتراضي 80؛ والقيمة الأصغر تنبّه أبكر."
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "حصة الرد التلقائي من السياق (%)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "حين يكون أقصى طول للرد تلقائيًا، مقدار ما يُحجز من سياق النموذج للرد، كنسبة مئوية. الافتراضي 25؛ والقيمة الأكبر تسمح بردود أطول وتترك مساحة أقل للعمل الذي يسبقها."
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "أقصى رد تلقائي (رموز)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "حين يكون أقصى طول للرد تلقائيًا، أكبر عدد من الرموز قد يحويه الرد، أيًا كان سياق النموذج. الافتراضي 32,768؛ والقيمة الأكبر تسمح بردود أطول من نموذج ذي سياق كبير."
+
+#: src/settings_registry.py
+msgid "Recent work a summary keeps (%)"
+msgstr "العمل الأخير الذي يبقيه التلخيص (%)"
+
+#: src/settings_registry.py
+msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
+msgstr "عند تلخيص العمل السابق، مقدار ما قد يحتفظ به أحدث عمل حرفيًا من المساحة في السياق، كنسبة مئوية. الافتراضي 50؛ والقيمة الأكبر تبقي منه أكثر وتترك مساحة أقل قبل التلخيص التالي."
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "نتيجة أدوات القراءة (أضعاف نتيجة أداة)"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "كم ضعفًا من حجم نتيجة أداة واحدة يُعطى النموذج حين يقرأ ملفًا أو صفحة ويب أو مهارة. الافتراضي 2؛ والقيمة الأكبر تقرأ النص الطويل في استدعاءات أقل وتملأ السياق أسرع."
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "أقصى تعليمات المشروع (KiB)"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "مقدار ما يُعطى الوكيل من ملف AGENTS.md الخاص بالمشروع مع كل طلب. الافتراضي 32؛ والقيمة الأكبر تعطي المزيد من ملف طويل وتترك مساحة أقل للعمل."
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

@@ -9270,6 +9270,22 @@ msgid ""
 msgstr ""
 
 #: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr ""
+
+#: src/settings_policy.py
 msgid "Unlimited"
 msgstr ""
 
@@ -9505,6 +9521,54 @@ msgstr ""
 
 #: src/settings_registry.py
 msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Recent work a summary keeps (%)"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
 msgstr ""
 
 #: src/settings_registry.py

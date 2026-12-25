@@ -309,12 +309,12 @@ These rules hold for the whole task:
 - **Check:** the references. Free.
 - **Held by:** `tests/test_agent_summary.py`, `tests/test_anthropic.py`, `tests/test_gemini.py`, `tests/test_too_long.py`.
 
-**`output-cap`: the automatic reply cap.** `src/agent/context.py`: `FLAT_OUTPUT`, `AUTO_MOST`
-- **Holds:** 8,192 where neither the model's most nor its context is known, which is a model on Ollama not loaded yet (elsewhere a context is assumed, `DEFAULT_ASSUMED_CONTEXT` in `src/settings_registry.py`, 128,000), and 32,768 at most.
-- **When stale:** a model that writes longer replies is cut at 32,768.
-- **A decision:** both figures.
+**`output-cap`: the automatic reply cap.** `src/agent/context.py`: `FLAT_OUTPUT`; `src/settings_registry.py`: `DEFAULT_AUTO_OUTPUT_MOST`, `DEFAULT_AUTO_OUTPUT_SHARE`
+- **Holds:** 8,192 where neither the model's most nor its context is known, which is a model on Ollama not loaded yet (elsewhere a context is assumed, `DEFAULT_ASSUMED_CONTEXT` in `src/settings_registry.py`, 128,000); and the defaults of two settings, 32,768 at most and a quarter of the context. The settings' help repeats both, in all 14 catalogues.
+- **When stale:** a model that writes longer replies is cut at 32,768, unless the person sets more.
+- **A decision:** every figure.
 - **Check:** none: changed only on the person's word.
-- **Held by:** `tests/test_agent_cost.py`, `tests/test_agent_summary.py`; the user's page [Agent runs](agents.md#limits).
+- **Held by:** `tests/test_agent_cost.py`, `tests/test_agent_summary.py`, `tests/test_sent_figures.py`; the user's page [Agent runs](agents.md#limits).
 
 **`result-limit`: what a model reads of one tool's result.** `src/agent/context.py`: `AUTO_SHARE`, `AUTO_RESULT`, `UNKNOWN_RESULT`, `RESULT_FLOOR`, `RESULT_BYTES_PER_TOKEN`
 - **Holds:** an eighth of the context and 32,768 tokens while the settings are empty, 4,096 where the context is not known (on Ollama before the model is loaded; elsewhere one is assumed), 256 at least, four bytes a token. The settings' help in `src/settings_registry.py` repeats 32,768 and 4,096, in all 14 catalogues.
@@ -350,12 +350,12 @@ These rules hold for the whole task:
 - **Check:** none: changed when a host type is added.
 - **Held by:** `tests/test_agent_summary.py`.
 
-**`host-search-most`: searches a request may make.** `src/tools/host_search.py`: `MOST`
-- **Holds:** five.
+**`host-search-most`: searches a request may make.** `src/settings_policy.py`: `DEFAULT_HOST_SEARCHES`
+- **Holds:** five, the default of a setting, whose help repeats it in all 14 catalogues.
 - **When stale:** never by a model; a host's own most may change.
 - **A decision:** the figure.
 - **Check:** none.
-- **Held by:** `tests/test_host_search.py`; the user's pages [Agent runs](agents.md#web-search-by-the-host) and [Chats and responses](chats.md#web-search-by-the-host).
+- **Held by:** `tests/test_host_search.py`, `tests/test_sent_figures.py`; the user's pages [Agent runs](agents.md#web-search-by-the-host) and [Chats and responses](chats.md#web-search-by-the-host).
 
 ## Knowledge and decisions
 

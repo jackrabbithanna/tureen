@@ -1460,7 +1460,8 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
     estimate = estimate_context([dict({key: value for key, value in before.items() if key != 'documents'},
                                       **({'documents': after['documents']} if after.get('documents') else {}))
                                  for before, after in zip(kept, said)], wire, retrieval,
-                                connection.capabilities.page_tokens, window.limit, window.source)
+                                connection.capabilities.page_tokens, window.limit, window.source,
+                                contexts.near_share(context.settings))
     # An image `view_image` showed that is not sent (gone, or the model does not see): nor are the words about it.
     messages = [message for message in said if not (message.get(NOTE) == VIEW_IMAGE and not message.get('images'))]
     if wire.system:
@@ -1635,7 +1636,8 @@ def search_offered(app, context, connection, details, tools, caller):
         if made.ask is not None:
             return None, made.ask
         allowed = app.executor.permitted(context, host_search.NAME)
-    return (host_search.entry(app.executor.call_limit(context), left), None) if allowed else (None, None)
+    return (host_search.entry(app.executor.call_limit(context), left,
+                              host_search.most_searches(context.settings)), None) if allowed else (None, None)
 
 
 def reply_cost(details, usage, done):

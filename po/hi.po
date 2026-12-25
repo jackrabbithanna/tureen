@@ -1681,6 +1681,22 @@ msgid "How many times a chat’s model may call tools in one turn before the tur
 msgstr "किसी चैट का मॉडल एक बारी में कितनी बार टूल कॉल कर सकता है, इससे पहले कि बारी समाप्त हो। खाली का अर्थ है कोई सीमा नहीं।"
 
 #: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "एक अनुरोध में होस्ट की वेब खोजें"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "मॉडल का होस्ट एक अनुरोध के लिए कितनी वेब खोजें कर सकता है, और अधिकतम टूल कॉल से अधिक कभी नहीं। डिफ़ॉल्ट 5 है; बड़ा मान एक उत्तर को अधिक खोजने देता है, और उसका खर्च भी अधिक हो सकता है।"
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "रन में चलते छोड़े गए कमांड"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "एक रन के कितने कमांड अपनी समय सीमा के बाद एक साथ चलते रह सकते हैं। डिफ़ॉल्ट 4 है; छोटे मान पर अधिक कमांड अपनी समय सीमा पर रोक दिए जाते हैं।"
+
+#: src/settings_policy.py
 msgid "Unlimited"
 msgstr "असीमित"
 
@@ -10650,6 +10666,54 @@ msgstr "माना गया कॉन्टेक्स्ट का आक�
 #: src/settings_registry.py
 msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
 msgstr "वह संदर्भ जो मॉडल का माना जाता है जहाँ न उसका होस्ट बताता है और न आप। “मॉडल प्रबंधित करें” में मॉडल का अपना कॉन्टेक्स्ट का आकार इसकी जगह लेता है।"
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "संदर्भ के इस हिस्से पर लगभग भरा (%)"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
+msgstr "किसी मॉडल का संदर्भ कितना भर सकता है, इससे पहले कि कोई रन या चैट का अनुमान इसकी चेतावनी दे, प्रतिशत में। डिफ़ॉल्ट 80 है; छोटा मान पहले चेतावनी देता है।"
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "संदर्भ में स्वचालित उत्तर का हिस्सा (%)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "जब अधिकतम उत्तर लंबाई स्वचालित हो, तब मॉडल के संदर्भ का कितना भाग उत्तर के लिए रखा जाता है, प्रतिशत में। डिफ़ॉल्ट 25 है; बड़ा मान लंबे उत्तर देने देता है और उनसे पहले के काम के लिए कम जगह छोड़ता है।"
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "स्वचालित उत्तर अधिक से अधिक (टोकन)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "जब अधिकतम उत्तर लंबाई स्वचालित हो, तब एक उत्तर में अधिक से अधिक कितने टोकन हो सकते हैं, मॉडल का संदर्भ चाहे जितना हो। डिफ़ॉल्ट 32,768 है; बड़ा मान बड़े संदर्भ वाले मॉडल को लंबे उत्तर देने देता है।"
+
+#: src/settings_registry.py
+msgid "Recent work a summary keeps (%)"
+msgstr "सारांश में रखा गया हाल का काम (%)"
+
+#: src/settings_registry.py
+msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
+msgstr "जब पहले के काम का सारांश बनता है, तब सबसे हाल का काम संदर्भ की जगह का कितना भाग शब्दशः रख सकता है, प्रतिशत में। डिफ़ॉल्ट 50 है; बड़ा मान उसका अधिक भाग रखता है और अगले सारांश से पहले कम जगह छोड़ता है।"
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "पढ़ने वाले टूल का परिणाम (टूल परिणाम का गुना)"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "जब मॉडल कोई फ़ाइल, वेब पेज या स्किल पढ़ता है, तब उसे एक टूल परिणाम के आकार का कितना गुना दिया जाता है। डिफ़ॉल्ट 2 है; बड़ा मान लंबे पाठ को कम कॉल में पढ़ता है और संदर्भ को जल्दी भरता है।"
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "प्रोजेक्ट के निर्देश अधिक से अधिक (KiB)"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "प्रोजेक्ट की AGENTS.md का कितना भाग एजेंट को हर अनुरोध के साथ दिया जाता है। डिफ़ॉल्ट 32 है; बड़ा मान लंबी फ़ाइल का अधिक भाग देता है और काम के लिए कम जगह छोड़ता है।"
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

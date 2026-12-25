@@ -38,6 +38,7 @@ from src.tools import contain
 from src.tools import git as git_tool
 from src.widgets import agent_folders
 from src.widgets.agent_folders import AgentFolders, FolderEditor, FolderMode
+from src.widgets.session_guards import FIGURES
 from test_ui import pump_until
 
 WAIT = 30.0
@@ -808,7 +809,7 @@ class PageRowsTests(FoldersPageCase):
     def test_each_setting_of_the_page_writes_what_its_reader_reads(self):
         rows = self.dialog.setting_rows
         limits = ('agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens',
-                  'agent.assumed_context')  # the Tools page's
+                  'agent.assumed_context', *FIGURES)  # the Tools page's
         self.assertEqual([key for key in rows if key.startswith('agent.') and key not in limits],
                          [CONTAIN, HIDE_HOME, NETWORK_PORTS, COMMAND_SECONDS, COMMAND_SECONDS_MAX, SECRET_PATTERNS])
         # Turned off only after a question, Cancel its default; cancelled, the row shows the value stored.

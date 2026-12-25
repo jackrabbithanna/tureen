@@ -1735,6 +1735,22 @@ msgid "How many times a chat’s model may call tools in one turn before the tur
 msgstr "Wie oft das Modell eines Chats in einem Durchgang Werkzeuge aufrufen darf, bevor der Durchgang endet. Leer bedeutet kein Limit."
 
 #: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "Websuchen des Hosts in einer Anfrage"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "Wie viele Websuchen der Host eines Modells für eine Anfrage ausführen darf, und nie mehr als die Höchstzahl an Werkzeugaufrufen. Der Standard ist 5; mit einem größeren Wert kann eine Antwort mehr suchen und mehr kosten."
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "Weiterlaufende Befehle in einem Lauf"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "Wie viele Befehle eines Laufs gleichzeitig über ihr Zeitlimit hinaus weiterlaufen dürfen. Der Standard ist 4; mit einem kleineren Wert werden mehr Befehle an ihrem Zeitlimit beendet."
+
+#: src/settings_policy.py
 msgid "Unlimited"
 msgstr "Unbegrenzt"
 
@@ -10755,6 +10771,54 @@ msgstr "Angenommene Kontextgröße (Tokens)"
 #: src/settings_registry.py
 msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
 msgstr "Der Kontext, der für ein Modell angenommen wird, wenn weder sein Host noch Sie ihn angeben. Die eigene Kontextgröße eines Modells unter „Modelle verwalten“ tritt an seine Stelle."
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "Fast voll ab diesem Anteil des Kontexts (%)"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
+msgstr "Wie voll der Kontext eines Modells werden darf, bevor ein Lauf oder die Schätzung eines Chats davor warnt, in Prozent. Der Standard ist 80; ein kleinerer Wert warnt früher."
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "Anteil der automatischen Antwort am Kontext (%)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "Wie viel vom Kontext eines Modells für eine Antwort freigehalten wird, wenn „Maximale Antwortlänge“ automatisch ist, in Prozent. Der Standard ist 25; ein größerer Wert erlaubt längere Antworten und lässt weniger Platz für die Arbeit davor."
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "Automatische Antwort höchstens (Tokens)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "Wie viele Tokens eine Antwort höchstens enthalten darf, wenn „Maximale Antwortlänge“ automatisch ist, unabhängig vom Kontext des Modells. Der Standard ist 32.768; ein größerer Wert erlaubt einem Modell mit großem Kontext längere Antworten."
+
+#: src/settings_registry.py
+msgid "Recent work a summary keeps (%)"
+msgstr "Neueste Arbeit, die eine Zusammenfassung behält (%)"
+
+#: src/settings_registry.py
+msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
+msgstr "Wie viel vom Platz im Kontext die neueste Arbeit wortgetreu behalten darf, wenn frühere Arbeit zusammengefasst wird, in Prozent. Der Standard ist 50; ein größerer Wert behält mehr davon und lässt weniger Platz bis zur nächsten Zusammenfassung."
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "Ergebnis lesender Werkzeuge (Vielfaches eines Werkzeugergebnisses)"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "Das Wievielfache der Größe eines Werkzeugergebnisses ein Modell erhält, wenn es eine Datei, eine Webseite oder einen Skill liest. Der Standard ist 2; ein größerer Wert liest einen langen Text mit weniger Aufrufen und füllt den Kontext schneller."
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "Projektanweisungen höchstens (KiB)"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "Wie viel von der AGENTS.md eines Projekts ein Agent mit jeder Anfrage erhält. Der Standard ist 32; ein größerer Wert gibt mehr von einer langen Datei und lässt weniger Platz für die Arbeit."
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

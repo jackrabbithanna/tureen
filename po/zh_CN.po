@@ -1618,6 +1618,22 @@ msgid "How many times a chat’s model may call tools in one turn before the tur
 msgstr "聊天的模型在一个回合内可以调用工具的次数，超过后该回合结束。留空表示没有上限。"
 
 #: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "一次请求中主机的网页搜索次数"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "模型的主机为一次请求最多可进行多少次网页搜索，且绝不超过最大工具调用次数。默认为 5；值越大，一次回复可以搜索得越多，费用也越高。"
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "一次运行中保持运行的命令"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "一次运行中有多少条命令可以在超过时间限制后同时继续运行。默认为 4；值较小时，会有更多命令在时间限制处被停止。"
+
+#: src/settings_policy.py
 msgid "Unlimited"
 msgstr "无限制"
 
@@ -10460,6 +10476,54 @@ msgstr "假定的上下文大小（令牌）"
 #: src/settings_registry.py
 msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
 msgstr "在主机和您都未说明时，视为模型所具有的上下文。模型在“管理模型”中自己的上下文大小会取代它。"
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "上下文达到此比例即视为快满（%）"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
+msgstr "模型的上下文填到多满时，运行或聊天的估计会发出警告，以百分比表示。默认为 80；值越小，警告越早。"
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "自动回复占上下文的比例（%）"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "当最大回复长度为自动时，为回复保留模型上下文的多少，以百分比表示。默认为 25；值越大，回复可以越长，留给之前工作的空间越少。"
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "自动回复的上限（令牌）"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "当最大回复长度为自动时，无论模型的上下文多大，一次回复最多可包含的令牌数。默认为 32,768；值越大，上下文大的模型可以给出越长的回复。"
+
+#: src/settings_registry.py
+msgid "Recent work a summary keeps (%)"
+msgstr "总结保留的近期工作（%）"
+
+#: src/settings_registry.py
+msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
+msgstr "总结之前的工作时，最近的工作可以原样保留上下文空间的多少，以百分比表示。默认为 50；值越大，保留越多，距下次总结的空间越少。"
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "读取类工具的结果（工具结果的倍数）"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "模型读取文件、网页或技能时，得到的内容是一个工具结果大小的多少倍。默认为 2；值越大，读取长文本所需的调用越少，上下文也填满得越快。"
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "项目说明的上限（KiB）"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "每次请求向智能体提供项目 AGENTS.md 的多少。默认为 32；值越大，提供长文件的内容越多，留给工作的空间越少。"
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

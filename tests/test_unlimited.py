@@ -11,8 +11,8 @@ from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.errors import RecipeRefusedError
 from src.import_words import details
-from src.settings_policy import (CHAT_TOOL_ROUNDS, COST_BUDGET, MAX_MINUTES, MAX_TOOL_CALLS, MAX_TURNS, UNLIMITED,
-                                 unstopped, unstopped_words)
+from src.settings_policy import (CHAT_TOOL_ROUNDS, COST_BUDGET, DEFAULT_HOST_SEARCHES, MAX_MINUTES, MAX_TOOL_CALLS,
+                                 MAX_TURNS, UNLIMITED, unstopped, unstopped_words)
 from src.settings_registry import default_registry
 from src.settings_store import LooserValue
 from src.tools import host_search, policy
@@ -72,7 +72,7 @@ class PolicyTests(unittest.TestCase):
                 self.assertEqual(limit({CHAT_TOOL_ROUNDS: odd}), 8)
 
     def test_the_host_s_search_keeps_its_number_for_one_request(self):
-        self.assertEqual(host_search.entry(None, None)['max_uses'], host_search.MOST)
+        self.assertEqual(host_search.entry(None, None)['max_uses'], DEFAULT_HOST_SEARCHES)
 
     def warned(self, key, profile, hides, stays):
         """The rule of one place: shown while empty, hidden by each of `hides`, and by none of `stays`."""

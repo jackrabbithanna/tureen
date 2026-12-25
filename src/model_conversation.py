@@ -17,6 +17,7 @@ from typing import Optional
 import jsonschema
 from gi.repository import Gio
 
+from .agent.context import near_share
 from .chat_run import cut_reasoning, cut_reasoning_words, window_of, with_sizes
 from .context import estimate_context
 from .engine import events as ev
@@ -504,7 +505,8 @@ class ConversationKind(RunKind):
         turn.maker = (connection.host_id, connection.kind, model)
         messages = carried_for(conversation_messages(said, turn.participant, wire.system, carried_of(context.history())),
                                connection.capabilities, connection.host_id, connection.kind, model)
-        estimate = estimate_context(messages, wire, capacity=window.limit, source=window.source)
+        estimate = estimate_context(messages, wire, capacity=window.limit, source=window.source,
+                                    near=near_share(context.settings))
         context.emit(ev.step_started(turn.step))
         done = None
         try:

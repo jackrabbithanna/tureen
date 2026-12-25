@@ -132,7 +132,7 @@ class FileFiguresTests(unittest.TestCase):
         fetch_url's characters and bytes by default) for a call whose round has the context `window`."""
         figure = contexts.RESULT_BYTES_PER_TOKEN * contexts.result_tokens(share, ceiling, window)
         ctx = ToolContext(result_bytes=figure, context_known=window is not None)
-        read = reading_bytes(ctx, os_tools.READ_BYTES, twice=True)
+        read = reading_bytes(ctx, os_tools.READ_BYTES, reads=True)
         listed = reading_bytes(ctx, os_tools.SHOWN_BYTES)
         lines, tail = runner.tail_bounds(ctx)
         return ((read, scaled(os_tools.READ_LINES, read, os_tools.READ_BYTES)),
@@ -173,7 +173,7 @@ class FileFiguresTests(unittest.TestCase):
     def test_a_call_with_no_calling_model_has_today_s_caps(self):
         for ctx in (None, ToolContext(), ToolContext(context_known=True)):
             with self.subTest(ctx=ctx):
-                self.assertEqual(reading_bytes(ctx, os_tools.READ_BYTES, twice=True), os_tools.READ_BYTES)
+                self.assertEqual(reading_bytes(ctx, os_tools.READ_BYTES, reads=True), os_tools.READ_BYTES)
                 self.assertEqual(runner.tail_bounds(ctx), (runner.TAIL_LINES, runner.TAIL_BYTES))
                 self.assertEqual(web._bounds(None, ctx), (web.DEFAULT_CHARS, web.UNBOUND))
                 self.assertEqual(web._bounds(5000, ctx), (5000, 2 * web.UNBOUND))

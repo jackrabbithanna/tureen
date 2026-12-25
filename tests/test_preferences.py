@@ -41,7 +41,7 @@ from src.tools import RISKS
 from src.widgets import setting_rows
 from src.widgets import mcp_clients
 from src.widgets.mcp_clients import McpHttp, McpModels, McpTools
-from src.widgets.session_guards import ASKING
+from src.widgets.session_guards import ASKING, FIGURES
 from src.widgets.setting_rows import SettingRow
 from src.window import TureenWindow
 from provider_fixture import provider_patch
@@ -527,8 +527,15 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'Approval wait (seconds)', 'Plan first', 'Maximum tool calls', '',
                                           'Maximum turns', '', 'Tool calls at once', 'Agents at once', 'Cost budget',
                                           'Run time limit', 'Rounds of tool calls in a chat', '',
+                                          'Host web searches in one request', 'Commands left running in a run',
                                           'Maximum reply length (tokens)', 'Tool result share of the context (%)',
                                           'Maximum tool result (tokens)', 'Assumed Context Size (tokens)',
+                                          # The figures that shape what a model is sent (WP-326).
+                                          'Nearly full at this share of the context (%)',
+                                          'Automatic reply share of the context (%)', 'Automatic reply at most (tokens)',
+                                          'Recent work a summary keeps (%)',
+                                          'Reading tools’ result (times a tool result)',
+                                          'Project instructions at most (KiB)',
                                           'Skill list share of the context (%)',
                                           *[tool['title'] for tool in self.context.directory.tools],
                                           *[host['name'] for host in self.context.directory.hosts],
@@ -753,7 +760,7 @@ class ToolsPageTests(PageCase):
                          + [key for key in shown if key.startswith('approval.')]
                          + [key for key in shown if key.startswith('limits.')]
                          + [settings_registry.MAX_OUTPUT, settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT,
-                            settings_registry.ASSUMED_CONTEXT, settings_registry.LIST_SHARE]
+                            settings_registry.ASSUMED_CONTEXT, *FIGURES, settings_registry.LIST_SHARE]
                          + [settings_registry.MCP_HTTP, settings_registry.MCP_HTTP_PORT]
                          + [settings_registry.MCP_START_SECONDS, settings_registry.MCP_CALL_SECONDS,
                             settings_registry.MCP_IDLE_SECONDS]
@@ -766,13 +773,14 @@ class ToolsPageTests(PageCase):
         # The agent's output cap is the registry's, on the limits' group after the policy's, and what a model reads of
         # a tool's result after it (WP-278), then what the list of skills may take (WP-298).
         shown.extend([settings_registry.MAX_OUTPUT, settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT,
-                      settings_registry.ASSUMED_CONTEXT, settings_registry.LIST_SHARE])
+                      settings_registry.ASSUMED_CONTEXT, *FIGURES, settings_registry.LIST_SHARE])
         limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
         self.assertEqual(limits, ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
                                   'limits.agents_at_once', 'limits.cost_budget', 'limits.max_minutes',
-                                  'limits.chat_tool_rounds', settings_registry.MAX_OUTPUT,
+                                  'limits.chat_tool_rounds', 'limits.host_searches', 'limits.running_commands',
+                                  settings_registry.MAX_OUTPUT,
                                   settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT,
-                                  settings_registry.ASSUMED_CONTEXT, settings_registry.LIST_SHARE])
+                                  settings_registry.ASSUMED_CONTEXT, *FIGURES, settings_registry.LIST_SHARE])
         for key in shown:
             with self.subTest(key=key):
                 descriptor = self.settings.registry.get(key)
@@ -981,6 +989,28 @@ class ToolsPageTests(PageCase):
         pump_until(lambda: self.stored(key) == {'': 32000} and setting.reset.get_visible())
         setting.reset.emit('clicked')
         pump_until(lambda: self.stored(key) == {} and row.get_value() == 128000 and not setting.reset.get_visible())
+
+    def test_each_figure_that_shapes_what_a_model_is_sent_has_a_row_held_to_its_bounds(self):
+        # WP-326: each at the figure that was fixed until then, a whole number, and never empty.
+        for key, least, default, most in (
+                (settings_registry.NEAR_FULL, 50, 80, 95), (settings_registry.AUTO_OUTPUT_SHARE, 5, 25, 50),
+                (settings_registry.AUTO_OUTPUT_MOST, 1024, 32768, 1_000_000), (settings_registry.SUMMARY_KEPT, 10, 50, 80),
+                (settings_registry.READING_FACTOR, 1, 2, 4), (settings_registry.INSTRUCTIONS_KIB, 4, 32, 256),
+                (settings_policy.HOST_SEARCHES, 1, 5, 20), (settings_policy.RUNNING_COMMANDS, 1, 4, 16)):
+            with self.subTest(key=key):
+                setting = self.row(key)
+                row = setting.row
+                self.assertIsInstance(row, Adw.SpinRow)
+                pump_until(lambda: setting.loaded and row.get_value() == default and not setting.reset.get_visible())
+                self.assertEqual((row.get_adjustment().get_lower(), row.get_adjustment().get_upper()), (least, most))
+                self.assertIn(f'The default is {default:,}', row.get_subtitle())
+                # A number out of the bounds is never stored: the nearest within them is.
+                for asked, kept in ((most - 1, most - 1), (most + 1, most), (least - 1, least)):
+                    row.set_value(asked)
+                    pump_until(lambda: self.stored(key) == {'': kept} and setting.reset.get_visible())
+                setting.reset.emit('clicked')
+                pump_until(lambda: self.stored(key) == {} and row.get_value() == default
+                           and not setting.reset.get_visible())
 
     def test_a_share_is_written_with_a_comma_or_a_dot_and_a_whole_one_shown_whole(self):
         # WP-278: the registry's first number that need not be whole. A comma before its decimals is read as many

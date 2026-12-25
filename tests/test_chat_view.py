@@ -994,6 +994,10 @@ class ChatViewTests(ViewCase):
         self.reply(tab, 'An answer')
         self.meter(tab, 'prompt: 1250', 'Context the host reports: 2000', 'reach 80% of this context.')
         self.assertNotIn('num_ctx', self.chat.call_args.kwargs['options'])
+        # Another share to warn from (WP-326) is followed as the size assumed is, and said in the draft.
+        settings.set_setting({'key': 'agent.near_full_share', 'value': 60})
+        self.type(tab, 'word ' * 1000)
+        self.meter(tab, 'reach 60% of this context.')
         # Nothing is assumed while the host is still asked.
         tab.chat_input.set_model_details(None, loading=True)
         self.meter(tab, 'server default', never=('Assumed', 'the host reports'))

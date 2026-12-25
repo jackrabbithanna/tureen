@@ -3,6 +3,8 @@ from gettext import gettext as _
 import json
 import math
 
+from .settings_registry import DEFAULT_NEAR_FULL
+
 # Where the size of a model's context comes from (`agent.context.Window.source`): the request's own `num_ctx`, the size a
 # person gave the model, what its host says, or the size assumed where nobody says.
 REQUEST, PERSON, HOST, ASSUMED = 'request', 'person', 'host', 'assumed'
@@ -14,12 +16,14 @@ def estimate_tokens(text):
     return math.ceil(len(text.encode('utf-8')) / 4)
 
 
-def estimate_context(messages, wire, retrieval=None, page_tokens=0, capacity=None, source=None):
+def estimate_context(messages, wire, retrieval=None, page_tokens=0, capacity=None, source=None,
+                     near=DEFAULT_NEAR_FULL):
     """`wire` is a WireOptions; a draft estimate passes unparsed tools and schema text. A message's PDFs
     (`documents`, each with its `pages`) are counted by their pages at `page_tokens`, the host's type's figure.
     `capacity` is the model's context and `source` where it comes from (`agent.context.window`); without it, the
     request's own `num_ctx`, where it names one. The result holds them as `explicit_context`, whatever the source, and
-    `context_source`."""
+    `context_source`; its `warning` says whether they reach `near` percent of it (`agent.near_full_share`), which it
+    holds as `near_share` where that is not the default."""
     def tokens(value):
         if not isinstance(value, str):
             value = json.dumps(value, ensure_ascii=False) if value else ''
@@ -41,8 +45,9 @@ def estimate_context(messages, wire, retrieval=None, page_tokens=0, capacity=Non
     total = sum(parts.values())
     return dict(parts=parts, text_tokens=total, output_allowance=reserve, explicit_context=capacity,
         context_source=source,
-        warning=bool(capacity and total + reserve >= .8 * capacity),
-        image_overhead_unknown=any(m.get('images') for m in messages), template_overhead_unknown=True)
+        warning=bool(capacity and 100 * (total + reserve) >= near * capacity),
+        image_overhead_unknown=any(m.get('images') for m in messages), template_overhead_unknown=True,
+        **({} if near == DEFAULT_NEAR_FULL else {'near_share': near}))
 
 
 def _size_words(estimate):
@@ -68,5 +73,7 @@ def describe_context(estimate):
     lines.append(_size_words(estimate))
     lines.append(_('Image and chat-template overhead are unknown. This is an advisory estimate.'))
     if estimate['warning']:
-        lines.append(_('Estimated input and output allowance reach {percent} of this context.').format(percent='80%'))
+        # One that holds no share was made with the default, or before the share was a setting.
+        lines.append(_('Estimated input and output allowance reach {percent} of this context.').format(
+            percent=f"{estimate.get('near_share', DEFAULT_NEAR_FULL)}%"))
     return '\n'.join(lines)

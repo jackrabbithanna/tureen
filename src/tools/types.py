@@ -1,7 +1,7 @@
 """What a tool is, what it is handed and what it returns. Every source of tools builds on these."""
 import json
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional, Union
+from typing import Any, Callable, Mapping, Optional, Union
 
 from .paths import Folders, Where
 
@@ -406,15 +406,21 @@ def result_bytes(ctx: Optional[ToolContext]) -> int:
     return RESULT_BYTES if ctx is None or ctx.result_bytes is None else ctx.result_bytes
 
 
-def reading_bytes(ctx: Optional[ToolContext], today: int, twice: bool = False) -> int:
+def reading_factor(values: Optional[Mapping[str, Any]]) -> int:
+    """How many times a tool's result a tool whose whole purpose is reading gives, from a run's settings (`values`)."""
+    from ..settings_registry import READING_FACTOR, figure  # asked for here: what checks a skill loads this module alone
+    return figure(values, READING_FACTOR)
+
+
+def reading_bytes(ctx: Optional[ToolContext], today: int, reads: bool = False) -> int:
     """The most bytes a file tool gives of one answer of the call `ctx` (WP-279), its cap of before being `today`: the
-    call's own figure (`result_bytes`), doubled for a tool whose whole purpose is reading (`twice`), where the calling
-    model's context is known (`ToolContext.context_known`); else `today`, or the figure where the person set a ceiling
-    that brings it under the fixed one (`RESULT_BYTES`), whichever is less. A call with no calling model (a `tool` run,
-    an outside client) gives `today`."""
+    call's own figure (`result_bytes`), times the run's `agent.reading_factor` for a tool whose whole purpose is reading
+    (`reads`, `reading_factor`), where the calling model's context is known (`ToolContext.context_known`); else
+    `today`, or the figure where the person set a ceiling that brings it under the fixed one (`RESULT_BYTES`),
+    whichever is less. A call with no calling model (a `tool` run, an outside client) gives `today`."""
     if ctx is None or ctx.result_bytes is None:
         return today
-    figure = ctx.result_bytes * (2 if twice else 1)
+    figure = ctx.result_bytes * (reading_factor(ctx.settings) if reads else 1)
     if ctx.context_known:
         return figure
     return today if ctx.result_bytes >= RESULT_BYTES else min(today, figure)

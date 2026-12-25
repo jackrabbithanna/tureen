@@ -1737,6 +1737,22 @@ msgid "How many times a chat’s model may call tools in one turn before the tur
 msgstr "Combien de fois le modèle d’une discussion peut appeler des outils en un tour avant que le tour ne se termine. Vide signifie aucune limite."
 
 #: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "Recherches web de l’hôte par requête"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "Combien de recherches web l’hôte d’un modèle peut faire pour une requête, et jamais plus que le nombre maximal d’appels d’outils. La valeur par défaut est 5 ; avec une valeur plus grande, une réponse peut chercher davantage et coûter plus."
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "Commandes laissées en cours dans une exécution"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "Combien de commandes d’une exécution peuvent continuer en même temps au-delà de leur limite de temps. La valeur par défaut est 4 ; avec une valeur plus petite, davantage de commandes sont arrêtées à leur limite de temps."
+
+#: src/settings_policy.py
 msgid "Unlimited"
 msgstr "Illimité"
 
@@ -10756,6 +10772,54 @@ msgstr "Taille de contexte supposée (jetons)"
 #: src/settings_registry.py
 msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
 msgstr "Le contexte qu’un modèle est supposé avoir lorsque ni son hôte ni vous ne l’indiquez. La taille du contexte propre à un modèle, dans Gérer les modèles, prend sa place."
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "Presque plein à partir de cette part du contexte (%)"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
+msgstr "À quel point le contexte d’un modèle peut se remplir avant qu’une exécution, ou l’estimation d’une discussion, en avertisse, en pourcentage. La valeur par défaut est 80 ; une valeur plus petite avertit plus tôt."
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "Part du contexte pour la réponse automatique (%)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "Quand la longueur maximale de réponse est automatique, la part du contexte d’un modèle gardée pour une réponse, en pourcentage. La valeur par défaut est 25 ; une valeur plus grande permet des réponses plus longues et laisse moins de place au travail qui les précède."
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "Réponse automatique au plus (jetons)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "Quand la longueur maximale de réponse est automatique, le nombre de jetons qu’une réponse peut contenir au plus, quel que soit le contexte du modèle. La valeur par défaut est 32 768 ; une valeur plus grande permet des réponses plus longues à un modèle au contexte étendu."
+
+#: src/settings_registry.py
+msgid "Recent work a summary keeps (%)"
+msgstr "Travail récent gardé par un résumé (%)"
+
+#: src/settings_registry.py
+msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
+msgstr "Quand le travail précédent est résumé, la part de la place dans le contexte que le travail le plus récent peut garder mot pour mot, en pourcentage. La valeur par défaut est 50 ; une valeur plus grande en garde davantage et laisse moins de place avant le résumé suivant."
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "Résultat des outils de lecture (fois un résultat d’outil)"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "Combien de fois la taille d’un résultat d’outil un modèle reçoit quand il lit un fichier, une page web ou une compétence. La valeur par défaut est 2 ; une valeur plus grande lit un long texte en moins d’appels et remplit plus vite le contexte."
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "Instructions du projet au plus (KiB)"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "Combien du fichier AGENTS.md d’un projet un agent reçoit avec chaque requête. La valeur par défaut est 32 ; une valeur plus grande donne davantage d’un long fichier et laisse moins de place au travail."
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

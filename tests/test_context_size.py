@@ -29,7 +29,7 @@ from src.engine.errors import HostNotFoundError, InvalidParamsError, SettingRefu
 from src.providers import LOCAL_SERVER, OllamaProvider
 from src.records import WireOptions
 from src.settings_descriptors import SettingRefused, validate
-from src.settings_registry import ASSUMED_CONTEXT, DEFAULT_ASSUMED_CONTEXT, MAX_OUTPUT, default_registry
+from src.settings_registry import ASSUMED_CONTEXT, DEFAULT_ASSUMED_CONTEXT, MAX_OUTPUT, NEAR_FULL, default_registry
 from test_agent_cost import CAPABLE, MOST
 from test_agent_subagents import SubagentCase, spawn, wait
 from test_agent_summary import TOO_LONG, SummaryCase, counting, reading, summary
@@ -574,6 +574,18 @@ class ConversationTests(test_model_conversation_run.ConversationCase):
         self.assertEqual([(found['explicit_context'], found['context_source']) for found in made],
                          [(32768, contexts.PERSON), (DEFAULT_ASSUMED_CONTEXT, contexts.ASSUMED)])
         self.assertTrue(all('num_ctx' not in kwargs['options'] for _host, kwargs in self.calls))
+
+    def test_a_turn_s_estimate_holds_the_share_it_warns_from_where_it_is_not_the_default(self):
+        held = []
+        for share in (None, 60):
+            if share:
+                self.db.settings.set(NEAR_FULL, share)
+            task = self.send(rounds=1)
+            self.reach(task['id'], *rec.TERMINAL)
+            held.append([event['metadata'][ev.TUREEN]['contextEstimate'].get('near_share')
+                         for _s, event in self.stored(task['id'])
+                         if 'contextEstimate' in event.get('metadata', {}).get(ev.TUREEN, {})])
+        self.assertEqual(held, [[None, None], [60, 60]])
 
 
 class SingleTests(test_generate_run.GenerateCase):

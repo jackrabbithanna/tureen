@@ -1710,6 +1710,22 @@ msgid "How many times a chat’s model may call tools in one turn before the tur
 msgstr "Скільки разів модель чату може викликати інструменти за один хід, перш ніж хід завершиться. Порожнє поле означає без ліміту."
 
 #: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "Вебпошуки хоста в одному запиті"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "Скільки вебпошуків може зробити хост моделі для одного запиту, і ніколи не більше за найбільшу кількість викликів інструментів. Типове значення — 5; з більшим значенням одна відповідь може шукати більше й коштувати більше."
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "Команди, що далі працюють у запуску"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "Скільки команд одного запуску можуть одночасно працювати після свого ліміту часу. Типове значення — 4; з меншим значенням більше команд зупиняються на своєму ліміті часу."
+
+#: src/settings_policy.py
 msgid "Unlimited"
 msgstr "Без обмежень"
 
@@ -10731,6 +10747,54 @@ msgstr "Припущений розмір контексту (токени)"
 #: src/settings_registry.py
 msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
 msgstr "Контекст, який, як вважається, має модель, коли його не вказали ні її хост, ні ви. Власний розмір контексту моделі в «Керуванні моделями» має перевагу над ним."
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "Майже заповнено за цієї частки контексту (%)"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
+msgstr "Наскільки може заповнитися контекст моделі, перш ніж запуск або оцінка чату попередить про це, у відсотках. Типове значення — 80; менше значення попереджає раніше."
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "Частка контексту для автоматичної відповіді (%)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "Коли максимальна довжина відповіді автоматична, яку частину контексту моделі залишено для відповіді, у відсотках. Типове значення — 25; більше значення дозволяє довші відповіді й лишає менше місця для роботи перед ними."
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "Автоматична відповідь щонайбільше (токени)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "Коли максимальна довжина відповіді автоматична, скільки щонайбільше токенів може містити відповідь, хоч би яким був контекст моделі. Типове значення — 32 768; більше значення дозволяє довші відповіді моделі з великим контекстом."
+
+#: src/settings_registry.py
+msgid "Recent work a summary keeps (%)"
+msgstr "Недавня робота, яку зберігає підсумок (%)"
+
+#: src/settings_registry.py
+msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
+msgstr "Коли попередню роботу підсумовують, яку частину місця в контексті найновіша робота може зберегти дослівно, у відсотках. Типове значення — 50; більше значення зберігає її більше й лишає менше місця до наступного підсумку."
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "Результат інструментів читання (у скільки разів більший за результат інструмента)"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "У скільки разів більше за розмір одного результату інструмента отримує модель, коли читає файл, вебсторінку або навичку. Типове значення — 2; більше значення читає довгий текст за менше викликів і швидше заповнює контекст."
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "Інструкції проєкту щонайбільше (KiB)"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "Скільки з файлу AGENTS.md проєкту отримує агент із кожним запитом. Типове значення — 32; більше значення дає більше з довгого файлу й лишає менше місця для роботи."
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

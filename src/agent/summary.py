@@ -41,11 +41,12 @@ a later run of the session read the same.
 
 **The cut** (`cut`), over the messages as a request sends them (`chat_run.context_of`): the run's own task, its first
 message from the user, is never summarised; the recent part is kept word for word, the most recent messages that fit
-in half of what the request may hold (`keep`), and at least the run's last message from the user and everything after
-it when that fits, and always at least the run's last reply and what follows it. The cut never falls between a reply
-that called tools and those calls' results: it moves earlier, to before that reply. The older part is all before it
-but the task, an earlier summary first; the earlier runs of the session come first, so they are the first summarised.
-An older part smaller than twice the summary's cap (`worth`) is not summarised: there is nothing to win.
+in a share of what the request may hold (`keep`, `agent.summary_kept_share`), and at least the run's last message from
+the user and everything after it when that fits, and always at least the run's last reply and what follows it. The cut
+never falls between a reply that called tools and those calls' results: it moves earlier, to before that reply. The
+older part is all before it but the task, an earlier summary first; the earlier runs of the session come first, so they
+are the first summarised. An older part smaller than twice the summary's cap (`worth`) is not summarised: there is
+nothing to win.
 
 **The request** (`request`): no tools, thinking off, the outline (`OUTLINE`) as its system prompt and the older part as
 one message, oldest first, each message cut to its head and tail with a marker when the whole would not fit, then the
@@ -55,10 +56,11 @@ from dataclasses import dataclass
 from gettext import gettext as _
 import json
 import math
-from typing import Optional
+from typing import Any, Optional
 
 from ..chat_run import GIVEN, NOTE, SKILLS_GIVEN, context_of, message_order
 from ..engine import events as ev
+from ..settings_registry import DEFAULT_SUMMARY_KEPT, SUMMARY_KEPT, figure
 from . import context as contexts
 from . import owner as owners
 from . import plan as plans
@@ -103,8 +105,6 @@ PLAN = 'Your plan as you last wrote it with update_plan, before this summary:'
 JOINED = frozenset({'lmstudio', 'inference_manager', 'openai'})
 # The output cap of the summary's request where neither the run's cap nor the context gives one.
 CAP = 1024
-# The share of what the request may hold that the recent part kept word for word may fill.
-KEPT = 0.5
 # How many times the summary's cap the older part must be, by estimate, to be worth summarising.
 WORTH = 2
 # The lengths a message of the older part is cut to, in characters, in turn, until the whole fits; then messages are
@@ -269,16 +269,22 @@ def cap(output: int, limit: Optional[int]) -> int:
     """The output cap of the summary's request: the smaller of the run's own (`output`, as its requests are sent it,
     `agent.context.output_cap`; 0 where they are sent none) and an eighth of the context (`limit`, where known); else
     `CAP`. An eighth, not the quarter an automatic reply's cap may be: the older part is worth summarising at `WORTH`
-    times the summary's cap, and with half of what is left kept word for word it seldom reaches half the context."""
+    times the summary's cap, and with half of what is left kept word for word (the default) it seldom reaches half the
+    context."""
     given = [value for value in (output if type(output) is int and output > 0 else None,
                                  limit // 8 if type(limit) is int and limit > 0 else None) if value]
     return min(given) if given else CAP
 
 
-def keep(limit: int, output: int, fixed: int) -> int:
-    """The tokens the part kept word for word may fill: half of the context `limit` less the reply's cap (`output`) and
-    the system prompt and the tools (`fixed`)."""
-    return max(0, int((limit - output - fixed) * KEPT))
+def kept_share(values: Any) -> int:
+    """The percent of what a request may hold that a summary keeps word for word, from a run's settings (`values`)."""
+    return figure(values, SUMMARY_KEPT)
+
+
+def keep(limit: int, output: int, fixed: int, share: int = DEFAULT_SUMMARY_KEPT) -> int:
+    """The tokens the part kept word for word may fill: `share` percent (`kept_share`) of the context `limit` less the
+    reply's cap (`output`) and the system prompt and the tools (`fixed`)."""
+    return max(0, (limit - output - fixed) * share // 100)
 
 
 def sent(details, task_id: str, notes=None, given=None, owner=None) -> list:
@@ -506,8 +512,8 @@ def unsendable() -> str:
              'send.')
 
 
-__all__ = ['ASK', 'BEGINS', 'CAP', 'CLOSING', 'Cut', 'ENDS', 'FULL', 'JOINED', 'KEPT', 'LENGTHS', 'OUTLINE', 'PLAN',
+__all__ = ['ASK', 'BEGINS', 'CAP', 'CLOSING', 'Cut', 'ENDS', 'FULL', 'JOINED', 'LENGTHS', 'OUTLINE', 'PLAN',
            'PREFIX', 'REFUSED', 'STEP', 'Sent', 'Summary', 'TRUNCATED', 'WORTH', 'cap', 'covers', 'cut', 'failed',
-           'gives_skills', 'keep', 'latest',
+           'gives_skills', 'keep', 'kept_share', 'latest',
            'note', 'older_size', 'refused_again', 'refused_alone', 'request', 'sent', 'sequences', 'still_too_large',
            'unsendable', 'value', 'without', 'worth']

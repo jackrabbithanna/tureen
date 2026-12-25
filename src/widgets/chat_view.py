@@ -49,7 +49,7 @@ from ..providers import ProviderError
 from ..records import RequestSettings, ModelTarget
 from ..sending import check_send, check_target, is_document
 from ..sent_files import is_pdf_type, remove_documents
-from ..settings_registry import ASSUMED_CONTEXT
+from ..settings_registry import ASSUMED_CONTEXT, DEFAULT_NEAR_FULL, NEAR_FULL
 from ..structured import InvalidSchema
 from ..tab import ChatEditor
 from ..tool_calling import InvalidTools
@@ -590,9 +590,10 @@ class ChatTab(Gtk.Box):
         self._estimated = None
         # The context size the person gave the composer's model, for the estimate: (host id, model) and the size, None
         # until it is read (`_read_size`) and where none is given. The context assumed where nobody says
-        # (`agent.assumed_context`), None until it is read (`_read_assumed`).
+        # (`agent.assumed_context`), None until it is read (`_read_assumed`), and the percent of the context from which
+        # the estimate warns (`agent.near_full_share`), read with it.
         self._size_of, self._size = None, None
-        self._assumed = None
+        self._assumed, self._near = None, DEFAULT_NEAR_FULL
         self._hidden_replies = set()
         # The runs another took the place of, as `_run_changed` last read them (`SessionReader.replaced`), and each
         # run that took the place of others with those it stands for (`SessionReader.earlier`): what each row is
@@ -665,7 +666,7 @@ class ChatTab(Gtk.Box):
         self._sizes_heard = context.directory.connect(
             'model_settings', lambda *model: self._read_size() if model == self._size_of else None)
         self._assumed_heard = context.directory.connect(
-            'settings', lambda keys: self._read_assumed() if ASSUMED_CONTEXT in keys else None)
+            'settings', lambda keys: self._read_assumed() if {ASSUMED_CONTEXT, NEAR_FULL} & set(keys) else None)
         self._read_assumed()
         self.chat_input.send_button.connect('clicked', self.send_or_stop)
         self.chat_input.entry.connect('activate', self.send)
@@ -778,24 +779,25 @@ class ChatTab(Gtk.Box):
         self._submit(work)
 
     def _read_assumed(self):
-        """Read the context assumed where nobody says (`settings/get`), as a turn sent from this tab gets it, on a
-        worker: as the tab is made and whenever it changes. Until it has come no context is assumed."""
+        """Read the context assumed where nobody says and the percent of a context the estimate warns from
+        (`settings/get`), as a turn sent from this tab gets them, on a worker: as the tab is made and whenever either
+        changes. Until they have come no context is assumed, and the percent is the default."""
         if self.closing or self._disposed:
             return
 
-        def deliver(size):
-            if size != self._assumed and not self._disposed and not self.closing:
-                self._assumed = size
+        def deliver(read):
+            if read != (self._assumed, self._near) and not self._disposed and not self.closing:
+                self._assumed, self._near = read
                 self.editor.update_context()
             return False
 
         def work():
             try:
-                size = self.engine.get_settings({'keys': [ASSUMED_CONTEXT],
-                                                 'profile': 'tab'})['values'][ASSUMED_CONTEXT]['value']
+                values = self.engine.get_settings({'keys': [ASSUMED_CONTEXT, NEAR_FULL], 'profile': 'tab'})['values']
+                read = values[ASSUMED_CONTEXT]['value'], values[NEAR_FULL]['value']
             except Exception:
                 return  # not known: nothing is assumed
-            GLib.idle_add(deliver, size)
+            GLib.idle_add(deliver, read)
         self._submit(work)
 
     def _typed(self, *args):
@@ -1896,6 +1898,9 @@ class ChatTab(Gtk.Box):
                           and _ours(item.fields).get('contextEstimate')), None)
             if ended is not None and ended.id != self._estimated:
                 self._estimated = ended.id
+                # The reply's own figures stand: an estimate made as the request began, still on its way from the
+                # worker that read the history, is not shown over them.
+                self._estimating += 1
                 self.editor.show_estimate(_ours(ended.fields)['contextEstimate'], task_id in self._live)
             if before[1] != state and state in (rd.FINISHED_STATE, rd.FAILED, rd.CANCELLED) and self.mode == 'chat':
                 self.emit('chat-updated', self.strategy.chat_id or '', self.title)
@@ -2049,7 +2054,7 @@ class ChatTab(Gtk.Box):
         window = contexts.window(self.chat_input.model_details, wire.options, self.context.directory.capabilities(
             self.options_panel.get_selected_host()).context_size, given=self._size,
             assumed=None if self.chat_input.capabilities_loading else self._assumed)
-        size = {'page_tokens': figure, 'capacity': window.limit, 'source': window.source}
+        size = {'page_tokens': figure, 'capacity': window.limit, 'source': window.source, 'near': self._near}
         session = self.session_id if self.mode == 'chat' else None
         if session is None:
             self._estimating += 1

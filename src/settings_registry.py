@@ -1,6 +1,7 @@
 """Every setting Tureen declares, as one registry: the shared policy's (`settings_policy`) and the application's own.
 Read by the store, which checks each value against it, and by Preferences, which shows it."""
 from gettext import gettext as _
+from typing import Any, Mapping, Optional
 
 from . import search_reader, settings_policy
 from .settings_descriptors import (ACTIVITY, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, LIMITS, NOTIFICATIONS,
@@ -52,6 +53,27 @@ ASSUMED_CONTEXT = 'agent.assumed_context'
 DEFAULT_ASSUMED_CONTEXT = 128_000
 CONTEXT_LEAST = 1024
 CONTEXT_MOST = 100_000_000
+# The figures that shape what a model is sent (step 14, WP-326), each a whole number, with the one place that holds its
+# default; read from a run's settings by one function each, through `figure`:
+# - the share of the context, a percent, from which a request is warned of (`agent.context.near_share`; a chat's estimate
+#   too, `context.estimate_context`);
+NEAR_FULL = 'agent.near_full_share'
+DEFAULT_NEAR_FULL = 80
+# - the automatic output cap (`MAX_OUTPUT` empty): its share of the context, a percent, and the most tokens it is
+#   (`agent.context.auto_output`);
+AUTO_OUTPUT_SHARE = 'agent.auto_output_share'
+DEFAULT_AUTO_OUTPUT_SHARE = 25
+AUTO_OUTPUT_MOST = 'agent.auto_output_most'
+DEFAULT_AUTO_OUTPUT_MOST = 32768
+# - the share, a percent, of what a request may hold that a summary keeps word for word (`agent.summary.kept_share`);
+SUMMARY_KEPT = 'agent.summary_kept_share'
+DEFAULT_SUMMARY_KEPT = 50
+# - how many times a tool's result the tools whose whole purpose is reading give (`tools.types.reading_factor`);
+READING_FACTOR = 'agent.reading_factor'
+DEFAULT_READING_FACTOR = 2
+# - the most of a project's `AGENTS.md` that is read, in KiB (`agent.instructions.most_bytes`).
+INSTRUCTIONS_KIB = 'agent.instructions_kib'
+DEFAULT_INSTRUCTIONS_KIB = 32
 # The desktop's notifications (step 4, WP-109), read by the window and by the daemon (`notifications`): a run that
 # waits for an answer nobody sees; an agent's run that finished, or any run that finished with no window; a chat,
 # decision or image reply that finished.
@@ -210,6 +232,40 @@ DESCRIPTORS = (
                help=lambda: _('The context a model is taken to have where neither its host nor you say. A model’s own '
                               'Context Size in Manage Models takes its place.'),
                per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+    Descriptor(NEAR_FULL, 'number', DEFAULT_NEAR_FULL, integer=True, minimum=50, maximum=95,
+               label=lambda: _('Nearly full at this share of the context (%)'),
+               help=lambda: _('How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a '
+                              'percent. The default is 80; a smaller value warns sooner.'),
+               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+    Descriptor(AUTO_OUTPUT_SHARE, 'number', DEFAULT_AUTO_OUTPUT_SHARE, integer=True, minimum=5, maximum=50,
+               label=lambda: _('Automatic reply share of the context (%)'),
+               help=lambda: _('Where Maximum reply length is automatic, how much of a model’s context is kept for a '
+                              'reply, as a percent. The default is 25; a larger value allows longer replies and leaves '
+                              'less room for the work before them.'),
+               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+    Descriptor(AUTO_OUTPUT_MOST, 'number', DEFAULT_AUTO_OUTPUT_MOST, integer=True, minimum=1024, maximum=1_000_000,
+               label=lambda: _('Automatic reply at most (tokens)'),
+               help=lambda: _('Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the '
+                              'model’s context. The default is 32,768; a larger value allows longer replies from a '
+                              'model with a large context.'),
+               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+    Descriptor(SUMMARY_KEPT, 'number', DEFAULT_SUMMARY_KEPT, integer=True, minimum=10, maximum=80,
+               label=lambda: _('Recent work a summary keeps (%)'),
+               help=lambda: _('When earlier work is summarised, how much of the room in the context the most recent work '
+                              'may keep word for word, as a percent. The default is 50; a larger value keeps more of it '
+                              'and leaves less room before the next summary.'),
+               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+    Descriptor(READING_FACTOR, 'number', DEFAULT_READING_FACTOR, integer=True, minimum=1, maximum=4,
+               label=lambda: _('Reading tools’ result (times a tool result)'),
+               help=lambda: _('How many times the size of one tool result a model is given when it reads a file, a web '
+                              'page or a skill. The default is 2; a larger value reads a long text in fewer calls and '
+                              'fills the context sooner.'),
+               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+    Descriptor(INSTRUCTIONS_KIB, 'number', DEFAULT_INSTRUCTIONS_KIB, integer=True, minimum=4, maximum=256,
+               label=lambda: _('Project instructions at most (KiB)'),
+               help=lambda: _('How much of a project’s AGENTS.md an agent is given with every request. The default is 32; '
+                              'a larger value gives more of a long file and leaves less room for the work.'),
+               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
     Descriptor(LIST_SHARE, 'number', DEFAULT_LIST_SHARE, minimum=1, maximum=10,
                label=lambda: _('Skill list share of the context (%)'),
                help=lambda: _('How much of a model’s context the list of skills may fill as an agent’s run begins, as a '
@@ -292,6 +348,21 @@ DESCRIPTORS = (
                help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.'),
                imports='confirm'),
 )
+
+
+_WHOLE = {descriptor.key: descriptor for descriptor in (*settings_policy.DESCRIPTORS, *DESCRIPTORS)
+          if descriptor.integer and not descriptor.nullable}
+
+
+def figure(values: Optional[Mapping[str, Any]], key: str) -> int:
+    """The whole number a run's settings (`values`, by key) hold for the setting `key`, one that is never empty; its
+    default where they hold none, as those of a run begun before there was one, or something it does not take."""
+    descriptor = _WHOLE[key]
+    value = (values or {}).get(key)
+    if type(value) is int and (descriptor.minimum is None or value >= descriptor.minimum) \
+            and (descriptor.maximum is None or value <= descriptor.maximum):
+        return value
+    return descriptor.default
 
 
 def default_registry():

@@ -8,11 +8,12 @@ its path taken as the run's folders take a path (`tools.paths.Folders.where`), a
 the working folder (a link that leads out of it is not read, nor one into `.git` or Tureen's own folders), not a name
 guarded as one that may hold secrets (`tools.os.secret`, with the person's own patterns), opened as the tools open a
 path checked (`tools.paths.open_checked`: at the path Tureen opens it at, never through a link that appeared since).
-At most `INSTRUCTIONS_BYTES` of it are read (one byte more is read to know it is longer), cut at a character's
-boundary; bytes that are no UTF-8 are replaced, and what would work a terminal is taken out as the `read` tool takes it
-out (`cli.output.clean`). A line of the file that reads as the block's last line (`PROJECT_ENDS`) or its first is given
-a space before it, so that the block ends only where Tureen ends it. Anything else (no file, a folder, a link out, a
-fault, an empty file or one of white space alone) is as no file: nothing is asked and nothing said.
+At most the run's `agent.instructions_kib` of it (`most_bytes`) is read (one byte more is read to know it is longer),
+cut at a character's boundary; bytes that are no UTF-8 are replaced, and what would work a terminal is taken out as the
+`read` tool takes it out (`cli.output.clean`). A line of the file that reads as the block's last line (`PROJECT_ENDS`)
+or its first is given a space before it, so that the block ends only where Tureen ends it. Anything else (no file, a
+folder, a link out, a fault, an empty file or one of white space alone) is as no file: nothing is asked and nothing
+said.
 
 **The decision** (`decide`), by the run's first agent alone, and only in a stretch before the run's first request (its
 first, or one that answers a question asked before it; `agent.loop`): the log has it already (the event, or this
@@ -42,7 +43,7 @@ from typing import Any, Optional
 
 from ..cli.output import clean
 from ..engine import events as ev
-from ..settings_registry import SECRET_PATTERNS
+from ..settings_registry import DEFAULT_INSTRUCTIONS_KIB, INSTRUCTIONS_KIB, SECRET_PATTERNS, figure
 from ..tools import paths
 from ..tools.executor import asks_client, can_ask
 from ..tools.os import secret
@@ -50,9 +51,8 @@ from . import owner as owners
 
 log = logging.getLogger(__name__)
 
-# The file's name, at the top of the working folder; the most of it read, in bytes of UTF-8.
+# The file's name, at the top of the working folder.
 NAME = 'AGENTS.md'
-INSTRUCTIONS_BYTES = 32 * 1024
 # A granted folder's switch (`agent_folders.INSTRUCTIONS`): asked, read, not read.
 ASK, YES, NO = 'ask', 'yes', 'no'
 # Tureen's member on the question, and its two options.
@@ -183,9 +183,15 @@ def _guarded(found: str, given: str, extra) -> bool:
     return secret(found, patterns) or secret(given, patterns)
 
 
-def read(folders: paths.Folders, extra: Any = ()) -> Optional[dict]:
+def most_bytes(values: Any) -> int:
+    """The most of the file that is read, in bytes of UTF-8, from a run's settings (`values`)."""
+    return 1024 * figure(values, INSTRUCTIONS_KIB)
+
+
+def read(folders: paths.Folders, extra: Any = (), most: int = 1024 * DEFAULT_INSTRUCTIONS_KIB) -> Optional[dict]:
     """The file at the top of the working folder of `folders` as the event keeps it (see the module), `extra` the
-    person's own patterns of files that may hold secrets; None where it is not read."""
+    person's own patterns of files that may hold secrets, `most` the bytes of it at most (`most_bytes`); None where it is
+    not read."""
     working = folders.working
     if not working:
         return None
@@ -211,8 +217,8 @@ def read(folders: paths.Folders, extra: Any = ()) -> Optional[dict]:
             return None
         chunks: list = []
         total = 0
-        while total <= INSTRUCTIONS_BYTES:
-            chunk = os.read(fd, INSTRUCTIONS_BYTES + 1 - total)
+        while total <= most:
+            chunk = os.read(fd, most + 1 - total)
             if not chunk:
                 break
             chunks.append(chunk)
@@ -223,8 +229,8 @@ def read(folders: paths.Folders, extra: Any = ()) -> Optional[dict]:
     finally:
         os.close(fd)
     data = b''.join(chunks)
-    cut = len(data) > INSTRUCTIONS_BYTES
-    data = data[:INSTRUCTIONS_BYTES]
+    cut = len(data) > most
+    data = data[:most]
     decoder = codecs.getincrementaldecoder('utf-8')('replace')
     text = decoder.decode(data, final=not cut)  # cut: a character begun at the end is left out whole
     size = len(data) - len(decoder.getstate()[0])
@@ -250,7 +256,7 @@ def decide(context, store, folders: paths.Folders) -> Optional[Any]:
     history = [event for _sequence, event in context.history()]
     if kept(history) is not None or not folders.working:
         return None
-    extra = (context.settings or {}).get(SECRET_PATTERNS)
+    extra, most = (context.settings or {}).get(SECRET_PATTERNS), most_bytes(context.settings)
     try:
         grant = folders.where(folders.working).grant
     except paths.PathError:
@@ -267,11 +273,11 @@ def decide(context, store, folders: paths.Folders) -> Optional[Any]:
             except Exception:
                 log.exception('The answer about the instructions file of run %s could not be kept', context.task_id)
         if choice == READ:
-            _write(context, read(folders, extra))
+            _write(context, read(folders, extra, most))
         return None
     if asked_before(history):
         return None
-    found = read(folders, extra)
+    found = read(folders, extra, most)
     if found is None:
         return None
     setting = row['instructions'] if row is not None else ASK
@@ -283,6 +289,6 @@ def decide(context, store, folders: paths.Folders) -> Optional[Any]:
     return question(context, folders.working, row['path'] if row is not None else None)
 
 
-__all__ = ['ASK', 'INSTRUCTIONS_BYTES', 'KEY', 'NAME', 'NO', 'PROJECT', 'PROJECT_BEGINS', 'PROJECT_CUT', 'PROJECT_ENDS',
-           'READ', 'SKIP', 'YES', 'answered', 'asked_before', 'asks', 'block', 'decide', 'kept', 'kept_words', 'note_words',
-           'question', 'question_words', 'read', 'same_folder']
+__all__ = ['ASK', 'KEY', 'NAME', 'NO', 'PROJECT', 'PROJECT_BEGINS', 'PROJECT_CUT', 'PROJECT_ENDS',
+           'READ', 'SKIP', 'YES', 'answered', 'asked_before', 'asks', 'block', 'decide', 'kept', 'kept_words',
+           'most_bytes', 'note_words', 'question', 'question_words', 'read', 'same_folder']

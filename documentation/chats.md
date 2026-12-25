@@ -85,7 +85,7 @@ On an **Anthropic** host, Temperature, Top P and the seed are not sent, and the 
 | **Assumed context: …** | **Assumed Context Size (tokens)** in Preferences, 128,000 unless you change it, where nobody says |
 | **Context size uses the server default; model capacity may differ.** | Not known: a model on Ollama with none of the first three, where nothing is assumed |
 
-At 80% of that size, what a reply may take counted in, the estimate warns, and opens as you send. It is advisory: a chat is never held back, shortened or summarised, and the server may still refuse a request that is too long.
+At 80% of that size, the default of **Nearly full at this share of the context (%)** in Preferences, what a reply may take counted in, the estimate warns, and opens as you send. It is advisory: a chat is never held back, shortened or summarised, and the server may still refuse a request that is too long.
 
 A turn the server refuses that way fails with the server's words, and under them **The server refused this request as too long for the model’s context.**, with the size Tureen went by and where it came from. **Set Context Size…** opens the model's **Context Size (tokens)** in **Manage Models**, with the limit the server named filled in where it named one. Apply it, or change it first; nothing is set before that. The estimate then goes by it, but the chat is no shorter: **Run Again** asks the same again, and on Ollama asks for the model at the new size. Where the server cannot take that much, shorten the chat or start a new one.
 
@@ -119,7 +119,7 @@ TeX in responses is typeset as equations that follow the theme's text colour and
 On **Anthropic** and **Google Gemini** hosts, the host can search the web as the model answers. Under **Options**, the switch **Let the host search the web** is shown for a model whose host can search, and is off to begin with: **The host runs each search and charges for it beside the tokens.**
 
 - **Asked once.** Before the first request that offers the search, the chat asks, as your **Network access** setting says: **Allow … to search the web as the model answers, in this run? The host charges for each search beside the tokens.**
-- **Each search is a tool call.** It shows with its query and what it found, and counts against **Maximum tool calls**: at most five searches in one request, and none once the count is spent.
+- **Each search is a tool call.** It shows with its query and what it found, and counts against **Maximum tool calls**: at most five searches in one request, the default of **Host web searches in one request** in Preferences, and none once the count is spent.
 - **Sources.** The pages the reply cites are listed under it as links, under **Web sources**. On Google Gemini, Google's suggested searches follow under **Search suggestions from Google**, as links that open Google Search in your browser; Google's terms ask for them to be shown with such an answer, and Tureen shows them as links, not in Google's own styling. Both are kept with the reply and shown again when the chat is opened.
 - **Not counted.** A reply you stopped, or one that failed before its end, has its searches neither counted nor shown, though the host may still charge for them; a request tried again may search again.
 - **Cost.** Each search is charged by the host beside the tokens. What each company's page gives as its price, and where the words of a search go, is under [What each company keeps and sees](hosts-and-providers.md#what-each-company-keeps-and-sees).

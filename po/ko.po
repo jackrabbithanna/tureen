@@ -1622,6 +1622,22 @@ msgid "How many times a chat’s model may call tools in one turn before the tur
 msgstr "채팅의 모델이 한 턴에서 도구를 호출할 수 있는 횟수로, 이를 넘으면 턴이 끝납니다. 비워 두면 한도가 없습니다."
 
 #: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "요청 하나에서 호스트의 웹 검색 수"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "모델의 호스트가 요청 하나에 할 수 있는 웹 검색 수이며, 최대 도구 호출 수를 넘지 않습니다. 기본값은 5이며, 값이 크면 응답 하나가 더 많이 검색하고 비용도 더 들 수 있습니다."
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "실행에서 계속 실행되는 명령 수"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "한 실행의 명령 중 시간 제한이 지난 뒤에도 동시에 계속될 수 있는 수입니다. 기본값은 4이며, 값이 작으면 더 많은 명령이 시간 제한에서 중지됩니다."
+
+#: src/settings_policy.py
 msgid "Unlimited"
 msgstr "무제한"
 
@@ -10481,6 +10497,54 @@ msgstr "가정한 컨텍스트 크기(토큰)"
 #: src/settings_registry.py
 msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
 msgstr "호스트도 사용자도 알려 주지 않을 때 모델이 가진 것으로 보는 컨텍스트입니다. 모델 관리에서 모델에 지정한 컨텍스트 크기가 있으면 그 값을 대신 사용합니다."
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "거의 찼다고 보는 컨텍스트 비율(%)"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
+msgstr "모델의 컨텍스트가 얼마나 차면 실행이나 채팅의 추정이 경고하는지를 백분율로 나타냅니다. 기본값은 80이며, 값이 작을수록 더 일찍 경고합니다."
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "컨텍스트 중 자동 응답의 비율(%)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "최대 응답 길이가 자동일 때 모델의 컨텍스트 중 얼마를 응답용으로 남겨 두는지를 백분율로 나타냅니다. 기본값은 25이며, 값이 크면 더 긴 응답이 가능하고 그 앞의 작업에 쓸 공간이 줄어듭니다."
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "자동 응답의 최대 길이(토큰)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "최대 응답 길이가 자동일 때 모델의 컨텍스트와 관계없이 응답 하나에 들어갈 수 있는 최대 토큰 수입니다. 기본값은 32,768이며, 값이 크면 컨텍스트가 큰 모델이 더 길게 응답할 수 있습니다."
+
+#: src/settings_registry.py
+msgid "Recent work a summary keeps (%)"
+msgstr "요약이 남기는 최근 작업(%)"
+
+#: src/settings_registry.py
+msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
+msgstr "이전 작업을 요약할 때 가장 최근 작업이 컨텍스트의 공간 중 얼마를 그대로 유지할 수 있는지를 백분율로 나타냅니다. 기본값은 50이며, 값이 크면 더 많이 남기고 다음 요약까지의 공간이 줄어듭니다."
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "읽기 도구의 결과(도구 결과의 배수)"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "모델이 파일, 웹 페이지 또는 스킬을 읽을 때 도구 결과 하나 크기의 몇 배를 받는지입니다. 기본값은 2이며, 값이 크면 긴 텍스트를 더 적은 호출로 읽고 컨텍스트가 더 빨리 찹니다."
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "프로젝트 지침의 최대 크기(KiB)"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "프로젝트의 AGENTS.md 중 얼마를 요청마다 에이전트에 주는지입니다. 기본값은 32이며, 값이 크면 긴 파일을 더 많이 주고 작업에 쓸 공간이 줄어듭니다."
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

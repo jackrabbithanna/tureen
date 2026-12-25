@@ -3050,7 +3050,8 @@ class Executor:
         where its tools have the OS tool `command` on; else None, and a command is ended at its time limit."""
         if presets.COMMAND not in tools.names() or tools.source(presets.COMMAND) != OS:
             return None
-        return running.commands(context.task_id, owners.of(context), lambda: self._last_handle(context))
+        return running.commands(context.task_id, owners.of(context), lambda: self._last_handle(context),
+                                running.most_running(context.settings))
 
     def _skill_scripts(self, context, found: _Log) -> Optional[Callable]:
         """What the paths a command of the agent of `context` names are of the run's skills

@@ -79,7 +79,7 @@ class ModuleTests(unittest.TestCase):
 
     def test_what_is_offered_and_what_is_written(self):
         # One number for a run: the run's Maximum tool calls where below `MOST`, at least one; what was left beside it.
-        self.assertEqual(host_search.MOST, 5)
+        self.assertEqual(host_search.most_searches({}), 5)
         self.assertEqual(host_search.entry(4), {'type': 'web_search', 'max_uses': 4, 'left': None})
         self.assertEqual(host_search.entry(20, 17), {'type': 'web_search', 'max_uses': 5, 'left': 17})
         self.assertEqual(host_search.entry(0, 0), {'type': 'web_search', 'max_uses': 1, 'left': 0})

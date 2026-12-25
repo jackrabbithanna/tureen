@@ -1693,6 +1693,22 @@ msgid "How many times a chat’s model may call tools in one turn before the tur
 msgstr "Bir sohbetin modelinin bir sırada, sıra bitmeden önce kaç kez araç çağırabileceği. Boş, sınır yok demektir."
 
 #: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "Bir istekte sunucunun web aramaları"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "Bir modelin sunucusunun bir istek için kaç web araması yapabileceği; hiçbir zaman en fazla araç çağrısından çok olamaz. Varsayılan 5’tir; daha büyük bir değer bir yanıtın daha çok arama yapmasına ve daha pahalı olmasına yol açabilir."
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "Çalıştırmada açık bırakılan komutlar"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "Bir çalıştırmanın kaç komutunun süre sınırını geçtikten sonra aynı anda sürebileceği. Varsayılan 4’tür; daha küçük bir değerde daha çok komut süre sınırında durdurulur."
+
+#: src/settings_policy.py
 msgid "Unlimited"
 msgstr "Sınırsız"
 
@@ -10668,6 +10684,54 @@ msgstr "Kabul edilen bağlam boyutu (belirteç)"
 #: src/settings_registry.py
 msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
 msgstr "Ne ana makine ne de siz belirttiğinizde bir modelin sahip olduğu kabul edilen bağlam. Modelin Modelleri yönet bölümündeki kendi bağlam boyutu bunun yerini alır."
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "Bağlamın bu payında neredeyse dolu (%)"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
+msgstr "Bir çalıştırmanın veya bir sohbet tahmininin uyarmasından önce bir modelin bağlamının ne kadar dolabileceği, yüzde olarak. Varsayılan 80’dir; daha küçük bir değer daha erken uyarır."
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "Otomatik yanıtın bağlamdaki payı (%)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "En uzun yanıt otomatik olduğunda, bir modelin bağlamının ne kadarının yanıt için ayrıldığı, yüzde olarak. Varsayılan 25’tir; daha büyük bir değer daha uzun yanıtlara izin verir ve öncesindeki çalışmaya daha az yer bırakır."
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "Otomatik yanıt en fazla (belirteç)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "En uzun yanıt otomatik olduğunda, modelin bağlamı ne olursa olsun bir yanıtın en fazla kaç belirteç içerebileceği. Varsayılan 32.768’dir; daha büyük bir değer, bağlamı büyük bir modelin daha uzun yanıtlar vermesine izin verir."
+
+#: src/settings_registry.py
+msgid "Recent work a summary keeps (%)"
+msgstr "Özetin koruduğu son çalışma (%)"
+
+#: src/settings_registry.py
+msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
+msgstr "Önceki çalışma özetlenirken, en son çalışmanın bağlamdaki yerin ne kadarını sözcüğü sözcüğüne koruyabileceği, yüzde olarak. Varsayılan 50’dir; daha büyük bir değer daha çoğunu korur ve sonraki özete kadar daha az yer bırakır."
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "Okuma araçlarının sonucu (araç sonucunun katı)"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "Bir modele dosya, web sayfası veya beceri okuduğunda bir araç sonucunun boyutunun kaç katının verildiği. Varsayılan 2’dir; daha büyük bir değer uzun bir metni daha az çağrıyla okur ve bağlamı daha erken doldurur."
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "Proje yönergeleri en fazla (KiB)"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "Bir projenin AGENTS.md dosyasının ne kadarının her istekle ajana verildiği. Varsayılan 32’dir; daha büyük bir değer uzun bir dosyanın daha çoğunu verir ve çalışmaya daha az yer bırakır."
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

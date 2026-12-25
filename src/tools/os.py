@@ -17,17 +17,17 @@ folder's descriptor with `O_NOFOLLOW` and `O_NONBLOCK`, and read only when it is
 `paths.open_parent` says: a hard link to a file outside is that file; a folder moved elsewhere during the walk takes
 the walk with it; a mount below the folder is entered.
 
-**Limits** follow the calling model (WP-279, `types.reading_bytes`): `read` gives at most twice the call's figure a
-call (`ToolContext.result_bytes`) and says the offset to go on from (`offset` counts lines from 1, as D1 measured);
-`ls`, `find` and `grep` show what fits the figure; each count of lines or entries goes with its bytes as `READ_LINES`
-with `READ_BYTES`, `LIST_ENTRIES` and `GREP_LINES` with `SHOWN_BYTES` (`types.scaled`). Where the model's context is not
-known, and for a call with no calling model, those caps are the call's (step 7's numbers, not settings): a model of
-32,768 tokens reads with `read` what it read before. Past a limit the result says so, and the whole
-(up to `KEPT_LINES` lines) is kept as `text#n`, and the result says how the run reads it (`types.how_to_read`):
-`read_result` (`tools.tureen.ReadResult`) from the character after those shown, where the run has it. The tools'
-descriptions name no tool a run may lack. `read` reads files alone (WP-277): given a handle, it says how the run reads
-a stored result. A line longer than `LINE_CHARS` is cut, with a mark that says so; of a line past `LINE_BYTES` the rest
-is not read.
+**Limits** follow the calling model (WP-279, `types.reading_bytes`): `read` gives at most the call's figure
+(`ToolContext.result_bytes`) times the run's `agent.reading_factor` a call, and says the offset to go on from (`offset`
+counts lines from 1, as D1 measured); `ls`, `find` and `grep` show what fits the figure; each count of lines or entries
+goes with its bytes as `READ_LINES` with `READ_BYTES`, `LIST_ENTRIES` and `GREP_LINES` with `SHOWN_BYTES`
+(`types.scaled`). Where the model's context is not known, and for a call with no calling model, those caps are the
+call's (step 7's numbers, not settings): a model of 32,768 tokens reads with `read` what it read before. Past a limit
+the result says so, and the whole (up to `KEPT_LINES` lines) is kept as `text#n`, and the result says how the run reads
+it (`types.how_to_read`): `read_result` (`tools.tureen.ReadResult`) from the character after those shown, where the run
+has it. The tools' descriptions name no tool a run may lack. `read` reads files alone (WP-277): given a handle, it says
+how the run reads a stored result. A line longer than `LINE_CHARS` is cut, with a mark that says so; of a line past
+`LINE_BYTES` the rest is not read.
 
 **What a file is,** by its first bytes: an image of a kind a model takes (`knowledge.image_mime`) is stored as
 `image#n` and given whole, up to `IMAGE_BYTES` (past it, only described): the window shows it, and a model looks at
@@ -927,7 +927,7 @@ class Read(Tool):
 
     def _file(self, args: dict, ctx: ToolContext, cancel) -> ToolResult:
         asked = args.get('limit')
-        most = reading_bytes(ctx, READ_BYTES, twice=True)
+        most = reading_bytes(ctx, READ_BYTES, reads=True)
         lines = scaled(READ_LINES, most, READ_BYTES)
         offset, limit = args.get('offset', 1), min(asked or lines, lines)
         where = _checked(args, ctx)

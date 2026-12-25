@@ -23,6 +23,14 @@ CHAT_TOOL_ROUNDS = 'limits.chat_tool_rounds'
 AGENTS_AT_ONCE = 'limits.agents_at_once'
 # How many minutes a run may work, every agent of it, before it stops and asks (`tools.policy.time_limit`).
 MAX_MINUTES = 'limits.max_minutes'
+# The most searches a model's host may make for one request, a chat's and an agent's run alike (step 14, WP-326,
+# `tools.host_search.most_searches`): the run's Maximum tool calls where that is lower.
+HOST_SEARCHES = 'limits.host_searches'
+# model-updates: host-search-most
+DEFAULT_HOST_SEARCHES = 5
+# The most commands of one run kept running at once past their time limit (WP-326, `tools.running.most_running`).
+RUNNING_COMMANDS = 'limits.running_commands'
+DEFAULT_RUNNING_COMMANDS = 4
 MAX_TOOL_CALLS = 'limits.max_tool_calls'
 MAX_TURNS = 'limits.max_turns'
 COST_BUDGET = 'limits.cost_budget'
@@ -113,6 +121,16 @@ DESCRIPTORS = (
                label=lambda: _('Rounds of tool calls in a chat'),
                help=lambda: _('How many times a chat’s model may call tools in one turn before the turn ends. Empty '
                               'means no limit.'),
+               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
+    Descriptor(HOST_SEARCHES, 'number', DEFAULT_HOST_SEARCHES, integer=True, minimum=1, maximum=20,
+               label=lambda: _('Host web searches in one request'),
+               help=lambda: _('How many web searches a model’s host may make for one request, and never more than Maximum '
+                              'tool calls. The default is 5; a larger value lets one reply search more, and cost more.'),
+               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
+    Descriptor(RUNNING_COMMANDS, 'number', DEFAULT_RUNNING_COMMANDS, integer=True, minimum=1, maximum=16,
+               label=lambda: _('Commands left running in a run'),
+               help=lambda: _('How many commands of one run may go on at once past their time limit. The default is 4; '
+                              'with a smaller value, more commands are stopped at their time limit.'),
                per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
     _approval('paid', 'always', lambda: _('Paid hosts'),
               lambda: _('When to ask before a run uses a paid host.')),

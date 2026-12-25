@@ -24,15 +24,15 @@ it, and a call of its own fetches it, checked and asked about as any.
 The page's text is extracted as the library's web import extracts it (`web_import.extract_bytes`): HTML, PDF or UTF-8
 text, within this tool's own bounds (`MAX_HTML`, `MAX_ELEMENTS`, `MAX_PAGES`, `EXTRACT_SECONDS`), which the import
 does not have. The whole text is stored as `text#n`, and the model reads it cut in the result's summary (`_bounds`,
-WP-279): where its context is known, at twice the call's figure (`ToolContext.result_bytes`) in bytes as UTF-8, whole
-characters, and no more than `MOST_CHARS` characters; where a call gives `max_chars`, at that many characters and no
-more than four times the figure in bytes, the note saying so where the bytes cut it first. Where the context is not
-known, and for a call with no calling model, at `max_chars` characters, `DEFAULT_CHARS` unless given, as before; or
-within the bytes as above where the person set a ceiling that brings the figure under the fixed one
-(`types.reading_bytes`). `content` holds the same cut text for a client that reads content, which the executor does
-not log twice.
-What the model reads is English. Whatever a server chose (the type, the title, a redirect's address, a reason phrase)
-is bounded and kept to one line; no address a name resolved to is ever written in words a model reads.
+WP-279): where its context is known, at the call's figure (`ToolContext.result_bytes`) times the run's
+`agent.reading_factor` in bytes as UTF-8, whole characters, and no more than `MOST_CHARS` characters; where a call
+gives `max_chars`, at that many characters and no more than twice those bytes, the note saying so where the bytes cut
+it first. Where the context is not known, and for a call with no calling model, at `max_chars` characters,
+`DEFAULT_CHARS` unless given, as before; or within the bytes as above where the person set a ceiling that brings the
+figure under the fixed one (`types.reading_bytes`). `content` holds the same cut text for a client that reads content,
+which the executor does not log twice. What the model reads is English. Whatever a server chose (the type, the title, a
+redirect's address, a reason phrase) is bounded and kept to one line; no address a name resolved to is ever written in
+words a model reads.
 """
 import ipaddress
 import logging
@@ -590,7 +590,7 @@ class FetchUrl(Tool):
 def _bounds(asked: Optional[int], ctx: Optional[ToolContext]) -> tuple:
     """(The most characters, the most bytes as UTF-8) of a page's text the model of the call `ctx` reads, `asked` being
     the call's `max_chars` (see the module)."""
-    given = reading_bytes(ctx, UNBOUND, twice=True)
+    given = reading_bytes(ctx, UNBOUND, reads=True)
     if asked is not None:
         return asked, 2 * given
     known = ctx is not None and ctx.context_known and ctx.result_bytes is not None

@@ -32,13 +32,14 @@ its own, and never past the most the model takes: Ollama loads a model again for
 every request to it names the same. Elsewhere it only tells Tureen: the context is the lesser of it and what the details
 say, or it alone where they say nothing.
 
-A request whose estimate and the reply's cap pass it is not sent, unless it is only assumed; one that reaches `NEAR` of
-it is warned of, once each time it crosses.
+A request whose estimate and the reply's cap pass it is not sent, unless it is only assumed; one that reaches the
+share `agent.near_full_share` of it (`near_share`) is warned of, once each time it crosses.
 
 The reply's cap (`output_cap`) is worked out from `agent.max_output_tokens` for each model: a number is the person's,
 brought down to the most the model writes in a reply (its details' `max_completion_tokens`); 0 sends none; empty is
-automatic, the least of that most, a quarter of the context it is loaded with and `AUTO_MOST`, with `FLAT_OUTPUT`
-where neither of the first two is known. A host or model that takes no cap is sent none.
+automatic, the least of that most, a share of the context it is loaded with (`agent.auto_output_share`) and a ceiling
+(`agent.auto_output_most`; `auto_output` reads both), with `FLAT_OUTPUT`, or the ceiling where it is lower, where
+neither of the first two is known. A host or model that takes no cap is sent none.
 
 What a model reads of one tool's result (`result_tokens`, step 12, WP-278) follows the context it is loaded with too:
 the least of a share of it (`agent.result_share`, `AUTO_SHARE` percent where empty) and a ceiling
@@ -54,19 +55,18 @@ from typing import Any, Iterable, Optional
 
 from ..context import ASSUMED, HOST, PERSON, REQUEST, estimate_tokens
 from ..settings_descriptors import Descriptor, InvalidValue
-from ..settings_registry import ASSUMED_CONTEXT, CONTEXT_LEAST, CONTEXT_MOST, DEFAULT_ASSUMED_CONTEXT
+from ..settings_registry import (ASSUMED_CONTEXT, AUTO_OUTPUT_MOST, AUTO_OUTPUT_SHARE, CONTEXT_LEAST, CONTEXT_MOST,
+                                 DEFAULT_ASSUMED_CONTEXT, DEFAULT_AUTO_OUTPUT_MOST, DEFAULT_AUTO_OUTPUT_SHARE,
+                                 DEFAULT_NEAR_FULL, NEAR_FULL, figure)
 
 # What one image is counted as: hosts do not say before, and models differ widely.
 # model-updates: image-tokens
 IMAGE_TOKENS = 1024
 # What each message's frame (its role and the template's markers) is counted as.
 FRAME_TOKENS = 8
-# The share of the context from which a request is warned of.
-NEAR = 0.8
-# The automatic output cap where neither the model's most for a reply nor its context is known, and the most it is.
+# The automatic output cap where neither the model's most for a reply nor its context is known.
 # model-updates: output-cap
 FLAT_OUTPUT = 8192
-AUTO_MOST = 32768
 # What a model reads of one result (`result_tokens`): the share of its context and the ceiling where their settings are
 # empty, what it reads where its context is not known (16 KiB), the least it ever reads (1 KiB), and the bytes a token
 # is counted as.
@@ -95,6 +95,8 @@ class Fullness:
     most: Optional[int] = None
     # Where the limit comes from (`Window.source`).
     source: Optional[str] = None
+    # The percent of the context from which it is warned of (`near_share`); not among the figures.
+    share: int = DEFAULT_NEAR_FULL
 
     @property
     def over(self) -> bool:
@@ -103,8 +105,8 @@ class Fullness:
 
     @property
     def near(self) -> bool:
-        """Whether the request and its reply reach `NEAR` of the context."""
-        return self.limit is not None and self.used + self.output >= NEAR * self.limit
+        """Whether the request and its reply reach `share` percent of the context."""
+        return self.limit is not None and 100 * (self.used + self.output) >= self.share * self.limit
 
     @property
     def percent(self) -> Optional[int]:
@@ -205,6 +207,17 @@ def assumed_context(values: Any) -> int:
     return given_size((values or {}).get(ASSUMED_CONTEXT)) or DEFAULT_ASSUMED_CONTEXT
 
 
+def near_share(values: Any) -> int:
+    """The percent of the context from which a request is warned of, from a run's settings (`values`)."""
+    return figure(values, NEAR_FULL)
+
+
+def auto_output(values: Any) -> tuple:
+    """(the percent of the context, the most tokens) the automatic output cap is held to, from a run's settings
+    (`values`): what `output_cap` takes as `share` and `ceiling`."""
+    return figure(values, AUTO_OUTPUT_SHARE), figure(values, AUTO_OUTPUT_MOST)
+
+
 def with_context(wire: Any, details: Any, per_request: bool, given: Optional[int]) -> Any:
     """`wire` (`records.WireOptions`) as it is sent to a model given the size `given`: on a host that sets the context
     per request, with it as `num_ctx`, never past the most the model takes, unless the request names its own; else as
@@ -214,17 +227,18 @@ def with_context(wire: Any, details: Any, per_request: bool, given: Optional[int
     return replace(wire, options=dict(wire.options or {}, num_ctx=window(details, None, True, given=given).limit))
 
 
-def output_cap(setting: Any, window: Window, details: Any, takes: bool) -> Optional[int]:
+def output_cap(setting: Any, window: Window, details: Any, takes: bool, share: int = DEFAULT_AUTO_OUTPUT_SHARE,
+               ceiling: int = DEFAULT_AUTO_OUTPUT_MOST) -> Optional[int]:
     """The output cap a request is sent with (see the module), None for none: `setting` is `agent.max_output_tokens`,
     `window` the context the model is loaded with, `details` its details, `takes` whether the host and the model take
-    a cap at all."""
+    a cap at all; `share` and `ceiling` are the automatic cap's (`auto_output`)."""
     if not takes or setting == 0:
         return None
     most = _size(details.get('max_completion_tokens')) if isinstance(details, dict) else None
     if type(setting) is int and setting > 0:
         return min(setting, most) if most else setting
-    known = [size for size in (most, window.limit // 4 if window.limit else None) if size]
-    return min(known + [AUTO_MOST]) if known else FLAT_OUTPUT
+    known = [size for size in (most, max(1, window.limit * share // 100) if window.limit else None) if size]
+    return min([*(known or [FLAT_OUTPUT]), ceiling])
 
 
 def _share(value: Any) -> Optional[float]:
@@ -287,22 +301,23 @@ def ratio(previous: Optional[tuple]) -> float:
     return max(1.0, counted / was) if was > 0 else 1.0
 
 
-def was_near(kept: Any) -> bool:
-    """Whether a request whose reply's end kept `kept` (`Fullness.figures`) reached `NEAR` of the context."""
+def was_near(kept: Any, share: int = DEFAULT_NEAR_FULL) -> bool:
+    """Whether a request whose reply's end kept `kept` (`Fullness.figures`) reached `share` percent of the context."""
     if not isinstance(kept, dict) or type(kept.get('tokens')) is not int:
         return False
     limit = kept.get('limit')
-    return Fullness(kept['tokens'], limit if type(limit) is int else None, kept.get('output') or 0).near
+    return Fullness(kept['tokens'], limit if type(limit) is int else None, kept.get('output') or 0,
+                    share=share).near
 
 
 def measure(messages: Iterable[dict], tools: Optional[list], limit: Optional[int], output: int = 0,
             previous: Optional[tuple] = None, most: Optional[int] = None, scale: float = 1.0,
-            page_tokens: int = 0, source: Optional[str] = None) -> Fullness:
+            page_tokens: int = 0, source: Optional[str] = None, share: int = DEFAULT_NEAR_FULL) -> Fullness:
     """A request's `Fullness`: its estimate, raised to the host's count of the request before (`previous`, as
     `before` gives it) and the estimate of what was added since, where that is higher; with no such count, the
     estimate times `scale` (`ratio`: what the host counted against the estimate before, as after a summary, whose
     request is unlike any counted before it). A PDF's page is counted at `page_tokens`; `source` is where `limit`
-    comes from."""
+    comes from; `share` the percent of it from which the request is warned of (`near_share`)."""
     plain = estimate(messages, tools, page_tokens)
     used = plain
     if previous is not None:
@@ -310,11 +325,11 @@ def measure(messages: Iterable[dict], tools: Optional[list], limit: Optional[int
         used = max(plain, counted + max(0, plain - was))
     elif scale > 1:
         used = math.ceil(plain * scale)
-    return Fullness(used, limit, max(0, output or 0), plain, most, source)
+    return Fullness(used, limit, max(0, output or 0), plain, most, source, share)
 
 
-__all__ = ['ASSUMED', 'AUTO_MOST', 'AUTO_RESULT', 'AUTO_SHARE', 'CONTEXT_LEAST', 'CONTEXT_MOST', 'FLAT_OUTPUT',
-           'FRAME_TOKENS', 'Fullness', 'HOST', 'IMAGE_TOKENS', 'KEY', 'NEAR', 'PERSON', 'REQUEST',
+__all__ = ['ASSUMED', 'AUTO_RESULT', 'AUTO_SHARE', 'CONTEXT_LEAST', 'CONTEXT_MOST', 'FLAT_OUTPUT',
+           'FRAME_TOKENS', 'Fullness', 'HOST', 'IMAGE_TOKENS', 'KEY', 'PERSON', 'REQUEST',
            'RESULT_BYTES_PER_TOKEN', 'RESULT_FLOOR', 'SIZE', 'Sizes', 'UNKNOWN_RESULT', 'Window', 'assumed_context',
-           'before', 'check_size', 'estimate', 'given_context', 'given_size', 'measure', 'output_cap', 'pages',
-           'ratio', 'result_tokens', 'was_near', 'window', 'with_context']
+           'auto_output', 'before', 'check_size', 'estimate', 'given_context', 'given_size', 'measure', 'near_share',
+           'output_cap', 'pages', 'ratio', 'result_tokens', 'was_near', 'window', 'with_context']

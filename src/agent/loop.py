@@ -236,7 +236,7 @@ CUT_REASONING = ('Your last reply was cut off at its length limit while you were
 CALLS_AS_TEXT_NOTE = 'You wrote tool calls as text in your reasoning. Those are never run.'
 CALLS_AS_TEXT = 'callsAsText'
 # What a request's reply end keeps of its size against the context (`agent.context.Fullness.figures`), and the mark
-# of the one that crossed into its last part (`agent.context.NEAR`).
+# of the one that crossed into its last part (`agent.context.near_share`).
 CONTEXT, NEAR_FULL = 'context', 'nearFull'
 # What the closing of a run ended before a request too large for the context says of it.
 CONTEXT_FULL = 'contextFull'
@@ -603,7 +603,8 @@ def fullness(context, messages: list, tools: Optional[list], limit: Optional[int
     `Fullness.used` and `.limit` are what summarising asks. A PDF's page is counted at `page_tokens`, the host's
     type's figure. What the host counted is of the agent `owner`'s requests (`agent.owner`)."""
     previous, scale = _counted(context, owner=owner)
-    return contexts.measure(messages, tools, limit, output, previous, most, scale, page_tokens, source)
+    return contexts.measure(messages, tools, limit, output, previous, most, scale, page_tokens, source,
+                            contexts.near_share(context.settings))
 
 
 def _counted(context, owner=None) -> tuple:
@@ -641,7 +642,7 @@ def _near_before(context, owner=None) -> bool:
     """Whether the request before of the agent `owner`, since its latest summary, was in the last part of the context
     already: its warning is not given again until a request falls below and crosses once more."""
     kept = [ours[CONTEXT] for ours in _since_summary(context, owner=owner) if isinstance(ours.get(CONTEXT), dict)]
-    return bool(kept) and contexts.was_near(kept[-1])
+    return bool(kept) and contexts.was_near(kept[-1], contexts.near_share(context.settings))
 
 
 def kept_window(context, owner=None) -> Optional[int]:
@@ -718,7 +719,8 @@ def capped(context, connection, wire, details, window) -> WireOptions:
     of `details` loaded with `window`, as its maximum output tokens (`num_predict`); with none where there is no
     cap."""
     takes = 'num_predict' not in connection.model_capabilities(details).left_out
-    cap = contexts.output_cap(context.settings.get(MAX_OUTPUT), window, details, takes)
+    cap = contexts.output_cap(context.settings.get(MAX_OUTPUT), window, details, takes,
+                              *contexts.auto_output(context.settings))
     options = {key: value for key, value in (wire.options or {}).items() if key != 'num_predict'}
     if cap is not None:
         options['num_predict'] = cap
@@ -1911,7 +1913,8 @@ class AgentKind(RunKind):
         pages = stretch.connection.capabilities.page_tokens if reads_documents(stretch.connection,
                                                                                stretch.details) else 0
         made = summaries.cut(summaries.without(details, found, owner=owner), found, context.task_id,
-                             summaries.keep(limit, stretch.output, fixed), scale, request.notes,
+                             summaries.keep(limit, stretch.output, fixed,
+                                            summaries.kept_share(context.settings)), scale, request.notes,
                              request.given, pages, owner=owner)
         size = summaries.cap(stretch.output, limit)
         if made is None or not summaries.worth(made, found, size, scale, pages):
