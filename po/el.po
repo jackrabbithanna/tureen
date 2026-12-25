@@ -5273,9 +5273,29 @@ msgstr "Γενικά"
 msgid "When to Ask"
 msgstr "Πότε να ρωτάει"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "Όρια"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "Όρια εκτέλεσης"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "Όρια απάντησης"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "Όρια αποτελεσμάτων εργαλείων"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "Όρια δεξιοτήτων και οδηγιών"
+
+#: src/settings_descriptors.py
+msgid "Summary Limits"
+msgstr "Όρια σύνοψης"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5476,6 +5496,11 @@ msgstr "Προτιμήσεις"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "Επαναφορά στην προεπιλογή"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "Προεπιλογή: {value}."
 
 #: src/window.ui:82
 msgid "_Preferences"

@@ -8247,8 +8247,28 @@ msgstr ""
 msgid "For the calls of outside clients alone."
 msgstr ""
 
-#: src/preferences.py:813 src/settings_descriptors.py:105
+#: src/preferences.py src/widgets/agent_view.py
 msgid "Limits"
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "Summary Limits"
 msgstr ""
 
 #: src/preferences.py:814
@@ -12596,6 +12616,11 @@ msgstr ""
 
 #: src/widgets/setting_rows.py:59
 msgid "Reset to Default"
+msgstr ""
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
 msgstr ""
 
 #: src/widgets/source_views.py:24

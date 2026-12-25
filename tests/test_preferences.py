@@ -41,7 +41,7 @@ from src.tools import RISKS
 from src.widgets import setting_rows
 from src.widgets import mcp_clients
 from src.widgets.mcp_clients import McpHttp, McpModels, McpTools
-from src.widgets.session_guards import ASKING, FIGURES
+from src.widgets.session_guards import ASKING
 from src.widgets.setting_rows import SettingRow
 from src.window import TureenWindow
 from provider_fixture import provider_patch
@@ -524,19 +524,19 @@ class PreferencesWindowTests(unittest.TestCase):
                                           *[name for name, _kind in BUILTIN_ROLES], *asking,
                                           # A limit that may be unlimited has its warning's row under it, with
                                           # no title (WP-325).
-                                          'Approval wait (seconds)', 'Plan first', 'Maximum tool calls', '',
-                                          'Maximum turns', '', 'Tool calls at once', 'Agents at once', 'Cost budget',
-                                          'Run time limit', 'Rounds of tool calls in a chat', '',
-                                          'Host web searches in one request', 'Commands left running in a run',
-                                          'Maximum reply length (tokens)', 'Tool result share of the context (%)',
-                                          'Maximum tool result (tokens)', 'Assumed Context Size (tokens)',
-                                          # The figures that shape what a model is sent (WP-326).
+                                          'Approval wait (seconds)', 'Plan first',
+                                          # The limits, in their five groups (WP-328).
+                                          'Maximum turns', '', 'Maximum tool calls', '', 'Tool calls at once',
+                                          'Agents at once', 'Rounds of tool calls in a chat', '', 'Cost budget',
+                                          'Run time limit', 'Host web searches in one request',
+                                          'Commands left running in a run',
+                                          'Maximum reply length (tokens)', 'Automatic reply share of the context (%)',
+                                          'Automatic reply at most (tokens)', 'Assumed Context Size (tokens)',
                                           'Nearly full at this share of the context (%)',
-                                          'Automatic reply share of the context (%)', 'Automatic reply at most (tokens)',
-                                          'Recent work a summary keeps (%)',
+                                          'Tool result share of the context (%)', 'Maximum tool result (tokens)',
                                           'Reading tools’ result (times a tool result)',
-                                          'Project instructions at most (KiB)',
-                                          'Skill list share of the context (%)',
+                                          'Skill list share of the context (%)', 'Project instructions at most (KiB)',
+                                          'Recent work a summary keeps (%)',
                                           *[tool['title'] for tool in self.context.directory.tools],
                                           *[host['name'] for host in self.context.directory.hosts],
                                           *asking, 'Maximum tool calls', '', 'Cost budget', 'MCP over HTTP',
@@ -669,7 +669,8 @@ class PreferencesWindowTests(unittest.TestCase):
 WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
 # The groups of the General and Tools pages, then the MCP clients page's.
 TOOLS_GROUPS = ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line', 'Settings File',
-                'Roles', 'When to Ask', 'Limits', 'Rules']
+                'Roles', 'When to Ask', 'Run Limits', 'Reply Limits', 'Tool Result Limits',
+                'Skill and Instruction Limits', 'Summary Limits', 'Rules']
 MCP_GROUPS = ['Tools', 'Models', 'When to Ask', 'Limits', 'Rules', 'HTTP']
 # The MCP servers page's (WP-156; its own tests are `test_mcp_servers_page`).
 SERVERS_GROUPS = ['Servers', 'Time Limits']
@@ -751,16 +752,15 @@ class ToolsPageTests(PageCase):
         classes = [f'approval.{name}' for name in RISKS]
         shown = [d.key for d in settings_policy.DESCRIPTORS if d.shown]
         self.assertEqual(sorted(set(classes) - set(shown)), [])
-        # The policy's order within each group, the groups in the pages' order: the activity's on the General page.
+        # The policy's order within each group but the limits', which have their own; the groups in the pages' order: the
+        # activity's on the General page.
         self.assertEqual(list(self.dialog.setting_rows),
                          [settings_registry.NOTIFY_APPROVAL, settings_registry.NOTIFY_RUN_FINISHED,
                           settings_registry.NOTIFY_REPLY_FINISHED, settings_registry.SEARCH_ENABLED,
                           settings_registry.SEARCH_MESSAGE_TEXT, settings_registry.RECORD_COMMANDS,
                           settings_registry.KEEP_DAYS]
                          + [key for key in shown if key.startswith('approval.')]
-                         + [key for key in shown if key.startswith('limits.')]
-                         + [settings_registry.MAX_OUTPUT, settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT,
-                            settings_registry.ASSUMED_CONTEXT, *FIGURES, settings_registry.LIST_SHARE]
+                         + list(settings_registry.LIMIT_KEYS)
                          + [settings_registry.MCP_HTTP, settings_registry.MCP_HTTP_PORT]
                          + [settings_registry.MCP_START_SECONDS, settings_registry.MCP_CALL_SECONDS,
                             settings_registry.MCP_IDLE_SECONDS]
@@ -770,25 +770,63 @@ class ToolsPageTests(PageCase):
         self.assertNotIn('default_model', self.dialog.setting_rows)
         self.assertNotIn('approval.remember', self.settings.registry)  # removed: an answer says how long it holds
         self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS, *FOLDERS_GROUPS])
-        # The agent's output cap is the registry's, on the limits' group after the policy's, and what a model reads of
-        # a tool's result after it (WP-278), then what the list of skills may take (WP-298).
-        shown.extend([settings_registry.MAX_OUTPUT, settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT,
-                      settings_registry.ASSUMED_CONTEXT, *FIGURES, settings_registry.LIST_SHARE])
-        limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
-        self.assertEqual(limits, ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
-                                  'limits.agents_at_once', 'limits.cost_budget', 'limits.max_minutes',
-                                  'limits.chat_tool_rounds', 'limits.host_searches', 'limits.running_commands',
-                                  settings_registry.MAX_OUTPUT,
-                                  settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT,
-                                  settings_registry.ASSUMED_CONTEXT, *FIGURES, settings_registry.LIST_SHARE])
-        for key in shown:
+        for key in {*shown, *settings_registry.LIMIT_KEYS}:
             with self.subTest(key=key):
                 descriptor = self.settings.registry.get(key)
                 self.assertEqual(self.row(key).row.get_title(), descriptor.label())
                 row = self.row(key).row
                 # An entry's help is its tooltip: an entry row has no subtitle.
-                self.assertEqual(row.get_tooltip_text() if isinstance(row, Adw.EntryRow) else row.get_subtitle(),
-                                 descriptor.help())
+                said = row.get_tooltip_text() if isinstance(row, Adw.EntryRow) else row.get_subtitle()
+                if key in settings_registry.LIMIT_KEYS:  # its default after it, by its own test
+                    self.assertTrue(said.startswith(descriptor.help()), said)
+                else:
+                    self.assertEqual(said, descriptor.help())
+
+    def test_the_limits_stand_in_five_groups_each_row_with_its_default_and_a_way_back_to_it(self):
+        # WP-328: each row's title with the default it says: its help's own figure, or the words after its help.
+        table = {
+            'Run Limits': [('Maximum turns', '50'), ('Maximum tool calls', '100'), ('Tool calls at once', '4'),
+                           ('Agents at once', '3'), ('Rounds of tool calls in a chat', '20'), ('Cost budget', 'None'),
+                           ('Run time limit', 'None'), ('Host web searches in one request', 'The default is 5;'),
+                           ('Commands left running in a run', 'The default is 4;')],
+            'Reply Limits': [('Maximum reply length (tokens)', 'Automatic'),
+                             ('Automatic reply share of the context (%)', 'The default is 25;'),
+                             ('Automatic reply at most (tokens)', 'The default is 32,768;'),
+                             ('Assumed Context Size (tokens)', '128000'),
+                             ('Nearly full at this share of the context (%)', 'The default is 80;')],
+            'Tool Result Limits': [('Tool result share of the context (%)', 'Automatic'),
+                                   ('Maximum tool result (tokens)', 'Automatic'),
+                                   ('Reading tools’ result (times a tool result)', 'The default is 2;')],
+            'Skill and Instruction Limits': [('Skill list share of the context (%)', '2'),
+                                             ('Project instructions at most (KiB)', 'The default is 32;')],
+            'Summary Limits': [('Recent work a summary keeps (%)', 'The default is 50;')]}
+        groups_of = [self.dialog._groups[group.id] for group, _keys in settings_registry.LIMIT_ROWS]
+        self.assertEqual([(group.get_title(), [title for title in titles(group) if title]) for group in groups_of],
+                         [(name, [title for title, _said in rows]) for name, rows in table.items()])
+        said_of = {title: said for rows in table.values() for title, said in rows}
+        for key in settings_registry.LIMIT_KEYS:
+            with self.subTest(key=key):
+                setting = self.row(key)
+                words = (setting.row.get_tooltip_text() if isinstance(setting.row, Adw.EntryRow)
+                         else setting.row.get_subtitle())
+                said = said_of[setting.row.get_title()]
+                if said.startswith('The default'):
+                    self.assertIn(said, words)
+                    self.assertNotIn('Default:', words)  # said once
+                else:
+                    self.assertTrue(words.endswith(f' Default: {said}.'), words)
+                self.assertFalse(setting.reset.get_visible())
+                descriptor = setting.descriptor
+                self.storage.submit(self.settings.set, key, 300 if key == settings_registry.MAX_RESULT
+                                    else descriptor.minimum, set_by='command').result(5)
+                pump_until(lambda: setting.reset.get_visible())
+                setting.reset.emit('clicked')
+                pump_until(lambda: self.stored(key) == {} and not setting.reset.get_visible())
+        # The outside clients' own row says their profile's; a recipe's row, where nothing is no limit named, none.
+        self.assertTrue(self.dialog.profile_rows['limits.max_tool_calls'].row.get_tooltip_text().endswith(
+            ' Default: 50.'))
+        alone = SettingRow(None, lambda work: None, self.settings.registry.get('limits.max_turns'), layer='recipe')
+        self.assertEqual(alone.row.get_tooltip_text(), alone.descriptor.help())
 
     def test_each_approval_row_offers_every_value_the_policy_allows_in_words_and_writes_each(self):
         for key in [f'approval.{name}' for name in RISKS]:
@@ -893,7 +931,7 @@ class ToolsPageTests(PageCase):
         # says so, dim at its end. Emptied and applied, or reset, it is automatic again; 0 is kept, and sends none.
         key = settings_registry.MAX_OUTPUT
         descriptor = self.settings.registry.get(key)
-        self.assertEqual(descriptor.group.id, 'limits')
+        self.assertEqual(descriptor.group.id, 'reply_limits')
         self.assertIsNone(self.settings.resolve(key, 'tab').value)
         # The word waits for the value, and is not shown beside an error; a row whose descriptor has no word has none.
         alone = SettingRow(None, lambda work: None, descriptor)
@@ -952,7 +990,7 @@ class ToolsPageTests(PageCase):
                 setting, descriptor = self.row(key), self.settings.registry.get(key)
                 row = setting.row
                 self.assertEqual((descriptor.group.id, descriptor.per_profile, descriptor.session),
-                                 ('limits', True, True))
+                                 ('result_limits', True, True))
                 self.assertIsInstance(row, Adw.EntryRow)
                 pump_until(lambda: row.get_text() == '' and setting.empty.get_visible()
                            and setting.empty.get_label() == 'Automatic')
@@ -1076,7 +1114,7 @@ class ToolsPageTests(PageCase):
                 row = setting.row
                 pump_until(lambda: setting.loaded and row.get_text() == default and not setting.empty.get_visible())
                 self.assertEqual(setting.empty.get_label(), 'Unlimited')
-                self.assertTrue(row.get_tooltip_text().endswith('Empty means no limit.'))
+                self.assertTrue(row.get_tooltip_text().endswith(f'Empty means no limit. Default: {default}.'))
                 self.enter(row, bad)
                 pump_until(lambda: setting.error is not None)
                 self.assertEqual(self.stored(key), {})
@@ -1095,7 +1133,7 @@ class ToolsPageTests(PageCase):
     def test_an_unlimited_limit_warns_until_a_budget_or_a_time_limit_is_set(self):
         self.dialog.set_visible_page_name('tools')
         notes = self.dialog.unstopped.notes
-        self.assertEqual(list(notes), ['limits.max_tool_calls', 'limits.max_turns', 'limits.chat_tool_rounds'])
+        self.assertEqual(list(notes), ['limits.max_turns', 'limits.max_tool_calls', 'limits.chat_tool_rounds'])
         self.assertFalse(any(note.get_visible() for note in notes.values()))
         for key, note in notes.items():
             with self.subTest(key=key):
@@ -1596,9 +1634,9 @@ class McpClientsPageTests(PageCase):
         self.assertEqual((calls.row.get_text(), calls.reset.get_visible()), ('50', False))
         self.assertEqual(calls.row.get_tooltip_text(),
                          'How many tools one outside client may call before its calls are refused. Empty means no '
-                         'limit.')
+                         'limit. Default: 50.')
         self.assertEqual(self.mcp_row('limits.cost_budget').row.get_tooltip_text(),
-                         'The most one outside client may spend on paid hosts. Empty means no budget.')
+                         'The most one outside client may spend on paid hosts. Empty means no budget. Default: None.')
 
     def test_each_row_writes_the_mcp_profile_s_value_and_no_other(self):
         for key in ASKING:

@@ -56,7 +56,8 @@ The tab is split in two by a handle you can drag: the run above, and below it wh
 | **Sub-agents** | **Sub-agents** (see [Sub-agents](#sub-agents)); and while that is on, **Recipes sub-agents may run** |
 | **Skills** | **Skills**, a switch for all of them; **Search skills**, by name or description; then each skill a run would be offered, by the place it is kept in, the working folder's project first, with a choice for this session: **Off**, **Model Chooses** or **Always Loaded**. Click a skill to read it |
 | **Models** | **Roles** and **Allowed Models**, for this session (see [Session settings](#session-settings)) |
-| **Asking** | **Ask a Question**, when to ask for each class of call, **Maximum reply length (tokens)**, **Tool result share of the context (%)**, **Maximum tool result (tokens)**, **Assumed Context Size (tokens)** and the six figures after it in [Limits](#limits), for this session (see [Session settings](#session-settings)) |
+| **Asking** | **Ask a Question**, and when to ask for each class of call, for this session (see [Session settings](#session-settings)) |
+| **Limits** | The [limits](#limits) in their five groups, **Run Limits**, **Reply Limits**, **Tool Result Limits**, **Skill and Instruction Limits** and **Summary Limits**, for this session (see [Session settings](#session-settings)) |
 | **Instructions** | The orchestrator's instructions for this tab (see [The instructions](#the-instructions)) |
 | **Plan** | **Plan tool**, the plan's switch, and **Plan first**; the session's plan as it stands, and each sub-agent's (see [The Plan page](planning.md#the-plan-page)). While steps are left, its title says how many are done, such as **Plan 2/5** |
 
@@ -142,25 +143,25 @@ When a call needs a role that has no model, the run asks on a **Model needed** c
 | --- | --- | --- |
 | **Maximum turns** (`limits.max_turns`) | 50 | Requests to the orchestrator in one run. A retry after a failed request, the re-ask after a reply of reasoning alone, the nudge after an empty reply and the note after a reply cut off as the model reasoned each count as a turn |
 | **Maximum tool calls** (`limits.max_tool_calls`) | 100 | Tool calls in one run |
-| **Cost budget** (`limits.cost_budget`) | None | What a run may spend on paid hosts, in US dollars, of the replies whose cost is known |
-| **Run time limit** (`limits.max_minutes`) | None | Minutes a run may work. Time spent waiting for an answer does not count |
 | **Tool calls at once** (`limits.parallel_tool_calls`) | 4 | Approved calls of one turn that run at the same time |
 | **Agents at once** (`limits.agents_at_once`) | 3 | [Sub-agents](#sub-agents) of one run that work at the same time, from 1 to 8 |
-| **Maximum reply length (tokens)** (`agent.max_output_tokens`) | Automatic | Each reply of the orchestrator. Empty is automatic, 0 leaves it to the host, a number is a fixed cap |
-| **Tool result share of the context (%)** (`agent.result_share`) | Automatic | What a model reads of one tool's result, as a percent of its context, from 1 to 100. Empty is automatic: 12.5, an eighth |
-| **Maximum tool result (tokens)** (`agent.max_result_tokens`) | Automatic | What a model reads of one tool's result, whatever its context, at least 256. Empty is automatic: 32,768 |
-| **Assumed Context Size (tokens)** (`agent.assumed_context`) | 128,000 | The context a model is taken to have where neither its host nor you say, from 1,024 to 100,000,000. Not used on Ollama. A model's own **Context Size (tokens)** in **Manage Models** takes its place |
-| **Nearly full at this share of the context (%)** (`agent.near_full_share`) | 80 | The share of its context at which a request, the room kept for its reply counted in, is warned of, from 50 to 95 |
-| **Automatic reply share of the context (%)** (`agent.auto_output_share`) | 25 | What is kept for a reply of a model's context while **Maximum reply length** is automatic, from 5 to 50 |
-| **Automatic reply at most (tokens)** (`agent.auto_output_most`) | 32,768 | The most a reply may hold, whatever the context, while **Maximum reply length** is automatic, from 1,024 to 1,000,000 |
-| **Recent work a summary keeps (%)** (`agent.summary_kept_share`) | 50 | What the most recent work may fill, word for word, of the room a [summary](#summarising) works with, from 10 to 80 |
-| **Reading tools’ result (times a tool result)** (`agent.reading_factor`) | 2 | How many times one tool result `read`, `fetch_url` and the reading of a skill give where the context is known, from 1 to 4 |
-| **Project instructions at most (KiB)** (`agent.instructions_kib`) | 32 | How much of a project's `AGENTS.md` is read into a run, from 4 to 256 |
+| **Cost budget** (`limits.cost_budget`) | None | What a run may spend on paid hosts, in US dollars, of the replies whose cost is known |
+| **Run time limit** (`limits.max_minutes`) | None | Minutes a run may work. Time spent waiting for an answer does not count |
 | **Host web searches in one request** (`limits.host_searches`) | 5 | [Searches](#web-search-by-the-host) a model's host may make for one request, from 1 to 20. A chat's too |
 | **Commands left running in a run** (`limits.running_commands`) | 4 | Commands of one run that go on at once [past their time limit](os-agent.md#commands-that-keep-running), from 1 to 16 |
+| **Maximum reply length (tokens)** (`agent.max_output_tokens`) | Automatic | Each reply of the orchestrator. Empty is automatic, 0 leaves it to the host, a number is a fixed cap |
+| **Automatic reply share of the context (%)** (`agent.auto_output_share`) | 25 | What is kept for a reply of a model's context while **Maximum reply length** is automatic, from 5 to 50 |
+| **Automatic reply at most (tokens)** (`agent.auto_output_most`) | 32,768 | The most a reply may hold, whatever the context, while **Maximum reply length** is automatic, from 1,024 to 1,000,000 |
+| **Assumed Context Size (tokens)** (`agent.assumed_context`) | 128,000 | The context a model is taken to have where neither its host nor you say, from 1,024 to 100,000,000. Not used on Ollama. A model's own **Context Size (tokens)** in **Manage Models** takes its place |
+| **Nearly full at this share of the context (%)** (`agent.near_full_share`) | 80 | The share of its context at which a request, the room kept for its reply counted in, is warned of, from 50 to 95 |
+| **Tool result share of the context (%)** (`agent.result_share`) | Automatic | What a model reads of one tool's result, as a percent of its context, from 1 to 100. Empty is automatic: 12.5, an eighth |
+| **Maximum tool result (tokens)** (`agent.max_result_tokens`) | Automatic | What a model reads of one tool's result, whatever its context, at least 256. Empty is automatic: 32,768 |
+| **Reading tools’ result (times a tool result)** (`agent.reading_factor`) | 2 | How many times one tool result `read`, `fetch_url` and the reading of a skill give where the context is known, from 1 to 4 |
 | **Skill list share of the context (%)** (`skills.list_share`) | 2 | What the list of skills may fill of a model's context as an agent's run begins, as a percent, from 1 to 10. A longer list has its descriptions cut, then gives names alone, then only how many skills there are. Where a model's context is not known, the list may take 16,000 characters |
+| **Project instructions at most (KiB)** (`agent.instructions_kib`) | 32 | How much of a project's `AGENTS.md` is read into a run, from 4 to 256 |
+| **Recent work a summary keeps (%)** (`agent.summary_kept_share`) | 50 | What the most recent work may fill, word for word, of the room a [summary](#summarising) works with, from 10 to 80 |
 
-They are on the **Tools** page of Preferences under **Limits**. A [recipe](recipes.md) may lower them for its own runs.
+They are on the **Tools** page of Preferences, for every session, and on the tab's **Limits** page, for this one (see [Session settings](#session-settings)), in the same five groups, in the order of the table: **Run Limits**, from **Maximum turns** to **Commands left running in a run**; **Reply Limits**, to **Nearly full at this share of the context (%)**; **Tool Result Limits**, to **Reading tools’ result (times a tool result)**; **Skill and Instruction Limits**, to **Project instructions at most (KiB)**; and **Summary Limits**. Each row says its default, in its own words or, where you type the value, when you point at it. **Reset to Default** is shown on a row that holds a value of its own: in Preferences it brings the default back, and on the tab what Preferences says. **Run Limits** in Preferences also has **Rounds of tool calls in a chat** (`limits.chat_tool_rounds`), which is a chat's (see [Tool calling playground](tool-calling.md#rounds-of-tureens-tools-in-a-chat)): an agent's run never reads it, so the tab has no row for it. A [recipe](recipes.md) may lower them for its own runs.
 
 **Maximum reply length** has three meanings:
 
@@ -195,7 +196,7 @@ A host or model that takes no cap is sent none, whatever the setting. The cap co
 - a **Cost budget** or a **Run time limit**, where one is set;
 - **Stop**.
 
-Where neither is set, the row warns: **Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price.** Such hosts are OpenAI, Anthropic and Google Gemini: set a run time limit there. A sub-agent of a run with unlimited turns still ends with its run. A recipe, and an agent imported from elsewhere, may only lower a limit, so neither can bring **Unlimited** where your setting is a number.
+Where neither is set, a warning under the row, in Preferences and on the tab, says: **Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price.** Such hosts are OpenAI, Anthropic and Google Gemini: set a run time limit there. A sub-agent of a run with unlimited turns still ends with its run. A recipe, and an agent imported from elsewhere, may only lower a limit, so neither can bring **Unlimited** where your setting is a number.
 
 At the turn or call limit, or when the budget is spent, the run asks on a **Limit reached** card, for example **This run has reached its limit of turns: 50. Allow 50 more?** **Allow More** grants as many again, or for the budget as much again; **Finish Here** ends the run, completed, with the last reply that said something as its answer. Not answered in time, the run ends at the limit the same way.
 
@@ -278,7 +279,7 @@ The five tools are one switch, **Sub-agents** (**The agent may start other agent
 
 **A session from an earlier version** keeps the tools it had. A session of the kind that was called Conductor, or an unsent draft of one, that named no tools of its own still has what it had then: Tureen's own tools and the plan, with no file tool and no sub-agents, until you switch them on. Tureen marked such sessions and drafts as it upgraded its database to version 37 (see [Schema history](data-and-upgrades.md#schema-history)). A session that named its tools keeps them, as any does.
 
-**Agents at once** (`limits.agents_at_once`, 3), on the **Tools** page of Preferences under **Limits**, is how many sub-agents of a run may work at the same time, from 1 to 8. One more is refused, in words that tell the orchestrator to wait for one to end.
+**Agents at once** (`limits.agents_at_once`, 3), on the **Tools** page of Preferences and the tab's **Limits** page under **Run Limits**, is how many sub-agents of a run may work at the same time, from 1 to 8. One more is refused, in words that tell the orchestrator to wait for one to end.
 
 ### In the timeline
 
@@ -312,11 +313,12 @@ The orchestrator may keep a plan, a short list of the steps of its task, with **
 
 ## Session settings
 
-The **Models** and **Asking** pages set what this session's runs may do. Before the first run, what they hold is kept with the draft and sent with it.
+The **Models**, **Asking** and **Limits** pages set what this session's runs may do. Before the first run, what they hold is kept with the draft and sent with it.
 
 - **Roles**, on **Models**: a host and model for each role, for this session only. **Default** keeps the binding from Preferences, which the row names.
 - **Allowed Models**, on **Models**: **Only These Models** (**This session may use only the models chosen here.**) limits the session to the hosts and models you add with **Add Model** (**Every model** of a host, or one model). The list can only narrow the models Tureen allows; by default every model of every host is allowed.
-- **Asking**: **Ask a Question** (see [Questions with options](planning.md#questions-with-options)), and when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**; and **Maximum reply length (tokens)**, **Tool result share of the context (%)**, **Maximum tool result (tokens)**, **Assumed Context Size (tokens)** and the six figures after it in [Limits](#limits). A session may set these looser or stricter than Preferences. In a run with a working folder, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
+- **Asking**: **Ask a Question** (see [Questions with options](planning.md#questions-with-options)), and when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**. A session may set these looser or stricter than Preferences. In a run with a working folder, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
+- **Limits**: each of the [limits](#limits), for this session's runs, higher or lower than in Preferences. A row shows what the session's runs go by. One you change is the session's own, whatever Preferences says later, until **Reset to Default** on its row gives the session what Preferences says again. The warning under an **Unlimited** row goes by the session's own cost budget and time limit where it has them, and by Preferences' where it does not.
 
 Refusals, **Never Allow** rules, the allowed models and the limits always hold.
 
@@ -330,7 +332,7 @@ A *saved agent* is a name, a few words of description, and what a tab is set to,
 - the tools on the **Tools** page, and **Plan tool** and **Sub-agents**, where they differ from a new tab's;
 - the recipes sub-agents may run, by their names;
 - what the **Skills** page says of [skills](skills.md#choosing), by their names;
-- the session's **Roles** and **Allowed Models**, and its own settings, those of the **Asking** page among them.
+- the session's **Roles** and **Allowed Models**, and its own settings, those of the **Asking** and **Limits** pages among them.
 
 **It holds no folder and no task.** The working folder and the further folders are chosen in the tab each time, and a task kept with its settings is a [recipe](recipes.md).
 
@@ -353,7 +355,7 @@ The drop-down is off while a run is sent, while the tab loads, and while the ses
 - **Changed since:** a line over the pages says **“…” has changed since this tab took its settings.**, with **Use Its New Settings**, which copies the agent in again as it is now. A rename, or new words of description alone, is taken quietly, with no line.
 - **Deleted:** the line says **“…” was deleted. This tab keeps the settings it took from it.**
 
-**Its settings become the session's own,** as those of the **Asking** page are, so they may be looser than Preferences, as a session's may. An agent saved in the window holds what you set; one imported is checked against Preferences as it is imported, and not again: a setting made stricter in Preferences later does not change the agent, and choosing it gives the session the agent's value.
+**Its settings become the session's own,** as those of the **Asking** and **Limits** pages are, so they may be looser than Preferences, as a session's may. An agent saved in the window holds what you set; one imported is checked against Preferences as it is imported, and not again: a setting made stricter in Preferences later does not change the agent, and choosing it gives the session the agent's value.
 
 ### In the sidebar
 

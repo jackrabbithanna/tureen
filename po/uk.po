@@ -5256,9 +5256,29 @@ msgstr "Загальне"
 msgid "When to Ask"
 msgstr "Коли питати"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "Обмеження"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "Обмеження запуску"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "Обмеження відповіді"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "Обмеження результатів інструментів"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "Обмеження навичок та інструкцій"
+
+#: src/settings_descriptors.py
+msgid "Summary Limits"
+msgstr "Обмеження підсумку"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5459,6 +5479,11 @@ msgstr "Параметри"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "Скинути до типового"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "Типово: {value}."
 
 #: src/window.ui:82
 msgid "_Preferences"

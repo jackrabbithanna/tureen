@@ -364,7 +364,7 @@ Tureen has three skills of its own. They are on, have no scripts, and can be swi
 | Setting | What it does | At first | Where to set it |
 | --- | --- | --- | --- |
 | `skills.folders` | **Further folders of skills**: where else to look | None | The Skill Manager, under **Further Folders** |
-| `skills.list_share` | **Skill list share of the context (%)**: the most the list of skills may take, from 1 to 10 | 2 | Preferences, under [Limits](agents.md#limits) |
+| `skills.list_share` | **Skill list share of the context (%)**: the most the list of skills may take, from 1 to 10 | 2 | Preferences, or an Agents tab for its session, under **Skill and Instruction Limits** (see [Limits](agents.md#limits)) |
 
 Whether each skill is on is no setting. It is kept with the skill's name in Tureen's database.
 

@@ -5067,9 +5067,29 @@ msgstr "일반"
 msgid "When to Ask"
 msgstr "물어볼 때"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "한도"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "실행 한도"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "응답 한도"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "도구 결과 한도"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "스킬 및 지침 한도"
+
+#: src/settings_descriptors.py
+msgid "Summary Limits"
+msgstr "요약 한도"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5270,6 +5290,11 @@ msgstr "기본 설정"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "기본값으로 재설정"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "기본값: {value}."
 
 #: src/window.ui:82
 msgid "_Preferences"

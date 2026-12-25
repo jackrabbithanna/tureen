@@ -105,7 +105,13 @@ DESKTOP_SEARCH = Group('desktop_search', GENERAL, lambda: _('Desktop Search'), _
 # The policy's page: when to ask (`approval.*`), the limits on a run, and the remembered answers (`preferences`).
 TOOLS = Page('tools', lambda: _('Tools'), 'applications-engineering-symbolic')
 APPROVALS = Group('approvals', TOOLS, lambda: _('When to Ask'))
-LIMITS = Group('limits', TOOLS, lambda: _('Limits'))
+# The limits (step 14, WP-328), in five groups; their rows and the order they stand in, here and on the agent's tab, are
+# `settings_registry.LIMIT_ROWS`.
+RUN_LIMITS = Group('run_limits', TOOLS, lambda: _('Run Limits'))
+REPLY_LIMITS = Group('reply_limits', TOOLS, lambda: _('Reply Limits'))
+RESULT_LIMITS = Group('result_limits', TOOLS, lambda: _('Tool Result Limits'))
+SKILL_LIMITS = Group('skill_limits', TOOLS, lambda: _('Skill and Instruction Limits'))
+SUMMARY_LIMITS = Group('summary_limits', TOOLS, lambda: _('Summary Limits'))
 RULES = Group('rules', TOOLS, lambda: _('Rules'),
               lambda: _('Answers kept with Always Allow or Never Allow. Remove one to be asked again.'))
 

@@ -14,13 +14,15 @@ is empty and nothing that would stop what it counts is set (`stops`), a warning 
 from gettext import gettext as _
 from typing import Any, Mapping, Optional
 
-from .settings_descriptors import APPROVALS, LIMITS, Descriptor
+from .settings_descriptors import APPROVALS, RUN_LIMITS, Descriptor
 
 ASKING = ('never', 'once_per_run', 'always')
 # How many rounds of Tureen's tool calls a chat's model may make in one turn (`chat_run`).
 CHAT_TOOL_ROUNDS = 'limits.chat_tool_rounds'
 # How many sub-agents of an agent's run may work at once (`agent.subagents`).
 AGENTS_AT_ONCE = 'limits.agents_at_once'
+# How many approved tool calls of a run may work at once (`tools.executor`).
+PARALLEL_CALLS = 'limits.parallel_tool_calls'
 # How many minutes a run may work, every agent of it, before it stops and asks (`tools.policy.time_limit`).
 MAX_MINUTES = 'limits.max_minutes'
 # The most searches a model's host may make for one request, a chat's and an agent's run alike (step 14, WP-326,
@@ -91,47 +93,47 @@ DESCRIPTORS = (
                label=lambda: _('Maximum tool calls'),
                help=lambda: _('How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means '
                               'no limit.'),
-               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, tighter='smaller', group=RUN_LIMITS, shown=True, imports='confirm'),
     Descriptor(MAX_TURNS, 'number', 50, integer=True, minimum=1, nullable=True, empty=_unlimited,
                label=lambda: _('Maximum turns'),
                help=lambda: _('How many turns the orchestrator may take before it stops and asks. Empty means no '
                               'limit.'),
-               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
-    Descriptor('limits.parallel_tool_calls', 'number', 4, integer=True, minimum=1, maximum=4,
+               per_profile=True, session=True, tighter='smaller', group=RUN_LIMITS, shown=True, imports='confirm'),
+    Descriptor(PARALLEL_CALLS, 'number', 4, integer=True, minimum=1, maximum=4,
                label=lambda: _('Tool calls at once'),
                help=lambda: _('How many approved tool calls may run at the same time.'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=RUN_LIMITS, shown=True, imports='confirm'),
     # How many sub-agents of an agent's run work at once (step 10, WP-257, `agent.subagents`); shown in Preferences by
     # WP-262.
     Descriptor(AGENTS_AT_ONCE, 'number', 3, integer=True, minimum=1, maximum=8,
                label=lambda: _('Agents at once'),
                help=lambda: _('How many sub-agents of a run may work at the same time.'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=RUN_LIMITS, shown=True, imports='confirm'),
     Descriptor(COST_BUDGET, 'number', None, minimum=0, nullable=True,
                label=lambda: _('Cost budget'),
                help=lambda: _('The most a run may spend on paid hosts. Empty means no budget.'),
-               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, tighter='smaller', group=RUN_LIMITS, shown=True, imports='confirm'),
     # The run's time worked, every agent's, from its log's own times (step 10, WP-263, `policy.time_limit`).
     Descriptor(MAX_MINUTES, 'number', None, integer=True, minimum=1, nullable=True,
                label=lambda: _('Run time limit'),
                help=lambda: _('How many minutes a run may work before it stops and asks. Time spent waiting for an '
                               'answer does not count. Empty means no limit.'),
-               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, tighter='smaller', group=RUN_LIMITS, shown=True, imports='confirm'),
     Descriptor(CHAT_TOOL_ROUNDS, 'number', 20, integer=True, minimum=1, maximum=50, nullable=True, empty=_unlimited,
                label=lambda: _('Rounds of tool calls in a chat'),
                help=lambda: _('How many times a chat’s model may call tools in one turn before the turn ends. Empty '
                               'means no limit.'),
-               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, tighter='smaller', group=RUN_LIMITS, shown=True, imports='confirm'),
     Descriptor(HOST_SEARCHES, 'number', DEFAULT_HOST_SEARCHES, integer=True, minimum=1, maximum=20,
                label=lambda: _('Host web searches in one request'),
                help=lambda: _('How many web searches a model’s host may make for one request, and never more than Maximum '
                               'tool calls. The default is 5; a larger value lets one reply search more, and cost more.'),
-               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, tighter='smaller', group=RUN_LIMITS, shown=True, imports='confirm'),
     Descriptor(RUNNING_COMMANDS, 'number', DEFAULT_RUNNING_COMMANDS, integer=True, minimum=1, maximum=16,
                label=lambda: _('Commands left running in a run'),
                help=lambda: _('How many commands of one run may go on at once past their time limit. The default is 4; '
                               'with a smaller value, more commands are stopped at their time limit.'),
-               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, tighter='smaller', group=RUN_LIMITS, shown=True, imports='confirm'),
     _approval('paid', 'always', lambda: _('Paid hosts'),
               lambda: _('When to ask before a run uses a paid host.')),
     _approval('read', 'never', lambda: _('Reading'),

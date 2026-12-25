@@ -5194,9 +5194,29 @@ msgstr "सामान्य"
 msgid "When to Ask"
 msgstr "कब पूछना है"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "सीमाएँ"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "रन की सीमाएँ"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "उत्तर की सीमाएँ"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "टूल परिणाम की सीमाएँ"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "स्किल और निर्देशों की सीमाएँ"
+
+#: src/settings_descriptors.py
+msgid "Summary Limits"
+msgstr "सारांश की सीमाएँ"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5397,6 +5417,11 @@ msgstr "वरीयताएँ"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "डिफ़ॉल्ट पर रीसेट करें"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "डिफ़ॉल्ट: {value}।"
 
 #: src/window.ui:82
 msgid "_Preferences"

@@ -33,10 +33,11 @@ height to begin with. The editor holds the agent's row (the agent chosen, its ho
 the draft's and the run's actions), the task with Run at its right and the line on why Run is off under it, then a
 switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders, Tools, Sub-agents, Skills
 (`skills_page`, WP-304: what a run would be offered and what the session chooses of each), Models, Asking (with, at its
-head, the switch of the agent's question to the person, `ask_switch`, WP-290), Instructions, the orchestrator's own for
-this tab in place of the setting's (`_system`, the session's `request.system`), and Plan (`plan_page`, WP-283), the
-plan's switch over the session's plan as it stands and its sub-agents'. In recipe mode the form and the folder picker scroll together above Run, and the run's area has at
-least half of the tab's height to begin with. Run stays in view in both, with the line on why it is off.
+head, the switch of the agent's question to the person, `ask_switch`, WP-290), Limits (WP-328),
+Instructions, the orchestrator's own for this tab in place of the setting's (`_system`, the session's
+`request.system`), and Plan (`plan_page`, WP-283), the plan's switch over the session's plan as it stands and its
+sub-agents'. In recipe mode the form and the folder picker scroll together above Run, and the run's area has at least
+half of the tab's height to begin with. Run stays in view in both, with the line on why it is off.
 
 Saved agents (step 11, WP-272): the agent's drop-down offers "Agent", the built-in, then each saved agent
 (`agents/list`). Choosing one copies its settings into the tab (`choose_agent`): the model, Thinking, the
@@ -1236,7 +1237,7 @@ class AgentTab(Gtk.Box):
         self.skills_page = SkillsPage(engine, self._call, self._skills_chosen, self._skills_listed, self._present)
         self.completion = None if recipe is not None else SkillCompletion(
             self.chat_input.entry, self.skills_page.names, self.skills_page.need)
-        # The session's guardrails: the roles' models, the models it may use, and when to ask.
+        # The session's guardrails: the roles' models, the models it may use, when to ask, and its limits.
         self.guards = GuardPanel(engine, context.directory, self._call, profile=AGENT_PROFILE)
         self.guards.connect('changed', lambda *args: (self.draft.changed(), self._show_agent()))
         self.guards.connect('shown', lambda *args: self._show_agent())
@@ -1283,6 +1284,7 @@ class AgentTab(Gtk.Box):
             self.add_page('skills', _('Skills'), self.skills_page)
         self.add_page('models', _('Models'), self.guards.models_page)
         self.add_page('asking', _('Asking'), self.guards.asking_page)
+        self.add_page('limits', _('Limits'), self.guards.limits_page)
         self.plan_tab = None
         if recipe is None:
             self.add_page('instructions', _('Instructions'), self.instructions, framed=True)

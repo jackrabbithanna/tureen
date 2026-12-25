@@ -5057,9 +5057,29 @@ msgstr "常规"
 msgid "When to Ask"
 msgstr "何时询问"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "限制"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "运行限制"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "回复限制"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "工具结果限制"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "技能和说明限制"
+
+#: src/settings_descriptors.py
+msgid "Summary Limits"
+msgstr "总结限制"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5260,6 +5280,11 @@ msgstr "首选项"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "重置为默认"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "默认：{value}。"
 
 #: src/window.ui:82
 msgid "_Preferences"

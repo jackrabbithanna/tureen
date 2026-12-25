@@ -15,8 +15,8 @@ from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.errors import RecipeRefusedError
 from src.import_words import details
-from src.settings_policy import (CHAT_TOOL_ROUNDS, COST_BUDGET, DEFAULT_HOST_SEARCHES, MAX_MINUTES, MAX_TOOL_CALLS,
-                                 MAX_TURNS, UNLIMITED, unstopped, unstopped_words)
+from src.settings_policy import (CHAT_TOOL_ROUNDS, COST_BUDGET, DEFAULT_HOST_SEARCHES, HOST_SEARCHES, MAX_MINUTES,
+                                 MAX_TOOL_CALLS, MAX_TURNS, RUNNING_COMMANDS, UNLIMITED, unstopped, unstopped_words)
 from src.settings_registry import default_registry
 from src.settings_store import LooserValue
 from src.tools import host_search, policy
@@ -162,6 +162,15 @@ class LayerTests(Fixture):
                 self.assertEqual(len(self.found(document, imported=True)), 1)
                 self.settings.set(key, None, 'cli')
                 self.assertEqual(self.found(document, imported=True), [])
+
+    def test_an_agent_from_elsewhere_may_only_lower_a_limit_new_on_the_tab(self):
+        # WP-328: the agent tab has rows for them, so a saved agent carries them.
+        for key, lower, higher in ((HOST_SEARCHES, 2, 6), (RUNNING_COMMANDS, 1, 5)):
+            with self.subTest(key=key):
+                self.assertEqual(self.found(changed(AGENT, settings={key: higher})), [])
+                self.assertEqual(self.found(changed(AGENT, settings={key: higher}), imported=True), [
+                    {'field': f'settings.{key}', 'message': f'settings.{key}: {key} can only be made stricter here.'}])
+                self.assertEqual(self.found(changed(AGENT, settings={key: lower}), imported=True), [])
 
     def test_the_settings_file_holds_null_and_an_import_of_it_waits(self):
         registry = default_registry()

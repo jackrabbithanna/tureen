@@ -5207,9 +5207,29 @@ msgstr "عام"
 msgid "When to Ask"
 msgstr "متى يُسأل"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "الحدود"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "حدود التشغيل"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "حدود الرد"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "حدود نتائج الأدوات"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "حدود المهارات والتعليمات"
+
+#: src/settings_descriptors.py
+msgid "Summary Limits"
+msgstr "حدود التلخيص"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5410,6 +5430,11 @@ msgstr "التفضيلات"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "إعادة إلى الافتراضي"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "الافتراضي: {value}."
 
 #: src/window.ui:82
 msgid "_Preferences"

@@ -15,6 +15,10 @@ number in a spin row once its edit has settled. A value the descriptor or the st
 stored value stays as it was. Until its value has come the row cannot be changed; if it cannot be read, the row
 says so and can be. A value told while a spin row's edit has not settled leaves the edit as it is.
 
+A limit's row (`settings_registry.LIMIT_KEYS`) says the setting's default with its help (`default_words`, step 14,
+WP-328): the default of the profile it is for, or the descriptor's word for an empty one. A recipe's row does not: with
+nothing in it the recipe names no limit.
+
 Given `question`, `question(key, value)` gives (heading, body, answer) for a value to ask about before it is written,
 or None: the row then shows its stored value and cannot be changed until the question, with Cancel its default, is
 answered; the value is written only on that answer (the Folders page turning `agent.contain` or `agent.hide_home` off).
@@ -35,6 +39,7 @@ A row may also be made unavailable from outside (`set_available`): it cannot be 
 words to put under each, shown while its limit is empty and nothing that would stop what it counts is set there
 (`settings_policy.stops`).
 """
+import re
 from gettext import gettext as _
 
 from gi.repository import Adw, GLib, Gtk
@@ -42,11 +47,22 @@ from gi.repository import Adw, GLib, Gtk
 from ..engine.errors import EngineError
 from ..settings_descriptors import SettingRefused, validate
 from ..settings_policy import unstopped, unstopped_words
+from ..settings_registry import LIMIT_KEYS
 
 # How long a spin row waits after its last change before it writes.
 SETTLE_MS = 500
 # The range of a spin row whose descriptor gives no bound.
 UNBOUNDED = 10 ** 9
+
+
+def default_words(descriptor, profile=None) -> str:
+    """A limit's default in words, to stand after its help, the number as its row shows it; '' where the help gives the
+    figure itself, in whatever way its language groups digits."""
+    value = descriptor.profile_defaults.get(profile, descriptor.default)
+    if value is None:
+        return _('Default: {value}.').format(value=descriptor.empty() if descriptor.empty else _('None'))
+    figures = re.findall(r'\d+', re.sub(r'(?<=\d)[.,\s](?=\d{3}(?!\d))', '', descriptor.help()))
+    return '' if str(value) in figures else _('Default: {value}.').format(value=value)
 
 
 class SettingRow:
@@ -274,14 +290,21 @@ class SettingRow:
         if isinstance(self.row, Adw.ActionRow):
             self.row.set_subtitle(str(refusal))
 
+    def help(self):
+        """The descriptor's help, with a limit's default after it (see the module)."""
+        said = self.descriptor.help()
+        if self.key in LIMIT_KEYS and self.layer != 'recipe':
+            said = ' '.join(part for part in (said, default_words(self.descriptor, self.profile)) if part)
+        return said
+
     def _show_help(self):
         self.row.remove_css_class('error')
         self.warning.set_visible(False)
         self._emptied()
         if isinstance(self.row, Adw.ActionRow):
-            self.row.set_subtitle(self.descriptor.help())
+            self.row.set_subtitle(self.help())
         else:
-            self.row.set_tooltip_text(self.descriptor.help() or None)
+            self.row.set_tooltip_text(self.help() or None)
 
     @property
     def error(self):

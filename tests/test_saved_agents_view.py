@@ -17,7 +17,8 @@ import store_reads
 from src.agent import presets
 from src.engine import records as rec
 from src.import_words import not_on_words, value_words
-from src.settings_registry import AGENT_PROMPT, DEFAULT_AGENT_PROMPT, MAX_OUTPUT, default_registry
+from src.settings_policy import HOST_SEARCHES, MAX_TURNS
+from src.settings_registry import AGENT_PROMPT, DEFAULT_AGENT_PROMPT, LIST_SHARE, MAX_OUTPUT, default_registry
 from src.widgets.agent_list import SaveAgentDialog
 from test_agent_view import WAIT, AgentCase, pick, strings
 from test_chat_view import answer
@@ -129,9 +130,10 @@ class SavedAgentsTests(AgentCase):
                    and tab.guards.whole[host].get_sensitive(), timeout=WAIT)
         tab.guards.whole[host].activate()
         self.show_page(tab, 'asking')
-        read, longest = tab.guards.asking['approval.read'], tab.guards.asking[MAX_OUTPUT]
+        read, longest = tab.guards.asking['approval.read'], tab.guards.limits[MAX_OUTPUT]
         pump_until(lambda: read.loaded and longest.loaded, timeout=WAIT)
         read.row.set_selected(read.descriptor.choices.index('always'))
+        self.show_page(tab, 'limits')
         longest.row.set_text('2048')
         longest.row.emit('apply')
         guards = {'roles': {'writer': {'hostId': host, 'model': 'test'}},
@@ -194,6 +196,42 @@ class SavedAgentsTests(AgentCase):
         self.assertEqual((again._folder, again.chat_input.entry.read_draft()), (None, ''))
         self.assertFalse(again.agent_mark.get_visible())
         self.assertEqual(again.line_words().split(' · ')[0], 'Writer')
+
+    def test_the_limits_set_in_a_tab_are_kept_by_an_agent_saved_from_it_and_come_back_when_it_is_chosen(self):
+        """WP-328: the limits new on the tab, an empty one among them."""
+        window, _first = self.window()
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        self.show_page(tab, 'limits')
+        limits = tab.guards.limits
+        pump_until(lambda: all(row.loaded for row in limits.values()), timeout=WAIT)
+        limits[MAX_TURNS].row.set_text('')
+        limits[MAX_TURNS].row.emit('apply')
+        limits[HOST_SEARCHES].row.set_value(2)
+        limits[LIST_SHARE].row.set_value(7)
+        chosen = {MAX_TURNS: None, HOST_SEARCHES: 2, LIST_SHARE: 7}
+        pump_until(lambda: tab.guards.own_overrides == chosen, timeout=WAIT)
+        self.click(tab.save_agent_button)
+        tab.save_dialog.name_row.set_text('Limited')
+        self.click(tab.save_dialog.save_button)
+        pump_until(lambda: self.agent('Limited') is not None and self.chosen(tab) == 'Limited'
+                   and tab.save_dialog is None, timeout=WAIT)
+        self.assertEqual(self.agent('Limited')['document']['settings'], chosen)
+        # In another tab, whose rows show the profile's until it is chosen.
+        again = self.ready(self.opened(window.new_agent_tab()))
+        self.show_page(again, 'limits')
+        limits = again.guards.limits
+        pump_until(lambda: all(row.loaded for row in limits.values()) and 'Limited' in strings(again.agent_choice),
+                   timeout=WAIT)
+        self.assertEqual((limits[MAX_TURNS].row.get_text(), limits[HOST_SEARCHES].row.get_value(),
+                          limits[LIST_SHARE].row.get_value()), ('50', 5, 2))
+        again.agent_choice.set_selected(strings(again.agent_choice).index('Limited'))
+        self.taken(again, 'Limited')
+        pump_until(lambda: again.guards.values() == {'overrides': chosen} and limits[MAX_TURNS].empty.get_visible()
+                   and limits[HOST_SEARCHES].row.get_value() == 2 and limits[LIST_SHARE].row.get_value() == 7
+                   and all(limits[key].reset.get_visible() for key in chosen), timeout=WAIT)
+        self.assertEqual([key for key, row in limits.items() if row.reset.get_visible()], list(chosen))
+        self.assertTrue(again.guards.unstopped.notes[MAX_TURNS].get_visible())
+        self.assertFalse(again.agent_mark.get_visible())
 
     # Done when 2: a change marks the agent; Save Changes clears the mark and stores it.
 

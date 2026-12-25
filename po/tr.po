@@ -5213,9 +5213,29 @@ msgstr "Genel"
 msgid "When to Ask"
 msgstr "Ne zaman sorulacağı"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "Sınırlar"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "Çalıştırma Sınırları"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "Yanıt Sınırları"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "Araç Sonucu Sınırları"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "Beceri ve Yönerge Sınırları"
+
+#: src/settings_descriptors.py
+msgid "Summary Limits"
+msgstr "Özet Sınırları"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5416,6 +5436,11 @@ msgstr "Tercihler"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "Varsayılana sıfırla"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "Varsayılan: {value}."
 
 #: src/window.ui:82
 msgid "_Preferences"

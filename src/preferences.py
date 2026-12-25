@@ -32,11 +32,11 @@ from .engine import own
 from .engine.errors import EngineError
 from .rule_words import rule_words
 from .settings_descriptors import (ACTIVITY, APPROVALS, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, FOLDER_LIST,
-                                   FOLDER_RULES, GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group, Page)
+                                   FOLDER_RULES, GENERAL, NOTIFICATIONS, RULES, TOOLS, Group, Page)
 from .allowed_entries import merged
 from .settings_policy import UNLIMITED
-from .settings_registry import (DEFAULT_MODEL, MCP_CALL_SECONDS, MCP_HTTP as HTTP_ON, MCP_HTTP_PORT, MCP_IDLE_SECONDS,
-                                MCP_START_SECONDS, QUICK_ASK_MODEL, QUICK_ASK_SHORTCUT, SEARCH_ENABLED,
+from .settings_registry import (DEFAULT_MODEL, LIMIT_KEYS, LIMIT_ROWS, MCP_CALL_SECONDS, MCP_HTTP as HTTP_ON, MCP_HTTP_PORT,
+                                MCP_IDLE_SECONDS, MCP_START_SECONDS, QUICK_ASK_MODEL, QUICK_ASK_SHORTCUT, SEARCH_ENABLED,
                                 SEARCH_MESSAGE_TEXT, default_registry)
 from .widgets.agent_folders import AgentFolders, FolderMode, setting_question
 from .widgets.mcp_clients import McpHttp, McpModels, McpTools
@@ -848,7 +848,7 @@ COLUMN_ROWS = ((HOSTS, DefaultHostRow), (MODELS, DefaultModelRow), (MODELS, Quic
                (SETTINGS_FILE, SettingsFileRows))
 # The groups in the order they stand; any other after them, in the order met.
 ORDER = (HOSTS.id, MODELS.id, NOTIFICATIONS.id, DESKTOP_SEARCH.id, ACTIVITY.id, SETTINGS_FILE.id, ROLES.id,
-         APPROVALS.id, LIMITS.id, RULES.id, MCP_TOOLS.id, MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id,
+         APPROVALS.id, *(group.id for group, _keys in LIMIT_ROWS), RULES.id, MCP_TOOLS.id, MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id,
          SERVERS_LIST.id, SERVERS_LIMITS.id, FOLDER_COMMANDS.id, FOLDER_LIST.id, FOLDER_RULES.id, FOLDER_FILES.id)
 # A switch's row that cannot be changed while another's switch is off, by key: the key it follows. Its value is kept.
 FOLLOWS = {SEARCH_MESSAGE_TEXT: SEARCH_ENABLED}
@@ -888,7 +888,10 @@ class PreferencesDialog(Adw.PreferencesDialog):
                    if getattr(kind, 'setting', None) is None or kind.setting in registry]
         placed += [(descriptor.group, descriptor) for descriptor in registry if descriptor.shown]
         placed += [(group, (registry.get(key), words)) for key, group, words in MCP_ROWS if key in registry]
-        placed.sort(key=lambda item: ORDER.index(item[0].id) if item[0].id in ORDER else len(ORDER))
+        placed.sort(key=lambda item: (ORDER.index(item[0].id) if item[0].id in ORDER else len(ORDER),
+                                      # The limits in their own order; any other rows in the order declared.
+                                      LIMIT_KEYS.index(item[1].key) if getattr(item[1], 'key', None) in LIMIT_KEYS
+                                      else 0))
         for group, what in placed:
             if isinstance(what, type):
                 row = (what(context, shortcut) if getattr(what, 'portal', False)

@@ -5294,9 +5294,29 @@ msgstr "Général"
 msgid "When to Ask"
 msgstr "Quand demander"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "Limites"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "Limites d’une exécution"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "Limites de la réponse"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "Limites des résultats d’outil"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "Limites des compétences et des instructions"
+
+#: src/settings_descriptors.py
+msgid "Summary Limits"
+msgstr "Limites du résumé"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5497,6 +5517,11 @@ msgstr "Préférences"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "Rétablir la valeur par défaut"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "Par défaut : {value}."
 
 #: src/window.ui:82
 msgid "_Preferences"

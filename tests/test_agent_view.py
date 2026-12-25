@@ -768,6 +768,7 @@ class AgentViewTests(AgentCase):
         for name, each in (('folders', tab.folders), ('tools', tab.tools_list), ('agents', tab.agents_list),
                            ('skills', tab.skills_page),
                            ('models', tab.guards.models_page), ('asking', tab.guards.asking_page),
+                           ('limits', tab.guards.limits_page),
                            ('instructions', tab.instructions), ('plan', tab.plan_page)):
             self.assertTrue(each.is_ancestor(tab.page_scrollers[name]))
 

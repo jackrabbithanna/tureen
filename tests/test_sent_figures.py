@@ -1,7 +1,8 @@
 """The figures that shape what a model is sent, which a person may set (step 14, WP-326), without widgets: each at its
 least, its default and its most, on the function that reads it and on what that function feeds; each at its default as
 the figure that was fixed before; no corner of them that leaves a request without room for its reply; and a run that goes
-by them, the host's searches one number for the whole of it."""
+by them, the host's searches one number for the whole of it. And the limits' groups (WP-328): every one a session's
+setting, the list of skills' share among them."""
 import itertools
 import json
 import os
@@ -13,13 +14,14 @@ from unittest.mock import patch
 from src.agent import context as contexts
 from src.agent import instructions, loop, presets
 from src.agent import summary as summaries
+from src.agent.skill_list import NAMES, SHORT, WHOLE
 from src.context import describe_context, estimate_context
 from src.engine import records as rec
 from src.records import WireOptions
 from src.settings_descriptors import SettingRefused, validate
 from src.settings_policy import HOST_SEARCHES, MAX_TOOL_CALLS, RUNNING_COMMANDS
-from src.settings_registry import (AUTO_OUTPUT_MOST, AUTO_OUTPUT_SHARE, INSTRUCTIONS_KIB, MAX_OUTPUT, NEAR_FULL,
-                                   READING_FACTOR, SUMMARY_KEPT, default_registry)
+from src.settings_registry import (AUTO_OUTPUT_MOST, AUTO_OUTPUT_SHARE, INSTRUCTIONS_KIB, LIMIT_KEYS, LIMIT_ROWS, LIST_SHARE,
+                                   MAX_OUTPUT, NEAR_FULL, READING_FACTOR, SUMMARY_KEPT, default_registry)
 from src.settings_store import LooserValue
 from src.tools import host_search, paths, running, types, web
 from src.tools import os as os_tools
@@ -29,6 +31,7 @@ from test_agent_summary import SummaryCase, counting, reading, summary
 from test_chat_run import LoopCase, call, done, piece
 from test_host_search import SearchCase, entry_of
 from test_project_instructions import InstructionsCase
+from test_skill_list import RunCase as SkillRunCase
 
 # Each setting's least, default (the figure fixed before) and most, and the function that reads it from a run's settings.
 FIGURES = {
@@ -170,6 +173,23 @@ class FigureTests(unittest.TestCase):
                 self.assertIn(f'this run already keeps {words}', str(refused.exception))
 
 
+class GroupTests(unittest.TestCase):
+    """The limits as Preferences and the agent's tab show them (WP-328)."""
+
+    def test_each_limit_is_in_its_group_once_and_may_be_a_session_s_own(self):
+        registry = default_registry()
+        self.assertEqual(len(set(LIMIT_KEYS)), len(LIMIT_KEYS))
+        for group, keys in LIMIT_ROWS:
+            # A limit declared in the group and not listed, or listed and declared in another, is found here.
+            self.assertEqual({entry.key for entry in registry if entry.group is group}, set(keys), group.id)
+            for key in keys:
+                entry = registry.get(key)
+                with self.subTest(key=key):
+                    self.assertEqual((entry.kind, entry.shown, entry.per_profile, entry.session),
+                                     ('number', True, True, True))
+        self.assertLessEqual({entry.key for entry in registry if entry.key.startswith('limits.')}, set(LIMIT_KEYS))
+
+
 class SameTests(unittest.TestCase):
     """With nothing set, each figure is what it was."""
 
@@ -287,6 +307,25 @@ class ReadIntoRunTests(InstructionsCase):
                 value, = self.kept(self.done_run()['id'])
                 self.assertEqual((value['bytes'], value['cut']), (min(size, 40) * 1024, size < 40))
                 self.assertIn(value['content'], self.system(-1))
+
+
+class SkillShareTests(SkillRunCase):
+    def test_a_session_s_own_share_is_its_run_s(self):
+        """The list of skills fits whole or not by the share the session holds, whatever is set below it (WP-328)."""
+        self.small(65536)
+        for number in range(20):
+            self.add(f's{number:02}', 'x' * 900)
+        target = {'target': rec.target('a41d', 'small')}
+        forms = []
+        for overrides in ({}, {LIST_SHARE: 10}, {LIST_SHARE: 1}):
+            session = {'session_settings': {'overrides': overrides}} if overrides else {}
+            task = self.done_run(**target, **session)
+            forms.append(self.lists(task['id'])[0]['form'])
+            self.assertEqual(self.db.runs.get_session(task['contextId'])['settings'].get('overrides', {}), overrides)
+        self.db.settings.set(LIST_SHARE, 10, 'agent')
+        task = self.done_run(**target, session_settings={'overrides': {LIST_SHARE: 1}})
+        forms.append(self.lists(task['id'])[0]['form'])
+        self.assertEqual(forms, [SHORT, WHOLE, NAMES, NAMES])
 
 
 class SearchTests(SearchCase, AgentCase):

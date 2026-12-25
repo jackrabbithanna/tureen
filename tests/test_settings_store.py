@@ -178,7 +178,7 @@ KEYS = {
     'activity.keep_days': (30, {}, False, False),
     'agent.max_output_tokens': (None, {}, True, True),
     'agent.result_share': (None, {}, True, True),
-    'skills.list_share': (2, {}, True, False),
+    'skills.list_share': (2, {}, True, True),
     'agent.max_result_tokens': (None, {}, True, True),
     'agent.assumed_context': (128000, {}, True, True),
     'agent.near_full_share': (80, {}, True, True),

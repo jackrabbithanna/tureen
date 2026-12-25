@@ -5064,9 +5064,29 @@ msgstr "全般"
 msgid "When to Ask"
 msgstr "確認するタイミング"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "上限"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "実行の上限"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "返信の上限"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "ツール結果の上限"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "スキルと指示の上限"
+
+#: src/settings_descriptors.py
+msgid "Summary Limits"
+msgstr "要約の上限"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5267,6 +5287,11 @@ msgstr "設定"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "既定に戻す"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "既定: {value}。"
 
 #: src/window.ui:82
 msgid "_Preferences"

@@ -4,8 +4,9 @@ from gettext import gettext as _
 from typing import Any, Mapping, Optional
 
 from . import search_reader, settings_policy
-from .settings_descriptors import (ACTIVITY, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, LIMITS, NOTIFICATIONS,
-                                   Descriptor, Registry)
+from .settings_descriptors import (ACTIVITY, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, NOTIFICATIONS,
+                                   REPLY_LIMITS, RESULT_LIMITS, RUN_LIMITS, SKILL_LIMITS, SUMMARY_LIMITS, Descriptor,
+                                   Registry)
 
 DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
                            label=lambda: _('Default model'),
@@ -211,68 +212,68 @@ DESCRIPTORS = (
                               'automatic, worked out for each model from its context and the most it writes. 0 '
                               'leaves it to the host. A number above the model’s own most is brought down to it.'),
                empty=lambda: _('Automatic'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=REPLY_LIMITS, shown=True, imports='confirm'),
     Descriptor(RESULT_SHARE, 'number', None, minimum=1, maximum=100, nullable=True,
                label=lambda: _('Tool result share of the context (%)'),
                help=lambda: _('How much of a model’s context one tool result may fill, as a percent. Empty is '
                               'automatic: 12.5, an eighth. A result that is larger is stored, and the model is given '
                               'what fits and how to read the rest.'),
                empty=lambda: _('Automatic'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=RESULT_LIMITS, shown=True, imports='confirm'),
     Descriptor(MAX_RESULT, 'number', None, integer=True, minimum=256, nullable=True,
                label=lambda: _('Maximum tool result (tokens)'),
                help=lambda: _('The most tokens of one tool result a model is given, whatever its context. Empty is '
                               'automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 '
                               'tokens, or to this where it is lower.'),
                empty=lambda: _('Automatic'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=RESULT_LIMITS, shown=True, imports='confirm'),
     Descriptor(ASSUMED_CONTEXT, 'number', DEFAULT_ASSUMED_CONTEXT, integer=True, minimum=CONTEXT_LEAST,
                maximum=CONTEXT_MOST,
                label=lambda: _('Assumed Context Size (tokens)'),
                help=lambda: _('The context a model is taken to have where neither its host nor you say. A model’s own '
                               'Context Size in Manage Models takes its place.'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=REPLY_LIMITS, shown=True, imports='confirm'),
     Descriptor(NEAR_FULL, 'number', DEFAULT_NEAR_FULL, integer=True, minimum=50, maximum=95,
                label=lambda: _('Nearly full at this share of the context (%)'),
                help=lambda: _('How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a '
                               'percent. The default is 80; a smaller value warns sooner.'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=REPLY_LIMITS, shown=True, imports='confirm'),
     Descriptor(AUTO_OUTPUT_SHARE, 'number', DEFAULT_AUTO_OUTPUT_SHARE, integer=True, minimum=5, maximum=50,
                label=lambda: _('Automatic reply share of the context (%)'),
                help=lambda: _('Where Maximum reply length is automatic, how much of a model’s context is kept for a '
                               'reply, as a percent. The default is 25; a larger value allows longer replies and leaves '
                               'less room for the work before them.'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=REPLY_LIMITS, shown=True, imports='confirm'),
     Descriptor(AUTO_OUTPUT_MOST, 'number', DEFAULT_AUTO_OUTPUT_MOST, integer=True, minimum=1024, maximum=1_000_000,
                label=lambda: _('Automatic reply at most (tokens)'),
                help=lambda: _('Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the '
                               'model’s context. The default is 32,768; a larger value allows longer replies from a '
                               'model with a large context.'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=REPLY_LIMITS, shown=True, imports='confirm'),
     Descriptor(SUMMARY_KEPT, 'number', DEFAULT_SUMMARY_KEPT, integer=True, minimum=10, maximum=80,
                label=lambda: _('Recent work a summary keeps (%)'),
                help=lambda: _('When earlier work is summarised, how much of the room in the context the most recent work '
                               'may keep word for word, as a percent. The default is 50; a larger value keeps more of it '
                               'and leaves less room before the next summary.'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=SUMMARY_LIMITS, shown=True, imports='confirm'),
     Descriptor(READING_FACTOR, 'number', DEFAULT_READING_FACTOR, integer=True, minimum=1, maximum=4,
                label=lambda: _('Reading tools’ result (times a tool result)'),
                help=lambda: _('How many times the size of one tool result a model is given when it reads a file, a web '
                               'page or a skill. The default is 2; a larger value reads a long text in fewer calls and '
                               'fills the context sooner.'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=RESULT_LIMITS, shown=True, imports='confirm'),
     Descriptor(INSTRUCTIONS_KIB, 'number', DEFAULT_INSTRUCTIONS_KIB, integer=True, minimum=4, maximum=256,
                label=lambda: _('Project instructions at most (KiB)'),
                help=lambda: _('How much of a project’s AGENTS.md an agent is given with every request. The default is 32; '
                               'a larger value gives more of a long file and leaves less room for the work.'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=SKILL_LIMITS, shown=True, imports='confirm'),
     Descriptor(LIST_SHARE, 'number', DEFAULT_LIST_SHARE, minimum=1, maximum=10,
                label=lambda: _('Skill list share of the context (%)'),
                help=lambda: _('How much of a model’s context the list of skills may fill as an agent’s run begins, as a '
                               'percent. A longer list has its descriptions cut, then names alone, then only how many '
                               'skills there are. Where a model’s context is not known, the list may take 16,000 '
                               'characters.'),
-               per_profile=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=SKILL_LIMITS, shown=True, imports='confirm'),
     Descriptor(MCP_TOOLS, 'names', [],
                label=lambda: _('Tools switched off for MCP clients'),
                help=lambda: _('The tools programs that reach Tureen over MCP may neither list nor call.'),
@@ -349,6 +350,19 @@ DESCRIPTORS = (
                imports='confirm'),
 )
 
+
+# The limits' groups (step 14, WP-328), in the order they stand on Preferences' Tools page and on the agent tab's Limits
+# page (which leaves out a chat's rounds, `widgets.session_guards`), and each one's rows in theirs.
+LIMIT_ROWS = (
+    (RUN_LIMITS, (settings_policy.MAX_TURNS, settings_policy.MAX_TOOL_CALLS, settings_policy.PARALLEL_CALLS,
+                  settings_policy.AGENTS_AT_ONCE, settings_policy.CHAT_TOOL_ROUNDS, settings_policy.COST_BUDGET,
+                  settings_policy.MAX_MINUTES, settings_policy.HOST_SEARCHES, settings_policy.RUNNING_COMMANDS)),
+    (REPLY_LIMITS, (MAX_OUTPUT, AUTO_OUTPUT_SHARE, AUTO_OUTPUT_MOST, ASSUMED_CONTEXT, NEAR_FULL)),
+    (RESULT_LIMITS, (RESULT_SHARE, MAX_RESULT, READING_FACTOR)),
+    (SKILL_LIMITS, (LIST_SHARE, INSTRUCTIONS_KIB)),
+    (SUMMARY_LIMITS, (SUMMARY_KEPT,)),
+)
+LIMIT_KEYS = tuple(key for _group, keys in LIMIT_ROWS for key in keys)
 
 _WHOLE = {descriptor.key: descriptor for descriptor in (*settings_policy.DESCRIPTORS, *DESCRIPTORS)
           if descriptor.integer and not descriptor.nullable}

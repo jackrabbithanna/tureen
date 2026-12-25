@@ -36,7 +36,7 @@ The current release uses database schema version 45.
 - **Tool calls at once:** 4, was 2.
 - **Rounds of tool calls in a chat:** 20, was 8.
 
-A value you set stays, and so does one a saved agent or a recipe names. To have a run ask sooner, set a **Cost budget** or a **Run time limit**, or the old numbers, under **Limits** on the **Tools** page of Preferences (see [Limits](agents.md#limits)).
+A value you set stays, and so does one a saved agent or a recipe names. To have a run ask sooner, set a **Cost budget** or a **Run time limit**, or the old numbers, under **Run Limits** on the **Tools** page of Preferences (see [Limits](agents.md#limits)).
 
 Upgrades run automatically on startup, with progress and a recoverable error screen. If you close Tureen during an upgrade, it waits for the database operation to finish.
 
