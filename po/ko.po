@@ -15264,6 +15264,181 @@ msgstr "계획을 승인할까요?"
 msgid "Approve the plan, version {n}?"
 msgstr "계획 버전 {n}을(를) 승인할까요?"
 
+#: src/widgets/plan_page.py src/widgets/plan_question.py
+msgid "Open Plan"
+msgstr "계획 열기"
+
+#: src/widgets/plan_window.py
+msgid "Added"
+msgstr "추가됨"
+
+#: src/widgets/plan_window.py
+msgid "Removed"
+msgstr "제거됨"
+
+#: src/widgets/plan_window.py
+msgid "Changed"
+msgstr "변경됨"
+
+#: src/widgets/plan_window.py
+msgid "No differences"
+msgstr "차이 없음"
+
+#. Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with version {n}: {counts}"
+msgstr "버전 {n}과(와) 비교: {counts}"
+
+#. Translators: under a block of a plan document that was changed: opens to the block as it was.
+#: src/widgets/plan_window.py
+msgid "Before"
+msgstr "이전 내용"
+
+#. Translators: before a drop-down of the versions of a plan document.
+#: src/widgets/plan_window.py
+msgid "Compare with"
+msgstr "비교 대상"
+
+#: src/widgets/plan_window.py
+msgid "Copy"
+msgstr "복사"
+
+#: src/widgets/plan_window.py
+msgid "Save as Markdown…"
+msgstr "Markdown으로 저장…"
+
+#: src/widgets/plan_window.py
+msgid "Show It"
+msgstr "보기"
+
+#. Translators: over the headings of a plan document.
+#: src/widgets/plan_window.py
+msgid "Contents"
+msgstr "목차"
+
+#: src/widgets/plan_window.py
+msgid "Plan document"
+msgstr "계획 문서"
+
+#: src/widgets/plan_window.py
+msgid "Previous Change"
+msgstr "이전 변경"
+
+#: src/widgets/plan_window.py
+msgid "Next Change"
+msgstr "다음 변경"
+
+#: src/widgets/plan_window.py
+msgid "Send Back"
+msgstr "돌려보내기"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Words…"
+msgstr "의견과 함께 돌려보내기…"
+
+#. Translators: the title of the window with a session's plan document; {title} is the session's.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan · {title}"
+msgstr "계획 · {title}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be read: {0}"
+msgstr "계획을 읽을 수 없습니다: {0}"
+
+#. Translators: a version of a plan document with which the agent took the document away.
+#: src/widgets/plan_window.py
+msgid "cleared"
+msgstr "지워짐"
+
+#. Translators: each of these says what a version of a plan document is, as in "Version 3 (newest, approved)".
+#: src/widgets/plan_window.py
+msgid "newest"
+msgstr "최신"
+
+#: src/widgets/plan_window.py
+msgid "approved"
+msgstr "승인됨"
+
+#: src/widgets/plan_window.py
+msgid "from the answer"
+msgstr "답변에서 보관됨"
+
+#: src/widgets/plan_window.py
+msgid "from a replaced turn"
+msgstr "대체된 차례에서 작성됨"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n}"
+msgstr "버전 {n}"
+
+#. Translators: a version of a plan document, and what it is, as in "Version 3 (newest)".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} ({words})"
+msgstr "버전 {n} ({words})"
+
+#. Translators: over a plan document while an older version of it is read; {n} is the newer one's number.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} has been written."
+msgstr "버전 {n}이(가) 작성되었습니다."
+
+#: src/widgets/plan_window.py
+msgid "This version is no longer kept."
+msgstr "이 버전은 더 이상 보관되지 않습니다."
+
+#: src/widgets/plan_window.py
+msgid "The agent cleared the plan here."
+msgstr "에이전트가 여기에서 계획을 지웠습니다."
+
+#. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
+#. "Change 2 of 5: Added".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Change {n} of {count}: {mark}"
+msgstr "변경 {count}개 중 {n}번째: {mark}"
+
+#. Translators: in the window of a plan document, at another version than the one to approve.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The question is about version {n}."
+msgstr "질문은 버전 {n}에 관한 것입니다."
+
+#: src/widgets/plan_window.py
+msgid "Plan saved"
+msgstr "계획을 저장했습니다"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be saved: {0}"
+msgstr "계획을 저장할 수 없습니다: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Save Plan"
+msgstr "계획 저장"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} added"
+msgid_plural "{n} added"
+msgstr[0] "추가 {n}개"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} removed"
+msgid_plural "{n} removed"
+msgstr[0] "제거 {n}개"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "변경 {n}개"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "계획이 승인되지 않았습니다: 물어볼 사람이 없었습니다."

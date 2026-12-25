@@ -315,6 +315,7 @@ class SessionPage(Adw.NavigationPage):
         if self.closed:
             return
         self.timeline.relabel()
+        self.rows.plan_moved()
         can, left = self.rows.reverting.run_state(newest(self.timeline))
         self.revert_all_button.set_visible(bool(left))
         self.revert_all_button.set_sensitive(can)
@@ -358,12 +359,14 @@ class SessionPage(Adw.NavigationPage):
 
     def rejoin(self):
         if not self.closed:
+            self.rows.plan_rejoined()
             self.timeline.rejoin()
 
     def close(self):
         if self.closed:
             return
         self.closed = True
+        self.rows.close_plan()
         self.timeline.close()
         self.answers.close()
 

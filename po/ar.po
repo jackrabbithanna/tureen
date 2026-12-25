@@ -15735,6 +15735,196 @@ msgstr "الموافقة على الخطة؟"
 msgid "Approve the plan, version {n}?"
 msgstr "الموافقة على الخطة، الإصدار {n}؟"
 
+#: src/widgets/plan_page.py src/widgets/plan_question.py
+msgid "Open Plan"
+msgstr "فتح الخطة"
+
+#: src/widgets/plan_window.py
+msgid "Added"
+msgstr "أُضيف"
+
+#: src/widgets/plan_window.py
+msgid "Removed"
+msgstr "أُزيل"
+
+#: src/widgets/plan_window.py
+msgid "Changed"
+msgstr "تغيّر"
+
+#: src/widgets/plan_window.py
+msgid "No differences"
+msgstr "لا فروق"
+
+#. Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with version {n}: {counts}"
+msgstr "مقارنةً بالإصدار {n}: {counts}"
+
+#. Translators: under a block of a plan document that was changed: opens to the block as it was.
+#: src/widgets/plan_window.py
+msgid "Before"
+msgstr "قبل"
+
+#. Translators: before a drop-down of the versions of a plan document.
+#: src/widgets/plan_window.py
+msgid "Compare with"
+msgstr "مقارنة مع"
+
+#: src/widgets/plan_window.py
+msgid "Copy"
+msgstr "نسخ"
+
+#: src/widgets/plan_window.py
+msgid "Save as Markdown…"
+msgstr "حفظ بصيغة Markdown…"
+
+#: src/widgets/plan_window.py
+msgid "Show It"
+msgstr "عرضه"
+
+#. Translators: over the headings of a plan document.
+#: src/widgets/plan_window.py
+msgid "Contents"
+msgstr "المحتويات"
+
+#: src/widgets/plan_window.py
+msgid "Plan document"
+msgstr "وثيقة الخطة"
+
+#: src/widgets/plan_window.py
+msgid "Previous Change"
+msgstr "التغيير السابق"
+
+#: src/widgets/plan_window.py
+msgid "Next Change"
+msgstr "التغيير التالي"
+
+#: src/widgets/plan_window.py
+msgid "Send Back"
+msgstr "إعادة"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Words…"
+msgstr "إعادتها مع كلمات…"
+
+#. Translators: the title of the window with a session's plan document; {title} is the session's.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan · {title}"
+msgstr "الخطة · {title}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be read: {0}"
+msgstr "تعذّرت قراءة الخطة: {0}"
+
+#. Translators: a version of a plan document with which the agent took the document away.
+#: src/widgets/plan_window.py
+msgid "cleared"
+msgstr "ممسوح"
+
+#. Translators: each of these says what a version of a plan document is, as in "Version 3 (newest, approved)".
+#: src/widgets/plan_window.py
+msgid "newest"
+msgstr "الأحدث"
+
+#: src/widgets/plan_window.py
+msgid "approved"
+msgstr "موافَق عليه"
+
+#: src/widgets/plan_window.py
+msgid "from the answer"
+msgstr "من الإجابة"
+
+#: src/widgets/plan_window.py
+msgid "from a replaced turn"
+msgstr "من دور استُبدل"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n}"
+msgstr "الإصدار {n}"
+
+#. Translators: a version of a plan document, and what it is, as in "Version 3 (newest)".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} ({words})"
+msgstr "الإصدار {n} ({words})"
+
+#. Translators: over a plan document while an older version of it is read; {n} is the newer one's number.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} has been written."
+msgstr "كُتب الإصدار {n}."
+
+#: src/widgets/plan_window.py
+msgid "This version is no longer kept."
+msgstr "لم يعد هذا الإصدار محفوظًا."
+
+#: src/widgets/plan_window.py
+msgid "The agent cleared the plan here."
+msgstr "مسح الوكيل الخطة هنا."
+
+#. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
+#. "Change 2 of 5: Added".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Change {n} of {count}: {mark}"
+msgstr "التغيير {n} من {count}: {mark}"
+
+#. Translators: in the window of a plan document, at another version than the one to approve.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The question is about version {n}."
+msgstr "السؤال عن الإصدار {n}."
+
+#: src/widgets/plan_window.py
+msgid "Plan saved"
+msgstr "حُفظت الخطة"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be saved: {0}"
+msgstr "تعذّر حفظ الخطة: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Save Plan"
+msgstr "حفظ الخطة"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} added"
+msgid_plural "{n} added"
+msgstr[0] "المضاف: {n}"
+msgstr[1] "المضاف: {n}"
+msgstr[2] "المضاف: {n}"
+msgstr[3] "المضاف: {n}"
+msgstr[4] "المضاف: {n}"
+msgstr[5] "المضاف: {n}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} removed"
+msgid_plural "{n} removed"
+msgstr[0] "المُزال: {n}"
+msgstr[1] "المُزال: {n}"
+msgstr[2] "المُزال: {n}"
+msgstr[3] "المُزال: {n}"
+msgstr[4] "المُزال: {n}"
+msgstr[5] "المُزال: {n}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "المتغيّر: {n}"
+msgstr[1] "المتغيّر: {n}"
+msgstr[2] "المتغيّر: {n}"
+msgstr[3] "المتغيّر: {n}"
+msgstr[4] "المتغيّر: {n}"
+msgstr[5] "المتغيّر: {n}"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "لم تتم الموافقة على الخطة: لم يكن هناك من يُسأل."

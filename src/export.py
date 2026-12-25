@@ -273,11 +273,11 @@ NAME_BYTES = 200
 READ_TIMES = 4
 
 
-def _file_name(name, fallback):
+def _file_name(name, fallback, ending='.json'):
     kept = ''.join('_' if character in '/\\' or not character.isprintable() else character for character in name or '')
     kept = kept.strip(' .')
     cut = kept.encode('utf-8')[:NAME_BYTES].decode('utf-8', 'ignore').strip(' .')
-    return (cut or fallback) + '.json'
+    return (cut or fallback) + ending
 
 
 def recipe_file_name(name):
@@ -289,6 +289,11 @@ def recipe_file_name(name):
 def agent_file_name(name):
     """The name a saved agent's file is offered under, made as a recipe's (`recipe_file_name`)."""
     return _file_name(name, 'agent')
+
+
+def plan_file_name(title):
+    """The name a version of a plan document is offered under: its title, made as a recipe's name is, and `.md`."""
+    return _file_name(title, 'plan', '.md')
 
 
 def _most_read():
@@ -380,11 +385,34 @@ def choose_agent_import(parent, submit, done):
     _choose_import(parent, submit, done, _('Import Agent'), read_agent)
 
 
+def choose_save(parent, submit, title, name, data, done):
+    """Ask where to save `data`, offering `name`, and write it there on a worker (`submit`); `done(error)` on the main loop
+    once it is written, with None or the words of why it is not. Nothing where the person chose no place."""
+    from gi.repository import Gio, GLib, Gtk
+    dialog = Gtk.FileDialog(title=title, initial_name=name)
+
+    def chosen(dialog, result):
+        try:
+            file = dialog.save_finish(result)
+        except GLib.Error:
+            return
+
+        def write():
+            error = None
+            try:
+                file.replace_contents(data, None, False, Gio.FileCreateFlags.REPLACE_DESTINATION, None)
+            except Exception as exc:
+                error = (exc.message if isinstance(exc, GLib.Error) else str(exc)) or _('Error occurred.')
+            GLib.idle_add(lambda: done(error) and False)
+        submit(write)
+    dialog.save(parent, None, chosen)
+
+
 def _choose_export(parent, submit, get, title, file_name, exported, gone):
     """Ask where to save what `get()` reads on a worker (`submit`), a stored record with its `name` and `document`
     (None: gone), offering `file_name(name)`; it is written on a worker as JSON (`recipe_json`). What happens is said
     in the window's plain words (`say`): `exported`, `gone`, or what went wrong."""
-    from gi.repository import Gio, GLib, Gtk
+    from gi.repository import GLib
 
     def say(words):
         parent.say(words)
@@ -401,24 +429,8 @@ def _choose_export(parent, submit, get, title, file_name, exported, gone):
         if found is None:
             say(error or gone)
             return
-        dialog = Gtk.FileDialog(title=title, initial_name=file_name(found['name']))
-        text = recipe_json(found['document']).encode('utf-8')
-
-        def chosen(dialog, result):
-            try:
-                file = dialog.save_finish(result)
-            except GLib.Error:
-                return
-
-            def write():
-                try:
-                    file.replace_contents(text, None, False, Gio.FileCreateFlags.REPLACE_DESTINATION, None)
-                    GLib.idle_add(say, exported)
-                except Exception as exc:
-                    GLib.idle_add(say, (exc.message if isinstance(exc, GLib.Error) else str(exc))
-                                  or _('Error occurred.'))
-            submit(write)
-        dialog.save(parent, None, chosen)
+        choose_save(parent, submit, title, file_name(found['name']), recipe_json(found['document']).encode('utf-8'),
+                    lambda error: say(exported if error is None else error))
     submit(read)
 
 

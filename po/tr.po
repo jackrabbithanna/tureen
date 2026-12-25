@@ -15493,6 +15493,184 @@ msgstr "Plan onaylansın mı?"
 msgid "Approve the plan, version {n}?"
 msgstr "Planın {n}. sürümü onaylansın mı?"
 
+#: src/widgets/plan_page.py src/widgets/plan_question.py
+msgid "Open Plan"
+msgstr "Planı Aç"
+
+#: src/widgets/plan_window.py
+msgid "Added"
+msgstr "Eklendi"
+
+#: src/widgets/plan_window.py
+msgid "Removed"
+msgstr "Kaldırıldı"
+
+#: src/widgets/plan_window.py
+msgid "Changed"
+msgstr "Değişti"
+
+#: src/widgets/plan_window.py
+msgid "No differences"
+msgstr "Fark yok"
+
+#. Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with version {n}: {counts}"
+msgstr "{n}. sürümle karşılaştırıldı: {counts}"
+
+#. Translators: under a block of a plan document that was changed: opens to the block as it was.
+#: src/widgets/plan_window.py
+msgid "Before"
+msgstr "Önceki hâli"
+
+#. Translators: before a drop-down of the versions of a plan document.
+#: src/widgets/plan_window.py
+msgid "Compare with"
+msgstr "Karşılaştır"
+
+#: src/widgets/plan_window.py
+msgid "Copy"
+msgstr "Kopyala"
+
+#: src/widgets/plan_window.py
+msgid "Save as Markdown…"
+msgstr "Markdown Olarak Kaydet…"
+
+#: src/widgets/plan_window.py
+msgid "Show It"
+msgstr "Göster"
+
+#. Translators: over the headings of a plan document.
+#: src/widgets/plan_window.py
+msgid "Contents"
+msgstr "İçindekiler"
+
+#: src/widgets/plan_window.py
+msgid "Plan document"
+msgstr "Plan belgesi"
+
+#: src/widgets/plan_window.py
+msgid "Previous Change"
+msgstr "Önceki Değişiklik"
+
+#: src/widgets/plan_window.py
+msgid "Next Change"
+msgstr "Sonraki Değişiklik"
+
+#: src/widgets/plan_window.py
+msgid "Send Back"
+msgstr "Geri Gönder"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Words…"
+msgstr "Sözlerle Geri Gönder…"
+
+#. Translators: the title of the window with a session's plan document; {title} is the session's.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan · {title}"
+msgstr "Plan · {title}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be read: {0}"
+msgstr "Plan okunamadı: {0}"
+
+#. Translators: a version of a plan document with which the agent took the document away.
+#: src/widgets/plan_window.py
+msgid "cleared"
+msgstr "temizlendi"
+
+#. Translators: each of these says what a version of a plan document is, as in "Version 3 (newest, approved)".
+#: src/widgets/plan_window.py
+msgid "newest"
+msgstr "en yeni"
+
+#: src/widgets/plan_window.py
+msgid "approved"
+msgstr "onaylandı"
+
+#: src/widgets/plan_window.py
+msgid "from the answer"
+msgstr "yanıttan"
+
+#: src/widgets/plan_window.py
+msgid "from a replaced turn"
+msgstr "değiştirilen bir turdan"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n}"
+msgstr "Sürüm {n}"
+
+#. Translators: a version of a plan document, and what it is, as in "Version 3 (newest)".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} ({words})"
+msgstr "Sürüm {n} ({words})"
+
+#. Translators: over a plan document while an older version of it is read; {n} is the newer one's number.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} has been written."
+msgstr "{n}. sürüm yazıldı."
+
+#: src/widgets/plan_window.py
+msgid "This version is no longer kept."
+msgstr "Bu sürüm artık saklanmıyor."
+
+#: src/widgets/plan_window.py
+msgid "The agent cleared the plan here."
+msgstr "Ajan planı burada temizledi."
+
+#. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
+#. "Change 2 of 5: Added".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Change {n} of {count}: {mark}"
+msgstr "Değişiklik {n}/{count}: {mark}"
+
+#. Translators: in the window of a plan document, at another version than the one to approve.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The question is about version {n}."
+msgstr "Soru {n}. sürümle ilgili."
+
+#: src/widgets/plan_window.py
+msgid "Plan saved"
+msgstr "Plan kaydedildi"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be saved: {0}"
+msgstr "Plan kaydedilemedi: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Save Plan"
+msgstr "Planı Kaydet"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} added"
+msgid_plural "{n} added"
+msgstr[0] "{n} eklendi"
+msgstr[1] "{n} eklendi"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} removed"
+msgid_plural "{n} removed"
+msgstr[0] "{n} kaldırıldı"
+msgstr[1] "{n} kaldırıldı"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "{n} değişti"
+msgstr[1] "{n} değişti"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "Plan onaylanmadı: sorulabilecek kimse yoktu."

@@ -22,6 +22,8 @@ its place and goes back. Over the approved text a line says when it was approved
 
 **Copy Plan** (WP-287), under the session's plan and shown with it, puts the plan on the clipboard, the document as it is
 drawn and then the steps as an export writes them in Markdown (`markdown`), and says so as the app's other copies do (`feedback.copy_text`).
+**Open Plan** (WP-332), beside it where the session has a document, opens the plan's window (`plan_window`) at the version
+drawn: `open_plan(version)`, the tab's.
 
 What it shows is given (`show`, `show_document`): the tab reads the plan from a run under way's events and from the
 engine's `sessions/plan` and `sessions/planDocument` (`agent_view`). `title()` is the page's title, with the count while steps are left."""
@@ -40,10 +42,12 @@ from .tool_switches import boxed
 class PlanPage(Gtk.Box):
     """See the module. `changed()` is called when the person switches the plan."""
 
-    def __init__(self, changed: Callable[[], Any], plan_again: Optional[Callable[[], Any]] = None) -> None:
+    def __init__(self, changed: Callable[[], Any], plan_again: Optional[Callable[[], Any]] = None,
+                 open_plan: Optional[Callable[[int], Any]] = None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.changed = changed
         self.plan_again = plan_again
+        self.open_plan = open_plan
         self.restoring = False
         self.list = boxed(_('Plan'))
         self.switch = Adw.SwitchRow(title=_('Plan tool'), use_markup=False, title_lines=2,
@@ -69,9 +73,14 @@ class PlanPage(Gtk.Box):
         for child in (self.version_line, self.swap, self.approved_on, self.document_text, self.earlier, self.drawing):
             self.plan_box.append(child)
         # Copy Plan (WP-287): the plan as an export writes it, shown with the plan.
-        self.copy = Gtk.Button(label=_('Copy Plan'), halign=Gtk.Align.START)
+        self.copy = Gtk.Button(label=_('Copy Plan'))
         self.copy.connect('clicked', lambda button: copy_text(button, self.markdown()))
-        self.plan_box.append(self.copy)
+        self.open = Gtk.Button(label=_('Open Plan'), visible=False)
+        self.open.connect('clicked', self._open)
+        buttons = Adw.WrapBox(child_spacing=6, line_spacing=6)
+        buttons.append(self.copy)
+        buttons.append(self.open)
+        self.plan_box.append(buttons)
         # Where Plan first is on and the session's plan was approved: the line, and Plan Again.
         self.approved_box = Gtk.Box(spacing=12, visible=False)
         self.approved_line = Gtk.Label(label=_('This session’s plan was approved.'), xalign=0, wrap=True,
@@ -124,6 +133,12 @@ class PlanPage(Gtk.Box):
         self._show_document()
         self._show_plan_box()
 
+    def _open(self, _button) -> None:
+        number = self.approval.get('version') if self._swapped and self.approval is not None else (
+            self.document.get('version') if self.document is not None else None)
+        if self.open_plan is not None and number is not None:
+            self.open_plan(number)
+
     def _swap(self, _button) -> None:
         self._swapped = not self._swapped
         self._show_document()
@@ -154,6 +169,7 @@ class PlanPage(Gtk.Box):
         assert isinstance(label, Gtk.Label)
         label.set_text(_('Show the Newest Version') if self._swapped else _('Show the Approved Version'))
         self.swap.set_visible(swaps)
+        self.open.set_visible(self.document is not None)
         if shown != self._text:
             self._text = shown
             self.document_text.update(shown or '')

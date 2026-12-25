@@ -6,7 +6,8 @@ plan document it asks about
 role planner planned and another does the work, both named (`run_words.planned_by_words`, WP-289); the document, which the
 owner reads by its number (`answering.Answering.document`), drawn as a reply is drawn and scrolled within the card's
 bounds where it is long; the checklist as it stands under it, where there is one, drawn by the timeline's `PlanDrawing`;
-a field for words; and the buttons **Approve**, **Send Back With Words** (which sends
+**Open Plan** (WP-332), which opens the document at that version in the plan's window (`plan_window`); a field for words; and
+the buttons **Approve**, **Send Back With Words** (which sends
 the field's words) and **Stop**. Answered, the card says what was answered, with the words where there were any
 (`timeline.answered_words`). A reader of the screen is told the heading, each step's status in words and each button.
 Approve waits until the document is read; where it could not be, or the question names none, the beginning of the answer
@@ -51,9 +52,9 @@ class PlanQuestionCard(Gtk.Box):
     """The card: see the module. `draw(fields, said)` with the question's fields and what the owner says of it:
     `ready` (its buttons may be pressed), `offer` (False: no answer is offered here), `choice` and `chosen` (an answer
     kept until the run's other questions have theirs), `document` (the text of the version asked about) and `reading`
-    (it is being read)."""
+    (it is being read). `open_plan(version)` opens the plan's window at the version asked about."""
 
-    def __init__(self, answer: Callable[[dict], None]) -> None:
+    def __init__(self, answer: Callable[[dict], None], open_plan: Optional[Callable[[int], Any]] = None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=['card', 'timeline-card'],
                          accessible_role=Gtk.AccessibleRole.GROUP)
         self._answer = answer
@@ -69,6 +70,10 @@ class PlanQuestionCard(Gtk.Box):
         self.view = MarkdownView()
         self.text = Gtk.ScrolledWindow(child=self.view, max_content_height=TEXT_HEIGHT, propagate_natural_height=True,
                                        hscrollbar_policy=Gtk.PolicyType.NEVER)
+        # The document at full size, in the plan's window (WP-332).
+        self.open = Gtk.Button(label=_('Open Plan'), halign=Gtk.Align.START)
+        self.open.connect('clicked', lambda _button: open_plan(self.version)
+                          if open_plan is not None and self.version is not None else None)
         self.words = Gtk.Entry(placeholder_text=_('What to change'), hexpand=True)
         self.words.update_property([Gtk.AccessibleProperty.LABEL], [_('What to change')])
         self.expires = tl._label(css_classes=['dim-label'])
@@ -86,7 +91,8 @@ class PlanQuestionCard(Gtk.Box):
             self._ids.append(option_id)
         self.chosen = tl._label(css_classes=['dim-label'])
         self.answered = tl._label(css_classes=['dim-label'])
-        for widget in (top, self.models, self.text, self.plan, self.words, self.expires, self.actions, self.chosen, self.answered):
+        for widget in (top, self.models, self.text, self.open, self.plan, self.words, self.expires, self.actions,
+                       self.chosen, self.answered):
             self.append(widget)
         self._shown: Optional[str] = None
         self.version: Optional[int] = None  # the one drawn
@@ -106,6 +112,7 @@ class PlanQuestionCard(Gtk.Box):
         found = asked(fields)
         version = found.get('version')
         self.version = version if type(version) is int else None
+        self.open.set_visible(self.version is not None)
         # Translators: the heading of the card that asks for a plan's approval; {n} is the plan document's version.
         heading = (_('Approve the plan, version {n}?').format(n=self.version) if self.version is not None
                    else _('Approve the plan?'))

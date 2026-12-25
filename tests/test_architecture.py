@@ -26,7 +26,7 @@ HEADLESS = ['agent/__init__.py', 'agent/ask_user.py', 'agent/blocks.py', 'agent/
             'engine/artifacts.py', 'engine/drafts.py', 'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/own.py',
             'engine/ordering.py', 'engine/peer.py', 'engine/sessions.py', 'engine/hosts.py', 'engine/models.py', 'engine/names.py',
             'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/settings_import.py', 'engine/rules.py', 'engine/recipes.py', 'engine/agents.py', 'engine/skills.py', 'engine/skill_imports.py', 'engine/skill_making.py', 'engine/skill_updates.py', 'engine/skillsmp.py', 'engine/roles.py', 'engine/servers.py', 'engine/folders.py', 'engine/changes.py', 'engine/tools.py', 'engine/library.py', 'engine/imports.py',
-            'engine/upkeep.py', 'mcp/__init__.py', 'mcp/client.py', 'mcp/client_http.py', 'mcp/http.py', 'mcp/http_token.py', 'mcp/jsonrpc.py', 'mcp/server.py', 'knowledge_service.py', 'lanes.py', 'settings_registry.py', 'rule_words.py', 'allowed_entries.py', 'hidden_text.py', 'line_diff.py', 'skill_choice.py', 'too_long.py', 'window_context.py',
+            'engine/upkeep.py', 'mcp/__init__.py', 'mcp/client.py', 'mcp/client_http.py', 'mcp/http.py', 'mcp/http_token.py', 'mcp/jsonrpc.py', 'mcp/server.py', 'knowledge_service.py', 'lanes.py', 'settings_registry.py', 'rule_words.py', 'allowed_entries.py', 'hidden_text.py', 'line_diff.py', 'plan_compare.py', 'skill_choice.py', 'too_long.py', 'window_context.py',
             'directory.py', 'keys.py', 'image_bounds.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',

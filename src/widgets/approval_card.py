@@ -729,6 +729,11 @@ class ApprovalRow(tl.InterruptRow):
         self.agent: Optional[AskQuestionCard] = None  # made for the agent's questions (WP-290)
         self.skill: Optional[CreateSkillCard] = None  # made for a skill the agent wrote (WP-312)
 
+    def _open_plan(self, version: int) -> None:
+        timeline = self.timeline
+        if timeline is not None:
+            timeline.emit('open-plan', version)
+
     def _picker(self, kind: str, role: str, interrupt_id: str):
         """The owner's picker for a role's question (`timeline.pickers`, a callable of the kind, the role and the
         question's interrupt id)."""
@@ -738,7 +743,7 @@ class ApprovalRow(tl.InterruptRow):
         said = self.said()
         plan = plan_question(fields)
         if plan and self.planned is None:
-            self.planned = PlanQuestionCard(self._send)
+            self.planned = PlanQuestionCard(self._send, self._open_plan)
             self.append(self.planned)
         if self.planned is not None:
             self.planned.set_visible(plan)

@@ -15260,6 +15260,181 @@ msgstr "計画を承認しますか?"
 msgid "Approve the plan, version {n}?"
 msgstr "計画のバージョン {n} を承認しますか?"
 
+#: src/widgets/plan_page.py src/widgets/plan_question.py
+msgid "Open Plan"
+msgstr "計画を開く"
+
+#: src/widgets/plan_window.py
+msgid "Added"
+msgstr "追加"
+
+#: src/widgets/plan_window.py
+msgid "Removed"
+msgstr "削除"
+
+#: src/widgets/plan_window.py
+msgid "Changed"
+msgstr "変更"
+
+#: src/widgets/plan_window.py
+msgid "No differences"
+msgstr "違いはありません"
+
+#. Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with version {n}: {counts}"
+msgstr "バージョン {n} との比較: {counts}"
+
+#. Translators: under a block of a plan document that was changed: opens to the block as it was.
+#: src/widgets/plan_window.py
+msgid "Before"
+msgstr "変更前"
+
+#. Translators: before a drop-down of the versions of a plan document.
+#: src/widgets/plan_window.py
+msgid "Compare with"
+msgstr "比較対象"
+
+#: src/widgets/plan_window.py
+msgid "Copy"
+msgstr "コピー"
+
+#: src/widgets/plan_window.py
+msgid "Save as Markdown…"
+msgstr "Markdown として保存…"
+
+#: src/widgets/plan_window.py
+msgid "Show It"
+msgstr "表示"
+
+#. Translators: over the headings of a plan document.
+#: src/widgets/plan_window.py
+msgid "Contents"
+msgstr "目次"
+
+#: src/widgets/plan_window.py
+msgid "Plan document"
+msgstr "計画書"
+
+#: src/widgets/plan_window.py
+msgid "Previous Change"
+msgstr "前の変更"
+
+#: src/widgets/plan_window.py
+msgid "Next Change"
+msgstr "次の変更"
+
+#: src/widgets/plan_window.py
+msgid "Send Back"
+msgstr "差し戻す"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Words…"
+msgstr "言葉を添えて差し戻す…"
+
+#. Translators: the title of the window with a session's plan document; {title} is the session's.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan · {title}"
+msgstr "計画 · {title}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be read: {0}"
+msgstr "計画を読み取れませんでした: {0}"
+
+#. Translators: a version of a plan document with which the agent took the document away.
+#: src/widgets/plan_window.py
+msgid "cleared"
+msgstr "消去"
+
+#. Translators: each of these says what a version of a plan document is, as in "Version 3 (newest, approved)".
+#: src/widgets/plan_window.py
+msgid "newest"
+msgstr "最新"
+
+#: src/widgets/plan_window.py
+msgid "approved"
+msgstr "承認済み"
+
+#: src/widgets/plan_window.py
+msgid "from the answer"
+msgstr "回答から"
+
+#: src/widgets/plan_window.py
+msgid "from a replaced turn"
+msgstr "置き換えられたターンから"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n}"
+msgstr "バージョン {n}"
+
+#. Translators: a version of a plan document, and what it is, as in "Version 3 (newest)".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} ({words})"
+msgstr "バージョン {n} ({words})"
+
+#. Translators: over a plan document while an older version of it is read; {n} is the newer one's number.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} has been written."
+msgstr "バージョン {n} が書かれました。"
+
+#: src/widgets/plan_window.py
+msgid "This version is no longer kept."
+msgstr "このバージョンはもう保存されていません。"
+
+#: src/widgets/plan_window.py
+msgid "The agent cleared the plan here."
+msgstr "エージェントがここで計画を消去しました。"
+
+#. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
+#. "Change 2 of 5: Added".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Change {n} of {count}: {mark}"
+msgstr "変更 {n}/{count}: {mark}"
+
+#. Translators: in the window of a plan document, at another version than the one to approve.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The question is about version {n}."
+msgstr "質問はバージョン {n} についてのものです。"
+
+#: src/widgets/plan_window.py
+msgid "Plan saved"
+msgstr "計画を保存しました"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be saved: {0}"
+msgstr "計画を保存できませんでした: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Save Plan"
+msgstr "計画を保存"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} added"
+msgid_plural "{n} added"
+msgstr[0] "追加 {n}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} removed"
+msgid_plural "{n} removed"
+msgstr[0] "削除 {n}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "変更 {n}"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "計画は承認されませんでした: 尋ねられる人がいませんでした。"

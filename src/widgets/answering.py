@@ -81,7 +81,10 @@ class Answering:
         self.engine, self.directory, self.timeline, self.call = engine, directory, timeline, call
         self.session, self.profile = session, profile
         self.closing, self.blocked, self.gone = closing, blocked, gone
-        self.said, self.refresh, self.cancel = said, refresh, cancel
+        self.refresh, self.cancel = refresh, cancel
+        self._said = said
+        # The words of the last answer's failure, for the plan's window (WP-332), which answers here too.
+        self.failure = ''
         # The generation each waiting run had when the view read it waiting: what an answer is sent with.
         self.generations: dict = {}
         # The waiting runs whose generation is being read.
@@ -100,6 +103,11 @@ class Answering:
         # A role question's picker, kept while its question waits.
         self.pickers = Pickers(self._picker)
         timeline.pickers = self.pickers.get
+
+    def said(self, words):
+        """An answer's failure, or '' for none: kept, and said by the view."""
+        self.failure = words
+        self._said(words)
 
     def _picker(self, kind, role):
         return session_picker(self.directory, self.engine, self.call, kind, role, self.session(), self.profile)
@@ -227,7 +235,7 @@ class Answering:
         generation was read, it is held until it is (`read_generation`). `done()` once it was taken."""
         if self.answering or self.closing():
             return
-        self.answering = True
+        self.answering, self.failure = True, ''
         generation = self.generations.get(task_id)
         if generation is None:
             self.held = (task_id, make, stale, self._asked_now(), done)

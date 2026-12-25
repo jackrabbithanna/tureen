@@ -409,8 +409,8 @@ class PlanPageTests(AgentCase):
         pump_until(lambda: texts(page.line) == [_(OFF)] and tab._tools is not None, timeout=WAIT)
         self.assertNotIn(plans.NAME, tab.tool_names())
         self.assertEqual(tab.plan_tab.get_title(), _('Plan'))
-        # No plan: no Copy Plan.
-        self.assertFalse(page.copy.is_visible())
+        # No plan: no Copy Plan, and no Open Plan (WP-332).
+        self.assertFalse(page.copy.is_visible() or page.open.is_visible())
         # A draft with no session reads nothing.
         self.assertIsNone(tab._plan_key)
         self.assertEqual(tab._plan_asked, 0)
@@ -433,6 +433,8 @@ class PlanPageTests(AgentCase):
         self.assertFalse(page.line.get_visible() or page.drawing.get_visible() or page.version_line.get_visible()
                          or page.swap.get_visible() or page.approved_on.get_visible())
         self.assertEqual(page.markdown(), '# Tidy the notes\n\nBody.')
+        self.show_page(tab, 'plan')
+        self.assertEqual((page.open.get_label(), page.open.is_visible()), (_('Open Plan'), True))
 
     def test_copy_plan_puts_on_the_clipboard_what_an_export_writes_of_the_plan(self):
         # WP-287: the test display's own clipboard, read back through GDK; the export read from the engine.
@@ -614,7 +616,8 @@ class PlanPageTests(AgentCase):
     def test_the_card_waits_for_the_document_and_draws_the_answer_s_beginning_where_it_cannot_be_read(self):
         # WP-331: the card alone, as its owner tells it of the read.
         sent: list = []
-        card = PlanQuestionCard(sent.append)
+        opened: list = []
+        card = PlanQuestionCard(sent.append, opened.append)
         fields = {'reason': ev.QUESTION, 'state': rd.OPEN, 'metadata': {'planApproval': {
             'version': 3, 'plan': {'steps': []}, 'answer': 'The beginning…', 'messageId': 'm'}}}
         card.draw(fields, {'ready': True, 'document': None, 'reading': True})
@@ -627,6 +630,10 @@ class PlanPageTests(AgentCase):
         card.words.set_text(' Shorter. ')
         card.buttons[1].emit('clicked')
         self.assertEqual(sent, [{'optionId': 'plan_revise', 'version': 3, 'message': 'Shorter.'}])
+        card.open.emit('clicked')  # the plan's window (WP-332), at the version asked about
+        self.assertEqual((opened, card.open.get_visible()), ([3], True))
+        card.draw({**fields, 'metadata': {'planApproval': {'plan': {'steps': []}, 'answer': 'A.', 'messageId': 'm'}}}, {})
+        self.assertFalse(card.open.get_visible())
 
     def test_planned_by_the_planner_s_model_the_card_names_both_and_the_timeline_says_where_the_run_s_own_took_over(self):
         # WP-289: the role planner bound to another model than the tab's own, one listed after it, which the tab does

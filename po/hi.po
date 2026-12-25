@@ -15475,6 +15475,184 @@ msgstr "योजना स्वीकृत करें?"
 msgid "Approve the plan, version {n}?"
 msgstr "योजना, संस्करण {n} स्वीकृत करें?"
 
+#: src/widgets/plan_page.py src/widgets/plan_question.py
+msgid "Open Plan"
+msgstr "योजना खोलें"
+
+#: src/widgets/plan_window.py
+msgid "Added"
+msgstr "जोड़ा गया"
+
+#: src/widgets/plan_window.py
+msgid "Removed"
+msgstr "हटाया गया"
+
+#: src/widgets/plan_window.py
+msgid "Changed"
+msgstr "बदला गया"
+
+#: src/widgets/plan_window.py
+msgid "No differences"
+msgstr "कोई अंतर नहीं"
+
+#. Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with version {n}: {counts}"
+msgstr "संस्करण {n} की तुलना में: {counts}"
+
+#. Translators: under a block of a plan document that was changed: opens to the block as it was.
+#: src/widgets/plan_window.py
+msgid "Before"
+msgstr "पहले"
+
+#. Translators: before a drop-down of the versions of a plan document.
+#: src/widgets/plan_window.py
+msgid "Compare with"
+msgstr "इससे तुलना करें"
+
+#: src/widgets/plan_window.py
+msgid "Copy"
+msgstr "कॉपी करें"
+
+#: src/widgets/plan_window.py
+msgid "Save as Markdown…"
+msgstr "Markdown के रूप में सहेजें…"
+
+#: src/widgets/plan_window.py
+msgid "Show It"
+msgstr "इसे दिखाएँ"
+
+#. Translators: over the headings of a plan document.
+#: src/widgets/plan_window.py
+msgid "Contents"
+msgstr "विषय-सूची"
+
+#: src/widgets/plan_window.py
+msgid "Plan document"
+msgstr "योजना दस्तावेज़"
+
+#: src/widgets/plan_window.py
+msgid "Previous Change"
+msgstr "पिछला बदलाव"
+
+#: src/widgets/plan_window.py
+msgid "Next Change"
+msgstr "अगला बदलाव"
+
+#: src/widgets/plan_window.py
+msgid "Send Back"
+msgstr "वापस भेजें"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Words…"
+msgstr "शब्दों के साथ वापस भेजें…"
+
+#. Translators: the title of the window with a session's plan document; {title} is the session's.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan · {title}"
+msgstr "योजना · {title}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be read: {0}"
+msgstr "योजना पढ़ी नहीं जा सकी: {0}"
+
+#. Translators: a version of a plan document with which the agent took the document away.
+#: src/widgets/plan_window.py
+msgid "cleared"
+msgstr "साफ़ किया गया"
+
+#. Translators: each of these says what a version of a plan document is, as in "Version 3 (newest, approved)".
+#: src/widgets/plan_window.py
+msgid "newest"
+msgstr "नवीनतम"
+
+#: src/widgets/plan_window.py
+msgid "approved"
+msgstr "स्वीकृत"
+
+#: src/widgets/plan_window.py
+msgid "from the answer"
+msgstr "उत्तर से"
+
+#: src/widgets/plan_window.py
+msgid "from a replaced turn"
+msgstr "बदली गई बारी से"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n}"
+msgstr "संस्करण {n}"
+
+#. Translators: a version of a plan document, and what it is, as in "Version 3 (newest)".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} ({words})"
+msgstr "संस्करण {n} ({words})"
+
+#. Translators: over a plan document while an older version of it is read; {n} is the newer one's number.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} has been written."
+msgstr "संस्करण {n} लिखा गया है।"
+
+#: src/widgets/plan_window.py
+msgid "This version is no longer kept."
+msgstr "यह संस्करण अब रखा नहीं गया है।"
+
+#: src/widgets/plan_window.py
+msgid "The agent cleared the plan here."
+msgstr "एजेंट ने यहाँ योजना साफ़ की।"
+
+#. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
+#. "Change 2 of 5: Added".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Change {n} of {count}: {mark}"
+msgstr "{count} में से बदलाव {n}: {mark}"
+
+#. Translators: in the window of a plan document, at another version than the one to approve.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The question is about version {n}."
+msgstr "प्रश्न संस्करण {n} के बारे में है।"
+
+#: src/widgets/plan_window.py
+msgid "Plan saved"
+msgstr "योजना सहेजी गई"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be saved: {0}"
+msgstr "योजना सहेजी नहीं जा सकी: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Save Plan"
+msgstr "योजना सहेजें"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} added"
+msgid_plural "{n} added"
+msgstr[0] "{n} जोड़ा गया"
+msgstr[1] "{n} जोड़े गए"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} removed"
+msgid_plural "{n} removed"
+msgstr[0] "{n} हटाया गया"
+msgstr[1] "{n} हटाए गए"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "{n} बदला गया"
+msgstr[1] "{n} बदले गए"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "योजना स्वीकृत नहीं हुई: पूछने के लिए कोई नहीं था।"

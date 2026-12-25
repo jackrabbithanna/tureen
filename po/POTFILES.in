@@ -199,6 +199,7 @@ src/widgets/skillsmp_page.py
 src/widgets/skill_view.py
 src/widgets/skills_page.py
 src/widgets/plan_question.py
+src/widgets/plan_window.py
 src/widgets/ask_question.py
 src/widgets/create_skill_card.py
 src/widgets/tool_view.py

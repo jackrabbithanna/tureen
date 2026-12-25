@@ -2,7 +2,7 @@ from gettext import gettext as _
 import html
 import math
 import re
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, NamedTuple, Optional, Tuple
 from html.parser import HTMLParser
 from gi.repository import Gtk, Gdk, Gio, GLib, Graphene, Gsk, Pango, GObject, Adw
 
@@ -625,6 +625,24 @@ class MathBlock(Gtk.Box):
         self.picture.update_property([Gtk.AccessibleProperty.LABEL], [tex])
 
 
+# A heading in the markup of a text block (`PangoMarkupParser`), which writes a span with a size for nothing else.
+HEADING_MARKUP = re.compile(r"<span size='(xx-large|x-large|large)' weight='bold'>(.*?)</span>", re.S)
+HEADING_LEVELS = {'xx-large': 0, 'x-large': 1, 'large': 2}
+
+
+def markup_text(markup: str) -> str:
+    """The text a label draws of its markup."""
+    return html.unescape(re.sub(r'<[^>]+>', '', markup))
+
+
+class Heading(NamedTuple):
+    """A heading as it is drawn: how deep (0 to 2), its words, and where it is, in the text of which label (in bytes)."""
+    level: int
+    words: str
+    label: Gtk.Label
+    at: int
+
+
 class MarkdownView(Gtk.Box):
     """
     A GTK widget that renders Markdown by breaking it into blocks of text and code.
@@ -690,6 +708,21 @@ class MarkdownView(Gtk.Box):
         """
         self._text = text
         self.render(streaming)
+
+    def headings(self) -> List[Heading]:
+        """The headings drawn that say something, in order."""
+        found: List[Heading] = []
+        child = self.get_first_child()
+        while child is not None:
+            if isinstance(child, MathLabel):
+                markup = child.get_label()
+                for heading in HEADING_MARKUP.finditer(markup):
+                    words = ' '.join(markup_text(heading.group(2)).replace(MathLabel.OBJECT, ' ').split())
+                    if words:
+                        found.append(Heading(HEADING_LEVELS[heading.group(1)], words, child,
+                                             len(markup_text(markup[:heading.start()]).encode('utf-8'))))
+            child = child.get_next_sibling()
+        return found
 
     def render(self, streaming: bool = False) -> None:
         """Parses and renders the current markdown text."""

@@ -15573,6 +15573,184 @@ msgstr "Έγκριση του σχεδίου;"
 msgid "Approve the plan, version {n}?"
 msgstr "Έγκριση του σχεδίου, έκδοση {n};"
 
+#: src/widgets/plan_page.py src/widgets/plan_question.py
+msgid "Open Plan"
+msgstr "Άνοιγμα σχεδίου"
+
+#: src/widgets/plan_window.py
+msgid "Added"
+msgstr "Προστέθηκε"
+
+#: src/widgets/plan_window.py
+msgid "Removed"
+msgstr "Αφαιρέθηκε"
+
+#: src/widgets/plan_window.py
+msgid "Changed"
+msgstr "Άλλαξε"
+
+#: src/widgets/plan_window.py
+msgid "No differences"
+msgstr "Καμία διαφορά"
+
+#. Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with version {n}: {counts}"
+msgstr "Σε σύγκριση με την έκδοση {n}: {counts}"
+
+#. Translators: under a block of a plan document that was changed: opens to the block as it was.
+#: src/widgets/plan_window.py
+msgid "Before"
+msgstr "Πριν"
+
+#. Translators: before a drop-down of the versions of a plan document.
+#: src/widgets/plan_window.py
+msgid "Compare with"
+msgstr "Σύγκριση με"
+
+#: src/widgets/plan_window.py
+msgid "Copy"
+msgstr "Αντιγραφή"
+
+#: src/widgets/plan_window.py
+msgid "Save as Markdown…"
+msgstr "Αποθήκευση ως Markdown…"
+
+#: src/widgets/plan_window.py
+msgid "Show It"
+msgstr "Εμφάνιση"
+
+#. Translators: over the headings of a plan document.
+#: src/widgets/plan_window.py
+msgid "Contents"
+msgstr "Περιεχόμενα"
+
+#: src/widgets/plan_window.py
+msgid "Plan document"
+msgstr "Έγγραφο σχεδίου"
+
+#: src/widgets/plan_window.py
+msgid "Previous Change"
+msgstr "Προηγούμενη αλλαγή"
+
+#: src/widgets/plan_window.py
+msgid "Next Change"
+msgstr "Επόμενη αλλαγή"
+
+#: src/widgets/plan_window.py
+msgid "Send Back"
+msgstr "Επιστροφή"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Words…"
+msgstr "Επιστροφή με λόγια…"
+
+#. Translators: the title of the window with a session's plan document; {title} is the session's.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan · {title}"
+msgstr "Σχέδιο · {title}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be read: {0}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση του σχεδίου: {0}"
+
+#. Translators: a version of a plan document with which the agent took the document away.
+#: src/widgets/plan_window.py
+msgid "cleared"
+msgstr "εκκαθαρισμένη"
+
+#. Translators: each of these says what a version of a plan document is, as in "Version 3 (newest, approved)".
+#: src/widgets/plan_window.py
+msgid "newest"
+msgstr "νεότερη"
+
+#: src/widgets/plan_window.py
+msgid "approved"
+msgstr "εγκεκριμένη"
+
+#: src/widgets/plan_window.py
+msgid "from the answer"
+msgstr "από την απάντηση"
+
+#: src/widgets/plan_window.py
+msgid "from a replaced turn"
+msgstr "από γύρο που αντικαταστάθηκε"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n}"
+msgstr "Έκδοση {n}"
+
+#. Translators: a version of a plan document, and what it is, as in "Version 3 (newest)".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} ({words})"
+msgstr "Έκδοση {n} ({words})"
+
+#. Translators: over a plan document while an older version of it is read; {n} is the newer one's number.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} has been written."
+msgstr "Γράφτηκε η έκδοση {n}."
+
+#: src/widgets/plan_window.py
+msgid "This version is no longer kept."
+msgstr "Αυτή η έκδοση δεν διατηρείται πλέον."
+
+#: src/widgets/plan_window.py
+msgid "The agent cleared the plan here."
+msgstr "Ο πράκτορας εκκαθάρισε το σχέδιο εδώ."
+
+#. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
+#. "Change 2 of 5: Added".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Change {n} of {count}: {mark}"
+msgstr "Αλλαγή {n} από {count}: {mark}"
+
+#. Translators: in the window of a plan document, at another version than the one to approve.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The question is about version {n}."
+msgstr "Η ερώτηση αφορά την έκδοση {n}."
+
+#: src/widgets/plan_window.py
+msgid "Plan saved"
+msgstr "Το σχέδιο αποθηκεύτηκε"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be saved: {0}"
+msgstr "Δεν ήταν δυνατή η αποθήκευση του σχεδίου: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Save Plan"
+msgstr "Αποθήκευση σχεδίου"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} added"
+msgid_plural "{n} added"
+msgstr[0] "{n} προστέθηκε"
+msgstr[1] "{n} προστέθηκαν"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} removed"
+msgid_plural "{n} removed"
+msgstr[0] "{n} αφαιρέθηκε"
+msgstr[1] "{n} αφαιρέθηκαν"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "{n} άλλαξε"
+msgstr[1] "{n} άλλαξαν"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "Το σχέδιο δεν εγκρίθηκε: δεν υπήρχε κανείς να ερωτηθεί."

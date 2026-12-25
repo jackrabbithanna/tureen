@@ -1101,7 +1101,8 @@ class NoteRow(RowWidget):
     fixed-width font, set as plain text; the view follows the end unless the person scrolled it up. The warning of
     uncommitted changes (C10) says its words, and so does the note that the run read its project's instructions file
     (WP-264), never the file's text, and the note that the orchestrator's model takes over at a plan's approval
-    (WP-289). A version of the plan document (WP-330) is one line, its number and its title."""
+    (WP-289). A version of the plan document (WP-330) is one line, its number and its title, with Open, which asks the
+    owner for the plan's window at that version (`open-plan`, WP-332)."""
     KIND = NOTE
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -1117,9 +1118,22 @@ class NoteRow(RowWidget):
         self._moving = False
         self._settling = False  # new output is being laid out: the view's own moves are not the person's
         self._settle = 0
-        self.append(self.title)
+        # The row's line, with Open where it says a version of the plan document.
+        self.version: Optional[int] = None
+        self.open = Gtk.Button(label=_('Open'), valign=Gtk.Align.CENTER, visible=False)
+        self.open.connect('clicked', self._open)
+        self.title.set_hexpand(True)
+        line = Gtk.Box(spacing=12)
+        line.append(self.title)
+        line.append(self.open)
+        self.append(line)
         self.append(self.content)
         self.append(self.expander)
+
+    def _open(self, _button: Gtk.Button) -> None:
+        timeline = self.timeline
+        if timeline is not None and self.version is not None:
+            timeline.emit('open-plan', self.version)
 
     def _toggled(self, expander: Gtk.Expander, _spec: Any) -> None:
         if self.row is not None:
@@ -1192,6 +1206,8 @@ class NoteRow(RowWidget):
 
     def draw(self, fields):
         value = fields.get('value')
+        self.version = run_words.plan_version_written(fields)
+        self.open.set_visible(self.version is not None)
         output = progress_output(fields)
         self._show_output(output)
         if output is not None:
@@ -1498,6 +1514,7 @@ class Timeline(Gtk.Overlay):
         'answer': (GObject.SignalFlags.RUN_LAST, None, (str, str, object)),
         'stop': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'stop-subagent': (GObject.SignalFlags.RUN_LAST, None, (str, str)),
+        'open-plan': (GObject.SignalFlags.RUN_LAST, None, (int,)),
         'loaded': (GObject.SignalFlags.RUN_LAST, None, ()),
         'run-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'plan-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),

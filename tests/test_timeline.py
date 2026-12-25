@@ -950,13 +950,24 @@ class RowTests(unittest.TestCase):
                          f'MB put in a text view in {opened * 1000:.0f} ms\n')
 
     def test_a_plan_document_written_is_one_line_its_version_and_title(self):
-        note = tl.NoteRow(tl.Timeline())
+        timeline = tl.Timeline()  # held: the row keeps it weakly
+        note = tl.NoteRow(timeline)
 
         def fields(version, title):
             return {'activityType': 'planDocument', 'content': {'version': version, 'size': 9, 'title': title, 'callId': 'c'}}
         note.bind(tl.Row('t/activity:planDocument', tl.NOTE, 't', fields(1, 'Tidy <b>the</b> notes')))
         self.assertEqual(note.title.get_text(), _('Plan written, version {0}: {1}').format(1, 'Tidy <b>the</b> notes'))
         self.assertEqual((note.content.get_visible(), note.expander.get_visible()), (False, False))
+        # Open, which asks for the plan's window at that version (WP-332); none on another row, nor where it was cleared.
+        asked: list = []
+        timeline.connect('open-plan', lambda _timeline, version: asked.append(version))
+        self.assertEqual((note.open.get_visible(), note.open.get_label()), (True, _('Open')))
+        note.open.emit('clicked')
+        self.assertEqual(asked, [1])
+        for others in ({'activityType': 'checklist', 'content': {'version': 1}},
+                       {'activityType': 'planDocument', 'content': {'version': 3, 'size': 0, 'title': '', 'callId': 'c'}}):
+            note.draw(others)
+            self.assertFalse(note.open.get_visible())
         note.draw(fields(2, 'Go\u202e on'))
         self.assertTrue(note.title.get_text().startswith(_('Plan written, version {0}: {1}').format(2, 'Go')))
         self.assertNotIn('\u202e', note.title.get_text())

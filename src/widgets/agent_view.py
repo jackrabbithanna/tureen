@@ -74,7 +74,7 @@ import json
 import logging
 import uuid
 from types import SimpleNamespace
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
 from ..artifact_ids import parse_artifact_url
 from ..tools import handles, host_search
@@ -719,7 +719,12 @@ class AgentRows:
     is the tab's (a call opened as a session of its own), None where nothing is opened; `opening` holds the ids of the
     rows whose call is being opened, their button off meanwhile. `answers` (`answering.Answering`) is
     given once the timeline is made; until then a question's card is told nothing. The owner calls `runs_changed()`
-    as the timeline's runs change."""
+    as the timeline's runs change.
+
+    The session's plan document at full size is a window of its own (`plan_window.PlanWindow`, WP-332), one at a time,
+    opened by the timeline's `open-plan` and the tab's Plan page (`open_plan`). It is the owner's as the timeline is:
+    the owner calls `plan_moved()` as its runs or its answers move, `plan_rejoined()` once attached again, and
+    `close_plan()` as it ends."""
 
     def __init__(self, engine, directory, submit: Callable, opener: Optional[Callable] = None) -> None:
         self.engine, self.directory, self.submit, self.opener = engine, directory, submit, opener
@@ -738,6 +743,8 @@ class AgentRows:
         self.reverting = Reverting(engine, self.call, self._session_id, self._reverting_changed,
                                    lambda: self.timeline)
         self.changes_read: Optional[Callable[[], None]] = None
+        # The window of the session's plan document (WP-332), while it is open.
+        self.plan_window: Any = None
 
     def call(self, call, then=None) -> None:
         """An engine call on a worker; `then(result, error)` on the main loop after it."""
@@ -769,7 +776,34 @@ class AgentRows:
         renderers['decide'] = lambda fields: decide_result(fields, self.host_name)
         self.timeline = tl.Timeline(renderers=renderers, labels=self.labels, hide=self.hidden,
                                     row_widgets=ROW_WIDGETS, **kwargs)
+        self.timeline.connect('open-plan', lambda _timeline, version: self.open_plan(version))
+        self.timeline.connect_after('answer', lambda *_args: self.plan_moved())  # once the owner has taken it
         return self.timeline
+
+    def open_plan(self, version: int) -> None:
+        """The plan's window at a version of the session's document: the one open, or a new one."""
+        session_id = self._session_id()
+        if self.timeline is None or self.answers is None or session_id is None:
+            return
+        if self.plan_window is None:
+            from .plan_window import PlanWindow
+            window = self.plan_window = PlanWindow(self, session_id, version)
+        else:
+            window = self.plan_window
+            window.show_version(version)
+        window.present()
+
+    def plan_moved(self) -> None:
+        if self.plan_window is not None:
+            self.plan_window.moved()
+
+    def plan_rejoined(self) -> None:
+        if self.plan_window is not None:
+            self.plan_window.rejoin()
+
+    def close_plan(self) -> None:
+        if self.plan_window is not None:
+            self.plan_window.close()
 
     def host_name(self, host_id):
         return (self.directory.host(host_id) or {}).get('name')
@@ -1233,7 +1267,7 @@ class AgentTab(Gtk.Box):
         # `sessions/plan` asked, and the newest answer with what it was asked for.
         self.agents_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.agent_switches = AgentSwitches(self.agents_list, self._agents_switched)
-        self.plan_page = PlanPage(self._agents_switched, self._plan_again)
+        self.plan_page = PlanPage(self._agents_switched, self._plan_again, self.rows.open_plan)
         self._plan_key = None
         self._plan_asked = 0
         self._plan_read = (None, None)
@@ -2760,6 +2794,7 @@ class AgentTab(Gtk.Box):
     def _refresh(self):
         if not self._disposed:
             self.timeline.relabel()
+            self.rows.plan_moved()
             self._changed()
 
     # What the timeline shows.
@@ -2802,6 +2837,7 @@ class AgentTab(Gtk.Box):
                 self.emit('chat-updated', self.strategy.chat_id or '', self.title)
         self.answers.moved(reader, changed)
         self.timeline.relabel()
+        self.rows.plan_moved()
         self._plan_moved()
         self._changed()
 
@@ -3528,6 +3564,7 @@ class AgentTab(Gtk.Box):
         """Attached again after a lost connection: the runs cut off as they were followed are followed again."""
         if self._disposed or self.closing:
             return
+        self.rows.plan_rejoined()
         if self._unanswered is not None:
             self._find_unanswered()
         else:
@@ -3545,6 +3582,7 @@ class AgentTab(Gtk.Box):
         """Stop work and close dialogs so the application can quit; a run working is the engine's, which carries
         it on (`keep_runs`) or stops it, as the other tabs'."""
         self._shutting_down = True
+        self.rows.close_plan()
         self.draft.flush()
         self.picker.close()
         if self.sending is not None:

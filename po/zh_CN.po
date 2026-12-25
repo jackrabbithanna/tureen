@@ -15243,6 +15243,181 @@ msgstr "批准该计划？"
 msgid "Approve the plan, version {n}?"
 msgstr "批准该计划（版本 {n}）？"
 
+#: src/widgets/plan_page.py src/widgets/plan_question.py
+msgid "Open Plan"
+msgstr "打开计划"
+
+#: src/widgets/plan_window.py
+msgid "Added"
+msgstr "已添加"
+
+#: src/widgets/plan_window.py
+msgid "Removed"
+msgstr "已删除"
+
+#: src/widgets/plan_window.py
+msgid "Changed"
+msgstr "已更改"
+
+#: src/widgets/plan_window.py
+msgid "No differences"
+msgstr "没有差异"
+
+#. Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with version {n}: {counts}"
+msgstr "与版本 {n} 比较：{counts}"
+
+#. Translators: under a block of a plan document that was changed: opens to the block as it was.
+#: src/widgets/plan_window.py
+msgid "Before"
+msgstr "更改前"
+
+#. Translators: before a drop-down of the versions of a plan document.
+#: src/widgets/plan_window.py
+msgid "Compare with"
+msgstr "比较对象"
+
+#: src/widgets/plan_window.py
+msgid "Copy"
+msgstr "复制"
+
+#: src/widgets/plan_window.py
+msgid "Save as Markdown…"
+msgstr "另存为 Markdown…"
+
+#: src/widgets/plan_window.py
+msgid "Show It"
+msgstr "显示"
+
+#. Translators: over the headings of a plan document.
+#: src/widgets/plan_window.py
+msgid "Contents"
+msgstr "目录"
+
+#: src/widgets/plan_window.py
+msgid "Plan document"
+msgstr "计划文档"
+
+#: src/widgets/plan_window.py
+msgid "Previous Change"
+msgstr "上一处更改"
+
+#: src/widgets/plan_window.py
+msgid "Next Change"
+msgstr "下一处更改"
+
+#: src/widgets/plan_window.py
+msgid "Send Back"
+msgstr "退回"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Words…"
+msgstr "附言退回…"
+
+#. Translators: the title of the window with a session's plan document; {title} is the session's.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan · {title}"
+msgstr "计划 · {title}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be read: {0}"
+msgstr "无法读取计划：{0}"
+
+#. Translators: a version of a plan document with which the agent took the document away.
+#: src/widgets/plan_window.py
+msgid "cleared"
+msgstr "已清除"
+
+#. Translators: each of these says what a version of a plan document is, as in "Version 3 (newest, approved)".
+#: src/widgets/plan_window.py
+msgid "newest"
+msgstr "最新"
+
+#: src/widgets/plan_window.py
+msgid "approved"
+msgstr "已批准"
+
+#: src/widgets/plan_window.py
+msgid "from the answer"
+msgstr "来自答复"
+
+#: src/widgets/plan_window.py
+msgid "from a replaced turn"
+msgstr "来自已替换的轮次"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n}"
+msgstr "版本 {n}"
+
+#. Translators: a version of a plan document, and what it is, as in "Version 3 (newest)".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} ({words})"
+msgstr "版本 {n}（{words}）"
+
+#. Translators: over a plan document while an older version of it is read; {n} is the newer one's number.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} has been written."
+msgstr "已写入版本 {n}。"
+
+#: src/widgets/plan_window.py
+msgid "This version is no longer kept."
+msgstr "此版本已不再保留。"
+
+#: src/widgets/plan_window.py
+msgid "The agent cleared the plan here."
+msgstr "智能体在此清除了计划。"
+
+#. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
+#. "Change 2 of 5: Added".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Change {n} of {count}: {mark}"
+msgstr "第 {n} 处更改，共 {count} 处：{mark}"
+
+#. Translators: in the window of a plan document, at another version than the one to approve.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The question is about version {n}."
+msgstr "该问题针对版本 {n}。"
+
+#: src/widgets/plan_window.py
+msgid "Plan saved"
+msgstr "计划已保存"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be saved: {0}"
+msgstr "无法保存计划：{0}"
+
+#: src/widgets/plan_window.py
+msgid "Save Plan"
+msgstr "保存计划"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} added"
+msgid_plural "{n} added"
+msgstr[0] "添加 {n} 处"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} removed"
+msgid_plural "{n} removed"
+msgstr[0] "删除 {n} 处"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "更改 {n} 处"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "计划未获批准：没有人可以询问。"

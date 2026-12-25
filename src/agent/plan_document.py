@@ -26,7 +26,7 @@ and reads the same, so that a loop of it is seen (`agent.stuck`).
 
 **Written as an activity** of the type `planDocument`, one id for the session's document, so that each stands in place of
 the one before: `{version, size, title, callId}`, never the text. `title` is the document's first heading, or its first
-line (`title_of`).
+line (`run_words.plan_title`).
 
 **Never asked about, never counted,** as `update_plan` is (`Tool.unasked`, the fact `tools.types.PLAN`): it runs while the
 run plans and past a limit, and a deny rule refuses it.
@@ -37,12 +37,11 @@ one whose checklist is completed is named in one line (`finished`). The event's 
 `start` where the document's words begin in `content`, and `finished` where they are that line. A sub-agent started with
 `plan_document` has it so after its task and its own first plan (`started`). A summary's record keeps
 `{version, title, content}` (`kept`), whose words follow its note."""
-import re
 from typing import Any, Callable, Optional
 
 from ..engine import events as ev
 from ..run_store import MOST_DOCUMENT_BYTES, DocumentTooLarge, fitted_document
-from ..run_words import PLAN_FROM_ANSWER, write_plan_title
+from ..run_words import PLAN_FROM_ANSWER, TITLE_CHARS, plan_title as title_of, write_plan_title
 from ..tools.types import PLAN, READ, Tool, ToolContext, ToolError, ToolResult
 from . import owner as owners
 from .plan import cleaned
@@ -53,7 +52,6 @@ NAME = WRITE_PLAN
 TYPE = 'planDocument'
 # What a version kept from an answer says it is from (`keep_answer`).
 ANSWER = PLAN_FROM_ANSWER
-TITLE_CHARS = 120
 # How many of the places a passage is found at are named.
 NAMED_PLACES = 5
 # Words a model reads, in English.
@@ -96,29 +94,11 @@ NOT_THIS = ('If the task you are given now is not part of this plan, clear it wi
 SUMMARISED = 'The session\'s plan document, version {0}, as it stood before this summary{1}:'
 STARTED = ('The session\'s plan document, version {0}, follows. It is the plan of the agent that started you: you cannot change '
            'it.')
-_HEADING = re.compile(r' {0,3}#{1,6}[ \t]')
 
 
 def placeholder() -> str:
     """What a call of the placeholder says (`write_plan` outside an agent's run)."""
     return f'{NAME} is a tool of an agent\'s run alone; it cannot be called here.'
-
-
-def _heading(line: str) -> str:
-    """The words of a heading's line, without the marks before them and after."""
-    words = line.strip().lstrip('#').strip()
-    bare = words.rstrip('#')
-    return words if bare and not bare[-1].isspace() else bare
-
-
-def title_of(text: str) -> str:
-    """A document's title: its first heading that says something, else its first line that does, on one line, at most
-    `TITLE_CHARS` characters."""
-    lines = text.splitlines()
-    headings = (_heading(line) for line in lines if _HEADING.match(line))
-    said = next((line for line in (*headings, *lines) if line.strip()), '')
-    said = ' '.join(said.split())
-    return said if len(said) <= TITLE_CHARS else said[:TITLE_CHARS - 1].rstrip() + '…'
 
 
 def _replaced(text: str, old: str, new: str) -> str:

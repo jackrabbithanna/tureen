@@ -23,6 +23,7 @@ each stretch that is not the run's record's (`stretch_model`); every view says e
 (`model_at`, `first_model`), the note where the orchestrator's takes over (`took_over_words`), and the card's line
 where the two differ (`planned_by_words`)."""
 from gettext import gettext as _, ngettext
+import re
 import time
 from datetime import datetime
 from decimal import Decimal
@@ -47,6 +48,9 @@ PLAN = 'plan'
 PLAN_DOCUMENT = 'planDocument'
 # What such a version says it is `from` where Tureen kept a planning run's answer as one (WP-331).
 PLAN_FROM_ANSWER = 'answer'
+# The most characters of its title, and the line that is a heading of it (`plan_title`).
+TITLE_CHARS = 120
+_HEADING = re.compile(r' {0,3}#{1,6}[ \t]')
 PENDING, IN_PROGRESS, COMPLETED = 'pending', 'in_progress', 'completed'
 _MARKS = {COMPLETED: '[x]', IN_PROGRESS: '[>]', PENDING: '[ ]'}
 # Why a stretch's model is written (`events.STRETCH_MODEL`, WP-289): the planner's, as the run plans first; the
@@ -403,6 +407,33 @@ def plan_written_words(fields: dict) -> Optional[str]:
         # Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
         words = _('Plan written, version {0}: {1}')
     return words.format(content.get('version'), content.get('title') or '')
+
+
+def _heading_words(line: str) -> str:
+    """The words of a heading's line, without the marks before them and after."""
+    words = line.strip().lstrip('#').strip()
+    bare = words.rstrip('#')
+    return words if bare and not bare[-1].isspace() else bare
+
+
+def plan_version_written(fields: dict) -> Optional[int]:
+    """The number of the version of the plan document an activity's fields say was written, whose text can be read; None for
+    any other, and for one that cleared the document."""
+    content = fields.get('content')
+    if fields.get('activityType') != PLAN_DOCUMENT or not isinstance(content, dict) or content.get('size') == 0:
+        return None
+    version = content.get('version')
+    return version if type(version) is int else None
+
+
+def plan_title(text: str) -> str:
+    """A plan document's title: its first heading that says something, else its first line that does, on one line, at most
+    `TITLE_CHARS` characters."""
+    lines = text.splitlines()
+    headings = (_heading_words(line) for line in lines if _HEADING.match(line))
+    said = next((line for line in (*headings, *lines) if line.strip()), '')
+    said = ' '.join(said.split())
+    return said if len(said) <= TITLE_CHARS else said[:TITLE_CHARS - 1].rstrip() + '…'
 
 
 def write_plan_title() -> str:

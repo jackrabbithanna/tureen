@@ -2,7 +2,7 @@
 edit (`tools.os_write`, as a unified diff), and what the review of a skill's update shows of its `SKILL.md` (step 13,
 WP-310). Pure, with the standard library alone.
 
-`parts` finds them, by `difflib`'s own matcher; `unified` writes what it finds in the form of `difflib.unified_diff`, letter for
+`opcodes` says which are the same and which not (a plan document's blocks too, WP-332, `plan_compare`); `parts` finds them, by `difflib`'s own matcher; `unified` writes what it finds in the form of `difflib.unified_diff`, letter for
 letter. With an `end`, a time of `time.monotonic()`, the comparing is given up (`Late`) once that has passed: two texts whose
 lines are few and repeated cost `difflib` the square of their length and more. The time is looked at before each block that
 is searched for, none of which takes long in texts of a few thousand lines."""
@@ -38,6 +38,11 @@ class _Matcher(difflib.SequenceMatcher):
         if self._until is not None and time.monotonic() > self._until:
             raise Late()
         return super().find_longest_match(*args, **more)
+
+
+def opcodes(old: Sequence[str], new: Sequence[str], end: Optional[float] = None) -> List[tuple]:
+    """How the old lines become the new, as `difflib.SequenceMatcher.get_opcodes` says it; `Late` past `end`."""
+    return list(_Matcher(old, new, end).get_opcodes())
 
 
 def parts(old: Sequence[str], new: Sequence[str], end: Optional[float] = None) -> Iterator[Part]:
