@@ -298,7 +298,9 @@ class EngineService(Service):
         self._holders: dict = {}  # id(caller) -> (caller, Holder), while the command's connection is open
         self._holders_lock = threading.Lock()
         self.methods = Methods(engine_methods(engine, self._holder_of) + own_methods(engine))
-        self.card = agent_card([name for name in rec.KINDS if engine.kind(name) is not None], address, version)
+        # The card offers the kinds a client's message may name: a compact is the engine's to start (`records.COMPACT`).
+        self.card = agent_card([name for name in rec.KINDS if name != rec.COMPACT and engine.kind(name) is not None],
+                               address, version)
         self.version = version
         # The MCP server's second-form sessions, one for each client name, shared by every bridged connection.
         self.mcp_sessions = mcp_server.Sessions()
