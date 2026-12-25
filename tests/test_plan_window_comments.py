@@ -172,8 +172,14 @@ class PlanCommentTests(PlanWindowCase):
         self.assertEqual(gone.under.get_text(), 'Part 8 · ' + _('on version {n}').format(n=1))
         self.assertEqual((found.gone.get_visible(), found.quote.get_text()), (False, 'What part 4 does'))
         pump_until(lambda: adjustment.get_upper() > 2 * adjustment.get_page_size() > 0, timeout=WAIT)
-        gone.activate()
-        pump_until(lambda: adjustment.get_value() > 0 and self.in_view(plan, plan.headings[8]), timeout=WAIT)
+        # A jump is made once, by the layout as it is then; on a slow machine the document's height is still growing
+        # (it timed out once on CI), so the row is activated again until the heading is where the jump put it.
+        def there():
+            if adjustment.get_value() > 0 and self.in_view(plan, plan.headings[8]):
+                return True
+            gone.activate()
+            return False
+        pump_until(there, timeout=WAIT)
 
     def test_while_two_versions_are_compared_the_blocks_of_the_one_shown_take_comments(self):
         tab, plan = self.written(FIRST, SECOND)

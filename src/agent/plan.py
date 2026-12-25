@@ -20,6 +20,8 @@ tool through its agent's context, marked with its owner (`agent.owner`), with on
 (`activity_id`), so that each stands in place of the one before: `plan` for the run's first agent, `plan-<its id>`
 for a sub-agent. Its content: `steps`, each `{step, status}`, the text cleaned as outside text; `explanation` where one
 was given, cleaned the same; and `callId`, the call's id. The model reads `UPDATED` (`CLEARED`) and nothing else.
+The calls of one reply run one after another, in the order they came (`Tool.in_turn`): each stands in place of the
+one before, so run at once the plan left would be whichever call ended last.
 
 **Never asked about, never counted.** Its class is `read`, and it is marked `Tool.unasked`: the policy lets its call
 run before the limits and the asking, whatever the profile and the settings (`policy.BY_OWN`); and its result is marked
@@ -157,6 +159,7 @@ class UpdatePlan(Tool):
     input_schema = INPUT
     read_only = True
     unasked = True
+    in_turn = True
 
     def __init__(self, context: Any = None):
         self.context = context
