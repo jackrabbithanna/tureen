@@ -480,8 +480,11 @@ class ModelCallTests(HostCase):
         methods = [notice['method'] for notice in later]
         self.assertIn(own.JOBS_CHANGED, methods)
         self.assertLess(methods.index(own.JOBS_CHANGED), methods.index(own.MODELS_CHANGED))
-        ends = [n['params'] for n in found if n['method'] == own.JOB_PROGRESS and n['params']['state'] != 'working']
-        self.assertEqual([end['state'] for end in ends], ['completed'])
+        # Over a socket the first listener's notices come on their own thread: the end is waited for, not read at once.
+        def ended():
+            return [n['params'] for n in found if n['method'] == own.JOB_PROGRESS and n['params']['state'] != 'working']
+        until(ended)
+        self.assertEqual([end['state'] for end in ended()], ['completed'])
 
     def test_a_pull_that_fails_says_why_and_one_canceled_ends_canceled(self):
         host = self.host()
