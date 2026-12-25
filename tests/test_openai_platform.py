@@ -113,11 +113,11 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
     def test_details_come_from_the_table(self):
         show = self.provider().show_model
         self.assertEqual(show(MINI41), {
-            'capabilities': ['completion', 'vision', 'tools', 'web_search'],
+            'capabilities': ['completion', 'vision', 'documents', 'tools', 'web_search'],
             'supported_parameters': ['max_tokens', 'response_format', 'tools', 'temperature', 'top_p', 'logprobs'],
             'context_length': 1047576, 'max_completion_tokens': 32768, 'shutdown_date': '2027-01-14'})
         self.assertEqual(show(SOL), {
-            'capabilities': ['completion', 'vision', 'tools', 'thinking', 'web_search'],
+            'capabilities': ['completion', 'vision', 'documents', 'tools', 'thinking', 'web_search'],
             'supported_parameters': ['max_tokens', 'response_format', 'tools', 'reasoning'],
             'thinking_levels': ['low', 'medium', 'high', 'max'],
             'context_length': 1050000, 'max_completion_tokens': 128000})
@@ -650,7 +650,8 @@ class DeclarationTests(unittest.TestCase):
         offered = {name for name, value in vars(caps).items() if value is True}
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'logprobs',
                                    'thinking_text', 'image_generation', 'image_references', 'decisions',
-                                   'decision_images', 'carries_reasoning', 'carries_past_summary', 'web_search'})
+                                   'decision_images', 'carries_reasoning', 'carries_past_summary', 'web_search',
+                                   'documents'})
         self.assertEqual((caps.options_notice, caps.left_out), ('', ('seed', 'stop')))
         self.assertIs(PROVIDERS['openai_official'], cls)
         self.assertEqual(list(PROVIDERS).index('openai_official'), list(PROVIDERS).index('vercel') + 1)
@@ -693,6 +694,7 @@ class HostTests(Platform, HostFixture, unittest.TestCase):
         self.assertEqual(self.server.received[0], ('/openai/v1/models', None, 'Bearer sk-openai-test'))
         self.assertEqual(self.shown(tab.chat_input), (True, True, '', True, [None, False, 'low', 'medium', 'high',
                                                                              'max']))
+        self.assertTrue(tab.chat_input.document_support)
         panel = tab.options_panel
 
         def lacking():

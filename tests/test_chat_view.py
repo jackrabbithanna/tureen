@@ -4782,10 +4782,8 @@ class HostSearchViewTests(ToolCase):
             self.assertFalse(self.chat.call_args.kwargs.get('tools'))
 
 
-class OpenAISearchViewTests(ToolCase):
-    """The host's search on an OpenAI host (WP-318), one that answers on this machine with a reply as kept: the switch
-    for a model that can and not for one that cannot, the model's own citations drawn as links in its text, which is
-    as it wrote it, and the sources it cites listed under it."""
+class OpenAIViewCase(ToolCase):
+    """A window with an OpenAI host that answers on this machine with a reply as kept."""
     ABLE, UNABLE = 'gpt-5.4-nano', 'gpt-4.1-nano'
 
     def setUp(self):
@@ -4805,12 +4803,55 @@ class OpenAISearchViewTests(ToolCase):
         tab.chat_input.select_model(model)
         test_ui.wait_for_model(tab, model)
 
-    def test_the_switch_the_question_the_links_and_the_sources(self):
+    def on_openai(self):
+        """A window's tab on the OpenAI host, its models listed."""
         _window, tab = self.window()
         panel = tab.options_panel
         pump_until(lambda: self.host['id'] in [host['id'] for host in panel.host_list], timeout=WAIT)
         panel.host_dropdown.set_selected([host['id'] for host in panel.host_list].index(self.host['id']))
         pump_until(lambda: tab.chat_input.get_selected_model() in (self.ABLE, self.UNABLE), timeout=WAIT)
+        return tab
+
+    def requests(self):
+        """The body of each request for a response, in order."""
+        return [body for path, body, _key in self.server.received if path == '/v1/responses']
+
+
+class OpenAIDocumentViewTests(OpenAIViewCase):
+    """A PDF on an OpenAI host (WP-319): the composer takes it, and it goes with its turn and with the next."""
+
+    def test_a_pdf_is_taken_and_sent_with_its_turn_and_the_next(self):
+        tab = self.on_openai()
+        self.choose(tab, self.ABLE)
+        composer = tab.chat_input
+        pump_until(lambda: composer.document_support, timeout=WAIT)
+        path = os.path.join(self.temp.name, 'birds.pdf')
+        Path(path).write_bytes(TWO_PAGES)
+        composer.import_images([path])
+        pump_until(lambda: composer.document_pages() == {encoded(): 2} and not composer.pending_imports, timeout=WAIT)
+        self.assertTrue({'birds.pdf', '2 pages'} <= set(texts(composer.image_preview_box)))
+        held = {'role': 'user', 'content': [
+            {'type': 'input_file', 'filename': 'document.pdf', 'file_data': 'data:application/pdf;base64,' + encoded()},
+            {'type': 'input_text', 'text': 'What colour is the heron?'}]}
+        for count, prompt in enumerate(('What colour is the heron?', 'And the kettle?'), 1):
+            self.send(tab, prompt)
+            pump_until(lambda count=count: len(self.requests()) == count, timeout=WAIT)
+            self.settled(tab)
+        first, second = self.requests()
+        self.assertEqual(first['input'], [held])
+        self.assertEqual((second['input'][0], second['input'][-1]), (held, {'role': 'user', 'content': 'And the kettle?'}))
+        # Nothing of the file's own name is in a request.
+        self.assertNotIn('birds', json.dumps([first, second]))
+
+
+class OpenAISearchViewTests(OpenAIViewCase):
+    """The host's search on an OpenAI host (WP-318): the switch for a model that can and not for one that cannot, the
+    model's own citations drawn as links in its text, which is as it wrote it, and the sources it cites listed under
+    it."""
+
+    def test_the_switch_the_question_the_links_and_the_sources(self):
+        tab = self.on_openai()
+        panel = tab.options_panel
         self.choose(tab, self.UNABLE)
         pump_until(lambda: panel.capabilities.tools and not panel.web_search_list.get_visible(), timeout=WAIT)
         self.choose(tab, self.ABLE)
@@ -4819,8 +4860,7 @@ class OpenAISearchViewTests(ToolCase):
         panel.web_search_row.set_active(True)
         self.send(tab, 'Which are the latest?')
         self.waiting(tab)
-        asked = [path for path, _body, _key in self.server.received if path == '/v1/responses']
-        self.assertEqual(asked, [])
+        self.assertEqual(self.requests(), [])
         self.click(self.button(self.card(tab, 'web_search'), _('Allow Once')))
         self.settled(tab)
         text = ('- Python — 3.15.3 — Dec. 8, 2026 ([python.org](https://www.python.org/downloads/release/python-3153/'
@@ -4838,7 +4878,7 @@ class OpenAISearchViewTests(ToolCase):
         pump_until(lambda: hasattr(bubble, '_stats_label'), timeout=WAIT)
         self.assertIn('Web searches: 2', bubble._stats_label.get_text())
         self.card(tab, 'web_search', count=3)  # the permit's, and one for each search
-        body, = [body for path, body, _key in self.server.received if path == '/v1/responses']
+        body, = self.requests()
         self.assertEqual((body['tools'], body['max_tool_calls']), ([{'type': 'web_search'}], 5))
         # Not offered to the model that cannot, though the switch was on.
         self.choose(tab, self.UNABLE)

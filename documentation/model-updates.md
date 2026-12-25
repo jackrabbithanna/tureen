@@ -74,7 +74,7 @@ These rules hold for the whole task:
 - **Held by:** `tests/test_openai_platform.py`, `tests/fixtures/openai_models.json`.
 
 **`openai-capabilities`: what every chat model is said to take.** `src/providers/openai_platform.py`: `describe`
-- **Holds:** images and tools for every chat model, with structured output; the web search for every one but those of the next row.
+- **Holds:** images, PDFs and tools for every chat model, with structured output; the web search for every one but those of the next row.
 - **When stale:** a new model without images or tools is offered them, and the host refuses the request.
 - **Truth:** OpenAI's model reference.
 - **Check:** the reference. Free.
@@ -86,6 +86,13 @@ These rules hold for the whole task:
 - **Truth:** what OpenAI answers for the model; [OpenAI's guide to web search](https://developers.openai.com/api/docs/guides/tools-web-search).
 - **Check:** OpenAI's count call, `POST /v1/responses/input_tokens`, for each new chat model, with `model`, a short `input` and `"tools": [{"type": "web_search"}]`: it generates nothing, and refuses what a real request refuses, in the same words. Add `reasoning.effort` to try an effort. Free; a search itself is paid.
 - **Held by:** `tests/test_openai_search.py`, `tests/fixtures/openai_search.json`.
+
+**`openai-documents`: a PDF's measure and limit.** `src/providers/openai_platform.py`: `PAGE_TOKENS`, `MOST_FILES`
+- **Holds:** 1,000 tokens a page: a full page of text with room. Measured on 2026-12-25: a page is charged as its text and about 13 tokens more (815 for a page of 45 full lines), and a page that is a picture alone as an image, 956 tokens before GPT-5.6 and 2,878 from it on, about three times the figure. 50 MB for the files of one request together, by OpenAI's guide, which states no limit of pages; the images beside the PDFs are counted too.
+- **When stale:** the context's estimate is wrong for a chat with a PDF; a PDF is refused before it is sent that OpenAI would take, or the reverse.
+- **Truth:** what OpenAI's count call answers; [OpenAI's guide to PDF files](https://developers.openai.com/api/docs/guides/pdf-files).
+- **Check:** the count call, `POST /v1/responses/input_tokens`, with the PDF as an `input_file` part (`filename`, and `file_data` as a `data:application/pdf;base64,` address) before a short text, and again with the text alone: the difference, by the PDF's pages, is a page. Once with full pages of text, once with a page that is a picture, on a model before GPT-5.6 and on one after. It generates nothing and is exact. Free.
+- **Held by:** `tests/test_documents.py`.
 
 **`openai-embedding-context`: an embedding model's input.** `src/providers/openai_platform.py`: `EMBEDDING_CONTEXT`
 - **Holds:** 8,191 tokens for every `text-embedding-` model; no source is given.
@@ -437,7 +444,7 @@ Each was recorded from the host and is read by the tests in place of it. Refresh
 
 ## When a provider ships a model
 
-- **A chat model on OpenAI:** `openai-limits`, then `openai-thinking` (paid), `openai-capabilities`, `openai-kinds`; the recorded list; the user's pages that `openai-limits` names.
+- **A chat model on OpenAI:** `openai-limits`, then `openai-thinking` (paid), `openai-capabilities`, `openai-kinds`, and `openai-documents` if it counts a page otherwise; the recorded list; the user's pages that `openai-limits` names.
 - **A chat model on Google Gemini:** `gemini-levels` (paid), `gemini-kinds`, `gemini-capabilities`; the recorded list.
 - **A chat model on Anthropic:** nothing by hand for its figures, which the list gives; `anthropic-thinking` if it brings a new effort or thinking type, and `anthropic-documents` if its PDF limits differ.
 - **An image model:** `openai-images` or `gemini-image-models` (paid to measure), `vercel-images`, then the user's page on images.

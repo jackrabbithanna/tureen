@@ -8,6 +8,7 @@ import re
 from dataclasses import dataclass, replace
 from gettext import gettext as _
 
+from ..sent_files import PDF
 from . import imaging, systemone
 from .base import (WEB_SEARCH, Capabilities, function_tools, host_search, keep_refused, named, refused_before,
                    supports)
@@ -108,6 +109,18 @@ SEARCH_SOURCES = 'web_search_call.action.sources'
 SEARCH_CALL = 'web_search_call'
 OPENED = ('open_page', 'find_in_page')
 
+# A PDF sent with a message (`documents`), as an `input_file` part before the message's text and its images, to every
+# chat model. What one page is counted as in the context's measure: measured on 2026-12-25 (WP-317), a page is charged
+# as its text and about 13 tokens more (815 for a page of 45 full lines), and one that is a picture alone, as a scan is,
+# as an image: 956 at `detail` `low` and 2,878 at `high`, OpenAI's own choice from GPT-5.6 on. 1,000 is a full page of
+# text with room; a scan on a newer model counts about three times that.
+# model-updates: openai-documents
+PAGE_TOKENS = 1000
+# The most bytes the files of one request may hold, by OpenAI's guide, which states no limit of pages.
+MOST_FILES = 50000000
+# The name every PDF is sent under: a stored attachment keeps no name of the person's file.
+FILE_NAME = 'document.pdf'
+
 # What a reply carries for the next request (`carried`): a reasoning item's encrypted content, asked for with
 # `include` on a model that reasons and nothing stored (measured on 2026-12-13, WP-242), and sent back as
 # `{type: "reasoning", encrypted_content, summary: []}`, its summary required and empty, with no id.
@@ -183,8 +196,8 @@ def describe(model):
     parameters = ['max_tokens', 'response_format', 'tools']
     parameters += ['reasoning'] if efforts else []
     parameters += ['temperature', 'top_p', 'logprobs'] if sampling != NEVER else []
-    result: dict = {'capabilities': ['completion', 'vision', 'tools'] + (['thinking'] if efforts else []),
-                    'supported_parameters': parameters}
+    known = ['completion', 'vision', 'documents', 'tools'] + (['thinking'] if efforts else [])
+    result: dict = {'capabilities': known, 'supported_parameters': parameters}
     if base_name(model['id']) not in NO_SEARCH:
         result['capabilities'].append(WEB_SEARCH)
     if efforts:
@@ -323,9 +336,27 @@ def carried_items(message, calls):
     return first, lost, by_call
 
 
+def file_part(document):
+    """A PDF of a message (`documents`: its base64 and its pages) as a part of the message's content. Its `detail` is
+    left to OpenAI."""
+    return {'type': 'input_file', 'filename': FILE_NAME, 'file_data': f'data:{PDF};base64,{document["data"]}'}
+
+
+def check_documents(messages):
+    """Raise ProviderError, in words, where the PDFs of a request pass the limit (`MOST_FILES`), the images beside them
+    counted too."""
+    held = [document['data'] for message in messages for document in message.get('documents') or ()]
+    if not held:
+        return
+    held += [image for message in messages for image in message.get('images') or () if isinstance(image, str)]
+    if sum(len(data) * 3 // 4 for data in held) > MOST_FILES:
+        raise ProviderError(_('The PDFs and images of this chat hold more than {0} MB, the most one request may hold. '
+                              'Start a new chat, or send fewer or smaller files.').format(MOST_FILES // 1000000))
+
+
 def input_items(messages, images=None, carry=True):
     """History in Ollama's shape as Responses input items; `images` go on a final user message. What a reply carried
-    goes back at its place where `carry` (`carried_items`)."""
+    goes back at its place where `carry` (`carried_items`). A user's PDFs go before its text and its images."""
     items: list = []
     for given, message in zip(messages, wire_messages(messages, images)):
         role, content = message['role'], message.get('content')
@@ -340,6 +371,10 @@ def input_items(messages, images=None, carry=True):
             kind = 'output_text' if role == 'assistant' else 'input_text'
             content = [{'type': kind, 'text': part['text']} if part['type'] == 'text'
                        else {'type': 'input_image', 'image_url': part['image_url']['url']} for part in content]
+        files = [file_part(document) for document in given.get('documents') or ()] if role == 'user' else []
+        if files:
+            content = files + (content if isinstance(content, list)
+                               else [{'type': 'input_text', 'text': content}] if content else [])
         if content or role != 'assistant':
             items.append({'role': role, 'content': content})
         items += lost
@@ -376,6 +411,7 @@ def responses_body(model, messages, options=None, thinking=None, logprobs=False,
     reasoning's encrypted content, and given back what its replies carried where `carry`. With the host's search among
     the `tools`, the most calls of the host's own tools (`max_tool_calls`, at least one) and the addresses each search
     found are asked for too."""
+    check_documents(messages)
     efforts, _sampling = model_settings(model)
     data: dict = {'model': model, 'input': input_items(messages, images, carry), 'stream': True, 'store': False}
     refused = sorted(set(options or {}) - set(OPTION_NAMES)) + (['keep_alive'] if keep_alive is not None else [])
@@ -538,7 +574,8 @@ class OpenAIProvider(OpenAICompatibleProvider):
                                 logprobs=True, thinking_text=True, image_generation=True, image_references=True,
                                 decisions=True, decision_images=True, decision_question_limit=400,
                                 decision_image_formats=systemone.ASSET_FORMATS, left_out=('seed', 'stop'),
-                                carries_reasoning=True, carries_past_summary=True, web_search=True)
+                                carries_reasoning=True, carries_past_summary=True, web_search=True,
+                                documents=True, page_tokens=PAGE_TOKENS)
 
     @classmethod
     def check_url(cls, url):
@@ -560,7 +597,8 @@ class OpenAIProvider(OpenAICompatibleProvider):
     def model_capabilities(self, details):
         caps = narrowed(self.capabilities, details)
         # Details that say nothing of a model leave the type's record, as for its other capabilities.
-        return replace(caps, web_search=caps.web_search and supports(details, WEB_SEARCH) is not False)
+        return replace(caps, web_search=caps.web_search and supports(details, WEB_SEARCH) is not False,
+                       documents=caps.documents and supports(details, 'documents') is not False)
 
     def check(self, wire, host, model, details):
         super().check(wire, host, model, details)

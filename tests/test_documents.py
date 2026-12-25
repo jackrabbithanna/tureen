@@ -1,12 +1,14 @@
 """A PDF attached to a chat (WP-253), with no GTK: its pages counted once, as it is attached or stored, and kept with
 its artifact (schema 35); a password and a broken file refused in words; the context's measure counting it by its
 pages at each type's figure; the bodies of the two types that read one, from the PDF of two pages measured (WP-242:
-`out/anthropic-pdf.json`, `out/google-pdf.json`, the same bytes as `pdf_kit.TWO_PAGES`), each limit said in words; and
-every other type never given one. The runs themselves are `test_chat_run.DocumentTests`."""
+`out/anthropic-pdf.json`, `out/google-pdf.json`, the same bytes as `pdf_kit.TWO_PAGES`), and of the OpenAI type, as
+WP-317 measured it (`out/openai-pdf-gpt-5.4-nano-low.json`), each limit said in words; a chat on a scripted OpenAI host;
+and every other type never given one. The runs of a type made for them are `test_chat_run.DocumentTests`."""
 import base64
 import contextlib
 import hashlib
 import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,16 +20,24 @@ from src import chat_run, sent_files
 from src.agent import context as contexts
 from src.context import estimate_context
 from src.database import DatabaseManager
-from src.providers import PROVIDERS, AnthropicProvider, GeminiProvider, ProviderError, supports
+from src.engine import events as ev
+from src.engine import records as rec
+from src.providers import PROVIDERS, AnthropicProvider, GeminiProvider, OpenAIProvider, ProviderError, supports
 from src.providers import anthropic, gemini
-from src.records import WireOptions
+from src.providers import openai_platform as platform
+from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
 from src.sending import is_document
+from src.tools import host_search
+from test_chat_run import ChatCase
+from test_openai_search import NANO, Host, ended, said
 
 # The measured file's sha256: the two pages of `a3.py`'s `pdf_bytes`, sent to both hosts (WP-242, WP-253's brief).
 MEASURED = '886f3fce294114460a8a0bce0c9815032e0f498d48f891f906eee5ec287474d6'
 PNG = base64.b64encode(b'\x89PNG\r\n\x1a\n' + b'\0' * 16).decode()
 DOCUMENT = {'data': encoded(), 'pages': 2}
 QUESTION = 'What colour is the heron, and how much does the kettle hold? One line.'
+# The types whose capabilities say they read a PDF.
+READERS = ('anthropic', 'gemini', 'openai_official')
 NARROW, WIDE = {'max_input_tokens': 200000, 'max_tokens': 64000}, {'max_input_tokens': 1000000, 'max_tokens': 64000}
 MARK = {'type': 'ephemeral'}
 
@@ -113,13 +123,13 @@ class MeasureTests(unittest.TestCase):
     """A PDF counted by its pages at the figure its host's type gives, never by its bytes."""
 
     def test_each_type_s_figure_is_its_own(self):
-        self.assertEqual((AnthropicProvider.capabilities.page_tokens, GeminiProvider.capabilities.page_tokens),
-                         (1600, 520))
-        self.assertEqual((anthropic.PAGE_TOKENS, gemini.PAGE_TOKENS), (1600, 520))
+        self.assertEqual([cls.capabilities.page_tokens for cls in (AnthropicProvider, GeminiProvider, OpenAIProvider)],
+                         [1600, 520, 1000])
+        self.assertEqual((anthropic.PAGE_TOKENS, gemini.PAGE_TOKENS, platform.PAGE_TOKENS), (1600, 520, 1000))
         for kind, cls in PROVIDERS.items():
             with self.subTest(kind=kind):
-                self.assertEqual(cls.capabilities.documents, kind in ('anthropic', 'gemini'))
-                self.assertEqual(bool(cls.capabilities.page_tokens), kind in ('anthropic', 'gemini'))
+                self.assertEqual(cls.capabilities.documents, kind in READERS)
+                self.assertEqual(bool(cls.capabilities.page_tokens), kind in READERS)
 
     def test_the_agent_s_measure_counts_pages_and_leaves_the_bytes_out(self):
         plain = [{'role': 'user', 'content': QUESTION}]
@@ -261,9 +271,168 @@ class GeminiTests(unittest.TestCase):
         self.assertFalse(provider.model_capabilities(quiet).documents)
 
 
+def file_part(data=TWO_PAGES):
+    return {'type': 'input_file', 'filename': 'document.pdf',
+            'file_data': 'data:application/pdf;base64,' + encoded(data)}
+
+
+def words(text):
+    return {'type': 'input_text', 'text': text}
+
+
+class OpenAITests(unittest.TestCase):
+    """An `input_file` part before the message's text and its images, as the measured request had it."""
+    PICTURE = {'type': 'input_image', 'image_url': 'data:image/png;base64,' + PNG}
+
+    def asked(self, *messages, **settings):
+        return platform.responses_body(NANO, list(messages), **settings)
+
+    def user(self, text='Q', **more):
+        return {'role': 'user', 'content': text, **more}
+
+    def test_a_document_alone_with_text_and_with_an_image_and_text(self):
+        made = self.asked(self.user(QUESTION, documents=[DOCUMENT]))
+        self.assertEqual(made['input'], [{'role': 'user', 'content': [file_part(), words(QUESTION)]}])
+        self.assertIs(made['store'], False)
+        self.assertNotIn('detail', json.dumps(made))
+        alone = self.asked(self.user('', documents=[DOCUMENT]))
+        self.assertEqual(alone['input'], [{'role': 'user', 'content': [file_part()]}])
+        both = self.asked(self.user(QUESTION, documents=[DOCUMENT], images=[PNG]))
+        self.assertEqual(both['input'], [{'role': 'user', 'content': [file_part(), words(QUESTION), self.PICTURE]}])
+
+    def test_two_documents_in_one_message_keep_their_order(self):
+        other = pdf(KETTLE)
+        made = self.asked(self.user(documents=[{'data': encoded(other), 'pages': 1}, DOCUMENT]))
+        self.assertEqual(made['input'][0]['content'], [file_part(other), file_part(), words('Q')])
+
+    def test_across_two_turns_the_document_stays_with_its_own_message(self):
+        made = self.asked(self.user(QUESTION, documents=[DOCUMENT]), {'role': 'assistant', 'content': 'Grey.'},
+                          self.user('Which page?'))
+        self.assertEqual(made['input'], [{'role': 'user', 'content': [file_part(), words(QUESTION)]},
+                                         {'role': 'assistant', 'content': 'Grey.'}, self.user('Which page?')])
+
+    def test_a_request_with_no_document_is_the_same_bytes_as_before(self):
+        history = [{'role': 'system', 'content': 'Be brief.'}, self.user('Look', images=[PNG]),
+                   {'role': 'assistant', 'content': 'Seen.'}, self.user('Then?')]
+        expected = ('{"model": "gpt-5.4-nano", "input": [{"role": "system", "content": "Be brief."}, '
+                    '{"role": "user", "content": [{"type": "input_text", "text": "Look"}, '
+                    '{"type": "input_image", "image_url": "data:image/png;base64,' + PNG + '"}]}, '
+                    '{"role": "assistant", "content": "Seen."}, {"role": "user", "content": "Then?"}], '
+                    '"stream": true, "store": false, "reasoning": {"summary": "auto"}, '
+                    '"include": ["reasoning.encrypted_content"]}')
+        self.assertEqual(json.dumps(self.asked(*history)), expected)
+        history[1]['documents'] = []
+        self.assertEqual(json.dumps(self.asked(*history)), expected)
+
+    def test_a_document_and_the_host_s_search_go_together(self):
+        made = self.asked(self.user(documents=[DOCUMENT]), tools=[host_search.entry(3, 2)])
+        self.assertEqual((made['input'][0]['content'], made['tools'], made['max_tool_calls']),
+                         ([file_part(), words('Q')], [{'type': 'web_search'}], 3))
+
+    def test_what_the_files_of_a_request_hold_is_held_to_the_limit_before_anything_is_sent(self):
+        self.assertEqual(platform.MOST_FILES, 50000000)
+        # 30 bytes and 15 in two turns, and an image of 15.
+        said_before = [self.user(documents=[{'data': 'A' * 40, 'pages': 1}]), {'role': 'assistant', 'content': 'Yes.'}]
+        last = self.user(documents=[{'data': 'A' * 20, 'pages': 1}])
+        with patch.object(platform, 'MOST_FILES', 45):
+            self.asked(*said_before, last)
+            refused = (r'^The PDFs and images of this chat hold more than 0 MB, the most one request may hold\. '
+                       r'Start a new chat, or send fewer or smaller files\.$')
+            for over in (self.user(documents=[{'data': 'A' * 24, 'pages': 1}]), dict(last, images=['A' * 20])):
+                with self.subTest(over=over), self.assertRaisesRegex(ProviderError, refused):
+                    self.asked(*said_before, over)
+            # Images alone are not this limit's.
+            self.asked(self.user(images=['A' * 400]))
+            with patch.object(OpenAIProvider, '_stream', side_effect=AssertionError('sent')), \
+                    self.assertRaisesRegex(ProviderError, 'hold more than'):
+                list(OpenAIProvider(platform.URL).chat(NANO, [*said_before, dict(last, images=['A' * 20])]))
+        with patch.object(platform, 'MOST_FILES', 50000000), \
+                self.assertRaisesRegex(ProviderError, 'hold more than 50 MB'):
+            class Long(str):
+                """A PDF's base64 that says it is long, and is not."""
+                def __len__(self):
+                    return 66666672
+            self.asked(self.user(documents=[{'data': Long('AAAA'), 'pages': 1}]))
+
+    def test_every_chat_model_reads_one_and_no_other_does(self):
+        provider = OpenAIProvider(platform.URL)
+        for name in (*platform.MODELS, 'gpt-7-nova'):
+            with self.subTest(name=name):
+                details = platform.describe({'id': name})
+                self.assertIs(supports(details, 'vision'), True)
+                self.assertIs(supports(details, 'documents'), True)
+                self.assertTrue(provider.model_capabilities(details).documents)
+        for details in (platform.describe_embedding({'id': 'text-embedding-3-small'}),
+                        platform.describe_image({'id': 'gpt-image-1-mini'})):
+            with self.subTest(details=details['capabilities']):
+                self.assertIs(supports(details, 'documents'), False)
+                self.assertFalse(provider.model_capabilities(details).documents)
+
+
+class OpenAIChatTests(Host, ChatCase):
+    """A chat through the engine on a scripted OpenAI host, its models' details the type's own."""
+    HOST = 'f0a1'
+
+    def open(self):
+        runtime = super().open()
+        if self.db.hosts.get_host(self.HOST) is None:
+            self.db.hosts.add_host(self.HOST, 'OpenAI', self.url, False, provider='openai_official')
+        listed = runtime.context.services.catalog.models.side_effect
+        catalog = patch.object(
+            runtime.context.services.catalog, 'models', side_effect=lambda connection, cancel=None, refresh=False: [
+                (NANO, platform.describe({'id': NANO})), ('text', {'capabilities': ['completion']})]
+            if connection.kind == OpenAIProvider.kind else listed(connection, cancel, refresh))
+        catalog.start()
+        self.addCleanup(catalog.stop)
+        return runtime
+
+    def ask(self, prompt, context_id=None, model=NANO, images=()):
+        self.server.replies.append([*said(0, 'Grey.'), ended()])
+        settings = RequestSettings(target=ModelTarget(self.HOST, None, model), wire=WireOptions(), view=ViewState())
+        return self.made(prompt, context_id, settings, images=images)
+
+    def end(self, task):
+        return self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[-1]['metadata'][ev.TUREEN]
+
+    def test_a_pdf_is_sent_again_with_the_next_turn_its_pages_counted_and_left_out_for_a_model_that_reads_none(self):
+        first = self.ask(QUESTION, images=[encoded()])
+        self.assertEqual(first['status']['state'], rec.COMPLETED)
+        held = {'role': 'user', 'content': [file_part(), words(QUESTION)]}
+        self.assertEqual(self.bodies()[-1]['input'], [held])
+        bare = estimate_context([{'role': 'user', 'content': QUESTION}], WireOptions())
+        self.assertEqual(self.end(first)['contextEstimate']['parts']['prompt'] - bare['parts']['prompt'], 2000)
+        second = self.ask('Which page?', first['contextId'])
+        self.assertEqual(second['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.bodies()[-1]['input'], [held, {'role': 'assistant', 'content': 'Grey.'},
+                                                      {'role': 'user', 'content': 'Which page?'}])
+        self.assertIsNone(self.end(second).get('historyDocumentsOmitted'))
+        # A model whose details say it reads none, on this host, and one on a host whose type reads none.
+        third = self.ask('And now?', first['contextId'], model='text')
+        self.assertEqual(third['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.bodies()[-1]['input'][0], {'role': 'user', 'content': QUESTION})
+        self.assertIs(self.end(third)['historyDocumentsOmitted'], True)
+        other = self.made('And there?', first['contextId'])
+        self.assertEqual(other['status']['state'], rec.COMPLETED)
+        self.assertFalse(any('documents' in message for message in self.given()))
+        self.assertIs(self.end(other)['historyDocumentsOmitted'], True)
+
+    def test_over_the_limit_the_turn_fails_in_words_with_no_request(self):
+        with patch.object(platform, 'MOST_FILES', len(TWO_PAGES) - 1):
+            task = self.ask(QUESTION, images=[encoded()])
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertIn('The PDFs and images of this chat hold more than', self.stored(task['id'])[-1][1]['message'])
+        self.assertEqual(self.bodies(), [])
+
+    def test_a_model_that_reads_none_is_refused_one_of_its_own_turn(self):
+        task = self.ask(QUESTION, model='text', images=[encoded()])
+        self.assertEqual((task['status']['state'], self.stored(task['id'])[-1][1]['message']),
+                         (rec.FAILED, sent_files.remove_documents()))
+        self.assertEqual(self.bodies(), [])
+
+
 class LeftOutTests(unittest.TestCase):
     """A model that reads no PDF is never sent one: `chat_run.prepare` leaves them out of every message, for every
-    type but the two that read them, and the reply's end says so."""
+    type but those that read them (`READERS`), and the reply's end says so."""
 
     def prepare(self, connection, reads):
         said = [{'role': 'user', 'content': 'Look', 'documents': [{'id': 'gone', 'pages': 2}], 'images': []},
@@ -273,12 +442,12 @@ class LeftOutTests(unittest.TestCase):
         return chat_run.prepare(SimpleNamespace(), context, said, WireOptions(), None, True, True, connection, 'm',
                                 reads)
 
-    def test_every_type_but_the_two_that_read_them_is_sent_none(self):
+    def test_every_type_but_those_that_read_them_is_sent_none(self):
         for kind, cls in PROVIDERS.items():
             with self.subTest(kind=kind):
                 connection = cls(cls.fixed_url or 'http://127.0.0.1:9', 'h1')
                 reads = chat_run.reads_documents(connection, None)
-                self.assertEqual(reads, kind in ('anthropic', 'gemini'))
+                self.assertEqual(reads, kind in READERS)
                 messages, base = self.prepare(connection, reads)
                 held = [message.get('documents') for message in messages if message.get('documents')]
                 if reads:

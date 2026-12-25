@@ -38,12 +38,15 @@ from src.engine.errors import InvalidParamsError
 from src.engine.reader import RunReader, SessionReader
 from src.engine.schema import validate_event
 from src.providers import PROVIDERS, OllamaProvider
+from src.providers.openai_platform import describe
 from src.tools import policy
 from test_chat_run import call, done, piece
 from test_cli_approval import AT_PROMPT, Screen, resumed, within
 from test_cli_run import RUN_ID, Terminal
 from test_cli_run import Child as CommandChild
 from test_daemon import cmdline, ours, signal_exactly
+from test_openai_search import NANO, Host, ended
+from test_openai_search import said as answered
 
 ROOT = Path(__file__).resolve().parents[1]
 CHILD = ROOT / 'tests' / 'daemon_child.py'
@@ -472,6 +475,24 @@ class DocumentTests(Case):
                 self.assertIn('Remove the PDFs or select a model that reads documents to send.', err)
                 self.assertNotEqual(status, statuses.OK)
         self.assertEqual(self.chat.call_count, 0)
+
+
+class OpenAIDocumentTests(Host, Case):
+    """`--document` on a scripted OpenAI host (WP-319), whose chat models read a PDF."""
+
+    def test_a_pdf_is_sent_as_a_file_under_no_name_of_the_person_s(self):
+        self.db.hosts.add_host('f0a1', 'OpenAI', self.url, False, provider='openai_official')
+        self.server.replies.append([*answered(0, 'Grey.'), ended()])
+        with patch.object(self.context.services.catalog, 'models',
+                          side_effect=lambda *_args, **_named: [(NANO, describe({'id': NANO}))]):
+            status, out, err = self.tureen('chat', '--host', 'OpenAI', '--model', NANO, '--document',
+                                           self.file('birds.pdf', TWO_PAGES), 'What colour is the heron?')
+        self.assertEqual((status, out, err), (statuses.OK, 'Grey.\n', ''))
+        body, = self.bodies()
+        self.assertEqual(body['input'], [{'role': 'user', 'content': [
+            {'type': 'input_file', 'filename': 'document.pdf', 'file_data': 'data:application/pdf;base64,' + encoded()},
+            {'type': 'input_text', 'text': 'What colour is the heron?'}]}])
+        self.assertNotIn('birds', json.dumps(body))
 
 
 class SchemaTests(Case):
