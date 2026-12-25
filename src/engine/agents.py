@@ -7,7 +7,8 @@ store and the saved recipes. One put is the person's own, saved in the window, a
 person set, as a session's settings do; only the window puts one. One imported comes from elsewhere, and may only
 narrow and tighten what every profile a run of it may have allows (`saved.RUN_PROFILES`), whoever imports it, as a
 recipe's may for its own. A refusal names the field. Listing and reading are the Read class; deleting and importing write. Nothing reads a
-saved agent when a run starts. Each change is told to every listener of `listen_changes` as
+saved agent when a run starts. The built-in agents are in no store and in none of these calls (`saved.small_model`,
+which the window and the command read there). Each change is told to every listener of `listen_changes` as
 `notifications/agents/list_changed` with the agent's id."""
 from gettext import gettext as _
 from typing import Any, Optional
@@ -42,11 +43,13 @@ def _taken(name: str) -> dict:
 class AgentCalls(own.Part):
     """The engine's calls on saved agents (`Engine` is made of this)."""
 
-    def _agent_checked(self, document: Any, imported: bool = False) -> list:
-        """What the checks find in a document: for one imported, for every profile a run of it may have."""
+    def _agent_checked(self, document: Any, imported: bool = False, agent_id: Optional[str] = None) -> list:
+        """What the checks find in a document: for one imported, for every profile a run of it may have; for one put
+        in place of the agent `agent_id`, with the name that one has allowed."""
+        held = self.agent_store.get(agent_id) if agent_id is not None else None
         registry = self.context.tools if self.context is not None else None
         return saved.check(document, registry if registry is not None else ToolRegistry(), self.settings_store,
-                           self.recipe_store, imported)
+                           self.recipe_store, imported, held['name'] if held is not None else None)
 
     def _agent_put(self, document: dict, agent_id: Optional[str]) -> tuple:
         """Store a checked document; (its row, whether it is new), told."""
@@ -75,7 +78,7 @@ class AgentCalls(own.Part):
         has its name; AgentNotFoundError for an id no agent has."""
         params = own.params('agents/put', self._in(params))
         document = params['document']
-        found = self._agent_checked(document)
+        found = self._agent_checked(document, agent_id=params.get('id'))
         if found:
             raise AgentRefusedError(found[0]['message'], {'findings': found})
         try:

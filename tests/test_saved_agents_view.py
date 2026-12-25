@@ -14,7 +14,7 @@ from unittest.mock import patch
 from gi.repository import Gdk, GLib, Gtk
 
 import store_reads
-from src.agent import presets
+from src.agent import presets, saved
 from src.engine import records as rec
 from src.import_words import not_on_words, value_words
 from src.settings_policy import HOST_SEARCHES, MAX_TURNS
@@ -25,6 +25,8 @@ from test_chat_view import answer
 from test_recipe_view import chosen_file, saved_to
 from provider_fixture import provider_patch
 from test_ui import pump_until
+
+BUILT_IN = (_('Agent'), _('Small Model'))  # what the drop-down offers before the saved agents
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
@@ -111,7 +113,7 @@ class SavedAgentsTests(AgentCase):
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
         self.assertTrue(Gtk.test_accessible_has_property(tab.agent_choice, Gtk.AccessibleProperty.LABEL))
-        self.assertEqual((strings(tab.agent_choice), self.chosen(tab)), ([_('Agent')], _('Agent')))
+        self.assertEqual((strings(tab.agent_choice), self.chosen(tab)), ([*BUILT_IN], _('Agent')))
         host = self.host['id']
         tab.picker.select({'host_id': host, 'model': 'zeta'})
         pump_until(lambda: tab.picker.value()['model'] == 'zeta' and tab.thinking_row.get_visible(), timeout=WAIT)
@@ -233,6 +235,98 @@ class SavedAgentsTests(AgentCase):
         self.assertTrue(again.guards.unstopped.notes[MAX_TURNS].get_visible())
         self.assertFalse(again.agent_mark.get_visible())
 
+    # The built-in Small Model (WP-329).
+
+    def small(self, tab):
+        """Whether the tab has Small Model's tools and Thinking, no skills, and its limits as the session's own."""
+        held = saved.SMALL
+        return (tab._agent is not None and tab._agent['id'] == saved.SMALL_ID and self.chosen(tab) == BUILT_IN[1]
+                and set(tab.tool_names() or ()) == set(held['tools']) and tab._thinking is True
+                and self.instructions(tab) == held['system'] and tab._skill_choice == {'on': False}
+                and tab.guards.values() == {'overrides': held['settings']})
+
+    def test_small_model_is_offered_after_agent_and_choosing_it_gives_the_tab_its_tools_and_limits(self):
+        self.put({'name': 'Brief', 'target': {'hostId': self.host['id'], 'model': 'test'}})
+        window, _first = self.window()
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        self.show_page(tab, 'limits')
+        limits = tab.guards.limits
+        pump_until(lambda: strings(tab.agent_choice) == [*BUILT_IN, 'Brief'] and tab.agent_choice.get_sensitive()
+                   and all(row.loaded for row in limits.values()), timeout=WAIT)
+        tab.picker.select({'host_id': self.host['id'], 'model': 'zeta'})
+        pump_until(lambda: tab.picker.value()['model'] == 'zeta' and tab.agent_choice.get_sensitive(), timeout=WAIT)
+        tab.agent_choice.set_selected(1)
+        own = [key for key in saved.SMALL['settings'] if key in limits]
+        pump_until(lambda: self.small(tab) and all(limits[key].reset.get_visible() for key in own)
+                   and limits[MAX_TURNS].row.get_text() == '20' and not tab._agents_reading, timeout=WAIT)
+        self.assertEqual(len(own), 5)
+        self.assertEqual({key for key, row in limits.items() if row.reset.get_visible()}, set(own))
+        self.assertEqual([name for name, switch in tab.switches.switches.items() if switch.get_active()],
+                         [name for name in tab.switches.switches if name in saved.SMALL['tools']])
+        self.assertEqual(set(saved.SMALL['tools']) - set(tab.switches.switches), set())
+        self.assertFalse(tab.agent_switches.on())
+        self.assertEqual(tab.picker.value()['model'], 'zeta')  # the model chosen stays
+        self.assertEqual(tab.line_words().split(' · ')[0], BUILT_IN[1])
+        # Changed, it has no mark and no Save Changes, as Agent has none; Save as Agent… keeps a copy.
+        tab.instructions.get_buffer().set_text('Be brief.')
+        pump_until(lambda: tab._system == 'Be brief.' and self.context.services.idle, timeout=WAIT)
+        self.assertFalse(tab.agent_mark.get_visible() or tab.save_changes_button.get_visible()
+                         or tab.agent_line.get_visible())
+        tab.save_changes()
+        self.assertFalse(tab._saving_agent)
+        self.click(tab.save_agent_button)
+        dialog = tab.save_dialog
+        dialog.name_row.set_text('Small Model')
+        self.click(dialog.save_button)
+        pump_until(lambda: dialog.notice.get_visible() and dialog.save_button.get_sensitive(), timeout=WAIT)
+        self.assertIsNone(self.agent('Small Model'))
+        dialog.name_row.set_text('Mine')
+        self.click(dialog.save_button)
+        pump_until(lambda: self.agent('Mine') is not None and self.chosen(tab) == 'Mine' and tab.save_dialog is None,
+                   timeout=WAIT)
+        self.assertEqual((sorted(self.agent('Mine')['document']['tools']), self.agent('Mine')['document']['settings']),
+                         (sorted(saved.SMALL['tools']), saved.SMALL['settings']))
+        # Listed nowhere else: the sidebar and the ways to a new tab are the saved agents'.
+        pump_until(lambda: len(window.saved_agents.items) == 2, timeout=WAIT)
+        self.assertNotIn(saved.SMALL_ID, window.saved_agents.items)
+        # Back to Agent: a new tab's settings.
+        pump_until(lambda: tab.agent_choice.get_sensitive() and not tab._agents_reading, timeout=WAIT)
+        tab.agent_choice.set_selected(0)
+        pump_until(lambda: tab._agent is None and self.instructions(tab) == '' and tab.guards.values() == {},
+                   timeout=WAIT)
+
+    def test_a_session_of_small_model_opens_with_it_chosen_beside_a_saved_agent_of_the_name(self):
+        self.storage.db.folders.add(self.work, trust='ask')
+        # The person's own of the name, from before the built-in was there.
+        mine, _created = self.runtime.engine.agent_store.put({'format': 1, 'name': 'Small Model', 'system': 'Mine.'})
+        window, _first = self.window()
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        pump_until(lambda: strings(tab.agent_choice) == [*BUILT_IN, 'Small Model']
+                   and tab.agent_choice.get_sensitive(), timeout=WAIT)
+        tab.agent_choice.set_selected(1)
+        pump_until(lambda: self.small(tab) and not tab._agents_reading, timeout=WAIT)
+        self.in_folder(tab)
+        self.ran(tab, 'Hello.', 'Hi.')
+        self.assertEqual((sorted(self.sent(tab)['tools']), self.sent(tab)['system'], self.settings(tab)['agent']['id']),
+                         (sorted(saved.SMALL['tools']), saved.SMALL['system'], saved.SMALL_ID))
+        session = tab.strategy.chat_id
+        self.close_agent(tab)
+        again = self.reopen(window, session)
+        pump_until(lambda: self.small(again) and again.agent_choice.get_selected() == 1 and not again._agents_reading
+                   and not again._tools_reading and again.agent_choice.get_sensitive(), timeout=WAIT)
+        self.assertFalse(again._agent_gone or again.agent_line.get_visible() or again.agent_mark.get_visible())
+        # The person's own is another: chosen, it is that one, and Save Changes on it still works.
+        again.agent_choice.set_selected(2)
+        pump_until(lambda: again._agent is not None and again._agent['id'] == mine['id']
+                   and again.agent_choice.get_selected() == 2 and self.instructions(again) == 'Mine.'
+                   and not again._agents_reading and again._agent_now is not None, timeout=WAIT)
+        self.assertFalse(again.agent_line.get_visible())
+        again.instructions.get_buffer().set_text('Mine, changed.')
+        pump_until(lambda: again.save_changes_button.get_visible(), timeout=WAIT)
+        self.click(again.save_changes_button)
+        pump_until(lambda: self.runtime.engine.agent_store.get(mine['id'])['document'].get('system') == 'Mine, changed.'
+                   and not again.save_changes_button.get_visible(), timeout=WAIT)
+
     # Done when 2: a change marks the agent; Save Changes clears the mark and stores it.
 
     def test_a_change_marks_the_agent_and_save_changes_clears_the_mark_and_stores_the_change(self):
@@ -300,7 +394,7 @@ class SavedAgentsTests(AgentCase):
         gone = _('“{name}” was deleted. This tab keeps the settings it took from it.').format(name='Brief')
         pump_until(lambda: tab.agent_words.get_text() == gone and tab.agent_line.get_visible()
                    and not tab.use_new_button.get_visible(), timeout=WAIT)
-        self.assertEqual((strings(tab.agent_choice), self.chosen(tab)), ([_('Agent'), 'Brief'], 'Brief'))
+        self.assertEqual((strings(tab.agent_choice), self.chosen(tab)), ([*BUILT_IN, 'Brief'], 'Brief'))
         self.assertEqual(self.settings(tab)['agent']['id'], stored['id'])
         self.assertEqual(self.instructions(tab), 'Be thorough.')
         self.assertFalse(tab.agent_mark.get_visible())
@@ -539,12 +633,12 @@ class SavedAgentsTests(AgentCase):
             again = next(t for t in window.tabs() if getattr(t.strategy, 'chat_id', None) == session and not t.closing)
             self.agents.append(again)
             pump_until(lambda: entered.is_set() and again._tools_reading
-                       and strings(again.agent_choice) == [_('Agent'), 'Brief', 'Other']
+                       and strings(again.agent_choice) == [*BUILT_IN, 'Brief', 'Other']
                        and not again.agent_choice.get_sensitive() and not again.use_new_button.get_sensitive(),
                        timeout=WAIT)
             # A choice made now is no choice: the drop-down is back on the agent the tab has, and nothing is read.
             asked = again._choosing
-            again.agent_choice.set_selected(2)
+            again.agent_choice.set_selected(3)
             self.assertEqual((again.agent_choice.get_selected(), again._choosing), (0, asked))
             gate.set()
             pump_until(lambda: not again._tools_reading and again._agent == took and self.chosen(again) == 'Brief'
@@ -606,7 +700,7 @@ class SavedAgentsTests(AgentCase):
         # button's menu and on the empty page.
         stored = self.put({'name': 'One', 'description': 'The first.'})
         pump_until(lambda: stored['id'] in saved.items and saved.section.get_sidebar() is section.sidebar
-                   and strings(tab.agent_choice) == [_('Agent'), 'One']
+                   and strings(tab.agent_choice) == [*BUILT_IN, 'One']
                    and section.bar.get_end_action_widget() is section.split_button, timeout=WAIT)
         sections = section.sidebar.get_sections()
         order = [sections.get_item(index) for index in range(sections.get_n_items())]
@@ -668,7 +762,7 @@ class SavedAgentsTests(AgentCase):
         # None left: the section goes, and the plain button and an empty list are back.
         pump_until(lambda: not saved.items and saved.section.get_sidebar() is None
                    and section.bar.get_end_action_widget() is section.new_button
-                   and not section.agents_list.get_visible() and strings(tab.agent_choice) == [_('Agent')],
+                   and not section.agents_list.get_visible() and strings(tab.agent_choice) == [*BUILT_IN],
                    timeout=WAIT)
 
 

@@ -190,7 +190,7 @@ from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.executor import can_ask, released, spent_by
 from ..tools.policy import EDIT_TOOL
-from ..tools.types import READ_RESULT, Caller, ToolContext, how_to_read
+from ..tools.types import READ_RESULT, ROLE, Caller, ToolContext, how_to_read
 from . import ask_user as asks
 from . import create_skill
 from . import blocks, by_name
@@ -399,23 +399,32 @@ def _model(host: Optional[str], model: Optional[str]) -> str:
     return f'{model} on {host}'
 
 
-def system_prompt(editable: str, roles: list, allowed: list, folder: Optional[str] = None,
+def asks_models(tools) -> bool:
+    """Whether a tool of the set that is on, held back or not, takes a role or a model by name: the schemas of those
+    that ask a model have `types.ROLE` (as `agent.saving` tells them), `model` beside it."""
+    return any((tool.input_schema.get('properties') or {}).get('role') == ROLE
+               for tool in map(tools.get, tools.names()) if tool is not None)
+
+
+def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: Optional[str] = None,
                   part: Optional[str] = None, project: Optional[str] = None, planning: Optional[str] = None,
                   skills: Optional[str] = None) -> str:
     """The orchestrator's system prompt: the rules of tools and handles, the words of sub-agents where there are any
     (`part`: `agent.subagents.CHILD` for a sub-agent, `PARENT` for an agent offered `spawn_agent`), the roles with the
-    model each is bound to, the models a call may name, the folder's rules where the run has the OS tools (`folder`,
+    model each is bound to and the models a call may name (`roles` None: neither, for a run with no tool that takes
+    one, `asks_models`), the folder's rules where the run has the OS tools (`folder`,
     `folder_rules`), the project's instructions file where the run read one (`project`, `agent.instructions.block`),
     the list of skills where the run is offered any (`skills`, `agent.skill_list.block`),
     the instructions of a run that plans first while its plan is not approved (`planning`, `agent.plan_first`, WP-285),
     then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None, model or None), None
     for any. Words a model reads: English."""
-    lines = [RULES, *(['', part] if part else []), '',
-             'Roles: a tool that asks a model takes a role, and uses the model bound to it.']
-    for name, kind, bound in roles:
-        lines.append(f'- {name} ({kind}): ' + (_model(*bound) if bound else 'bound to no model'))
-    lines += ['', 'A tool also takes a model by name, as {"model": {"host": ..., "name": ...}}. You may name '
-              + (', '.join(_model(host, model) for host, model in allowed) if allowed else 'no model') + '.']
+    lines = [RULES, *(['', part] if part else [])]
+    if roles is not None:
+        lines += ['', 'Roles: a tool that asks a model takes a role, and uses the model bound to it.']
+        for name, kind, bound in roles:
+            lines.append(f'- {name} ({kind}): ' + (_model(*bound) if bound else 'bound to no model'))
+        lines += ['', 'A tool also takes a model by name, as {"model": {"host": ..., "name": ...}}. You may name '
+                  + (', '.join(_model(host, model) for host, model in allowed) if allowed else 'no model') + '.']
     if folder:
         lines += ['', folder]
     if project:
@@ -1184,7 +1193,8 @@ class AgentKind(RunKind):
         # one change of the system prompt within a run.
         planning = (plan_first.CHILD if child else plan_first.instructions(asks.NAME in tools.names())) \
             if self.planning(context) else None
-        system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
+        system = system_prompt(editable if isinstance(editable, str) else '',
+                               self._roles(context) if asks_models(tools) else None,
                                self._allowed(context), self._folder_rules(context, form), part,
                                self._project(context), planning,
                                self._skills(context) if tools.source(skill_tools.LOAD) == skill_tools.SOURCE else None)

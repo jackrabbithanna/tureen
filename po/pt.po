@@ -5643,6 +5643,14 @@ msgstr "Tarefa"
 msgid "Agent"
 msgstr "Agente"
 
+#: src/agent/saved.py src/widgets/agent_view.py
+msgid "Small Model"
+msgstr "Modelo pequeno"
+
+#: src/agent/saved.py
+msgid "For a small model on this computer: five file tools, short instructions, no skills and lower limits."
+msgstr "Para um modelo pequeno neste computador: cinco ferramentas de ficheiros, instruções curtas, sem competências e com limites mais baixos."
+
 #: src/widgets/agent_view.py
 msgid "More Actions"
 msgstr "Mais ações"
@@ -9099,8 +9107,8 @@ msgstr[0] "--max-minutes só pode baixar o limite de tempo, que é {0} minuto pa
 msgstr[1] "--max-minutes só pode baixar o limite de tempo, que é {0} minutos para um comando."
 
 #: src/cli/run.py
-msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
-msgstr "Um agente guardado de cujas definições parte a execução: o seu modelo, o raciocínio, as instruções, as ferramentas, as receitas, as funções, os modelos permitidos e as definições, com as outras opções por cima"
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them. Small Model, built in, is for a small model on this computer"
+msgstr "Um agente guardado de cujas definições parte a execução: o seu modelo, o raciocínio, as instruções, as ferramentas, as receitas, as funções, os modelos permitidos e as definições, com as outras opções por cima. «Modelo pequeno», integrado, é para um modelo pequeno neste computador"
 
 #: src/cli/run.py
 #, python-brace-format
@@ -11075,8 +11083,8 @@ msgstr "{field}: um agente não tem esse campo."
 
 #: src/agent/saved.py
 #, python-brace-format
-msgid "{field}: {name} is the built-in agent’s name. Choose another."
-msgstr "{field}: {name} é o nome do agente integrado. Escolha outro."
+msgid "{field}: {name} is a built-in agent’s name. Choose another."
+msgstr "{field}: {name} é o nome de um agente integrado. Escolha outro."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12758,6 +12766,11 @@ msgstr "Digite o nome, em maiúsculas ou não, para o eliminar, Enter para o man
 #: src/cli/agents.py
 msgid "The agent was already gone."
 msgstr "O agente já não existia."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is built in, and cannot be deleted."
+msgstr "{0} é integrado e não pode ser eliminado."
 
 #: src/cli/agents.py
 #, python-brace-format

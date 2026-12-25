@@ -96,7 +96,8 @@ def add(commands):
     run.add_argument('prompt', nargs='?', metavar=_('PROMPT'), help=_('The task'))
     run.add_argument('--agent', metavar=_('NAME'),
                      help=_('A saved agent whose settings the run starts from: its model, Thinking, instructions, '
-                            'tools, recipes, roles, allowed models and settings, the other options laid over them'))
+                            'tools, recipes, roles, allowed models and settings, the other options laid over them. Small '
+                            'Model, built in, is for a small model on this computer'))
     run.add_argument('--tools', metavar=_('NAMES'),
                      help=_('The tools the model may call, their names parted by commas, as tureen tools list gives '
                             'them; all for every tool, none for none. Without it, all of Tureen’s tools'))

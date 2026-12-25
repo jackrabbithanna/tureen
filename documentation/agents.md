@@ -45,7 +45,7 @@ An agent's run also has tools of its own, which work on the run itself rather th
 
 The tab is split in two by a handle you can drag: the run above, and below it what the run is given, each with half of the height to begin with. The lower half holds, from the top:
 
-1. **The agent's row:** the button that folds the lower half, **Toggle Bottom Panel** (see [Folding the lower half](#folding-the-lower-half)); the agent the tab took its settings from, **Agent** unless you chose a [saved agent](#saved-agents); the orchestrator's **Server** and **Model**, which must be a model that can call tools, unless every tool is switched off; **Thinking**, at their right, for a model whose thinking can be switched off, off unless you switch it on; the model's prices and context; and **More Actions**, a menu of **Save as Agent…**, **Discard Draft**, **Save Run as Recipe…**, **Save Task as Recipe…** and, while the newest run has changes of files to put back, **Revert All…**.
+1. **The agent's row:** the button that folds the lower half, **Toggle Bottom Panel** (see [Folding the lower half](#folding-the-lower-half)); the agent the tab took its settings from, **Agent** unless you chose **Small Model** or a [saved agent](#saved-agents); the orchestrator's **Server** and **Model**, which must be a model that can call tools, unless every tool is switched off; **Thinking**, at their right, for a model whose thinking can be switched off, off unless you switch it on; the model's prices and context; and **More Actions**, a menu of **Save as Agent…**, **Discard Draft**, **Save Run as Recipe…**, **Save Task as Recipe…** and, while the newest run has changes of files to put back, **Revert All…**.
 2. **The task,** **Describe the task for the orchestrator.**, with **Run** at its right. Click **Run**, or press Enter in the task. While a run is sent or works, **Stop** is in its place. While **Run** is off, a line under the task says why and how to go on.
 3. **The pages** of what the run is given, under a switcher. Each fills what is left of the lower half and scrolls alone, and nothing on them opens or closes.
 
@@ -186,7 +186,7 @@ A host or model that takes no cap is sent none, whatever the setting. The cap co
 
 **A context is not known** on Ollama until the model is loaded, where the model's own settings name none and you gave it none. Nothing is assumed there, because Ollama cuts a request that is too long without a word. Until then the last row holds, whatever the two settings say, unless **Maximum tool result (tokens)** is lower. An OpenAI host gives no context in its list of models either, so its models take Tureen's own figures, and a model newer than them a default of 400,000 tokens (see [Hosts and providers](hosts-and-providers.md#openai)).
 
-**A small model has little room.** On a model of about 8,000 tokens, Tureen's instructions and the tools' definitions alone take near half the context, and two results at the limit in one reply nearly fill it: such a run is [summarised](#summarising) after nearly every round, whatever the limit. A result already in the run stays as it was given, also when a setting changes later.
+**A small model has little room.** On a model of about 8,000 tokens, Tureen's instructions and the definitions of the tools a new tab has on take so much of the context that the first request may not be sent: choose the built-in **Small Model** agent, which has few tools (see [Small models on your own computer](small-models.md)). Two results at the limit in one reply still fill much of what is left, so such a run is [summarised](#summarising) often, whatever the limit. A result already in the run stays as it was given, also when a setting changes later.
 
 **No limit.** Empty **Maximum turns** or **Maximum tool calls** and the row says **Unlimited**: the run is never asked about that count. **0** tool calls is not empty: it allows none. What still ends such a run is:
 
@@ -338,11 +338,11 @@ A *saved agent* is a name, a few words of description, and what a tab is set to,
 
 ### Saving one
 
-**Save as Agent…**, in a tab's **More Actions** menu, asks for a **Name** and a **Description**, and keeps the tab's settings as a new agent: **Agent saved**. A name another agent has, whatever its case, is refused, and so is **Agent**, the built-in's name, in English or in the language Tureen runs in. The tab then names the new agent.
+**Save as Agent…**, in a tab's **More Actions** menu, asks for a **Name** and a **Description**, and keeps the tab's settings as a new agent: **Agent saved**. A name another agent has, whatever its case, is refused, and so are **Agent** and **Small Model**, the built-in agents' names, in English or in the language Tureen runs in. An agent you had already named so keeps its name. The tab then names the new agent.
 
 ### Choosing one
 
-The drop-down at the start of the agent's row offers **Agent**, the built-in, first, then each saved agent by name. **Choosing one copies its settings into the tab** and asks nothing: its model, Thinking, instructions and tools, the recipes its sub-agents may run, and the session's roles, allowed models and settings. The folders and the task are never touched. An agent that names no model gives the tab the model bound to the role `orchestrator`, its own binding first. Choosing **Agent** puts back a new tab's settings, and the model chosen stays. What a choice could not copy is said in a line over the pages:
+The drop-down at the start of the agent's row offers the two built-in agents first, **Agent** and **Small Model**, then each saved agent by name. **Small Model** is for a small model on your own computer: five file tools, short instructions, no skills and lower limits, as [its page](small-models.md#the-small-model-agent) says. **Choosing one copies its settings into the tab** and asks nothing: its model, Thinking, instructions and tools, the recipes its sub-agents may run, and the session's roles, allowed models and settings. The folders and the task are never touched. An agent that names no model gives the tab the model bound to the role `orchestrator`, its own binding first. Choosing **Agent** puts back a new tab's settings, and with either built-in agent the model chosen stays. What a choice could not copy is said in a line over the pages:
 
 - **The agent’s model, …, is not here, so the model chosen stays.**, where its host does not list that model;
 - **Left out, as no saved prompt recipe has its name: ….**, where a recipe it names was renamed or deleted since it was kept.
@@ -351,7 +351,7 @@ The drop-down is off while a run is sent, while the tab loads, and while the ses
 
 **It is a copy.** The session keeps which agent it took its settings from, and when that agent was last changed, but a later change to the agent never reaches it by itself:
 
-- **A mark,** • after the drop-down (**This tab’s settings differ from the saved agent’s.**), shows while the tab's settings differ from the agent's as it is now. **More Actions** then offers **Save Changes to “…”**, which keeps the tab's settings in that agent; **Save as Agent…** keeps them as another. **Agent** has no mark.
+- **A mark,** • after the drop-down (**This tab’s settings differ from the saved agent’s.**), shows while the tab's settings differ from the agent's as it is now. **More Actions** then offers **Save Changes to “…”**, which keeps the tab's settings in that agent; **Save as Agent…** keeps them as another. **Agent** and **Small Model** have no mark, and cannot be changed, renamed or deleted.
 - **Changed since:** a line over the pages says **“…” has changed since this tab took its settings.**, with **Use Its New Settings**, which copies the agent in again as it is now. A rename, or new words of description alone, is taken quietly, with no line.
 - **Deleted:** the line says **“…” was deleted. This tab keeps the settings it took from it.**
 
@@ -375,7 +375,7 @@ The tab bar's **+** becomes a split button while there are saved agents: its arr
 **An agent's file may only narrow and tighten.** Imported, its tools, models and roles must be ones a run may have, and its settings may only make asking more frequent and limits lower than Preferences gives an agent's run from the window and from a command, both. The checks refuse:
 
 - a format other than 1, or a format later than this version of Tureen reads, and a field an agent does not have, a folder, a task or a kind among them;
-- a name that is empty, longer than 100 characters, more than one line, begins or ends with a space, or is not in Unicode's composed form (NFC); one another agent has, whatever its case; and **Agent**, in English or in the language Tureen runs in: **name: Agent is the built-in agent’s name. Choose another.**;
+- a name that is empty, longer than 100 characters, more than one line, begins or ends with a space, or is not in Unicode's composed form (NFC); one another agent has, whatever its case; and **Agent** or **Small Model**, in English or in the language Tureen runs in: **name: Agent is a built-in agent’s name. Choose another.**;
 - a tool that does not exist here, a recipe for its sub-agents that is no saved prompt recipe here, a setting a session may not hold or one looser than Preferences, a model or an allowed model Tureen does not allow, a role that does not exist or is bound to a model the agent may not use, and a host that does not exist;
 - a document larger than 256 KiB, and the hidden characters and nesting a [recipe](recipes.md#import-and-export) may not hold.
 

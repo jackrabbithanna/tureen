@@ -74,6 +74,9 @@ sub-agents may run, its roles, allowed models and settings, and its instructions
 A name is the same whatever its case.
 .B \-\-json
 prints the agent as it is kept, its document whole.
+The built-in agent
+.BR "Small Model" ,
+which is not listed, is shown and exported by its name too, and cannot be deleted.
 .SS "tureen agents import FILE"
 Check a saved agent's JSON file and keep it as a new agent.
 An agent from a file may only narrow and tighten what a run may do, for a command's run and for the window's: a
@@ -528,7 +531,11 @@ Its roles, allowed models and settings are the new session's own;
 and
 .B \-\-max\-minutes
 may only lower a limit it sets.
-A name no saved agent has, whatever its case, is bad arguments.
+The built-in agent
+.B "Small Model"
+is for a small model on this computer: five tools for files, short instructions, no skills and lower limits; a saved
+agent of that name is found first.
+A name no agent has, whatever its case, is bad arguments.
 .TP
 .BI \-\-tools " NAMES"
 The tools the model may call, their names parted by commas, as

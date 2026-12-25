@@ -5451,6 +5451,14 @@ msgstr "タスク"
 msgid "Agent"
 msgstr "エージェント"
 
+#: src/agent/saved.py src/widgets/agent_view.py
+msgid "Small Model"
+msgstr "小さなモデル"
+
+#: src/agent/saved.py
+msgid "For a small model on this computer: five file tools, short instructions, no skills and lower limits."
+msgstr "このコンピューター上の小さなモデル向け: ファイル用ツール 5 つ、短い指示、スキルなし、低めの制限。"
+
 #: src/widgets/agent_view.py
 msgid "More Actions"
 msgstr "その他の操作"
@@ -8871,8 +8879,8 @@ msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes 
 msgstr[0] "--max-minutes は時間制限を下げることしかできません。コマンドの時間制限は {0} 分です。"
 
 #: src/cli/run.py
-msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
-msgstr "実行の出発点となる設定を持つ保存されたエージェント: モデル、思考、指示、ツール、レシピ、ロール、許可されたモデル、設定。ほかのオプションはその上に重ねられます"
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them. Small Model, built in, is for a small model on this computer"
+msgstr "実行の出発点となる設定を持つ保存されたエージェント: モデル、思考、指示、ツール、レシピ、ロール、許可されたモデル、設定。ほかのオプションはその上に重ねられます。組み込みの「小さなモデル」は、このコンピューター上の小さなモデル向けです"
 
 #: src/cli/run.py
 #, python-brace-format
@@ -10837,7 +10845,7 @@ msgstr "{field}: エージェントにそのようなフィールドはありま
 
 #: src/agent/saved.py
 #, python-brace-format
-msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgid "{field}: {name} is a built-in agent’s name. Choose another."
 msgstr "{field}: {name} は組み込みのエージェントの名前です。別の名前を選んでください。"
 
 #: src/agent/recipe.py
@@ -12518,6 +12526,11 @@ msgstr "削除するには名前 (大文字小文字は問いません) を入�
 #: src/cli/agents.py
 msgid "The agent was already gone."
 msgstr "エージェントはすでにありませんでした。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is built in, and cannot be deleted."
+msgstr "{0} は組み込みのため、削除できません。"
 
 #: src/cli/agents.py
 #, python-brace-format

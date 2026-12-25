@@ -177,9 +177,9 @@ class AgentCallTests(AgentCase):
         self.assertTrue(self.call('put_agent', {'document': AGENT})['created'])
 
     def test_the_built_in_agent_s_name_is_refused_by_put_and_import(self):
-        for name in ('Agent', 'agent', 'AGENT'):
+        for name in ('Agent', 'agent', 'AGENT', 'small model'):
             with self.subTest(name=name):
-                words = [{'field': 'name', 'message': f'name: {name} is the built-in agent’s name. Choose another.'}]
+                words = [{'field': 'name', 'message': f'name: {name} is a built-in agent’s name. Choose another.'}]
                 with self.assertRaises(AgentRefusedError) as raised:
                     self.engine.put_agent({'document': changed(AGENT, name=name)})
                 self.assertEqual(raised.exception.data['findings'], words)

@@ -219,12 +219,12 @@ class SilentTests(SizeCase):
 
     def test_the_warning_at_the_share_and_a_summary_before_the_request_is_refused(self):
         self.give(32768)
-        task = self.start(*(counting(reading(number), 15) for number in (1, 2, 3, 4)), summary(),
+        task = self.start(*(counting(reading(number, size=2200), 15) for number in (1, 2, 3, 4)), summary(),
                           [piece('Done.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         ends = self.ends(task['id'])
         self.assertEqual([end[loop.CONTEXT]['limit'] for end in ends], [32768] * 5)
-        # The host counts each request fifteen times its estimate: the fourth, reckoned at 27,577, is past four
+        # The host counts each request fifteen times its estimate: the fourth, reckoned at 27,493, is past four
         # fifths, and the fifth would not fit, so that what came before is summarised and the run goes on, its next
         # request near the end again.
         self.assertEqual([end.get(loop.NEAR_FULL) for end in ends], [None, None, None, True, True])
@@ -292,8 +292,9 @@ class SilentTests(SizeCase):
         self.assertEqual((kept['limit'], kept['source'], tokens, cap), (16384, contexts.HOST, *self.shares(16384)))
 
     def test_a_run_is_warned_at_the_share_of_the_size_assumed_and_summarised_before_it_would_not_fit(self):
-        # The host counts each request sixty times its estimate, so that a few turns fill 128,000 tokens.
-        task = self.start(*(counting(reading(number), 60) for number in (1, 2, 3, 4)), summary(),
+        # The host counts each request sixty times its estimate, so that a few turns fill 128,000 tokens: the
+        # fourth is reckoned at 108,088, past four fifths.
+        task = self.start(*(counting(reading(number, size=2200), 60) for number in (1, 2, 3, 4)), summary(),
                           [piece('Done.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         ends = self.ends(task['id'])

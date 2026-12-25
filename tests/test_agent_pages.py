@@ -105,9 +105,9 @@ class AgentPagesTests(AgentCase):
         stored = self.runtime.engine.put_agent({'document': {'format': 1, 'name': name}})['agent']
         window = self.sized()
         tab = self.ready(self.opened(window.new_agent_tab(stored['id'])))
-        pump_until(lambda: tab._agent is not None and tab.agent_choice.get_selected() == 1
+        pump_until(lambda: tab._agent is not None and tab.agent_choice.get_selected() == 2
                    and not tab._agents_reading and tab.agent_choice.get_mapped(), timeout=WAIT)
-        self.assertEqual(strings(tab.agent_choice), [_('Agent'), name])
+        self.assertEqual(strings(tab.agent_choice), [_('Agent'), _('Small Model'), name])
         self.six_rows(window, tab)
         self.assertLessEqual(tab.agent_row.get_height(), tab.picker.get_height())
 

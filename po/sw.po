@@ -5634,6 +5634,14 @@ msgstr "Kazi"
 msgid "Agent"
 msgstr "Wakala"
 
+#: src/agent/saved.py src/widgets/agent_view.py
+msgid "Small Model"
+msgstr "Muundo mdogo"
+
+#: src/agent/saved.py
+msgid "For a small model on this computer: five file tools, short instructions, no skills and lower limits."
+msgstr "Kwa muundo mdogo kwenye kompyuta hii: zana tano za faili, maelekezo mafupi, bila ujuzi na mipaka ya chini."
+
 #: src/widgets/agent_view.py
 msgid "More Actions"
 msgstr "Vitendo Zaidi"
@@ -9096,8 +9104,8 @@ msgstr[0] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika 
 msgstr[1] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika {0} kwa amri."
 
 #: src/cli/run.py
-msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
-msgstr "Wakala aliyehifadhiwa ambaye mipangilio yake ndiyo uendeshaji huanzia: muundo wake, ufikiri, maelekezo, zana, mapishi, majukumu, miundo inayoruhusiwa na mipangilio, chaguo zingine zikiwekwa juu yake"
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them. Small Model, built in, is for a small model on this computer"
+msgstr "Wakala aliyehifadhiwa ambaye mipangilio yake ndiyo uendeshaji huanzia: muundo wake, ufikiri, maelekezo, zana, mapishi, majukumu, miundo inayoruhusiwa na mipangilio, chaguo zingine zikiwekwa juu yake. \"Muundo mdogo\", aliyejengwa ndani, ni kwa muundo mdogo kwenye kompyuta hii"
 
 #: src/cli/run.py
 #, python-brace-format
@@ -11070,7 +11078,7 @@ msgstr "{field}: wakala hana sehemu kama hiyo."
 
 #: src/agent/saved.py
 #, python-brace-format
-msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgid "{field}: {name} is a built-in agent’s name. Choose another."
 msgstr "{field}: {name} ni jina la wakala aliyejengwa ndani. Chagua jingine."
 
 #: src/agent/recipe.py
@@ -12753,6 +12761,11 @@ msgstr "Andika jina lake, kwa herufi kubwa au la, ili kumfuta, Enter ili kumbaki
 #: src/cli/agents.py
 msgid "The agent was already gone."
 msgstr "Wakala alikuwa ameshaondoka."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is built in, and cannot be deleted."
+msgstr "{0} amejengwa ndani, na hawezi kufutwa."
 
 #: src/cli/agents.py
 #, python-brace-format

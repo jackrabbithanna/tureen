@@ -57,7 +57,7 @@ QUOTED = {
         'Agents', 'Agent actions', 'Rename…', 'Rename Agent', 'Duplicate', '… (Copy)', 'Export…', 'Delete…',
         'Permanently delete the agent “…”? Sessions made from it keep their settings.',
         'Saved Agents', 'Import…', 'Import Recipe…', 'Import Agent…', 'Import Agent', 'Import', 'Agent imported',
-        'name: Agent is the built-in agent’s name. Choose another.', 'target: names a host that does not exist.',
+        'name: Agent is a built-in agent’s name. Choose another.', 'target: names a host that does not exist.',
         'Read Stored Result', 'Tool result share of the context (%)', 'Maximum tool result (tokens)',
         'The call named the model “…”, which … lists as ….',
         'The call named the model “…”. … is the only model of … this run may use with that in its name.',
@@ -246,7 +246,8 @@ class SourceTests(unittest.TestCase):
         self.assertIn(f'larger than {export.READ_TIMES * recipe.MOST_BYTES // 1024} KiB is refused in words', said)
         self.assertIn(f'a document larger than {recipe.MOST_BYTES // 1024} KiB', said)
         self.assertIn(f'longer than {recipe.MOST_NAME} characters', said)
-        self.assertIn(f'**{saved.BUILT_IN}**', said)
+        for name in saved.BUILT_INS:
+            self.assertIn(f'**{name}**', said)
         # A saved agent holds no folder and no task, as the page says.
         self.assertIn('It holds no folder and no task.', said)
         self.assertFalse({'folder', 'allowedFolders', 'task', 'prompt', 'preset'} & set(saved.FIELDS))

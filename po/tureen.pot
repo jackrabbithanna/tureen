@@ -1082,7 +1082,7 @@ msgstr ""
 
 #: src/agent/saved.py
 #, python-brace-format
-msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgid "{field}: {name} is a built-in agent’s name. Choose another."
 msgstr ""
 
 #: src/agent/recipe.py:563
@@ -4510,6 +4510,11 @@ msgstr ""
 msgid "The agent was already gone."
 msgstr ""
 
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is built in, and cannot be deleted."
+msgstr ""
+
 #: src/cli/agents.py:297
 #, python-brace-format
 msgid "Deleted the agent “{0}”."
@@ -5062,10 +5067,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/cli/run.py:82
-msgid ""
-"A saved agent whose settings the run starts from: its model, Thinking, "
-"instructions, tools, recipes, roles, allowed models and settings, the other "
-"options laid over them"
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them. Small Model, built in, is for a small model on this computer"
 msgstr ""
 
 #: src/cli/run.py:244
@@ -13722,6 +13724,14 @@ msgstr ""
 
 #: src/widgets/agent_view.py:862
 msgid "Agent"
+msgstr ""
+
+#: src/agent/saved.py src/widgets/agent_view.py
+msgid "Small Model"
+msgstr ""
+
+#: src/agent/saved.py
+msgid "For a small model on this computer: five file tools, short instructions, no skills and lower limits."
 msgstr ""
 
 #: src/widgets/agent_view.py:826

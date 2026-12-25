@@ -5674,6 +5674,14 @@ msgstr "Aufgabe"
 msgid "Agent"
 msgstr "Agent"
 
+#: src/agent/saved.py src/widgets/agent_view.py
+msgid "Small Model"
+msgstr "Kleines Modell"
+
+#: src/agent/saved.py
+msgid "For a small model on this computer: five file tools, short instructions, no skills and lower limits."
+msgstr "Für ein kleines Modell auf diesem Computer: fünf Dateiwerkzeuge, kurze Anweisungen, keine Skills und niedrigere Grenzen."
+
 #: src/widgets/agent_view.py
 msgid "More Actions"
 msgstr "Weitere Aktionen"
@@ -9141,8 +9149,8 @@ msgstr[0] "--max-minutes kann das Zeitlimit nur senken, das für einen Befehl {0
 msgstr[1] "--max-minutes kann das Zeitlimit nur senken, das für einen Befehl {0} Minuten beträgt."
 
 #: src/cli/run.py
-msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
-msgstr "Ein gespeicherter Agent, mit dessen Einstellungen der Lauf beginnt: sein Modell, Denken, Anweisungen, Werkzeuge, Rezepte, Rollen, erlaubten Modelle und Einstellungen, die anderen Optionen darübergelegt"
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them. Small Model, built in, is for a small model on this computer"
+msgstr "Ein gespeicherter Agent, mit dessen Einstellungen der Lauf beginnt: sein Modell, Denken, Anweisungen, Werkzeuge, Rezepte, Rollen, erlaubten Modelle und Einstellungen, die anderen Optionen darübergelegt. „Kleines Modell“, eingebaut, ist für ein kleines Modell auf diesem Computer"
 
 #: src/cli/run.py
 #, python-brace-format
@@ -11117,8 +11125,8 @@ msgstr "{field}: Ein Agent hat kein solches Feld."
 
 #: src/agent/saved.py
 #, python-brace-format
-msgid "{field}: {name} is the built-in agent’s name. Choose another."
-msgstr "{field}: {name} ist der Name des eingebauten Agenten. Wählen Sie einen anderen."
+msgid "{field}: {name} is a built-in agent’s name. Choose another."
+msgstr "{field}: {name} ist der Name eines eingebauten Agenten. Wählen Sie einen anderen."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12800,6 +12808,11 @@ msgstr "Seinen Namen, in Groß- oder Kleinbuchstaben, eingeben, um ihn zu lösch
 #: src/cli/agents.py
 msgid "The agent was already gone."
 msgstr "Der Agent war bereits fort."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is built in, and cannot be deleted."
+msgstr "{0} ist eingebaut und kann nicht gelöscht werden."
 
 #: src/cli/agents.py
 #, python-brace-format

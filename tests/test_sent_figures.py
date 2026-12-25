@@ -278,7 +278,9 @@ class RunTests(SummaryCase):
         marked = {}
         for share in (50, 80, 95):
             self.db.settings.set(NEAR_FULL, share)
-            task = self.start(*(counting(reading(number), 15) for number in (1, 2, 3)), [piece('Done.'), done()])
+            # Reckoned at 18,073 and 27,493 tokens in the third and the fourth request: past a half, past four fifths.
+            task = self.start(*(counting(reading(number, size=2200), 15) for number in (1, 2, 3)),
+                              [piece('Done.'), done()])
             ends = self.ends(task['id'])
             sizes = [end[loop.CONTEXT]['tokens'] + end[loop.CONTEXT]['output'] for end in ends]
             past = [index for index, size in enumerate(sizes) if 100 * size >= share * 32768]

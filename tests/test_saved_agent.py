@@ -144,10 +144,10 @@ class CheckTests(Fixture):
                 self.assertEqual(found[0]['message'], f'{field}: must be text.')
 
     def test_the_built_in_agent_s_name_is_reserved_in_english_and_in_the_running_language(self):
-        for name in ('Agent', 'agent', 'AGENT'):
+        for name in ('Agent', 'agent', 'AGENT', 'Small Model', 'small model'):
             with self.subTest(name=name):
                 found = self.refused(changed(AGENT, name=name), 'name', 'built-in')
-                self.assertEqual(found[0]['message'], f'name: {name} is the built-in agent’s name. Choose another.')
+                self.assertEqual(found[0]['message'], f'name: {name} is a built-in agent’s name. Choose another.')
                 self.refused(changed(AGENT, name=name), 'name', 'built-in', imported=True)
         self.assertEqual(self.found(changed(AGENT, name='Agents')), [])
         with patch.object(saved, '_', lambda text: {'Agent': 'Agente'}.get(text, text)):

@@ -8,7 +8,9 @@ command Tureen's agent started may make them; `export` reads too (`agents/get`) 
 `recipe export` does. `import` (`agents/import`) and `delete` (`agents/delete`) write, and such a command is refused
 them.
 
-**Which agent.** A name, found whatever its case (`agents/get` with `name`); a name no agent has is bad arguments.
+**Which agent.** A name, found whatever its case (`agents/get` with `name`), a saved agent's first, then the built-in
+Small Model's (`agent.saved.built_in`), which `show`, `export` and `run --agent` take, `list` does not list and `delete`
+refuses; a name no agent has is bad arguments.
 
 **`import FILE`** reads the file as the window reads one (`export.read_agent`) and checks it as one from elsewhere: it
 may only narrow and tighten what every profile a run of it may have allows, and names no folder. What the checks find
@@ -91,9 +93,12 @@ def said(label: str, value) -> str:
 
 
 def named(service, name: str) -> Optional[dict]:
-    """The saved agent named `name`, whatever its case (`agents/get`), or None once it has been said that there is
-    none."""
+    """The saved agent named `name`, whatever its case (`agents/get`), else the built-in one, or None once it has been
+    said that there is none."""
     found = service.call(lambda engine: engine.get_agent({'name': name}))
+    if found is None:
+        from ..agent.saved import built_in
+        found = built_in(name)
     if found is None:
         service.output.say(_('There is no agent named {0}. tureen agents list gives the agents.').format(name))
     return found
@@ -281,6 +286,10 @@ def delete_agent(arguments, service) -> int:
     if found is None:
         return statuses.USAGE
     name = str(found.get('name') or '')
+    from ..agent.saved import SMALL_ID
+    if found['id'] == SMALL_ID:
+        output.say(_('{0} is built in, and cannot be deleted.').format(name))
+        return statuses.USAGE
     if not arguments.yes_delete:
         from . import approver
         asking = approver.terminal(output)

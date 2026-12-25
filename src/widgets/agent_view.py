@@ -39,8 +39,10 @@ Instructions, the orchestrator's own for this tab in place of the setting's (`_s
 sub-agents'. In recipe mode the form and the folder picker scroll together above Run, and the run's area has at least
 half of the tab's height to begin with. Run stays in view in both, with the line on why it is off.
 
-Saved agents (step 11, WP-272): the agent's drop-down offers "Agent", the built-in, then each saved agent
-(`agents/list`). Choosing one copies its settings into the tab (`choose_agent`): the model, Thinking, the
+Saved agents (step 11, WP-272): the agent's drop-down offers the built-in ones, "Agent" and "Small Model" (WP-329,
+`agent.saved.small_model`, in no store: its settings are copied like a saved agent's, the model chosen staying, and it
+has no mark and no Save Changes, as Agent has none), then each saved agent (`agents/list`). Choosing one copies its
+settings into the tab (`choose_agent`): the model, Thinking, the
 instructions, the tools, the recipes its sub-agents may run (by name, made the ids of the saved prompt recipes of
 those names), the roles, the allowed models and the session's own overrides; never the folders or the task. The
 session, or the draft, keeps which agent it took them from and when that agent was last changed (`_agent`, the
@@ -77,6 +79,7 @@ from ..artifact_ids import parse_artifact_url
 from ..tools import handles, host_search
 from ..agent import create_skill, presets
 from ..agent.request import RECIPE, recipe_params, send_params, steer_params
+from ..agent.saved import SMALL_ID, small_model
 from ..decision import Answer, parse_questions
 from ..decision_run import questions_from_decide
 from ..drafts import DraftController, read_draft, read_image
@@ -984,7 +987,7 @@ class AgentTab(Gtk.Box):
         self._showing_system = False  # while the field is given the instructions, which is no edit
         self.save_dialog = None
         # The saved agents listed for the drop-down (`agents/list`; None until read), the one the tab took its
-        # settings from (the session's or draft's part `agent`: {id, name, updatedAt}; None for the built-in), that
+        # settings from (the session's or draft's part `agent`: {id, name, updatedAt}; None for Agent, the built-in), that
         # agent as it is now (`agents/get`, with its document; None until read, or where it is gone, `_agent_gone`),
         # and what choosing it left out, said on the line over the pages.
         self._agents = None
@@ -1191,13 +1194,13 @@ class AgentTab(Gtk.Box):
         chosen.model_summary.set_margin_bottom(0)
         chosen.thinking_dropdown.get_parent().get_parent().set_visible(False)
         self.agent_row = Gtk.Box(spacing=12)
-        # The agent chosen (WP-272): "Agent", the built-in, then each saved agent by name; after it the mark, shown
+        # The agent chosen (WP-272): the built-in ones, then each saved agent by name; after it the mark, shown
         # while the tab's settings differ from the agent's as it is now.
         factory = Gtk.SignalListItemFactory()
         factory.connect('setup', lambda _factory, item: item.set_child(
             Gtk.Label(ellipsize=Pango.EllipsizeMode.END, max_width_chars=24, xalign=0)))
         factory.connect('bind', lambda _factory, item: item.get_child().set_text(item.get_item().get_string()))
-        self.agent_choice = Gtk.DropDown(model=Gtk.StringList.new([_('Agent')]), factory=factory,
+        self.agent_choice = Gtk.DropDown(model=Gtk.StringList.new([_('Agent'), _('Small Model')]), factory=factory,
                                          valign=Gtk.Align.CENTER)
         self.agent_choice.update_property([Gtk.AccessibleProperty.LABEL], [_('Agent')])
         self.agent_choice.connect('notify::selected', lambda *_args: self._agent_picked())
@@ -1990,11 +1993,12 @@ class AgentTab(Gtk.Box):
         self._agents_asked += 1
         self._agents_reading = True
         asked, chosen, engine = self._agents_asked, self._agent, self.engine
+        small = self._is_small()
         unnamed = [recipe_id for recipe_id in self._agent_recipes or () if recipe_id not in self._recipe_names]
 
         def work():
             listed = engine.list_agents()['agents']
-            now = engine.get_agent({'id': chosen['id']}) if chosen is not None else None
+            now = small_model() if small else engine.get_agent({'id': chosen['id']}) if chosen is not None else None
             names = {row['id']: row['name'] for row in engine.list_recipes()['recipes']
                      if row.get('kind') == 'prompt'} if unnamed else None
             return listed, now, names
@@ -2014,6 +2018,10 @@ class AgentTab(Gtk.Box):
             self._show_agent()
         self._call(work, read)
 
+    def _is_small(self):
+        """Whether the tab took its settings from the built-in Small Model, which no store holds."""
+        return self._agent is not None and self._agent['id'] == SMALL_ID
+
     def _choice_held(self):
         """Whether a saved agent's settings may not be put in the tab now: a run is being sent (the choice would be
         lost), the session's settings are being read or could not be (what they hold would be lost, or put back over
@@ -2022,12 +2030,12 @@ class AgentTab(Gtk.Box):
                 or self.sending is not None or self._tools_reading or self._tools_failed)
 
     def _show_agents(self):
-        """The drop-down: "Agent", then each saved agent by name, the one chosen selected; one not listed (deleted, or
-        not read yet) after them, by the name the tab took."""
-        agents = list(self._agents or ())
-        names = [_('Agent'), *(tl.visible_line(agent['name']) for agent in agents)]
+        """The drop-down: "Agent" and "Small Model", then each saved agent by name, the one chosen selected; one not
+        listed (deleted, or not read yet) after them, by the name the tab took."""
+        ids = [None, SMALL_ID, *(agent['id'] for agent in self._agents or ())]
+        names = [_('Agent'), _('Small Model'), *(tl.visible_line(agent['name']) for agent in self._agents or ())]
         chosen = (self._agent or {}).get('id')
-        index = next((number for number, agent in enumerate(agents, 1) if agent['id'] == chosen), 0)
+        index = ids.index(chosen) if chosen in ids else 0
         if chosen is not None and not index:
             names.append(tl.visible_line(self._agent['name']))
             index = len(names) - 1
@@ -2042,36 +2050,37 @@ class AgentTab(Gtk.Box):
             self._listing = listing
 
     def _agent_picked(self):
-        """The person chose in the drop-down: "Agent", or a saved agent; the one by the name the tab took, not listed,
-        is no choice."""
+        """The person chose in the drop-down: a built-in agent, or a saved one; the one by the name the tab took, not
+        listed, is no choice."""
         index = self.agent_choice.get_selected()
         if self._listing or self._disposed or index == Gtk.INVALID_LIST_POSITION:
             return
         if self._choice_held() or self.tools_unread():
             self._show_agents()  # no choice now: back on the agent the tab has
             return
-        agents = self._agents or []
-        if index == 0:
-            self.choose_agent(None)
-        elif index <= len(agents):
-            self.choose_agent(agents[index - 1]['id'])
+        ids = [None, SMALL_ID, *(agent['id'] for agent in self._agents or ())]
+        if index < len(ids):
+            self.choose_agent(ids[index])
 
     def agent_name(self):
-        """The name of the saved agent the tab took its settings from, as listed now, else as it took it; None for the
+        """The name of the agent the tab took its settings from, as listed now, else as it took it; None for Agent, the
         built-in."""
         if self._agent is None:
             return None
+        if self._is_small():
+            return _('Small Model')
         return next((agent['name'] for agent in self._agents or () if agent['id'] == self._agent['id']),
                     self._agent['name'])
 
     def choose_agent(self, agent_id):
         """Copy a saved agent's settings into the tab (answer 12), read on a worker; for None ("Agent", the built-in),
-        its defaults. Asks nothing; the folders and the task stay as they are. The last chosen wins."""
+        its defaults, and for `SMALL_ID` the built-in Small Model's, neither read from a store. Asks nothing; the folders
+        and the task stay as they are. The last chosen wins."""
         if self.recipe is not None or self._disposed:
             return
         self._choosing += 1
-        if agent_id is None:
-            self._take_agent(None)
+        if agent_id is None or agent_id == SMALL_ID:
+            self._take_agent(None if agent_id is None else small_model())  # the model chosen stays
             return
         asked, engine = self._choosing, self.engine
         hosts = {host['id'] for host in self.context.directory.hosts or ()}
@@ -2217,14 +2226,15 @@ class AgentTab(Gtk.Box):
 
     def agent_differs(self):
         """Whether the tab's settings differ from the saved agent's it took them from, as that agent is now: the mark.
-        Never for the built-in, nor while the agent or the tab's model or tools are being read."""
+        Never for a built-in, nor while the agent or the tab's model or tools are being read."""
         return self._compared_agent(self.agent_fields()) is True
 
     def _compared_agent(self, fields):
         """Whether the tab's settings (`fields`, `agent_fields`') differ from the agent's as it is now: True or False,
-        None while that cannot be told (the built-in, the agent or the tab's model or tools being read)."""
+        None while that cannot be told (a built-in, the agent or the tab's model or tools being read)."""
         now = self._agent_now
-        if self._agent is None or now is None or fields is None or self.picker.input.pending_model_selection:
+        if (self._agent is None or self._is_small() or now is None or fields is None
+                or self.picker.input.pending_model_selection):
             return None
         default = [*(tool['name'] for tool in self._default_tools or () if tool['name'] in self.switches.switches),
                    *presets.preset(presets.AGENT).own]
@@ -2306,7 +2316,8 @@ class AgentTab(Gtk.Box):
         description kept. A refusal is said on the tab's error line."""
         part, now = self._agent, self._agent_now
         fields = self.agent_fields()
-        if self.recipe is not None or part is None or now is None or fields is None or self._saving_agent:
+        if (self.recipe is not None or part is None or self._is_small() or now is None or fields is None
+                or self._saving_agent):
             return
         from ..agent.saved import FORMAT
         kept = now['document']
