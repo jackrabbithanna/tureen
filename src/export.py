@@ -193,7 +193,9 @@ def export_markdown(snapshot):
         parts += ['## ' + heading, '', content, '']
         tokens = (message.get('summary') or {}).get('tokens') if message['role'] == 'summary' else None
         if isinstance(tokens, dict):
-            parts += ['Summarised to fit the model’s context: about {} tokens became about {}.'.format(
+            asked = message['summary'].get('reason') == 'asked'  # a compact the person asked for (`agent.summary.ASKED`)
+            parts += [('Compacted: about {} tokens became about {}.' if asked else
+                       'Compacted to fit the model’s context: about {} tokens became about {}.').format(
                 tokens.get('summarised'), tokens.get('summary')), '']
         for index, encoded in enumerate(message.get('images', [])):
             parts += [_image(index, encoded), '']

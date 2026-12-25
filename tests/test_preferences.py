@@ -536,7 +536,7 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'Tool result share of the context (%)', 'Maximum tool result (tokens)',
                                           'Reading tools’ result (times a tool result)',
                                           'Skill list share of the context (%)', 'Project instructions at most (KiB)',
-                                          'Recent work a summary keeps (%)',
+                                          'Recent work kept word for word (%)',
                                           *[tool['title'] for tool in self.context.directory.tools],
                                           *[host['name'] for host in self.context.directory.hosts],
                                           *asking, 'Maximum tool calls', '', 'Cost budget', 'MCP over HTTP',
@@ -670,7 +670,7 @@ WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
 # The groups of the General and Tools pages, then the MCP clients page's.
 TOOLS_GROUPS = ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line', 'Settings File',
                 'Roles', 'When to Ask', 'Run Limits', 'Reply Limits', 'Tool Result Limits',
-                'Skill and Instruction Limits', 'Summary Limits', 'Rules']
+                'Skill and Instruction Limits', 'Compact Limits', 'Rules']
 MCP_GROUPS = ['Tools', 'Models', 'When to Ask', 'Limits', 'Rules', 'HTTP']
 # The MCP servers page's (WP-156; its own tests are `test_mcp_servers_page`).
 SERVERS_GROUPS = ['Servers', 'Time Limits']
@@ -799,7 +799,7 @@ class ToolsPageTests(PageCase):
                                    ('Reading tools’ result (times a tool result)', 'The default is 2;')],
             'Skill and Instruction Limits': [('Skill list share of the context (%)', '2'),
                                              ('Project instructions at most (KiB)', 'The default is 32;')],
-            'Summary Limits': [('Recent work a summary keeps (%)', 'The default is 50;')]}
+            'Compact Limits': [('Recent work kept word for word (%)', 'The default is 50;')]}
         groups_of = [self.dialog._groups[group.id] for group, _keys in settings_registry.LIMIT_ROWS]
         self.assertEqual([(group.get_title(), [title for title in titles(group) if title]) for group in groups_of],
                          [(name, [title for title, _said in rows]) for name, rows in table.items()])

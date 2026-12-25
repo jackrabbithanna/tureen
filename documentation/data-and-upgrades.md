@@ -27,7 +27,7 @@ The current release uses database schema version 47.
 
 **Upgrading from 0.21.0 or earlier.** This version keeps sessions in a new way, and sessions from earlier versions are not carried over: chats, comparisons, model conversations, decisions, images, and unsent drafts. Hosts, the knowledge library (documents, embeddings, and collections), and API keys are kept. On the first start after the upgrade, Tureen says so once and names the backup file, which still holds the earlier sessions. Tureen keeps that file until you remove it. Older versions of Tureen cannot open the upgraded database.
 
-**What a model's context changes with this version.** A host that does not say what context a model has, as many OpenAI-compatible servers do not, is now assumed to give it 128,000 tokens. An agent's run there is summarised by that size, its replies may be longer, and the tool results it reads are larger. A chat now warns at 80% of the context its host reports, or of the one assumed. For a model with less, give it its **Context Size (tokens)** in **Manage Models** (see [Limits](agents.md#limits)).
+**What a model's context changes with this version.** A host that does not say what context a model has, as many OpenAI-compatible servers do not, is now assumed to give it 128,000 tokens. An agent's run there is compacted by that size, its replies may be longer, and the tool results it reads are larger. A chat now warns at 80% of the context its host reports, or of the one assumed. For a model with less, give it its **Context Size (tokens)** in **Manage Models** (see [Limits](agents.md#limits)).
 
 **Limits you never set are higher with this version.** Such a limit takes its new default, so a run may go on longer, and spend more, before it asks or ends:
 

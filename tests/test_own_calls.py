@@ -48,6 +48,7 @@ SOME = {
     'sessions/get': {'contextId': 'x'}, 'sessions/overview': {}, 'sessions/list': {}, 'sessions/search': {'query': 'a'},
     'sessions/context': {'contextId': 'x'}, 'sessions/plan': {'contextId': 'x'},
     'sessions/planDocument': {'contextId': 'x'}, 'sessions/clearPlanDocument': {'contextId': 'x'},
+    'sessions/compact': {'contextId': 'x'},
     'sessions/export': {'contextId': 'x', 'format': 'json'},
     'sessions/update': {'contextId': 'x', 'title': 'T'}, 'sessions/deleteAll': {'kinds': ['image']},
     'drafts/list': {}, 'drafts/get': {'id': 'x'},
@@ -122,7 +123,7 @@ SOME = {
     'notices/get': {}, 'notices/settle': {}, 'storage/retry': {}}
 
 # The classes of the calls: these write (export too: it stores its text), and this one is the window's alone.
-WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/export', 'drafts/save', 'drafts/delete', 'artifacts/write', 'models/unload',
+WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact', 'sessions/export', 'drafts/save', 'drafts/delete', 'artifacts/write', 'models/unload',
           'models/pull', 'jobs/cancel', 'collections/create', 'collections/update', 'collections/build',
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',

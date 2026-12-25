@@ -1063,22 +1063,6 @@ def answered_words(fields: dict, options: list) -> str:
                                            else json.dumps(payload, ensure_ascii=False)))
 
 
-def summary_words(value: Any) -> str:
-    """What a summary of an agent's earlier work (a custom event named `events.SUMMARY`) says of itself: how much it
-    summarised, by estimate, and whether it was cut off at its length."""
-    tokens = value.get('tokens') if isinstance(value, dict) else None
-    tokens = tokens if isinstance(tokens, dict) else {}
-    before, after = tokens.get('summarised'), tokens.get('summary')
-    if type(before) is not int or type(after) is not int:
-        said = _('Earlier work was summarised to fit the model’s context.')
-    else:
-        said = _('Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}.').format(
-            before, after)
-    if isinstance(value, dict) and value.get('truncated') is True:
-        said += '\n' + _('The summary was cut off at its length limit.')
-    return said
-
-
 # A tool's progress (`tools.executor.PROGRESS`), which a command's carries its latest output in (`output`).
 PROGRESS = 'progress'
 # The most an output's view is tall before it scrolls.
@@ -1101,7 +1085,7 @@ class NoteRow(RowWidget):
     fixed-width font, set as plain text; the view follows the end unless the person scrolled it up. The warning of
     uncommitted changes (C10) says its words, and so does the note that the run read its project's instructions file
     (WP-264), never the file's text, and the note that the orchestrator's model takes over at a plan's approval
-    (WP-289). A version of the plan document (WP-330) is one line, its number and its title, with Open, which asks the
+    (WP-289), and what came of a compact asked for that wrote no summary (WP-337). A version of the plan document (WP-330) is one line, its number and its title, with Open, which asks the
     owner for the plan's window at that version (`open-plan`, WP-332)."""
     KIND = NOTE
 
@@ -1238,11 +1222,17 @@ class NoteRow(RowWidget):
             self.content.set_text(visible(value['text']))
             return
         if fields.get('name') == ev.SUMMARY and isinstance(value, dict):
-            self.title.set_text(_('Summary of earlier work'))
-            self.content.set_text(summary_words(value))
+            self.title.set_text(_('Earlier work compacted'))
+            self.content.set_text(run_words.summary_words(value))
             self.summary.set_text(plain(value.get('text')))
             self.expander.set_expanded(self.row.ui.get('expanded', False))
             self.expander.set_visible(True)
+            return
+        if fields.get('name') == ev.COMPACT and isinstance(value, dict) and isinstance(value.get('text'), str):
+            # What came of a compact the person asked for that wrote no summary (WP-337): its words.
+            self.expander.set_visible(False)
+            self.title.set_text(_('Compact'))
+            self.content.set_text(visible(value['text']))
             return
         self.expander.set_visible(False)
         took_over = run_words.took_over_words(fields)

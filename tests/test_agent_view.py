@@ -2035,11 +2035,11 @@ class CostViewTests(AgentCase):
         self.assertIsNone(self.chat.call_args_list[3].kwargs['tools'])
         self.assertIsNone(self.chat.call_args_list[5].kwargs['tools'])
         turn = _('Turn {0}').format
-        summarising = _('Summarising earlier work')
+        summarising = _('Compacting earlier work')
         self.assertEqual(self.headings(tab), [turn(1), turn(2), turn(3), summarising, turn(4), summarising, turn(5)])
         one, two = self.summarised_notes(tab, 2)
-        self.assertEqual(one.title.get_text(), _('Summary of earlier work'))
-        self.assertRegex(one.content.get_text(), r'^Earlier work was summarised to fit the model’s context: about '
+        self.assertEqual(one.title.get_text(), _('Earlier work compacted'))
+        self.assertRegex(one.content.get_text(), r'^Earlier work was compacted to fit the model’s context: about '
                                                  r'\d+ tokens became about \d+\.$')
         self.assertTrue(one.expander.get_visible())
         self.assertFalse(one.expander.get_expanded())
@@ -2086,7 +2086,7 @@ class CostViewTests(AgentCase):
         self.settled(tab)
         self.assertEqual(len(self.chat.call_args_list), 5)
         turn = _('Turn {0}').format
-        self.assertEqual(self.headings(tab), [turn(1), turn(2), turn(3), _('Summarising earlier work'), turn(3)])
+        self.assertEqual(self.headings(tab), [turn(1), turn(2), turn(3), _('Compacting earlier work'), turn(3)])
         steps = [self.widget(tab, row) for row in self.rows(tab, tl.STEP)]
         self.note(steps[2], refusal)
         self.assertFalse(steps[4].note is not None and steps[4].note.get_visible())

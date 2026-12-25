@@ -5119,8 +5119,8 @@ msgid "Skill and Instruction Limits"
 msgstr "스킬 및 지침 한도"
 
 #: src/settings_descriptors.py
-msgid "Summary Limits"
-msgstr "요약 한도"
+msgid "Compact Limits"
+msgstr "압축 한도"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -10613,12 +10613,12 @@ msgid "Where Maximum reply length is automatic, the most tokens a reply may hold
 msgstr "최대 응답 길이가 자동일 때 모델의 컨텍스트와 관계없이 응답 하나에 들어갈 수 있는 최대 토큰 수입니다. 기본값은 32,768이며, 값이 크면 컨텍스트가 큰 모델이 더 길게 응답할 수 있습니다."
 
 #: src/settings_registry.py
-msgid "Recent work a summary keeps (%)"
-msgstr "요약이 남기는 최근 작업(%)"
+msgid "Recent work kept word for word (%)"
+msgstr "그대로 유지하는 최근 작업(%)"
 
 #: src/settings_registry.py
-msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
-msgstr "이전 작업을 요약할 때 가장 최근 작업이 컨텍스트의 공간 중 얼마를 그대로 유지할 수 있는지를 백분율로 나타냅니다. 기본값은 50이며, 값이 크면 더 많이 남기고 다음 요약까지의 공간이 줄어듭니다."
+msgid "When earlier work is compacted because a request does not fit, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next compact."
+msgstr "요청이 들어가지 않아 이전 작업을 압축할 때 가장 최근 작업이 컨텍스트의 공간 중 얼마를 그대로 유지할 수 있는지를 백분율로 나타냅니다. 기본값은 50이며, 값이 크면 더 많이 남기고 다음 압축까지의 공간이 줄어듭니다."
 
 #: src/settings_registry.py
 msgid "Reading tools’ result (times a tool result)"
@@ -10676,54 +10676,54 @@ msgid "This request fills about {percent} of the model’s context: about {used}
 msgstr "이 요청은 모델 컨텍스트의 약 {percent}를 차지합니다: {limit}개 토큰 중 약 {used}개."
 
 #: src/agent/summary.py
-msgid "Earlier work was summarised, and the next request still does not fit."
-msgstr "이전 작업을 요약했지만 다음 요청이 여전히 들어가지 않습니다."
+msgid "Earlier work was compacted, and the next request still does not fit."
+msgstr "이전 작업을 압축했지만 다음 요청이 여전히 들어가지 않습니다."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
-msgstr "이전 작업을 요약한 뒤에도 호스트가 요청이 모델의 컨텍스트에 비해 너무 길다며 거부했습니다: {0}"
+msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
+msgstr "이전 작업을 압축한 뒤에도 호스트가 요청이 모델의 컨텍스트에 비해 너무 길다며 거부했습니다: {0}"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
-msgstr "호스트가 요청이 모델의 컨텍스트에 비해 너무 길다며 거부했고, 요약할 이전 작업이 없었습니다: {0}"
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to compact: {0}"
+msgstr "호스트가 요청이 모델의 컨텍스트에 비해 너무 길다며 거부했고, 압축할 이전 작업이 없었습니다: {0}"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
-msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약하지 못했습니다: 모델이 요약을 내놓지 않았습니다."
+msgid "Earlier work could not be compacted to fit the model’s context: the model gave no summary."
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 압축하지 못했습니다: 모델이 요약을 내놓지 않았습니다."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "Earlier work could not be summarised to fit the model’s context: {0}"
-msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약하지 못했습니다: {0}"
+msgid "Earlier work could not be compacted to fit the model’s context: {0}"
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 압축하지 못했습니다: {0}"
 
-#: src/widgets/timeline.py
-msgid "Earlier work was summarised to fit the model’s context."
-msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약했습니다."
+#: src/run_words.py
+msgid "Earlier work was compacted to fit the model’s context."
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 압축했습니다."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 #, python-brace-format
-msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
-msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약했습니다: 약 {0}개 토큰이 약 {1}개가 되었습니다."
+msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 압축했습니다: 약 {0}개 토큰이 약 {1}개가 되었습니다."
 
 #: src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "요약 보기"
 
 #: src/widgets/timeline.py
-msgid "Summary of earlier work"
-msgstr "이전 작업 요약"
+msgid "Earlier work compacted"
+msgstr "이전 작업 압축됨"
 
 #: src/widgets/agent_view.py
-msgid "Summarising earlier work"
-msgstr "이전 작업 요약 중"
+msgid "Compacting earlier work"
+msgstr "이전 작업 압축 중"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
-msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약하지 못했습니다: 줄여도 보내기에는 너무 큽니다."
+msgid "Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to send."
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 압축하지 못했습니다: 줄여도 보내기에는 너무 큽니다."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "요약이 길이 제한에서 잘렸습니다."
 
@@ -15366,6 +15366,108 @@ msgstr "이 세션의 실행이 작업 중이거나 답변을 기다리고 있�
 #, python-brace-format
 msgid "The plan was not cleared: {0}"
 msgstr "계획을 지우지 못했습니다: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Compact…"
+msgstr "압축…"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Session?"
+msgstr "이 세션을 압축할까요?"
+
+#: src/widgets/compact_dialog.py src/widgets/timeline.py
+msgid "Compact"
+msgstr "압축"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
+msgstr "모델에 보내는 내용에서 세션의 오래된 부분이 모델이 작성한 요약으로 바뀝니다. 타임라인에서는 아무것도 제거되지 않습니다."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
+msgstr "다음 요청에는 약 {0}개 토큰이 들어가며, 이는 모델 컨텍스트의 {1}%입니다."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens."
+msgstr "다음 요청에는 약 {0}개 토큰이 들어갑니다."
+
+#: src/widgets/compact_dialog.py
+msgid "What to keep (optional)"
+msgstr "유지할 내용(선택 사항)"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} of {1} characters"
+msgstr "{1}자 중 {0}자"
+
+#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+msgid "There is too little earlier work to compact."
+msgstr "압축할 이전 작업이 너무 적습니다."
+
+#: src/widgets/compact_dialog.py
+msgid "A run is under way: the compact is made before its next request."
+msgstr "실행이 진행 중입니다. 압축은 실행의 다음 요청 전에 이루어집니다."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the run’s next request."
+msgstr "압축이 실행의 다음 요청을 기다립니다."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the next request…"
+msgstr "압축이 다음 요청을 기다리는 중…"
+
+#: src/widgets/agent_view.py
+msgid "Compacting…"
+msgstr "압축 중…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The session was not compacted: {0}"
+msgstr "세션을 압축하지 못했습니다: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "요청하신 대로 이전 작업을 압축했습니다: 약 {0}개 토큰이 약 {1}개가 되었습니다. 다음 요청에는 약 {2}개가 들어가며, 이전에는 {3}개였습니다."
+
+#: src/agent/summary.py
+msgid "There was too little earlier work to compact."
+msgstr "압축할 이전 작업이 너무 적었습니다."
+
+#: src/agent/summary.py
+msgid "The run went on without the compact."
+msgstr "압축 없이 실행을 계속했습니다."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run waits for an answer."
+msgstr "압축하지 않았습니다: 실행이 답변을 기다리고 있습니다."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run stopped or ended before its next request."
+msgstr "압축하지 않았습니다: 다음 요청 전에 실행이 중지되었거나 끝났습니다."
+
+#: src/engine/engine.py
+msgid "Only an agent’s session can be compacted."
+msgstr "에이전트의 세션만 압축할 수 있습니다."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
+msgstr "이 세션의 실행이 답변을 기다리고 있습니다. 먼저 답변하거나 중지한 다음 압축하세요."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "This session is being compacted already."
+msgstr "이 세션은 이미 압축 중입니다."
+
+#: src/engine/engine.py
+msgid "The run was just ending. Try again."
+msgstr "실행이 막 끝나는 중이었습니다. 다시 시도하세요."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Compact {0}"
+msgstr "압축 {0}"
 
 #: src/widgets/plan_window.py
 msgid "Added"

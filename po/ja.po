@@ -5116,8 +5116,8 @@ msgid "Skill and Instruction Limits"
 msgstr "スキルと指示の上限"
 
 #: src/settings_descriptors.py
-msgid "Summary Limits"
-msgstr "要約の上限"
+msgid "Compact Limits"
+msgstr "圧縮の上限"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -10609,12 +10609,12 @@ msgid "Where Maximum reply length is automatic, the most tokens a reply may hold
 msgstr "返信の最大長が自動のとき、モデルのコンテキストにかかわらず 1 つの返信に入る最大のトークン数。既定は 32,768 です。大きい値では、コンテキストの大きいモデルがより長い返信をできます。"
 
 #: src/settings_registry.py
-msgid "Recent work a summary keeps (%)"
-msgstr "要約が残す最近の作業 (%)"
+msgid "Recent work kept word for word (%)"
+msgstr "そのまま残す最近の作業 (%)"
 
 #: src/settings_registry.py
-msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
-msgstr "これまでの作業を要約するとき、最近の作業がコンテキストの余地のどれだけを一字一句そのまま保ってよいか (パーセント)。既定は 50 です。大きい値ではより多くが残り、次の要約までの余地が減ります。"
+msgid "When earlier work is compacted because a request does not fit, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next compact."
+msgstr "リクエストが収まらないためにこれまでの作業を圧縮するとき、最近の作業がコンテキストの余地のどれだけを一字一句そのまま保ってよいか (パーセント)。既定は 50 です。大きい値ではより多くが残り、次の圧縮までの余地が減ります。"
 
 #: src/settings_registry.py
 msgid "Reading tools’ result (times a tool result)"
@@ -10672,54 +10672,54 @@ msgid "This request fills about {percent} of the model’s context: about {used}
 msgstr "このリクエストはモデルのコンテキストの約 {percent} を占めます: {limit} トークン中約 {used}。"
 
 #: src/agent/summary.py
-msgid "Earlier work was summarised, and the next request still does not fit."
-msgstr "これまでの作業を要約しましたが、次のリクエストはまだ収まりません。"
+msgid "Earlier work was compacted, and the next request still does not fit."
+msgstr "これまでの作業を圧縮しましたが、次のリクエストはまだ収まりません。"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
-msgstr "これまでの作業を要約した後も、ホストはリクエストがモデルのコンテキストには長すぎるとして拒否しました: {0}"
+msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
+msgstr "これまでの作業を圧縮した後も、ホストはリクエストがモデルのコンテキストには長すぎるとして拒否しました: {0}"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
-msgstr "ホストはリクエストがモデルのコンテキストには長すぎるとして拒否しました。要約できるこれまでの作業はありませんでした: {0}"
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to compact: {0}"
+msgstr "ホストはリクエストがモデルのコンテキストには長すぎるとして拒否しました。圧縮できるこれまでの作業はありませんでした: {0}"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
-msgstr "これまでの作業をモデルのコンテキストに収まるよう要約できませんでした: モデルが要約を返しませんでした。"
+msgid "Earlier work could not be compacted to fit the model’s context: the model gave no summary."
+msgstr "これまでの作業をモデルのコンテキストに収まるよう圧縮できませんでした: モデルが要約を返しませんでした。"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "Earlier work could not be summarised to fit the model’s context: {0}"
-msgstr "これまでの作業をモデルのコンテキストに収まるよう要約できませんでした: {0}"
+msgid "Earlier work could not be compacted to fit the model’s context: {0}"
+msgstr "これまでの作業をモデルのコンテキストに収まるよう圧縮できませんでした: {0}"
 
-#: src/widgets/timeline.py
-msgid "Earlier work was summarised to fit the model’s context."
-msgstr "これまでの作業をモデルのコンテキストに収まるよう要約しました。"
+#: src/run_words.py
+msgid "Earlier work was compacted to fit the model’s context."
+msgstr "これまでの作業をモデルのコンテキストに収まるよう圧縮しました。"
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 #, python-brace-format
-msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
-msgstr "これまでの作業をモデルのコンテキストに収まるよう要約しました: 約 {0} トークンが約 {1} トークンになりました。"
+msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
+msgstr "これまでの作業をモデルのコンテキストに収まるよう圧縮しました: 約 {0} トークンが約 {1} トークンになりました。"
 
 #: src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "要約を表示"
 
 #: src/widgets/timeline.py
-msgid "Summary of earlier work"
-msgstr "これまでの作業の要約"
+msgid "Earlier work compacted"
+msgstr "これまでの作業を圧縮しました"
 
 #: src/widgets/agent_view.py
-msgid "Summarising earlier work"
-msgstr "これまでの作業を要約中"
+msgid "Compacting earlier work"
+msgstr "これまでの作業を圧縮中"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
-msgstr "これまでの作業をモデルのコンテキストに収まるよう要約できませんでした: 短くしても、送信するには大きすぎます。"
+msgid "Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to send."
+msgstr "これまでの作業をモデルのコンテキストに収まるよう圧縮できませんでした: 短くしても、送信するには大きすぎます。"
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "要約は長さの上限で切れました。"
 
@@ -15362,6 +15362,108 @@ msgstr "このセッションの実行が作業中か、回答を待っていま
 #, python-brace-format
 msgid "The plan was not cleared: {0}"
 msgstr "計画は消去されませんでした: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Compact…"
+msgstr "圧縮…"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Session?"
+msgstr "このセッションを圧縮しますか?"
+
+#: src/widgets/compact_dialog.py src/widgets/timeline.py
+msgid "Compact"
+msgstr "圧縮"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
+msgstr "モデルに送る内容のうち、セッションの古い部分が、モデルの書く要約に置き換えられます。タイムラインからは何も削除されません。"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
+msgstr "次のリクエストは約 {0} トークンで、モデルのコンテキストの {1}% です。"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens."
+msgstr "次のリクエストは約 {0} トークンです。"
+
+#: src/widgets/compact_dialog.py
+msgid "What to keep (optional)"
+msgstr "残す内容 (任意)"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} of {1} characters"
+msgstr "{1} 文字中 {0} 文字"
+
+#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+msgid "There is too little earlier work to compact."
+msgstr "圧縮するには、これまでの作業が少なすぎます。"
+
+#: src/widgets/compact_dialog.py
+msgid "A run is under way: the compact is made before its next request."
+msgstr "実行中です。圧縮は次のリクエストの前に行われます。"
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the run’s next request."
+msgstr "圧縮は、実行の次のリクエストを待っています。"
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the next request…"
+msgstr "圧縮は次のリクエストを待っています…"
+
+#: src/widgets/agent_view.py
+msgid "Compacting…"
+msgstr "圧縮中…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The session was not compacted: {0}"
+msgstr "セッションは圧縮されませんでした: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "ご要望どおり、これまでの作業を圧縮しました: 約 {0} トークンが約 {1} トークンになりました。次のリクエストは約 {2} トークンです (以前は {3})。"
+
+#: src/agent/summary.py
+msgid "There was too little earlier work to compact."
+msgstr "圧縮するには、これまでの作業が少なすぎました。"
+
+#: src/agent/summary.py
+msgid "The run went on without the compact."
+msgstr "圧縮せずに実行を続けました。"
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run waits for an answer."
+msgstr "圧縮は行われませんでした: 実行が回答を待っています。"
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run stopped or ended before its next request."
+msgstr "圧縮は行われませんでした: 次のリクエストの前に実行が停止または終了しました。"
+
+#: src/engine/engine.py
+msgid "Only an agent’s session can be compacted."
+msgstr "圧縮できるのはエージェントのセッションだけです。"
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
+msgstr "このセッションの実行が回答を待っています。先に回答するか停止してから、圧縮してください。"
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "This session is being compacted already."
+msgstr "このセッションはすでに圧縮中です。"
+
+#: src/engine/engine.py
+msgid "The run was just ending. Try again."
+msgstr "実行はちょうど終了するところでした。もう一度お試しください。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Compact {0}"
+msgstr "圧縮 {0}"
 
 #: src/widgets/plan_window.py
 msgid "Added"

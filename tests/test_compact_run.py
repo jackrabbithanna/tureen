@@ -199,7 +199,8 @@ class BetweenTests(CompactCase):
         session, asked = task['contextId'], len(self.calls)
         found = self.engine.compact(session, SMALL, share=0)
         nothing = found['nothing']
-        self.assertEqual((found['task'], nothing['least'], nothing['limit']), (None, 200, 20000))
+        self.assertEqual((found['task'], nothing['least'], nothing['limit']), (None, 162, 20000))
+        # Twice a summary's cap, by what the session holds and not by the model's context (WP-337).
         self.assertLess(nothing['older'], nothing['least'])
         self.assertGreater(nothing['tokens'], nothing['older'])
         self.assertEqual((len(self.calls), len(self.runs(session))), (asked, 1))
@@ -517,10 +518,12 @@ class ShownTests(CompactCase):
                          [ev.RUN_STARTED, ev.STEP_STARTED, ev.CUSTOM, ev.STEP_FINISHED, ev.RUN_FINISHED])
         trees = [(run, reader.tree()) for run, reader in zip(runs, SessionReader.fold(runs))]
         shown = Shown(self.engine.get_session({'contextId': session}), str).lines(trees)
-        last = shown[max(index for index, line in enumerate(shown) if line.startswith(('Run ', 'Turn '))):]
+        last = shown[max(index for index, line in enumerate(shown) if line.startswith(('Run ', 'Compact '))):]
         # The summary itself is not shown, as a run's own is not.
-        self.assertRegex(last[0], r'^Run 2 · \d{4}-\d\d-\d\d \d\d:\d\d · completed$')
-        self.assertEqual(last[1:], ['  Model: small on a41d'])
+        self.assertRegex(last[0], r'^Compact 2 · \d{4}-\d\d-\d\d \d\d:\d\d · completed$')
+        self.assertEqual(last[1], '  Model: small on a41d')
+        self.assertRegex(last[2], '^  Earlier work was compacted, as you asked: about ')
+        self.assertEqual(len(last), 3)
 
     def test_a_session_not_kept_is_still_one_with_a_compact(self):
         task = self.worked()

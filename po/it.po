@@ -5308,8 +5308,8 @@ msgid "Skill and Instruction Limits"
 msgstr "Limiti di skill e istruzioni"
 
 #: src/settings_descriptors.py
-msgid "Summary Limits"
-msgstr "Limiti del riassunto"
+msgid "Compact Limits"
+msgstr "Limiti della compattazione"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -10853,12 +10853,12 @@ msgid "Where Maximum reply length is automatic, the most tokens a reply may hold
 msgstr "Quando la lunghezza massima della risposta è automatica, quanti token può contenere al massimo una risposta, qualunque sia il contesto del modello. Il valore predefinito è 32.768; un valore più grande permette risposte più lunghe da un modello con un contesto ampio."
 
 #: src/settings_registry.py
-msgid "Recent work a summary keeps (%)"
-msgstr "Lavoro recente conservato da un riassunto (%)"
+msgid "Recent work kept word for word (%)"
+msgstr "Lavoro recente conservato parola per parola (%)"
 
 #: src/settings_registry.py
-msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
-msgstr "Quando il lavoro precedente viene riassunto, quanta parte dello spazio nel contesto il lavoro più recente può conservare parola per parola, in percentuale. Il valore predefinito è 50; un valore più grande ne conserva di più e lascia meno spazio prima del riassunto successivo."
+msgid "When earlier work is compacted because a request does not fit, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next compact."
+msgstr "Quando il lavoro precedente viene compattato perché una richiesta non ci sta, quanta parte dello spazio nel contesto il lavoro più recente può conservare parola per parola, in percentuale. Il valore predefinito è 50; un valore più grande ne conserva di più e lascia meno spazio prima della compattazione successiva."
 
 #: src/settings_registry.py
 msgid "Reading tools’ result (times a tool result)"
@@ -10916,54 +10916,54 @@ msgid "This request fills about {percent} of the model’s context: about {used}
 msgstr "Questa richiesta occupa circa il {percent} del contesto del modello: circa {used} dei suoi {limit} token."
 
 #: src/agent/summary.py
-msgid "Earlier work was summarised, and the next request still does not fit."
-msgstr "Il lavoro precedente è stato riassunto, e la richiesta successiva ancora non ci sta."
+msgid "Earlier work was compacted, and the next request still does not fit."
+msgstr "Il lavoro precedente è stato compattato, e la richiesta successiva ancora non ci sta."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
-msgstr "L’host ha rifiutato la richiesta perché troppo lunga per il contesto del modello, anche dopo aver riassunto il lavoro precedente: {0}"
+msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
+msgstr "L’host ha rifiutato la richiesta perché troppo lunga per il contesto del modello, anche dopo aver compattato il lavoro precedente: {0}"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
-msgstr "L’host ha rifiutato la richiesta perché troppo lunga per il contesto del modello, e non c’era lavoro precedente da riassumere: {0}"
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to compact: {0}"
+msgstr "L’host ha rifiutato la richiesta perché troppo lunga per il contesto del modello, e non c’era lavoro precedente da compattare: {0}"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
-msgstr "Non è stato possibile riassumere il lavoro precedente per farlo stare nel contesto del modello: il modello non ha dato alcun riassunto."
+msgid "Earlier work could not be compacted to fit the model’s context: the model gave no summary."
+msgstr "Non è stato possibile compattare il lavoro precedente per farlo stare nel contesto del modello: il modello non ha dato alcun riassunto."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "Earlier work could not be summarised to fit the model’s context: {0}"
-msgstr "Non è stato possibile riassumere il lavoro precedente per farlo stare nel contesto del modello: {0}"
+msgid "Earlier work could not be compacted to fit the model’s context: {0}"
+msgstr "Non è stato possibile compattare il lavoro precedente per farlo stare nel contesto del modello: {0}"
 
-#: src/widgets/timeline.py
-msgid "Earlier work was summarised to fit the model’s context."
-msgstr "Il lavoro precedente è stato riassunto per stare nel contesto del modello."
+#: src/run_words.py
+msgid "Earlier work was compacted to fit the model’s context."
+msgstr "Il lavoro precedente è stato compattato per stare nel contesto del modello."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 #, python-brace-format
-msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
-msgstr "Il lavoro precedente è stato riassunto per stare nel contesto del modello: circa {0} token sono diventati circa {1}."
+msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Il lavoro precedente è stato compattato per stare nel contesto del modello: circa {0} token sono diventati circa {1}."
 
 #: src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "Mostra il riassunto"
 
 #: src/widgets/timeline.py
-msgid "Summary of earlier work"
-msgstr "Riassunto del lavoro precedente"
+msgid "Earlier work compacted"
+msgstr "Lavoro precedente compattato"
 
 #: src/widgets/agent_view.py
-msgid "Summarising earlier work"
-msgstr "Riepilogo del lavoro precedente"
+msgid "Compacting earlier work"
+msgstr "Compattazione del lavoro precedente"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
-msgstr "Non è stato possibile riassumere il lavoro precedente per farlo stare nel contesto del modello: anche accorciato, è troppo grande per essere inviato."
+msgid "Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to send."
+msgstr "Non è stato possibile compattare il lavoro precedente per farlo stare nel contesto del modello: anche accorciato, è troppo grande per essere inviato."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "Il riassunto è stato troncato al suo limite di lunghezza."
 
@@ -15648,6 +15648,108 @@ msgstr "Un’esecuzione di questa sessione è al lavoro o attende una risposta. 
 #, python-brace-format
 msgid "The plan was not cleared: {0}"
 msgstr "Il piano non è stato cancellato: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Compact…"
+msgstr "Compatta…"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Session?"
+msgstr "Compattare questa sessione?"
+
+#: src/widgets/compact_dialog.py src/widgets/timeline.py
+msgid "Compact"
+msgstr "Compatta"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
+msgstr "In ciò che viene inviato al modello, la parte più vecchia della sessione è sostituita da un riassunto scritto dal modello. Dalla sequenza temporale non viene tolto nulla."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
+msgstr "La prossima richiesta conterrebbe circa {0} token, il {1}% del contesto del modello."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens."
+msgstr "La prossima richiesta conterrebbe circa {0} token."
+
+#: src/widgets/compact_dialog.py
+msgid "What to keep (optional)"
+msgstr "Che cosa conservare (facoltativo)"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} of {1} characters"
+msgstr "{0} di {1} caratteri"
+
+#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+msgid "There is too little earlier work to compact."
+msgstr "C’è troppo poco lavoro precedente da compattare."
+
+#: src/widgets/compact_dialog.py
+msgid "A run is under way: the compact is made before its next request."
+msgstr "È in corso un’esecuzione: la compattazione avviene prima della sua prossima richiesta."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the run’s next request."
+msgstr "La compattazione attende la prossima richiesta dell’esecuzione."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the next request…"
+msgstr "La compattazione attende la prossima richiesta…"
+
+#: src/widgets/agent_view.py
+msgid "Compacting…"
+msgstr "Compattazione in corso…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The session was not compacted: {0}"
+msgstr "La sessione non è stata compattata: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "Il lavoro precedente è stato compattato, come richiesto: circa {0} token sono diventati circa {1}. La prossima richiesta ne contiene circa {2}, mentre ne conteneva {3}."
+
+#: src/agent/summary.py
+msgid "There was too little earlier work to compact."
+msgstr "C’era troppo poco lavoro precedente da compattare."
+
+#: src/agent/summary.py
+msgid "The run went on without the compact."
+msgstr "L’esecuzione è proseguita senza la compattazione."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run waits for an answer."
+msgstr "La compattazione non è stata fatta: l’esecuzione attende una risposta."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run stopped or ended before its next request."
+msgstr "La compattazione non è stata fatta: l’esecuzione è stata interrotta o è terminata prima della sua prossima richiesta."
+
+#: src/engine/engine.py
+msgid "Only an agent’s session can be compacted."
+msgstr "Si può compattare solo la sessione di un agente."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
+msgstr "Un’esecuzione di questa sessione attende una risposta. Prima rispondi o interrompila, poi compatta."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "This session is being compacted already."
+msgstr "Questa sessione è già in fase di compattazione."
+
+#: src/engine/engine.py
+msgid "The run was just ending. Try again."
+msgstr "L’esecuzione stava per terminare. Riprova."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Compact {0}"
+msgstr "Compattazione {0}"
 
 #: src/widgets/plan_window.py
 msgid "Added"

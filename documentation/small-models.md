@@ -124,7 +124,7 @@ The five tools of sub-agents are switched together, and cost 1,156 tokens togeth
 - **It reads a line or ten where it needs the file.** It gives **Read File** a limit of its own.
 - **It stops too early,** saying that it would need to read a file in place of reading it.
 - **It guesses,** and says "likely".
-- **It summarises its own work badly.** When a run is [summarised](agents.md#summarising), Tureen keeps your task apart, so the run goes on, but do not trust what else the summary says of the earlier part.
+- **It summarises its own work badly.** When a run is [compacted](agents.md#compact), Tureen keeps your task apart, so the run goes on, but do not trust what else the summary says of the earlier part.
 
 What helps:
 

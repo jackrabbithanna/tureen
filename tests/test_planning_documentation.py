@@ -45,7 +45,7 @@ EMPHASIS = {
     'With nobody to ask,', 'Who has it.', 'What the orchestrator reads of it.',
     'Nobody approves a sub-agent\'s plan,', 'In `tureen run`\'s last lines,', 'In `tureen history show`,',
     '`tureen run`', '`tureen run --plan-first`', '`tureen history show`', '`tureen history plan`',
-    'A document has at most 64 KiB.', 'A short answer that is no plan,', 'A summary keeps the plan.',
+    'A document has at most 64 KiB.', 'A short answer that is no plan,', 'A compact keeps the plan.',
     'A version written while you read', 'Approved again,', 'Beside the document', 'Each sub-agent\'s steps,',
     'In Tureen, not in the working folder.', 'In an export.', 'It needs the steps\' tool.',
     'Later runs are told of it:', 'On all of it:', 'On words of it:', 'Once the document is cleared,', 'One line,',

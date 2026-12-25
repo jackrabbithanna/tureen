@@ -14,7 +14,7 @@ its own (`STEP`, no turn). Its `value`:
 
 - `text`: the summary, as the model wrote it; `truncated`: true where its request ended at its length limit;
 - `reason`: `full`, made before a request the estimate said would not fit; `refused`, after the host refused one as
-  too long; or `asked`, a compact made between runs because it was asked for;
+  too long; or `asked`, a compact the person asked for, between runs or while one worked (WP-337);
 - what the model no longer sees, from here on: `runs`, the earlier runs of the session whose messages are summarised
   whole, and, where the cut falls inside a run, `taskId` with `from` and `through`, the range of that run's `sequence`
   numbers no longer shown (an earlier summary's range in the same run among it); and `covered`, `{from, through}`,
@@ -86,6 +86,11 @@ from . import plan as plans
 STEP = 'summary'
 # Why a summary was made: a request that would not fit, one the host refused as too long, or a compact asked for.
 FULL, REFUSED, ASKED = 'full', 'refused', 'asked'
+# The most of the room, a percent, that a compact asked for keeps word for word (`share_kept`): less than the one made
+# because a request does not fit, whose share is the setting's, so that there is something to win before that.
+ASKED_SHARE = 25
+# How the person's words on what to keep follow the outline: for the model, in English.
+KEEP = 'The person who uses the agent asks that the summary keeps this in particular: {0}'
 # How many times running a summary's request is made before it has failed.
 TRIES = 2
 # What the summary's model is told: words a model reads, in English. What must not be lost comes first, for a summary
@@ -307,6 +312,44 @@ def cap(output: int, limit: Optional[int]) -> int:
 def kept_share(values: Any) -> int:
     """The percent of what a request may hold that a summary keeps word for word, from a run's settings (`values`)."""
     return figure(values, SUMMARY_KEPT)
+
+
+def share_kept(reason: str, values: Any) -> int:
+    """The percent of what a request may hold that a summary made for `reason` keeps word for word: the setting's
+    (`kept_share`), and of a compact asked for at most `ASKED_SHARE`. The one place that holds both."""
+    share = kept_share(values)
+    return min(share, ASKED_SHARE) if reason == ASKED else share
+
+
+def early_limit(size: contexts.Fullness) -> int:
+    """The context a compact made before a request is too large is worked out for: the smaller of the model's and what
+    the request of `size` holds now with its reply's room, which stands for a context not known too. So the part kept
+    word for word is a share of what there is, not of a room mostly empty, and the least worth it (`older_part`)
+    follows. A summary made because a request does not fit, or was refused, goes by the model's context alone."""
+    now = size.used + size.output
+    return now if size.limit is None else min(size.limit, now)
+
+
+def outline_with(outline: str, words: Optional[str]) -> str:
+    """`outline` with the person's `words` on what to keep after it, where they gave some."""
+    return f'{outline}\n\n{KEEP.format(words)}' if words else outline
+
+
+def standing(found: Optional[Summary], cleared: Callable[[], bool]) -> Optional[Summary]:
+    """The summary `found` as a request is sent it now: without the plan document it kept where the session's plan
+    document stands cleared (`cleared()`, asked only of a summary that keeps one), by the agent or the person, since. What
+    a request holds, how full it is and what a compact measures all go by it; the record is left as it was written."""
+    if found is None or found.document is None or not cleared():
+        return found
+    return replace(found, value={key: value for key, value in found.value.items() if key != 'document'})
+
+
+def not_made(state: str, error: Optional[str] = None) -> dict:
+    """The event that says a compact asked for wrote no summary (`events.COMPACT`): too little to win
+    (`COMPACT_NOTHING`), or it could not be made (`COMPACT_FAILED`, `error` why)."""
+    words = (_('There was too little earlier work to compact.') if state == ev.COMPACT_NOTHING else
+             _('The run went on without the compact.') + (f'\n{error}' if error else ''))
+    return ev.custom(ev.COMPACT, {'state': state, 'text': words})
 
 
 def keep(limit: int, output: int, fixed: int, share: int = DEFAULT_SUMMARY_KEPT) -> int:
@@ -689,35 +732,35 @@ def make(app, context, details, found: Optional[Summary], task_id: Optional[str]
 def still_too_large(said: str) -> str:
     """The closing's note of a request that still does not fit after a summary was made for it; `said` is
     `loop.too_large`'s."""
-    return _('Earlier work was summarised, and the next request still does not fit.') + '\n' + said
+    return _('Earlier work was compacted, and the next request still does not fit.') + '\n' + said
 
 
 def refused_again(error: str) -> str:
     return _('The host refused the request as too long for the model’s context, even after earlier work was '
-             'summarised: {0}').format(error)
+             'compacted: {0}').format(error)
 
 
 def refused_alone(error: str) -> str:
     return _('The host refused the request as too long for the model’s context, and there was no earlier work to '
-             'summarise: {0}').format(error)
+             'compact: {0}').format(error)
 
 
 def failed(error: Optional[str]) -> str:
     """The closing's note of a run whose summary's request failed, or gave no summary (`error` None)."""
     if error is None:
-        return _('Earlier work could not be summarised to fit the model’s context: the model gave no summary.')
-    return _('Earlier work could not be summarised to fit the model’s context: {0}').format(error)
+        return _('Earlier work could not be compacted to fit the model’s context: the model gave no summary.')
+    return _('Earlier work could not be compacted to fit the model’s context: {0}').format(error)
 
 
 def unsendable() -> str:
     """The closing's note of a run whose summary's request would not fit the context, however shortened."""
-    return _('Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to '
+    return _('Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to '
              'send.')
 
 
 __all__ = ['ASK', 'ASKED', 'BEGINS', 'Beside', 'CAP', 'CLOSING', 'Cut', 'ENDS', 'FULL', 'JOINED', 'LENGTHS',
-           'NOTHING', 'OUTLINE', 'PLAN', 'PREFIX', 'REFUSED', 'STEP', 'Sent', 'Summary', 'TRIES', 'TRUNCATED', 'Unmade',
-           'WORTH', 'Way', 'Whole', 'Writer', 'ask', 'cap', 'covers', 'cut', 'failed',
+           'KEEP', 'NOTHING', 'OUTLINE', 'PLAN', 'PREFIX', 'REFUSED', 'STEP', 'Sent', 'Summary', 'TRIES', 'TRUNCATED', 'Unmade',
+           'WORTH', 'Way', 'Whole', 'Writer', 'ask', 'cap', 'covers', 'cut', 'early_limit', 'failed',
            'gives_skills', 'keep', 'kept_share', 'latest', 'make', 'older_part',
-           'note', 'older_size', 'refused_again', 'refused_alone', 'request', 'sent', 'sequences', 'still_too_large',
+           'not_made', 'note', 'older_size', 'outline_with', 'refused_again', 'refused_alone', 'request', 'sent', 'sequences', 'share_kept', 'standing', 'still_too_large',
            'unsendable', 'value', 'without', 'worth']

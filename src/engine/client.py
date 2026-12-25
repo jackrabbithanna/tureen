@@ -106,6 +106,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # Tureen's own calls on sessions, drafts and artifacts.
             'sessions_overview', 'list_sessions', 'search_sessions', 'update_session', 'delete_all_sessions',
             'export_session', 'session_context', 'session_plan', 'session_plan_document', 'clear_plan_document',
+            'compact_session',
             'listen_sessions', 'list_drafts', 'get_draft', 'save_draft', 'delete_draft', 'read_artifact', 'write_artifact',
             # On hosts, models, jobs and settings, and their notices.
             'list_hosts', 'get_host', 'host_address', 'test_host', 'add_host', 'update_host', 'delete_host', 'list_models',
@@ -191,8 +192,8 @@ NOT_MIRRORED = {
     'window_reachable': "The engine's own, as an outside client's run would ask: whether a person at a window can be "
                         "asked now.",
     'held_by_questions': "The daemon's own measure of its life, as `idle` is.",
-    'compact': "The engine's own, in process, until a call is put over it (WP-337): a compact between an agent's "
-               "session's runs (WP-336).",
+    'compact': "The engine's own, in process: a compact between an agent's session's runs (WP-336), which "
+               "`compact_session` starts for a client.",
     'unkept_ended': "The engine's own, as a run whose session is not kept ends.",
     'kept': "The engine's own, as a session not kept has a second turn or is moved to the history.",
     'delete_unkept': 'The daemon deletes what a stop left of sessions not kept, as it starts.',
@@ -340,6 +341,9 @@ class EngineClient:
 
     def clear_plan_document(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/clearPlanDocument', params, timeout)
+
+    def compact_session(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/compact', params, timeout)
 
     def list_drafts(self, params: Any = None, timeout: Optional[float] = None) -> dict:
         return self._call('drafts/list', params or {}, timeout)

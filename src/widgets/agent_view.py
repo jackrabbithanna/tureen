@@ -66,6 +66,12 @@ call for each; what the run has not written, a plan of an earlier run, from the 
 (`session_noticed`, WP-322b), which is all that tells of a document the person cleared. With no run under way, the page is that call's answer,
 called once when a session is opened in the tab and once when a run ends; an answer to an older call is not drawn.
 Its title carries the count while steps are left. A recipe's tab has no Plan page.
+
+Compact… (step 15, WP-337), in the menu, asks the engine for a look (`sessions/compact`, `dryRun`) and then the person
+(`compact_dialog`). While a run works the asking waits for its next request, which a toast and a line under the timeline
+say (`_compact_waits`); with none under way it is a run of its own (`answering.compacting`), which the tab follows, says
+is at work and stops as it does a run of the agent's, and which is no "newest run" of the session's: how the last run
+ended, its plan and its spending are still the agent's (`answering.newest`).
 """
 from collections import Counter
 from decimal import Decimal
@@ -99,9 +105,10 @@ from ..run_words import ours as _ours, spending, walk as _walk
 from ..sending import check_target
 from ..settings_registry import AGENT_PROMPT
 from . import timeline as tl
-from .answering import Answering, newest, paused
+from .answering import Answering, compacting, newest, paused
 from .agent_folders import FolderPicker, failed_words
 from .agent_list import SaveAgentDialog, refused_words
+from .compact_dialog import CompactDialog
 from .plan_comment_list import HELD, NEXT, RUN, PlanComments
 from .plan_page import PlanPage
 from .skill_completion import SkillCompletion
@@ -943,7 +950,13 @@ class AgentRows:
                 # A recipe's step, `step 2: Generate Text`: its number and its tool's title.
                 said['heading'] = _('Step {0}: {1}').format(int(count), tl.plain(tool))
             elif name == SUMMARY_STEP:
-                said['heading'] = _('Summarising earlier work')
+                said['heading'] = _('Compacting earlier work')
+                fields = reader.root.fields
+                if run_words.is_compact(fields) and fields.get('state') not in (rd.NEW, rd.WORKING):
+                    # Between runs it is the run's one step: what it cost, summary or none, once it ended.
+                    known, unknown = spending(reader)
+                    if known is not None:  # as the tab's own spending: nothing said where no part of it is known
+                        said['note'] = '\n'.join(filter(None, (said['note'], run_words.cost_words(known, unknown))))
             elif head == CHECK_STEP and number.isdigit():
                 # A recipe's check (WP-231), by its run: `check 2`.
                 said['heading'] = _('The recipe’s check, run {0}').format(int(number))
@@ -1195,6 +1208,10 @@ class AgentTab(Gtk.Box):
         self.save_changes_button = Gtk.Button(label=_('Save Changes to “{name}”').format(name=''),
                                               css_classes=['flat'], visible=False)
         self.discard_button = Gtk.Button(label=_('Discard Draft'), css_classes=['flat'])
+        # The session's earlier work replaced by a summary for its later requests (WP-337).
+        self.compact_button = Gtk.Button(label=_('Compact…'), css_classes=['flat'])
+        self._compact_asking = False  # the engine is asked for a look, or to compact
+        self._compact_waits = None  # the run asked, and how many compacts its log had told of (`_compacts_told`)
         # A finished run's calls saved as a recipe's steps, and the task as a prompt recipe (`recipe_dialogs`).
         self.save_run_button = Gtk.Button(label=_('Save Run as Recipe…'), css_classes=['flat'])
         self.save_task_button = Gtk.Button(label=_('Save Task as Recipe…'), css_classes=['flat'])
@@ -1204,8 +1221,8 @@ class AgentTab(Gtk.Box):
         self.menu_button = Gtk.MenuButton(icon_name='view-more-symbolic', tooltip_text=_('More Actions'),
                                           valign=Gtk.Align.CENTER, popover=Gtk.Popover(child=self.actions))
         self.menu_button.update_property([Gtk.AccessibleProperty.LABEL], [_('More Actions')])
-        for button in (self.save_agent_button, self.save_changes_button, self.discard_button, self.save_run_button,
-                       self.save_task_button, self.revert_all_button):
+        for button in (self.save_agent_button, self.save_changes_button, self.discard_button, self.compact_button,
+                       self.save_run_button, self.save_task_button, self.revert_all_button):
             button.get_child().set_xalign(0)
             button.connect('clicked', lambda _button: self.menu_button.popdown())
             button.connect('notify::visible', lambda *_args: self._show_menu())
@@ -1213,6 +1230,7 @@ class AgentTab(Gtk.Box):
         self.save_agent_button.connect('clicked', lambda *_args: self.save_agent())
         self.save_changes_button.connect('clicked', lambda *_args: self.save_changes())
         self.discard_button.connect('clicked', self.discard_draft)
+        self.compact_button.connect('clicked', self.compact)
         self.save_run_button.connect('clicked', self.save_run)
         self.save_task_button.connect('clicked', self.save_task)
         self.revert_all_button.connect('clicked', lambda *args: self.rows.reverting.revert_all(self._newest()))
@@ -1352,7 +1370,7 @@ class AgentTab(Gtk.Box):
             from .recipe_form import RecipeForm
             self.form = RecipeForm(engine, self.titled, self._call, recipe, checked, changed=self._changed)
             for button in (self.save_agent_button, self.save_changes_button, self.discard_button,
-                           self.save_run_button, self.save_task_button):
+                           self.compact_button, self.save_run_button, self.save_task_button):
                 button.set_visible(False)
             # The form and the folder picker scroll together in what Run leaves of the editor's height (WP-237).
             self.form_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -2468,7 +2486,7 @@ class AgentTab(Gtk.Box):
         quits, is the engine's, no longer the tab's."""
         if self.sending is not None or self.closing or self._shutting_down:
             return self.sending
-        reader = self._newest()
+        reader = self._live()
         if reader is not None and self._status(reader) == 'running':
             return SimpleNamespace(task_id=reader.task_id)
         return None
@@ -2569,7 +2587,7 @@ class AgentTab(Gtk.Box):
         if self.recipe is not None:
             self._start_recipe()
             return
-        reader = self._newest()
+        reader = self._live()
         busy = reader is not None and self._status(reader) in ('running', 'waiting', 'paused')
         if (self.closing or self.loading or self.sending is not None or busy or self._unanswered is not None
                 or self._tools_reading or self._default_reading or not self._ready()):
@@ -2831,7 +2849,7 @@ class AgentTab(Gtk.Box):
             self._stopping = True
             self._changed()
             return
-        reader = self._newest()
+        reader = self._live()
         if reader is None or self._status(reader) not in ('running', 'waiting', 'paused') or self._stopping:
             return
         task_id = reader.task_id
@@ -2883,8 +2901,12 @@ class AgentTab(Gtk.Box):
     # What the timeline shows.
 
     def _newest(self):
-        """The session's newest run's reader, or None."""
+        """The session's newest run's reader, or None; never a compact's between runs."""
         return newest(self.timeline)
+
+    def _live(self):
+        """The reader of what is at work: a compact between runs while one is, else the newest run's."""
+        return compacting(self.timeline) or self._newest()
 
     def _status(self, reader):
         fields = reader.root.fields
@@ -2902,7 +2924,8 @@ class AgentTab(Gtk.Box):
             return
         self.rows.runs_changed()
         reader = self._newest()
-        state = (reader.task_id, self._status(reader), len(reader.root.children)) if reader is not None else None
+        live = self._live()
+        state = (live.task_id, self._status(live), len(live.root.children)) if live is not None else None
         changed = state != self._shown_state
         if changed:
             before, self._shown_state = self._shown_state, state
@@ -3060,7 +3083,7 @@ class AgentTab(Gtk.Box):
             and key[0] == self._plan_key[0] else {}
         self.plan_page.show_document(read.get('document'), read.get('approval'), read.get('text'),
                                      self.guards.plan_first.row.get_active(), bool(read.get('cleared')),
-                                     reader is not None and self._status(reader) in UNDER_WAY)
+                                     reader is not None and self._status(self._live()) in UNDER_WAY)
         self.plan_tab.set_title(self.plan_page.title())
 
     def _loaded(self):
@@ -3077,6 +3100,75 @@ class AgentTab(Gtk.Box):
             uid, self._found = self._found, None
             self.show_message(uid)
         self._changed()
+
+    # Compact (WP-337).
+
+    @staticmethod
+    def _compacts_told(reader):
+        """How many compacts asked for the run's log has told of: made, or not made and why."""
+        return sum(1 for item in _walk(reader.root) if item.kind == rd.CUSTOM and (
+            item.fields.get('name') == ev.COMPACT or run_words.asked_for(item.fields)))
+
+    def _compact_refused(self, reader, waiting, between):
+        """Why the session cannot be compacted now, in words, '' where there is nothing to say; None where it can. A
+        session with no run begun holds no message; a run of fixed steps asks no model and takes none."""
+        if between:
+            return _('This session is being compacted already.')
+        if waiting:
+            return _('A run of this session waits for an answer. Answer it or stop it first, then compact.')
+        if reader is None or not reader.root.children or self.strategy.chat_id is None or self._compact_asking \
+                or self._status(reader) == 'running' and not self._steers(reader):
+            return ''
+        return None
+
+    def compact(self, *_args):
+        """Compact…: what it would do, read from the engine, then the dialog."""
+        session, engine = self.strategy.chat_id, self.engine
+        if session is None or self._compact_asking or self.closing:
+            return
+        self._compact_asking = True
+        self._changed()
+
+        def looked(result, error):
+            self._compact_asking = False
+            if self._disposed or self.closing:
+                return
+            if error is not None:
+                self._not_compacted(error)
+            else:
+                self._present(CompactDialog(result['state'], result.get('figures') or {}, self._compact_with))
+            self._changed()
+        self._call(lambda: engine.compact_session({'contextId': session, 'dryRun': True}), looked)
+
+    def _compact_with(self, words):
+        """The session compacted with the person's `words`: a run of its own followed, or the run at work asked."""
+        session, engine, reader = self.strategy.chat_id, self.engine, self._newest()
+        told = (reader.task_id, self._compacts_told(reader)) if reader is not None else None
+        self._compact_asking = True
+        self._changed()
+
+        def done(result, error):
+            self._compact_asking = False
+            if self.closing or self._disposed:
+                if error is None and result['state'] == 'started' and not self._discard_on_close:
+                    self._cancel(result['taskId'])  # closed while it was asked: stopped, as a run sent then is
+                return
+            if error is not None:
+                self._not_compacted(error)
+            elif result['state'] == 'started':
+                self.timeline.follow(result['taskId'])
+            elif result['state'] == 'waits':
+                self._compact_waits = told
+                feedback.toast(self, _('Compact waits for the run’s next request.'))
+            else:
+                feedback.toast(self, _('There is too little earlier work to compact.'))
+            self._changed()
+        params = {'contextId': session, **({'keepWords': words} if words else {})}
+        self._call(lambda: engine.compact_session(params), done)
+
+    def _not_compacted(self, error):
+        log.warning('The session %s was not compacted: %s', self.strategy.chat_id, error)
+        feedback.toast(self, _('The session was not compacted: {0}').format(error))
 
     # Recipes.
 
@@ -3534,6 +3626,8 @@ class AgentTab(Gtk.Box):
         status = self._status(reader) if reader is not None else None
         sending = self.sending is not None
         running, waiting = status == 'running', status in ('waiting', 'paused')
+        between = not self.loading and compacting(self.timeline) is not None  # a compact between runs is at work
+        busy = running or waiting or between
         self.notice.set_text(self.error)
         self.notice.set_visible(bool(self.error))
         editing = not self.loading and not self.closing
@@ -3542,21 +3636,24 @@ class AgentTab(Gtk.Box):
         self.picker.set_sensitive(not sending and not self._tools_reading)
         self.folders.set_visible(self.recipe is None or self.works_in_folders())
         # A session's folders are its runs': shown, not changed, while one is sent or under way; chosen again between.
-        self.folders.set_read_only(sending or running or waiting)
+        self.folders.set_read_only(sending or busy)
         self.folders.set_note(self.folder_words())
         for listed in (self.tools_list, self.tool_groups, self.agents_list):
             listed.set_sensitive(not sending and not self.tools_unread())
         self._label_tools()
         self.line_label.set_text(self.line_words())
-        self.run_button.set_sensitive(editing and not sending and not running and not waiting and not reading
+        self.run_button.set_sensitive(editing and not sending and not busy and not reading
                                       and self._unanswered is None and self._ready())
         # Stop in Run's place while a run is sent or under way.
-        self.stop_button.set_visible(sending or running or waiting)
+        self.stop_button.set_visible(sending or busy)
         self.run_button.set_visible(not self.stop_button.get_visible())
         self.stop_button.set_sensitive(not self._stopping)
         self.discard_button.set_sensitive(not sending)
         if self.recipe is None:
             self._savable(reader, status, sending)
+            why = self._compact_refused(reader, waiting, between)
+            self.compact_button.set_sensitive(why is None and not sending and editing)
+            self.compact_button.set_tooltip_text(why or None)
         can, left = self.rows.reverting.run_state(reader)
         self.revert_all_button.set_visible(bool(left))
         self.revert_all_button.set_sensitive(can and not sending)
@@ -3575,8 +3672,12 @@ class AgentTab(Gtk.Box):
             text = _('Working…')
             if self._pausing:
                 text = _('Pausing after this turn…')
-        if self._stopping and (running or waiting):
+            if self._compact_waits == (reader.task_id, self._compacts_told(reader)):
+                text += '\n' + _('Compact waits for the next request…')
+        if self._stopping and busy:
             text = _('Stopping…')
+        elif between:
+            text = _('Compacting…')
         elif reader is not None and not sending and not running:
             # A run that ended before anything was drawn to stand under (a first request too large to send).
             unplaced = unplaced_note(reader)
@@ -3598,8 +3699,8 @@ class AgentTab(Gtk.Box):
     def _show_menu(self):
         """The menu, shown while one of its actions is and the lower half is open."""
         self.menu_button.set_visible(self.fold_button.get_active() and any(button.get_visible() for button in (
-            self.save_agent_button, self.save_changes_button, self.discard_button, self.save_run_button,
-            self.save_task_button, self.revert_all_button)))
+            self.save_agent_button, self.save_changes_button, self.discard_button, self.compact_button,
+            self.save_run_button, self.save_task_button, self.revert_all_button)))
 
     # The lower half folded to one line and opened again (WP-269).
 
@@ -3696,7 +3797,7 @@ class AgentTab(Gtk.Box):
             self.timeline.rejoin()
 
     def working_runs(self):
-        reader = self._newest()
+        reader = self._live()
         return [reader.task_id] if reader is not None and self._status(reader) == 'running' else []
 
     def waiting_runs(self):
@@ -3726,7 +3827,7 @@ class AgentTab(Gtk.Box):
         it is sent, is stopped as it is found."""
         session = self.strategy.chat_id
         if not delete:
-            reader = self._newest()
+            reader = self._live()
             if reader is not None and self._status(reader) == 'running':
                 task_id = reader.task_id
 

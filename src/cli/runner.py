@@ -330,7 +330,7 @@ def step_words(name) -> str:
     if head == RECIPE_STEP and count.isdigit() and title:
         return _('Step {0}: {1}').format(int(count), cut(cell_text(title), TITLE_CELLS))
     if text == SUMMARY_STEP:
-        return _('Summarising earlier work')
+        return _('Compacting earlier work')
     return cut(cell_text(text), TITLE_CELLS)
 
 
@@ -359,7 +359,7 @@ COMMAND_CHARS = 200
 # that it read its project's instructions file (`events.INSTRUCTIONS`, WP-264) and how many skills it was offered
 # (`events.SKILLS`, WP-298) and which Tureen loaded for it (`events.SKILLS_GIVEN`, WP-300), their words alone, never the
 # text the model is given.
-NOTES = (ev.UNCOMMITTED, ev.EDIT_FORMAT, ev.INSTRUCTIONS, ev.SKILLS, ev.SKILLS_GIVEN)
+NOTES = (ev.UNCOMMITTED, ev.EDIT_FORMAT, ev.INSTRUCTIONS, ev.SKILLS, ev.SKILLS_GIVEN, ev.COMPACT)
 
 
 def _arguments(text) -> dict:
@@ -428,8 +428,9 @@ def ran_words(name, arguments, facts) -> Optional[str]:
 
 def note_text(event: dict) -> Optional[str]:
     """The words of a note a run gives a person (`NOTES`: uncommitted changes where it started, the other edit
-    format, the project's instructions file read, the skills offered and those Tureen loaded; and where the
-    orchestrator's model takes over at a plan's approval, `run_words.took_over_words`, WP-289), or None for any other event."""
+    format, the project's instructions file read, the skills offered and those Tureen loaded, what came of a compact
+    asked for that wrote no summary; and where the orchestrator's model takes over at a plan's approval,
+    `run_words.took_over_words`, WP-289), or None for any other event."""
     if event.get('type') == ev.CUSTOM and event.get('name') == ev.STRETCH_MODEL:
         from ..run_words import took_over_words
         return took_over_words(event)

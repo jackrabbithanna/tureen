@@ -204,7 +204,7 @@ The plan is the session's, not one run's: **Run** again in the same tab carries 
 
 The note stays the same for the whole run, so a host that caches reads it from the cache. Steps that are all completed, or were cleared, are not given, but are still shown on the page until others are written. Until the later run writes its own, the page shows the earlier steps under **From an earlier run.**
 
-**A summary keeps the plan.** When earlier work is [summarised](agents.md#summarising), the newest steps are kept word for word after the summary, and the newest document whole or by its handle, whichever run wrote them.
+**A compact keeps the plan.** When earlier work is [compacted](agents.md#compact), the newest steps are kept word for word after the summary, and the newest document whole or by its handle, whichever run wrote them. A document cleared since, by the orchestrator or by you, is no longer sent with the summary.
 
 A sub-agent's steps are its run's: a sub-agent does not outlive the run that started it. A [saved agent](agents.md#saved-agents) holds no plan, so a new session begins with none.
 
@@ -232,7 +232,7 @@ The role `planner` names a model that plans in place of the orchestrator's. Whil
 
 - **The prompt cache.** On a host that caches (see [Prompt caching](hosts-and-providers.md#prompt-caching)), the first request to the orchestrator's model reads nothing from the cache: the host works through the whole run so far again, and writes it to the cache for the next request. The planning instructions also leave the system prompt at the approval, so even with one model the first request after it reads the run's messages so far again; the tools and the instructions before them still come from the cache.
 - **The planner's reasoning.** Reasoning a model carries between its turns (see [Reasoning carried between turns](hosts-and-providers.md#reasoning-carried-between-turns)) goes back only to the model that made it, so the orchestrator's model goes on from the planner's replies, not from its reasoning. The thinking a reply shows is likewise sent only to the model that wrote it.
-- **The context.** A history that fits the planner's context and not the orchestrator's is [summarised](agents.md#summarising) before the next request, as any history that does not fit.
+- **The context.** A history that fits the planner's context and not the orchestrator's is [compacted](agents.md#compact) before the next request, as any history that does not fit.
 
 **Where it is said.** The card that asks to approve names both models where they differ, and so does the terminal. The timeline has a note, **Model Changed**, where the orchestrator's model takes over: **The plan was approved. … goes on from here.** `tureen run` and `tureen history show` print the same words. Each reply in the timeline, in `history show` and in an export is shown under the model that wrote it. `tureen run`'s line of tokens and cost names no model: it is the run's, both models together.
 

@@ -111,7 +111,7 @@ RUN_LIMITS = Group('run_limits', TOOLS, lambda: _('Run Limits'))
 REPLY_LIMITS = Group('reply_limits', TOOLS, lambda: _('Reply Limits'))
 RESULT_LIMITS = Group('result_limits', TOOLS, lambda: _('Tool Result Limits'))
 SKILL_LIMITS = Group('skill_limits', TOOLS, lambda: _('Skill and Instruction Limits'))
-SUMMARY_LIMITS = Group('summary_limits', TOOLS, lambda: _('Summary Limits'))
+SUMMARY_LIMITS = Group('summary_limits', TOOLS, lambda: _('Compact Limits'))
 RULES = Group('rules', TOOLS, lambda: _('Rules'),
               lambda: _('Answers kept with Always Allow or Never Allow. Remove one to be asked again.'))
 

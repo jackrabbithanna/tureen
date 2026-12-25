@@ -5264,8 +5264,8 @@ msgid "Skill and Instruction Limits"
 msgstr "حدود المهارات والتعليمات"
 
 #: src/settings_descriptors.py
-msgid "Summary Limits"
-msgstr "حدود التلخيص"
+msgid "Compact Limits"
+msgstr "حدود الضغط"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -10879,12 +10879,12 @@ msgid "Where Maximum reply length is automatic, the most tokens a reply may hold
 msgstr "حين يكون أقصى طول للرد تلقائيًا، أكبر عدد من الرموز قد يحويه الرد، أيًا كان سياق النموذج. الافتراضي 32,768؛ والقيمة الأكبر تسمح بردود أطول من نموذج ذي سياق كبير."
 
 #: src/settings_registry.py
-msgid "Recent work a summary keeps (%)"
-msgstr "العمل الأخير الذي يبقيه التلخيص (%)"
+msgid "Recent work kept word for word (%)"
+msgstr "العمل الأخير المحفوظ حرفيًا (%)"
 
 #: src/settings_registry.py
-msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
-msgstr "عند تلخيص العمل السابق، مقدار ما قد يحتفظ به أحدث عمل حرفيًا من المساحة في السياق، كنسبة مئوية. الافتراضي 50؛ والقيمة الأكبر تبقي منه أكثر وتترك مساحة أقل قبل التلخيص التالي."
+msgid "When earlier work is compacted because a request does not fit, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next compact."
+msgstr "عند ضغط العمل السابق لأن طلبًا لا يتسع، مقدار ما قد يحتفظ به أحدث عمل حرفيًا من المساحة في السياق، كنسبة مئوية. الافتراضي 50؛ والقيمة الأكبر تبقي منه أكثر وتترك مساحة أقل قبل الضغط التالي."
 
 #: src/settings_registry.py
 msgid "Reading tools’ result (times a tool result)"
@@ -10942,54 +10942,54 @@ msgid "This request fills about {percent} of the model’s context: about {used}
 msgstr "يملأ هذا الطلب نحو {percent} من سياق النموذج: نحو {used} من أصل {limit} رمزًا."
 
 #: src/agent/summary.py
-msgid "Earlier work was summarised, and the next request still does not fit."
-msgstr "لُخّص العمل السابق، ولا يزال الطلب التالي لا يتسع."
+msgid "Earlier work was compacted, and the next request still does not fit."
+msgstr "ضُغط العمل السابق، ولا يزال الطلب التالي لا يتسع."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
-msgstr "رفض المضيف الطلب لأنه أطول من سياق النموذج، حتى بعد تلخيص العمل السابق: {0}"
+msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
+msgstr "رفض المضيف الطلب لأنه أطول من سياق النموذج، حتى بعد ضغط العمل السابق: {0}"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
-msgstr "رفض المضيف الطلب لأنه أطول من سياق النموذج، ولم يكن هناك عمل سابق لتلخيصه: {0}"
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to compact: {0}"
+msgstr "رفض المضيف الطلب لأنه أطول من سياق النموذج، ولم يكن هناك عمل سابق لضغطه: {0}"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
-msgstr "تعذّر تلخيص العمل السابق ليتسع في سياق النموذج: لم يقدّم النموذج ملخصًا."
+msgid "Earlier work could not be compacted to fit the model’s context: the model gave no summary."
+msgstr "تعذّر ضغط العمل السابق ليتسع في سياق النموذج: لم يقدّم النموذج ملخصًا."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "Earlier work could not be summarised to fit the model’s context: {0}"
-msgstr "تعذّر تلخيص العمل السابق ليتسع في سياق النموذج: {0}"
+msgid "Earlier work could not be compacted to fit the model’s context: {0}"
+msgstr "تعذّر ضغط العمل السابق ليتسع في سياق النموذج: {0}"
 
-#: src/widgets/timeline.py
-msgid "Earlier work was summarised to fit the model’s context."
-msgstr "لُخّص العمل السابق ليتسع في سياق النموذج."
+#: src/run_words.py
+msgid "Earlier work was compacted to fit the model’s context."
+msgstr "ضُغط العمل السابق ليتسع في سياق النموذج."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 #, python-brace-format
-msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
-msgstr "لُخّص العمل السابق ليتسع في سياق النموذج: صار نحو {0} رمزًا نحو {1}."
+msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
+msgstr "ضُغط العمل السابق ليتسع في سياق النموذج: صار نحو {0} رمزًا نحو {1}."
 
 #: src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "إظهار الملخص"
 
 #: src/widgets/timeline.py
-msgid "Summary of earlier work"
-msgstr "ملخص العمل السابق"
+msgid "Earlier work compacted"
+msgstr "ضُغط العمل السابق"
 
 #: src/widgets/agent_view.py
-msgid "Summarising earlier work"
-msgstr "تلخيص العمل السابق"
+msgid "Compacting earlier work"
+msgstr "ضغط العمل السابق"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
-msgstr "تعذّر تلخيص العمل السابق ليتسع في سياق النموذج: حتى بعد تقصيره، هو أكبر من أن يُرسل."
+msgid "Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to send."
+msgstr "تعذّر ضغط العمل السابق ليتسع في سياق النموذج: حتى بعد تقصيره، هو أكبر من أن يُرسل."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "انقطع الملخص عند حد طوله."
 
@@ -15842,6 +15842,108 @@ msgstr "هناك تشغيل في هذه الجلسة يعمل أو ينتظر إ
 #, python-brace-format
 msgid "The plan was not cleared: {0}"
 msgstr "لم تُمسح الخطة: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Compact…"
+msgstr "ضغط…"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Session?"
+msgstr "هل تريد ضغط هذه الجلسة؟"
+
+#: src/widgets/compact_dialog.py src/widgets/timeline.py
+msgid "Compact"
+msgstr "ضغط"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
+msgstr "يُستبدل الجزء الأقدم من الجلسة، فيما يُرسل إلى النموذج، بملخص يكتبه النموذج. لا يُزال شيء من المخطط الزمني."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
+msgstr "سيحتوي الطلب التالي على نحو {0} رمزًا، أي {1}% من سياق النموذج."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens."
+msgstr "سيحتوي الطلب التالي على نحو {0} رمزًا."
+
+#: src/widgets/compact_dialog.py
+msgid "What to keep (optional)"
+msgstr "ما يجب الاحتفاظ به (اختياري)"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} of {1} characters"
+msgstr "{0} من {1} حرفًا"
+
+#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+msgid "There is too little earlier work to compact."
+msgstr "العمل السابق أقل من أن يستحق الضغط."
+
+#: src/widgets/compact_dialog.py
+msgid "A run is under way: the compact is made before its next request."
+msgstr "هناك عملية تشغيل جارية: يُجرى الضغط قبل طلبها التالي."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the run’s next request."
+msgstr "ينتظر الضغط الطلب التالي لعملية التشغيل."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the next request…"
+msgstr "الضغط في انتظار الطلب التالي…"
+
+#: src/widgets/agent_view.py
+msgid "Compacting…"
+msgstr "جارٍ الضغط…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The session was not compacted: {0}"
+msgstr "لم تُضغط الجلسة: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "ضُغط العمل السابق كما طلبت: صار نحو {0} رمزًا نحو {1}. يحتوي الطلب التالي على نحو {2}، وكان يحتوي على {3}."
+
+#: src/agent/summary.py
+msgid "There was too little earlier work to compact."
+msgstr "كان العمل السابق أقل من أن يستحق الضغط."
+
+#: src/agent/summary.py
+msgid "The run went on without the compact."
+msgstr "تابعت عملية التشغيل من دون الضغط."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run waits for an answer."
+msgstr "لم يُجرَ الضغط: عملية التشغيل في انتظار إجابة."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run stopped or ended before its next request."
+msgstr "لم يُجرَ الضغط: توقفت عملية التشغيل أو انتهت قبل طلبها التالي."
+
+#: src/engine/engine.py
+msgid "Only an agent’s session can be compacted."
+msgstr "لا يمكن ضغط سوى جلسة وكيل."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
+msgstr "تنتظر إحدى عمليات تشغيل هذه الجلسة إجابة. أجب عنها أو أوقفها أولًا، ثم اضغط الجلسة."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "This session is being compacted already."
+msgstr "يجري ضغط هذه الجلسة بالفعل."
+
+#: src/engine/engine.py
+msgid "The run was just ending. Try again."
+msgstr "كانت عملية التشغيل على وشك الانتهاء. حاول مرة أخرى."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Compact {0}"
+msgstr "الضغط {0}"
 
 #: src/widgets/plan_window.py
 msgid "Added"

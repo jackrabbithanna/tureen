@@ -5310,8 +5310,8 @@ msgid "Skill and Instruction Limits"
 msgstr "Обмеження навичок та інструкцій"
 
 #: src/settings_descriptors.py
-msgid "Summary Limits"
-msgstr "Обмеження підсумку"
+msgid "Compact Limits"
+msgstr "Обмеження стиснення"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -10865,12 +10865,12 @@ msgid "Where Maximum reply length is automatic, the most tokens a reply may hold
 msgstr "Коли максимальна довжина відповіді автоматична, скільки щонайбільше токенів може містити відповідь, хоч би яким був контекст моделі. Типове значення — 32 768; більше значення дозволяє довші відповіді моделі з великим контекстом."
 
 #: src/settings_registry.py
-msgid "Recent work a summary keeps (%)"
-msgstr "Недавня робота, яку зберігає підсумок (%)"
+msgid "Recent work kept word for word (%)"
+msgstr "Недавня робота, збережена дослівно (%)"
 
 #: src/settings_registry.py
-msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
-msgstr "Коли попередню роботу підсумовують, яку частину місця в контексті найновіша робота може зберегти дослівно, у відсотках. Типове значення — 50; більше значення зберігає її більше й лишає менше місця до наступного підсумку."
+msgid "When earlier work is compacted because a request does not fit, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next compact."
+msgstr "Коли попередню роботу стискають, бо запит не вміщується, яку частину місця в контексті найновіша робота може зберегти дослівно, у відсотках. Типове значення — 50; більше значення зберігає її більше й лишає менше місця до наступного стиснення."
 
 #: src/settings_registry.py
 msgid "Reading tools’ result (times a tool result)"
@@ -10928,54 +10928,54 @@ msgid "This request fills about {percent} of the model’s context: about {used}
 msgstr "Цей запит заповнює близько {percent} контексту моделі: близько {used} з його {limit} токенів."
 
 #: src/agent/summary.py
-msgid "Earlier work was summarised, and the next request still does not fit."
-msgstr "Попередню роботу підсумовано, але наступний запит усе одно не вміщується."
+msgid "Earlier work was compacted, and the next request still does not fit."
+msgstr "Попередню роботу стиснуто, але наступний запит усе одно не вміщується."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
-msgstr "Хост відхилив запит як задовгий для контексту моделі, навіть після того як попередню роботу підсумовано: {0}"
+msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
+msgstr "Хост відхилив запит як задовгий для контексту моделі, навіть після того як попередню роботу стиснуто: {0}"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
-msgstr "Хост відхилив запит як задовгий для контексту моделі, а попередньої роботи для підсумку не було: {0}"
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to compact: {0}"
+msgstr "Хост відхилив запит як задовгий для контексту моделі, а попередньої роботи для стиснення не було: {0}"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
-msgstr "Не вдалося підсумувати попередню роботу так, щоб вона вмістилася в контекст моделі: модель не дала підсумку."
+msgid "Earlier work could not be compacted to fit the model’s context: the model gave no summary."
+msgstr "Не вдалося стиснути попередню роботу так, щоб вона вмістилася в контекст моделі: модель не дала підсумку."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "Earlier work could not be summarised to fit the model’s context: {0}"
-msgstr "Не вдалося підсумувати попередню роботу так, щоб вона вмістилася в контекст моделі: {0}"
+msgid "Earlier work could not be compacted to fit the model’s context: {0}"
+msgstr "Не вдалося стиснути попередню роботу так, щоб вона вмістилася в контекст моделі: {0}"
 
-#: src/widgets/timeline.py
-msgid "Earlier work was summarised to fit the model’s context."
-msgstr "Попередню роботу підсумовано, щоб вона вмістилася в контекст моделі."
+#: src/run_words.py
+msgid "Earlier work was compacted to fit the model’s context."
+msgstr "Попередню роботу стиснуто, щоб вона вмістилася в контекст моделі."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 #, python-brace-format
-msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
-msgstr "Попередню роботу підсумовано, щоб вона вмістилася в контекст моделі: близько {0} токенів стали близько {1}."
+msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Попередню роботу стиснуто, щоб вона вмістилася в контекст моделі: близько {0} токенів стали близько {1}."
 
 #: src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "Показати підсумок"
 
 #: src/widgets/timeline.py
-msgid "Summary of earlier work"
-msgstr "Підсумок попередньої роботи"
+msgid "Earlier work compacted"
+msgstr "Попередню роботу стиснуто"
 
 #: src/widgets/agent_view.py
-msgid "Summarising earlier work"
-msgstr "Підсумовування попередньої роботи"
+msgid "Compacting earlier work"
+msgstr "Стиснення попередньої роботи"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
-msgstr "Не вдалося підсумувати попередню роботу так, щоб вона вмістилася в контекст моделі: навіть скорочена, вона завелика для надсилання."
+msgid "Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to send."
+msgstr "Не вдалося стиснути попередню роботу так, щоб вона вмістилася в контекст моделі: навіть скорочена, вона завелика для надсилання."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "Підсумок обірвався на межі довжини."
 
@@ -15702,6 +15702,108 @@ msgstr "Запуск цього сеансу працює або чекає на
 #, python-brace-format
 msgid "The plan was not cleared: {0}"
 msgstr "План не очищено: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Compact…"
+msgstr "Стиснути…"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Session?"
+msgstr "Стиснути цей сеанс?"
+
+#: src/widgets/compact_dialog.py src/widgets/timeline.py
+msgid "Compact"
+msgstr "Стиснути"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
+msgstr "У тому, що надсилається моделі, старішу частину сеансу замінює підсумок, який пише модель. З часової шкали нічого не вилучається."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
+msgstr "Наступний запит містив би близько {0} токенів, {1}% контексту моделі."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens."
+msgstr "Наступний запит містив би близько {0} токенів."
+
+#: src/widgets/compact_dialog.py
+msgid "What to keep (optional)"
+msgstr "Що зберегти (необов’язково)"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} of {1} characters"
+msgstr "{0} з {1} символів"
+
+#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+msgid "There is too little earlier work to compact."
+msgstr "Попередньої роботи замало для стиснення."
+
+#: src/widgets/compact_dialog.py
+msgid "A run is under way: the compact is made before its next request."
+msgstr "Триває запуск: стиснення виконується перед його наступним запитом."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the run’s next request."
+msgstr "Стиснення чекає на наступний запит запуску."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the next request…"
+msgstr "Стиснення чекає на наступний запит…"
+
+#: src/widgets/agent_view.py
+msgid "Compacting…"
+msgstr "Стиснення…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The session was not compacted: {0}"
+msgstr "Сеанс не стиснуто: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "Попередню роботу стиснуто, як ви просили: близько {0} токенів стали близько {1}. Наступний запит містить близько {2}, а містив {3}."
+
+#: src/agent/summary.py
+msgid "There was too little earlier work to compact."
+msgstr "Попередньої роботи було замало для стиснення."
+
+#: src/agent/summary.py
+msgid "The run went on without the compact."
+msgstr "Запуск продовжився без стиснення."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run waits for an answer."
+msgstr "Стиснення не виконано: запуск чекає на відповідь."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run stopped or ended before its next request."
+msgstr "Стиснення не виконано: запуск зупинено або завершено до його наступного запиту."
+
+#: src/engine/engine.py
+msgid "Only an agent’s session can be compacted."
+msgstr "Стиснути можна лише сеанс агента."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
+msgstr "Запуск цього сеансу чекає на відповідь. Спершу дайте відповідь або зупиніть його, а потім стискайте."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "This session is being compacted already."
+msgstr "Цей сеанс уже стискається."
+
+#: src/engine/engine.py
+msgid "The run was just ending. Try again."
+msgstr "Запуск саме завершувався. Спробуйте ще раз."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Compact {0}"
+msgstr "Стиснення {0}"
 
 #: src/widgets/plan_window.py
 msgid "Added"

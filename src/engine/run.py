@@ -120,6 +120,10 @@ class RunKind:
         and the recipe layer it resolves with (`Begun`). By default as they are, with none."""
         return Begun(record, message)
 
+    def compacts(self, record: dict) -> bool:
+        """Whether a compact asked for while the run of `record` works is taken (`RunContext.compact_asked`)."""
+        return False
+
     def steers(self, record: dict) -> bool:
         """Whether a run of `record` takes a message while it works; by default, whether the kind does."""
         return self.steerable
@@ -622,6 +626,12 @@ class RunContext:
         """Take the messages sent to the working run since the last call, writing each into the log here as a
         `user` text message. Returns the messages, as A2A messages."""
         return self._run.take_steering()
+
+    def compact_asked(self) -> Optional[dict]:
+        """Take the compact the person asked for since the last call (`Engine.compact_session`): `{'words'}`, theirs on
+        what to keep, or None; None where none waits. It lives as a message sent to the run does before it is taken: in
+        memory, until the stretch closes, which says in the log that it was not made."""
+        return self._run.take_compact()
 
     # Ending.
 

@@ -5109,8 +5109,8 @@ msgid "Skill and Instruction Limits"
 msgstr "技能和说明限制"
 
 #: src/settings_descriptors.py
-msgid "Summary Limits"
-msgstr "总结限制"
+msgid "Compact Limits"
+msgstr "压缩限制"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -10592,12 +10592,12 @@ msgid "Where Maximum reply length is automatic, the most tokens a reply may hold
 msgstr "当最大回复长度为自动时，无论模型的上下文多大，一次回复最多可包含的令牌数。默认为 32,768；值越大，上下文大的模型可以给出越长的回复。"
 
 #: src/settings_registry.py
-msgid "Recent work a summary keeps (%)"
-msgstr "总结保留的近期工作（%）"
+msgid "Recent work kept word for word (%)"
+msgstr "原样保留的近期工作（%）"
 
 #: src/settings_registry.py
-msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
-msgstr "总结之前的工作时，最近的工作可以原样保留上下文空间的多少，以百分比表示。默认为 50；值越大，保留越多，距下次总结的空间越少。"
+msgid "When earlier work is compacted because a request does not fit, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next compact."
+msgstr "因请求放不下而压缩之前的工作时，最近的工作可以原样保留上下文空间的多少，以百分比表示。默认为 50；值越大，保留越多，距下次压缩的空间越少。"
 
 #: src/settings_registry.py
 msgid "Reading tools’ result (times a tool result)"
@@ -10655,54 +10655,54 @@ msgid "This request fills about {percent} of the model’s context: about {used}
 msgstr "此请求约占模型上下文的 {percent}：{limit} 个令牌中约 {used} 个。"
 
 #: src/agent/summary.py
-msgid "Earlier work was summarised, and the next request still does not fit."
-msgstr "已总结之前的工作，但下一个请求仍然放不下。"
+msgid "Earlier work was compacted, and the next request still does not fit."
+msgstr "已压缩之前的工作，但下一个请求仍然放不下。"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
-msgstr "即使在总结之前的工作之后，主机仍以对模型的上下文来说过长为由拒绝了请求：{0}"
+msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
+msgstr "即使在压缩之前的工作之后，主机仍以对模型的上下文来说过长为由拒绝了请求：{0}"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
-msgstr "主机以对模型的上下文来说过长为由拒绝了请求，且没有可总结的之前的工作：{0}"
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to compact: {0}"
+msgstr "主机以对模型的上下文来说过长为由拒绝了请求，且没有可压缩的之前的工作：{0}"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
-msgstr "无法将之前的工作总结到模型的上下文能容纳的大小：模型没有给出总结。"
+msgid "Earlier work could not be compacted to fit the model’s context: the model gave no summary."
+msgstr "无法将之前的工作压缩到模型的上下文能容纳的大小：模型没有给出总结。"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "Earlier work could not be summarised to fit the model’s context: {0}"
-msgstr "无法将之前的工作总结到模型的上下文能容纳的大小：{0}"
+msgid "Earlier work could not be compacted to fit the model’s context: {0}"
+msgstr "无法将之前的工作压缩到模型的上下文能容纳的大小：{0}"
 
-#: src/widgets/timeline.py
-msgid "Earlier work was summarised to fit the model’s context."
-msgstr "已总结之前的工作，以便放入模型的上下文。"
+#: src/run_words.py
+msgid "Earlier work was compacted to fit the model’s context."
+msgstr "已压缩之前的工作，以便放入模型的上下文。"
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 #, python-brace-format
-msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
-msgstr "已总结之前的工作，以便放入模型的上下文：约 {0} 个令牌变为约 {1} 个。"
+msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
+msgstr "已压缩之前的工作，以便放入模型的上下文：约 {0} 个令牌变为约 {1} 个。"
 
 #: src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "显示总结"
 
 #: src/widgets/timeline.py
-msgid "Summary of earlier work"
-msgstr "之前工作的总结"
+msgid "Earlier work compacted"
+msgstr "已压缩之前的工作"
 
 #: src/widgets/agent_view.py
-msgid "Summarising earlier work"
-msgstr "正在总结之前的工作"
+msgid "Compacting earlier work"
+msgstr "正在压缩之前的工作"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
-msgstr "无法将之前的工作总结到模型的上下文能容纳的大小：即使缩短，也太大而无法发送。"
+msgid "Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to send."
+msgstr "无法将之前的工作压缩到模型的上下文能容纳的大小：即使缩短，也太大而无法发送。"
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "总结在长度上限处被截断。"
 
@@ -15345,6 +15345,108 @@ msgstr "此会话有一个运行正在工作或等待回答。请先停止它或
 #, python-brace-format
 msgid "The plan was not cleared: {0}"
 msgstr "计划未清除：{0}"
+
+#: src/widgets/agent_view.py
+msgid "Compact…"
+msgstr "压缩…"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Session?"
+msgstr "压缩此会话？"
+
+#: src/widgets/compact_dialog.py src/widgets/timeline.py
+msgid "Compact"
+msgstr "压缩"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
+msgstr "在发送给模型的内容中，会话的较早部分会由模型撰写的总结代替。时间线中不会移除任何内容。"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
+msgstr "下一个请求将包含约 {0} 个令牌，占模型上下文的 {1}%。"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens."
+msgstr "下一个请求将包含约 {0} 个令牌。"
+
+#: src/widgets/compact_dialog.py
+msgid "What to keep (optional)"
+msgstr "要保留的内容（可选）"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} of {1} characters"
+msgstr "{0} / {1} 个字符"
+
+#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+msgid "There is too little earlier work to compact."
+msgstr "之前的工作太少，无需压缩。"
+
+#: src/widgets/compact_dialog.py
+msgid "A run is under way: the compact is made before its next request."
+msgstr "有运行正在进行：将在其下一个请求之前进行压缩。"
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the run’s next request."
+msgstr "压缩正在等待该运行的下一个请求。"
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the next request…"
+msgstr "压缩正在等待下一个请求…"
+
+#: src/widgets/agent_view.py
+msgid "Compacting…"
+msgstr "正在压缩…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The session was not compacted: {0}"
+msgstr "会话未压缩：{0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "已按您的要求压缩之前的工作：约 {0} 个令牌变为约 {1} 个。下一个请求包含约 {2} 个，之前为 {3} 个。"
+
+#: src/agent/summary.py
+msgid "There was too little earlier work to compact."
+msgstr "之前的工作太少，未压缩。"
+
+#: src/agent/summary.py
+msgid "The run went on without the compact."
+msgstr "运行已在未压缩的情况下继续。"
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run waits for an answer."
+msgstr "未进行压缩：运行正在等待回答。"
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run stopped or ended before its next request."
+msgstr "未进行压缩：运行在其下一个请求之前已停止或结束。"
+
+#: src/engine/engine.py
+msgid "Only an agent’s session can be compacted."
+msgstr "只能压缩代理的会话。"
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
+msgstr "此会话的一个运行正在等待回答。请先回答或停止它，然后再压缩。"
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "This session is being compacted already."
+msgstr "此会话已在压缩中。"
+
+#: src/engine/engine.py
+msgid "The run was just ending. Try again."
+msgstr "运行刚好即将结束。请重试。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Compact {0}"
+msgstr "压缩 {0}"
 
 #: src/widgets/plan_window.py
 msgid "Added"

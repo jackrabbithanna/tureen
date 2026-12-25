@@ -5266,8 +5266,8 @@ msgid "Skill and Instruction Limits"
 msgstr "Beceri ve Yönerge Sınırları"
 
 #: src/settings_descriptors.py
-msgid "Summary Limits"
-msgstr "Özet Sınırları"
+msgid "Compact Limits"
+msgstr "Sıkıştırma Sınırları"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -10801,12 +10801,12 @@ msgid "Where Maximum reply length is automatic, the most tokens a reply may hold
 msgstr "En uzun yanıt otomatik olduğunda, modelin bağlamı ne olursa olsun bir yanıtın en fazla kaç belirteç içerebileceği. Varsayılan 32.768’dir; daha büyük bir değer, bağlamı büyük bir modelin daha uzun yanıtlar vermesine izin verir."
 
 #: src/settings_registry.py
-msgid "Recent work a summary keeps (%)"
-msgstr "Özetin koruduğu son çalışma (%)"
+msgid "Recent work kept word for word (%)"
+msgstr "Sözcüğü sözcüğüne korunan son çalışma (%)"
 
 #: src/settings_registry.py
-msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
-msgstr "Önceki çalışma özetlenirken, en son çalışmanın bağlamdaki yerin ne kadarını sözcüğü sözcüğüne koruyabileceği, yüzde olarak. Varsayılan 50’dir; daha büyük bir değer daha çoğunu korur ve sonraki özete kadar daha az yer bırakır."
+msgid "When earlier work is compacted because a request does not fit, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next compact."
+msgstr "Bir istek sığmadığı için önceki çalışma sıkıştırılırken, en son çalışmanın bağlamdaki yerin ne kadarını sözcüğü sözcüğüne koruyabileceği, yüzde olarak. Varsayılan 50’dir; daha büyük bir değer daha çoğunu korur ve sonraki sıkıştırmaya kadar daha az yer bırakır."
 
 #: src/settings_registry.py
 msgid "Reading tools’ result (times a tool result)"
@@ -10864,54 +10864,54 @@ msgid "This request fills about {percent} of the model’s context: about {used}
 msgstr "Bu istek modelin bağlamının yaklaşık {percent} kadarını dolduruyor: {limit} belirtecinin yaklaşık {used} kadarı."
 
 #: src/agent/summary.py
-msgid "Earlier work was summarised, and the next request still does not fit."
-msgstr "Önceki çalışma özetlendi, ancak sonraki istek yine sığmıyor."
+msgid "Earlier work was compacted, and the next request still does not fit."
+msgstr "Önceki çalışma sıkıştırıldı, ancak sonraki istek yine sığmıyor."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
-msgstr "Ana makine, önceki çalışma özetlendikten sonra bile isteği modelin bağlamı için fazla uzun bularak reddetti: {0}"
+msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
+msgstr "Ana makine, önceki çalışma sıkıştırıldıktan sonra bile isteği modelin bağlamı için fazla uzun bularak reddetti: {0}"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
-msgstr "Ana makine isteği modelin bağlamı için fazla uzun bularak reddetti ve özetlenecek önceki bir çalışma yoktu: {0}"
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to compact: {0}"
+msgstr "Ana makine isteği modelin bağlamı için fazla uzun bularak reddetti ve sıkıştırılacak önceki bir çalışma yoktu: {0}"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
-msgstr "Önceki çalışma modelin bağlamına sığacak şekilde özetlenemedi: model bir özet vermedi."
+msgid "Earlier work could not be compacted to fit the model’s context: the model gave no summary."
+msgstr "Önceki çalışma modelin bağlamına sığacak şekilde sıkıştırılamadı: model bir özet vermedi."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "Earlier work could not be summarised to fit the model’s context: {0}"
-msgstr "Önceki çalışma modelin bağlamına sığacak şekilde özetlenemedi: {0}"
+msgid "Earlier work could not be compacted to fit the model’s context: {0}"
+msgstr "Önceki çalışma modelin bağlamına sığacak şekilde sıkıştırılamadı: {0}"
 
-#: src/widgets/timeline.py
-msgid "Earlier work was summarised to fit the model’s context."
-msgstr "Önceki çalışma modelin bağlamına sığması için özetlendi."
+#: src/run_words.py
+msgid "Earlier work was compacted to fit the model’s context."
+msgstr "Önceki çalışma modelin bağlamına sığması için sıkıştırıldı."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 #, python-brace-format
-msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
-msgstr "Önceki çalışma modelin bağlamına sığması için özetlendi: yaklaşık {0} belirteç yaklaşık {1} oldu."
+msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Önceki çalışma modelin bağlamına sığması için sıkıştırıldı: yaklaşık {0} belirteç yaklaşık {1} oldu."
 
 #: src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "Özeti göster"
 
 #: src/widgets/timeline.py
-msgid "Summary of earlier work"
-msgstr "Önceki çalışmanın özeti"
+msgid "Earlier work compacted"
+msgstr "Önceki çalışma sıkıştırıldı"
 
 #: src/widgets/agent_view.py
-msgid "Summarising earlier work"
-msgstr "Önceki çalışma özetleniyor"
+msgid "Compacting earlier work"
+msgstr "Önceki çalışma sıkıştırılıyor"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
-msgstr "Önceki çalışma modelin bağlamına sığacak şekilde özetlenemedi: kısaltıldığında bile gönderilemeyecek kadar büyük."
+msgid "Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to send."
+msgstr "Önceki çalışma modelin bağlamına sığacak şekilde sıkıştırılamadı: kısaltıldığında bile gönderilemeyecek kadar büyük."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "Özet, uzunluk sınırında kesildi."
 
@@ -15596,6 +15596,108 @@ msgstr "Bu oturumun bir çalıştırması çalışıyor veya yanıt bekliyor. Ö
 #, python-brace-format
 msgid "The plan was not cleared: {0}"
 msgstr "Plan temizlenmedi: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Compact…"
+msgstr "Sıkıştır…"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Session?"
+msgstr "Bu oturum sıkıştırılsın mı?"
+
+#: src/widgets/compact_dialog.py src/widgets/timeline.py
+msgid "Compact"
+msgstr "Sıkıştır"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
+msgstr "Modele gönderilenlerde oturumun eski bölümünün yerini modelin yazdığı bir özet alır. Zaman çizelgesinden hiçbir şey kaldırılmaz."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
+msgstr "Sonraki istek yaklaşık {0} belirteç içerir; bu, modelin bağlamının %{1} kadarıdır."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens."
+msgstr "Sonraki istek yaklaşık {0} belirteç içerir."
+
+#: src/widgets/compact_dialog.py
+msgid "What to keep (optional)"
+msgstr "Korunacaklar (isteğe bağlı)"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} of {1} characters"
+msgstr "{0} / {1} karakter"
+
+#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+msgid "There is too little earlier work to compact."
+msgstr "Sıkıştırılamayacak kadar az önceki çalışma var."
+
+#: src/widgets/compact_dialog.py
+msgid "A run is under way: the compact is made before its next request."
+msgstr "Bir çalıştırma sürüyor: sıkıştırma, onun sonraki isteğinden önce yapılır."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the run’s next request."
+msgstr "Sıkıştırma, çalıştırmanın sonraki isteğini bekliyor."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the next request…"
+msgstr "Sıkıştırma sonraki isteği bekliyor…"
+
+#: src/widgets/agent_view.py
+msgid "Compacting…"
+msgstr "Sıkıştırılıyor…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The session was not compacted: {0}"
+msgstr "Oturum sıkıştırılmadı: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "Önceki çalışma istediğiniz gibi sıkıştırıldı: yaklaşık {0} belirteç yaklaşık {1} oldu. Sonraki istek yaklaşık {2} içeriyor, önceden {3} içeriyordu."
+
+#: src/agent/summary.py
+msgid "There was too little earlier work to compact."
+msgstr "Sıkıştırılamayacak kadar az önceki çalışma vardı."
+
+#: src/agent/summary.py
+msgid "The run went on without the compact."
+msgstr "Çalıştırma, sıkıştırma olmadan sürdü."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run waits for an answer."
+msgstr "Sıkıştırma yapılmadı: çalıştırma bir yanıt bekliyor."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run stopped or ended before its next request."
+msgstr "Sıkıştırma yapılmadı: çalıştırma sonraki isteğinden önce durduruldu veya bitti."
+
+#: src/engine/engine.py
+msgid "Only an agent’s session can be compacted."
+msgstr "Yalnızca bir aracının oturumu sıkıştırılabilir."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
+msgstr "Bu oturumun bir çalıştırması yanıt bekliyor. Önce onu yanıtlayın veya durdurun, sonra sıkıştırın."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "This session is being compacted already."
+msgstr "Bu oturum zaten sıkıştırılıyor."
+
+#: src/engine/engine.py
+msgid "The run was just ending. Try again."
+msgstr "Çalıştırma tam bitmek üzereydi. Yeniden deneyin."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Compact {0}"
+msgstr "Sıkıştırma {0}"
 
 #: src/widgets/plan_window.py
 msgid "Added"

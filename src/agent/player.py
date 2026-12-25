@@ -577,6 +577,9 @@ class RecipeKind(RunKind):
         document = record.get('document')
         return isinstance(document, dict) and recipes.form(document) == recipes.PROMPT
 
+    def compacts(self, record):
+        return self.steers(record)  # fixed steps make no request of a run's own
+
     def tools(self, record):
         document = record.get('document')
         if isinstance(document, dict) and recipes.form(document) == recipes.PROMPT:

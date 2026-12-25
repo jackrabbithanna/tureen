@@ -38,7 +38,7 @@ from .engine import records as rec
 from .engine.reader import SessionReader
 from .history import ACTIVITY, HISTORY, LISTED, display_chat_title
 from . import run_words
-from .run_words import cost_words, read_runs, spending, state_words, when
+from .run_words import cost_words, is_compact, read_runs, spending, state_words, when
 from .settings_registry import KEEP_DAYS
 from .widgets import timeline as tl
 from .widgets.agent_view import AgentRows, AgentsList
@@ -128,7 +128,7 @@ def summary(engine, session):
     fields and tool, whether it waits, and what its runs cost."""
     runs = read_runs(engine.read_session, session['contextId'])
     readers = SessionReader.fold(runs)
-    last = readers[-1] if readers else None
+    last = next((reader for reader in reversed(readers) if not is_compact(reader.root.fields)), None)
     known, unknown = None, False
     for reader in readers:
         spent, missing = spending(reader)

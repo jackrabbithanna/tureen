@@ -5300,8 +5300,8 @@ msgid "Skill and Instruction Limits"
 msgstr "Mipaka ya ujuzi na maelekezo"
 
 #: src/settings_descriptors.py
-msgid "Summary Limits"
-msgstr "Mipaka ya muhtasari"
+msgid "Compact Limits"
+msgstr "Mipaka ya ubanaji"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -10841,12 +10841,12 @@ msgid "Where Maximum reply length is automatic, the most tokens a reply may hold
 msgstr "Pale urefu wa juu wa jibu ni wa kiotomatiki, tokeni nyingi zaidi ambazo jibu linaweza kuwa nazo, bila kujali muktadha wa modeli. Chaguo-msingi ni 32,768; thamani kubwa huruhusu majibu marefu zaidi kutoka kwa modeli yenye muktadha mkubwa."
 
 #: src/settings_registry.py
-msgid "Recent work a summary keeps (%)"
-msgstr "Kazi ya karibuni inayobaki kwenye muhtasari (%)"
+msgid "Recent work kept word for word (%)"
+msgstr "Kazi ya karibuni inayobaki neno kwa neno (%)"
 
 #: src/settings_registry.py
-msgid "When earlier work is summarised, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next summary."
-msgstr "Kazi ya awali inapofupishwa, kiasi cha nafasi ya muktadha ambacho kazi ya karibuni zaidi inaweza kubaki nacho neno kwa neno, kwa asilimia. Chaguo-msingi ni 50; thamani kubwa hubakiza zaidi na huacha nafasi ndogo kabla ya muhtasari unaofuata."
+msgid "When earlier work is compacted because a request does not fit, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next compact."
+msgstr "Kazi ya awali inapobanwa kwa sababu ombi halitoshi, kiasi cha nafasi ya muktadha ambacho kazi ya karibuni zaidi inaweza kubaki nacho neno kwa neno, kwa asilimia. Chaguo-msingi ni 50; thamani kubwa hubakiza zaidi na huacha nafasi ndogo kabla ya ubanaji unaofuata."
 
 #: src/settings_registry.py
 msgid "Reading tools’ result (times a tool result)"
@@ -10904,54 +10904,54 @@ msgid "This request fills about {percent} of the model’s context: about {used}
 msgstr "Ombi hili linajaza takriban {percent} ya muktadha wa modeli: takriban {used} kati ya tokeni zake {limit}."
 
 #: src/agent/summary.py
-msgid "Earlier work was summarised, and the next request still does not fit."
-msgstr "Kazi ya awali ilifupishwa, na ombi linalofuata bado halitoshi."
+msgid "Earlier work was compacted, and the next request still does not fit."
+msgstr "Kazi ya awali ilibanwa, na ombi linalofuata bado halitoshi."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
-msgstr "Mwenyeji alikataa ombi kwa kuwa ni refu mno kwa muktadha wa modeli, hata baada ya kazi ya awali kufupishwa: {0}"
+msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
+msgstr "Mwenyeji alikataa ombi kwa kuwa ni refu mno kwa muktadha wa modeli, hata baada ya kazi ya awali kubanwa: {0}"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
-msgstr "Mwenyeji alikataa ombi kwa kuwa ni refu mno kwa muktadha wa modeli, na hakukuwa na kazi ya awali ya kufupisha: {0}"
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to compact: {0}"
+msgstr "Mwenyeji alikataa ombi kwa kuwa ni refu mno kwa muktadha wa modeli, na hakukuwa na kazi ya awali ya kubana: {0}"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
-msgstr "Kazi ya awali haikuweza kufupishwa ili itoshee muktadha wa modeli: modeli haikutoa muhtasari."
+msgid "Earlier work could not be compacted to fit the model’s context: the model gave no summary."
+msgstr "Kazi ya awali haikuweza kubanwa ili itoshee muktadha wa modeli: modeli haikutoa muhtasari."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "Earlier work could not be summarised to fit the model’s context: {0}"
-msgstr "Kazi ya awali haikuweza kufupishwa ili itoshee muktadha wa modeli: {0}"
+msgid "Earlier work could not be compacted to fit the model’s context: {0}"
+msgstr "Kazi ya awali haikuweza kubanwa ili itoshee muktadha wa modeli: {0}"
 
-#: src/widgets/timeline.py
-msgid "Earlier work was summarised to fit the model’s context."
-msgstr "Kazi ya awali ilifupishwa ili itoshee muktadha wa modeli."
+#: src/run_words.py
+msgid "Earlier work was compacted to fit the model’s context."
+msgstr "Kazi ya awali ilibanwa ili itoshee muktadha wa modeli."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 #, python-brace-format
-msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
-msgstr "Kazi ya awali ilifupishwa ili itoshee muktadha wa modeli: takriban tokeni {0} zilikuwa takriban {1}."
+msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Kazi ya awali ilibanwa ili itoshee muktadha wa modeli: takriban tokeni {0} zilikuwa takriban {1}."
 
 #: src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "Onyesha muhtasari"
 
 #: src/widgets/timeline.py
-msgid "Summary of earlier work"
-msgstr "Muhtasari wa kazi ya awali"
+msgid "Earlier work compacted"
+msgstr "Kazi ya awali imebanwa"
 
 #: src/widgets/agent_view.py
-msgid "Summarising earlier work"
-msgstr "Inafupisha kazi ya awali"
+msgid "Compacting earlier work"
+msgstr "Inabana kazi ya awali"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
-msgstr "Kazi ya awali haikuweza kufupishwa ili itoshee muktadha wa modeli: hata ikifupishwa, ni kubwa mno kutumwa."
+msgid "Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to send."
+msgstr "Kazi ya awali haikuweza kubanwa ili itoshee muktadha wa modeli: hata ikifupishwa, ni kubwa mno kutumwa."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "Muhtasari ulikatika kwenye kikomo chake cha urefu."
 
@@ -15636,6 +15636,108 @@ msgstr "Uendeshaji wa kipindi hiki unafanya kazi au unasubiri jibu. Usimamishe a
 #, python-brace-format
 msgid "The plan was not cleared: {0}"
 msgstr "Mpango haukufutwa: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Compact…"
+msgstr "Bana…"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Session?"
+msgstr "Ungependa kubana kipindi hiki?"
+
+#: src/widgets/compact_dialog.py src/widgets/timeline.py
+msgid "Compact"
+msgstr "Bana"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
+msgstr "Katika kinachotumwa kwa modeli, sehemu ya zamani ya kipindi hubadilishwa na muhtasari ambao modeli huandika. Hakuna kinachoondolewa kwenye rekodi ya matukio."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
+msgstr "Ombi linalofuata lingekuwa na takriban tokeni {0}, {1}% ya muktadha wa modeli."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens."
+msgstr "Ombi linalofuata lingekuwa na takriban tokeni {0}."
+
+#: src/widgets/compact_dialog.py
+msgid "What to keep (optional)"
+msgstr "Cha kubakiza (hiari)"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} of {1} characters"
+msgstr "Herufi {0} kati ya {1}"
+
+#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+msgid "There is too little earlier work to compact."
+msgstr "Kazi ya awali ni ndogo mno kubanwa."
+
+#: src/widgets/compact_dialog.py
+msgid "A run is under way: the compact is made before its next request."
+msgstr "Uendeshaji unaendelea: ubanaji hufanywa kabla ya ombi lake linalofuata."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the run’s next request."
+msgstr "Ubanaji unasubiri ombi linalofuata la uendeshaji."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the next request…"
+msgstr "Ubanaji unasubiri ombi linalofuata…"
+
+#: src/widgets/agent_view.py
+msgid "Compacting…"
+msgstr "Inabana…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The session was not compacted: {0}"
+msgstr "Kipindi hakikubanwa: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "Kazi ya awali ilibanwa, kama ulivyoomba: takriban tokeni {0} zilikuwa takriban {1}. Ombi linalofuata lina takriban {2}, ambapo lilikuwa na {3}."
+
+#: src/agent/summary.py
+msgid "There was too little earlier work to compact."
+msgstr "Kazi ya awali ilikuwa ndogo mno kubanwa."
+
+#: src/agent/summary.py
+msgid "The run went on without the compact."
+msgstr "Uendeshaji uliendelea bila ubanaji."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run waits for an answer."
+msgstr "Ubanaji haukufanywa: uendeshaji unasubiri jibu."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run stopped or ended before its next request."
+msgstr "Ubanaji haukufanywa: uendeshaji ulisimamishwa au uliisha kabla ya ombi lake linalofuata."
+
+#: src/engine/engine.py
+msgid "Only an agent’s session can be compacted."
+msgstr "Kipindi cha wakala pekee ndicho kinachoweza kubanwa."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
+msgstr "Uendeshaji wa kipindi hiki unasubiri jibu. Ujibu au uusimamishe kwanza, kisha ubane."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "This session is being compacted already."
+msgstr "Kipindi hiki tayari kinabanwa."
+
+#: src/engine/engine.py
+msgid "The run was just ending. Try again."
+msgstr "Uendeshaji ulikuwa unaisha tu. Jaribu tena."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Compact {0}"
+msgstr "Ubanaji {0}"
 
 #: src/widgets/plan_window.py
 msgid "Added"

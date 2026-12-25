@@ -48,6 +48,9 @@ PLAN = 'plan'
 PLAN_DOCUMENT = 'planDocument'
 # What such a version says it is `from` where Tureen kept a planning run's answer as one (WP-331).
 PLAN_FROM_ANSWER = 'answer'
+# The kind of a compact between runs (`engine.records.COMPACT`), and the reason of a summary the person asked for
+# (`agent.summary.ASKED`), WP-337.
+COMPACT, ASKED = 'compact', 'asked'
 # The most characters of its title, and the line that is a heading of it (`plan_title`).
 TITLE_CHARS = 120
 _HEADING = re.compile(r' {0,3}#{1,6}[ \t]')
@@ -159,11 +162,16 @@ def _cost(given: dict):
 
 def spending(reader):
     """What a run has spent as its log says: (the cost known, in US dollars, or None; whether some is not known).
+    A compact between runs says it on its closing, where it wrote no summary too, and so is counted once.
     A reply's cost is on its end, a tool's on its result, a summary's of earlier work on its record; a reply a host
     answered, a call that asked a model, or a summary, with no cost is spending not known."""
     from .engine import events as ev
     from .engine import reader as rd
     known, unknown = None, False
+    if is_compact(reader.root.fields):
+        spent = _cost(reader.root.fields.get('figures') or {})
+        return spent, spent is None and (bool(reader.root.fields.get('usage')) or any(
+            asked_for(item.fields) for item in walk(reader.root)))
     for item in walk(reader.root):
         given = ours(item.fields)
         if item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant':
@@ -181,6 +189,41 @@ def spending(reader):
         elif asked:
             unknown = True
     return known, unknown
+
+
+def is_compact(fields: dict) -> bool:
+    """Whether a run, by its fields as the reader gives them, is a compact between an agent's session's runs (the kind
+    `compact`, WP-336): no run of the agent's, so a view passes over it where it says how the last run went."""
+    return (fields.get('request') or {}).get('kind') == COMPACT
+
+
+def asked_for(fields: dict) -> bool:
+    """Whether a custom event, by its fields as the reader gives them, is the summary of a compact the person asked
+    for."""
+    from .engine import events as ev
+    value = fields.get('value')
+    return fields.get('name') == ev.SUMMARY and isinstance(value, dict) and value.get('reason') == ASKED
+
+
+def summary_words(value: Any) -> str:
+    """What a summary of an agent's earlier work (a custom event named `events.SUMMARY`) says of itself: how much was
+    compacted, by estimate, with the next request's size before and after for one the person asked for, and whether the
+    summary was cut off at its length."""
+    tokens = value.get('tokens') if isinstance(value, dict) else None
+    tokens = tokens if isinstance(tokens, dict) else {}
+    taken, made, before, after = (found if type(found) is int else None for found in (
+        tokens.get('summarised'), tokens.get('summary'), tokens.get('before'), tokens.get('after')))
+    if taken is None or made is None:
+        said = _('Earlier work was compacted to fit the model’s context.')
+    elif value.get('reason') == ASKED and before is not None and after is not None:
+        said = _('Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds '
+                 'about {2}, where it held {3}.').format(taken, made, after, before)
+    else:
+        said = _('Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}.').format(
+            taken, made)
+    if isinstance(value, dict) and value.get('truncated') is True:
+        said += '\n' + _('The summary was cut off at its length limit.')
+    return said
 
 
 def cost_words(known, unknown: bool) -> str:

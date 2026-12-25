@@ -48,6 +48,11 @@ ELICITATION = 'tureen:elicitation'
 # The name of the `CUSTOM` event that records a summary of an agent's earlier work (`agent.summary`): its `value` holds
 # the summary's text and what the model no longer sees. A custom event's name begins with `TUREEN`.
 SUMMARY = TUREEN + ':summary'
+# The name of the `CUSTOM` event that says what came of a compact the person asked for that wrote no summary (step 15,
+# WP-337): its `value` holds the `state` (`COMPACT_NOTHING`, too little to win; `COMPACT_FAILED`; `COMPACT_LEFT`, the run
+# ended, stopped or waits before its next request) and the words a person reads (`text`). Never a message to the model.
+COMPACT = TUREEN + ':compact'
+COMPACT_NOTHING, COMPACT_FAILED, COMPACT_LEFT = 'nothing', 'failed', 'left'
 # The name of the `CUSTOM` event by which an agent's run suggests the other edit format for its model, once a run, after
 # edits that did not match (`agent.blocks`, step 7, WP-181): its `value` names the model, its host, the form the run
 # uses and the one suggested, and holds the words a person reads (`text`).

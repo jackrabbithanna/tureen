@@ -27,7 +27,7 @@ from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.errors import TaskGenerationMismatchError
 from ..engine.names import PLAN_VERSION
-from ..run_words import boxes_of, walk
+from ..run_words import boxes_of, is_compact, walk
 from .approval_card import answer_payload, chosen, executors, role_chosen, role_question
 from .role_picker import Pickers, session_picker
 from .ask_question import ask_question, is_answer as agent_answer
@@ -36,11 +36,19 @@ from .server_question import is_answer, server_chosen, server_question
 
 
 def newest(timeline):
-    """The reader of the newest run of the session a timeline shows, or None."""
+    """The reader of the newest run of the session a timeline shows, or None. A compact between an agent's runs is no
+    run of the agent's, and is passed over: it asks nothing, and says nothing of how the last run went."""
     session = timeline.session
-    if session is None or not session.root.children:
-        return None
-    return session.runs.get(session.root.children[-1].fields.get('taskId'))
+    return next((reader for reader in reversed(session.ordered()) if not is_compact(reader.root.fields)), None) \
+        if session is not None else None
+
+
+def compacting(timeline):
+    """The reader of the compact between runs under way in the session a timeline shows, its newest run, or None."""
+    session = timeline.session
+    last = next(reversed(session.ordered()), None) if session is not None else None
+    return last if last is not None and is_compact(last.root.fields) and not last.root.fields.get('truncated') \
+        and last.root.fields.get('state') in (rd.NEW, rd.WORKING) else None
 
 
 def open_questions(reader):

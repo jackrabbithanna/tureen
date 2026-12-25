@@ -177,6 +177,11 @@ DEFS: dict = {
                                              'versions': {'type': 'array', 'items': _ref('PlanVersion')}}),
     'sessions/clearPlanDocument#params': _object({'contextId': ID}),
     'sessions/clearPlanDocument#result': _object({'cleared': FLAG}),
+    'sessions/compact#params': _object({'contextId': ID}, {
+        'keepWords': {'type': 'string', 'maxLength': rec.KEEP_WORDS}, 'dryRun': FLAG,
+        'target': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT})}),
+    'sessions/compact#result': _object({'state': {'enum': ['ready', 'started', 'waits', 'nothing']}}, {
+        'taskId': ID, 'figures': _object({'tokens': COUNT, 'older': COUNT, 'least': COUNT}, {'limit': COUNT})}),
     'drafts/list#params': _object({}, {'modes': MODES, 'query': {'type': 'string'}, 'cursor': ID, 'limit': LIMIT}),
     'drafts/list#result': _list('drafts', 'DraftRow'),
     'drafts/get#params': _object({'id': ID}),
@@ -1098,7 +1103,7 @@ CALLS = {
     'sessions/deleteAll': 'delete_all_sessions', 'sessions/export': 'export_session',
     'sessions/context': 'session_context', 'sessions/plan': 'session_plan',
     'sessions/planDocument': 'session_plan_document',
-    'sessions/clearPlanDocument': 'clear_plan_document', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
+    'sessions/clearPlanDocument': 'clear_plan_document', 'sessions/compact': 'compact_session', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
     'drafts/save': 'save_draft', 'drafts/delete': 'delete_draft', 'artifacts/read': 'read_artifact',
     'artifacts/write': 'write_artifact',
     'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host', 'hosts/add': 'add_host',

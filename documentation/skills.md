@@ -65,7 +65,7 @@ The agent then has these tools, which are on no **Tools** page and are never ask
 - Each call counts toward **Maximum tool calls**, and a [rule](agents.md#approvals) that refuses one is kept. A load gives at most twice what the model reads of one tool result, the default of **Reading tools’ result (times a tool result)** in [Limits](agents.md#limits); the rest is read with `read_skill_resource`.
 - The text is given between two lines that say it is the skill's author's, and nothing in it can end that fence.
 - No file outside the skill's folder is read, nor one whose name says that it may hold secrets. Of a file that is no text, only its type and size are given.
-- Where a long run is [summarised](agents.md#summarising), the loaded skills are given again whole, the newest first, as far as they fit in one result. The agent is told the names of the rest, and can load them again.
+- Where a long run is [compacted](agents.md#compact), the loaded skills are given again whole, the newest first, as far as they fit in one result. The agent is told the names of the rest, and can load them again.
 
 There are other ways a skill gets into a run:
 

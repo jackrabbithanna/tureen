@@ -276,6 +276,8 @@ class Shown:
         fields = tree['fields']
         self.agents, self.headed = {agent.id: agent for agent in run_words.agents(tree)}, set()
         heading = _('Turn {0}') if self.kind in TURNS else _('Run {0}')
+        if run_words.is_compact(fields):
+            heading = _('Compact {0}')  # between runs, no run of the agent's (WP-337)
         made = [' · '.join([heading.format(number), when(row.get('created_at')), state_words(fields)])]
         error = fields.get('error') or (fields.get('statusMessage') if fields.get('state') == 'rejected' else None)
         record = fields.get('request') or row.get('request') or {}
@@ -352,6 +354,9 @@ class Shown:
                 made += self.items(item['children'], record, lead + INDENT)
                 if fields.get('error'):
                     made.append(lead + INDENT + _('Why: {0}').format(summary(fields['error'])))
+            elif kind == 'custom' and run_words.asked_for(fields):
+                # A compact the person asked for: its figures, never the summary's text.
+                made += [lead + line for line in run_words.summary_words(fields['value']).splitlines()]
             elif kind == 'custom':
                 from .runner import note_text
                 said = note_text({'type': 'CUSTOM', 'name': fields.get('name'), 'value': fields.get('value')})

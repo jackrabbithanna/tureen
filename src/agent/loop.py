@@ -87,7 +87,11 @@ request holds it), a pause asked is taken (the stretch ends with a `tureen:pause
 run on from the log; one that walks away stops it), and the log is read for a loop that is stuck (`agent.stuck`): such
 a run completes as one at a limit nobody raised does, its last reply its answer, with `stuck` naming the rule. The
 messages are taken before every end the kind writes, so one taken is in the log; one that came while the answer was
-said is answered by another turn instead.
+said is answered by another turn instead. A compact the person asks for while the run works (`RunContext.compact_asked`,
+WP-337) is taken a little later, by the run's first agent, once the next request is built and measured: the earlier work
+is summarised as for one that would not fit, with the person's words, less kept word for word
+(`agent.summary.share_kept`, `early_limit`), and the request built again. Too little to win, or a failure, is said in
+the log (`events.COMPACT`) and the run goes on; one never taken is said by the engine as the stretch closes.
 
 The loop is one agent of its run (`agent.owner`): it reads the log as the agent whose events it writes, the owner of
 what it is handed (`owner.of`: None, the run's first agent, for a `RunContext`), and writes through it. Its turns,
@@ -929,6 +933,9 @@ class AgentKind(RunKind):
         """The names of the only skills the run of `record` is offered; None for no such bound, an agent's run's."""
         return None
 
+    def compacts(self, record: dict) -> bool:
+        return True  # before its next request (`_compact_asked`)
+
     def released(self, task_id: str) -> None:
         released(task_id)  # a server's question it held (WP-159)
 
@@ -1563,6 +1570,15 @@ class AgentKind(RunKind):
             request = self._request(context, stretch, warn, cancel)
             if not isinstance(request, _Request):
                 return request
+            if owner is None and not again:
+                # A compact the person asked for as the run worked (WP-337), made before the request is sent: the request
+                # is then built again. One asked for as a refused request is tried again waits for the next.
+                asked = context.compact_asked()
+                if asked is not None:
+                    outcome = self._compact_asked(context, stretch, cancel, request, asked['words'])
+                    if outcome is not None:
+                        return outcome
+                    continue
             if request.size.over:
                 # Not sent, nor a turn: the earlier work is summarised and the request built again; where a summary
                 # cannot help, or one was made for it already, the run ends as at a limit, its last reply that said
@@ -1919,11 +1935,15 @@ class AgentKind(RunKind):
     @staticmethod
     def _details(context, dropped):
         """The session's context details (`RunContext.context_details`) without the agent's replies that failed
-        (`dropped`), and its latest summary (`agent.summary.latest`), or None."""
+        (`dropped`), and its latest summary (`agent.summary.latest`) as it is sent now (`agent.summary.standing`), or
+        None."""
         details = context.context_details()
         if dropped:
             details = dict(details, messages=[row for row in details['messages'] if row['uid'] not in dropped])
-        return details, summaries.latest(details, owner=owners.of(context))
+        owner = owners.of(context)
+        found = summaries.latest(details, owner=owner)
+        # A sub-agent's plan document is what it was handed as it started, not the session's as it stands.
+        return details, found if owner is not None else summaries.standing(found, context.plan_document_cleared)
 
     def _ended(self, context, stretch, note, figures):
         """The run completed, as at a limit nobody raised, because its next request does not fit: its last reply
@@ -1960,17 +1980,29 @@ class AgentKind(RunKind):
                                lambda: self._ended(context, stretch, summaries.refused_alone(error), figures),
                                lambda words: self._ended(context, stretch, words, request.size.figures()))
 
-    def _summarise(self, context, stretch, cancel, request, reason, limit, helpless, ended):
+    def _compact_asked(self, context, stretch, cancel, request, words):
+        """The compact the person asked for, with their `words` on what to keep: None once it is written, and as much
+        where there is too little to win or it could not be made, which is said in the log and ends no run; or the run's
+        stop."""
+        def told(state, error=None):
+            context.emit(summaries.not_made(state, error))
+        return self._summarise(context, stretch, cancel, request, summaries.ASKED, stretch.window.limit,
+                               lambda: told(ev.COMPACT_NOTHING), lambda error: told(ev.COMPACT_FAILED, error), words)
+
+    def _summarise(self, context, stretch, cancel, request, reason, limit, helpless, ended, words=None):
         """Summarise the older part of what `request` would send, for a context of `limit` tokens
         (`agent.summary.make`): None once the summary is written; `helpless()` where there is too little to win;
-        `ended(words)` where it could not be made; or the run's stop."""
+        `ended(words)` where it could not be made; or the run's stop. One `ASKED` for is worked out for less
+        (`agent.summary.early_limit`), and its outline has the person's `words`."""
         owner = owners.of(context)
         details, found = self._details(context, state(context, owner=owner)[2])
-        way = summaries.Way(summaries.OUTLINE, summaries.ASK, summaries.kept_share(context.settings), reason)
+        way = summaries.Way(summaries.outline_with(summaries.OUTLINE, words), summaries.ASK,
+                            summaries.share_kept(reason, context.settings), reason)
         by = summaries.Writer(stretch.connection, stretch.model, stretch.details, stretch.wire,
                               sent_thinking(False, stretch.details), stretch.spent, limit, stretch.asked_at)
         made = summaries.make(self.app, context, details, found, context.task_id,
-                              self._whole(stretch, request, limit), way, by, cancel,
+                              self._whole(stretch, request, limit if reason != summaries.ASKED else
+                                          summaries.early_limit(request.size)), way, by, cancel,
                               lambda cut, fits: self._beside(context, stretch, details, cut, found, fits), owner=owner)
         if by.asked_at is not None:
             stretch.asked_at, stretch.first = by.asked_at, False

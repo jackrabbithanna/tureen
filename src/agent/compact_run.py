@@ -10,8 +10,9 @@ restart is never read. What its model used is the run's, by the prices of the mo
 
 **What is summarised** is measured from the log alone, with only the writing model's host asked: the size of the
 session's next request is what the last request of an agent's run there was measured at (`context` on its reply's end),
-less what its messages were and with what they are now (`CompactKind._whole`). Where no context was known, what the session
-holds now stands for it, so that the share kept is a share of that. Whether there is enough to summarise is so known
+less what its messages were and with what they are now (`CompactKind._whole`). The context it is worked out for is the
+smaller of the model's and what the session holds now with the reply's room (`agent.summary.early_limit`), so that the
+share kept is a share of what there is. Whether there is enough to summarise is so known
 before a run is started (`CompactKind.look`).
 
 **What goes with it** is what goes with a run's own summary (`agent.loop`'s `_kept_plan`, `_kept_document` and
@@ -20,7 +21,7 @@ document only while it is the session's still: one replaced or cleared since, by
 
 A recipe's run is an agent's (`names.AGENT_KINDS`): its record names its tools, its settings and its profile as an
 agent's does, and its model by its recipe's roles (`recipeLayer`); its messages and its check's are the session's."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import SimpleNamespace
 from typing import Any, Optional
 
@@ -39,10 +40,8 @@ from ..tools.types import Caller
 from . import context as contexts
 from . import owner as owners
 from . import summary as summaries
+from .summary import KEEP
 from .loop import CONTEXT, HELD, KIND, AgentKind, kept_caller, sent_thinking, told
-
-# How the person's words on what to keep follow the outline: for the model, in English.
-KEEP = 'The person who uses the agent asks that the summary keeps this in particular: {0}'
 
 
 class _Earlier:
@@ -113,7 +112,8 @@ class CompactKind(RunKind):
     def run(self, context):
         look = self.look(context.request, context.context_details(), self.app.engine.run_store)
         if not look.worth:
-            return context.finish()  # there was enough as it started, and is not now
+            context.emit(summaries.not_made(ev.COMPACT_NOTHING))  # there was enough as it started, and is not now
+            return context.finish()
         target: dict = context.request['target']
         claims: list = []
         try:
@@ -143,7 +143,7 @@ class CompactKind(RunKind):
             limit = look.limit  # the session's own model, whose host said its context as the last run asked it
         spent = Spent()
         by = summaries.Writer(connection, target['model'], details, wire, sent_thinking(False, details), spent, limit)
-        made = summaries.make(self.app, context, look.details, look.found, None, look.whole, self.way(context.request, look),
+        made = summaries.make(self.app, context, look.details, look.found, None, _early(look.whole), self.way(context.request, look),
                               by, cancel, lambda cut, fits: self._beside(context, look, last, cut, fits), hold=context.keeping)
         if made is None or made is summaries.NOTHING:
             return context.finish(usage=spent.usage(), metadata=spent.metadata())
@@ -154,14 +154,20 @@ class CompactKind(RunKind):
     @staticmethod
     def way(record: dict, look: Look) -> summaries.Way:
         """How the compact of `record` summarises: its outline, else an agent's run's, with the person's words after it;
-        the share it keeps, else the setting's as the session's last run had it; its reason."""
-        outline = record.get('outline') or summaries.OUTLINE
-        if record.get('keepWords'):
-            outline = f'{outline}\n\n{KEEP.format(record["keepWords"])}'
+        the share it keeps, else its reason's (`agent.summary.share_kept`) by the settings the session's last run had;
+        its reason."""
+        outline = summaries.outline_with(record.get('outline') or summaries.OUTLINE, record.get('keepWords'))
         settings = (look.last or {}).get('request', {}).get('settings') or {}
-        share = record['share'] if 'share' in record else summaries.kept_share(
-            {key: item['value'] for key, item in settings.items()})
-        return summaries.Way(outline, summaries.ASK, share, record.get('reason') or summaries.ASKED)
+        reason = record.get('reason') or summaries.ASKED
+        share = record['share'] if 'share' in record else summaries.share_kept(
+            reason, {key: item['value'] for key, item in settings.items()})
+        return summaries.Way(outline, summaries.ASK, share, reason)
+
+    @staticmethod
+    def writer(look: Look) -> Optional[dict]:
+        """The model a compact the person asked for is written by: the one the session's last agent's run asked; None
+        where none did. The one place it is chosen."""
+        return look.target
 
     def look(self, record: dict, details: dict, runs: Any) -> Look:
         """What the compact of `record` would do (`Look`), from the session's `details` (`RunStore.context_details`) and
@@ -171,15 +177,16 @@ class CompactKind(RunKind):
         if not rows:
             return Look(details, found, None)
         last = rows[-1]
+        found = summaries.standing(found, lambda: runs.plan_document_cleared(last['session_id']))
         whole, limit, target = self._whole(details, found, rows, runs)
         made = Look(details, found, last, whole, limit, target)
-        _cut, older, least = summaries.older_part(details, found, None, whole, self.way(record, made).share)
+        _cut, older, least = summaries.older_part(details, found, None, _early(whole), self.way(record, made).share)
         return Look(details, found, last, whole, limit, target, older, least)
 
     def _whole(self, details, found, rows, runs) -> tuple:
         """(the session's next request as a summary shortens it, the context of the model it was last measured for, None
         where not known, that model or None)."""
-        figures, counted, at, target, omitted = self._measured(rows, runs)
+        figures, counted, at, when, target, omitted = self._measured(rows, runs)
         notes = told()
         before = _before(details, *at) if at is not None else None
         read = None  # whether the model reads a PDF: the last request says, where the session held one by then
@@ -199,7 +206,8 @@ class CompactKind(RunKind):
         now = size(details, found)
         fixed, scale, output, limit = 0, 1.0, 0, None
         if figures is not None and before is not None:
-            then = size(before, summaries.latest(before))
+            then = size(before, summaries.standing(summaries.latest(before), lambda: _cleared_by(
+                runs.plan_document_versions(rows[-1]['session_id']), when)))
             fixed = max(0, figures['estimate'] - then)
             used = max(figures.get('tokens') or 0, counted or 0)
             scale = max(1.0, (used - fixed) / then) if then > 0 else 1.0
@@ -211,7 +219,7 @@ class CompactKind(RunKind):
 
     def _measured(self, rows: list, runs: Any) -> tuple:
         """(the figures the newest measured request of the first agents of the runs `rows` was kept with (`CONTEXT`),
-        what its host counted, where its reply began (its run's id, the sequence), the model it was made of, whether PDFs
+        what its host counted, where its reply began (its run's id, the sequence) and when, the model it was made of, whether PDFs
         were left out of it, for a model that reads none); where none was measured, None for each but the last run's
         model."""
         for row in reversed(rows):
@@ -223,7 +231,7 @@ class CompactKind(RunKind):
                 if not owners.mine(event):
                     continue
                 if event['type'] == ev.TEXT_MESSAGE_START:
-                    begun[event['messageId']] = item['sequence']
+                    begun[event['messageId']] = item['sequence'], item['at']
                 elif event['type'] == ev.TEXT_MESSAGE_END:
                     ours = (event.get('metadata') or {}).get(ev.TUREEN) or {}
                     if isinstance(ours.get(CONTEXT), dict) and type(ours[CONTEXT].get('estimate')) is int:
@@ -231,9 +239,9 @@ class CompactKind(RunKind):
             if found is not None:
                 index, ours, began = found
                 counted = (ours.get('metrics') or {}).get('prompt_eval_count')
-                return ours[CONTEXT], counted, (row['id'], began), self._model(row, kept[:index]), \
+                return ours[CONTEXT], counted, (row['id'], began[0]), began[1], self._model(row, kept[:index]), \
                     ours.get('historyDocumentsOmitted')
-        return None, None, None, self._model(rows[-1], runs.read_events(rows[-1]['id'])), None
+        return None, None, None, None, self._model(rows[-1], runs.read_events(rows[-1]['id'])), None
 
     def _model(self, row: dict, kept: list) -> Optional[dict]:
         """The model the run `row` asked, by its log `kept`: the one a stretch was asked of last where the log says
@@ -282,6 +290,18 @@ class CompactKind(RunKind):
         skills = agent._kept_skills(last, reads, look.details, cut, look.found,
                                     lambda skills: fits(summaries.Beside(plan, document, skills)))
         return summaries.Beside(plan, document, skills, {HELD: held} if held is not None else {})
+
+
+def _early(whole: summaries.Whole) -> summaries.Whole:
+    """`whole` as a compact is worked out for it: no request here fails to fit, so for no more than the session holds
+    (`agent.summary.early_limit`)."""
+    return replace(whole, limit=summaries.early_limit(whole.size))
+
+
+def _cleared_by(versions: list, at: float) -> bool:
+    """Whether the session's plan document of `versions` (newest first) stood cleared at the time `at`."""
+    newest = next((row for row in versions if not row['superseded'] and row['at'] <= at), None)
+    return newest is not None and not newest['size']
 
 
 def _before(details: dict, run_id: str, sequence: int) -> dict:

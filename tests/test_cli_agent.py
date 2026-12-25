@@ -485,7 +485,7 @@ class TurnTests(Case):
         self.assertEqual((status, out), (statuses.OK, 'Done.\n'))
         steps = [name for kind, name in self.steps(self.task_of()['id']) if kind == ev.STEP_STARTED]
         self.assertEqual(steps, ['turn 1', 'turn 2', 'turn 3', summaries.STEP, 'turn 4'])
-        self.assertIn('tureen: Turn 3: Look: done\ntureen: Summarising earlier work\ntureen: Turn 4\n', err)
+        self.assertIn('tureen: Turn 3: Look: done\ntureen: Compacting earlier work\ntureen: Turn 4\n', err)
 
 
 class ApprovalTests(Case):
@@ -1378,7 +1378,7 @@ class FolderTests(Case):
 class ParserTests(unittest.TestCase):
     def test_the_step_words(self):
         self.assertEqual(runner.step_words('turn 3'), 'Turn 3')
-        self.assertEqual(runner.step_words(summaries.STEP), 'Summarising earlier work')
+        self.assertEqual(runner.step_words(summaries.STEP), 'Compacting earlier work')
         self.assertEqual(runner.step_words('plan\x1b[2J'), 'plan�[2J')
         # The names the agent gives its steps, which the command names without loading the agent.
         self.assertEqual((runner.TURN_STEP, runner.SUMMARY_STEP), (loop.TURN, summaries.STEP))

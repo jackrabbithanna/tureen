@@ -251,10 +251,10 @@ DESCRIPTORS = (
                               'model with a large context.'),
                per_profile=True, session=True, group=REPLY_LIMITS, shown=True, imports='confirm'),
     Descriptor(SUMMARY_KEPT, 'number', DEFAULT_SUMMARY_KEPT, integer=True, minimum=10, maximum=80,
-               label=lambda: _('Recent work a summary keeps (%)'),
-               help=lambda: _('When earlier work is summarised, how much of the room in the context the most recent work '
-                              'may keep word for word, as a percent. The default is 50; a larger value keeps more of it '
-                              'and leaves less room before the next summary.'),
+               label=lambda: _('Recent work kept word for word (%)'),
+               help=lambda: _('When earlier work is compacted because a request does not fit, how much of the room in the '
+                              'context the most recent work may keep word for word, as a percent. The default is 50; a '
+                              'larger value keeps more of it and leaves less room before the next compact.'),
                per_profile=True, session=True, group=SUMMARY_LIMITS, shown=True, imports='confirm'),
     Descriptor(READING_FACTOR, 'number', DEFAULT_READING_FACTOR, integer=True, minimum=1, maximum=4,
                label=lambda: _('Reading tools’ result (times a tool result)'),
