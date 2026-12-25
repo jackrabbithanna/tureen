@@ -1,4 +1,5 @@
 """Core/data compatibility entry point, including the Python 3.11 CI job."""
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -23,11 +24,23 @@ NAMES = ('test_storage', 'test_vectors', 'test_transport', 'test_anthropic', 'te
                  'test_mcp_documentation', 'test_mcp_client_documentation', 'test_mcp_client_conformance',
                  'test_os_agent_documentation', 'test_desktop_documentation', 'test_step9_documentation',
                  'test_step11_documentation', 'test_model_updates_documentation', 'test_planning_documentation', 'test_skills_documentation', 'test_skill_reading', 'test_hidden_text', 'test_skill_places', 'test_skill_store', 'test_skill_calls', 'test_skill_trash', 'test_skill_packing', 'test_skill_unpacking', 'test_skill_check', 'test_skill_imports', 'test_skill_github', 'test_skill_updates', 'test_skillsmp', 'test_skill_offered', 'test_skill_project', 'test_project_skills', 'test_skill_list', 'test_skill_tools', 'test_skill_scripts', 'test_skill_rules', 'test_skill_summary', 'test_skill_choice', 'test_skill_by_name', 'test_folder_skills', 'test_builtin_skills', 'test_suite_parts')
+# One part of them, where CI runs them as several jobs (`TUREEN_TEST_PART=K/N`, as `tests/run.py` takes it): the
+# names, sorted, are dealt out in turn (`suite_parts.chosen`), and a part's are run in the order they have above.
+names = NAMES
+if os.environ.get('TUREEN_TEST_PART'):
+    import suite_parts  # noqa: E402
+    try:
+        part, parts = suite_parts.parse(os.environ['TUREEN_TEST_PART'])
+    except ValueError as error:
+        sys.exit(str(error))
+    kept = set(suite_parts.chosen(NAMES, part, parts))
+    names = tuple(name for name in NAMES if name in kept)
+    sys.stderr.write(f'Part {part} of {parts}: {len(names)} of {len(NAMES)} test files\n')
 # Every name is loaded, and every test run, under a home folder of the run's own.
 with tempfile.TemporaryDirectory(prefix='tureen-tests-', ignore_cleanup_errors=True) as temp:
     runner_home.take(temp)
     runner_home.no_system_skills()
     runner_home.no_builtin_skills()
-    suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name) for name in NAMES)
+    suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name) for name in names)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
 sys.exit(not result.wasSuccessful())

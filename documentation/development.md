@@ -51,7 +51,8 @@ Run `meson test -C build --print-errorlogs` after building.
 - GTK tests require a display. Set `TUREEN_REQUIRE_DISPLAY=1` to reject missing GTK coverage, as CI does. `tools/ci-test.sh` runs the complete suite under Xvfb.
 - CI also runs `ruff check .` and `mypy`, configured in `pyproject.toml`, and fails on any finding. Install the versions pinned in `.github/workflows/validation.yml` to run them locally.
 - The CI matrix builds GNOME 51 Flatpaks on x86_64 and aarch64 and runs core compatibility tests on Python 3.11.
-- CI runs the regression tests in each Flatpak as two jobs, half of the test files each. `TUREEN_TEST_PART=1/2 meson test -C build` runs the first half here and `2/2` the second; the test files, sorted by name, are dealt out in turn, so a new file needs no list. Without the variable the whole suite runs. A run of more than one file ends with the seconds each file took.
+- CI runs the regression tests in each Flatpak as five jobs, a fifth of the test files each, and the core tests on Python 3.11 as three. `TUREEN_TEST_PART=1/2 meson test -C build` runs the first half here and `2/2` the second; the test files, sorted by name, are dealt out in turn, so a new file needs no list. Without the variable the whole suite runs. A run of more than one file ends with the seconds each file took.
+- `TUREEN_TEST_NAMES` runs only the tests whose names hold one of its words, separated by spaces or commas; a word with `*` is a pattern for the whole name, `module.Class.method`. With `TUREEN_TEST_PATTERN=test_chat_view.py TUREEN_TEST_NAMES=too_long` only that file is loaded and only its tests with `too_long` in their names run. A run that finds no such test fails.
 
 GNOME Builder builds the repository Flatpak manifest from the current checkout. For a command-line Flatpak build without installing, use:
 

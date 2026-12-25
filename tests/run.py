@@ -69,6 +69,14 @@ with tempfile.TemporaryDirectory(prefix='tureen-tests-', ignore_cleanup_errors=T
             sys.exit(str(error))
         suite, kept, names = suite_parts.select(suite, part, parts)
         sys.stderr.write(f'Part {part} of {parts}: {len(kept)} of {len(names)} test files\n')
+    # Only the tests named, where a few of a long file are wanted (`suite_parts.named`); none found is a mistake.
+    if os.environ.get('TUREEN_TEST_NAMES'):
+        import suite_parts
+        asked = os.environ['TUREEN_TEST_NAMES']
+        suite, found = suite_parts.named(suite, suite_parts.words(asked))
+        if not found:
+            sys.exit(f'TUREEN_TEST_NAMES is "{asked}": no test has such a name')
+        sys.stderr.write(f'Named tests: {found}\n')
     mark[0] = time.monotonic()
     result = unittest.TextTestRunner(verbosity=2, resultclass=Result).run(suite)
     slowest = sorted(spent.items(), key=lambda item: item[1], reverse=True)[:40]
