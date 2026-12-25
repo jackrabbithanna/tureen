@@ -1,13 +1,20 @@
-"""Summarising an agent's earlier work so that its next request fits the model's context (conductor.md's C6, after
-Tau): what is cut, how the older part is put to the model, the record a summary leaves, and the messages the loop
-builds from it. No widgets; the loop asks the model (`agent.loop`).
+"""Summarising earlier work so that a next request fits the model's context (conductor.md's C6, after Tau): what is
+cut, how the older part is put to the model, the asking, the record a summary leaves, and the messages a request is
+built from after it. No widgets.
+
+**One summariser** (step 15, WP-336). `make` does the whole of it for whoever calls: an agent's run whose next request
+does not fit (`agent.loop.AgentKind._summarise`), and a compact made between a session's runs
+(`agent.compact_run.CompactKind`). A caller gives what is its own: the outline, the line before the older part, the share
+kept word for word and the reason (`Way`), the model that writes and what its request is sent with (`Writer`), the
+request to be shortened (`Whole`), and what else goes with the summary (`Beside`: the agent's plan, its plan document,
+its skills).
 
 **The record.** A summary is a `CUSTOM` event named `events.SUMMARY`, written by the run that made it inside a step of
 its own (`STEP`, no turn). Its `value`:
 
 - `text`: the summary, as the model wrote it; `truncated`: true where its request ended at its length limit;
-- `reason`: `full`, made before a request the estimate said would not fit, or `refused`, after the host refused one as
-  too long;
+- `reason`: `full`, made before a request the estimate said would not fit; `refused`, after the host refused one as
+  too long; or `asked`, a compact made between runs because it was asked for;
 - what the model no longer sees, from here on: `runs`, the earlier runs of the session whose messages are summarised
   whole, and, where the cut falls inside a run, `taskId` with `from` and `through`, the range of that run's `sequence`
   numbers no longer shown (an earlier summary's range in the same run among it); and `covered`, `{from, through}`,
@@ -40,27 +47,36 @@ latest summary of the session's log onward (`latest`, `without`): the system pro
 user's role fenced as a record, the plan and the skills it keeps after it (`note`), then what is not summarised, word for word. So a later stretch, a restart and
 a later run of the session read the same.
 
+**A summary that no longer holds** is passed over (`chat_run.summary_holds`, WP-336): where a run whose messages it stands
+for (its `runs`, and `taskId`) holds no current message of the session any more, its turn made again or edited, the
+newest summary that still holds is taken. Which run wrote it says nothing: a compact's own holds no message ever.
+
 **The cut** (`cut`), over the messages as a request sends them (`chat_run.context_of`): the run's own task, its first
 message from the user, is never summarised; the recent part is kept word for word, the most recent messages that fit
 in a share of what the request may hold (`keep`, `agent.summary_kept_share`), and at least the run's last message from
 the user and everything after it when that fits, and always at least the run's last reply and what follows it. The cut
 never falls between a reply that called tools and those calls' results: it moves earlier, to before that reply. The
 older part is all before it but the task, an earlier summary first; the earlier runs of the session come first, so they
-are the first summarised. An older part smaller than twice the summary's cap (`worth`) is not summarised: there is
+are the first summarised. Between runs there is no task to keep, and the cut may fall inside an earlier run: the range is
+that run's then. An older part smaller than twice the summary's cap (`worth`) is not summarised: there is
 nothing to win.
 
-**The request** (`request`): no tools, thinking off, the outline (`OUTLINE`) as its system prompt and the older part as
+**The request** (`request`): no tools, thinking off, the outline (`OUTLINE`, a run's) as its system prompt and the older part as
 one message, oldest first, each message cut to its head and tail with a marker when the whole would not fit, then the
 messages between the first and the newest left out with a marker, and only then an earlier summary cut. Its reply is
 capped at the run's own cap or an eighth of the context, the smaller (`cap`)."""
-from dataclasses import dataclass
+from contextlib import AbstractContextManager
+from dataclasses import dataclass, field, replace
 from gettext import gettext as _
 import json
 import math
-from typing import Any, Optional
+import time
+from typing import Any, Callable, Optional
 
-from ..chat_run import GIVEN, NOTE, SKILLS_GIVEN, context_of, message_order
+from ..chat_run import (GIVEN, NOTE, SKILLS_GIVEN, asking, context_of, message_order, reply_cost, stream_model,
+                        summary_holds, usage_of)
 from ..engine import events as ev
+from ..providers import RequestCancelled, too_long
 from ..settings_registry import DEFAULT_SUMMARY_KEPT, SUMMARY_KEPT, figure
 from . import context as contexts
 from . import owner as owners
@@ -68,8 +84,10 @@ from . import plan as plans
 
 # The step a summary's request is made in.
 STEP = 'summary'
-# Why a summary was made: a request that would not fit, or one the host refused as too long.
-FULL, REFUSED = 'full', 'refused'
+# Why a summary was made: a request that would not fit, one the host refused as too long, or a compact asked for.
+FULL, REFUSED, ASKED = 'full', 'refused', 'asked'
+# How many times running a summary's request is made before it has failed.
+TRIES = 2
 # What the summary's model is told: words a model reads, in English. What must not be lost comes first, for a summary
 # cut off at its length.
 OUTLINE = """You summarise the earlier part of an agent's run, so that the agent can carry on from your summary alone: \
@@ -179,14 +197,14 @@ class Cut:
 
 
 def latest(details, owner=None) -> Optional[Summary]:
-    """The session's latest summary in `details` (`RunStore.context_details`) of the agent `owner` (`agent.owner`;
-    None, the run's first agent), by its runs' order and its sequence: a custom event of its own whose value is a
-    summary's; None when there is none."""
+    """The session's latest summary that still holds (`chat_run.summary_holds`) in `details`
+    (`RunStore.context_details`) of the agent `owner` (`agent.owner`; None, the run's first agent), by its runs' order
+    and its sequence: a custom event of its own whose value is a summary's; None when there is none."""
     found = None
     for event in details['events']:
         if (event['type'] == ev.CUSTOM and event.get('name') != ev.SKILLS_GIVEN and owners.mine(event, owner)
                 and isinstance(event.get('ours'), dict)
-                and isinstance(event['ours'].get('text'), str)):
+                and isinstance(event['ours'].get('text'), str) and summary_holds(event['ours'], details['runs'])):
             found = Summary(event['run_id'], event['sequence'], event['ours'])
     return found
 
@@ -297,8 +315,8 @@ def keep(limit: int, output: int, fixed: int, share: int = DEFAULT_SUMMARY_KEPT)
     return max(0, (limit - output - fixed) * share // 100)
 
 
-def sent(details, task_id: str, notes=None, given=None, owner=None) -> list:
-    """The messages a request of the agent `owner` in the run `task_id` sends of `details`, as `Sent`, in order;
+def sent(details, task_id: Optional[str], notes=None, given=None, owner=None) -> list:
+    """The messages a request of the agent `owner` in the run `task_id` (None, a run after them all) sends of `details`, as `Sent`, in order;
     `notes`, what the model was told after its replies (`chat_run.context_of`), among them; `given`, what the
     request's host is given of what the replies carried (`providers.carried_for`, one message for each), so that each
     is measured as it is sent."""
@@ -327,13 +345,16 @@ def _allowed(item: Sent) -> bool:
     return item.message['role'] == 'assistant' or (item.message['role'] == 'user' and not item.message.get(NOTE))
 
 
-def cut(details, summary: Optional[Summary], task_id: str, room: int, scale: float = 1.0,
+def cut(details, summary: Optional[Summary], task_id: Optional[str], room: int, scale: float = 1.0,
         notes=None, given=None, page_tokens: int = 0, owner=None) -> Optional[Cut]:
     """Where the older part ends, for `details` with what `summary` covers left out already (`without`), the run
     `task_id`'s, and `room`, the tokens the kept part may fill (`keep`), the run's task among it, each message's
     estimate counted `scale` times (where the host counted the request higher than the estimate); None when there is
     nothing older to summarise, or the task alone does not fit. `notes` and `given` are the request's (`sent`); a PDF's
-    page is counted at `page_tokens`. Of the agent `owner`'s messages (`agent.owner`)."""
+    page is counted at `page_tokens`. Of the agent `owner`'s messages (`agent.owner`).
+
+    `task_id` None is between runs: no run's task is kept, the last reply and the last message from the user are the
+    session's, and the run the cut falls inside, if any, is the one the range is of."""
     items = sent(details, task_id, notes, given, owner=owner)
     count = len(items)
     sizes = [0] * (count + 1)
@@ -348,10 +369,10 @@ def cut(details, summary: Optional[Summary], task_id: str, room: int, scale: flo
     # The latest the cut may fall: before the run's last reply and what follows it; before its last message from the
     # user, where that and what follows fit.
     replies = [index for index, item in enumerate(items)
-               if item.message['role'] == 'assistant' and item.run_id == task_id]
-    users = [index for index, item in enumerate(items) if index >= lower and item.run_id == task_id
+               if item.message['role'] == 'assistant' and task_id in (None, item.run_id)]
+    users = [index for index, item in enumerate(items) if index >= lower and task_id in (None, item.run_id)
              and item.message['role'] == 'user' and not item.message.get(NOTE)]
-    latest_start = replies[-1] if replies else lower if task is not None else count
+    latest_start = replies[-1] if replies else lower if task is not None or task_id is None else count
     if users and sizes[users[-1]] <= left:
         latest_start = min(latest_start, users[-1])
     # The most recent messages that fit, the cut moved earlier where it would fall inside a round of calls.
@@ -363,6 +384,8 @@ def cut(details, summary: Optional[Summary], task_id: str, room: int, scale: flo
     if not older:
         return None
     kept = ([items[task]] if task is not None else []) + items[start:]
+    if task_id is None:
+        task_id = items[start].run_id  # the run the kept part begins in: the range is its, where it is cut
     runs = list(summary.value.get('runs') or []) if summary is not None else []
     previous = summary.value if summary is not None and summary.value.get('taskId') else None
     if previous is not None and previous['taskId'] != task_id:
@@ -431,11 +454,13 @@ def _rendered(items) -> list:
     return made
 
 
-def request(previous: Optional[Summary], older: list, room: Optional[int], scale: float = 1.0) -> tuple:
+def request(previous: Optional[Summary], older: list, room: Optional[int], scale: float = 1.0, outline: str = OUTLINE,
+            before: str = ASK) -> tuple:
     """(the summary request's messages, how the older part was fitted: `clippedTo`, `leftOut` and
     `earlierSummaryClippedTo` where it had to be) for the older part `older` (`Sent`), an earlier summary first, made
     to fit `room` tokens where known, each estimate counted `scale` times; (None, {}) where even the shortest does not
-    fit. The earlier summary is put whole, and shortened only after every other message was."""
+    fit. The earlier summary is put whole, and shortened only after every other message was. `outline` is its system
+    prompt and `before` the line before the older part."""
     texts = _rendered(older)
 
     def made(length, left=0, earlier=None):
@@ -444,7 +469,7 @@ def request(previous: Optional[Summary], older: list, room: Optional[int], scale
             shown = shown[:1] + [f'[… {left} messages left out …]'] + shown[1 + left:]
         if previous is not None:
             shown.insert(0, 'Earlier summary (written by a model, not by the user):\n' + _clip(previous.text, earlier))
-        return [{'role': 'system', 'content': OUTLINE}, {'role': 'user', 'content': ASK + '\n\n' + '\n\n'.join(shown)}]
+        return [{'role': 'system', 'content': outline}, {'role': 'user', 'content': before + '\n\n' + '\n\n'.join(shown)}]
 
     def fits(messages):
         return room is None or math.ceil(contexts.estimate(messages) * scale) <= room
@@ -491,6 +516,174 @@ def value(text: str, truncated: bool, reason: str, made: Cut, figures: dict, fit
     return found
 
 
+# The making of one, for whoever calls (see the module).
+
+@dataclass(frozen=True)
+class Way:
+    """How a caller summarises: `outline`, what the summary's model is told; `ask`, the line before the older part;
+    `share`, the percent of what a request may hold that is kept word for word (`keep`); `reason`, as the record says
+    it."""
+    outline: str
+    ask: str
+    share: int
+    reason: str
+
+
+@dataclass
+class Writer:
+    """The model that writes a summary: its `connection`, its name, its `details` (whose prices the cost is by), the
+    `wire` its other requests are sent with, `thinking`, the value that switches its thinking off where it can be
+    (`agent.loop.sent_thinking`), `spent`, what the stretch has used, which the summary's request is added to, and
+    `limit`, the context its request is to fit, None where not known: a run's own model writes for itself, a compact's
+    may be another than the one that reads it.
+    `asked_at` is when the stretch first asked its host, None before; the summary's request sets it."""
+    connection: Any
+    model: str
+    details: Any
+    wire: Any
+    thinking: Any
+    spent: Any
+    limit: Optional[int]
+    asked_at: Optional[float] = None
+
+
+@dataclass(frozen=True)
+class Whole:
+    """The request a summary shortens: its `size` (`agent.context.Fullness`); `fixed`, the tokens of its system prompt
+    and its tools; `output`, the tokens kept for its reply; `limit`, the context it is to fit; and what its messages were
+    built and measured with (`sent`, `cut`): `notes`, `given` and `pages`, a PDF page's tokens."""
+    size: contexts.Fullness
+    fixed: int
+    output: int
+    limit: int
+    notes: Any = None
+    given: Any = None
+    pages: int = 0
+
+    @property
+    def scale(self) -> float:
+        """Where the host counted the request higher than the estimate, the difference is laid on the messages, the
+        system prompt and the tools being the same in every request: each message is counted as much higher."""
+        said = self.size.estimate - self.fixed
+        return max(1.0, (self.size.used - self.fixed) / said) if said > 0 else 1.0
+
+
+@dataclass(frozen=True)
+class Beside:
+    """What goes with a summary after its text (`note`), as its record keeps it: the agent's `plan`, its plan
+    `document`, its `skills`; and `more`, members of the record that no model is sent."""
+    plan: Optional[dict] = None
+    document: Optional[dict] = None
+    skills: Optional[dict] = None
+    more: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Unmade:
+    """No summary was made though there was enough to summarise: `words` say why, to a person."""
+    words: str
+
+
+# What `make` gives where there is too little to win: no model was asked.
+NOTHING = object()
+
+
+def ask(app, context, by: Writer, messages: list, size: int, cancel) -> Any:
+    """The summary's request: the model of `by` on its host, `messages` (`request`), no tools, thinking off where the
+    model can switch it off, at most `size` tokens out. (its text, what it spent, None, False); (its text so far, {},
+    the error, whether the host refused it as too long) when it failed; or the run's stop. Its thinking and any call are
+    not kept."""
+    connection, model = by.connection, by.model
+    options = {key: value for key, value in (by.wire.options or {}).items() if key != 'num_predict'}
+    if 'num_predict' not in connection.model_capabilities(by.details).left_out:
+        options['num_predict'] = size
+    wire = replace(by.wire, options=options, tools=None, format=None, logprobs=False, top_logprobs=None,
+                   thinking=by.thinking)
+    by.asked_at = by.asked_at or time.monotonic()
+    asking(context, by.spent, by.asked_at, {'historyImagesOmitted': None})
+    written: list = []
+    try:
+        piece, done = stream_model(app, connection, model, messages, wire, cancel,
+                                   lambda content, *_rest: written.append(content))
+    except RequestCancelled:
+        context.check()
+        return context.cancelled(by.spent.usage(), by.spent.metadata())
+    except Exception as exc:
+        context.check()
+        return ''.join(written), {}, str(exc) or _('Error occurred.'), too_long(exc, connection.kind)
+    written.append(piece[0])
+    usage = usage_of(connection.kind, model, done)
+    cost = reply_cost(by.details, usage, done)
+    by.spent.ran(([usage] if usage else None, cost))
+    context.spent(by.spent.usage(), by.spent.metadata())
+    return ''.join(written), {'usage': [usage] if usage else None,
+                              'cost': ev.cost(cost) if cost is not None else None,
+                              'doneReason': done.get('done_reason')}, None, False
+
+
+def older_part(details, found: Optional[Summary], task_id: Optional[str], whole: Whole, share: int,
+               owner=None) -> tuple:
+    """(where the older part of the request `whole` ends, `share` percent of the room kept word for word (`cut`), or
+    None; its tokens (`older_size`), 0 for none; the tokens it must have to be worth summarising, `WORTH` times the
+    summary's cap). No model is asked."""
+    made = cut(without(details, found, owner=owner), found, task_id, keep(whole.limit, whole.output, whole.fixed, share),
+               whole.scale, whole.notes, whole.given, whole.pages, owner=owner)
+    return (made, older_size(made, found, whole.scale, whole.pages) if made is not None else 0,
+            WORTH * cap(whole.output, whole.limit))
+
+
+def make(app, context, details, found: Optional[Summary], task_id: Optional[str], whole: Whole, way: Way, by: Writer,
+         cancel, beside: Callable[[Cut, Callable[[Beside], bool]], Beside],
+         hold: Optional[Callable[[], AbstractContextManager]] = None, owner=None) -> Any:
+    """Summarise the older part of the request `whole`, for its context, in a step of its own, and write the record:
+    None once it is written. `NOTHING` where there is nothing older worth summarising (`older_part`) or the run's task alone
+    does not fit; `Unmade` where the summary's request would not fit however shortened, failed twice running, was
+    refused as too long, or gave no summary; or the run's stop.
+
+    `details` are the session's (`RunContext.context_details`) as the request was built from them, `found` the latest
+    summary among them (`latest`), and `task_id` the run whose task is kept, None between runs (`cut`).
+    `beside(cut, fits)` gives what goes with the summary, asked once it is written; `fits` says whether the next request
+    holds it. The record is written inside `hold()` (`context.holding`; `context.keeping` for a run that is to end with
+    it, a stop meanwhile or not)."""
+    scale, limit = whole.scale, whole.limit
+    made, older, least = older_part(details, found, task_id, whole, way.share, owner)
+    if made is None or older < least:
+        return NOTHING
+    size = cap(whole.output, min(limit, by.limit) if by.limit is not None else limit)
+    messages, fitted = request(found, made.older, by.limit - size if by.limit is not None else None, scale, way.outline,
+                               way.ask)
+    if messages is None:
+        return Unmade(unsendable())
+    error = None
+    with context.step(STEP):
+        for _try in range(TRIES):
+            answer = ask(app, context, by, messages, size, cancel)
+            if not isinstance(answer, tuple):
+                return answer
+            text, spent, error, refused = answer
+            if error is None or refused:
+                break
+        if error is not None or not text.strip():
+            return Unmade(failed(error))
+        text = text.strip()
+        truncated = spent.get('doneReason') == 'length'
+
+        def noted(kept: Beside) -> int:
+            return math.ceil(contexts.estimate([note(text, truncated, plan=kept.plan, skills=kept.skills,
+                                                     document=kept.document)]) * scale)
+        # What the request holds beside the note, and its reply: skills given again never make it too large.
+        rest = max(0, whole.size.used - older) + whole.output
+        kept = beside(made, lambda kept: rest + noted(kept) <= limit)
+        shown = noted(kept)
+        figures = {'summarised': older, 'summary': shown, 'before': whole.size.used,
+                   'after': max(0, whole.size.used - older + shown)}
+        record = value(text, truncated, way.reason, made, figures, fitted, spent, kept.plan, kept.document, kept.skills)
+        record.update(kept.more)
+        with (hold or context.holding)():
+            context.emit(ev.custom(ev.SUMMARY, record))
+    return None
+
+
 # What a person reads of a run that ended because a summary could not help.
 
 def still_too_large(said: str) -> str:
@@ -522,8 +715,9 @@ def unsendable() -> str:
              'send.')
 
 
-__all__ = ['ASK', 'BEGINS', 'CAP', 'CLOSING', 'Cut', 'ENDS', 'FULL', 'JOINED', 'LENGTHS', 'OUTLINE', 'PLAN',
-           'PREFIX', 'REFUSED', 'STEP', 'Sent', 'Summary', 'TRUNCATED', 'WORTH', 'cap', 'covers', 'cut', 'failed',
-           'gives_skills', 'keep', 'kept_share', 'latest',
+__all__ = ['ASK', 'ASKED', 'BEGINS', 'Beside', 'CAP', 'CLOSING', 'Cut', 'ENDS', 'FULL', 'JOINED', 'LENGTHS',
+           'NOTHING', 'OUTLINE', 'PLAN', 'PREFIX', 'REFUSED', 'STEP', 'Sent', 'Summary', 'TRIES', 'TRUNCATED', 'Unmade',
+           'WORTH', 'Way', 'Whole', 'Writer', 'ask', 'cap', 'covers', 'cut', 'failed',
+           'gives_skills', 'keep', 'kept_share', 'latest', 'make', 'older_part',
            'note', 'older_size', 'refused_again', 'refused_alone', 'request', 'sent', 'sequences', 'still_too_large',
            'unsendable', 'value', 'without', 'worth']

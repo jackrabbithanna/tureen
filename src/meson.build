@@ -376,6 +376,7 @@ tureen_agent_sources = [
   'agent/plan.py',
   'agent/plan_document.py',
   'agent/plan_first.py',
+  'agent/compact_run.py',
   'agent/player.py',
   'agent/presets.py',
   'agent/project_skills.py',

@@ -887,6 +887,57 @@ class KeptDetailsTests(ShapesCase):
         given = self.read(session, kept)
         self.assertEqual((list(given['runs']), list(given['given'])), ([run.id], ['v']))
 
+    def test_a_compact_between_runs_is_read_once_it_has_completed(self):
+        def compact(ended):
+            run = Run(self, session, 'compact')
+            run.start()
+            run.emit({'type': 'CUSTOM', 'name': ev.SUMMARY, 'value': {'text': run.id, 'runs': [first.id]}})
+            if ended:
+                run.finish()
+            return run
+
+        def change(statement):
+            with self.runs._get_conn() as conn:
+                conn.execute(statement, (run.id,))
+                conn.commit()
+
+        def summaries(found):
+            return [event['ours']['text'] for event in found['events'] if event['name'] == ev.SUMMARY]
+        session, kept, early = self.session(), KeptDetails(), KeptDetails()
+        first = Run(self, session)
+        first.start(user('u', 'Hi'))
+        first.text('m1', 'One')
+        first.finish()
+        self.read(session, kept)
+        self.read(session, early)
+        # Under way it is not read, and what is kept stands; completed, it is read, and is still no run that holds a message.
+        run = compact(False)
+        self.assertEqual(summaries(self.read(session, kept)), [])
+        run.finish()
+        given = self.read(session, kept)
+        self.assertEqual((summaries(given), list(given['runs'])), ([run.id], [first.id]))
+        self.assertEqual([place[1] for place in kept.runs], [first.id, run.id])
+        # Another, stopped, is never read.
+        stopped = compact(False)
+        self.runs.record_change(stopped.id, RunChange(status(rec.CANCELED), rec.CANCELED))
+        self.assertEqual(summaries(self.read(session, kept)), [run.id])
+        second = Run(self, session)
+        second.start(user('v', 'And?'))
+        second.text('n1', 'Yes')
+        self.assertEqual(summaries(self.read(session, kept)), [run.id])
+        second.finish()
+        # What was kept from before the compact takes it in, in its place, with the run after it.
+        self.assertEqual(summaries(self.read(session, early)), [run.id])
+        # A kept read that holds the run after it, and not it, reads all again: it completed out of its order, or is gone.
+        for wrong in ([kept.runs[0], kept.runs[2]], [kept.runs[0], (kept.runs[1][0], 'other', kept.runs[1][2]), kept.runs[2]]):
+            self.assertFalse(kept.stands(wrong))
+        change("UPDATE runs SET state='TASK_STATE_FAILED' WHERE id=?")
+        self.assertEqual(summaries(self.read(session, kept)), [])
+        change("UPDATE runs SET state='TASK_STATE_COMPLETED' WHERE id=?")
+        self.assertEqual(summaries(self.read(session, kept)), [run.id])
+        change('DELETE FROM runs WHERE id=?')
+        self.assertEqual(summaries(self.read(session, kept)), [])
+
     def test_messages_given_after_a_reasoning_never_ended_go_with_their_run(self):
         session, kept = self.session(), KeptDetails()
         first = Run(self, session)

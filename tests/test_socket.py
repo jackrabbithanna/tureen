@@ -57,7 +57,7 @@ NOT_CALLS = {'register', 'kind', 'start', 'stop', 'idle', 'stopped', 'write', 's
              'later', 'arm', 'deleted', 'on_host', 'start_job', 'find_job', 'delete_unkept', 'kept', 'holder',
              'let_go', 'unkept_ended', 'start_sweeping', 'sweep_activity', 'starter_here', 'may_answer',
              'reachable', 'held_by_questions', 'artifact_held', 'window_reachable', 'answer_as_client',
-             'server_moved', 'keep_server_tools', 'look_at_made', 'install_made'}
+             'server_moved', 'keep_server_tools', 'look_at_made', 'install_made', 'compact'}
 WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessions/delete', 'SendStreamingMessage',
           'CreateTaskPushNotificationConfig', 'DeleteTaskPushNotificationConfig', 'sessions/update',
           'sessions/clearPlanDocument',

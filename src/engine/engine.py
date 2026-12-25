@@ -41,7 +41,8 @@ from ..settings_descriptors import MalformedSettings, SettingRefused
 from . import events as ev
 from . import names
 from . import records as rec
-from .errors import (ClientNotPermittedError, ContentTypeNotSupportedError, EngineError, TaskGenerationMismatchError,
+from .errors import (ClientNotPermittedError, ContentTypeNotSupportedError, EngineError, SessionNotFoundError,
+                     TaskGenerationMismatchError,
                      TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, invalid)
 from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
 from .agents import AgentCalls
@@ -895,7 +896,9 @@ class _Run:
         self._write(event, *changes, then=self.feed.finish)
         self.terminal, self.stretch_open = True, False
         self.engine.ended(self)
-        if rec.keep_of(self.request) == rec.NOT_KEPT:
+        if rec.keep_of(self.request) == rec.NOT_KEPT or (
+                # A compact's record says nothing of keeping, and its session's command may have gone while it worked.
+                self.kind_name == rec.COMPACT and self.engine.run_store.unkept_sessions(session_id=self.context_id)):
             self.engine.unkept_ended(self.context_id)
 
     def _fail(self, failure: Fail, detail: Optional[str] = None):
@@ -1982,6 +1985,92 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             if keep == rec.NOT_KEPT:
                 self.unkept_ended(context_id)  # rejected: the run has ended
         return task
+
+    def compact(self, context_id: str, target: dict, outline: Optional[str] = None, share: Optional[int] = None,
+                reason: Optional[str] = None, keep_words: Optional[str] = None) -> dict:
+        """Compact the agent's session `context_id` with no run of it under way (step 15, WP-336): a run of the kind
+        `compact` (`agent.compact_run`) is started, given no message, in which the model `target` (`records.target`)
+        summarises the session's earlier work for every later request. In process only: no call of a client's.
+
+        `outline` is what the model is told to write, `share` the percent of the room kept word for word, `reason` what
+        the summary's record says of why; each left out is an agent's run's own, the reason that it was asked for.
+        `keep_words` are the person's on what to keep, at most `records.KEEP_WORDS` characters, added to the outline.
+
+        Returns `{'task': the task}`, or, where there is too little to win, `{'task': None, 'nothing': figures}` with no
+        run started and no model asked (`agent.compact_run.Look.figures`). Refused: a session there is none of, one that
+        is not an agent's, one with a run that is not finished, a model the session may not use.
+
+        The run's policy profile is that of the session's last agent's run, and its settings are the session's by that
+        profile as they are now. No cost limit is checked before its one request. The models it may use are the
+        profile's and the session's: what the last run's own request narrowed further is not carried over."""
+        self._check_open()
+        session = self.run_store.get_session(context_id)
+        if session is None:
+            raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
+        if session['kind'] != 'agent':
+            raise UnsupportedOperationError("contextId: only an agent's session is compacted")
+        kind: Any = self.kind(rec.COMPACT)
+        if kind is None:
+            raise UnsupportedOperationError('No run of kind compact can be started here')
+        try:
+            record = rec.request_record(rec.COMPACT, target=target, outline=outline, share=share, reason=reason,
+                                        keep_words=keep_words)
+        except rec.InvalidRecord as exc:
+            raise invalid(str(exc), exc.path) from None
+        busy = UnsupportedOperationError('contextId: the session has a run that is not finished',
+                                         {'reason': names.SESSION_BUSY})
+        if self.run_store.has_open_run(context_id):
+            raise busy
+        look = kind.look(record, self.run_store.context_details(context_id), self.run_store)
+        if look.last is None:
+            return {'task': None, 'nothing': look.figures()}
+        profile, settings = rec.profile_of(look.last['request']), session['settings']
+        try:
+            resolved = self.settings_store.resolve_all(profile, session=settings)
+        except (MalformedSettings, SettingRefused) as exc:
+            raise UnsupportedOperationError(str(exc)) from None
+        if not self.settings_store.is_allowed(profile, target['hostId'], target['model'], session=settings):
+            raise UnsupportedOperationError(_('This model is not allowed.'), {'reason': names.REFUSED})
+        if not look.worth:
+            return {'task': None, 'nothing': look.figures()}
+        if rec.is_quick(look.last['request']):
+            record = {**record, 'quick': True}
+        record = rec.with_settings(record, resolved, profile)
+        task_id = str(uuid.uuid4())
+        feed = Feed(task_id, context_id, 0, 0, False)
+        run = _Run(self, {'id': task_id, 'session_id': context_id, 'kind': rec.COMPACT, 'request': record,
+                          'state': rec.SUBMITTED}, kind, feed)
+        run.pending_input = ([], None)
+        with self._lock:
+            if self._stopped or context_id in self._deleted:
+                raise UnsupportedOperationError('The engine is not running, or the session was deleted')
+            self._feeds[task_id] = feed
+            self._runs[task_id] = run
+        at = time.time()
+
+        def job():
+            first = rec.task_item(rec.task(task_id, context_id, rec.status(rec.SUBMITTED), 1))
+            self.run_store.start_run(context_id, task_id, rec.COMPACT, record, first, at)
+            feed.change(1, rec.stamp(first, 1, at))
+            self._notice(context_id, task_id)
+        try:
+            with run.lock:  # a stop that finds the run waits until its row is stored
+                try:
+                    self.write(job)
+                except BaseException:
+                    run.terminal = True
+                    raise
+        except SessionBusy:
+            self._forget(task_id, run, [])
+            raise busy from None
+        except Exception as exc:
+            self._forget(task_id, run, [])
+            if isinstance(exc, EngineError):
+                raise
+            raise EngineFault(f'The request could not be stored: {exc}') from exc
+        task = self._task(task_id)
+        self._enqueue(run)
+        return {'task': self._out(task)}
 
     @staticmethod
     def _check_quick(record: dict, message: dict, session: Optional[dict], caller: Holder):

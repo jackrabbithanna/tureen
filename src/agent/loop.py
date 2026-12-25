@@ -166,7 +166,6 @@ from dataclasses import dataclass, replace
 from gettext import gettext as _, ngettext
 import hashlib
 import logging
-import math
 import os
 import time
 from typing import Any, Optional
@@ -176,15 +175,15 @@ from gi.repository import Gio
 from .. import flatpak, skill_choice
 from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, CannotSend, Spent, agui_tools, ask_model, asking,
                         attached_kinds, calls_as_text, chat_title, check_target, close, context_of, cut_reasoning, encoder,
-                        exported_runs, found_on_end, prepare, reads_documents, reply_cost,
-                        reply_figures, round_end, said_nothing, search_offered, stream_model, transcript, usage_of,
+                        exported_runs, found_on_end, page_figure, prepare, reads_documents, reply_cost,
+                        reply_figures, round_end, said_nothing, search_offered, transcript,
                         window_of, with_sizes, write_searches)
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.names import LIMIT as LIMIT_CODE
 from ..engine.run import Ask, Fail, Paused, RunKind
-from ..providers import REFUSAL, ProviderError, RequestCancelled, carried_for, supports, thinking_values, too_long
+from ..providers import REFUSAL, ProviderError, RequestCancelled, carried_for, supports, thinking_values
 from ..records import WireOptions
 from ..settings_policy import MAX_MINUTES
 from ..settings_registry import DEFAULT_AGENT_PROMPT, LIST_SHARE, MAX_OUTPUT, MAX_RESULT, RESULT_SHARE
@@ -777,7 +776,7 @@ def abandoned(context) -> bool:
 
 def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
     """What export writes of an agent's session: its title; the tools switched on and the editable part of the system
-    prompt its last run used; and each run whose host was asked as its messages: the task and every
+    prompt its last run used, a compact between runs passed over; and each run whose host was asked as its messages: the task and every
     message sent while it worked, each reply with its calls and its model (where a stretch's model is written,
     WP-289, that one), each call's result, each summary of earlier work where it was made (role `summary`), the messages it summarised still there, and each agent's plan as it last stood
     (role `plan`, `_with_plans`). `runs` are the session's runs as
@@ -787,8 +786,10 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
     record: dict = {}
     from ..run_words import stretch_model
     for tree in exported_runs(runs):
-        record = tree['fields'].get('request') or {}
-        target = record.get('target')
+        own = tree['fields'].get('request') or {}
+        if own.get('kind') != rec.COMPACT:  # which has no tools and no system prompt of the session's
+            record = own
+        target = own.get('target')
         # Each reply's model: the record's, else from where the log says a stretch's model (WP-289), in its place.
         model = {'model': target['model']} if isinstance(target, dict) and target.get('model') else {}
 
@@ -1905,8 +1906,7 @@ class AgentKind(RunKind):
             return prepared
         messages, base = prepared
         size = fullness(context, messages, stretch.wire.tools, stretch.window.limit, stretch.output,
-                        stretch.window.most, stretch.connection.capabilities.page_tokens
-                        if reads_documents(stretch.connection, stretch.details) else 0, owner=owner,
+                        stretch.window.most, page_figure(stretch.connection, stretch.details), owner=owner,
                         source=stretch.window.source)
         near = size.near and not _near_before(context, owner=owner)
         connection, model = stretch.connection, stretch.model
@@ -1961,65 +1961,37 @@ class AgentKind(RunKind):
                                lambda words: self._ended(context, stretch, words, request.size.figures()))
 
     def _summarise(self, context, stretch, cancel, request, reason, limit, helpless, ended):
-        """Summarise the older part of what `request` would send, for a context of `limit` tokens, in a step of its
-        own: None once the summary is written (`agent.summary`); `helpless()` where there is nothing older worth
-        summarising (`agent.summary.worth`) or the run's task alone does not fit; `ended(words)` where the
-        summary's request would not fit however shortened, failed twice running, was refused as too long, or gave no
-        summary; or its stop."""
+        """Summarise the older part of what `request` would send, for a context of `limit` tokens
+        (`agent.summary.make`): None once the summary is written; `helpless()` where there is too little to win;
+        `ended(words)` where it could not be made; or the run's stop."""
         owner = owners.of(context)
         details, found = self._details(context, state(context, owner=owner)[2])
-        fixed = _fixed(stretch)
-        # Where the host counted the request higher than the estimate, the difference is laid on the messages, the
-        # system prompt and the tools being the same in every request: each message is counted as much higher.
-        said = request.size.estimate - fixed
-        scale = max(1.0, (request.size.used - fixed) / said) if said > 0 else 1.0
-        # A PDF's pages, as the request's measure counted them: none for a model that reads none (they are not sent).
-        pages = stretch.connection.capabilities.page_tokens if reads_documents(stretch.connection,
-                                                                               stretch.details) else 0
-        made = summaries.cut(summaries.without(details, found, owner=owner), found, context.task_id,
-                             summaries.keep(limit, stretch.output, fixed,
-                                            summaries.kept_share(context.settings)), scale, request.notes,
-                             request.given, pages, owner=owner)
-        size = summaries.cap(stretch.output, limit)
-        if made is None or not summaries.worth(made, found, size, scale, pages):
+        way = summaries.Way(summaries.OUTLINE, summaries.ASK, summaries.kept_share(context.settings), reason)
+        by = summaries.Writer(stretch.connection, stretch.model, stretch.details, stretch.wire,
+                              sent_thinking(False, stretch.details), stretch.spent, limit, stretch.asked_at)
+        made = summaries.make(self.app, context, details, found, context.task_id,
+                              self._whole(stretch, request, limit), way, by, cancel,
+                              lambda cut, fits: self._beside(context, stretch, details, cut, found, fits), owner=owner)
+        if by.asked_at is not None:
+            stretch.asked_at, stretch.first = by.asked_at, False
+        if made is summaries.NOTHING:
             return helpless()
-        messages, fitted = summaries.request(found, made.older, limit - size, scale)
-        if messages is None:
-            return ended(summaries.unsendable())
-        error = None
-        with context.step(summaries.STEP):
-            for _try in range(TRIES):
-                given = self._ask_summary(context, stretch, cancel, messages, size)
-                if not isinstance(given, tuple):
-                    return given
-                text, spent, error, refused = given
-                if error is None or refused:
-                    break
-            if error is not None or not text.strip():
-                return ended(summaries.failed(error))
-            text = text.strip()
-            truncated = spent.get('doneReason') == 'length'
-            plan = self._kept_plan(context, details, made, found)
-            document, held = self._kept_document(context, stretch, made)
-            older = summaries.older_size(made, found, scale, pages)
+        return ended(made.words) if isinstance(made, summaries.Unmade) else made
 
-            def noted(skills=None):
-                return math.ceil(contexts.estimate([summaries.note(text, truncated, plan=plan, skills=skills,
-                                                                   document=document)]) * scale)
-            # What the request holds beside the note, and its reply: skills given again never make it too large.
-            rest = max(0, request.size.used - older) + stretch.output
-            skills = self._kept_skills(context, stretch, details, made, found,
-                                       lambda skills: rest + noted(skills) <= limit)
-            shown = noted(skills)
-            figures = {'summarised': older, 'summary': shown, 'before': request.size.used,
-                       'after': max(0, request.size.used - older + shown)}
-            value = summaries.value(text, truncated, reason, made, figures, fitted, spent, plan, document,
-                                    skills)
-            if held is not None:
-                value[HELD] = held
-            with context.holding():
-                context.emit(ev.custom(ev.SUMMARY, value))
-        return None
+    @staticmethod
+    def _whole(stretch, request, limit) -> summaries.Whole:
+        """The request `request` of the stretch as a summary for a context of `limit` tokens shortens it. A PDF's pages
+        are counted as the request's measure counted them: none for a model that reads none (they are not sent)."""
+        return summaries.Whole(request.size, _fixed(stretch), stretch.output, limit, request.notes, request.given,
+                               page_figure(stretch.connection, stretch.details))
+
+    def _beside(self, context, stretch, details, made, found, fits) -> summaries.Beside:
+        """What goes with a summary of the agent's work: its plan, its plan document and its skills."""
+        plan = self._kept_plan(context, details, made, found)
+        document, held = self._kept_document(context, stretch, made)
+        skills = self._kept_skills(context, stretch, details, made, found,
+                                   lambda skills: fits(summaries.Beside(plan, document, skills)))
+        return summaries.Beside(plan, document, skills, {HELD: held} if held is not None else {})
 
     @staticmethod
     def _kept_plan(context, details, made, found) -> Optional[dict]:
@@ -2093,39 +2065,6 @@ class AgentKind(RunKind):
         kept = skill_list.kept(event for _s, event in context.history())
         return skill_tools.again(kept, context, self.skills, names, named, self.result_bytes(context, stretch), fits,
                                  self.project(context))
-
-    def _ask_summary(self, context, stretch, cancel, messages, size):
-        """The summary's request: the orchestrator's model on its host, `messages` (`agent.summary.request`), no
-        tools, thinking off where the model can switch it off, at most `size` tokens out. (its text, what it spent,
-        None, False); (its text so far, {}, the error, whether the host refused it as too long) when it failed; or the
-        run's stop. Its thinking and any call are not kept."""
-        connection, model = stretch.connection, stretch.model
-        options = {key: value for key, value in (stretch.wire.options or {}).items() if key != 'num_predict'}
-        if 'num_predict' not in connection.model_capabilities(stretch.details).left_out:
-            options['num_predict'] = size
-        wire = replace(stretch.wire, options=options, tools=None, format=None, logprobs=False, top_logprobs=None,
-                       thinking=sent_thinking(False, stretch.details))
-        stretch.asked_at = stretch.asked_at or time.monotonic()
-        asking(context, stretch.spent, stretch.asked_at, {'historyImagesOmitted': None})
-        stretch.first = False
-        written: list = []
-        try:
-            piece, done = stream_model(self.app, connection, model, messages, wire, cancel,
-                                       lambda content, *_rest: written.append(content))
-        except RequestCancelled:
-            context.check()
-            return context.cancelled(stretch.spent.usage(), stretch.spent.metadata())
-        except Exception as exc:
-            context.check()
-            return ''.join(written), {}, str(exc) or _('Error occurred.'), too_long(exc, connection.kind)
-        written.append(piece[0])
-        usage = usage_of(connection.kind, model, done)
-        cost = reply_cost(stretch.details, usage, done)
-        stretch.spent.ran(([usage] if usage else None, cost))
-        context.spent(stretch.spent.usage(), stretch.spent.metadata())
-        return ''.join(written), {'usage': [usage] if usage else None,
-                                  'cost': ev.cost(cost) if cost is not None else None,
-                                  'doneReason': done.get('done_reason')}, None, False
 
     def _turn(self, context, stretch, cancel, warn, request):
         """One turn: the request `request` of the model, and the round of calls its reply made; the run's outcome,

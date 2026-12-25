@@ -505,6 +505,12 @@ def reads_documents(connection, details):
     return bool(connection.model_capabilities(details).documents)
 
 
+def page_figure(connection, details) -> int:
+    """What a PDF's page is counted as in a request to the model of `details` on `connection`'s host: its type's figure,
+    or 0 for a model that reads none, which is sent none."""
+    return connection.capabilities.page_tokens if reads_documents(connection, details) else 0
+
+
 def attached_kinds(message):
     """(whether a turn's message attaches images, whether it attaches a PDF), from its parts' media types."""
     urls = [part for part in (message or {}).get('parts', []) if 'url' in part]
@@ -546,6 +552,16 @@ def message_order(details):
     for row in details['messages']:
         first[row['run_id']] = min(first.get(row['run_id'], row['position']), row['position'])
     return sorted(details['messages'], key=lambda row: (first[row['run_id']], row['position']))
+
+
+def summary_holds(value, runs) -> bool:
+    """Whether a summary's record `value` (`agent.summary`) still stands for what the session holds: every run whose
+    messages it stands for (its `runs`, and `taskId`, the run its range is of) is among `runs`, those that hold a current
+    message (`RunStore.context_details`' `runs`). A turn made again or edited holds none any more, and a summary that
+    tells of it is not used. The run that wrote the record is not asked about: a compact made between runs holds no
+    message ever."""
+    named = [*(value.get('runs') or ()), *([value['taskId']] if value.get('taskId') else ())]
+    return all(run_id in runs for run_id in named)
 
 
 def _makers(details):
@@ -667,8 +683,9 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             if isinstance(ours.get('messageId'), str) and isinstance(ours.get('content'), str) and ours['content']:
                 approvals.setdefault(ours['messageId'], []).append(ours['content'])
         elif kind == ev.CUSTOM:
-            if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('text'), str):
-                summary = index  # the latest summary of an agent's earlier work (`agent.summary.latest`)
+            if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('text'), str) \
+                    and summary_holds(event['ours'], details['runs']):
+                summary = index  # the latest summary that still holds (`agent.summary.latest`)
         elif kind == ev.TOOL_CALL_START:
             calls[event['call_id']] = event
             moved.add(stretch)

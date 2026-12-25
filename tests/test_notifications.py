@@ -304,6 +304,7 @@ class WordsTests(unittest.TestCase):
         self.assertIsNone(notes.finished_notice(row('agent', rec.CANCELED), 'x'))
         self.assertEqual(notes.finished_setting('agent'), NOTIFY_RUN_FINISHED)
         self.assertFalse(notes.window_run({'kind': 'tool', 'request': {'profile': 'tab'}}))
+        self.assertFalse(notes.window_run({'kind': 'compact', 'request': {'profile': 'agent'}}))
         self.assertFalse(notes.window_run({'kind': 'chat', 'request': {'profile': 'cli'}}))
         self.assertTrue(notes.window_run({'kind': 'chat', 'request': {'profile': 'agent'}}))
 

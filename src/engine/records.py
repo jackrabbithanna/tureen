@@ -644,6 +644,9 @@ CHAT: dict = {
     'logprobs': lambda v: isinstance(v, bool), 'topLogprobs': _between(0, 20),
 }
 PARTICIPANT = {**CHAT, 'name': _is_text}
+# The kind of a compact made between runs, and the most characters its words on what to keep hold.
+COMPACT = 'compact'
+KEEP_WORDS = 2000
 # Each kind's own fields, and those it requires.
 KINDS: dict = {
     # `toolNames`: the registered tools (Tureen's own, `tools.tureen`) switched on for the turn, by name; `tools`
@@ -705,6 +708,12 @@ KINDS: dict = {
                 'tools': _strings, 'thinking': CHAT['thinking'], 'system': CHAT['system'], 'recipeLayer': _object,
                 'namesAttachments': lambda v: v is True, 'preset': _is_text, 'folder': _is_text,
                 'allowedFolders': _strings, 'runGrants': _is_run_grants}, ()),
+    # A compact made between an agent's session's runs (`agent.compact_run`, WP-336), which the engine alone starts
+    # (`Engine.compact`; refused from a client): `target`, the model that writes the summary; `outline`, what it is told
+    # to write, `share`, the percent of the room kept word for word, each the kind's own where left out; `reason`, as the
+    # summary's record says why; `keep_words` (`keepWords`), the person's words on what to keep, added to the outline.
+    'compact': ({'target': _is_target, 'outline': _is_text, 'share': _between(0, 100), 'reason': _is_text,
+                 'keepWords': lambda v: _is_text(v) and len(v) <= KEEP_WORDS}, ('target',)),
     # A tool run: one call of the tool `name` with its `arguments`; `folder` and `allowedFolders` as an agent's, the
     # folders an OS tool's typed call works in (a typed `shell` runs in `folder`, step 7, decision 7).
     'tool': ({'name': _is_text, 'arguments': _object, 'folder': _is_text, 'allowedFolders': _strings}, ('name',)),
@@ -735,6 +744,8 @@ def check_request(record: Any, from_client: bool = True) -> dict:
     kind = record.get('kind')
     if kind not in KINDS:
         raise InvalidRequest(f'kind: {kind!r} is not a kind of run', ('kind',))
+    if from_client and kind == COMPACT:
+        raise InvalidRequest('kind: a compact is started by the engine, not by a message', ('kind',))
     own, required = KINDS[kind]
     for key, value in record.items():
         accepts = own.get(key) or COMMON.get(key)

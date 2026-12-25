@@ -95,6 +95,8 @@ VIEWS = {
     'agent': ('widgets/agent_view.py', 'widgets/timeline.py', 'widgets/approval_card.py'),
     # A recipe's run is a run of an agent's session, drawn by the agent's views.
     'recipe': ('widgets/agent_view.py', 'widgets/timeline.py', 'widgets/approval_card.py'),
+    # A compact between an agent's session's runs is a run of that session, drawn by the agent's views.
+    'compact': ('widgets/agent_view.py', 'widgets/timeline.py'),
 }
 # What the run store reads of a run: its row, its log and the rows derived from it.
 RUN_READS = frozenset({'get_run', 'read_events', 'read_session', 'read_changes', 'context_details', 'context_messages',
@@ -316,7 +318,9 @@ class KindsTests(unittest.TestCase):
 
     def test_every_registered_kind_is_walked_and_every_exception_is_a_kind_s(self):
         names = {kind.name for kind in APP_KINDS}
-        self.assertEqual({walk.kind for walk in WALKS}, names)
+        # A compact (WP-336) is walked by no record: the engine alone starts one (`Engine.compact`), in a session with
+        # runs, and refuses one that is sent. `test_compact_run` holds what it stores.
+        self.assertEqual({walk.kind for walk in WALKS}, names - {rec.COMPACT})
         self.assertEqual(set(VIEWS), names)
         self.assertLessEqual({kind for kind, _point in EXCEPTIONS}, names)
         self.assertLessEqual({point for _kind, point in EXCEPTIONS}, set(range(1, 9)))

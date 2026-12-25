@@ -191,6 +191,8 @@ NOT_MIRRORED = {
     'window_reachable': "The engine's own, as an outside client's run would ask: whether a person at a window can be "
                         "asked now.",
     'held_by_questions': "The daemon's own measure of its life, as `idle` is.",
+    'compact': "The engine's own, in process, until a call is put over it (WP-337): a compact between an agent's "
+               "session's runs (WP-336).",
     'unkept_ended': "The engine's own, as a run whose session is not kept ends.",
     'kept': "The engine's own, as a session not kept has a second turn or is moved to the history.",
     'delete_unkept': 'The daemon deletes what a stop left of sessions not kept, as it starts.',

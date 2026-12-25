@@ -263,6 +263,8 @@ RUN_COLUMNS = ('id, session_id, ordinal, kind, state, status_message, generation
 # with later requests are made from (`chat_run.context_of`). Never the whole metadata: it may hold log probabilities.
 END_KEYS = ('status', 'again', 'callsAsText', 'warned')
 ENDS = ', '.join(f"'{key}', json_extract(e.event, '$.metadata.\"{events.TUREEN}\".{key}')" for key in END_KEYS)
+# Of a table `runs`: a compact made between runs that completed, whose summary is read.
+COMPACTED = f"(kind='{records.COMPACT}' AND state='{records.COMPLETED}')"
 EVENT_COLUMNS = 'e.ordinal, e.sequence, e.stretch_id, e.type, e.at, e.event, e.content'
 MESSAGE_COLUMNS = 'uid, run_id, position, role, name, content, tool_calls, tool_call_id'
 # After these, a start event's content is already in a derived row.
@@ -351,8 +353,9 @@ class _Held:
 class KeptDetails:
     """What one caller of `RunDatabase.context_details` has read of its session: `events` as it answered, and `given`,
     each user's message with the (ordinal, sequence) of the event that gave it; `at`, the (ordinal, sequence) up to which
-    neither can change any more, the first `whole` events; and `runs`, each run they are of, as (ordinal, id, last
-    sequence) when they were read. What is after `at` is dropped and read again each time."""
+    neither can change any more, the first `whole` events; and `runs`, each run they are of (those that held a current
+    message and the compacts that had completed), in order, as (ordinal, id, last sequence) when they were read. What is
+    after `at` is dropped and read again each time."""
     events: list = field(default_factory=list)
     given: dict = field(default_factory=dict)
     whole: int = 0
@@ -645,14 +648,15 @@ class RunDatabase(Repository):
     def unkept_sessions(self, limit=None, session_id=None):
         """The ids of the sessions a command asked not to keep, or whether `session_id` is one (a list of it, or
         empty): their first run's request says `keep: none` (which only the request that made a session may say),
-        they are still the activity's (origin `cli`), nothing else was done in them (no second run), and their one
-        run has ended. A session continued or moved to the history is kept."""
+        they are still the activity's (origin `cli`), nothing else was done in them (no second run but a compact), and
+        each run has ended. A session continued or moved to the history is kept."""
         with self._get_conn() as conn:
             return [row[0] for row in conn.execute(f"""SELECT r.session_id FROM runs r
                 JOIN sessions s ON s.id=r.session_id
                 WHERE r.ordinal=1 AND json_extract(r.request,'$.keep')=? AND s.origin='cli'
                 AND (? IS NULL OR r.session_id=?)
-                AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.session_id=r.session_id AND o.ordinal>1)
+                AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.session_id=r.session_id AND o.ordinal>1
+                                AND o.kind<>'{records.COMPACT}')
                 AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.session_id=r.session_id AND o.state IN {OPEN})
                 ORDER BY r.created_at, r.session_id LIMIT ?""",
                 (records.NOT_KEPT, session_id, session_id, -1 if limit is None else limit))]
@@ -1023,6 +1027,10 @@ class RunDatabase(Repository):
         folds no log and decodes no whole event, from one snapshot: `{'messages': context_messages,
         'runs': {run id: state}, 'events': [...]}`.
 
+        The events of each compact made between runs (`records.COMPACT`) that completed are among them, in its place,
+        though it holds no message and is not among `runs`: its summary is read as a run's own. One that is not
+        completed, stopped or failed is not read.
+
         `events` are, in order, each such run's starts of text, reasoning and tool calls, its message ends, the
         parts its replies carried (`REASONING_ENCRYPTED_VALUE`), its tool results and the events that close its
         stretches, each as `run_id`, `sequence`, `stretch_id`, `type`, `content` (the text kept so far, of a
@@ -1050,9 +1058,10 @@ class RunDatabase(Repository):
             try:
                 messages = _context_messages(conn, session_id)
                 held = 'SELECT DISTINCT run_id FROM messages WHERE session_id=? AND is_current'
-                found = conn.execute(f'SELECT ordinal, id, last_sequence, state FROM runs WHERE session_id=? AND id IN ({held}) '
-                                     'ORDER BY ordinal', (session_id, session_id)).fetchall()
-                runs = {row['id']: row['state'] for row in found}
+                found = conn.execute(f"""SELECT ordinal, id, last_sequence, state, id IN ({held}) AS holds FROM runs
+                                     WHERE session_id=? AND (id IN ({held}) OR {COMPACTED}) ORDER BY ordinal""",
+                                     (session_id, session_id, session_id)).fetchall()
+                runs = {row['id']: row['state'] for row in found if row['holds']}
                 holding = [(row['ordinal'], row['id'], row['last_sequence']) for row in found]
                 if not kept.stands(holding):
                     kept.whole, kept.at = 0, (-1, 0)
@@ -1078,7 +1087,7 @@ class RunDatabase(Repository):
                              THEN json_object({ENDS})
                              WHEN e.type='CUSTOM' THEN json_extract(e.event, '$.value') END AS ours
                     FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
-                    WHERE r.session_id=? AND r.id IN ({held})
+                    WHERE r.session_id=? AND (r.id IN ({held}) OR {COMPACTED})
                       AND r.ordinal>=? AND e.sequence>CASE WHEN r.ordinal=? THEN ? ELSE 0 END
                       AND (e.type IN ('TEXT_MESSAGE_START', 'TEXT_MESSAGE_END', 'REASONING_MESSAGE_START',
                                       'REASONING_MESSAGE_END', 'REASONING_ENCRYPTED_VALUE', 'TOOL_CALL_START', 'TOOL_CALL_RESULT',
@@ -1124,15 +1133,15 @@ class RunDatabase(Repository):
     def newest_activity(self, session_id, activity_type, runs=None):
         """The newest activity of `activity_type` of a session's runs' first agents (no `subagentRunId`), among the
         runs that hold its current messages (and of those, the runs `runs` alone where given), read in one query that
-        folds no log, from the newest event back to the first that is one: `{'newest': the id of the session's newest run, or None, 'found': {'taskId': the run it
+        folds no log, from the newest event back to the first that is one: `{'newest': the id of the session's newest run that is no compact, or None, 'found': {'taskId': the run it
         is in, 'content': its content} or None}`."""
         with self._get_conn() as conn:
             began = not conn.in_transaction
             if began:
                 conn.execute('BEGIN')  # one snapshot for the runs and the event
             try:
-                newest = conn.execute('SELECT id FROM runs WHERE session_id=? ORDER BY ordinal DESC LIMIT 1',
-                                      (session_id,)).fetchone()
+                newest = conn.execute('SELECT id FROM runs WHERE session_id=? AND kind<>? ORDER BY ordinal DESC '
+                                      'LIMIT 1', (session_id, records.COMPACT)).fetchone()
                 row = conn.execute("""SELECT r.id AS run_id, json_extract(e.event, '$.content') AS content
                     FROM run_events e JOIN runs r ON r.session_id=e.session_id AND r.ordinal=e.ordinal
                     WHERE e.session_id=? AND e.type=?

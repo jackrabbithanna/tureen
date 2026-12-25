@@ -144,9 +144,9 @@ def question_notice(question: Question) -> Notice:
 
 def window_run(row: dict) -> bool:
     """Whether a run is one a window started (the profiles `tab` and `agent`) whose end may be told: not a tool's
-    alone, nor a quick ask's, which its own window shows."""
+    alone, nor a compact between runs, nor a quick ask's, which its own window shows."""
     request = row.get('request') if isinstance(row.get('request'), dict) else {}
-    return rec.profile_of(request) in ('tab', 'agent') and row.get('kind') != 'tool' and not rec.is_quick(request)
+    return rec.profile_of(request) in ('tab', 'agent') and row.get('kind') not in ('tool', rec.COMPACT) and not rec.is_quick(request)
 
 
 def finished_setting(kind: str) -> str:

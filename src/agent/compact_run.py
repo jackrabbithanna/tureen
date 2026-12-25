@@ -1,0 +1,302 @@
+"""A compact between runs: an agent's session's earlier work summarised while no run of it is under way (step 15,
+WP-336). No widgets.
+
+**What it is.** A run of the kind `compact` (`engine.records.COMPACT`), which `Engine.compact` starts and nothing a client
+sends can. It is given no message, so it makes no row of the session's messages and is no turn of it. Its log holds one
+step (`agent.summary.STEP`) and in it the summary, the same event a run's own summary is, written in one hold with the
+run's end. `RunStore.context_details` reads a compact's events once it has completed, and every later request of the
+session is built from its summary (`agent.summary.latest`), after a restart too; one stopped, failed or cut off by a
+restart is never read. What its model used is the run's, by the prices of the model that wrote.
+
+**What is summarised** is measured from the log alone, with only the writing model's host asked: the size of the
+session's next request is what the last request of an agent's run there was measured at (`context` on its reply's end),
+less what its messages were and with what they are now (`CompactKind._whole`). Where no context was known, what the session
+holds now stands for it, so that the share kept is a share of that. Whether there is enough to summarise is so known
+before a run is started (`CompactKind.look`).
+
+**What goes with it** is what goes with a run's own summary (`agent.loop`'s `_kept_plan`, `_kept_document` and
+`_kept_skills`), asked for the earlier run the cut falls in, and for the skills for the last run (`_Earlier`). A plan
+document only while it is the session's still: one replaced or cleared since, by the agent or by the person, is not.
+
+A recipe's run is an agent's (`names.AGENT_KINDS`): its record names its tools, its settings and its profile as an
+agent's does, and its model by its recipe's roles (`recipeLayer`); its messages and its check's are the session's."""
+from dataclasses import dataclass
+from types import SimpleNamespace
+from typing import Any, Optional
+
+from gi.repository import Gio
+
+from ..chat_run import Spent, check_target, page_figure, window_of, with_sizes
+from ..engine import events as ev
+from ..engine import records as rec
+from ..engine.names import AGENT_KINDS
+from ..engine.run import RunKind
+from ..providers import ProviderError, RequestCancelled, carried_for
+from ..providers.base import Capabilities
+from ..records import WireOptions
+from ..settings_store import ORCHESTRATOR
+from ..tools.types import Caller
+from . import context as contexts
+from . import owner as owners
+from . import summary as summaries
+from .loop import CONTEXT, HELD, KIND, AgentKind, kept_caller, sent_thinking, told
+
+# How the person's words on what to keep follow the outline: for the model, in English.
+KEEP = 'The person who uses the agent asks that the summary keeps this in particular: {0}'
+
+
+class _Earlier:
+    """An earlier run of the session as the agent's methods read the run they work for: its id, record, settings and log;
+    what is the session's, and what is written, is the `context`'s, the compact's own."""
+
+    def __init__(self, context: Any, row: dict, events: list):
+        self._context = context
+        self.task_id, self.context_id = row['id'], row['session_id']
+        self.kind, self.request = row['kind'], row['request']
+        self.settings = {key: item['value'] for key, item in (row['request'].get('settings') or {}).items()}
+        self.profile = rec.profile_of(row['request'])
+        self._rows = events
+
+    def history(self) -> list:
+        return [(row['sequence'], row['event']) for row in self._rows]
+
+    def log_rows(self) -> list:
+        return list(self._rows)
+
+    def plan_document(self, version: Optional[int] = None) -> Optional[dict]:
+        """The session's plan document as it stands now: none where it is cleared, and none for a `version` that is not
+        it any more. A clearing of the person's is in no run's log, so the version a log names may be one cleared."""
+        found = self._context.plan_document()
+        return found if found is not None and version in (None, found['version']) else None
+
+    def __getattr__(self, name):
+        return getattr(self._context, name)
+
+
+@dataclass(frozen=True)
+class Look:
+    """What a compact of a session would do, from its log: `details` and the latest summary in them (`found`); the
+    session's last agent's run (`last`, its row; None for none that holds a message); its next request (`whole`); the
+    context its model is known to have (`limit`), and the model (`target`); the older part's tokens (`older`) and
+    those it must have (`least`)."""
+    details: dict
+    found: Optional[summaries.Summary]
+    last: Optional[dict]
+    whole: Optional[summaries.Whole] = None
+    limit: Optional[int] = None
+    target: Optional[dict] = None
+    older: int = 0
+    least: int = 0
+
+    @property
+    def worth(self) -> bool:
+        return self.older > 0 and self.older >= self.least
+
+    def figures(self) -> dict:
+        """What a compact with nothing to win answers: the tokens of the next request and of its older part, those the
+        older part must have, and the context, where known."""
+        made = {'tokens': self.whole.size.used if self.whole is not None else 0, 'older': self.older, 'least': self.least}
+        return made if self.limit is None else dict(made, limit=self.limit)
+
+
+class CompactKind(RunKind):
+    """The run that compacts an agent's session (see the module)."""
+    name = rec.COMPACT
+    session_kind = KIND
+    steerable = False
+    pausable = False
+
+    def __init__(self, context):
+        self.app = context
+        self.agent = AgentKind(context)  # what goes with a summary is an agent's run's
+
+    def run(self, context):
+        look = self.look(context.request, context.context_details(), self.app.engine.run_store)
+        if not look.worth:
+            return context.finish()  # there was enough as it started, and is not now
+        target: dict = context.request['target']
+        claims: list = []
+        try:
+            self.agent._claim(target, claims)
+            return self._compact(context, look, target)
+        finally:
+            for claim in claims:
+                claim.release()
+
+    def _compact(self, context, look: Look, target: dict):
+        assert look.last is not None and look.whole is not None  # it is worth it (`Look.worth`)
+        last = look.last
+        cancel = Gio.Cancellable()
+        context.on_cancel(cancel)
+        not_asked = ev.tureen_metadata(asked=False)
+        context.spent(None, not_asked)  # a stop before the host is asked says so
+        try:
+            _host, connection, _sees, details = check_target(self.app, target, WireOptions(), cancellable=cancel)
+            wire, sizes = with_sizes(self.app, connection, target['model'], details, WireOptions(), context.settings)
+        except RequestCancelled:
+            context.check()
+            return context.cancelled(None, not_asked)
+        except (ValueError, ProviderError) as exc:
+            return context.fail(str(exc), metadata=not_asked)
+        limit = window_of(connection, details, wire.options, sizes).limit
+        if limit is None and look.target is not None and all(look.target[key] == target[key] for key in ('hostId', 'model')):
+            limit = look.limit  # the session's own model, whose host said its context as the last run asked it
+        spent = Spent()
+        by = summaries.Writer(connection, target['model'], details, wire, sent_thinking(False, details), spent, limit)
+        made = summaries.make(self.app, context, look.details, look.found, None, look.whole, self.way(context.request, look),
+                              by, cancel, lambda cut, fits: self._beside(context, look, last, cut, fits), hold=context.keeping)
+        if made is None or made is summaries.NOTHING:
+            return context.finish(usage=spent.usage(), metadata=spent.metadata())
+        if isinstance(made, summaries.Unmade):
+            return context.fail(made.words, usage=spent.usage(), metadata=spent.metadata())
+        return made
+
+    @staticmethod
+    def way(record: dict, look: Look) -> summaries.Way:
+        """How the compact of `record` summarises: its outline, else an agent's run's, with the person's words after it;
+        the share it keeps, else the setting's as the session's last run had it; its reason."""
+        outline = record.get('outline') or summaries.OUTLINE
+        if record.get('keepWords'):
+            outline = f'{outline}\n\n{KEEP.format(record["keepWords"])}'
+        settings = (look.last or {}).get('request', {}).get('settings') or {}
+        share = record['share'] if 'share' in record else summaries.kept_share(
+            {key: item['value'] for key, item in settings.items()})
+        return summaries.Way(outline, summaries.ASK, share, record.get('reason') or summaries.ASKED)
+
+    def look(self, record: dict, details: dict, runs: Any) -> Look:
+        """What the compact of `record` would do (`Look`), from the session's `details` (`RunStore.context_details`) and
+        the logs in `runs`, the run store. Nothing is written and no host asked."""
+        found = summaries.latest(details)
+        rows = [row for row in map(runs.get_run, details['runs']) if row is not None and row['kind'] in AGENT_KINDS]
+        if not rows:
+            return Look(details, found, None)
+        last = rows[-1]
+        whole, limit, target = self._whole(details, found, rows, runs)
+        made = Look(details, found, last, whole, limit, target)
+        _cut, older, least = summaries.older_part(details, found, None, whole, self.way(record, made).share)
+        return Look(details, found, last, whole, limit, target, older, least)
+
+    def _whole(self, details, found, rows, runs) -> tuple:
+        """(the session's next request as a summary shortens it, the context of the model it was last measured for, None
+        where not known, that model or None)."""
+        figures, counted, at, target, omitted = self._measured(rows, runs)
+        notes = told()
+        before = _before(details, *at) if at is not None else None
+        read = None  # whether the model reads a PDF: the last request says, where the session held one by then
+        if omitted:
+            read = False
+        elif before is not None and any(contexts.pages(item.message) for item in
+                                        summaries.sent(summaries.without(before, summaries.latest(before)), None, notes)):
+            read = True
+        pages, given = self._sent_to(target, read)
+
+        def size(details, found) -> int:
+            messages = [item.message for item in summaries.sent(summaries.without(details, found), None, notes, given)]
+            if found is not None:
+                messages.insert(0, summaries.note(found.text, found.truncated, plan=found.plan, plan_text=found.plan_text,
+                                                  skills=found.skills, document=found.document))
+            return contexts.estimate(messages, page_tokens=pages)
+        now = size(details, found)
+        fixed, scale, output, limit = 0, 1.0, 0, None
+        if figures is not None and before is not None:
+            then = size(before, summaries.latest(before))
+            fixed = max(0, figures['estimate'] - then)
+            used = max(figures.get('tokens') or 0, counted or 0)
+            scale = max(1.0, (used - fixed) / then) if then > 0 else 1.0
+            output, limit = figures.get('output') or 0, figures.get('limit')
+        used = fixed + int(now * scale)
+        size_now = contexts.Fullness(used, limit, output, fixed + now)
+        return (summaries.Whole(size_now, fixed, output, limit if limit is not None else used + output, notes, given, pages),
+                limit, target)
+
+    def _measured(self, rows: list, runs: Any) -> tuple:
+        """(the figures the newest measured request of the first agents of the runs `rows` was kept with (`CONTEXT`),
+        what its host counted, where its reply began (its run's id, the sequence), the model it was made of, whether PDFs
+        were left out of it, for a model that reads none); where none was measured, None for each but the last run's
+        model."""
+        for row in reversed(rows):
+            kept = runs.read_events(row['id'])
+            begun = {}
+            found = None
+            for index, item in enumerate(kept):
+                event = item['event']
+                if not owners.mine(event):
+                    continue
+                if event['type'] == ev.TEXT_MESSAGE_START:
+                    begun[event['messageId']] = item['sequence']
+                elif event['type'] == ev.TEXT_MESSAGE_END:
+                    ours = (event.get('metadata') or {}).get(ev.TUREEN) or {}
+                    if isinstance(ours.get(CONTEXT), dict) and type(ours[CONTEXT].get('estimate')) is int:
+                        found = index, ours, begun[event['messageId']]
+            if found is not None:
+                index, ours, began = found
+                counted = (ours.get('metrics') or {}).get('prompt_eval_count')
+                return ours[CONTEXT], counted, (row['id'], began), self._model(row, kept[:index]), \
+                    ours.get('historyDocumentsOmitted')
+        return None, None, None, self._model(rows[-1], runs.read_events(rows[-1]['id'])), None
+
+    def _model(self, row: dict, kept: list) -> Optional[dict]:
+        """The model the run `row` asked, by its log `kept`: the one a stretch was asked of last where the log says
+        (`agent.loop.kept_caller`), else its record's, else the one the role orchestrator is bound to for it; None."""
+        run = _Earlier(None, row, kept)
+        named = row['request'].get('target')
+        if named is None:
+            bound = self.app.executor.role(run, ORCHESTRATOR)
+            named = {'hostId': bound[0], 'model': bound[1]} if bound is not None else {'hostId': None, 'model': None}
+        caller = kept_caller(run, named)
+        return {'hostId': caller.host_id, 'model': caller.model} if caller.host_id is not None else None
+
+    def _sent_to(self, target: Optional[dict], read: Optional[bool]) -> tuple:
+        """(a PDF page's tokens, what the host of `target` is given of what the replies carried): nothing of it where the
+        host is not there any more. `read`: whether the model was sent the session's PDFs, as its last request says; None
+        where none was there to send, and it is then the loop's own rule (`chat_run.page_figure`) by the details the
+        catalog holds, or by none, which its type answers for: no host is asked."""
+        host = self.app.storage.get_host(target['hostId']) if target is not None else None
+        try:
+            connection = self.app.connection(host) if host else None
+        except ValueError:
+            connection = None  # an address that is no address
+        if connection is None or target is None:
+            return 0, lambda messages: carried_for(messages, Capabilities(), None, None, None)
+        if read is None:
+            pages = page_figure(connection, self.app.services.catalog.cached_details(connection, target['model']))
+        else:
+            pages = connection.capabilities.page_tokens if read else 0
+        return pages, lambda messages: carried_for(
+            messages, connection.capabilities, connection.host_id, connection.kind, target['model'])
+
+    def _beside(self, context, look: Look, row: dict, cut, fits) -> summaries.Beside:
+        """The plan, the plan document and the skills that go with the summary, as an agent's run keeps them; `row` is
+        the session's last agent's run."""
+        runs, agent = self.app.engine.run_store, self.agent
+        last = _Earlier(context, row, runs.read_events(row['id']))
+        inside = cut.task_id or cut.kept[0].run_id  # the run the cut falls in, or before
+        run = last if inside == last.task_id else _Earlier(context, runs.get_run(inside), runs.read_events(inside))
+        target = look.target or {'hostId': None, 'model': None}
+        reads = SimpleNamespace(tools=agent.tool_set(last.request),
+                                caller=Caller(target['hostId'], target['model'], None, look.limit))
+        plan = agent._kept_plan(run, look.details, cut, look.found)
+        document, held = agent._kept_document(run, reads, cut)
+        if document is not None and run.plan_document(document['version']) is None:
+            document = held = None  # the line of a finished plan, given from the log alone
+        skills = agent._kept_skills(last, reads, look.details, cut, look.found,
+                                    lambda skills: fits(summaries.Beside(plan, document, skills)))
+        return summaries.Beside(plan, document, skills, {HELD: held} if held is not None else {})
+
+
+def _before(details: dict, run_id: str, sequence: int) -> dict:
+    """`details` as they were before the event `sequence` of the run `run_id`: the runs before it whole, and of it what
+    came before."""
+    order = {each: number for number, each in enumerate(details['runs'])}
+    place, known = order[run_id], summaries.sequences(details)
+    events, reached = [], False
+    for event in details['events']:
+        reached = reached or (event['run_id'] == run_id and event['sequence'] >= sequence)
+        if not reached:
+            events.append(event)
+    messages = [row for row in details['messages'] if order[row['run_id']] < place
+                or (row['run_id'] == run_id and known[row['uid']] < sequence)]
+    return dict(details, messages=messages, events=events)
+
+
+__all__ = ['KEEP', 'CompactKind', 'Look']

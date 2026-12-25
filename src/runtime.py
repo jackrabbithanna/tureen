@@ -18,6 +18,7 @@ from .image_run import ImageKind
 from .tool_run import ToolKind
 from .agent.loop import AgentKind
 from .agent.player import RecipeKind
+from .agent.compact_run import CompactKind
 from .agent.ask_user import ask_tools
 from .agent.create_skill import create_tools
 from .agent.plan import plan_tools
@@ -42,7 +43,7 @@ log = logging.getLogger(__name__)
 
 # The kinds of run the application starts, each made from its context: the window's, the tests', the daemon's.
 APP_KINDS = (DecisionKind, ImageKind, ComparisonKind, ConversationKind, ChatKind, GenerateKind, ToolKind, AgentKind,
-             RecipeKind)
+             RecipeKind, CompactKind)
 
 
 class Runtime:
