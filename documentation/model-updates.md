@@ -302,12 +302,12 @@ These rules hold for the whole task:
 
 ## What every host shares
 
-**`too-long-wordings`: how a host says a request is too long.** `src/providers/transport.py`: `_TOO_LONG_COMMON`, `_TOO_LONG_CODES`, `_TOO_LONG`, `_TOO_LONG_ALWAYS`
-- **Holds:** each host's words, codes and statuses for a request too long for the context.
-- **When stale:** a host that rewords its error has an agent's run fail where it would summarise and try again.
+**`too-long-wordings`: how a host says a request is too long.** `src/providers/transport.py`: `_TOO_LONG_COMMON`, `_TOO_LONG_CODES`, `_TOO_LONG`, `_TOO_LONG_ALWAYS`; `src/too_long.py`: `_LIMITS`, `named_limit`
+- **Holds:** each host's words, codes and statuses for a request too long for the context; and, for the wordings that name the model's limit, where in them the number is, which the notice of a refusal offers as the model's context size. Look at both together.
+- **When stale:** a host that rewords its error has an agent's run fail where it would summarise and try again. A limit no longer read is not offered; a number read wrongly would be offered as the size.
 - **Truth:** each host's error reference.
 - **Check:** the references. Free.
-- **Held by:** `tests/test_agent_summary.py`, `tests/test_anthropic.py`, `tests/test_gemini.py`.
+- **Held by:** `tests/test_agent_summary.py`, `tests/test_anthropic.py`, `tests/test_gemini.py`, `tests/test_too_long.py`.
 
 **`output-cap`: the automatic reply cap.** `src/agent/context.py`: `FLAT_OUTPUT`, `AUTO_MOST`
 - **Holds:** 8,192 where neither the model's most nor its context is known, which is a model on Ollama not loaded yet (elsewhere a context is assumed, `DEFAULT_ASSUMED_CONTEXT` in `src/settings_registry.py`, 128,000), and 32,768 at most.

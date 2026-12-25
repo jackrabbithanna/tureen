@@ -44,7 +44,9 @@ For the owner (WP-33, WP-35):
   a step's or an interrupt card's title; `footer` under a reply (its figures, how it ended); `more`, a
   `(title, text)` shown collapsed under a reply. Called as the row is drawn, on the main loop, from the row's
   fields and what the owner holds; it reads no store. None by default; may be changed later, and `relabel()`
-  draws the rows on screen again when what it reads has changed.
+  draws the rows on screen again when what it reads has changed. `refused`, the requests refused as too long that the
+  row says (`too_long.Refusal`, a list), each drawn as `RefusedNotice`, whose button is the window's action
+  `SET_CONTEXT_SIZE`; a reply's row with no such label says its own.
 - Signals: `answer(task_id, interrupt_id, payload)` from an interrupt's buttons; `stop(task_id)`; `loaded()`
   once every page is in; `run-changed(task_id)` once for each run a batch of changes did more to than add text
   (a run, stretch, step or interrupt added or changed, a message, reasoning or tool call added, a message opened
@@ -74,7 +76,7 @@ from ..engine.errors import EngineError
 from ..engine.reader import Added, Changed, Follower, SessionReader
 from ..markdown_view import MarkdownView
 from ..notifications import UNSAFE_CODES, plain
-from .. import run_words
+from .. import run_words, too_long
 from .feedback import copy_text
 from .json_view import code_view
 
@@ -289,6 +291,33 @@ def web_found(ours: dict) -> Optional[WebFound]:
     return WebFound(ours)
 
 
+# The window's action that opens Manage Models at a model's context size: (the host's id, the model, the size to put in
+# its entry, 0 for none), as `window.show_context_size` takes them.
+SET_CONTEXT_SIZE, SET_CONTEXT_SIZE_TYPE = 'win.context_size', '(ssx)'
+
+
+class RefusedNotice(Gtk.Box):
+    """A request its host refused as too long for the model's context (WP-324): what happened; the host's own words, cut
+    and as plain text, where nothing beside it shows them (`words`); the size of context Tureen went by and where it
+    came from; and a button that opens the model's own setting for it, with the size the host named typed in where it
+    named one. No button where the host or the model that was asked is not known."""
+
+    def __init__(self, refused: too_long.Refusal, words: bool = False) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, accessible_role=Gtk.AccessibleRole.GROUP)
+        happened = too_long.happened_words()
+        self.update_property([Gtk.AccessibleProperty.LABEL], [happened])
+        self.append(_label(label=happened, css_classes=['caption-heading']))
+        if words and refused.words:
+            self.append(_label(label=plain(too_long.cut_words(refused.words))))
+        self.append(_label(label=too_long.size_words(refused), css_classes=['dim-label']))
+        self.button: Optional[Gtk.Button] = None
+        if refused.host_id is not None and refused.model is not None:
+            self.button = Gtk.Button(label=_('Set Context Size…'), halign=Gtk.Align.START,
+                                     action_name=SET_CONTEXT_SIZE, action_target=GLib.Variant(
+                                         SET_CONTEXT_SIZE_TYPE, (refused.host_id, refused.model, refused.offered or 0)))
+            self.append(self.button)
+
+
 def _cut(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[:limit] + '…'
 
@@ -424,6 +453,8 @@ class RowWidget(Gtk.Box):
         self._timeline = weakref.ref(timeline)
         self.row: Optional[Row] = None
         self.note: Optional[Gtk.Label] = None  # a footnote under the row (`footnote`), made when first needed
+        self.refused: Optional[Gtk.Box] = None  # the notices of requests refused as too long (`show_refused`)
+        self._refused: list = []
         self.updates = 0  # every draw: on bind, on map and at a frame
         self.ticks = 0    # the draws at a frame, for the row's changes
         self._handler = 0
@@ -485,6 +516,25 @@ class RowWidget(Gtk.Box):
             self.reorder_child_after(self.note, last)
         self.note.set_text(plain(text))
         self.note.set_visible(bool(text))
+
+    def show_refused(self, found: Optional[list], words: bool = False) -> None:
+        """The notices (`RefusedNotice`) of the requests refused as too long that the row says (`too_long.Refusal`), under
+        everything it shows, or none; `words` where the row does not show the host's own."""
+        found = found or []
+        if self.refused is None:
+            if not found:
+                return
+            self.refused = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            self.append(self.refused)
+        last = self.get_last_child()
+        if last is not self.refused:
+            self.reorder_child_after(self.refused, last)
+        if found != self._refused:
+            self._refused = found
+            _clear(self.refused)
+            for refused in found:
+                self.refused.append(RefusedNotice(refused, words))
+        self.refused.set_visible(bool(found))
 
     def said(self) -> dict:
         """What the owner's `labels` say of the row; empty without them."""
@@ -585,7 +635,8 @@ class AssistantRow(RowWidget):
             self.view.update(shown[1], streaming=shown[2])
             _tighten(self.view)
         self.copy.set_visible(not shown[2] and bool(shown[1]))
-
+        own = too_long.refusal(_ours(fields)) if 'refused' not in said else None
+        self.show_refused([own] if own is not None else said.get('refused'), words=True)
 
     def _toggled(self, expander, _spec):
         if self.row is not None:
@@ -1290,7 +1341,8 @@ class PlanRow(RowWidget):
 class EndingRow(RowWidget):
     """How a stretch ended when it did not simply finish: stopped, failed with its error and code, or cut off
     with the state the engine gave; a run refused before it began, with the refusal; or a run the reader could
-    not read. Under it, the words of the run's plan with steps left where the owner's `labels` give them (`plan`)."""
+    not read. Under it, the words of the run's plan with steps left where the owner's `labels` give them (`plan`), and
+    the notice of a request refused as too long that no other row says (`refused`)."""
     KIND = ENDING
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -1326,6 +1378,7 @@ class EndingRow(RowWidget):
         text = '\n'.join(part for part in details if part)
         self.detail.set_text(text)
         self.detail.set_visible(bool(text))
+        self.show_refused(self.said().get('refused'))
 
 
 WIDGETS = {cls.KIND: cls for cls in (UserRow, AssistantRow, ReasoningRow, ToolRow, StepRow, SubagentRow,

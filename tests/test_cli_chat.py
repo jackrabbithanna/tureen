@@ -262,6 +262,30 @@ class AnswerTests(Case):
         self.assertEqual(len(self.calls), 1)
         self.assertEqual(self.last()['status']['state'], rec.FAILED)
 
+    def test_a_request_refused_as_too_long_says_the_size_gone_by_and_the_command_that_gives_one(self):
+        # WP-324: after the host's own words; none of it with --json; the status as before.
+        words = "This model's maximum context length is 8192 tokens. However, you requested 9000 tokens"
+        self.engine.update_host({'id': 'a41d', 'name': 'My Host'})
+        named = ('--host', 'My Host', '--model', 'one')
+        for refusal, size in ((words, '8192'), ('Your input exceeds the context window of this model.', 'N')):
+            self.script.append(test_chat_run.broken(message=refusal))
+            with patch.object(OllamaProvider, 'capabilities', replace(OllamaProvider.capabilities, context_size=False,
+                                                                      running_models=False)):
+                status, out, err = self.tureen('chat', *named, 'Tell me.')
+            self.assertEqual((status, out, err), (statuses.FAILED, '', f'tureen: {refusal}\n'
+                             'tureen: Tureen went by a context of 128000 tokens, which is assumed: the host does not '
+                             'say.\ntureen: Set the model’s context size with: tureen settings model --host '
+                             f"'My Host' --model one --context-size {size}\n"))
+        self.script.append(test_chat_run.broken(message=words))
+        status, out, err = self.tureen('chat', *named, '--json', 'Tell me.')
+        self.assertEqual(status, statuses.FAILED)
+        self.assertNotIn('context size', out + err)
+        self.assertNotIn('went by', out + err)
+        # Another failure has no such lines.
+        self.script.append(test_chat_run.broken(message='The server is on fire.'))
+        self.assertEqual(self.tureen('chat', *named, 'Tell me.'),
+                         (statuses.FAILED, '', 'tureen: The server is on fire.\n'))
+
     def test_a_request_the_model_declined_is_said_and_ends_with_1(self):
         # WP-245: what it said before is printed as it came; the words on standard error; not asked again.
         self.script.append(test_chat_run.declined(piece('Part of it')))

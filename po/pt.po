@@ -462,6 +462,48 @@ msgstr "Tamanho do contexto que deu a este modelo: {0}"
 msgid "Context the host reports: {0}"
 msgstr "Contexto que o host indica: {0}"
 
+#: src/too_long.py
+msgid "The server refused this request as too long for the model’s context."
+msgstr "O servidor recusou esta solicitação por ser longa demais para o contexto do modelo."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which the host reports."
+msgstr "O Tureen baseou-se num contexto de {0} tokens, que o host indica."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which you gave this model."
+msgstr "O Tureen baseou-se num contexto de {0} tokens, que deu a este modelo."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which this request’s options name."
+msgstr "O Tureen baseou-se num contexto de {0} tokens, que as opções desta solicitação indicam."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which is assumed: the host does not say."
+msgstr "O Tureen baseou-se num contexto de {0} tokens, que é presumido: o host não o indica."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens."
+msgstr "O Tureen baseou-se num contexto de {0} tokens."
+
+#: src/too_long.py
+msgid "Tureen does not know this model’s context."
+msgstr "O Tureen não conhece o contexto deste modelo."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Set the model’s context size with: {0}"
+msgstr "Defina o tamanho do contexto do modelo com: {0}"
+
+#: src/widgets/timeline.py
+msgid "Set Context Size…"
+msgstr "Definir tamanho do contexto…"
+
 #: src/context.py
 #, python-brace-format
 msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."

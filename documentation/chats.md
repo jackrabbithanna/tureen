@@ -87,6 +87,8 @@ On an **Anthropic** host, Temperature, Top P and the seed are not sent, and the 
 
 At 80% of that size, what a reply may take counted in, the estimate warns, and opens as you send. It is advisory: a chat is never held back, shortened or summarised, and the server may still refuse a request that is too long.
 
+A turn the server refuses that way fails with the server's words, and under them **The server refused this request as too long for the model’s context.**, with the size Tureen went by and where it came from. **Set Context Size…** opens the model's **Context Size (tokens)** in **Manage Models**, with the limit the server named filled in where it named one. Apply it, or change it first; nothing is set before that. The estimate then goes by it, but the chat is no shorter: **Run Again** asks the same again, and on Ollama asks for the model at the new size. Where the server cannot take that much, shorten the chat or start a new one.
+
 ## Reading responses
 
 - **Markdown and code**: responses render Markdown, with code syntax highlighting from GTKSourceView 5. Copy actions keep literal code, including fenced Markdown. **Preview Markdown** is an optional rendering of that source.

@@ -31,7 +31,7 @@ from gettext import gettext as _, ngettext
 import logging
 from types import SimpleNamespace
 
-from gi.repository import Adw, GLib, Gtk, Pango
+from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
 from .engine import reader as rd
 from .engine import records as rec
@@ -385,6 +385,10 @@ class ActivityWindow(Adw.Window):
         super().__init__(application=main.get_application(), **kwargs)
         self.main, self.context, self.engine = main, main.context, main.context.engine
         self.closed = False
+        # The main window's action a refused request's notice opens the model's setting with (`timeline.RefusedNotice`).
+        actions = Gio.SimpleActionGroup()
+        actions.add_action(main.lookup_action('context_size'))
+        self.insert_action_group('win', actions)
         # The rows shown, in order, and where the next page starts (None: there is none).
         self.shown = []
         self._cursor = None

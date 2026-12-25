@@ -113,6 +113,9 @@ NO_RESULT = 'This call has no result.'
 CHECK_RAN = 'exit'
 # The mark on a failed reply's end whose host refused the request as too long for the model's context (`ask_model`).
 TOO_LONG = 'tooLong'
+# Beside it, the host and the model that were asked (`{hostId, model}`): a run whose model came from a role has them
+# nowhere else (`too_long.refusal`, WP-324).
+REFUSED_BY = 'refusedBy'
 # The mark on the end of a sub-agent's reply that an interrupt cut (`send_input`, `agent.subagents`, WP-258): kept in
 # the log, stopped, never sent back to the model (`context_of`), and no failed request (`agent.loop.state`).
 INTERRUPTED = 'interrupted'
@@ -1545,10 +1548,12 @@ def ask_model(app, context, connection, model, messages, sending, cancel, base):
     except Exception as exc:
         context.check()
         error = str(exc) or _('Error occurred.')
-        # A host that refused the request as too long for the model's context says so on the reply's end
+        # A host that refused the request as too long for the model's context says so on the reply's end, with what was asked
         # (`providers.too_long`), for the agent's loop to summarise and try again (`agent.summary`). What had come
         # stays as it was written; a request the model declined fails with its code (`providers.failure_code`).
-        reply.end(FAILED, error=error, **{TOO_LONG: True if too_long(exc, connection.kind) else None})
+        refused = {TOO_LONG: True, REFUSED_BY: {'hostId': connection.host_id, 'model': model}} \
+            if too_long(exc, connection.kind) else {}
+        reply.end(FAILED, error=error, **refused)
         return context.fail(error, failure_code(exc))
     reply.whole = True
     return reply, piece, done

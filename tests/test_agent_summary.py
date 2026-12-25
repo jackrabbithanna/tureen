@@ -729,6 +729,7 @@ class RefusedTests(SummaryCase):
         self.assertEqual(len(made), 5)
         failed = [self.ours(event) for event in self.stored_of(task_id, ev.TEXT_MESSAGE_END)][2]
         self.assertEqual((failed['status'], failed['tooLong'], failed['error']), ('failed', True, TOO_LONG))
+        self.assertEqual(failed['refusedBy'], {'hostId': 'a41d', 'model': 'small'})
         self.assertIsNone(made[3]['tools'])
         value, = self.summaries(task_id)
         self.assertEqual(value['reason'], 'refused')
@@ -757,6 +758,11 @@ class RefusedTests(SummaryCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(len(made), 6)
         self.assertEqual(self.step_names(task['id']), ['turn 1', 'turn 2', 'turn 3', 'summary', 'turn 3', 'turn 4'])
+        # What was asked is named on a refusal's end alone, not on another failure's.
+        ends = [self.ours(event) for event in self.stored_of(task['id'], ev.TEXT_MESSAGE_END)]
+        self.assertEqual([(end.get('error'), 'refusedBy' in end) for end in ends if end['status'] == 'failed'],
+                         [(TOO_LONG, True), ('Down.', False)])
+        self.assertFalse([end for end in ends if end['status'] != 'failed' and 'refusedBy' in end])
         self.assertEqual(self.answer_text(task['id']), [rec.text_part('Done.')])
         self.assertWellFormed(task['id'])
 

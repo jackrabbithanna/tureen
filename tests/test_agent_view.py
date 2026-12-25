@@ -26,6 +26,7 @@ from src.engine import records as rec
 from src.engine import reader as rd
 from src.rule_words import risk_words
 from src.main import TureenApplication
+from src.model_manager import ModelDetailsView
 from src.providers import OllamaProvider, ProviderError
 from src.runtime import Runtime
 from src import flatpak
@@ -1838,6 +1839,40 @@ class GuardTests(AgentCase):
         self.assertNotIn('model', request.get('target') or {})
         self.assertEqual(task['status']['state'], rec.COMPLETED)
 
+    def test_a_refusal_as_too_long_of_the_role_s_model_leads_to_that_model_s_size(self):
+        """WP-324: the run's record names no model, its picker left at the role's; the refused reply's end does."""
+        self.stack.enter_context(provider_patch('list_models', return_value=['test', 'zeta']))
+        self.runtime.engine.set_role({'name': 'orchestrator', 'hostId': self.host['id'], 'model': 'zeta'})
+
+        def refusing(**kwargs):
+            raise ProviderError('maximum context length is 8192 tokens', 400, 'status')
+            yield
+        window, _first = self.window()
+        tab = window.new_agent_tab()
+        self.agents.append(tab)
+        pump_until(lambda: tab.picker.input.get_selected_model() == 'zeta' and tab._role_target is not None
+                   and not tab.picker.input._models_loading and not tab.loading and not tab.tools_unread()
+                   and self.context.services.idle, timeout=WAIT)
+        tab.switches.files_switch.set_active(False)  # no folder needed
+        tab.chat_input.entry.restore_draft('Hello.')
+        tab.draft.changed()
+        self.chat.side_effect = script(refusing)
+        self.click(tab.run_button)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertNotIn('target', self.stored(tab.strategy.chat_id)[-1]['fields']['request'])
+        step = self.widget(tab, self.rows(tab, tl.STEP)[0])
+        pump_until(lambda: step.refused is not None and step.refused.get_visible(), timeout=WAIT)
+        self.click(step.refused.get_first_child().button)
+        pump_until(lambda: isinstance(window.get_visible_dialog(), ModelDetailsView), timeout=WAIT)
+        view = window.get_visible_dialog()
+        manager, = window.model_managers
+        self.assertEqual((manager.get_selected_host()['id'], view.get_title()), (self.host['id'], f"{_('Model Details')}: zeta"))
+        pump_until(lambda: view.context_size.row.get_text() == '8192', timeout=WAIT)
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        view.close()
+        manager.close()
+
     def check(self, button):
         """A check button as the person meets it: on screen and sensitive, then activated. `button` may be a function
         giving it: the guards' rows are drawn again after each read, so the one on screen is looked up as it is met."""
@@ -2058,6 +2093,105 @@ class CostViewTests(AgentCase):
         self.assertEqual(note.summary.get_text(), 'Goal: read a and b.')
         kinds = [kind for _row_id, kind in tab.timeline.rows()]
         self.assertLess(kinds.index(tl.NOTE), len(kinds) - 1 - kinds[::-1].index(tl.ASSISTANT))  # before the answer
+
+    def test_a_refusal_as_too_long_leads_to_the_model_s_size_and_the_next_run_goes_by_it(self):
+        """The done test of WP-324: a server that says nothing of a model's context refuses a request, naming its limit;
+        the notice in the run says so, its button opens the model's own setting with that limit typed in, and once it is
+        applied the session's next run is summarised before anything is refused."""
+        self.storage.db.settings.set('agent.max_output_tokens', 100)
+        self.enterContext(patch.object(OllamaProvider, 'capabilities', replace(
+            OllamaProvider.capabilities, context_size=False, running_models=False)))
+        refusal = "This model's maximum context length is 8192 tokens. However, you requested 9000 tokens"
+        host = self.storage.get_all_hosts()[0]
+        engine = self.runtime.engine
+
+        def size():
+            return engine.get_model_settings({'hostId': host['id'], 'model': 'test'})['contextSize']
+
+        def reading(key, times):
+            def chat(**kwargs):
+                yield dict(message={'content': f'Read {key}: ' + 'lorem ipsum ' * times,
+                                    'tool_calls': [made('kit_read', key=key)]}, done=False)
+                yield done(eval_count=2)
+            return chat
+
+        def refusing(**kwargs):
+            raise ProviderError(refusal, 400, 'status')
+            yield
+
+        def ends(run):
+            """Tureen's metadata of the end of each reply of a run, as the store has them."""
+            found = []
+
+            def walk(node):
+                if node['kind'] == rd.MESSAGE and node['fields']['role'] == 'assistant':
+                    found.append((node['fields'].get('metadata') or {}).get(ev.TUREEN) or {})
+                for child in node['children']:
+                    walk(child)
+            walk(run)
+            return found
+
+        def notices(tab):
+            """The notices drawn on the tab's steps, and the lines of each, once there is one."""
+            steps = [self.widget(tab, row) for row in self.rows(tab, tl.STEP)]
+            return [step for step in steps if step.refused is not None and step.refused.get_visible()]
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Read them.', reading('a', 200), reading('b', 200), refusing, answer('Goal: read a and b.'),
+                   answer('Both read.'), tools=('kit_read',))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        step, = notices(tab)
+        self.note(step, refusal)  # the host's words, once: the notice under them does not say them again
+        lines = ['The server refused this request as too long for the model’s context.',
+                 'Tureen went by a context of 128000 tokens, which is assumed: the host does not say.']
+        said = [label.get_text() for label in find(step.refused, Gtk.Label)]
+        self.assertEqual(said[:2], lines)
+        self.assertEqual(said[2:], ['Set Context Size…'] if len(said) > 2 else [])
+        self.click(step.refused.get_first_child().button)
+        pump_until(lambda: isinstance(window.get_visible_dialog(), ModelDetailsView), timeout=WAIT)
+        view = window.get_visible_dialog()
+        manager, = window.model_managers
+        self.assertEqual(manager.get_selected_host()['id'], host['id'])
+        pump_until(lambda: view.context_size.row.get_mapped() and view.context_size.row.get_text() == '8192',
+                   timeout=WAIT)
+        pump_until(lambda: window.get_focus() is not None and window.get_focus().is_ancestor(view.context_size.row),
+                   timeout=WAIT)
+        # The row shows its own button to apply what is typed in.
+        self.assertTrue(any(image.get_icon_name() == 'adw-entry-apply-symbolic' and image.get_mapped()
+                            for image in find(view.context_size.row, Gtk.Image) + find(view.context_size.row, Gtk.Button)))
+        self.assertLessEqual(view.measure(Gtk.Orientation.HORIZONTAL, -1).minimum, 360)
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        self.assertIsNone(size())  # typed in, not set
+        view.context_size.row.emit('apply')  # as the row's own button does
+        pump_until(lambda: size() == 8192, timeout=WAIT)
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        view.close()
+        manager.close()
+        pump_until(lambda: window.get_visible_dialog() is None, timeout=WAIT)
+        # The next run of the session: its third request would not fit 8192, and is summarised for before it is sent.
+        self.begin(tab, 'Read more.', reading('c', 900), reading('d', 900), answer('Goal: read c and d.'),
+                   answer('All read.'), tools=('kit_read',))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        first, second = self.stored(tab.strategy.chat_id)
+        self.assertEqual([end.get('tooLong') for end in ends(first)].count(True), 1)
+        self.assertTrue(ends(second))
+        self.assertFalse([end for end in ends(second) if end.get('tooLong')])
+        self.assertEqual({(end['context']['limit'], end['context']['source']) for end in ends(second)
+                          if 'context' in end}, {(8192, 'person')})
+        self.assertEqual(len(self.summarised_notes(tab, 2)), 2)
+        self.assertEqual(self.chat.call_count, 9)
+        # The first run's notice stays as it was, and is drawn the same when the session is opened again.
+        step, = notices(tab)
+        self.assertEqual([label.get_text() for label in find(step.refused, Gtk.Label)][:2], lines)
+        session, live = tab.strategy.chat_id, self.dump(tab)
+        self.close_agent(tab)
+        again = self.reopen(window, session)
+        self.settled(again)
+        self.assertEqual(self.dump(again), live)
+        step, = notices(again)
+        self.assertEqual([label.get_text() for label in find(step.refused, Gtk.Label)][:2], lines)
 
     def test_a_summary_cut_off_at_its_length_says_so(self):
         self.storage.db.settings.set('agent.max_output_tokens', 100)

@@ -415,6 +415,48 @@ msgstr "您为此模型指定的上下文大小：{0}"
 msgid "Context the host reports: {0}"
 msgstr "主机报告的上下文：{0}"
 
+#: src/too_long.py
+msgid "The server refused this request as too long for the model’s context."
+msgstr "服务器以对模型的上下文来说过长为由拒绝了此请求。"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which the host reports."
+msgstr "Tureen 依据的上下文为 {0} 个词元，由主机报告。"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which you gave this model."
+msgstr "Tureen 依据的上下文为 {0} 个词元，由您为此模型指定。"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which this request’s options name."
+msgstr "Tureen 依据的上下文为 {0} 个词元，由此请求的选项指定。"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which is assumed: the host does not say."
+msgstr "Tureen 依据的上下文为 {0} 个词元，这是假定值：主机未说明。"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens."
+msgstr "Tureen 依据的上下文为 {0} 个词元。"
+
+#: src/too_long.py
+msgid "Tureen does not know this model’s context."
+msgstr "Tureen 不知道此模型的上下文。"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Set the model’s context size with: {0}"
+msgstr "用此命令设置模型的上下文大小：{0}"
+
+#: src/widgets/timeline.py
+msgid "Set Context Size…"
+msgstr "设置上下文大小…"
+
 #: src/context.py
 #, python-brace-format
 msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."

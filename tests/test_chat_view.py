@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import PropertyMock, patch
 
-from gi.repository import Gdk, GLib, Gtk
+from gi.repository import Adw, Gdk, GLib, Gtk
 
 import image_kit
 import test_ui
@@ -31,6 +31,7 @@ from src.engine import records as rec
 from src.engine import reader as rd
 from src.engine.reader import SessionReader
 from src.knowledge import DEFAULT_RAG
+from src.model_manager import ModelDetailsView
 from src.providers import PROVIDERS, Capabilities, OllamaProvider, ProviderError, RequestCancelled
 from src.runtime import Runtime
 from src import window as window_module
@@ -996,6 +997,103 @@ class ChatViewTests(ViewCase):
         # Nothing is assumed while the host is still asked.
         tab.chat_input.set_model_details(None, loading=True)
         self.meter(tab, 'server default', never=('Assumed', 'the host reports'))
+
+    REFUSED = "This model's maximum context length is 8192 tokens. However, you requested 9000 tokens"
+
+    def refused_turn(self):
+        """A turn sent to a server that says nothing of its models' context, which refused it as too long: the window,
+        the tab and the failed reply's row, its notice drawn."""
+        self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', dataclasses.replace(
+            OllamaProvider.capabilities, context_size=False, running_models=False)))
+
+        def refusing(**kwargs):
+            raise ProviderError(self.REFUSED, 400, 'status')
+            yield
+        window, tab = self.window()
+        self.chat.side_effect = refusing
+        self.send(tab, 'Hi')
+        self.reach(tab, rec.FAILED)
+        self.settled(tab)
+        return window, tab, self.refused_row(tab)
+
+    def refused_row(self, tab):
+        def drawn():
+            rows = [tab.timeline.row_widget(row_id) for row_id in self.shown(tab, tl.ASSISTANT)]
+            return bool(rows) and rows[-1] is not None and rows[-1].refused is not None \
+                and rows[-1].refused.get_visible()
+        pump_until(drawn, timeout=WAIT)
+        return tab.timeline.row_widget(self.shown(tab, tl.ASSISTANT)[-1])
+
+    def test_a_turn_refused_as_too_long_leads_to_the_model_s_size_and_run_again_goes_by_it(self):
+        window, tab, row = self.refused_turn()
+        host = self.storage.get_all_hosts()[0]
+        engine = self.runtime.engine
+        lines = ['The server refused this request as too long for the model’s context.',
+                 'Tureen went by a context of 128000 tokens, which is assumed: the host does not say.']
+        # The host's words once, in the reply's own failure; under it what happened, the size gone by and the button.
+        self.assertEqual([words for words in texts(row) if self.REFUSED in words], [_('Failed') + ': ' + self.REFUSED])
+        said = [label.get_text() for label in find(row.refused, Gtk.Label)]
+        self.assertEqual(said[:2], lines)
+        self.assertNotIn(self.REFUSED, said)
+        self.click(row.refused.get_first_child().button)
+        pump_until(lambda: isinstance(window.get_visible_dialog(), ModelDetailsView), timeout=WAIT)
+        view = window.get_visible_dialog()
+        pump_until(lambda: view.context_size.row.get_mapped() and view.context_size.row.get_text() == '8192',
+                   timeout=WAIT)
+        stored = {'hostId': host['id'], 'model': 'test'}
+        self.assertIsNone(engine.get_model_settings(stored)['contextSize'])
+        view.context_size.row.emit('apply')
+        pump_until(lambda: engine.get_model_settings(stored)['contextSize'] == 8192, timeout=WAIT)
+        manager, = window.model_managers
+        view.close()
+        manager.close()
+        pump_until(lambda: window.get_visible_dialog() is None and self.context.services.idle, timeout=WAIT)
+        self.assertEqual(self.chat.call_count, 1)  # nothing is sent again by itself
+        # Opened again, the notice is there from the log.
+        session = tab.session_id
+        self.close_tab(tab)
+        tab = self.reopen(window, session)
+        row = self.refused_row(tab)
+        self.assertEqual([label.get_text() for label in find(row.refused, Gtk.Label)][:2], lines)
+        self.chat.side_effect = answer('Hello.')
+        self.click(row.bubble.run_again_button)
+        self.settled(tab)
+        self.reply(tab, 'Hello.')
+        self.assertEqual(self.chat.call_count, 2)
+        end = next(node['fields']['metadata'][ev.TUREEN] for node in self._items(self.stored(session)[-1])
+                   if node['kind'] == rd.MESSAGE and node['fields']['role'] == 'assistant')
+        self.assertEqual((end['contextEstimate']['explicit_context'], end['contextEstimate']['context_source']),
+                         (8192, 'person'))
+        answered = tab.timeline.row_widget(self.shown(tab, tl.ASSISTANT)[-1])
+        self.assertFalse(answered.refused is not None and answered.refused.get_visible())
+
+    def test_the_notice_s_button_with_the_server_off_says_the_model_could_not_be_read(self):
+        window, _tab, row = self.refused_turn()
+
+        def off(*args, **kwargs):
+            raise ProviderError('Connection refused', None, 'connection')
+        self.context.services.catalog.invalidate()
+        self.stack.enter_context(provider_patch('list_models', side_effect=off))
+        self.stack.enter_context(provider_patch('show_model', side_effect=off))
+        self.click(row.refused.get_first_child().button)
+
+        # Both what the manager says of a host that does not answer, as it does without the notice: that its models could
+        # not be listed, and that this model's details could not be read. The details are closed, nothing is typed.
+        headings = set()
+
+        def told():
+            dialog = window.get_visible_dialog()
+            if isinstance(dialog, Adw.AlertDialog):
+                headings.add(dialog.get_heading())
+                dialog.force_close()
+            return headings == {_('Connection Error'), _('Failed to fetch details')}
+        pump_until(told, timeout=WAIT)
+        manager, = window.model_managers
+        pump_until(lambda: window.get_visible_dialog() is manager, timeout=WAIT)
+        self.assertIsNone(self.runtime.engine.get_model_settings(
+            {'hostId': self.storage.get_all_hosts()[0]['id'], 'model': 'test'})['contextSize'])
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        manager.force_close()
 
     def test_token_probabilities_are_drawn_live_and_on_reopen(self):
         window, tab = self.window()

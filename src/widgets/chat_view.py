@@ -33,7 +33,7 @@ import logging
 import uuid
 from types import SimpleNamespace
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
-from .. import chat_run, generate_run
+from .. import chat_run, generate_run, run_words
 from ..agent import context as contexts
 from ..artifact_ids import URL_PREFIX
 from ..bubbles import AiBubble
@@ -325,6 +325,7 @@ class ChatReplyRow(tl.RowWidget):
                                      and self._round_action('editing', view))
             bubble.bubble_box.append(self.round_view)
         self.footnote(said.get('note'))
+        self.show_refused(said.get('refused'))  # the bubble shows the host's own words, as of any failure
         if said.get('save_result') is not None:
             self._actions = {name: said[name] for name in ('save_result', 'continue_round', 'cancel_round', 'editing')}
         if self.round_view is not None and shown:
@@ -1715,6 +1716,10 @@ class ChatTab(Gtk.Box):
             return said
         uid = row.id.rpartition(rd.MESSAGE + ':')[2]
         stretch = next((s for s, item in _items(reader) if item.id == row.id), None)
+        item = reader.item(row.id)
+        refused = run_words.refusal_of(reader.root, item) if item is not None else None
+        if refused is not None:
+            said['refused'] = [refused]
         if stretch is not None and self.mode == 'chat':
             first = next((item for item in stretch.children if item.kind == rd.MESSAGE
                           and item.fields.get('role') == 'assistant'), None)

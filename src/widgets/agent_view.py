@@ -484,11 +484,14 @@ def decide_result(fields, host_name=lambda host_id: None):
 
 
 class AgentStepRow(tl.StepRow):
-    """A turn: its heading, and under it what the turn did when it said nothing."""
+    """A turn: its heading, and under it what the turn did when it said nothing, and the notice of a request its host
+    refused as too long (`refused`), whose words the note gives."""
 
     def draw(self, fields):
         super().draw(fields)
-        self.footnote(self.said().get('note'))
+        said = self.said()
+        self.footnote(said.get('note'))
+        self.show_refused(said.get('refused'))
 
 
 class AgentToolRow(tl.ToolRow):
@@ -868,6 +871,11 @@ class AgentRows:
                 said['opening'] = True
         return said
 
+    def _refused(self, items, reader) -> list:
+        """The requests among a run's `items` that their host refused as too long (`run_words.refusal_of`)."""
+        found = (run_words.refusal_of(reader.root, item, list(self.agents_of(reader).values())) for item in items)
+        return [refused for refused in found if refused is not None]
+
     def labels(self, row):
         if row.kind == tl.USER:
             return {'read': lambda artifact_id: read_image(self.engine, artifact_id), 'submit': self.submit}
@@ -880,7 +888,9 @@ class AgentRows:
             # The notes of the turn, its steps in every stretch, under its one heading.
             steps = [reader.item(found) for found in _same_steps(reader, row.id, row.fields)]
             notes = [note for note in (turn_note(step) for step in steps if step is not None) if note]
-            said = {'note': '\n'.join(notes) or None}
+            said = {'note': '\n'.join(notes) or None,
+                    'refused': self._refused([item for step in steps if step is not None for item in step.children],
+                                             reader)}
             count, _colon, tool = number.partition(': ')
             if head == TURN and number.isdigit():
                 said['heading'] = _('Turn {0}').format(int(number))
@@ -920,7 +930,13 @@ class AgentRows:
             # The run's closing row, its last stretch's, says how its plan stood after how it ended (WP-286).
             stretches = reader.root.children
             last = stretches[-1].id if stretches else None
-            return {'plan': run_words.plan_ended_words(reader.root)} if row.id == f'end:{last}' else None
+            # A chat's turn has no steps (a command's session in the Activity window): the notice of its refused request
+            # stands under its ending, which gives the host's words.
+            stretch = next((each for each in stretches if row.id == f'end:{each.id}'), None)
+            said = {'refused': self._refused(stretch.children, reader)} if stretch is not None else {}
+            if row.id == f'end:{last}':
+                said['plan'] = run_words.plan_ended_words(reader.root)
+            return said
         if row.kind != tl.ASSISTANT:
             return None
         target = (reader.root.fields.get('request') or {}).get('target') or {}

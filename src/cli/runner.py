@@ -1569,6 +1569,9 @@ class Runner:
         planned = self._plan_words(follower) if not self.options.json else ''
         if planned:
             printer.say(planned)  # the run's plan with steps left at its end (WP-286), after how it ended
+        if not self.options.json and self._ended_too_long(task_state, closing):
+            for line in self._too_long_words(follower):
+                printer.say(line)
         if self.output.person or self.options.trace:
             self._figures()
         if printer.broken:
@@ -1626,6 +1629,45 @@ class Runner:
         finally:
             if lock is not None:
                 lock.release()
+
+    def _ended_too_long(self, task_state, closing) -> bool:
+        """Whether the run may have ended because its host refused a request as too long (WP-324): it failed (a chat's
+        turn, where its last reply's end says so, `_too_long_words`), or completed on a context that was full (an
+        agent's, `agent.loop.CONTEXT_FULL`: refused again or with nothing to summarise, or the summary failed). A request
+        Tureen kept back itself has no refused reply at its end, and nothing is said of it."""
+        ours = (closing.get('metadata') or {}).get(ev.TUREEN) or {}
+        return task_state == rec.FAILED or (task_state == rec.COMPLETED and isinstance(ours.get('contextFull'), dict))
+
+    def _too_long_words(self, follower) -> list:
+        """The lines said of the run's last request, refused as too long (`too_long`): the size of context Tureen went
+        by, and the command that gives the model its size; none where the first agent's last reply did not end so. Read
+        from what the reader folded under the follower's lock, waited for `LOCK_SECONDS` at most."""
+        from .. import too_long
+        from ..run_words import last_refusal
+        lock = getattr(follower, '_lock', None)
+        if lock is not None and not lock.acquire(timeout=LOCK_SECONDS):
+            return []
+        try:
+            refused = last_refusal(follower.reader.root)
+        finally:
+            if lock is not None:
+                lock.release()
+        if refused is None:
+            return []
+        lines = [too_long.size_words(refused)]
+        if refused.host_id is not None and refused.model is not None:
+            lines.append(visible_line(too_long.command_words(refused, self._host_name(refused.host_id))))
+        return lines
+
+    def _host_name(self, host_id: str) -> str:
+        """The name a command finds the host by; its id where two hosts have the name, or the hosts cannot be read."""
+        try:
+            hosts = self._io(lambda: self.engine.list_hosts(timeout=READ_SECONDS)).get('hosts') or []
+        except Exception:
+            return host_id
+        names = [str(host.get('name') or '') for host in hosts]
+        name = next((str(host.get('name') or '') for host in hosts if host.get('id') == host_id), '')
+        return name if name and [each.casefold() for each in names].count(name.casefold()) == 1 else host_id
 
     @staticmethod
     def _state_of(closing: Optional[dict]) -> Optional[str]:

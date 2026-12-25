@@ -457,6 +457,48 @@ msgstr "حجم السياق الذي أعطيته لهذا النموذج: {0}"
 msgid "Context the host reports: {0}"
 msgstr "السياق الذي يذكره المضيف: {0}"
 
+#: src/too_long.py
+msgid "The server refused this request as too long for the model’s context."
+msgstr "رفض الخادم هذا الطلب لأنه أطول من سياق النموذج."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which the host reports."
+msgstr "اعتمد Tureen على سياق حجمه {0} من وحدات النص، وهو ما يذكره المضيف."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which you gave this model."
+msgstr "اعتمد Tureen على سياق حجمه {0} من وحدات النص، وهو ما أعطيته لهذا النموذج."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which this request’s options name."
+msgstr "اعتمد Tureen على سياق حجمه {0} من وحدات النص، وهو ما تحدده خيارات هذا الطلب."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which is assumed: the host does not say."
+msgstr "اعتمد Tureen على سياق حجمه {0} من وحدات النص، وهو مفترض: المضيف لا يذكره."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens."
+msgstr "اعتمد Tureen على سياق حجمه {0} من وحدات النص."
+
+#: src/too_long.py
+msgid "Tureen does not know this model’s context."
+msgstr "لا يعرف Tureen سياق هذا النموذج."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Set the model’s context size with: {0}"
+msgstr "عيّن حجم سياق النموذج بالأمر: {0}"
+
+#: src/widgets/timeline.py
+msgid "Set Context Size…"
+msgstr "تعيين حجم السياق…"
+
 #: src/context.py
 #, python-brace-format
 msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."

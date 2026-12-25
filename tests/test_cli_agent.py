@@ -39,7 +39,8 @@ from src.settings_registry import MAX_OUTPUT
 from src.tools import contain, policy
 from test_agent_cost import CAPABLE, MOST, CostCase, cut
 from test_agent_subagents import SubagentCase, spawn, wait
-from test_chat_run import DECLINED, REPLAYED, answering, bare, call, declined, done, piece
+from test_agent_summary import TOO_LONG
+from test_chat_run import DECLINED, REPLAYED, answering, bare, broken, call, declined, done, piece
 from test_cli_approval import AT_PROMPT, Screen, resumed
 from test_cli_chat import BASES, CHILD, MODEL, VERSION, WAIT, Piped, reply_begun, setUpModule, tearDownModule  # noqa: F401
 from test_cli_run import RUN_ID, Terminal, expanded, merged
@@ -393,6 +394,41 @@ class TurnTests(Case):
         self.assertIn(loop.CONTEXT_FULL, closing)
         self.assertEqual(err, f'tureen: {closing["note"]}\n')
         self.assertTrue(err.startswith('tureen: The next request was not sent: '), err)
+
+    def test_a_run_ended_as_its_host_refused_a_request_as_too_long_says_the_size_and_the_command(self):
+        # WP-324: a first request has nothing to summarise, so that the refusal ends the run, with 4 as before.
+        lines = ('tureen: Tureen went by a context of 65536 tokens, which the host reports.\n'
+                 'tureen: Set the model’s context size with: tureen settings model --host Local --model small '
+                 '--context-size 4096\n')
+        self.kept(65536)
+        self.script.append(broken(message=TOO_LONG))
+        status, out, err = self.ask(*SMALL, 'Do it.')
+        closing = self.ours(self.closing(self.task_of()['id']))
+        self.assertEqual((status, out), (statuses.LIMIT, ''))
+        self.assertIs(closing[loop.CONTEXT_FULL]['refused'], True)
+        self.assertTrue(err.endswith(f'tureen: {closing["note"]}\n{lines}'), err)
+        self.script.append(broken(message=TOO_LONG))
+        status, out, err = self.ask(*SMALL, '--json', 'Do it.')
+        self.assertEqual(status, statuses.LIMIT)
+        self.assertNotIn('--context-size', out + err)
+        # Refused, summarised for and gone on: the run did not end so, and nothing is said of it.
+        self.db.settings.set(MAX_OUTPUT, OUT)
+        self.script += [*(answering(piece('Reading. ' * 200, calls=[call('kit_read', key=key)]), done())
+                          for key in 'ab'),
+                        broken(message=TOO_LONG), answering(piece('Goal: read.'), done()),
+                        answering(piece('Done.'), done())]
+        status, out, err = self.ask(*SMALL, '--tools', 'kit_read', 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'Done.\n'))
+        self.assertNotIn('--context-size', err)
+        # Refused, and the summary's own request failed twice: the run ends so, its last reply the refused one.
+        self.script += [*(answering(piece('Reading. ' * 200, calls=[call('kit_read', key=key)]), done())
+                          for key in 'ab'),
+                        broken(message=TOO_LONG), broken(message='Down.'), broken(message='Down.')]
+        status, out, err = self.ask(*SMALL, '--tools', 'kit_read', 'Do it.')
+        closing = self.ours(self.closing(self.task_of()['id']))
+        self.assertEqual(status, statuses.LIMIT)
+        self.assertNotIn('refused', closing[loop.CONTEXT_FULL])
+        self.assertTrue(err.endswith(f'tureen: {closing["note"]}\n{lines}'), err)
 
     def test_a_reply_cut_off_as_it_reasoned_is_told_once_and_then_fails_with_1_and_its_words(self):
         # WP-241: the stored run's second turn, replayed twice; the cap that was sent in the words.

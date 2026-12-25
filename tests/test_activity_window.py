@@ -30,6 +30,8 @@ from src.engine.client import EngineClient
 from src.engine.connection import Connection, hello
 from src.engine.server import Server
 from src.main import TureenApplication
+from src.model_manager import ModelDetailsView
+from src.providers import ProviderError
 from src.records import ModelTarget, RequestSettings
 from src.settings_registry import KEEP_DAYS
 from src.tool_run import send_params as tool_params
@@ -260,6 +262,29 @@ class ActivityTests(AgentCase):
         activity.navigation.pop()
         pump_until(lambda: activity.page is None and page.closed, timeout=WAIT)
         self.assertEqual(self.ids(activity), [session])
+
+    def test_a_command_s_refusal_as_too_long_leads_to_the_model_s_size_in_the_main_window(self):
+        """WP-324: the notice of a command's chat, whose button is the main window's action, reached from here."""
+        def refusing(**kwargs):
+            raise ProviderError('maximum context length is 8192 tokens', 400, 'status')
+            yield
+        self.chat.side_effect = refusing
+        session = self.command(chat_params(RequestSettings(ModelTarget(self.host['id'], None, 'test')), 'Hi.'))
+        window, _tab = self.window()
+        page = self.page(self.activity(window), session)
+
+        def notice():
+            rows = [page.timeline.row_widget(row_id) for row_id, _kind in page.timeline.rows()]
+            return next((row.refused.get_first_child() for row in rows if row is not None and row.refused is not None
+                         and row.refused.get_visible()), None)
+        pump_until(lambda: notice() is not None, timeout=WAIT)
+        self.click(notice().button)
+        pump_until(lambda: isinstance(window.get_visible_dialog(), ModelDetailsView), timeout=WAIT)
+        view = window.get_visible_dialog()
+        pump_until(lambda: view.context_size.row.get_text() == '8192', timeout=WAIT)
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        view.close()
+        window.model_managers[-1].close()
 
     def test_a_session_opened_while_another_s_page_is_still_leaving_is_shown(self):
         first, second = self.agent_session('Plan the trip.'), self.agent_session('Book the train.')

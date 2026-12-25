@@ -409,6 +409,15 @@ tureen settings import ~/backup/tureen-settings.json
 tureen settings model --host local --model small-model --context-size 32768
 ```
 
+When `tureen chat`, `tureen run` or `tureen recipe run` ends because the host refused a request as too long for the model's context, standard error says, after the host's words, the size Tureen went by and the command that gives the model one, with the limit the host named, or the letter N where it named none:
+
+```text
+tureen: Tureen went by a context of 128000 tokens, which is assumed: the host does not say.
+tureen: Set the model’s context size with: tureen settings model --host local --model small-model --context-size 8192
+```
+
+With `--json` neither is printed. The exit status is the same as without them.
+
 `tureen rules list` prints the answers to approvals made with **Always Allow** or **Never Allow** in the window: what each allows or refuses, whom it applies to, and when it was last used. They are removed in the window, in Preferences.
 
 ### collections

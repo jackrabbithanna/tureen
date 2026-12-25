@@ -127,6 +127,7 @@ src/providers/transport.py
 src/preferences.py
 src/rule_words.py
 src/run_words.py
+src/too_long.py
 src/pull_model_dialog.ui
 src/quick_ask.py
 src/quick_ask.ui

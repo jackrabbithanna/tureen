@@ -224,6 +224,8 @@ The summary shows as a step, **Summarising earlier work**, with a note of how mu
 
 A run is summarised once for a request. When the request still does not fit, or there was nothing older to summarise, the run ends, completed, with its last reply that said something as its answer and words saying why. Where the context is only assumed, the request is sent instead, and the run ends that way only if the server refuses it.
 
+**When a host refuses a request as too long,** its turn says so in the timeline, and the notice stays there after the run has been summarised and gone on: **The server refused this request as too long for the model’s context.** Above it are the server's own words; under it, the size Tureen went by and where that came from: the host, you, or assumed because the host does not say. **Set Context Size…** opens **Manage Models** at that model, a sub-agent's or the planner's own where it was theirs, with its **Context Size (tokens)** ready to type in. Where the server named its limit in words Tureen knows, that number is filled in. Nothing is set until you apply it, and the next run then goes by it (see [A run in a folder](os-agent.md#a-run-in-a-folder)).
+
 ## Stuck runs
 
 A run that repeats itself is stopped, completed, with its last reply as its answer. The timeline says which rule stopped it:

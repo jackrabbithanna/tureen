@@ -3,9 +3,10 @@ through the engine's calls (`models/...`, a pull as a job); and the details of o
 their head: its edit format for an agent's run (step 7, WP-181), a row of the two forms (`agent.blocks.FORMAT`), and for
 a chat model the context size the person gives it (step 14, WP-323, `agent.context.SIZE`), empty for none, with what the
 host says of its context under it. Both are read and written with `modelSettings/get` and `modelSettings/set` in the
-host's lane."""
+host's lane. A refused request's notice opens the manager at a model (`ModelManagerDialog.show_context_size`, WP-324),
+its context size's row focused with the size the host named typed in, not applied."""
 from gettext import gettext as _
-from typing import Any, List, Dict, Optional
+from typing import Any, Callable, List, Dict, Optional
 from gi.repository import Adw, Gtk, GLib
 from .agent import blocks
 from .agent import context as contexts
@@ -69,6 +70,7 @@ class ModelManagerDialog(Adw.Dialog):
         self.engine = context.engine
         self.directory = context.directory
         self.model_rows: List[Adw.ActionRow] = []
+        self.models: List[Dict[str, Any]] = []  # the chosen host's, as last listed
         self.host_list: List[Dict[str, Any]] = []
         self._fetch_cancel = None
         self._running_cancel = None
@@ -313,6 +315,7 @@ class ModelManagerDialog(Adw.Dialog):
         for row in self.model_rows:
             self.models_group.remove(row)
         self.model_rows.clear()
+        self.models = models
         
         for model in models:
             self.add_model_row(model)
@@ -354,7 +357,22 @@ class ModelManagerDialog(Adw.Dialog):
         host = self.get_selected_host()
         if not host:
             return
-            
+        self._show_details(host, model)
+
+    def show_context_size(self, host_id: str, name: str, offered: Optional[int] = None) -> None:
+        """Choose the host `host_id` and show the details of its model `name`, its context size's row focused with
+        `offered`, where given, typed into it and not applied. A host that is gone is said, and nothing is opened."""
+        index = next((n for n, host in enumerate(self.host_list) if host['id'] == host_id), None)
+        if index is None:
+            self.show_error(_("Failed to fetch details"), _('This host was removed.'))
+            return
+        self.host_dropdown.set_selected(index)
+        self._show_details(self.host_list[index], {'name': name}, lambda view: view.context_size.offer(offered))
+
+    def _show_details(self, host: Dict[str, Any], model: Dict[str, Any],
+                      then: Optional[Callable[[Any], None]] = None) -> None:
+        """Open the details of `model`, one of the host's list or its name alone; `then(view)` once its context size's
+        row is shown."""
         view = ModelDetailsView(model['name'])
         view.main_box.append(self._model_settings(view, host, model['name']))
         spinner = Gtk.Spinner()
@@ -368,6 +386,17 @@ class ModelManagerDialog(Adw.Dialog):
         cancel = view.requests.new_cancel()
         self.requests._cancellables.add(cancel)
 
+        def populate(data: Dict[str, Any]) -> None:
+            # Opened by its name alone, the model is what the host's list, read meanwhile, says of it.
+            selected = self.get_selected_host()
+            listed = self.models if selected and selected['id'] == host['id'] else []
+            self.populate_model_details(view, data, next((each for each in listed if each['name'] == model['name']),
+                                                         model))
+
+        def failed(message: str) -> None:
+            view.close()  # which cancels what is still to be delivered: said here, not after it
+            self.show_error(_("Failed to fetch details"), message)
+
         def thread_func() -> None:
             try:
                 found = self.engine.get_model({'hostId': host['id'], 'model': model['name']})
@@ -375,12 +404,11 @@ class ModelManagerDialog(Adw.Dialog):
                 view.requests.deliver(self.directory.remember_model, host['id'], model['name'], found,
                                       cancellable=cancel)
                 view.requests.deliver(view.main_box.remove, spinner, cancellable=cancel)
-                view.requests.deliver(self.populate_model_details, view, data, model, cancellable=cancel)
-                view.requests.deliver(self._show_context_size, view, host, data, cancellable=cancel)
+                view.requests.deliver(populate, data, cancellable=cancel)
+                view.requests.deliver(self._show_context_size, view, host, data, then, cancellable=cancel)
             except EngineError as e:
-                view.requests.deliver(view.close, cancellable=cancel)
-                self.requests.deliver(self.show_error, _("Failed to fetch details"), str(e), cancellable=cancel)
-                
+                self.requests.deliver(failed, str(e), cancellable=cancel)
+
         self.directory.submit_for(host, thread_func)
 
     def _model_settings(self, view: Any, host: Dict[str, Any], name: str) -> Adw.PreferencesGroup:
@@ -435,9 +463,10 @@ class ModelManagerDialog(Adw.Dialog):
         self.directory.submit_for(host, read)
         return group
 
-    def _show_context_size(self, view: Any, host: Dict[str, Any], details: Dict[str, Any]) -> None:
+    def _show_context_size(self, view: Any, host: Dict[str, Any], details: Dict[str, Any],
+                           then: Optional[Callable[[Any], None]] = None) -> None:
         """Show the context size's row where the model chats, and under it what the host says of the model's context
-        and what the size does there."""
+        and what the size does there; then `then(view)`."""
         if not generates(details):
             return
         per_request = self.directory.capabilities(host).context_size
@@ -454,6 +483,8 @@ class ModelManagerDialog(Adw.Dialog):
         view.context_words.set_text(' '.join(words))
         view.context_size.row.set_visible(True)
         view.context_words.set_visible(True)
+        if then is not None:
+            then(view)
 
     def show_error(self, title: str, msg: str) -> None:
         """Displays an error message dialog."""

@@ -30,7 +30,7 @@ from src.engine.client import attached
 from src.engine.schema import validate_event
 from src.export import recipe_json
 from src.tools import contain, policy
-from test_chat_run import GIF, call, done, piece
+from test_chat_run import GIF, broken, call, done, piece
 from test_cli_agent import Workspace
 from test_cli_approval import Screen
 from test_cli_chat import BASES, CHILD, VERSION, WAIT, Piped, reply_begun, setUpModule, tearDownModule  # noqa: F401
@@ -136,6 +136,19 @@ class ShowTests(Case):
 
 
 class RunTests(Case):
+    def test_a_run_ended_as_its_host_refused_a_request_as_too_long_says_the_size_and_the_command(self):
+        # WP-324: as `tureen run` does. The run's model is the one its role is bound to, which its record does not
+        # name: the refused reply's end does.
+        self.keep(prompted('Look.', roles=ORCHESTRATOR))
+        self.script.append(broken(message='maximum context length is 4096 tokens'))
+        status, out, err = self.tureen('recipe', 'run', 'Asked')
+        self.assertEqual((status, out), (statuses.LIMIT, ''))
+        self.assertNotIn('target', self.request())
+        self.assertEqual(err.splitlines()[-2:], [
+            'tureen: Tureen does not know this model’s context.',
+            'tureen: Set the model’s context size with: tureen settings model --host Local --model one '
+            '--context-size 4096'])
+
     def test_a_kept_steps_recipe_by_its_name_in_any_case(self):
         self.keep(steps(('kit_read', {'key': '{{topic}}'}), ('kit_store', {'kind': 'text', 'text': 'It is {{topic}}.'}),
                         variables=TYPED[:1]))

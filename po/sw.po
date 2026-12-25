@@ -464,6 +464,48 @@ msgstr "Ukubwa wa muktadha uliouipa modeli hii: {0}"
 msgid "Context the host reports: {0}"
 msgstr "Muktadha ambao seva mwenyeji inaripoti: {0}"
 
+#: src/too_long.py
+msgid "The server refused this request as too long for the model’s context."
+msgstr "Seva ilikataa ombi hili kwa kuwa ni refu mno kwa muktadha wa modeli."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which the host reports."
+msgstr "Tureen ilitumia muktadha wa tokeni {0}, ambao seva mwenyeji inaripoti."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which you gave this model."
+msgstr "Tureen ilitumia muktadha wa tokeni {0}, ambao uliipa modeli hii."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which this request’s options name."
+msgstr "Tureen ilitumia muktadha wa tokeni {0}, ambao chaguo za ombi hili zinataja."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which is assumed: the host does not say."
+msgstr "Tureen ilitumia muktadha wa tokeni {0}, ambao unadhaniwa: seva mwenyeji haisemi."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens."
+msgstr "Tureen ilitumia muktadha wa tokeni {0}."
+
+#: src/too_long.py
+msgid "Tureen does not know this model’s context."
+msgstr "Tureen haijui muktadha wa modeli hii."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Set the model’s context size with: {0}"
+msgstr "Weka ukubwa wa muktadha wa modeli kwa: {0}"
+
+#: src/widgets/timeline.py
+msgid "Set Context Size…"
+msgstr "Weka ukubwa wa muktadha…"
+
 #: src/context.py
 #, python-brace-format
 msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."

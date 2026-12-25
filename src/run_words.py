@@ -456,6 +456,35 @@ def first_model(run) -> Optional[dict]:
     return None
 
 
+def refusal_of(run, node, found: Optional[list] = None):
+    """The refusal as too long (`too_long.Refusal`, WP-324) of a reply of the run whose item is `node`, with the host
+    and the model that reply was asked of: what its end says; for one written before it did, a sub-agent's its
+    record's (`found`, the run's `agents`, where they are read already), the first agent's the log's where it says
+    one (`model_at`), else the run's request's; None for a reply that did not end so."""
+    from . import too_long
+    kind, fields, _children = _parts(node)
+    if kind != 'message' or fields.get('role') != 'assistant' or too_long.refusal(ours(fields)) is None:
+        return None
+    owner = fields.get('owner')
+    target = (_parts(run)[1].get('request') or {}).get('target')
+    if owner:
+        target = next((agent.target for agent in (agents(run) if found is None else found) if agent.id == owner), None)
+    else:
+        target = model_at(run, node['id'] if isinstance(node, dict) else node.id) or target
+    return too_long.refusal(ours(fields), target)
+
+
+def last_refusal(run):
+    """The refusal as too long (`refusal_of`) of the last reply of a run's first agent; None where that reply did not end
+    so."""
+    last = None
+    for node in _all(run):
+        kind, fields, _children = _parts(node)
+        if kind == 'message' and fields.get('role') == 'assistant' and not fields.get('owner'):
+            last = node
+    return refusal_of(run, last) if last is not None else None
+
+
 def took_over_words(fields: dict) -> Optional[str]:
     """What a person reads where the orchestrator's model takes over at a plan's approval (WP-289), in the timeline,
     from `tureen run` and `tureen history show`, from the item's or the event's fields; None for any other."""

@@ -83,6 +83,7 @@ tureen_sources = [
   'search_reader.py',
   'search_provider.py',
   'run_words.py',
+  'too_long.py',
   'drafts.py',
   'context.py',
   'daemon.py',

@@ -416,6 +416,48 @@ msgstr "이 모델에 지정한 컨텍스트 크기: {0}"
 msgid "Context the host reports: {0}"
 msgstr "호스트가 알려 준 컨텍스트: {0}"
 
+#: src/too_long.py
+msgid "The server refused this request as too long for the model’s context."
+msgstr "서버가 이 요청이 모델의 컨텍스트에 비해 너무 길다며 거부했습니다."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which the host reports."
+msgstr "Tureen은 호스트가 알려 준 {0}토큰의 컨텍스트를 기준으로 했습니다."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which you gave this model."
+msgstr "Tureen은 이 모델에 지정한 {0}토큰의 컨텍스트를 기준으로 했습니다."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which this request’s options name."
+msgstr "Tureen은 이 요청의 옵션이 정한 {0}토큰의 컨텍스트를 기준으로 했습니다."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which is assumed: the host does not say."
+msgstr "Tureen은 가정한 {0}토큰의 컨텍스트를 기준으로 했습니다. 호스트가 알려 주지 않습니다."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens."
+msgstr "Tureen은 {0}토큰의 컨텍스트를 기준으로 했습니다."
+
+#: src/too_long.py
+msgid "Tureen does not know this model’s context."
+msgstr "Tureen은 이 모델의 컨텍스트를 알지 못합니다."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Set the model’s context size with: {0}"
+msgstr "다음 명령으로 모델의 컨텍스트 크기를 설정하세요: {0}"
+
+#: src/widgets/timeline.py
+msgid "Set Context Size…"
+msgstr "컨텍스트 크기 설정…"
+
 #: src/context.py
 #, python-brace-format
 msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."

@@ -25,6 +25,9 @@ length) shows that word, dim, at the row's end while the field is empty: emptied
 Given `check`, a value is checked by it in place of the descriptor (`settings_descriptors.validate`): it raises
 `SettingRefused` in words of its own (a model's context size, `agent.context.check_size`).
 
+`offer(value)` types a value into a row that is applied, once its own has come, for the person to apply or change; the
+row writes nothing of itself (the context size a host named as it refused a request).
+
 A row may also be made unavailable from outside (`set_available`): it cannot be changed then, and keeps its value
 (Preferences' `FOLLOWS`: `search.message_text` while `search.enabled` is off).
 """
@@ -58,6 +61,9 @@ class SettingRow:
         self.question = None  # the question shown now, for tests
         self._stored = None  # the value last told
         self._settle = 0
+        self._offering = False  # to be focused once its value has come, `_offered` typed into it (`offer`)
+        self._offered = None
+        self._mapping = 0  # the handler that waits for the row to be on screen for it
         self._closed = False
         self.available = True  # see `set_available`
         self._ready = False  # whether the row may be changed, as far as its own state goes
@@ -291,6 +297,33 @@ class SettingRow:
         self._show_value(value)
         self._show_help()
         self.reset.set_visible(layer == self.layer)
+        if self._offering:
+            self._type_offered()
+
+    def offer(self, value):
+        """Focus the row, with `value` typed into it where one is given: not written until the person applies it."""
+        self._offering, self._offered = True, value
+        if self.loaded:
+            self._type_offered()
+
+    def _type_offered(self, *args):
+        """Focus the row and type what is offered, once the row is on screen: a dialog that is still opening gives the
+        focus to its first row as it is shown. Typed after the focus, as the row then shows its button to apply it."""
+        if self._closed or not self._offering:
+            return False
+        if not self.row.get_mapped():
+            if not self._mapping:
+                self._mapping = self.row.connect('map', lambda *_a: GLib.idle_add(self._type_offered))
+            return False
+        if self._mapping:
+            self.row.disconnect(self._mapping)
+            self._mapping = 0
+        value, self._offering, self._offered = self._offered, False, None
+        self.row.grab_focus()
+        if value is not None:
+            self.row.set_text(str(value))
+            self.row.set_position(-1)
+        return False
 
     def _show_value(self, value):
         row = self.row
