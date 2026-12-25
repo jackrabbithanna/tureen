@@ -6,19 +6,21 @@ renamed first and kept under `legacy_` names while the types moved; version 19 d
 A run's log holds the AG-UI events it stored, numbered by `sequence`; `run_changes` holds what A2A saw,
 numbered by `generation`, which the store writes into each change it keeps. An event, the change it brings and
 what it implies for `messages`, their artifacts and search are written in one transaction. The derived rows can be dropped and written again from the log.
+The store holds, in memory, what the log of a run it is writing implies so far (`_Held`), so that an event writes the rows
+it changes alone; whatever does not match what is held is derived whole from the log.
 """
 import json
 import sqlite3
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from gettext import gettext as _
 from typing import Any, Optional
 
 from .engine import events, records
 from .engine.records import OPEN, TERMINAL, supersedes
 from .history import QUICK
-from .run_derived import DERIVING, READ, SEARCHED, derive_run
+from .run_derived import DERIVING, READ, SEARCHED, Fold, fold_run
 from .store_common import Repository
 
 # Today's tables that the new schema takes the names of.
@@ -265,6 +267,8 @@ EVENT_COLUMNS = 'e.ordinal, e.sequence, e.stretch_id, e.type, e.at, e.event, e.c
 MESSAGE_COLUMNS = 'uid, run_id, position, role, name, content, tool_calls, tool_call_id'
 # After these, a start event's content is already in a derived row.
 CLOSING = ('TEXT_MESSAGE_END', 'TOOL_CALL_END', 'RUN_ERROR', 'SUBAGENT_ERROR')
+# How many runs' folds are held at once, the least lately written let go first: one let go costs a whole derivation.
+MOST_HELD = 16
 
 
 class RunStoreError(Exception):
@@ -327,6 +331,20 @@ class RunChange:
     state: Optional[str] = None
     status_message: Any = None
     usage: Any = None
+
+
+@dataclass
+class _Held:
+    """What the log of a run being written implies up to `sequence`, and what it was made with: `before`, the highest
+    position of the session's other current messages and the messages the run replaces (`RunDatabase._before`), and
+    `seen`, the connection that wrote it and what it had seen of the others' writes (`RunDatabase._seen`).
+    `lacking` are the artifacts its messages name that had no row when they were written."""
+    session_id: str
+    fold: Fold
+    sequence: int
+    before: tuple
+    seen: tuple
+    lacking: set = field(default_factory=set)
 
 
 def plan_approval(value) -> Optional[dict]:
@@ -407,6 +425,9 @@ class RunDatabase(Repository):
         super().__init__(connections)
         self.artifacts = artifacts
         self.settings = settings
+        # run id -> `_Held`, the least lately written first. A transaction takes a run's out (`_fold_held`, into its `run`)
+        # and puts it back once it has committed (`_keep`): one rolled back leaves none, never one ahead of the log.
+        self._folds: dict = {}
 
     # Sessions. Listing, pinning and reading search come later.
 
@@ -637,6 +658,8 @@ class RunDatabase(Repository):
             ids = self.artifacts.delete_rows(conn, self.artifacts.held_by_session(conn, session_id))
             deleted = conn.execute('DELETE FROM sessions WHERE id=?', (session_id,)).rowcount
             conn.commit()
+        for run_id in [run_id for run_id, held in list(self._folds.items()) if held.session_id == session_id]:
+            self._folds.pop(run_id, None)
         self.artifacts.remove_files(ids)
         return bool(deleted)
 
@@ -868,6 +891,7 @@ class RunDatabase(Repository):
             for item in applied:
                 self._change(conn, run, item, at)
             conn.commit()
+            self._keep(run)
         return sequence, run['generation']
 
     def record_change(self, run_id, change, at=None, expected_generation=None):
@@ -883,6 +907,7 @@ class RunDatabase(Repository):
                 raise StaleGeneration(run_id, run['generation'])
             self._change(conn, run, change, at)
             conn.commit()
+            self._keep(run)
         return run['generation']
 
     def set_content(self, run_id, sequence, content):
@@ -902,8 +927,13 @@ class RunDatabase(Repository):
             conn.execute('UPDATE run_events SET content=? WHERE session_id=? AND ordinal=? AND sequence=?', (content, *key))
             if conn.execute(f'SELECT 1 FROM run_events WHERE session_id=? AND ordinal=? AND sequence>? AND type IN {CLOSING}',
                             key).fetchone():
-                self._derive(conn, run)
+                held = self._fold_held(run, run['last_sequence'])
+                # Nothing is derived from a message or call still open, nor ever from reasoning.
+                if held is None or not self._stands(conn, run, held) or (
+                        row['type'] in READ and not held.fold.waits_for(sequence)):
+                    self._derive(conn, run)
             conn.commit()
+            self._keep(run)
 
     def close_interrupted(self, at=None):
         """Close the runs a stopped daemon left unfinished. Called by the process that owns the store, as it opens it.
@@ -924,6 +954,7 @@ class RunDatabase(Repository):
                 self._close(conn, run, at)
                 run = self._read_run(conn, run_id)
                 conn.commit()
+            self._folds.pop(run_id, None)
             closed.append(run)
         return closed
 
@@ -1194,28 +1225,92 @@ class RunDatabase(Repository):
         return run
 
     def _append(self, conn, run, stretch_id, event, at):
-        sequence = run['last_sequence'] + 1
+        sequence, text = run['last_sequence'] + 1, _dump(event)
         conn.execute('INSERT INTO run_events(session_id,ordinal,sequence,stretch_id,type,at,event) VALUES (?,?,?,?,?,?,?)',
-                     (run['session_id'], run['ordinal'], sequence, stretch_id, event['type'], at, _dump(event)))
+                     (run['session_id'], run['ordinal'], sequence, stretch_id, event['type'], at, text))
         conn.execute('UPDATE runs SET last_sequence=?, updated_at=? WHERE id=?', (sequence, at, run['id']))
         run['last_sequence'] = sequence
         # What the event implies for messages and search, in its transaction.
-        if event['type'] in DERIVING:
-            self._derive(conn, run)
+        self._follow(conn, run, event['type'], text)
         return sequence
 
-    def _derive(self, conn, run):
-        """Bring the run's derived rows in line with its log: the same derivation the rebuild makes."""
-        session_id = run['session_id']
-        events = [(row['type'], json.loads(row['event']), row['content']) for row in conn.execute(
-            f'SELECT type, event, content FROM run_events WHERE session_id=? AND ordinal=? AND type IN {READ} '
-            'ORDER BY sequence', (session_id, run['ordinal']))]
+    def _follow(self, conn, run, kind, text):
+        """Bring the run's derived rows in line with the event just stored, `text` as its row has it: the rows it
+        changed alone where what is held of the run is the log up to it, else all of them (`_derive`)."""
+        sequence = run['last_sequence']
+        held = self._fold_held(run, sequence - 1)
+        if kind in DERIVING and (held is None or not self._stands(conn, run, held)):
+            self._derive(conn, run)
+            return
+        if held is None:
+            return
+        held.sequence = sequence
+        if kind not in READ:
+            return
+
+        def content(start):
+            return conn.execute('SELECT content FROM run_events WHERE session_id=? AND ordinal=? AND sequence=?',
+                                (run['session_id'], run['ordinal'], start)).fetchone()[0]
+        # The event as the log gives it back, which nobody else holds; a start's text is read as what it opened ends.
+        changed = held.fold.feed(kind, json.loads(text), sequence, content)
+        self._supersede(conn, changed.superseded)
+        for message in changed.messages:
+            row = conn.execute(f'SELECT {MESSAGE_COLUMNS} FROM messages WHERE uid=? AND run_id=?',
+                               (message.uid, run['id'])).fetchone()
+            held.lacking |= self._write_message(conn, run, message, row)
+
+    @staticmethod
+    def _before(conn, run):
+        """What a run's derivation is given of the session around it: the highest position of the other runs' current
+        messages, and the messages it replaces."""
         last = conn.execute('SELECT position FROM messages WHERE session_id=? AND is_current AND run_id<>? '
-                            'ORDER BY position DESC LIMIT 1', (session_id, run['id'])).fetchone()
-        derived = derive_run(run['id'], run['request'], events, last[0] if last else 0, self._replaced(conn, run))
-        for uid in derived.superseded:
-            if conn.execute('UPDATE messages SET is_current=0 WHERE uid=? AND is_current', (uid,)).rowcount:
-                self._unindex(conn, uid)
+                            'ORDER BY position DESC LIMIT 1', (run['session_id'], run['id'])).fetchone()
+        return last[0] if last else 0, RunDatabase._replaced(conn, run)
+
+    def _fold_held(self, run, sequence):
+        """What is held of the run, taken out for this transaction, where it is the log up to `sequence`; else None."""
+        held = run.get('fold') or self._folds.pop(run['id'], None)
+        run['fold'] = held if held is not None and held.sequence == sequence else None
+        return run['fold']
+
+    def _stands(self, conn, run, held):
+        """Whether what is held was made with the session around the run as it is now, no other connection has written
+        since, and no artifact a message was written without has come."""
+        return (held.seen == self._seen(conn) and held.before == self._before(conn, run)
+                and not any(self._is_kept(conn, one) for one in held.lacking))
+
+    @staticmethod
+    def _seen(conn):
+        """The connection, with SQLite's number that changes for it when another one, of any process, commits."""
+        return conn, conn.execute('PRAGMA data_version').fetchone()[0]
+
+    def _keep(self, run):
+        """Once a transaction of the run's has committed: hold what it left, or let go of a run that has ended."""
+        held = run.pop('fold', None)
+        if run['state'] in TERMINAL:
+            self._folds.pop(run['id'], None)
+        elif held is not None:
+            self._folds.pop(run['id'], None)
+            self._folds[run['id']] = held
+            for run_id in list(self._folds)[:-MOST_HELD]:
+                self._folds.pop(run_id, None)
+
+    @staticmethod
+    def _is_kept(conn, artifact_id):
+        return conn.execute('SELECT 1 FROM artifacts WHERE id=?', (artifact_id,)).fetchone() is not None
+
+    def _derive(self, conn, run):
+        """Bring the run's derived rows in line with its whole log, and hold what it implies."""
+        rows = conn.execute(
+            f'SELECT sequence, type, event, content FROM run_events WHERE session_id=? AND ordinal=? AND type IN {READ} '
+            'ORDER BY sequence', (run['session_id'], run['ordinal'])).fetchall()
+        texts = {row['sequence']: row['content'] for row in rows}
+        before = self._before(conn, run)
+        fold = fold_run(run['id'], ((row['type'], json.loads(row['event']), row['sequence']) for row in rows), *before,
+                        texts.__getitem__)
+        held = run['fold'] = _Held(run['session_id'], fold, run['last_sequence'], before, self._seen(conn))
+        derived = fold.derived()
+        self._supersede(conn, derived.superseded)
         stored = {row['uid']: row for row in conn.execute(
             f'SELECT {MESSAGE_COLUMNS} FROM messages WHERE run_id=?', (run['id'],))}
         wanted = {message.uid for message in derived.messages}
@@ -1223,37 +1318,48 @@ class RunDatabase(Repository):
             self._unindex(conn, uid)
             conn.execute('DELETE FROM messages WHERE uid=?', (uid,))
         for message in derived.messages:
-            row = stored.get(message.uid)
-            values = (message.position, message.role, message.name, message.content, _dump(message.tool_calls),
-                      message.tool_call_id)
-            # A message names only artifacts that exist; one removed since is left out.
-            artifacts = [(index, artifact_id) for index, artifact_id in enumerate(message.artifacts)
-                         if conn.execute('SELECT 1 FROM artifacts WHERE id=?', (artifact_id,)).fetchone()]
-            if row is None:
-                conn.execute(f'INSERT INTO messages(session_id, {MESSAGE_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?)',
-                             (session_id, message.uid, run['id'], *values))
+            held.lacking |= self._write_message(conn, run, message, stored.get(message.uid))
+
+    def _supersede(self, conn, uids):
+        for uid in uids:
+            if conn.execute('UPDATE messages SET is_current=0 WHERE uid=? AND is_current', (uid,)).rowcount:
+                self._unindex(conn, uid)
+
+    def _write_message(self, conn, run, message, row):
+        """Write a message of the run where its row (`row`, None for none), its artifacts or its search entry differ.
+        Returns the artifacts it names that there are none of."""
+        values = (message.position, message.role, message.name, message.content, _dump(message.tool_calls),
+                  message.tool_call_id)
+        # A message names only artifacts that exist; one removed since is left out.
+        artifacts = [(index, artifact_id) for index, artifact_id in enumerate(message.artifacts)
+                     if self._is_kept(conn, artifact_id)]
+        lacking = set(message.artifacts) - {artifact_id for _index, artifact_id in artifacts}
+        if row is None:
+            conn.execute(f'INSERT INTO messages(session_id, {MESSAGE_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?)',
+                         (run['session_id'], message.uid, run['id'], *values))
+        else:
+            if (row['position'], row['role'], row['name'], row['content'], row['tool_calls'],
+                    row['tool_call_id']) != values:
+                conn.execute('UPDATE messages SET position=?, role=?, name=?, content=?, tool_calls=?, tool_call_id=? '
+                             'WHERE uid=?', (*values, message.uid))
+            if [tuple(item) for item in conn.execute('SELECT position, artifact_id FROM message_artifacts '
+                                                     'WHERE message_uid=? ORDER BY position', (message.uid,))] != artifacts:
+                conn.execute('DELETE FROM message_artifacts WHERE message_uid=?', (message.uid,))
             else:
-                if (row['position'], row['role'], row['name'], row['content'], row['tool_calls'],
-                        row['tool_call_id']) != values:
-                    conn.execute('UPDATE messages SET position=?, role=?, name=?, content=?, tool_calls=?, tool_call_id=? '
-                                 'WHERE uid=?', (*values, message.uid))
-                if [tuple(item) for item in conn.execute('SELECT position, artifact_id FROM message_artifacts '
-                                                         'WHERE message_uid=? ORDER BY position', (message.uid,))] != artifacts:
-                    conn.execute('DELETE FROM message_artifacts WHERE message_uid=?', (message.uid,))
-                else:
-                    artifacts = []
-            conn.executemany('INSERT INTO message_artifacts(message_uid,position,artifact_id) VALUES (?,?,?)',
-                             [(message.uid, index, artifact_id) for index, artifact_id in artifacts])
-            # Whether it is indexed now: a tool's result is when its content was parts, which a result's event
-            # never changes once it is written.
-            searched = row is not None and bool(row['content']) and (
-                row['role'] in SEARCHED and not message.told or (row['role'] == 'tool' and message.written))
-            if row is None or (searched, row['content']) != (message.searched, message.content):
-                if searched:
-                    self._unindex(conn, message.uid)
-                if message.searched:
-                    conn.execute('INSERT INTO message_search(session_id,message_uid,content) VALUES (?,?,?)',
-                                 (session_id, message.uid, message.content))
+                artifacts = []
+        conn.executemany('INSERT INTO message_artifacts(message_uid,position,artifact_id) VALUES (?,?,?)',
+                         [(message.uid, index, artifact_id) for index, artifact_id in artifacts])
+        # Whether it is indexed now: a tool's result is when its content was parts, which a result's event
+        # never changes once it is written.
+        searched = row is not None and bool(row['content']) and (
+            row['role'] in SEARCHED and not message.told or (row['role'] == 'tool' and message.written))
+        if row is None or (searched, row['content']) != (message.searched, message.content):
+            if searched:
+                self._unindex(conn, message.uid)
+            if message.searched:
+                conn.execute('INSERT INTO message_search(session_id,message_uid,content) VALUES (?,?,?)',
+                             (run['session_id'], message.uid, message.content))
+        return lacking
 
     @staticmethod
     def _replaced(conn, run):
@@ -1288,6 +1394,7 @@ class RunDatabase(Repository):
         self._index_title(conn, session_id)
         for row in conn.execute(f'SELECT {RUN_COLUMNS} FROM runs WHERE session_id=? ORDER BY ordinal',
                                 (session_id,)).fetchall():
+            self._folds.pop(row['id'], None)
             self._derive(conn, _run(row))
         return True
 
@@ -1310,6 +1417,7 @@ class RunDatabase(Repository):
         if change.state is not None:
             sets += ['state=?', 'status_message=?', 'finished_at=?']
             values += [change.state, _dump(change.status_message), at if change.state in TERMINAL else None]
+            run['state'] = change.state
         if change.usage is not None:
             sets.append('usage=?')
             values.append(_dump(change.usage))

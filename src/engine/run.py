@@ -277,6 +277,8 @@ class RunContext:
         self.resume: list = list(run.input.get('resume', []))
         self.tool_results: list = [m for m in run.input['messages'] if m.get('role') == 'tool']
         self.first: bool = run.first_stretch
+        self._read: list = []  # the run's stored events read so far (`history`), which never change once written
+        self._read_lock = threading.Lock()
 
     def starter_here(self) -> bool:
         """Whether the connection that started the run is still open (`Engine.starter_here`): a command's terminal
@@ -291,8 +293,19 @@ class RunContext:
     # Reading what the log says.
 
     def history(self) -> list:
-        """The run's stored events so far, as (sequence, event): what pending work is read from."""
-        return [(row['sequence'], row['event']) for row in self._run.read_events()]
+        """The run's stored events so far, as (sequence, event): what pending work is read from. Each is read from the
+        store once in a stretch: the list and each event are the caller's own, but what an event holds (its metadata, a
+        value, a list) is shared by every caller and is not to be changed. Safe from any thread."""
+        with self._read_lock:
+            last = self._read[-1][0] if self._read else 0
+            # From the last one read, which is there still unless the run was deleted.
+            rows = self._run.read_events(last - 1 if last else 0)
+            if last and (not rows or rows[0]['sequence'] != last):
+                self._read, rows = [], self._run.read_events()
+            elif last:
+                del rows[0]
+            self._read += [(row['sequence'], row['event']) for row in rows]
+            return [(sequence, dict(event)) for sequence, event in self._read]
 
     def tree(self) -> dict:
         """The run so far as a reader folds its stored events, each message's and call's text included: what a

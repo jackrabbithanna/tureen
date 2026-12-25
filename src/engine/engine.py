@@ -348,8 +348,8 @@ class _Run:
         except Exception:
             log.exception('The order of run %s could not be read back from the log', self.task_id)
 
-    def read_events(self):
-        return self.run_store.read_events(self.task_id)
+    def read_events(self, after=0):
+        return self.run_store.read_events(self.task_id, after)
 
     def read_other(self, task_id):
         """Another run of this run's session: (its row, its stored events, the message that started it). Any
