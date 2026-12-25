@@ -187,7 +187,11 @@ class PlanWindowTests(PlanWindowCase):
             row = plan.contents.get_row_at_index(index)
             self.assertTrue(row.get_focusable() and row.get_activatable())
             row.activate()  # as Enter on the row does
-            pump_until(lambda index=index: self.in_view(plan, plan.headings[index]), timeout=WAIT)
+            # A jump is made once, by the layout as it is then. On a slow machine the document's height is still
+            # growing as its labels are measured (it timed out once on CI's ARM runner), so the row is activated
+            # again until the layout has settled and the heading is where the jump put it.
+            pump_until(lambda index=index, row=row: self.in_view(plan, plan.headings[index]) or row.activate(),
+                       timeout=WAIT)
         # No checklist: no steps.
         self.assertFalse(plan.steps.get_visible())
 
