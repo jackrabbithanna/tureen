@@ -18,8 +18,7 @@ from . import events as ev
 log = logging.getLogger(__name__)
 
 # The end event of each start event whose pieces are joined, and the key both carry.
-ENDS = {ev.TEXT_MESSAGE_END: ev.TEXT_MESSAGE_START, ev.REASONING_MESSAGE_END: ev.REASONING_MESSAGE_START,
-        ev.TOOL_CALL_END: ev.TOOL_CALL_START}
+ENDS = ev.ENDS
 # The start event each passing event is a piece of.
 PIECES = {piece: start for start, (piece, _key) in ev.CONTENT.items()}
 

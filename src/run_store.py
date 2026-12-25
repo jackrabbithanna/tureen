@@ -347,6 +347,25 @@ class _Held:
     lacking: set = field(default_factory=set)
 
 
+@dataclass
+class KeptDetails:
+    """What one caller of `RunDatabase.context_details` has read of its session: `events` as it answered, and `given`,
+    each user's message with the (ordinal, sequence) of the event that gave it; `at`, the (ordinal, sequence) up to which
+    neither can change any more, the first `whole` events; and `runs`, each run they are of, as (ordinal, id, last
+    sequence) when they were read. What is after `at` is dropped and read again each time."""
+    events: list = field(default_factory=list)
+    given: dict = field(default_factory=dict)
+    whole: int = 0
+    at: tuple = (-1, 0)
+    runs: list = field(default_factory=list)
+
+    def stands(self, runs):
+        """Whether what is kept is still what the session's runs `runs` have up to `at`: the same runs up to there, and
+        nothing written since to one before the run it ends in, whose later events are read."""
+        return ([run[:2] for run in runs if run[0] <= self.at[0]] == [run[:2] for run in self.runs if run[0] <= self.at[0]]
+                and [run for run in runs if run[0] < self.at[0]] == [run for run in self.runs if run[0] < self.at[0]])
+
+
 def plan_approval(value) -> Optional[dict]:
     """A session's approval of its plan as its row keeps it (`{at, taskId, text, version?}`, `version` the plan document's
     it approved, WP-331), or None: none, or one not in that shape."""
@@ -999,7 +1018,7 @@ class RunDatabase(Repository):
         with self._get_conn() as conn:
             return _context_messages(conn, session_id)
 
-    def context_details(self, session_id):
+    def context_details(self, session_id, kept=None):
         """What the session's current messages leave out, for the runs that hold one, read in one query that
         folds no log and decodes no whole event, from one snapshot: `{'messages': context_messages,
         'runs': {run id: state}, 'events': [...]}`.
@@ -1016,7 +1035,13 @@ class RunDatabase(Repository):
         (`events.PLAN_ANSWERED`), and each model a stretch was asked of where it is not the run's record's
         (`events.STRETCH_MODEL`, WP-289), its `value` as `ours` and its `name` as `name`. `given`: {message id: sequence} of the user's messages each
         stretch was given as it started (its `RUN_STARTED`), the first stretch to give one; nothing else is read of
-        `RUN_STARTED`, nor the task's changes."""
+        `RUN_STARTED`, nor the task's changes.
+
+        `kept`, a `KeptDetails` one caller gives each time, keeps the events read, so that each is read once: an event
+        never changes once stored, but a reasoning start's text grows until it ends, so those from the first still open
+        are read again. The messages and the runs' states are always read. What an event's `ours` holds is then
+        shared by every answer, and is not to be changed."""
+        kept = KeptDetails() if kept is None else kept
         ours = f'$.metadata."{events.TUREEN}"'
         with self._get_conn() as conn:
             began = not conn.in_transaction
@@ -1025,9 +1050,15 @@ class RunDatabase(Repository):
             try:
                 messages = _context_messages(conn, session_id)
                 held = 'SELECT DISTINCT run_id FROM messages WHERE session_id=? AND is_current'
-                runs = {row['id']: row['state'] for row in conn.execute(
-                    f'SELECT id, state FROM runs WHERE session_id=? AND id IN ({held})', (session_id, session_id))}
-                rows = conn.execute(f"""SELECT r.id AS run_id, e.sequence, e.stretch_id, e.type,
+                found = conn.execute(f'SELECT ordinal, id, last_sequence, state FROM runs WHERE session_id=? AND id IN ({held}) '
+                                     'ORDER BY ordinal', (session_id, session_id)).fetchall()
+                runs = {row['id']: row['state'] for row in found}
+                holding = [(row['ordinal'], row['id'], row['last_sequence']) for row in found]
+                if not kept.stands(holding):
+                    kept.whole, kept.at = 0, (-1, 0)
+                kept.given = {uid: place for uid, place in kept.given.items() if place <= kept.at}
+                after = (kept.at[0], *kept.at)
+                rows = conn.execute(f"""SELECT r.ordinal, r.id AS run_id, e.sequence, e.stretch_id, e.type,
                         CASE WHEN e.type='REASONING_MESSAGE_START' THEN e.content END AS content,
                         CASE WHEN e.type='REASONING_ENCRYPTED_VALUE' THEN json_extract(e.event, '$.entityId')
                              ELSE json_extract(e.event, '$.messageId') END AS message_id,
@@ -1048,32 +1079,47 @@ class RunDatabase(Repository):
                              WHEN e.type='CUSTOM' THEN json_extract(e.event, '$.value') END AS ours
                     FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
                     WHERE r.session_id=? AND r.id IN ({held})
+                      AND r.ordinal>=? AND e.sequence>CASE WHEN r.ordinal=? THEN ? ELSE 0 END
                       AND (e.type IN ('TEXT_MESSAGE_START', 'TEXT_MESSAGE_END', 'REASONING_MESSAGE_START',
-                                      'REASONING_ENCRYPTED_VALUE', 'TOOL_CALL_START', 'TOOL_CALL_RESULT',
+                                      'REASONING_MESSAGE_END', 'REASONING_ENCRYPTED_VALUE', 'TOOL_CALL_START', 'TOOL_CALL_RESULT',
                                       'RUN_FINISHED', 'RUN_ERROR')
                            OR (e.type='CUSTOM' AND json_extract(e.event, '$.name') IN (?, ?, ?, ?, ?)))
-                    ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id, events.SUMMARY,
+                    ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id, *after, events.SUMMARY,
                                                        events.PLAN_GIVEN, events.SKILLS_GIVEN,
                                                        events.PLAN_ANSWERED, events.STRETCH_MODEL)).fetchall()
-                given = {}
-                for row in conn.execute(f"""SELECT e.sequence, json_extract(e.event, '$.input.messages') AS given
+                for row in conn.execute(f"""SELECT r.ordinal, e.sequence, json_extract(e.event, '$.input.messages') AS given
                         FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
                         WHERE r.session_id=? AND r.id IN ({held}) AND e.type='RUN_STARTED'
-                        ORDER BY r.ordinal, e.sequence""", (session_id, session_id)):
+                          AND r.ordinal>=? AND e.sequence>CASE WHEN r.ordinal=? THEN ? ELSE 0 END
+                        ORDER BY r.ordinal, e.sequence""", (session_id, session_id, *after)):
                     for message in json.loads(row['given']) if isinstance(row['given'], str) else ():
                         if isinstance(message, dict) and message.get('role') == 'user' and isinstance(message.get('id'), str):
-                            given.setdefault(message['id'], row['sequence'])
+                            kept.given.setdefault(message['id'], (row['ordinal'], row['sequence']))
             finally:
                 if began:
                     conn.rollback()
-        found = []
+        del kept.events[kept.whole:]
+        opened = {}  # reasoning started and not ended: (run, message) -> how many events are before it, and its place
         for row in rows:
             item = dict(row)
+            at = (item.pop('ordinal'), item['sequence'])
+            key = (item['run_id'], item['message_id'])
+            if item['type'] == events.REASONING_MESSAGE_END:
+                opened.pop(key, None)
+                continue
+            if item['type'] in (events.RUN_FINISHED, events.RUN_ERROR):  # what a stretch leaves open grows no more
+                opened = {one: place for one, place in opened.items() if one[0] != item['run_id']}
+            if item['type'] == events.REASONING_MESSAGE_START:
+                opened[key] = (len(kept.events), (at[0], at[1] - 1))
             item['ours'] = json.loads(item['ours']) if isinstance(item['ours'], str) else None
             if item['type'] == events.TEXT_MESSAGE_END:
                 item['ours'] = {key: value for key, value in item['ours'].items() if value is not None} or None
-            found.append(item)
-        return {'messages': messages, 'runs': runs, 'events': found, 'given': given}
+            kept.events.append(item)
+        kept.runs = holding
+        end = (holding[-1][0], holding[-1][2]) if holding else (-1, 0)
+        kept.whole, kept.at = min(opened.values(), default=(len(kept.events), end))
+        return {'messages': messages, 'runs': runs, 'events': [dict(item) for item in kept.events],
+                'given': {uid: place[1] for uid, place in kept.given.items()}}
 
     def newest_activity(self, session_id, activity_type, runs=None):
         """The newest activity of `activity_type` of a session's runs' first agents (no `subagentRunId`), among the

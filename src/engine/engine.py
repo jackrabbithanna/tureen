@@ -35,7 +35,7 @@ import jsonschema
 
 from ..artifact_ids import URL_PREFIX, ArtifactError, parse_artifact_url
 from ..history import QUICK
-from ..run_store import RunChange, RunFinished, SessionBusy, SessionTaken, StaleGeneration
+from ..run_store import KeptDetails, RunChange, RunFinished, SessionBusy, SessionTaken, StaleGeneration
 from ..settings_registry import RECORD_COMMANDS
 from ..settings_descriptors import MalformedSettings, SettingRefused
 from . import events as ev
@@ -386,8 +386,11 @@ class _Run:
     def context_messages(self):
         return self.run_store.context_messages(self.context_id)
 
-    def context_details(self):
-        return self.run_store.context_details(self.context_id)
+    def kept_details(self):
+        return KeptDetails()
+
+    def context_details(self, kept=None):
+        return self.run_store.context_details(self.context_id, kept)
 
     def newest_activity(self, activity_type, runs=None):
         return self.run_store.newest_activity(self.context_id, activity_type, runs)

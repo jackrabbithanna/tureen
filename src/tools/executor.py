@@ -2889,7 +2889,10 @@ class Executor:
     # What the run's log says.
 
     def _rows(self, context) -> list:
-        return self.runs.read_events(context.task_id)
+        """The run's stored events, which its stretch's context keeps as they are read (`RunContext.log_rows`), so that
+        each is read from the store once; from the store itself for a context that keeps none."""
+        kept = getattr(context, 'log_rows', None)
+        return kept() if kept is not None else self.runs.read_events(context.task_id)
 
     def _read(self, context) -> _Log:
         """The run's log, read in one pass (`_Log`). A call counts toward `limits.max_tool_calls` when its result

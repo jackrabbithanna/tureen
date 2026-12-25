@@ -1,7 +1,9 @@
-"""The derived rows written an event at a time (step 14, WP-322c): the fold fed event by event against the whole
-derivation, the rows of whole runs through the engine against a rebuild of a copy after every write, each case that is
-derived whole, and a run's history read once."""
+"""The derived rows written an event at a time (step 14, WP-322c): the fold fed event by event and the whole
+derivation, both against a frozen copy of the derivation as it was before the fold (`frozen_derive`); the rows of whole
+runs through the engine against a rebuild of a copy after every write; each case that is derived whole; and a run's log
+read once in a stretch, for its history and for the executor."""
 import copy
+import dataclasses
 import sqlite3
 import threading
 import unittest
@@ -15,10 +17,13 @@ from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.run import RunContext
 from src.providers.transport import ProviderError
-from src.run_derived import Fold, derive_run
-from src.run_store import MOST_HELD, RunChange, RunDatabase
+from src.run_derived import READ, Fold, derive_run
+from src.run_store import MOST_HELD, KeptDetails, RunChange, RunDatabase
 from src.run_words import TOLD
-from test_agent_subagents import SubagentCase, spawn, wait
+from src.settings_policy import MAX_TOOL_CALLS
+from src.tools.executor import Executor
+import frozen_derive
+from test_agent_subagents import ON, SubagentCase, spawn, wait
 from test_chat_run import LoopCase, WEATHER, answering, broken, call, done, piece, turn_of, waiting
 from test_comparison_run import ComparisonCase
 from test_decision_run import DecisionCase
@@ -98,8 +103,15 @@ LOGS = {
 }
 
 
+def plain(derived):
+    """What a derivation gave, whichever module's: each message's every field, and whether it is searched, in order; and
+    what it makes not current."""
+    return ([{**dataclasses.asdict(message), 'searched': message.searched} for message in derived.messages],
+            derived.superseded)
+
+
 class FoldTests(ShapesCase):
-    """The fold against `derive_run` over the log so far, after each event."""
+    """The fold, and `derive_run` over the log so far, against the frozen derivation after each event."""
 
     def walk(self, run_id, last, replaced, log):
         """Feed `log`; each start's text is short of its whole until something may read it."""
@@ -117,8 +129,11 @@ class FoldTests(ShapesCase):
             before = {message.uid: copy.deepcopy(message) for message in fold.derived().messages}
             changed = fold.feed(kind, copy.deepcopy(event), number, texts.get)
             after = fold.derived()
-            expected = derive_run(run_id, {}, [(kind, event, texts.get(at)) for kind, event, at in events], last, replaced)
-            self.assertEqual(after, expected, (number, kind))
+            so_far = [(kind, event, texts.get(at)) for kind, event, at in events]
+            expected = derive_run(run_id, {}, so_far, last, replaced)
+            frozen = plain(frozen_derive.derive_run(run_id, {}, copy.deepcopy(so_far), last, replaced))
+            self.assertEqual(plain(expected), frozen, (number, kind))
+            self.assertEqual(plain(after), frozen, (number, kind))
             self.assertEqual(changed.messages, [message for message in expected.messages
                                                 if before.get(message.uid) != message], (number, kind))
             self.assertEqual(changed.superseded, expected.superseded if not before else (), (number, kind))
@@ -178,15 +193,51 @@ def rows(conn):
 
 class Watched:
     """After every write of a run's events or text, the three tables against those a rebuild makes from the log in a
-    copy of the database in memory, so that the store under test, and the fold it holds, are never touched."""
+    copy of the database in memory, so that the store under test, and the fold it holds, are never touched. As the test
+    ends, each run's log against the frozen derivation, which the rebuild is not: the fold and `derive_run` alike."""
 
     def setUp(self):
         self.wrong, self.checked, self.chain, self.longest, self.wholes = [], 0, 0, 0, 0
+        self.whole = self.wrote = False
+        self.around = {}  # a run's id: the last position and what it replaces, as the store last gave its fold
         for name in ('append_event', 'set_content', 'close_interrupted'):
             self.wrap(name, self.compared)
         self.wrap('_derive', self.counted)
+        self.wrap('_write_message', self.writing)
+        follow = RunDatabase._follow
+
+        def followed(store, conn, run, kind, text):
+            self.wrote = False
+            follow(store, conn, run, kind, text)
+            self.chain += self.wrote
+            self.longest = max(self.longest, self.chain)
+            if run.get('fold') is not None:
+                self.around[run['id']] = run['fold'].before
+        patcher = patch.object(RunDatabase, '_follow', followed)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         super().setUp()
         self.addCleanup(lambda: self.assertEqual(self.wrong, []))
+        self.addCleanup(self.against_the_frozen)
+
+    def against_the_frozen(self):
+        """The fold fed step by step and `derive_run`, after every event they read of every run written, against the
+        frozen derivation."""
+        prefixes = 0
+        for run_id, (last, replaced) in self.around.items():
+            log = [(row['type'], row['event'], row['content']) for row in self.db.runs.read_events(run_id)
+                   if row['type'] in READ]
+            fold = Fold(run_id, last, replaced)
+            for number, (kind, event, _text) in enumerate(log):
+                fold.feed(kind, event, number, lambda at: log[at][2])
+                frozen = plain(frozen_derive.derive_run(run_id, {}, log[:number + 1], last, replaced))
+                self.assertEqual(plain(fold.derived()), frozen, (number, kind))
+                self.assertEqual(plain(derive_run(run_id, {}, log[:number + 1], last, replaced)), frozen, (number, kind))
+                prefixes += 1
+        with self.db._get_conn() as conn:
+            written = {row[0] for row in conn.execute(
+                'SELECT r.id FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal')}
+        self.assertLessEqual(written, set(self.around))  # no run was passed over
 
     def wrap(self, name, around):
         real = getattr(RunDatabase, name)
@@ -210,26 +261,35 @@ class Watched:
             finally:
                 made.conn.close()
         self.checked += 1
-        self.chain += name == 'append_event'
-        self.longest = max(self.longest, self.chain)
         return given
 
     def counted(self, store, _name, derive):
-        if not isinstance(store.connections, _Copy):
-            self.wholes += 1
-            self.chain = 0
-        return derive()
+        if isinstance(store.connections, _Copy):
+            return derive()
+        self.wholes += 1
+        self.chain, self.whole = 0, True
+        try:
+            return derive()
+        finally:
+            self.whole = False
+
+    def writing(self, store, _name, write):
+        if not self.whole and not isinstance(store.connections, _Copy):
+            self.wrote = True  # a message the fold said the event changed
+        return write()
 
     def assertStepped(self, least):
-        """At least `least` events in a row were written on one fold, and every write left the rebuild's rows."""
+        """At least `least` events in a row each went through the fold held and wrote the messages it said they
+        changed, with no whole derivation among them, and every write left the rebuild's rows."""
         self.assertEqual(self.wrong, [])
         self.assertGreaterEqual(self.longest, least)
 
 
 class AgentRunTests(Watched, SubagentCase):
     def test_a_run_of_thirty_two_turns_with_tools(self):
+        self.db.settings.set(MAX_TOOL_CALLS, None)
         replies = [[piece(f'Turn {turn}.' if turn % 3 else '', calls=[call('kit_read', key=f'{turn}-{number}')
-                                                                    for number in range(1 + turn % 3)]), done()]
+                                                                    for number in range(3 + turn % 3)]), done()]
                    for turn in range(31)]
         task = self.go(*replies, [piece('All read.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
@@ -237,7 +297,7 @@ class AgentRunTests(Watched, SubagentCase):
         self.assertStepped(250)
 
     def test_a_run_with_two_sub_agents(self):
-        self.child('Task A.', answering(piece('Reading.', calls=[call('kit_read', key='a')]), done()),
+        self.child('Task A.', answering(piece('Reading.', calls=[call('kit_read', key=key) for key in 'abcdefg']), done()),
                    answering(piece('A found 1.'), done()))
         self.child('Task B.', broken(piece('Half')), broken(piece('Half again')))
         task = self.go([piece('Starting.', calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b')]), done()],
@@ -251,7 +311,7 @@ class AgentRunTests(Watched, SubagentCase):
 
     def test_a_run_stopped_in_a_reply(self):
         entered = threading.Event()
-        self.script += [answering(piece('Reading.', calls=[call('kit_read', key='a')]), done()),
+        self.script += [answering(piece('Reading.', calls=[call('kit_read', key='a'), call('kit_read', key='b')]), done()),
                         waiting(entered, [piece('Half a')])]
         task = self.start()
         self.assertTrue(entered.wait(10))
@@ -301,14 +361,14 @@ class ChatRunTests(Watched, LoopCase):
         self.reach(task['id'], rec.COMPLETED)
         with self.db._get_conn() as conn:
             self.assertEqual(conn.execute('SELECT count(*) FROM messages WHERE NOT is_current').fetchone()[0], 4)
-        self.assertStepped(5)
+        self.assertStepped(3)
 
 
 class ComparisonRunTests(Watched, ComparisonCase):
     def test_a_comparison_one_of_whose_models_fails(self):
         self.answers['two'] = broken(piece('Half'))
         self.made(models=('one', 'two', 'three'))
-        self.assertStepped(5)
+        self.assertStepped(3)
 
 
 class DecisionRunTests(Watched, DecisionCase):
@@ -627,6 +687,236 @@ class HistoryTests(SubagentCase):
                 thread.join(10)
         self.assertEqual(wrong, [])
         self.assertEqual(context.history(), self.stored(run.id))
+
+    def test_a_start_s_text_is_read_again_until_what_it_opened_has_ended(self):
+        run = self.written()
+        context, asked = self.reading(run)
+
+        def read():
+            self.assertEqual(context.log_rows(), self.db.runs.read_events(run.id))
+            return [row['content'] for row in context.log_rows() if row['type'] in ev.CONTENT]
+        run.emit(start('m2'))
+        run.stream('m2', 'Tw')
+        run.emit(called('c1'))
+        run.stream('c1', '{"a"')
+        self.assertEqual(read(), ['One', 'Tw', '{"a"'])
+        run.text('m3', 'Three')
+        run.stream('m2', 'Two')
+        run.stream('c1', '{"a":1}')
+        self.assertEqual(read(), ['One', 'Two', '{"a":1}', 'Three'])
+        self.assertEqual(asked[-1], 2)  # from the last event before `m2`, which is open
+        run.end('m2')
+        self.assertEqual(read(), ['One', 'Two', '{"a":1}', 'Three'])
+        run.stream('c1', '{"a":12}')
+        self.assertEqual(read(), ['One', 'Two', '{"a":12}', 'Three'])
+        run.emit(call_end('c1'))
+        read()
+        asked.clear()
+        read()
+        self.assertEqual(set(asked), {self.db.runs.get_run(run.id)['last_sequence'] - 1})
+        # A run's error closes what it leaves open.
+        run.emit(start('m4'))
+        run.stream('m4', 'Fo')
+        run.error()
+        self.assertEqual(read(), ['One', 'Two', '{"a":12}', 'Three', 'Fo'])
+        asked.clear()
+        read()
+        self.assertEqual(set(asked), {self.db.runs.get_run(run.id)['last_sequence'] - 1})
+
+
+class KeptReadTests(SubagentCase):
+    """What the executor and a request read of the log through the stretch's context, at every read of whole runs,
+    against a read of the whole log in the same snapshot of the store."""
+
+    def setUp(self):
+        self.wrong, self.logs, self.details, self.most = [], 0, 0, 0
+        super().setUp()
+        executor_read, details = Executor._read, RunDatabase.context_details
+
+        def reading(executor, context):
+            def both():
+                kept = executor_read(executor, context)
+                # A context that keeps nothing: the whole log, from the store.
+                fresh = executor_read(executor, SimpleNamespace(task_id=context.task_id, context_id=context.context_id,
+                                                                profile=context.profile))
+                if kept != fresh:
+                    self.wrong.append('log')
+                return kept
+            self.logs += 1
+            self.most = max(self.most, len(executor.runs.read_events(context.task_id)))
+            return self.snapshot(executor.runs, both)
+
+        def detailing(store, session, kept=None):
+            def both():
+                given, fresh = details(store, session, kept), details(store, session)
+                if given != fresh or list(given['given']) != list(fresh['given']):
+                    self.wrong.append('details')
+                return given
+            self.details += kept is not None
+            return self.snapshot(store, both)
+        for owner, name, function in ((Executor, '_read', reading), (RunDatabase, 'context_details', detailing)):
+            patcher = patch.object(owner, name, function)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.addCleanup(lambda: self.assertEqual(self.wrong, []))
+
+    @staticmethod
+    def snapshot(store, read):
+        with store._get_conn() as conn:
+            began = not conn.in_transaction
+            if began:
+                conn.execute('BEGIN')
+            try:
+                return read()
+            finally:
+                if began:
+                    conn.rollback()
+
+    def assertRead(self, logs, details, most=0):
+        self.assertEqual(self.wrong, [])
+        self.assertGreaterEqual(self.logs, logs)
+        self.assertGreaterEqual(self.details, details)
+        self.assertGreaterEqual(self.most, most)
+
+    def test_a_run_of_thirty_two_turns_with_tools(self):
+        replies = [[piece(f'Turn {turn}.', thinking='Hmm.' if turn % 2 else '',
+                          calls=[call('kit_read', key=f'{turn}-{number}') for number in range(1 + turn % 3)]), done()]
+                   for turn in range(31)]
+        task = self.go(*replies, [piece('All read.'), done()])
+        self.assertEqual((task['status']['state'], len(self.calls)), (rec.COMPLETED, 32))
+        self.assertRead(60, 32, 350)
+
+    def test_a_run_with_a_sub_agent(self):
+        self.child('Task A.', *(answering(piece('Reading.', thinking='So.', calls=[call('kit_read', key=key)]), done())
+                                for key in 'abcd'), answering(piece('A found 1.'), done()))
+        task = self.go([piece('Go.', calls=[spawn('Task A.', name='a'), call('kit_read', key='b')]), done()],
+                       [piece(calls=[call('kit_read', key='c')]), done()],
+                       [piece(calls=[wait('a', seconds=30)]), done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertRead(12, 9)
+
+    def test_a_run_taken_up_again_after_an_answer(self):
+        task = self.go([piece('Reading.', calls=[call('kit_read', key='a')]), done()],
+                       [piece('Fetching.', calls=[call('kit_network', url='https://example.org')]), done()],
+                       tools=[*ON, 'kit_network'])
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        before = self.logs, self.details
+        self.script += [answering(piece(calls=[call('kit_read', key='b')]), done()), answering(piece('Fetched.'), done())]
+        self.assertEqual(self.respond(task['id'], 'allow_once')['status']['state'], rec.COMPLETED)
+        self.assertRead(before[0] + 3, before[1] + 2)
+
+    def test_a_run_stopped_as_it_thinks_and_the_session_s_next(self):
+        entered = threading.Event()
+        self.script += [answering(piece('Reading.', calls=[call('kit_read', key='a')]), done()),
+                        waiting(entered, [piece(thinking='Half a')])]
+        task = self.start()
+        self.assertTrue(entered.wait(10))
+        self.engine.cancel_task({'id': task['id']})
+        self.assertEqual(self.reach(task['id'], *rec.TERMINAL)['status']['state'], rec.CANCELED)
+        before = self.logs, self.details
+        task = self.run_agent([piece('Reading.', calls=[call('kit_read', key='b')]), done()], [piece('Read.'), done()],
+                              context_id=task['contextId'])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertRead(before[0] + 3, before[1] + 2)
+
+
+class KeptDetailsTests(ShapesCase):
+    """`RunDatabase.context_details` with what one caller keeps, against a read of the whole."""
+
+    def read(self, session, kept):
+        given, fresh = self.runs.context_details(session, kept), self.runs.context_details(session)
+        self.assertEqual(given, fresh)
+        self.assertEqual(list(given['given']), list(fresh['given']))
+        return given
+
+    def test_every_shape_read_after_every_event(self):
+        kept, read, check = KeptDetails(), [], self.check
+
+        def checking(session):
+            nonlocal kept
+            if read and read[-1] != session:
+                kept = KeptDetails()
+            read.append(session)
+            self.read(session, kept)
+            return check(session)
+        with patch.object(self, 'check', checking):
+            self.every_shape()
+        self.assertGreater(len(read), 90)
+
+    def test_a_reasoning_s_text_is_read_again_until_it_ends(self):
+        session, kept = self.session(), KeptDetails()
+        first = Run(self, session)
+        first.start(user('u', 'Hi'))
+        first.text('m1', 'One')
+        self.read(session, kept)
+        self.assertEqual((kept.at, kept.whole), ((1, 3), 2))
+        first.emit({'type': 'REASONING_START', 'messageId': 'r'})
+        first.emit({'type': 'REASONING_MESSAGE_START', 'messageId': 'r', 'role': 'reasoning'})
+        first.stream('r', 'Hm')
+        self.assertEqual(self.read(session, kept)['events'][-1]['content'], 'Hm')
+        first.text('m2', 'Two')
+        self.assertEqual((kept.at, kept.whole), ((1, 4), 2))
+        first.stream('r', 'Hmm')
+        self.assertEqual(self.read(session, kept)['events'][2]['content'], 'Hmm')
+        first.emit({'type': 'REASONING_MESSAGE_END', 'messageId': 'r'})
+        self.read(session, kept)
+        self.assertEqual((kept.at, kept.whole), ((1, 8), 5))
+        # The session's next run, once this one has ended.
+        first.finish()
+        second = Run(self, session)
+        second.start(user('v', 'And?'))
+        second.text('n1', 'Yes')
+        self.read(session, kept)
+        self.assertEqual((kept.at, kept.whole), ((2, 3), 8))
+        # An earlier run with another event would be read again (a session has one run at a time, so none comes).
+        runs = kept.runs
+        self.assertTrue(kept.stands(runs))
+        self.assertTrue(kept.stands([runs[0], (*runs[1][:2], 9)]))
+        self.assertFalse(kept.stands([(*runs[0][:2], 99), runs[1]]))
+        self.assertFalse(kept.stands(runs[1:]))
+
+    def test_a_run_whose_messages_are_replaced_is_left_out(self):
+        session, kept = self.session(), KeptDetails()
+        first = Run(self, session)
+        first.start(user('u', 'Hi'))
+        first.text('m1', 'One')
+        first.finish()
+        self.assertEqual(list(self.read(session, kept)['given']), ['u'])
+        run = Run(self, session, request={'kind': 'chat', 'supersedes': ['u', 'm1']})
+        run.start(user('v', 'Hello'))
+        given = self.read(session, kept)
+        self.assertEqual((list(given['runs']), list(given['given'])), ([run.id], ['v']))
+
+    def test_messages_given_after_a_reasoning_never_ended_go_with_their_run(self):
+        session, kept = self.session(), KeptDetails()
+        first = Run(self, session)
+        first.start(user('u', 'Hi'))
+        first.text('m1', 'One')
+        first.emit({'type': 'REASONING_START', 'messageId': 'r'})
+        first.emit({'type': 'REASONING_MESSAGE_START', 'messageId': 'r', 'role': 'reasoning'})
+        # Ended with no event that says so, as the engine never ends a run.
+        self.runs.record_change(first.id, RunChange(status(COMPLETED), COMPLETED))
+        second = Run(self, session)
+        second.start(user('v', 'And?'))
+        second.text('n1', 'Yes')
+        self.assertEqual(list(self.read(session, kept)['given']), ['u', 'v'])
+        self.assertEqual((kept.at, kept.whole), ((1, 4), 2))  # inside the first run, though the second is read
+        with self.db._get_conn() as conn:
+            conn.execute('UPDATE messages SET is_current=0 WHERE run_id=?', (second.id,))
+            conn.commit()
+        self.assertEqual(list(self.read(session, kept)['given']), ['u'])
+
+    def test_what_a_caller_does_with_an_answer_changes_nobody_else_s(self):
+        session, kept = self.session(), KeptDetails()
+        run = Run(self, session)
+        run.start(user('u', 'Hi'))
+        run.text('m1', 'One')
+        given = self.runs.context_details(session, kept)
+        given['events'][0].clear()
+        del given['events'][1:]
+        given['given'].clear()
+        given['messages'].clear()
+        self.assertEqual(len(self.read(session, kept)['events']), 2)
 
 
 if __name__ == '__main__':

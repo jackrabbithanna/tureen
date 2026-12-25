@@ -37,6 +37,9 @@ PASSING = frozenset({TEXT_MESSAGE_CONTENT, TOOL_CALL_ARGS, REASONING_MESSAGE_CON
 CONTENT = {TEXT_MESSAGE_START: (TEXT_MESSAGE_CONTENT, 'messageId'),
            REASONING_MESSAGE_START: (REASONING_MESSAGE_CONTENT, 'messageId'),
            TOOL_CALL_START: (TOOL_CALL_ARGS, 'toolCallId')}
+# The end event of each of them, which carries the same key.
+ENDS = {TEXT_MESSAGE_END: TEXT_MESSAGE_START, REASONING_MESSAGE_END: REASONING_MESSAGE_START,
+        TOOL_CALL_END: TOOL_CALL_START}
 
 # Interrupt reasons, outcome kinds, resume statuses, and ACP's four kinds of permission option.
 APPROVAL, QUESTION, LIMIT, PAUSED = 'tureen:approval', 'tureen:question', 'tureen:limit', 'tureen:paused'
