@@ -1,7 +1,7 @@
 """The user's page on planning (`documentation/planning.md`, step 12, WP-288), read against the source: what the page
 quotes in bold is a msgid of the template, or an instance of one (`test_step9_documentation.Words`), but for the
 page's own few words of emphasis; the card's three answers, the three endings of a plan not approved and the terminal's
-keys are the source's, in its order; the bounds of a plan and of a question with options, the setting's key, label and
+keys are the source's, in its order; the bounds of a plan, of its document, of a comment's quote and of a question with options, the setting's key, label and
 words, and the role's name are the source's; the classes a planning run refuses are the policy's; every `tureen` the
 page gives is the parser's, with its options; every link of the page, and every link to it, reaches a heading. And
 `agents.md`, whose sections on the plan, Plan first and questions with options moved here, keeps a paragraph that links
@@ -13,7 +13,7 @@ import re
 import shlex
 import unittest
 
-from src import run_store
+from src import plan_comments, run_store, run_words
 from src.agent import ask_user, plan as plans, plan_document, plan_first
 from src.cli import approver, statuses
 from src.rule_words import risk_words
@@ -30,24 +30,29 @@ from test_tool_policy import CHANGES, call
 NAME = 'planning.md'
 # The page's own words of emphasis, in bold, which are no label of the app's; every other bold span is the app's.
 EMPHASIS = {
-    'One for each session, every version kept.', 'A turn made again.', 'Given to later runs.',
-    'Cleared by the orchestrator', 'Named to later runs,', 'The session\'s document.',
-    'In the timeline', 'In the timeline,', 'Never asked about, and not counted.',
-    'Never asked about, and not counted', 'The switch', 'Kept through a summary.',
-    'The switches:', 'The approval,', 'A line where there is nothing to show:', 'The session\'s plan:',
-    'Each sub-agent\'s plan', 'A later run is told the plan once, as it begins,', 'Not told',
-    'Until the later run writes its own,', 'A summary keeps the newest plan', 'for this session,', 'as a default,',
-    'in a [saved agent](agents.md#saved-agents),', 'for one run,', 'It needs the plan.', 'Decided as a run begins.',
+    'One for each session, every version kept.', 'A turn made again.', 'Cleared by the orchestrator',
+    'The session\'s document.', 'In the timeline', 'In the timeline,', 'Never asked about, and not counted.',
+    'Never asked about, and not counted', 'The switch', 'The switches:', 'The approval,',
+    'A line where there is nothing to show:', 'for this session,', 'as a default,',
+    'in a [saved agent](agents.md#saved-agents),', 'for one run,', 'Decided as a run begins.',
     'A refusal, not a question.', 'The orchestrator\'s own requests are not refused.',
     'A command does not keep running.', 'A test that only reads runs as it would after the approval,',
     'A test that writes into the project\'s folders cannot,', 'A test that writes under `/tmp` runs:',
-    'On the Plan page,', 'In place of the one before', 'The approval is the session\'s.',
-    'Unbound,', 'Bound', 'Held as the orchestrator\'s model is:', 'The orchestrator\'s model must be there too.',
+    'On the Plan page,', 'The approval is the session\'s.', 'Unbound,', 'Bound',
+    'Held as the orchestrator\'s model is:', 'The orchestrator\'s model must be there too.',
     'A sub-agent started while the run plans,', 'What the change of model costs,', 'The prompt cache.',
     'The planner\'s reasoning.', 'The context.', 'Where it is said.', 'In the window', 'On a terminal',
-    'With nobody to ask,', 'Who has it.', 'A plan given as it starts.', 'What the orchestrator reads of it.',
+    'With nobody to ask,', 'Who has it.', 'What the orchestrator reads of it.',
     'Nobody approves a sub-agent\'s plan,', 'In `tureen run`\'s last lines,', 'In `tureen history show`,',
     '`tureen run`', '`tureen run --plan-first`', '`tureen history show`', '`tureen history plan`',
+    'A document has at most 64 KiB.', 'A short answer that is no plan,', 'A summary keeps the plan.',
+    'A version written while you read', 'Approved again,', 'Beside the document', 'Each sub-agent\'s steps,',
+    'In Tureen, not in the working folder.', 'In an export.', 'It needs the steps\' tool.',
+    'Later runs are told of it:', 'On all of it:', 'On words of it:', 'Once the document is cleared,', 'One line,',
+    'Removed with the session.', 'Steps given as it starts.', 'The agent may revise the document,', 'The document,',
+    'The document:', 'The newest 50 versions are kept,', 'The steps,', 'Two buttons:', 'Unchanged,',
+    'What is refused.', 'What to do with it:', 'With no terminal', 'You do not edit the plan.',
+    '[The plan document](#the-plan-document)', '[The steps](#the-steps)',
 }
 # The setting a question waits for.
 WAIT = 'approval.wait_seconds'
@@ -115,13 +120,13 @@ class WordsTests(unittest.TestCase):
                       f'with a line of words read next (**What to change:**), and `{keys[approver.PLAN_STOP]}` stops '
                       'the run.', said)
         self.assertIn(f'**{approver.plan_needs_words()}**', said)
-        self.assertIn(f'ends with the plan as its answer and status {statuses.REFUSED}', said)
+        self.assertIn(f'such a run plans and ends with status {statuses.REFUSED}', said)
         self.assertEqual((approver.PLAN_APPROVE, approver.PLAN_REVISE, approver.PLAN_STOP), plan_first.OPTIONS)
 
 
 class SourceTests(unittest.TestCase):
     def test_a_plan_s_bounds_are_the_tool_s(self):
-        said = section(NAME, 'The plan')
+        said = section(NAME, 'The steps')
         self.assertIn(f'**{plans.UpdatePlan().title}** (`{plans.NAME}`)', said)
         self.assertIn(f'A plan has at most {plans.MOST_STEPS} steps of {plans.STEP_CHARS} characters each, and an '
                       f'explanation of at most {plans.EXPLANATION_CHARS:,}.', said)
@@ -131,8 +136,22 @@ class SourceTests(unittest.TestCase):
     def test_the_document_s_bounds_and_tool_are_the_source_s(self):
         said = section(NAME, 'The plan document')
         self.assertIn(f'**{plan_document.WritePlan().title}** (`{plan_document.NAME}`)', said)
-        self.assertIn(f'at most {run_store.MOST_DOCUMENT_BYTES // 1024} KiB', said)
-        self.assertIn(f'The newest {run_store.MOST_DOCUMENT_VERSIONS} versions are kept', said)
+        kept = section(NAME, 'What is kept')
+        self.assertIn(f'at most {run_store.MOST_DOCUMENT_BYTES // 1024} KiB', kept)
+        self.assertIn(f'The newest {run_store.MOST_DOCUMENT_VERSIONS} versions are kept', kept)
+
+    def test_when_a_run_asks_and_how_long_a_comment_s_quote_is_are_the_source_s(self):
+        self.assertIn(f'it has at least {plan_first.PLAN_CHARS} characters, a heading or a list',
+                      section(NAME, 'Approving the plan'))
+        self.assertIn(f'**{plan_first.still_planning_words()}**', section(NAME, 'Approving the plan'))
+        self.assertIn(f'at most {plan_comments.LONGEST} characters', section(NAME, 'Comments'))
+
+    def test_the_line_over_the_document_is_the_command_s(self):
+        row = {'version': 1, 'size': 9, 'superseded': False}
+        self.assertIn(f'under **{run_words.plan_version_words(row)}**', section(NAME, 'On the command line'))
+        self.assertIn(f'**{run_words.plan_version_words(row)}**', section('command-line.md', 'run'))
+        cleared = run_words.plan_version_words({'version': 4, 'size': 0, 'superseded': False})
+        self.assertIn(f'**{cleared}**', section('command-line.md', 'history'))
 
     def test_a_question_s_bounds_are_the_tool_s(self):
         said = section(NAME, 'Questions with options')

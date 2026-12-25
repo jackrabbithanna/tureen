@@ -250,17 +250,29 @@ Show a session turn by turn: the prompt, the reasoning, each tool call and how i
 .B \-\-json
 prints the session and its runs.
 .SS "tureen history plan ID"
-Print an agent's session's plan as it stands: how many steps are done, its explanation and a line a step,
+Print an agent's session's plan as it stands: the plan document as it was written, under a line with its version and
+when it was approved, or which other version was; then how many steps are done, their explanation and a line a step,
 .B [x]
 done,
 .B [>]
 in progress and
 .B "[ ]"
-pending; an approved plan's text after the steps; then the plan of each sub-agent of the session's newest run,
-under its name and state.
+pending; then the plan of each sub-agent of the session's newest run, under its name and state.
+A document the agent cleared is that line alone.
 A session with no plan says so, with status 0; a session that is no agent's is bad arguments.
+.TP
+.BI \-\-version " N"
+Print this version of the document in place of the newest, one from a turn replaced since too.
+A version the session does not keep is bad arguments.
+.TP
+.B \-\-versions
+List the versions kept instead, newest first: the number, when it was written, its size, and whether it is the newest,
+the one approved, from a replaced turn, or one that cleared the document.
+.TP
 .B \-\-json
-prints the plan as the daemon gives it.
+Print the plan as the daemon gives it, with the document (that of
+.B \-\-version
+where one is given) and the versions kept.
 .SS "tureen history export ID"
 Write a session of the history out, as the window exports it, to standard output.
 A tool run's session cannot be exported.
@@ -578,7 +590,13 @@ the role
 where one is bound; from the approval on, the run's own model goes on.
 Its plan is approved, sent back with words or the run stopped on the terminal, or in Tureen's window with
 .BR \-\-ask\-window ;
-with no one to ask, the run ends with the plan as its answer, and the status is 3.
+with no one to ask, the run ends with its plan not approved, and the status is 3.
+A run that ends so prints its plan document on standard output, under a line with its version, before its answer; with
+.B \-\-json
+its last event has it as
+.BR planDocument ,
+in the event's
+.BR result .
 .TP
 .B \-\-no\-skills
 Give the run no skills, whatever is switched on, and whatever the agent of

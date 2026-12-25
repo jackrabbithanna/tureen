@@ -436,6 +436,29 @@ def plan_title(text: str) -> str:
     return said if len(said) <= TITLE_CHARS else said[:TITLE_CHARS - 1].rstrip() + '…'
 
 
+def plan_version_words(row: dict, approval: Optional[dict] = None) -> str:
+    """The line a command prints over a version of a session's plan document (`row`, as `sessions/planDocument` gives one):
+    its number and what it is; and, where the person's approval (`approval`, as `sessions/plan` gives it) names a version,
+    when this one was approved, or which other. One that cleared the document says that alone of itself."""
+    approved, date = (approval or {}).get('version'), when((approval or {}).get('at'))
+    # Translators: over the text of a session's plan document in a terminal; {0} is the version's number. What the version
+    # is follows after a comma, as in "Plan document, version 3, approved on 2026-12-25 10:30".
+    said = [_('Plan document, version {0}').format(row['version'])]
+    if not row.get('size'):
+        said.append(_('cleared'))
+    elif approved == row['version']:
+        # Translators: of a version of a plan document; {0} is a date and time.
+        said.append(_('approved on {0}').format(date))
+    if row.get('superseded'):
+        said.append(_('from a replaced turn'))
+    words = ', '.join(said)
+    if row.get('size') and approved is not None and approved != row['version']:
+        # Translators: after "Plan document, version 3": the person approved another version; {0} is its number, {1} a
+        # date and time.
+        words += ' ' + _('(version {0} was approved on {1})').format(approved, date)
+    return words
+
+
 def write_plan_title() -> str:
     """The title of the tool that writes the plan document (`write_plan`), which no list of tools gives."""
     return _('Write a Plan')

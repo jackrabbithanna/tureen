@@ -198,6 +198,8 @@ complete -c tureen -n '__tureen_at "history list"' -l limit -x -d 'The most sess
 complete -c tureen -n '__tureen_at "history list"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "history show"' -l json -d 'Print the session and its runs as JSON'
 complete -c tureen -n '__tureen_at "history show" 0' -a '(__tureen_names sessions)'
+complete -c tureen -n '__tureen_at "history plan"' -l version -x -d 'Show this version of the plan document'
+complete -c tureen -n '__tureen_at "history plan"' -l versions -d 'List the versions of the plan document'
 complete -c tureen -n '__tureen_at "history plan"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "history plan" 0' -a '(__tureen_names sessions)'
 complete -c tureen -n '__tureen_at "history export"' -l format -x -a 'markdown json' -d 'markdown or json'

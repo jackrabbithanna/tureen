@@ -357,6 +357,14 @@ These rules hold for the whole task:
 - **Check:** none.
 - **Held by:** `tests/test_host_search.py`, `tests/test_sent_figures.py`; the user's pages [Agent runs](agents.md#web-search-by-the-host) and [Chats and responses](chats.md#web-search-by-the-host).
 
+**`plan-words`: what a model is told of the plan.** `src/agent/plan_first.py`: `INSTRUCTIONS`, `DOCUMENT_INSTRUCTIONS`, `CHILD`; `src/agent/plan_document.py`: `DESCRIPTION`, `GIVEN`, `NOT_THIS`
+- **Holds:** the instructions of a run that plans first, the words of `write_plan`, and those of the note that gives a later run the session's plan document.
+- **When stale:** a new model writes a thin plan or no document, stops to ask where it should plan, or never clears a plan that is done.
+- **Truth:** only a run shows it: a planning run on a larger model and on a small one, read by a person.
+- **Check:** one short planning run a model. Paid on a paid host.
+- **A decision:** the instructions' words.
+- **Held by:** `tests/test_plan_first.py`, `tests/test_plan_approval.py`, `tests/test_plan_document.py`, `tests/test_plan_given.py`.
+
 ## Knowledge and decisions
 
 **`preset-by-name`: the retrieval preset a model's name calls for.** `src/cli/collections.py`: `preset_for`; `src/widgets/knowledge_common.py`: `_model_changed`
@@ -428,3 +436,4 @@ Each was recorded from the host and is read by the tests in place of it. Refresh
 - **An image model:** `openai-images` or `gemini-image-models` (paid to measure), `vercel-images`, then the user's page on images.
 - **An embedding model:** `openai-embedding-context`, `gemini-embeddings`, `preset-by-name` and `retrieval-presets`, `vector-dimensions`.
 - **A changed API version or tool version:** `openai-api`, `anthropic-api-version`, `anthropic-search-tool`, `gemini-api`, `gemini-search`, then `too-long-wordings`.
+- **Any model you plan with:** `plan-words`.

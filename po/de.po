@@ -9333,6 +9333,27 @@ msgid "This session has no plan."
 msgstr "Diese Sitzung hat keinen Plan."
 
 #: src/cli/history.py
+msgid "Show this version of the plan document in place of the newest"
+msgstr "Diese Version des Plandokuments anstelle der neuesten zeigen"
+
+#: src/cli/history.py
+msgid "List the versions kept of the plan document, newest first"
+msgstr "Die aufbewahrten Versionen des Plandokuments auflisten, die neuesten zuerst"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "This session keeps no version {0} of a plan document."
+msgstr "Diese Sitzung bewahrt keine Version {0} eines Plandokuments auf."
+
+#: src/cli/history.py
+msgid "This session has no plan document."
+msgstr "Diese Sitzung hat kein Plandokument."
+
+#: src/cli/history.py
+msgid "Written"
+msgstr "Geschrieben"
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "Eine Sitzung anzeigen: Prompt und Antwort jeder Runde und was jeder Lauf getan hat."
 
@@ -15447,6 +15468,26 @@ msgstr "Plan geschrieben, Version {0}: {1}"
 #: src/run_words.py
 msgid "Plan document cleared"
 msgstr "Plandokument geleert"
+
+#. Translators: over the text of a session's plan document in a terminal; {0} is the version's number. What the version
+#. is follows after a comma, as in "Plan document, version 3, approved on 2026-12-25 10:30".
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan document, version {0}"
+msgstr "Plandokument, Version {0}"
+
+#. Translators: of a version of a plan document; {0} is a date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "approved on {0}"
+msgstr "genehmigt am {0}"
+
+#. Translators: after "Plan document, version 3": the person approved another version; {0} is its number, {1} a
+#. date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "(version {0} was approved on {1})"
+msgstr "(Version {0} wurde am {1} genehmigt)"
 
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.

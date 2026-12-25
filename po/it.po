@@ -9295,6 +9295,27 @@ msgid "This session has no plan."
 msgstr "Questa sessione non ha un piano."
 
 #: src/cli/history.py
+msgid "Show this version of the plan document in place of the newest"
+msgstr "Mostra questa versione del documento del piano al posto della più recente"
+
+#: src/cli/history.py
+msgid "List the versions kept of the plan document, newest first"
+msgstr "Elenca le versioni conservate del documento del piano, le più recenti per prime"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "This session keeps no version {0} of a plan document."
+msgstr "Questa sessione non conserva una versione {0} di un documento del piano."
+
+#: src/cli/history.py
+msgid "This session has no plan document."
+msgstr "Questa sessione non ha un documento del piano."
+
+#: src/cli/history.py
+msgid "Written"
+msgstr "Scritta"
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "Mostra una sessione: il prompt e la risposta di ogni turno, e ciò che ha fatto ogni esecuzione."
 
@@ -15412,6 +15433,26 @@ msgstr "Piano scritto, versione {0}: {1}"
 #: src/run_words.py
 msgid "Plan document cleared"
 msgstr "Documento del piano cancellato"
+
+#. Translators: over the text of a session's plan document in a terminal; {0} is the version's number. What the version
+#. is follows after a comma, as in "Plan document, version 3, approved on 2026-12-25 10:30".
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan document, version {0}"
+msgstr "Documento del piano, versione {0}"
+
+#. Translators: of a version of a plan document; {0} is a date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "approved on {0}"
+msgstr "approvata il {0}"
+
+#. Translators: after "Plan document, version 3": the person approved another version; {0} is its number, {1} a
+#. date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "(version {0} was approved on {1})"
+msgstr "(la versione {0} è stata approvata il {1})"
 
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.

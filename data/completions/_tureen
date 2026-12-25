@@ -263,6 +263,8 @@ _tureen__history_plan() {
   _arguments \
     '(- : *)-h[show this help and exit]' \
     '(- : *)--help[show this help and exit]' \
+    '(--versions)--version=[show this version of the plan document]:number: ' \
+    '(--version)--versions[list the versions of the plan document]' \
     '--json[print the result as JSON]' \
     '1:session:_tureen_names sessions'
 }

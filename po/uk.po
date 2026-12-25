@@ -9308,6 +9308,27 @@ msgid "This session has no plan."
 msgstr "Цей сеанс не має плану."
 
 #: src/cli/history.py
+msgid "Show this version of the plan document in place of the newest"
+msgstr "Показати цю версію документа плану замість найновішої"
+
+#: src/cli/history.py
+msgid "List the versions kept of the plan document, newest first"
+msgstr "Перелічити збережені версії документа плану, найновіші першими"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "This session keeps no version {0} of a plan document."
+msgstr "Цей сеанс не зберігає версії {0} документа плану."
+
+#: src/cli/history.py
+msgid "This session has no plan document."
+msgstr "Цей сеанс не має документа плану."
+
+#: src/cli/history.py
+msgid "Written"
+msgstr "Написано"
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "Показати сеанс: запит і відповідь кожного ходу та що зробив кожен запуск."
 
@@ -15464,6 +15485,26 @@ msgstr "План написано, версія {0}: {1}"
 #: src/run_words.py
 msgid "Plan document cleared"
 msgstr "Документ плану очищено"
+
+#. Translators: over the text of a session's plan document in a terminal; {0} is the version's number. What the version
+#. is follows after a comma, as in "Plan document, version 3, approved on 2026-12-25 10:30".
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan document, version {0}"
+msgstr "Документ плану, версія {0}"
+
+#. Translators: of a version of a plan document; {0} is a date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "approved on {0}"
+msgstr "схвалена {0}"
+
+#. Translators: after "Plan document, version 3": the person approved another version; {0} is its number, {1} a
+#. date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "(version {0} was approved on {1})"
+msgstr "(версію {0} схвалено {1})"
 
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.

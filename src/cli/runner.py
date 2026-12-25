@@ -25,7 +25,10 @@ signal module's wake-up descriptor), by the run ending and by a question; every 
 `--no-stream` it prints nothing. With `--json`, the run's events instead, one JSON object a line (`output.json_line`):
 bare, the AG-UI event alone with no envelope and no `sequence`, in the stored order, the passing pieces among them;
 they end with the last stretch's `RUN_FINISHED` or `RUN_ERROR` (a run refused before it started has none). Every line
-is written whole, in one write, and flushed. On standard error, after the program's name: with `--json` or `--trace`,
+is written whole, in one write, and flushed. **A run that ended with its plan not approved** (WP-335) has its plan
+document before the answer, under the line `tureen history plan` prints over it (`Printer.plan_document`); an answer
+that was kept as the document is not printed twice. With `--json` its last `RUN_FINISHED`, held back until the document
+is read (`Printer.release`), has it as its `result`'s `planDocument`, `{version, text}`. On standard error, after the program's name: with `--json` or `--trace`,
 the run's id first (`tureen: run ID`, never translated); with `--trace`, the reasoning as it arrives, each line
 indented, and each tool call and its result; then why the run did not complete, the run's notes, the words of a
 run that ended with its plan's steps left (`run_words.plan_ended_words`, WP-286; not with `--json`), and, when standard
@@ -142,6 +145,8 @@ _REFUSALS = frozenset({names.REFUSED, names.NOBODY, names.REJECTED, names.UNANSW
 PROGRESS = 'progress'
 # An agent's plan, an activity's type (`agent.plan.TYPE`, `run_words.PLAN`, WP-265).
 PLAN = 'plan'
+# The same of a written version of the session's plan document (`run_words.PLAN_DOCUMENT`, WP-330).
+PLAN_DOCUMENT = 'planDocument'
 # Each piece's type, and the field that names what it belongs to.
 _PIECES = {piece: key for piece, key in ev.CONTENT.values()}
 # What each end closes: its pieces' type.
@@ -444,6 +449,11 @@ def new_output(before: str, after: str) -> str:
     return after
 
 
+def unapproved(event: Optional[dict]) -> bool:
+    """Whether a closing says its run ended with its plan not approved (`agent.plan_first.NOT_APPROVED`)."""
+    return bool((((event or {}).get('metadata') or {}).get(ev.TUREEN) or {}).get('planNotApproved'))
+
+
 class Steps:
     """An agent's steps and tool calls, on standard error as they come (`Printer` with `titles`): each step as it
     starts (`step_words`), and each tool call by its title (`titles`, by the tool's name; the name for a tool not
@@ -457,7 +467,8 @@ the step under way, and the call under way in
     has its steps, its calls and its end each a line of its own, never in place, marked with its name (`_agent`); an
     outside server's subagent's are not shown. An agent's plan (WP-265) is said as it changes (`_plan`): the whole, a
     line a step under `Plan:`, the first time or where its steps' texts changed, else the steps whose status changed;
-    a sub-agent's marked with its name."""
+    a sub-agent's marked with its name. A version written of the session's plan document is a line, in the timeline's
+    words (`run_words.plan_written_words`)."""
 
     def __init__(self, output: Output, titles: dict, in_place: bool):
         self.output, self.titles, self.in_place = output, titles, in_place
@@ -496,6 +507,11 @@ the step under way, and the call under way in
         elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == PLAN:
             for line in self._plan(None, event.get('content')):
                 self._say(line)
+            if self.in_place and self.step is not None:
+                self._place(self.step)
+        elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == PLAN_DOCUMENT:
+            from ..run_words import plan_written_words
+            self._say(cell_text(plan_written_words(event) or ''))
             if self.in_place and self.step is not None:
                 self._place(self.step)
         elif note_text(event) is not None:
@@ -625,6 +641,7 @@ class Printer:
         self.terminal = output.terminal  # standard output is a terminal: the answer is cleaned
         self.text: list = []          # the answer's text: the agent's messages
         self.closing: Optional[dict] = None  # the last RUN_FINISHED or RUN_ERROR
+        self.held: Optional[dict] = None     # with --json, a closing not written yet (`_take`, `release`)
         self.usage: list = []
         self.costs: list = []
         self.notes: list = []
@@ -692,7 +709,9 @@ class Printer:
             self._closed(kind, event, sequence)  # known before it is written, which may fail
         if _unattended(event):
             self.say(unattended_words())
-        if self.options.json:
+        if self.options.json and unapproved(event):
+            self.held = event  # written at the run's end, with the plan document (`release`)
+        elif self.options.json:
             self._write(json_line(event), terminal=False)
         else:
             self._show(kind, event)
@@ -890,6 +909,24 @@ class Printer:
             self.broken = True
         if self.broken:
             self.wake()
+
+    def release(self, document: Optional[dict] = None):
+        """With `--json`, write the closing held back (`held`), if there is one, its `result` with `document` as
+        `planDocument` where that is given: the plan document of a run whose plan was not approved."""
+        event, self.held = self.held, None
+        if event is None:
+            return
+        if document is not None:
+            result = event.get('result')
+            event = {**event, 'result': {**(result if isinstance(result, dict) else {}), 'planDocument': document}}
+        self._write(json_line(event), terminal=False)
+
+    def plan_document(self, document: dict):
+        """The plan document of a run whose plan was not approved, on standard output before the answer: the line
+        `tureen history plan` prints over it, an empty line, and its text as it was written."""
+        from ..run_words import plan_version_words
+        self._write(plan_version_words(document) + '\n\n' + document['text'])
+        self.end_line()
 
     def finish_answer(self, text: Optional[str]):
         """End the answer: `text` (the result's) when given, or the agent's messages when they were not streamed;
@@ -1245,6 +1282,7 @@ class Runner:
                 self._finishing()
                 if follower is not None:
                     self._stuck = not self._close(follower) or self._stuck
+                self.printer.release()  # one still held back, where the end was not come to
             finally:
                 self._restore()
 
@@ -1574,9 +1612,19 @@ class Runner:
         if task_state == rec.COMPLETED:
             if self.result is not None:
                 self.result(closing.get('result'))
-            if not self.options.json:
-                printer.finish_answer(self.answer(closing.get('result')) if self.answer is not None else
-                                      self._named_answer() if self.named is not None else None)
+            document = self._plan_document() if unapproved(closing) else None
+            if self.options.json:
+                printer.release({'version': document['version'], 'text': document['text']} if document else None)
+            else:
+                answer = self.answer(closing.get('result')) if self.answer is not None else \
+                    self._named_answer() if self.named is not None else None
+                if document is not None:
+                    printer.plan_document(document)
+                    if answer and answer.strip() == document['text'].strip():
+                        answer = ''  # kept as the document, and printed as it
+                    elif answer:
+                        printer._write('\n')  # an empty line between the two
+                printer.finish_answer(answer)
         elif not self.options.json:
             printer.end_line()  # what had streamed; with --no-stream, nothing
         # Stopped here for a reason said already: "Stopped" would say it again.
@@ -1621,6 +1669,18 @@ class Runner:
             if isinstance(artifact, dict) and artifact.get('name') == self.named:
                 return _text_of(artifact.get('parts'))
         return ''
+
+    def _plan_document(self) -> Optional[dict]:
+        """The plan document of a run whose plan was not approved: the session's newest version, which its question asked
+        about, or would have (`agent.loop.AgentKind._plan_version`); None for none, and for one that could not be read,
+        which is said."""
+        try:
+            session = self._io(lambda: self.engine.get_task({'id': self.task_id}, timeout=READ_SECONDS))['contextId']
+            return self._io(lambda: self.engine.session_plan_document({'contextId': session},
+                                                                      timeout=READ_SECONDS))['document']
+        except Exception as error:
+            self.printer.say(_('The plan could not be read: {0}').format(error))
+            return None
 
     @staticmethod
     def _fields(follower) -> dict:

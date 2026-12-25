@@ -113,7 +113,7 @@ What each definition added to a request, measured as said at the top of this pag
 | `list_models` | 258 | `fetch_url` | 184 | `close_agent` | 84 |
 | `read_result` | 248 | `send_input` | 177 | `list_agents` | 43 |
 
-The five tools of sub-agents are switched together, and cost 1,156 tokens together. The plan's switch turns on `write_plan` too (see [The plan document](planning.md#the-plan-document)), which came after these measurements and is not in them.
+The five tools of sub-agents are switched together, and cost 1,156 tokens together. The plan's switch turns on `write_plan` too (see [The plan document](planning.md#the-plan-document)), which came after these measurements and is not in them. `spawn_agent` has grown by 114 characters since it was measured, about 30 tokens.
 
 ## What a small model does badly, whatever is set
 

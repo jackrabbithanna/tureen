@@ -9230,6 +9230,27 @@ msgid "This session has no plan."
 msgstr "इस सत्र की कोई योजना नहीं है।"
 
 #: src/cli/history.py
+msgid "Show this version of the plan document in place of the newest"
+msgstr "सबसे नए के स्थान पर योजना दस्तावेज़ का यह संस्करण दिखाएँ"
+
+#: src/cli/history.py
+msgid "List the versions kept of the plan document, newest first"
+msgstr "योजना दस्तावेज़ के रखे गए संस्करणों को सूचीबद्ध करें, सबसे नए पहले"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "This session keeps no version {0} of a plan document."
+msgstr "यह सत्र योजना दस्तावेज़ का कोई संस्करण {0} नहीं रखता।"
+
+#: src/cli/history.py
+msgid "This session has no plan document."
+msgstr "इस सत्र का कोई योजना दस्तावेज़ नहीं है।"
+
+#: src/cli/history.py
+msgid "Written"
+msgstr "लिखा गया"
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "एक सत्र दिखाएँ: हर बारी का प्रॉम्प्ट और जवाब, और हर रन ने क्या किया।"
 
@@ -15342,6 +15363,26 @@ msgstr "योजना लिखी गई, संस्करण {0}: {1}"
 #: src/run_words.py
 msgid "Plan document cleared"
 msgstr "योजना दस्तावेज़ साफ़ किया गया"
+
+#. Translators: over the text of a session's plan document in a terminal; {0} is the version's number. What the version
+#. is follows after a comma, as in "Plan document, version 3, approved on 2026-12-25 10:30".
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan document, version {0}"
+msgstr "योजना दस्तावेज़, संस्करण {0}"
+
+#. Translators: of a version of a plan document; {0} is a date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "approved on {0}"
+msgstr "{0} को स्वीकृत"
+
+#. Translators: after "Plan document, version 3": the person approved another version; {0} is its number, {1} a
+#. date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "(version {0} was approved on {1})"
+msgstr "(संस्करण {0} को {1} को स्वीकृत किया गया)"
 
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.

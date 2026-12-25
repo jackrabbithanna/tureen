@@ -9048,6 +9048,27 @@ msgid "This session has no plan."
 msgstr "此会话没有计划。"
 
 #: src/cli/history.py
+msgid "Show this version of the plan document in place of the newest"
+msgstr "显示计划文档的此版本，而不是最新版本"
+
+#: src/cli/history.py
+msgid "List the versions kept of the plan document, newest first"
+msgstr "列出保留的计划文档版本，最新的在前"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "This session keeps no version {0} of a plan document."
+msgstr "此会话没有保留计划文档的版本 {0}。"
+
+#: src/cli/history.py
+msgid "This session has no plan document."
+msgstr "此会话没有计划文档。"
+
+#: src/cli/history.py
+msgid "Written"
+msgstr "写入时间"
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "显示会话：每一轮的提示和回复，以及每次运行所做的事情。"
 
@@ -15111,6 +15132,26 @@ msgstr "已写入计划，版本 {0}：{1}"
 #: src/run_words.py
 msgid "Plan document cleared"
 msgstr "已清除计划文档"
+
+#. Translators: over the text of a session's plan document in a terminal; {0} is the version's number. What the version
+#. is follows after a comma, as in "Plan document, version 3, approved on 2026-12-25 10:30".
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan document, version {0}"
+msgstr "计划文档，版本 {0}"
+
+#. Translators: of a version of a plan document; {0} is a date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "approved on {0}"
+msgstr "批准于 {0}"
+
+#. Translators: after "Plan document, version 3": the person approved another version; {0} is its number, {1} a
+#. date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "(version {0} was approved on {1})"
+msgstr "（版本 {0} 批准于 {1}）"
 
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.

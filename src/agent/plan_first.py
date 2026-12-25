@@ -72,6 +72,7 @@ NOBODY, LATE, UNANSWERED = 'nobody', 'late', 'unanswered'
 # What the `events.PLAN_ANSWERED` event says was answered: approved, or sent back.
 APPROVED, SENT_BACK = 'approved', 'sentBack'
 # Words a model reads, in English (point 50 for the instructions; the rest proposed by the builder, WP-285).
+# model-updates: plan-words
 INSTRUCTIONS = ('Plan first is on, and no plan is approved yet. Read what you need: files, searches, the web, and '
                 'commands, which run where they can change nothing. Change nothing. Write the steps with update_plan, '
                 'then answer with the plan: what is to be done and how, the decisions you took, what will change, how '

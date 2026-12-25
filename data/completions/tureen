@@ -8,7 +8,7 @@
 
 # The options that take a value, in every command that has them; but --file of `recipe run` takes none, nor does --yes of
 # `skills`.
-_tureen_valued='--agent --allow-folder --args --budget --context-size --continue --count --criteria --document --file --folder --format --from --host --image --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --schema --skill --sort --state --system --tool --tools --var --yes'
+_tureen_valued='--agent --allow-folder --args --budget --context-size --continue --count --criteria --document --file --folder --format --from --host --image --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --schema --skill --sort --state --system --tool --tools --var --version --yes'
 # The commands that hold commands of their own.
 _tureen_groups='agents collections history hosts recipe rules settings skills tools'
 
@@ -50,7 +50,7 @@ _tureen_options()
         'history') echo '-h --help' ;;
         'history list') echo '-h --help --activity --kind --limit --json' ;;
         'history show') echo '-h --help --json' ;;
-        'history plan') echo '-h --help --json' ;;
+        'history plan') echo '-h --help --version --versions --json' ;;
         'history export') echo '-h --help --format -o --output' ;;
         'hosts') echo '-h --help' ;;
         'hosts list') echo '-h --help --json' ;;

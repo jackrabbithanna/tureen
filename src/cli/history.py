@@ -25,11 +25,15 @@ cleaned (`cell_text`), or in a block under it whose every line starts two indent
 make a line look like a heading or a label. The block is cleaned for a terminal and as written in a pipe, as an
 answer is; on a terminal every line is broken to the width, a broken line going on further in.
 
-`history plan ID` (WP-287) reads an agent's session's plan as it stands (`sessions/plan`, one Read call) and prints
-it as the Plan page shows it: how many steps are done, "From an earlier run." where the newest run did not write it,
-its explanation, a line a step with its mark, and an approved plan's text under when it was approved; then each
-sub-agent's of the newest run under its name and state. A session with none says so and ends with 0; a session of
-another kind is bad arguments, as one not found is. With `--json`, the call's result.
+`history plan ID` (WP-287, WP-335) reads an agent's session's plan as it stands (`sessions/plan` and
+`sessions/planDocument`, two Read calls) and prints its plan document under a line with its version and what that is
+(`run_words.plan_version_words`), one the agent cleared as that line alone; then the steps as the Plan page shows them:
+how many are done, "From an earlier run." where the newest run did not write them, their explanation, a line a step with
+its mark; then each sub-agent's of the newest run under its name and state. `--version N` prints that version in the
+document's place, one from a replaced turn too; a number the session does not keep is bad arguments. `--versions` lists
+those kept instead, newest first. A session with neither document nor steps says so and ends with 0; a session of
+another kind is bad arguments, as one not found is. With `--json`, the first call's result with the second's `document`
+and `versions`.
 
 `history export ID [--format markdown|json] [-o FILE]` asks the daemon to write the session out
 (`sessions/export`, a Write call: a command Tureen's agent started is refused it) and reads the text back
@@ -93,6 +97,11 @@ def add(commands):
                               description=_('Show the plan of an agent’s session as it stands, and the plan of each '
                                             'sub-agent of its newest run.'))
     plan.add_argument('session', metavar=_('ID'), help=_('The session’s id, as tureen history list gives it'))
+    which = plan.add_mutually_exclusive_group()
+    which.add_argument('--version', type=int, metavar=_('N'),
+                       help=_('Show this version of the plan document in place of the newest'))
+    which.add_argument('--versions', action='store_true',
+                       help=_('List the versions kept of the plan document, newest first'))
     plan.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
     plan.set_defaults(run=show_plan)
     export = actions.add_parser('export', help=_('Write a session out as Markdown or JSON'),
@@ -582,31 +591,73 @@ def show_plan(arguments, service) -> int:
         output.say(_('A session of the kind {0} has no plan: only an agent’s session keeps one.').format(
             cell_text(session.get('kind'))))
         return statuses.USAGE
-    found = service.call(lambda engine: engine.session_plan({'contextId': arguments.session}))
+    asked = {'contextId': arguments.session}
+    found = service.call(lambda engine: engine.session_plan(asked))
+    read = service.call(lambda engine: engine.session_plan_document(asked))
+    document, versions = read['document'], read['versions']
+    if arguments.version is not None:
+        document = None
+        if any(row['version'] == arguments.version for row in versions):
+            document = service.call(lambda engine: engine.session_plan_document(
+                {**asked, 'version': arguments.version}))['document']
+        if document is None:
+            output.say(_('This session keeps no version {0} of a plan document.').format(arguments.version))
+            return statuses.USAGE
     if arguments.json:
-        output.json(found)
+        output.json({**found, 'document': document, 'versions': versions})
         return statuses.OK
-    if not run_words.plan_steps(found.get('plan')):
+    if arguments.versions:
+        if versions:
+            output.table([_('Version'), _('Written'), _('Size'), _('What it is')],
+                         version_rows(versions, found.get('approval')))
+        else:
+            output.say(_('This session has no plan document.'))
+        return statuses.OK
+    if document is None:
+        # The newest that stands, where the agent cleared the document with it: its line alone.
+        document = next((row for row in versions if not row['superseded']), None)
+    if arguments.version is None and not (document or {}).get('text') \
+            and not run_words.plan_steps(found.get('plan')):
         output.say(_('This session has no plan.'))
     width = output.width() if output.terminal else None
-    for line in plan_shown(found):
+    for line in plan_shown(found, document):
         for fitted in fit(line, width):
             output.answer(fitted)
     return statuses.OK
 
 
-def plan_shown(found: dict) -> list:
-    """The lines `plan` prints of `sessions/plan`'s answer (`found`): the session's plan (`plan_block`), said to be
-    from an earlier run where the newest did not write it, and where it was approved (WP-285), its text after the
-    steps under when; then each sub-agent's of the newest run under its name and state, as `show` heads one."""
+def version_rows(versions: list, approval: Optional[dict]) -> list:
+    """A row a version of the plan document kept (`sessions/planDocument`'s `versions`): its number, when it was written,
+    its size and what it is, in the words of the window's list of them."""
+    newest = next((row['version'] for row in versions if not row['superseded']), None)
+    approved = (approval or {}).get('version')
+    return [[row['version'], when(row['at']), size_text(row['size']), ', '.join(words for words, said in (
+        (_('cleared'), not row['size']), (_('newest'), row['size'] and row['version'] == newest),
+        (_('approved'), row['size'] and row['version'] == approved), (_('from a replaced turn'), row['superseded']))
+        if said)] for row in versions]
+
+
+def plan_shown(found: dict, document: Optional[dict] = None) -> list:
+    """The lines `plan` prints: the plan document's version `document` (as `sessions/planDocument` gives one, None for
+    none) under its line, its text in a block two indents in, each line as written; then of `sessions/plan`'s answer
+    (`found`) the session's steps (`plan_block`), said to be from an earlier run where the newest did not write them,
+    and, where they were approved with no version of a document to name (WP-285), when, over the text approved; then each
+    sub-agent's of the newest run under its name and state, as `show` heads one."""
     made: list = []
+    approval = found.get('approval')
+    if document is not None:
+        made.append(run_words.plan_version_words(document, approval))
+        made += [CONTENT + line if line else '' for line in str(document.get('text') or '').splitlines()]
     plan = found.get('plan')
     if isinstance(plan, dict) and run_words.plan_steps(plan):
-        made += plan_block(plan, '')
+        if made:
+            made.append('')
+        steps = plan_block(plan, '')
         if not found.get('current'):
-            made.insert(1, INDENT + _('From an earlier run.'))
-        approval, text = found.get('approval'), found.get('text')
-        if isinstance(approval, dict) and isinstance(text, str) and text.strip():
+            steps.insert(1, INDENT + _('From an earlier run.'))
+        made += steps
+        text = found.get('text')
+        if isinstance(approval, dict) and approval.get('version') is None and isinstance(text, str) and text.strip():
             date = when(approval.get('at'))
             made.append(INDENT + (_('Approved on {date}').format(date=date) if date else
                                   _('This session’s plan was approved.')))
