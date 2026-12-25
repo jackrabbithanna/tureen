@@ -95,7 +95,7 @@ A project may hold instructions for agents in a file `AGENTS.md` at the top of i
 | `ls` | **List Folder** | Lists a folder | Inside the folders, as **Reading** says (not, unless you change it); outside them, every time |
 | `find` | **Find Files** | Finds files by name under a folder | The same |
 | `grep` | **Search Files** | Searches file contents by a regular expression | The same |
-| `read` | **Read File** | Gives a file, or a range of its lines; an image is kept as a handle the model looks at with **View Image** | The same; and a file that may hold secrets, every time |
+| `read` | **Read File** | Gives a file, or a range of its lines; a PDF's text, a range of its pages at a time; an image is kept as a handle the model looks at with **View Image** | The same; and a file that may hold secrets, every time |
 | `write` | **Write File** | Creates or replaces a file | By the folder's trust level; outside the folders, every time |
 | `edit` | **Edit File** | Replaces one exact piece of a file's text | The same |
 | `shell` | **Run Command** | Runs a command line in the working folder | See [Commands](#commands) |
@@ -105,6 +105,10 @@ A project may hold instructions for agents in a file `AGENTS.md` at the top of i
 
 - **What a question says.** A read that names a path says where its content goes: **What it holds will be sent to {model} on {host}.** A write or an edit shows the file, its counts of lines added and removed, and the diff, and warns when a write shrinks a file sharply or an edit only deletes. A command shows the command whole, its folder, its time limit and where it would run.
 - **Limits.** How much `read`, `ls`, `find` and `grep` give a call follows the model's context: see [What a tool gives a model](#what-a-tool-gives-a-model). `read` says where to go on. A longer list is kept whole under a handle such as `text#1`, which **Read Stored Result** (`read_result`) pages. `read` reads files alone: a call of it with a handle is refused, in words that name `read_result`. `write` and `edit` change no file over 16 MiB.
+- **A PDF** is read as its text, by `pages`, such as `"3"` or `"1-5"`, in place of the lines of other files. A call says how many pages the file has, which it gives and which of them have no text, and the pages to go on with. It gives whole pages while they fit what `read` gives a call; one page longer than that is cut, and `read` cannot give the rest of it.
+  - **Its bounds:** at most 100 pages and 30 seconds a call. A PDF over 50 MiB is only described, and one with a password is refused.
+  - **What is lost:** tables, columns and figures may be lost or out of order, and the model is shown no picture of a page. A scan is not read: the call says that the pages have "no text that can be read" and that "it may be a scan".
+  - **Searching:** `find` finds a PDF by its name, but `grep` does not search inside one.
 - **Never changed:** a `.git` folder, which only the git tool changes, and Tureen's own folders. A path in the folders that is, or goes through, a link leading out of them is refused for a change, in words that say where it leads. The searches follow no link, and do not enter `.git` or Tureen's own folders.
 - **Files that may hold secrets**, such as `.env`, `.netrc`, `*.pem`, `*.key`, SSH keys and the files of `.ssh` and `.gnupg`: a `read`, `write` or `edit` of one asks every time, and its content is not shown on the card; `find` and `grep` list its name and skip its content. **Files that hold secrets** (`agent.guarded_files`) on the **Folders** page adds patterns of your own, such as `*.secret` or `private/*`, to Tureen's list; clearing it removes only yours.
 

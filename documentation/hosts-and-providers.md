@@ -39,8 +39,9 @@ Host records keep their name and address labels, validate the address as you typ
 | Pull, delete, and unload models | ✓ | | | | | | | | | |
 | Model retention | ✓ | | | | | | | | | |
 | [Reasoning carried between turns](#reasoning-carried-between-turns) | | | | | | ✓ | | | ✓ | ✓ |
-| [PDFs in a chat](chats.md#attaching-a-pdf) | | | | | | | | | ✓ | ✓ |
-| [Web search by the host](chats.md#web-search-by-the-host) | | | | | | | | | ✓ | ✓ |
+| [PDFs in a chat](chats.md#attaching-a-pdf), as the file or as its text | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [PDFs sent as the file](chats.md#sent-as-the-file), to a model that reads them | | | | | | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [Web search by the host](chats.md#web-search-by-the-host) | | | | | | ✓ | | | ✓ | ✓ |
 | [Another model answers a declined request](chats.md#a-request-the-model-declines) | | | | | | | | | ✓ | |
 
 Model names come directly from each host. Image input, tool calling, and thinking controls follow each model's reported capabilities. OpenAI-compatible servers don't report these, so Tureen doesn't check them there; hosts without capability metadata keep manual image support, marked as unknown. If a tab uses a setting the selected host can't take, such as structured output on Ollama Cloud or Temperature on an Anthropic host, Tureen names it instead of sending the request. The setting stays saved in the tab for hosts that support it.
@@ -77,6 +78,9 @@ A provider's server sizes the model's context to the memory that is free, so a m
 **OpenAI** is OpenAI's own API, at the fixed address `https://api.openai.com`. It needs a key, from the address in the table above.
 
 - **The models' context.** OpenAI's model list names each model and nothing else, so the context of each model and the most a reply may hold are Tureen's own figures, from what is published for each model: from GPT-5.4 on, 1,050,000 tokens for most models and 400,000 for GPT-5.4 mini, GPT-5.4 nano and GPT-5.6 cyber, with 128,000 tokens of reply for each. A dated snapshot or a healthcare variant has the figures of its model. A chat model newer than Tureen's figures takes 400,000 tokens of context and 128,000 of reply, the least of the current models, so its context is always known; a model smaller than that would be refused by the host as too long, and an agent's run then [summarises](agents.md#summarising) and tries again.
+- **The web search.** Every chat model can [search the web](chats.md#web-search-by-the-host) as it answers but `gpt-4.1-nano`. OpenAI charges for each search: $10 per 1,000, by [its price page](https://developers.openai.com/api/docs/pricing) as read on 24 December 2026, and what a search finds is charged as tokens the model reads. A page the model opens is not charged as a search.
+- **What offering the search costs.** While the search is on, every request holds OpenAI's description of it, whether the model searches or not: about 4,400 tokens on a model that reasons, and about 300 on `gpt-4.1` and `gpt-4o` (measured on 25 December 2026). After the first request it can be read from the [cache](#prompt-caching). Switch the search off where you do not need it.
+- **PDFs.** Every chat model is sent a chat's [PDFs](chats.md#attaching-a-pdf) as the files they are, again with each later turn, under the name `document.pdf`. The PDFs and images of one request may hold 50 MB together. None is uploaded to be kept: each goes inside its request, and every chat request asks OpenAI to store nothing (`store: false`).
 
 ### Anthropic
 
@@ -102,6 +106,14 @@ A provider's server sizes the model's context to the memory that is free, so a m
 - **The free tier.** Google's terms for its free tier differ from those for paid use: see [What Google keeps and sees](#what-google-keeps-and-sees).
 - **Cost.** The host reports no cost and its model list gives no prices, so a reply's cost is not known, and an agent's **Cost budget** does not count it.
 
+### OpenRouter and the Vercel AI Gateway
+
+**OpenRouter** and the **Vercel AI Gateway** each pass a request on to the provider of the model you chose.
+
+- **PDFs.** A model whose entry in the gateway's own list says it reads files is sent a chat's [PDFs](chats.md#attaching-a-pdf) as the files they are, under the name `document.pdf`. Any other is sent their text, one the list says nothing of among them. Neither gateway states a limit of size or pages; a refusal is shown in the gateway's own words, which may say little.
+- **No paid reading of a PDF on OpenRouter.** OpenRouter can read a PDF for a model that does not, with parsers of its own, some of which it charges for by the page. Tureen never asks for one: each request with a PDF asks for the model's own reading of the file (`native`).
+- **No web search by the host.** Tureen does not offer the gateways' own search tools.
+
 ### Model lists
 
 Model lists appear before capability checks, and only the selected model is checked. Models known to be embedding-only are left out of every generation mode, but stay available in **Knowledge** and **Manage Models**. Decision and image models are listed only in their own tabs. Opening an empty model selector retries discovery. Unknown capabilities remain supported for older servers.
@@ -125,7 +137,7 @@ On **OpenAI**, **Anthropic** and **Google Gemini** hosts, a model's reasoning co
 
 ## What each company keeps and sees
 
-A cloud host is sent everything a request holds: the system prompt, the conversation so far, its images and PDFs, the tools offered, and in an agent's run each tool's result, such as a file the agent read. What a company keeps of it, and for how long, is that company's own: Tureen cannot change it. Below is what each company's pages said when they were read, on 17 December 2026; pages change, so read them again before sending anything private. For anything that must stay on your computer, use a local host.
+A cloud host is sent everything a request holds: the system prompt, the conversation so far, its images and PDFs (each as the file or as its text), the tools offered, and in an agent's run each tool's result, such as a file the agent read. What a company keeps of it, and for how long, is that company's own: Tureen cannot change it. Below is what Anthropic's and Google's pages said when they were read, on 17 December 2026; pages change, so read them again before sending anything private. For anything that must stay on your computer, use a local host.
 
 ### What Anthropic keeps and sees
 

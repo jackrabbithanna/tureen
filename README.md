@@ -40,8 +40,8 @@ Connect to any mix of local and cloud hosts, and pick a different one in every t
 
 - Multi-turn chats, and single responses for prompt testing
 - Image attachments for vision models, including pasting from the clipboard
-- PDF attachments for Anthropic and Google Gemini models that read documents
-- Web search by the host on Anthropic and Google Gemini, with the sources as links
+- PDF attachments for any chat model: as the file to one that reads PDFs, on OpenAI, Anthropic, Google Gemini, OpenRouter and the Vercel AI Gateway, and as its text to any other
+- Web search by the host on OpenAI, Anthropic and Google Gemini, with the sources as links
 - Markdown, syntax-highlighted code, and typeset TeX math
 - Separate thinking display, generation statistics, and logprobs
 - Stop any response and keep the partial answer

@@ -423,12 +423,14 @@ These state a figure, a price or a model's name, and change with the rows they f
 | Page and section | What it states | Follows |
 | --- | --- | --- |
 | [Hosts and providers](hosts-and-providers.md#openai), OpenAI | OpenAI's contexts and the default | `openai-limits` |
+| [Hosts and providers](hosts-and-providers.md#openai), OpenAI | the model that cannot search, what offering the search adds to a request, a search's price "read on 24 December 2026", and the 50 MB of files a request | `openai-search`, `openai-documents`, the page it links |
 | [Hosts and providers](hosts-and-providers.md#what-each-company-keeps-and-sees) | prices of a search, and what each company keeps, each "read on 17 December 2026" | the pages it links |
 | [Hosts and providers](hosts-and-providers.md#prompt-caching) | markers sent to Anthropic's models alone | `openrouter-cache`, `vercel-cache` |
 | [Agent runs](agents.md#limits) | the reply cap and the result table, 4,096 where a context is not known | `output-cap`, `result-limit`, `openai-limits` |
 | [Files, commands and git](os-agent.md#what-a-tool-gives-a-model) | what each file tool gives by context | `result-limit` |
 | [Tool calling playground](tool-calling.md#results-of-tureens-tools-in-a-chat) | 4,096 where a context is not known | `result-limit` |
-| [Chats and responses](chats.md#attaching-a-pdf) | tokens a page and each host's PDF limits | `anthropic-documents`, `gemini-documents` |
+| [Chats and responses](chats.md#attaching-a-pdf) | tokens a page and each host's PDF limits | `openai-documents`, `anthropic-documents`, `gemini-documents`, `gateway-documents` |
+| [Chats and responses](chats.md#web-search-by-the-host) and [Agent runs](agents.md#web-search-by-the-host) | the OpenAI model that cannot search | `openai-search` |
 | [Image generation](images.md#on-a-google-gemini-host) | Gemini's image models, ratios, references and sizes | `gemini-image-models` |
 | [Knowledge and RAG](knowledge.md#on-a-google-gemini-host) | Gemini's embedding models and their presets | `gemini-embeddings`, `preset-by-name` |
 | [Decisions](decisions.md#on-a-google-gemini-host) | `gemini-decision-1` and its 1,000 questions | `gemini-decisions` |

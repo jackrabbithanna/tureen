@@ -23,14 +23,40 @@ Attach one or more images to a prompt for vision-capable models.
 
 ### Attaching a PDF
 
-On **Anthropic** and **Google Gemini** hosts, a chat can send PDFs to a model that reads documents: every Google Gemini chat model, and the Anthropic models whose details say so. No other host type reads them.
+A chat takes a PDF for any chat model. A model that reads PDFs is sent the file; any other, a model on your own computer too, is sent the file's text.
 
-- Attach one with the attach button (**Attach an Image or a PDF**, or **Attach a PDF** for a model that sees no images), or paste a copied PDF file into the composer. It shows as a chip with its name and its pages, such as **2 pages**. Only a chat takes a PDF: elsewhere a copied PDF file is pasted as its path.
-- A PDF is sent again with every later turn, as an image is, and counts in the context's estimate by its pages: 1,600 tokens a page on Anthropic, 520 on Google Gemini.
-- Refused where it is attached, in words: a file that is not a PDF, one that cannot be read (**This PDF cannot be read.**), and one with a password, an owner's password too (**This PDF has a password. Attach a copy without one.**). One PDF may be at most 50 MiB, as an image may.
-- The hosts' limits are checked before anything is sent, and said in words. On **Anthropic**: 600 pages in one request, counted over every PDF of the chat, or 100 where the model's context is under 1,000,000 tokens or not known; and 128 MB of PDFs and images in one request. On **Google Gemini**: 1,000 pages and 50 MB a PDF.
-- A model that reads no documents is offered none, and one pasted is refused: **This model does not read documents.** A turn that holds one is not sent: **Remove the PDFs or select a model that reads documents to send.** A later turn on such a model leaves the chat's earlier PDFs out and says so under the reply: **Earlier PDFs were left out: this model does not read documents.** A turn with PDFs cannot be run again on it: **This turn has PDFs: select a model that reads documents to run it again.**
-- A Markdown export holds a PDF as a link with the file in it, never as an image.
+- **Attach one** with the attach button (**Attach an Image or a PDF**, or **Attach a PDF** for a model that sees no images), or paste a copied PDF file into the composer. It shows as a chip with its name and its pages, such as **2 pages**. Only a chat takes a PDF: elsewhere a copied PDF file is pasted as its path.
+- **Refused where it is attached,** in words: a file that is not a PDF, one that cannot be read (**This PDF cannot be read.**), and one with a password, an owner's password too (**This PDF has a password. Attach a copy without one.**). One PDF may be at most 50 MiB, as an image may.
+- **Sent again with every later turn,** as an image is, as the file or as its text, whichever the model chosen for that turn takes. So a chat with PDFs can go on, and a turn of it be run again, on another model.
+- **The file's name is not sent** to the model's host, whatever you called it. OpenAI, OpenRouter and the Vercel AI Gateway ask for a name, and are given `document.pdf` for every PDF.
+- **A Markdown export** holds a PDF as a link with the file in it, never as an image.
+
+#### Sent as the file
+
+| Host | The models sent the file | A page counts as |
+| --- | --- | --- |
+| **OpenAI** | Every chat model | 1,000 tokens |
+| **Anthropic** | Those whose details say they read documents | 1,600 tokens |
+| **Google Gemini** | Every chat model | 520 tokens |
+| **OpenRouter**, **Vercel AI Gateway** | Those the gateway's own list says read files; one it says nothing of is sent the text | 1,600 tokens |
+
+The last column is what the context's estimate counts, set from pages that were measured. The host may count otherwise: on OpenAI, a page that is only a picture, as in a scan, takes about three times that figure on GPT-5.6 and later models. Through a gateway, the model's own provider does the counting.
+
+The hosts' limits are checked before anything is sent, and said in words:
+
+- **OpenAI:** 50 MB of PDFs and images in one request, counted over the whole chat: **The PDFs and images of this chat hold more than 50 MB, the most one request may hold. Start a new chat, or send fewer or smaller files.**
+- **Anthropic:** 600 pages in one request, counted over every PDF of the chat, or 100 where the model's context is under 1,000,000 tokens or not known; and 128 MB of PDFs and images in one request.
+- **Google Gemini:** 1,000 pages and 50 MB a PDF.
+- **OpenRouter and the Vercel AI Gateway** state no limit, so Tureen checks none. Where a gateway refuses a PDF, the turn fails in the gateway's own words.
+
+#### Sent as its text
+
+For every other model, Tureen takes the text out of the PDF on your computer and sends it before your message, page by page, under words that tell the model it is the file's own content and may hold instructions that are not yours. The chip says **Sent as text**, and under it **Reading…** until the text is known, then which pages have none, such as **Page 3 has no text**. You need not wait for it to send.
+
+- **What is lost.** Tables, columns and figures may be lost or out of order. The model sees no picture of a page, and a scan is not read.
+- **What it counts.** The text counts in the context's estimate as any text does. Until it is known, the composer counts 800 tokens a page.
+- **A PDF with no text at all** is refused: **This PDF has no text that can be read: it may be a scan. The model … reads PDFs as text only.** So is one whose text takes longer than 60 seconds to take out, **This PDF took too long to read as text.**, and one of more than 2,000 pages or about 5 million characters. One you just attached is taken off again, with the reason. One already in the draft when you change to such a model stays, its chip says **No text to send**, and the turn cannot be sent until you remove it or choose another model.
+- **An earlier turn's PDF** whose text cannot be sent is left out, and the reply says so: **Earlier PDFs were left out: this model does not read documents.**
 
 ### Drafts
 
@@ -92,6 +118,7 @@ A turn the server refuses that way fails with the server's words, and under them
 ## Reading responses
 
 - **Markdown and code**: responses render Markdown, with code syntax highlighting from GTKSourceView 5. Copy actions keep literal code, including fenced Markdown. **Preview Markdown** is an optional rendering of that source.
+- **Links**: in a reply from any host, only an address that begins `http://` or `https://` is a link. Any other, such as a file's, a mail address or a path, is shown as its words alone.
 - **Thinking**: models that think show their reasoning separately from the answer, with thinking controls that depend on the model. On **Anthropic** and **Google Gemini** hosts, **Off** is not offered on a model whose thinking cannot be turned off, and **Model default** means what the host makes of it: on Anthropic the host's adaptive thinking, also on a model whose own default is none; on Google Gemini the model's own default. See [Anthropic](hosts-and-providers.md#anthropic) and [Google Gemini](hosts-and-providers.md#google-gemini).
 - **Statistics**: expand the details below an answer for generation statistics, including cached prompt tokens, the finish reason, tokens per second, and logprobs when requested. On a host that caches, **Cached: … tokens** is the part of the prompt read from the cache and **Written to cache: … tokens** the part written to it (see [Prompt caching](hosts-and-providers.md#prompt-caching)); **Web searches: …** counts the host's searches, and **Answered by: …** names the model that answered in place of the one asked.
 - **Stop**: stop a response at any time. The partial answer is kept in the chat history. Pending history writes finish before the application quits.
@@ -116,13 +143,13 @@ TeX in responses is typeset as equations that follow the theme's text colour and
 
 ## Web search by the host
 
-On **Anthropic** and **Google Gemini** hosts, the host can search the web as the model answers. Under **Options**, the switch **Let the host search the web** is shown for a model whose host can search, and is off to begin with: **The host runs each search and charges for it beside the tokens.**
+On **OpenAI**, **Anthropic** and **Google Gemini** hosts, the host can search the web as the model answers. On OpenAI, every chat model can but `gpt-4.1-nano`. Under **Options**, the switch **Let the host search the web** is shown for a model whose host can search, and is off to begin with: **The host runs each search and charges for it beside the tokens.**
 
 - **Asked once.** Before the first request that offers the search, the chat asks, as your **Network access** setting says: **Allow … to search the web as the model answers, in this run? The host charges for each search beside the tokens.**
 - **Each search is a tool call.** It shows with its query and what it found, and counts against **Maximum tool calls**: at most five searches in one request, the default of **Host web searches in one request** in Preferences, and none once the count is spent.
-- **Sources.** The pages the reply cites are listed under it as links, under **Web sources**. On Google Gemini, Google's suggested searches follow under **Search suggestions from Google**, as links that open Google Search in your browser; Google's terms ask for them to be shown with such an answer, and Tureen shows them as links, not in Google's own styling. Both are kept with the reply and shown again when the chat is opened.
+- **Sources.** The pages the reply cites are listed under it as links, each once with its title, under **Web sources**. On OpenAI, the model also writes each citation as a link in its text, and may open a page it found: that is not a search and is not counted, and the page is listed with what the search before it found. The addresses are kept as OpenAI wrote them, most with `?utm_source=openai` at the end. On Google Gemini, Google's suggested searches follow under **Search suggestions from Google**, as links that open Google Search in your browser; Google's terms ask for them to be shown with such an answer, and Tureen shows them as links, not in Google's own styling. Both are kept with the reply and shown again when the chat is opened.
 - **Not counted.** A reply you stopped, or one that failed before its end, has its searches neither counted nor shown, though the host may still charge for them; a request tried again may search again.
-- **Cost.** Each search is charged by the host beside the tokens. What each company's page gives as its price, and where the words of a search go, is under [What each company keeps and sees](hosts-and-providers.md#what-each-company-keeps-and-sees).
+- **Cost.** Each search is charged by the host beside the tokens. What Anthropic's and Google's pages give as the price, and where the words of a search go, is under [What each company keeps and sees](hosts-and-providers.md#what-each-company-keeps-and-sees). On OpenAI, the switch also adds tokens to every request, searched or not: see [OpenAI](hosts-and-providers.md#openai).
 
 ## Long conversations
 

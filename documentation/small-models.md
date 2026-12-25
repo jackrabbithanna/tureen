@@ -37,6 +37,10 @@ LM Studio chooses the size as it loads the model, and Tureen does not change it.
 
 A plain OpenAI-compatible server, such as llama.cpp's, may not say what context a model has. Give the model its **Context Size (tokens)** in **Manage Models**: the size you started the server with. Without it, Tureen assumes **Assumed Context Size (tokens)**: 128,000 unless you change it, and 8,192 with the **Small Model** agent. Tureen only reckons with this size; it does not set the server's.
 
+## A PDF on a small model
+
+In a chat, a model on your own computer is sent a [PDF you attach](chats.md#sent-as-its-text) as its text, again with every later turn. The text fills the context as any text does, so a long PDF may not fit: at the 800 tokens a page the composer counts before it has read the text, ten pages are about 8,000 tokens. The chat's [Context estimate](chats.md#context-estimate) warns when the context is nearly full, but holds nothing back. A server may then refuse the request as too long, and Ollama cuts one that is too long without a word. An agent need not take a PDF whole: **Read File** gives its text a few pages at a time (see [The tools](os-agent.md#the-tools)).
+
 ## The Small Model agent
 
 **Small Model** is built in, and the second in the drop-down at the start of an agent tab's row, after **Agent**. Choosing it copies its settings into the tab, and leaves the model, the folders and the task as they are. **It needs a working folder:** its tools are all for files. From a terminal:
@@ -113,7 +117,7 @@ What each definition added to a request, measured as said at the top of this pag
 | `list_models` | 258 | `fetch_url` | 184 | `close_agent` | 84 |
 | `read_result` | 248 | `send_input` | 177 | `list_agents` | 43 |
 
-The five tools of sub-agents are switched together, and cost 1,156 tokens together. The plan's switch turns on `write_plan` too (see [The plan document](planning.md#the-plan-document)), which came after these measurements and is not in them. `spawn_agent` has grown by 114 characters since it was measured, about 30 tokens.
+The five tools of sub-agents are switched together, and cost 1,156 tokens together. The plan's switch turns on `write_plan` too (see [The plan document](planning.md#the-plan-document)), which came after these measurements and is not in them. `spawn_agent` has grown by 114 characters since it was measured, about 30 tokens, and `read` by about 200 characters, for the pages of a PDF, about 50 tokens.
 
 ## What a small model does badly, whatever is set
 
