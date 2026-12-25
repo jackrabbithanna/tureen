@@ -255,8 +255,8 @@ class TableTests(ImportCase):
         document = self.document(settings=[
             {'key': 'notify.reply_finished', 'profile': '', 'value': True},
             {'key': 'notify.run_finished', 'profile': '', 'value': False},  # as it is stored: no change
-            {'key': 'limits.max_turns', 'profile': '', 'value': 50},  # looser than 12
-            {'key': 'limits.max_tool_calls', 'profile': 'cli', 'value': 5},  # tighter than 20
+            {'key': 'limits.max_turns', 'profile': '', 'value': 60},  # looser than 50
+            {'key': 'limits.max_tool_calls', 'profile': 'cli', 'value': 5},  # tighter than 100
             {'key': 'activity.record_commands', 'profile': '', 'value': False},  # hides what commands do: waits
             {'key': 'limits.max_minutes', 'profile': '', 'value': 30}])  # a limit, tighter than none: waits
         made = self.imported(document, command)
@@ -271,7 +271,7 @@ class TableTests(ImportCase):
         self.assertNotIn(('activity.record_commands', ''), rows)
         self.assertNotIn(('limits.max_minutes', ''), rows)
         self.assertEqual([(change['id'], change['action'], change['becomes']) for change in made['waiting']],
-                         [('settings[3]', 'add', {'value': 50}), ('settings[4]', 'add', {'value': 5}),
+                         [('settings[3]', 'add', {'value': 60}), ('settings[4]', 'add', {'value': 5}),
                           ('settings[5]', 'add', {'value': False}), ('settings[6]', 'add', {'value': 30})])
         self.assertIsNotNone(made['importId'])
         # A file with nothing that waits keeps no import.

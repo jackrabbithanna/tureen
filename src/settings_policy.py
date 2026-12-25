@@ -87,17 +87,17 @@ def _approval(name, default, label, help):
 
 
 DESCRIPTORS = (
-    Descriptor(MAX_TOOL_CALLS, 'number', 20, {'mcp': 50}, integer=True, minimum=0, nullable=True, empty=_unlimited,
+    Descriptor(MAX_TOOL_CALLS, 'number', 100, {'mcp': 50}, integer=True, minimum=0, nullable=True, empty=_unlimited,
                label=lambda: _('Maximum tool calls'),
                help=lambda: _('How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means '
                               'no limit.'),
                per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
-    Descriptor(MAX_TURNS, 'number', 12, integer=True, minimum=1, nullable=True, empty=_unlimited,
+    Descriptor(MAX_TURNS, 'number', 50, integer=True, minimum=1, nullable=True, empty=_unlimited,
                label=lambda: _('Maximum turns'),
                help=lambda: _('How many turns the orchestrator may take before it stops and asks. Empty means no '
                               'limit.'),
                per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
-    Descriptor('limits.parallel_tool_calls', 'number', 2, integer=True, minimum=1, maximum=4,
+    Descriptor('limits.parallel_tool_calls', 'number', 4, integer=True, minimum=1, maximum=4,
                label=lambda: _('Tool calls at once'),
                help=lambda: _('How many approved tool calls may run at the same time.'),
                per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
@@ -117,7 +117,7 @@ DESCRIPTORS = (
                help=lambda: _('How many minutes a run may work before it stops and asks. Time spent waiting for an '
                               'answer does not count. Empty means no limit.'),
                per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
-    Descriptor(CHAT_TOOL_ROUNDS, 'number', 8, integer=True, minimum=1, maximum=50, nullable=True, empty=_unlimited,
+    Descriptor(CHAT_TOOL_ROUNDS, 'number', 20, integer=True, minimum=1, maximum=50, nullable=True, empty=_unlimited,
                label=lambda: _('Rounds of tool calls in a chat'),
                help=lambda: _('How many times a chat’s model may call tools in one turn before the turn ends. Empty '
                               'means no limit.'),

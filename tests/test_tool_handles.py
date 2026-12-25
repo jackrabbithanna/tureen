@@ -443,7 +443,7 @@ class AskTests(HandleCase):
 
 
 class ParallelTests(executor_tests.ExecutorCase):
-    """One reply's calls through a scripted kind: two store at the same moment, a third after."""
+    """One reply's calls through a scripted kind: two store at the same moment, a third beside them."""
 
     def open(self):
         self.kit.update((tool.name, tool) for tool in self.__dict__.setdefault('extra', handle_tools()))

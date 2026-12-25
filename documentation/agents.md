@@ -140,11 +140,11 @@ When a call needs a role that has no model, the run asks on a **Model needed** c
 
 | Setting | Default | What it limits |
 | --- | --- | --- |
-| **Maximum turns** (`limits.max_turns`) | 12 | Requests to the orchestrator in one run. A retry after a failed request, the re-ask after a reply of reasoning alone, the nudge after an empty reply and the note after a reply cut off as the model reasoned each count as a turn |
-| **Maximum tool calls** (`limits.max_tool_calls`) | 20 | Tool calls in one run |
+| **Maximum turns** (`limits.max_turns`) | 50 | Requests to the orchestrator in one run. A retry after a failed request, the re-ask after a reply of reasoning alone, the nudge after an empty reply and the note after a reply cut off as the model reasoned each count as a turn |
+| **Maximum tool calls** (`limits.max_tool_calls`) | 100 | Tool calls in one run |
 | **Cost budget** (`limits.cost_budget`) | None | What a run may spend on paid hosts, in US dollars, of the replies whose cost is known |
 | **Run time limit** (`limits.max_minutes`) | None | Minutes a run may work. Time spent waiting for an answer does not count |
-| **Tool calls at once** (`limits.parallel_tool_calls`) | 2 | Approved calls of one turn that run at the same time |
+| **Tool calls at once** (`limits.parallel_tool_calls`) | 4 | Approved calls of one turn that run at the same time |
 | **Agents at once** (`limits.agents_at_once`) | 3 | [Sub-agents](#sub-agents) of one run that work at the same time, from 1 to 8 |
 | **Maximum reply length (tokens)** (`agent.max_output_tokens`) | Automatic | Each reply of the orchestrator. Empty is automatic, 0 leaves it to the host, a number is a fixed cap |
 | **Tool result share of the context (%)** (`agent.result_share`) | Automatic | What a model reads of one tool's result, as a percent of its context, from 1 to 100. Empty is automatic: 12.5, an eighth |
@@ -197,7 +197,7 @@ A host or model that takes no cap is sent none, whatever the setting. The cap co
 
 Where neither is set, the row warns: **Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price.** Such hosts are OpenAI, Anthropic and Google Gemini: set a run time limit there. A sub-agent of a run with unlimited turns still ends with its run. A recipe, and an agent imported from elsewhere, may only lower a limit, so neither can bring **Unlimited** where your setting is a number.
 
-At the turn or call limit, or when the budget is spent, the run asks on a **Limit reached** card, for example **This run has reached its limit of turns: 12. Allow 12 more?** **Allow More** grants as many again, or for the budget as much again; **Finish Here** ends the run, completed, with the last reply that said something as its answer. Not answered in time, the run ends at the limit the same way.
+At the turn or call limit, or when the budget is spent, the run asks on a **Limit reached** card, for example **This run has reached its limit of turns: 50. Allow 50 more?** **Allow More** grants as many again, or for the budget as much again; **Finish Here** ends the run, completed, with the last reply that said something as its answer. Not answered in time, the run ends at the limit the same way.
 
 ### Run time limit
 

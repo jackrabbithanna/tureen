@@ -473,7 +473,7 @@ class RecipeViewTests(AgentCase):
         self.assertIsNone(turns.empty)
         turns.row.set_text('')
         turns.row.emit('apply')
-        self.assertEqual((turns.row.get_text(), 'limits.max_turns' in dialog.settings), ('12', False))
+        self.assertEqual((turns.row.get_text(), 'limits.max_turns' in dialog.settings), ('50', False))
         turns.row.set_text('1')
         turns.row.emit('apply')
         self.click(dialog.action_button)
@@ -717,10 +717,10 @@ class RecipeViewTests(AgentCase):
                    timeout=WAIT)
         # The tools it names leave out every tool a new session has: none of them is left.
         self.assertEqual(self.titles(dialog.tightened), [
-            (label('limits.max_turns'), _('{0}, was {1}').format('5', '12')), (_('Tools'), _('None'))])
+            (label('limits.max_turns'), _('{0}, was {1}').format('5', '50')), (_('Tools'), _('None'))])
         # A setting it gives the value it would replace (Paid hosts, already Ask Every Time) is under neither.
         self.assertEqual(self.titles(dialog.changes), [
-            (label('limits.parallel_tool_calls'), _('{0}, was {1}').format('1', '2'))])
+            (label('limits.parallel_tool_calls'), _('{0}, was {1}').format('1', '4'))])
         dialog.close()
 
     def test_a_recipe_s_empty_reply_length_is_automatic_under_changes_and_kept_as_null(self):

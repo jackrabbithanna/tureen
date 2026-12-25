@@ -29,6 +29,15 @@ The current release uses database schema version 45.
 
 **What a model's context changes with this version.** A host that does not say what context a model has, as many OpenAI-compatible servers do not, is now assumed to give it 128,000 tokens. An agent's run there is summarised by that size, its replies may be longer, and the tool results it reads are larger. A chat now warns at 80% of the context its host reports, or of the one assumed. For a model with less, give it its **Context Size (tokens)** in **Manage Models** (see [Limits](agents.md#limits)).
 
+**Limits you never set are higher with this version.** Such a limit takes its new default, so a run may go on longer, and spend more, before it asks or ends:
+
+- **Maximum turns:** 50, was 12.
+- **Maximum tool calls:** 100, was 20. For outside programs it is still 50.
+- **Tool calls at once:** 4, was 2.
+- **Rounds of tool calls in a chat:** 20, was 8.
+
+A value you set stays, and so does one a saved agent or a recipe names. To have a run ask sooner, set a **Cost budget** or a **Run time limit**, or the old numbers, under **Limits** on the **Tools** page of Preferences (see [Limits](agents.md#limits)).
+
 Upgrades run automatically on startup, with progress and a recoverable error screen. If you close Tureen during an upgrade, it waits for the database operation to finish.
 
 - **Backups.** Before upgrading an existing database, Tureen saves a consistent, timestamped backup beside it, named like `tureen.db.pre-v45-<timestamp>.bak`, and reports its location. Keep that file until you have verified the upgrade; then it can be archived or removed.

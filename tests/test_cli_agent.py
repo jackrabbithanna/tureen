@@ -304,31 +304,31 @@ class TurnTests(Case):
                          [[approver.LIMIT_FINISH]])
 
     def test_a_higher_limit_is_bad_arguments_and_nothing_is_sent(self):
-        status, out, err = self.ask(*MODEL, '--max-turns', '13', 'Do it.')
+        status, out, err = self.ask(*MODEL, '--max-turns', '51', 'Do it.')
         self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: --max-turns can only lower the limit of '
-                                                                  'turns, which is 12 for a command.\n'))
+                                                                  'turns, which is 50 for a command.\n'))
         status, _out, err = self.ask(*MODEL, '--max-turns', '0', 'Do it.')
         self.assertEqual((status, err), (statuses.USAGE, 'tureen: --max-turns is a whole number, 1 or more.\n'))
         self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
         # As high as the limit is the limit: nothing loosened.
         self.replies([piece('Done.'), done()])
-        status, _out, _err = self.ask(*MODEL, '--max-turns', '12', 'Do it.')
+        status, _out, _err = self.ask(*MODEL, '--max-turns', '50', 'Do it.')
         self.assertEqual(status, statuses.OK)
 
     def test_with_no_limit_of_turns_any_number_of_1_or_more_lowers_it(self):
-        # WP-325: the setting empty for commands, 13 is over the default and is taken; 0 is not.
+        # WP-325: the setting empty for commands, 51 is over the default and is taken; 0 is not.
         self.db.settings.set('limits.max_turns', None)
         self.replies([piece('Done.'), done()])
-        status, _out, _err = self.ask(*MODEL, '--max-turns', '13', 'Do it.')
+        status, _out, _err = self.ask(*MODEL, '--max-turns', '51', 'Do it.')
         self.assertEqual(status, statuses.OK)
-        self.assertEqual(self.request()['settings']['limits.max_turns'], {'value': 13, 'layer': 'request'})
+        self.assertEqual(self.request()['settings']['limits.max_turns'], {'value': 51, 'layer': 'request'})
         status, _out, _err = self.ask(*MODEL, '--max-turns', '0', 'Do it.')
         self.assertEqual(status, statuses.USAGE)
 
     def test_the_daemon_refuses_a_looser_value_with_2_as_the_command_does(self):
         # The command's check passed over: the request's layer may only tighten, and the run is refused.
         with patch.object(run, 'turns_allowed', lambda _service: None):
-            status, out, err = self.ask(*MODEL, '--max-turns', '13', 'Do it.')
+            status, out, err = self.ask(*MODEL, '--max-turns', '51', 'Do it.')
         self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: limits.max_turns can only be made stricter '
                                                                   'here.\n'))
         self.assertEqual(self.task_of()['status']['state'], rec.REJECTED)

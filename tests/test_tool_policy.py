@@ -299,7 +299,7 @@ def rows():
         # Settings a run lacks take the built-in default for the profile; an unknown value asks.
         ('a missing value: read never for a tab', call(values={}), by_setting()),
         ('a missing value: network always', call(NETWORK, values={}), asks(NETWORK)),
-        ('a missing limit: 20 for a tab', call(values={}, tool_calls=30), ('limit', MAX_TOOL_CALLS, 20, 0, 11)),
+        ('a missing limit: 100 for a tab', call(values={}, tool_calls=110), ('limit', MAX_TOOL_CALLS, 100, 0, 11)),
         ('a missing limit: 50 for mcp', call(values={}, tool_calls=30, profile='mcp'), by_setting()),
         ('an unknown value asks', call(values=settings(read='sometimes')), asks()),
         # A trust level is an outside tool's alone (`test_mcp_policy`): Tureen's own tools never read one.

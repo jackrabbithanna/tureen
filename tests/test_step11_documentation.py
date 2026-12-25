@@ -26,7 +26,7 @@ from src.cli import main as cli
 from src.cli import run as cli_run
 from src.providers import openai_platform
 from src.settings_descriptors import LIMITS
-from src.settings_policy import CHAT_TOOL_ROUNDS
+from src.settings_policy import CHAT_TOOL_ROUNDS, MAX_TOOL_CALLS, MAX_TURNS
 from src.settings_registry import DEFAULT_ASSUMED_CONTEXT, MAX_RESULT, RESULT_SHARE, default_registry
 from src.tools import tureen
 from src.tools.types import READ_RESULT
@@ -305,6 +305,24 @@ class ResultTests(unittest.TestCase):
         self.assertEqual(contexts.AUTO_SHARE, 100 / 8)
         self.assertIn(f'Empty is automatic: {contexts.AUTO_RESULT:,} |', said)
         self.assertIn(f'at least {registry.get(MAX_RESULT).minimum:g}', said)
+
+    def test_the_other_pages_give_the_defaults_of_the_limits(self):
+        """WP-327: a chat's rounds, a command's turns, and what an upgrade changes of a limit never set."""
+        registry = default_registry()
+        turns, calls, at_once, rounds = (registry.get(key).default for key in (
+            MAX_TURNS, MAX_TOOL_CALLS, 'limits.parallel_tool_calls', CHAT_TOOL_ROUNDS))
+        self.assertEqual(rounds, 20)
+        said = section('tool-calling.md', 'Rounds of Tureen\'s tools in a chat')
+        self.assertIn('tools twenty times in one turn', said)
+        self.assertIn(f'**Stopped after {rounds} rounds of tool calls.**', said)
+        self.assertIn(f'at its own count, {calls} unless changed', said)
+        self.assertIn(f'`limits.max_turns` ({turns} unless changed)', page('command-line.md'))
+        self.assertIn(f'its limit of turns: {turns}. Allow {turns} more?', section('agents.md', 'Limits'))
+        said = section('data-and-upgrades.md', 'Database upgrades')
+        for key, now, before in ((MAX_TURNS, turns, 12), (MAX_TOOL_CALLS, calls, 20),
+                                 ('limits.parallel_tool_calls', at_once, 2), (CHAT_TOOL_ROUNDS, rounds, 8)):
+            self.assertIn(f'**{registry.get(key).label()}:** {now}, was {before}.', said)
+        self.assertIn(f'still {registry.get(MAX_TOOL_CALLS).profile_defaults["mcp"]}.', said)
 
     def test_the_result_table_is_what_the_function_gives_for_each_context(self):
         said = section('agents.md', 'Limits')

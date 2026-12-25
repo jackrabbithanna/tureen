@@ -153,13 +153,13 @@ KEYS = {
     'default_model': (None, {}, False, False),
     'quick_ask.model': (None, {}, False, False),
     'quick_ask.shortcut': (False, {}, False, False),
-    'limits.max_tool_calls': (20, {'mcp': 50}, True, True),
-    'limits.max_turns': (12, {}, True, True),
-    'limits.parallel_tool_calls': (2, {}, True, True),
+    'limits.max_tool_calls': (100, {'mcp': 50}, True, True),
+    'limits.max_turns': (50, {}, True, True),
+    'limits.parallel_tool_calls': (4, {}, True, True),
     'limits.agents_at_once': (3, {}, True, True),
     'limits.cost_budget': (None, {}, True, True),
     'limits.max_minutes': (None, {}, True, True),
-    'limits.chat_tool_rounds': (8, {}, True, True),
+    'limits.chat_tool_rounds': (20, {}, True, True),
     'limits.host_searches': (5, {}, True, True),
     'limits.running_commands': (4, {}, True, True),
     'approval.paid': ('always', {}, True, True),
@@ -733,7 +733,7 @@ class SingleValueTests(Fixture):
 
     def test_each_layer_can_supply_the_value_and_clearing_falls_to_the_one_below(self):
         resolve = self.settings.resolve
-        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(20, 'default'))
+        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(100, 'default'))
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(50, 'profile_default'))
         self.settings.set('limits.max_tool_calls', 30)
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(30, 'global'))
@@ -750,15 +750,15 @@ class SingleValueTests(Fixture):
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(30, 'global'))
         self.settings.clear('limits.max_tool_calls')
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(50, 'profile_default'))
-        self.assertEqual(resolve('limits.max_tool_calls', 'cli'), Resolved(20, 'default'))
+        self.assertEqual(resolve('limits.max_tool_calls', 'cli'), Resolved(100, 'default'))
         self.assertEqual(LAYERS, ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request'))
 
     def test_preferences_reads_the_layers_up_to_the_value_for_every_profile(self):
         resolve = self.settings.resolve_global
-        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(20, 'default'))
+        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(100, 'default'))
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(50, 'profile_default'))
         self.settings.set('limits.max_tool_calls', 40, profile='tab')
-        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(20, 'default'))
+        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(100, 'default'))
         self.settings.set('limits.max_tool_calls', 30)
         self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(30, 'global'))
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(30, 'global'))
@@ -777,7 +777,7 @@ class SingleValueTests(Fixture):
             conn.commit()
         self.assertEqual(self.settings.resolve('approval.wait_seconds', 'mcp'), Resolved(120, 'global'))
         # A stored value its descriptor refuses is passed over.
-        self.assertEqual(self.settings.resolve('limits.max_turns', 'tab'), Resolved(12, 'default'))
+        self.assertEqual(self.settings.resolve('limits.max_turns', 'tab'), Resolved(50, 'default'))
 
     def test_a_setting_that_is_not_policy_is_replaced_by_the_nearest_layer(self):
         self.settings.set('limits.parallel_tool_calls', 1)
@@ -822,7 +822,7 @@ class RuleTests(Fixture):
         self.settings.set('approval.write', 'once_per_run')
         self.settings.set('limits.max_minutes', 30)
         refused = [
-            ('limits.max_tool_calls', 21, None), ('limits.max_turns', 13, None), ('limits.cost_budget', 5.5, None),
+            ('limits.max_tool_calls', 101, None), ('limits.max_turns', 51, None), ('limits.cost_budget', 5.5, None),
             ('limits.cost_budget', None, None), ('approval.write', 'never', None), ('approval.paid', 'once_per_run', None),
             ('limits.max_tool_calls', 15, 10), ('limits.max_minutes', 31, None), ('limits.max_minutes', None, None),
         ]
@@ -838,7 +838,7 @@ class RuleTests(Fixture):
                                 request=given if layer == 'request' else None)
                     self.assertEqual((caught.exception.key, caught.exception.layer), (key, layer))
                     self.assertIn(key, str(caught.exception))
-        accepted = [('limits.max_tool_calls', 20), ('limits.max_tool_calls', 0), ('limits.max_turns', 2),
+        accepted = [('limits.max_tool_calls', 100), ('limits.max_tool_calls', 0), ('limits.max_turns', 2),
                     ('limits.cost_budget', 5.0), ('limits.cost_budget', 0), ('approval.write', 'once_per_run'),
                     ('approval.write', 'always'), ('approval.read', 'once_per_run'), ('limits.max_minutes', 30),
                     ('limits.max_minutes', 1)]
@@ -870,7 +870,7 @@ class RuleTests(Fixture):
         self.assertEqual(self.settings.check_recipe(on, 'agent'), on)
 
     def test_the_session_may_loosen_and_what_is_above_it_is_held_to_the_session(self):
-        session = overrides(limits__max_tool_calls=100, approval__execute='never')
+        session = overrides(limits__max_tool_calls=200, approval__execute='never')
         self.assertEqual(self.settings.resolve('approval.execute', 'tab', session), Resolved('never', 'session'))
         self.assertEqual(self.settings.resolve('limits.max_tool_calls', 'tab', session, overrides(limits__max_tool_calls=50)),
                          Resolved(50, 'recipe'))

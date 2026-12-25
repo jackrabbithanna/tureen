@@ -156,7 +156,7 @@ def msgids() -> set:
 
 class Words:
     """The template's strings, and whether words a page quotes are one of them: as written; an instance of one, its
-    placeholders filled (`8, was 12` of `{0}, was {1}`); one whose parts the page leaves out as `…`; or one whose last
+    placeholders filled (`8, was 50` of `{0}, was {1}`); one whose parts the page leaves out as `…`; or one whose last
     placeholder the page leaves for the text after it (`Asked at` of `Asked at {0}`)."""
 
     def __init__(self):
@@ -437,8 +437,8 @@ class SettingsFileExampleTests(unittest.TestCase):
             with self.subTest(title=said):
                 self.assertIn(said, titles)
                 self.assertIn(f'**{said}**', text)
-        self.assertIn('8, was 12', titles['Set Maximum turns (limits.max_turns) for commands'])
-        self.assertIn('**8, was 12**', text)
+        self.assertIn('8, was 50', titles['Set Maximum turns (limits.max_turns) for commands'])
+        self.assertIn('**8, was 50**', text)
         studio = titles['Add the host Studio (lmstudio)']
         self.assertIn('Its API key is not in the file: edit the host to enter it.', studio)
         self.assertTrue(all(change.importable for change in plan.changes))

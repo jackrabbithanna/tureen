@@ -162,8 +162,8 @@ class ChatTests(SearchCase):
                       'the tokens.', item['message'])
         task = self.respond(task['id'], 'allow_once')
         self.assertEqual(task['status']['state'], rec.COMPLETED)
-        # `limits.max_tool_calls` for a chat is 20: five at most for a request, twenty left.
-        self.assertEqual(self.calls[0]['tools'], [{'type': 'web_search', 'max_uses': 5, 'left': 20}])
+        # `limits.max_tool_calls` for a chat is 100: five at most for a request, a hundred left.
+        self.assertEqual(self.calls[0]['tools'], [{'type': 'web_search', 'max_uses': 5, 'left': 100}])
         # One permit, never counted; the search written after the reply, under it, with its result from outside.
         permit, = self.permits(task['id'])
         self.assertEqual(permit['toolCallName'], 'web_search')

@@ -1,12 +1,16 @@
 """A run with no limit of turns, tool calls or a chat's rounds (step 14, WP-325), without widgets: None is no limit at
 every layer and nothing else is; a long run is never asked, a run that repeats itself is still stopped, an outside
-client is not stopped at the 51st call; and a recipe or an agent from elsewhere may not bring it."""
+client is not stopped at the 51st call; and a recipe or an agent from elsewhere may not bring it. And the defaults of
+the limits as they suit larger models (WP-327): a value set, by hand or by a saved agent or a recipe, is not theirs."""
 import copy
 import unittest
+import uuid
 from types import SimpleNamespace
 
 from src import settings_changes, settings_file
 from src.chat_run import _round_limit
+from src.cli import agents
+from src.database import DatabaseManager
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.errors import RecipeRefusedError
@@ -16,14 +20,16 @@ from src.settings_policy import (CHAT_TOOL_ROUNDS, COST_BUDGET, DEFAULT_HOST_SEA
 from src.settings_registry import default_registry
 from src.settings_store import LooserValue
 from src.tools import host_search, policy
-from src.tools.executor import Executor
+from src.tools.executor import PARALLEL, Executor
 from test_agent_loop import AgentCase
-from test_chat_run import LoopCase, call, done, piece
+from test_chat_run import LoopCase, answering, call, done, piece
 from test_mcp_server import McpCase
 from test_recipe_calls import PROMPT, RecipeCase
+from test_recipe_run import RecipeCase as RecipeRunCase
+from test_recipe_run import prompted
 from test_saved_agent import AGENT, Fixture, changed
 
-# A run well past the defaults, 12 turns and 20 calls, and an outside client's 50; not 200 turns, as a run's
+# A run well past the defaults, 50 turns and 100 calls, and an outside client's 50; not 200 turns, as a run's
 # time grows with the square of its turns (two calls a turn: 40 turns 3 s, 80 turns 12 s, 120 turns 27 s).
 LONG_TURNS, LONG_CALLS = 80, 200
 
@@ -47,29 +53,29 @@ class PolicyTests(unittest.TestCase):
             return reader.call_limit(context), Executor.calls_left(reader, context)  # type: ignore[arg-type]
         self.assertEqual(left({MAX_TOOL_CALLS: None}, 1000), (None, None))
         self.assertEqual(left({MAX_TOOL_CALLS: 0}), (0, 0))
-        self.assertEqual(left({}, 3), (20, 17))
+        self.assertEqual(left({}, 3), (100, 97))
         self.assertEqual(left({}, 3, 'mcp'), (50, 47))
         for odd in self.ODD:
             with self.subTest(odd=odd):
-                self.assertEqual(left({MAX_TOOL_CALLS: odd}), (20, 20))
-                self.assertEqual(policy.limit_of({MAX_TURNS: odd}, 'tab', MAX_TURNS), 12)
+                self.assertEqual(left({MAX_TOOL_CALLS: odd}), (100, 100))
+                self.assertEqual(policy.limit_of({MAX_TURNS: odd}, 'tab', MAX_TURNS), 50)
 
     def test_the_turns_have_no_limit_with_none_alone(self):
         self.assertIsNone(policy.turn_limit({MAX_TURNS: None}, 'tab', 10 ** 6, 0))
-        self.assertIsNone(policy.turn_limit({}, 'tab', 11, 0))
+        self.assertIsNone(policy.turn_limit({}, 'tab', 49, 0))
         for settings in ({}, *({MAX_TURNS: odd} for odd in self.ODD)):
             with self.subTest(settings=settings):
-                reached = policy.turn_limit(settings, 'tab', 12, 0)
-                self.assertEqual((reached.key, reached.value), (MAX_TURNS, 12))
+                reached = policy.turn_limit(settings, 'tab', 50, 0)
+                self.assertEqual((reached.key, reached.value), (MAX_TURNS, 50))
 
     def test_a_chat_s_rounds_have_no_limit_with_none_alone(self):
         def limit(settings):
             return _round_limit(SimpleNamespace(settings=settings, profile='tab'))
         self.assertIsNone(limit({CHAT_TOOL_ROUNDS: None}))
-        self.assertEqual((limit({}), limit({CHAT_TOOL_ROUNDS: 50})), (8, 50))
+        self.assertEqual((limit({}), limit({CHAT_TOOL_ROUNDS: 50})), (20, 50))
         for odd in (0, *self.ODD):
             with self.subTest(odd=odd):
-                self.assertEqual(limit({CHAT_TOOL_ROUNDS: odd}), 8)
+                self.assertEqual(limit({CHAT_TOOL_ROUNDS: odd}), 20)
 
     def test_the_host_s_search_keeps_its_number_for_one_request(self):
         self.assertEqual(host_search.entry(None, None)['max_uses'], DEFAULT_HOST_SEARCHES)
@@ -114,7 +120,7 @@ class LayerTests(Fixture):
 
     def test_an_empty_limit_is_told_from_one_not_set_at_every_layer(self):
         own = {MAX_TOOL_CALLS: 50}
-        for key, default in ((MAX_TURNS, 12), (MAX_TOOL_CALLS, 20), (CHAT_TOOL_ROUNDS, 8)):
+        for key, default in ((MAX_TURNS, 50), (MAX_TOOL_CALLS, 100), (CHAT_TOOL_ROUNDS, 20)):
             with self.subTest(key=key):
                 empty = {'overrides': {key: None}}
                 resolve = self.settings.resolve
@@ -170,7 +176,57 @@ class LayerTests(Fixture):
         self.assertEqual(change.given, {'key': MAX_TURNS, 'profile': '', 'value': None})
         said = details({'kind': 'setting', 'action': change.action, 'named': change.named, 'now': None,
                         'becomes': change.becomes}, registry)
-        self.assertEqual(said[0], 'Unlimited, was 12')
+        self.assertEqual(said[0], 'Unlimited, was 50')
+
+
+class DefaultTests(Fixture):
+    """The four defaults of WP-327, and who has a value of their own."""
+    DEFAULTS = {MAX_TURNS: 50, MAX_TOOL_CALLS: 100, PARALLEL: 4, CHAT_TOOL_ROUNDS: 20}
+    BEFORE = {MAX_TURNS: 12, MAX_TOOL_CALLS: 20, PARALLEL: 2, CHAT_TOOL_ROUNDS: 8}
+
+    def test_with_nothing_set_each_profile_has_the_defaults_and_an_outside_client_its_own_calls(self):
+        for key, default in self.DEFAULTS.items():
+            for profile in ('tab', 'agent', 'cli', 'mcp'):
+                own = profile == 'mcp' and key == MAX_TOOL_CALLS
+                with self.subTest(key=key, profile=profile):
+                    self.assertEqual(tuple(self.settings.resolve(key, profile)),
+                                     (50, 'profile_default') if own else (default, 'default'))
+
+    def test_a_value_set_stays_also_the_default_it_was(self):
+        for key, before in self.BEFORE.items():
+            self.settings.set(key, before)
+        self.settings.set(MAX_TOOL_CALLS, 50, 'mcp')
+        self.db.close()
+        self.db = DatabaseManager(self.path)  # opened again, as after an upgrade: no row is written anew
+        self.addCleanup(self.db.close)
+        for key, before in self.BEFORE.items():
+            with self.subTest(key=key):
+                self.assertEqual(tuple(self.db.settings.resolve(key, 'agent')), (before, 'global'))
+        self.assertEqual(tuple(self.db.settings.resolve(MAX_TOOL_CALLS, 'mcp')), (50, 'profile'))
+
+
+class NamedLimitTests(RecipeRunCase):
+    """A saved agent and a recipe that name the turns run with them, and one that names none with the default."""
+
+    def test_a_saved_agent_s_and_a_recipe_s_own_turns_are_the_run_s(self):
+        for number, settings, expected in ((1, {MAX_TURNS: 12}, 12), (2, None, 50)):
+            with self.subTest(settings=settings):
+                kept = self.engine.put_agent({'document': {'format': 1, 'name': f'Reader {number}',
+                                                           **({'settings': settings} if settings else {})}})['agent']
+                given = agents.laid(None, self.engine.get_agent({'id': kept['id']})).session
+                self.script += [answering(piece('Done.'), done())]
+                task = self.sent(rec.send_params(
+                    rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('Do it.')],
+                                metadata=rec.start_metadata(session_settings=given)),
+                    rec.request_record('agent', target=rec.target('a41d', 'one'))))
+                self.ran(self.reach(task['id'], *rec.TERMINAL, *rec.WAITING), expected)
+                self.script += [answering(piece('Done.'), done())]
+                self.ran(self.play(prompted('Look.', roles={'orchestrator': {'hostId': 'a41d', 'model': 'one'}},
+                                            **({'settings': settings} if settings else {}))), expected)
+
+    def ran(self, task, turns):
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.said(task))
+        self.assertEqual(self.record(task['id'])['settings'][MAX_TURNS]['value'], turns)
 
 
 class RunTests(AgentCase):

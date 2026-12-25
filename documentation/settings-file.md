@@ -94,7 +94,7 @@ The file is checked whole first (see [What is refused](#what-is-refused)). A fil
 
 After an import from the window, **Import Settings** opens at once, under the file's name: **Switch on each change to apply. Dismiss applies none of them.** First **Applied**, the settings already set, then each change that waits, grouped as **Hosts**, **Servers**, **Granted Folders**, **Settings**, **Rules**, **Allowed Models** and **Roles**.
 
-- **Each change is a row:** what it does, such as **Set Maximum turns (limits.max_turns) for commands**, **Add the host Lab Box (ollama)** or **Grant the folder /home/you/notes**, and under it what changes, `label: now → becomes`, or for a setting **8, was 12**. A secret is shown as **(kept secret)**. Notes follow, such as what the file does not hold.
+- **Each change is a row:** what it does, such as **Set Maximum turns (limits.max_turns) for commands**, **Add the host Lab Box (ollama)** or **Grant the folder /home/you/notes**, and under it what changes, `label: now → becomes`, or for a setting **8, was 50**. A secret is shown as **(kept secret)**. Notes follow, such as what the file does not hold.
 - **Each row's switch is off to begin with.** A change that cannot be imported here has no switch, and says why: **Cannot Be Imported:** and the reason.
 - **Apply Selected**, once a switch is on, applies the changes switched on, each through the same checks as when you make it yourself, then says what came of it: **3 changes applied**, then **Not Applied**, each with why, and **Already So Here** for what had become so meanwhile. **Close** ends it.
 - **Dismiss** applies none of them, and the import no longer waits.

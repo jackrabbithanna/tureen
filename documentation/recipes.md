@@ -151,7 +151,7 @@ A recipe is a layer of settings over the session's: it may only make a run stric
 - **`allowedModels`** may only narrow the models the run may use.
 - **`tools`** may only narrow the tools the session has switched on. It may name `web_search`, the host's search, like any tool: it is used only where the session has it on and the model's host can search (see [Web search by the host](agents.md#web-search-by-the-host)).
 
-The form and the import dialog list under **Tightens** each setting the recipe makes stricter, with the value it replaces (**5, was 12**), the models it narrows to, and the tools when they leave out one the session has; under **Changes**, each setting it only replaces with another value, and, for a recipe that works in a folder, that it works in a folder you choose, and its check. A setting the recipe gives the same value it would replace is under neither.
+The form and the import dialog list under **Tightens** each setting the recipe makes stricter, with the value it replaces (**5, was 50**), the models it narrows to, and the tools when they leave out one the session has; under **Changes**, each setting it only replaces with another value, and, for a recipe that works in a folder, that it works in a folder you choose, and its check. A setting the recipe gives the same value it would replace is under neither.
 
 ## The answer and `result`
 
