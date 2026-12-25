@@ -510,6 +510,7 @@ class PreferencesWindowTests(unittest.TestCase):
         pump_until(lambda: roles.loaded and offered.loaded and models.loaded and dialog.loaded)
         asking = ['Paid hosts', 'Reading', 'Writing files', 'Running commands', 'Network access']
         # The MCP clients page: a switch for each tool, each host's every model, and the `mcp` profile's own rows.
+        self.maxDiff = None
         self.assertEqual(titles(dialog), ['Default Host', 'Default model', 'Quick ask model',
                                           'To open quick ask with a key, add a custom shortcut in GNOME Settings, '
                                           'under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with '
@@ -521,15 +522,17 @@ class PreferencesWindowTests(unittest.TestCase):
                                           # that wait, a row hidden while none does.
                                           'Export Settings', 'Import Settings', '0 imports wait for confirmation',
                                           *[name for name, _kind in BUILTIN_ROLES], *asking,
-                                          'Approval wait (seconds)', 'Plan first', 'Maximum tool calls',
-                                          'Maximum turns', 'Tool calls at once', 'Agents at once', 'Cost budget',
-                                          'Run time limit', 'Rounds of tool calls in a chat',
+                                          # A limit that may be unlimited has its warning's row under it, with
+                                          # no title (WP-325).
+                                          'Approval wait (seconds)', 'Plan first', 'Maximum tool calls', '',
+                                          'Maximum turns', '', 'Tool calls at once', 'Agents at once', 'Cost budget',
+                                          'Run time limit', 'Rounds of tool calls in a chat', '',
                                           'Maximum reply length (tokens)', 'Tool result share of the context (%)',
                                           'Maximum tool result (tokens)', 'Assumed Context Size (tokens)',
                                           'Skill list share of the context (%)',
                                           *[tool['title'] for tool in self.context.directory.tools],
                                           *[host['name'] for host in self.context.directory.hosts],
-                                          *asking, 'Maximum tool calls', 'Cost budget', 'MCP over HTTP',
+                                          *asking, 'Maximum tool calls', '', 'Cost budget', 'MCP over HTTP',
                                           'Port for MCP over HTTP', 'Status', 'Token', 'Make a New Token',
                                           'Client Configuration',
                                           # The MCP servers page: no server kept, its add row and time limits.

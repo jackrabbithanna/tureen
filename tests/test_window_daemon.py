@@ -281,7 +281,7 @@ class WindowDaemonTests(DaemonCase):
         rules = next(row for row in dialog.column_rows if isinstance(row, RulesList))
         pump_until(lambda: dialog.loaded and rules.loaded, timeout=WAIT)
         turns = dialog.setting_rows['limits.max_turns']
-        self.assertNotEqual(turns.row.get_value(), 7)
+        self.assertNotEqual(turns.row.get_text(), '7')
         other = self.other_client()
         document = json.loads(read_whole(other, other.export_settings()['artifactId'])[0])
 
@@ -299,7 +299,7 @@ class WindowDaemonTests(DaemonCase):
             waiting = imported('meanwhile.json', settings=[{'key': 'limits.max_tool_calls', 'profile': '',
                                                             'value': 9}])
         pump_until(lambda: not window.link.banner.get_revealed(), timeout=WAIT)
-        pump_until(lambda: turns.row.get_value() == 7, timeout=WAIT)
+        pump_until(lambda: turns.row.get_text() == '7', timeout=WAIT)
         pump_until(lambda: 'Always allow commands starting with ls' in [row.get_title() for row in rules.rows.values()],
                    timeout=WAIT)
         pump_until(lambda: 'meanwhile.json: 1 change waits for confirmation' in toasts, timeout=WAIT)
