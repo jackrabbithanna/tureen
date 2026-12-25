@@ -73,6 +73,20 @@ On an **Anthropic** host, Temperature, Top P and the seed are not sent, and the 
 
 ![Chat Settings dialog with system instructions and generation limits](../screenshots/tureen-chat-settings.png)
 
+## Context estimate
+
+**Context estimate** says how much text the next request holds and which context it is measured against, from the first of these that is known:
+
+| Line | Where the size comes from |
+| --- | --- |
+| **Explicit context: …** | The chat's own **Context size** option, where the host takes one |
+| **Context size you gave this model: …** | The model's **Context Size (tokens)** in **Manage Models** (see [A run in a folder](os-agent.md#a-run-in-a-folder)) |
+| **Context the host reports: …** | What the host says the model is loaded with or takes. Where you gave a larger size, this one holds |
+| **Assumed context: …** | **Assumed Context Size (tokens)** in Preferences, 128,000 unless you change it, where nobody says |
+| **Context size uses the server default; model capacity may differ.** | Not known: a model on Ollama with none of the first three, where nothing is assumed |
+
+At 80% of that size, what a reply may take counted in, the estimate warns, and opens as you send. It is advisory: a chat is never held back, shortened or summarised, and the server may still refuse a request that is too long.
+
 ## Reading responses
 
 - **Markdown and code**: responses render Markdown, with code syntax highlighting from GTKSourceView 5. Copy actions keep literal code, including fenced Markdown. **Preview Markdown** is an optional rendering of that source.

@@ -454,6 +454,21 @@ msgstr "Резерв виводу: {0}"
 msgid "Explicit context: {0}"
 msgstr "Явний контекст: {0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "Розмір контексту, який ви задали цій моделі: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "Контекст, про який повідомляє хост: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "Припущений контекст: {0}. Хост його не повідомляє; задайте цій моделі розмір контексту в «Керуванні моделями»."
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr ""
@@ -464,10 +479,10 @@ msgstr ""
 msgid "Image and chat-template overhead are unknown. This is an advisory estimate."
 msgstr "Додаткові витрати на зображення й шаблон чату невідомі. Ця оцінка орієнтовна."
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr "Оцінка вводу та резерв виводу досягають {percent} налаштованого контексту."
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "Оцінка вводу та резерв виводу досягають {percent} цього контексту."
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -6813,9 +6828,9 @@ msgstr "Зупинення…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "Раунд {0} · {1} · Спроба {2}"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "Історія наближається до налаштованого розміру контексту."
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "Історія наближається до розміру контексту, на який спирається ця оцінка."
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -10650,6 +10665,14 @@ msgstr "Найбільший результат інструмента (токе
 #: src/settings_registry.py
 msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
 msgstr "Найбільше токенів одного результату інструмента, які отримує модель, хоч би яким був її контекст. Порожнє — автоматично: 32 768. Де контекст моделі невідомий, результат обрізається до 4096 токенів або до цього значення, де воно менше."
+
+#: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "Припущений розмір контексту (токени)"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "Контекст, який, як вважається, має модель, коли його не вказали ні її хост, ні ви. Власний розмір контексту моделі в «Керуванні моделями» має перевагу над ним."
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

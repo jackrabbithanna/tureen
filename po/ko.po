@@ -406,6 +406,21 @@ msgstr "출력 예약량: {0}"
 msgid "Explicit context: {0}"
 msgstr "명시적 컨텍스트: {0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "이 모델에 지정한 컨텍스트 크기: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "호스트가 알려 준 컨텍스트: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "가정한 컨텍스트: {0}. 호스트가 알려 주지 않습니다. 모델 관리에서 이 모델의 컨텍스트 크기를 지정하세요."
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr "컨텍스트 크기는 서버 기본값을 사용하며 모델 용량과 다를 수 있습니다."
@@ -414,10 +429,10 @@ msgstr "컨텍스트 크기는 서버 기본값을 사용하며 모델 용량과
 msgid "Image and chat-template overhead are unknown. This is an advisory estimate."
 msgstr "이미지와 채팅 템플릿의 추가 비용은 알 수 없습니다. 이 추정치는 참고용입니다."
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr "예상 입력과 출력 예약량이 설정된 컨텍스트의 {percent}에 도달했습니다."
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "예상 입력과 출력 예약량이 이 컨텍스트의 {percent}에 도달했습니다."
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -6592,9 +6607,9 @@ msgstr "중지 중…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "라운드 {0} · {1} · 시도 {2}"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "기록이 설정된 컨텍스트 크기에 가까워지고 있습니다."
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "기록이 이 추정의 기준이 되는 컨텍스트 크기에 가까워지고 있습니다."
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -10400,6 +10415,14 @@ msgstr "최대 도구 결과(토큰)"
 #: src/settings_registry.py
 msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
 msgstr "컨텍스트와 관계없이 도구 결과 하나에서 모델에 주는 최대 토큰 수입니다. 비워 두면 자동: 32,768입니다. 모델의 컨텍스트를 알 수 없으면 결과는 4,096 토큰에서 잘리며, 이 값이 더 작으면 이 값에서 잘립니다."
+
+#: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "가정한 컨텍스트 크기(토큰)"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "호스트도 사용자도 알려 주지 않을 때 모델이 가진 것으로 보는 컨텍스트입니다. 모델 관리에서 모델에 지정한 컨텍스트 크기가 있으면 그 값을 대신 사용합니다."
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

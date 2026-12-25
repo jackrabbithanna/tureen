@@ -14,7 +14,7 @@ import jsonschema
 from gi.repository import Gio
 
 from .artifact_ids import ArtifactError, artifact_url, parse_artifact_url
-from .chat_run import cut_reasoning, cut_reasoning_words, with_given
+from .chat_run import cut_reasoning, cut_reasoning_words, with_sizes
 from .context import estimate_context
 from .engine import events as ev
 from .engine import reader as rd
@@ -360,7 +360,7 @@ class ComparisonKind(RunKind):
             # Each model with the context size it was given, where its host takes one with the request.
             model = column.target['model']
             details = app.services.catalog.cached_details(connection, model)
-            column.wire, _given = with_given(app, connection, model, details, wire)
+            column.wire, _sizes = with_sizes(app, connection, model, details, wire)
         asked: dict = {'role': 'user', 'content': prompt}
         if images:
             asked['images'] = images

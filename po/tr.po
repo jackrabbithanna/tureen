@@ -453,6 +453,21 @@ msgstr "Çıktı payı: {0}"
 msgid "Explicit context: {0}"
 msgstr "Açıkça ayarlanan bağlam: {0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "Bu modele verdiğiniz bağlam boyutu: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "Ana makinenin bildirdiği bağlam: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "Kabul edilen bağlam: {0}. Ana makine belirtmiyor; bu modele bağlam boyutunu Modelleri yönet bölümünde verin."
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr "Bağlam boyutu sunucu varsayılanını kullanır; model kapasitesi farklı olabilir."
@@ -461,10 +476,10 @@ msgstr "Bağlam boyutu sunucu varsayılanını kullanır; model kapasitesi farkl
 msgid "Image and chat-template overhead are unknown. This is an advisory estimate."
 msgstr "Görüntü ve sohbet şablonu ek yükü bilinmiyor. Bu tahmin yalnızca yol göstericidir."
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr "Tahmini girdi ve çıktı payı, ayarlanan bağlamın {percent} düzeyine ulaşıyor."
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "Tahmini girdi ve çıktı payı, bu bağlamın {percent} düzeyine ulaşıyor."
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -6754,9 +6769,9 @@ msgstr "Durduruluyor…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "Tur {0} · {1} · Deneme {2}"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "Geçmiş, yapılandırılan bağlam boyutuna yaklaşıyor."
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "Geçmiş, bu tahminin dayandığı bağlam boyutuna yaklaşıyor."
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -10587,6 +10602,14 @@ msgstr "En büyük araç sonucu (belirteç)"
 #: src/settings_registry.py
 msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
 msgstr "Bağlamı ne olursa olsun, bir araç sonucundan bir modele verilen en fazla belirteç. Boş otomatiktir: 32.768. Bir modelin bağlamı bilinmediğinde sonuç 4.096 belirteçte kesilir, ya da bu değer daha düşükse bunda."
+
+#: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "Kabul edilen bağlam boyutu (belirteç)"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "Ne ana makine ne de siz belirttiğinizde bir modelin sahip olduğu kabul edilen bağlam. Modelin Modelleri yönet bölümündeki kendi bağlam boyutu bunun yerini alır."
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

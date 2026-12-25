@@ -454,6 +454,21 @@ msgstr "Πρόβλεψη εξόδου: {0}"
 msgid "Explicit context: {0}"
 msgstr "Ρητό πλαίσιο: {0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "Μέγεθος συμφραζομένων που δώσατε σε αυτό το μοντέλο: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "Συμφραζόμενα που αναφέρει ο κεντρικός υπολογιστής: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "Υποτιθέμενα συμφραζόμενα: {0}. Ο κεντρικός υπολογιστής δεν τα δηλώνει· δώστε σε αυτό το μοντέλο το μέγεθος συμφραζομένων του στη Διαχείριση μοντέλων."
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr ""
@@ -466,12 +481,10 @@ msgstr ""
 "Η πρόσθετη επιβάρυνση εικόνων και προτύπου συνομιλίας είναι άγνωστη. Αυτή η εκτίμηση "
 "είναι ενδεικτική."
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr ""
-"Η εκτιμώμενη είσοδος και η πρόβλεψη εξόδου φτάνουν το {percent} του ρυθμισμένου "
-"πλαισίου."
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "Η εκτιμώμενη είσοδος και η πρόβλεψη εξόδου φτάνουν το {percent} αυτού του πλαισίου."
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -6816,9 +6829,9 @@ msgstr "Διακοπή…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "Γύρος {0} · {1} · Προσπάθεια {2}"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "Το ιστορικό πλησιάζει το καθορισμένο μέγεθος συμφραζομένων."
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "Το ιστορικό πλησιάζει το μέγεθος συμφραζομένων στο οποίο βασίζεται αυτή η εκτίμηση."
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -10669,6 +10682,14 @@ msgstr "Μέγιστο αποτέλεσμα εργαλείου (διακριτι
 #: src/settings_registry.py
 msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
 msgstr "Τα περισσότερα διακριτικά ενός αποτελέσματος εργαλείου που δίνονται σε ένα μοντέλο, όποιο κι αν είναι το πλαίσιό του. Το κενό είναι αυτόματο: 32.768. Όπου το πλαίσιο ενός μοντέλου δεν είναι γνωστό, ένα αποτέλεσμα κόβεται στα 4.096 διακριτικά, ή σε αυτή την τιμή όπου είναι μικρότερη."
+
+#: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "Υποτιθέμενο μέγεθος συμφραζομένων (token)"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "Τα συμφραζόμενα που θεωρείται ότι έχει ένα μοντέλο όπου δεν τα δηλώνετε ούτε εσείς ούτε ο κεντρικός υπολογιστής του. Το δικό του μέγεθος συμφραζομένων στη Διαχείριση μοντέλων παίρνει τη θέση τους."
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

@@ -525,7 +525,8 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'Maximum turns', 'Tool calls at once', 'Agents at once', 'Cost budget',
                                           'Run time limit', 'Rounds of tool calls in a chat',
                                           'Maximum reply length (tokens)', 'Tool result share of the context (%)',
-                                          'Maximum tool result (tokens)', 'Skill list share of the context (%)',
+                                          'Maximum tool result (tokens)', 'Assumed Context Size (tokens)',
+                                          'Skill list share of the context (%)',
                                           *[tool['title'] for tool in self.context.directory.tools],
                                           *[host['name'] for host in self.context.directory.hosts],
                                           *asking, 'Maximum tool calls', 'Cost budget', 'MCP over HTTP',
@@ -749,7 +750,7 @@ class ToolsPageTests(PageCase):
                          + [key for key in shown if key.startswith('approval.')]
                          + [key for key in shown if key.startswith('limits.')]
                          + [settings_registry.MAX_OUTPUT, settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT,
-                            settings_registry.LIST_SHARE]
+                            settings_registry.ASSUMED_CONTEXT, settings_registry.LIST_SHARE]
                          + [settings_registry.MCP_HTTP, settings_registry.MCP_HTTP_PORT]
                          + [settings_registry.MCP_START_SECONDS, settings_registry.MCP_CALL_SECONDS,
                             settings_registry.MCP_IDLE_SECONDS]
@@ -762,13 +763,13 @@ class ToolsPageTests(PageCase):
         # The agent's output cap is the registry's, on the limits' group after the policy's, and what a model reads of
         # a tool's result after it (WP-278), then what the list of skills may take (WP-298).
         shown.extend([settings_registry.MAX_OUTPUT, settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT,
-                      settings_registry.LIST_SHARE])
+                      settings_registry.ASSUMED_CONTEXT, settings_registry.LIST_SHARE])
         limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
         self.assertEqual(limits, ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
                                   'limits.agents_at_once', 'limits.cost_budget', 'limits.max_minutes',
                                   'limits.chat_tool_rounds', settings_registry.MAX_OUTPUT,
                                   settings_registry.RESULT_SHARE, settings_registry.MAX_RESULT,
-                                  settings_registry.LIST_SHARE])
+                                  settings_registry.ASSUMED_CONTEXT, settings_registry.LIST_SHARE])
         for key in shown:
             with self.subTest(key=key):
                 descriptor = self.settings.registry.get(key)
@@ -959,6 +960,22 @@ class ToolsPageTests(PageCase):
                 pump_until(lambda: self.stored(key) == {})
                 self.settle()
                 pump_until(lambda: row.get_text() == '' and setting.empty.get_visible())
+
+    def test_the_context_assumed_is_a_number_within_its_bounds_and_is_never_empty(self):
+        # WP-324: beside what a model reads of a result, 128,000 until changed.
+        key = settings_registry.ASSUMED_CONTEXT
+        setting = self.row(key)
+        row = setting.row
+        self.assertIsInstance(row, Adw.SpinRow)
+        pump_until(lambda: setting.loaded and row.get_value() == 128000 and not setting.reset.get_visible())
+        adjustment = row.get_adjustment()
+        self.assertEqual((adjustment.get_lower(), adjustment.get_upper()),
+                         (settings_registry.CONTEXT_LEAST, settings_registry.CONTEXT_MOST))
+        self.assertIn('Context Size in Manage Models takes its place', row.get_subtitle())
+        row.set_value(32000)
+        pump_until(lambda: self.stored(key) == {'': 32000} and setting.reset.get_visible())
+        setting.reset.emit('clicked')
+        pump_until(lambda: self.stored(key) == {} and row.get_value() == 128000 and not setting.reset.get_visible())
 
     def test_a_share_is_written_with_a_comma_or_a_dot_and_a_whole_one_shown_whole(self):
         # WP-278: the registry's first number that need not be whole. A comma before its decimals is read as many

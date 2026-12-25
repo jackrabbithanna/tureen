@@ -473,28 +473,27 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
     return host, connection, sees, details
 
 
-def with_given(app, connection, model, details, wire):
-    """(`wire` as it is sent to `model`, the context size a person gave the model there or None): the one place a
-    request to a chat model takes that size from the settings (`agent.context.given_context`, `with_context`)."""
+def with_sizes(app, connection, model, details, wire, values=None):
+    """(`wire` as it is sent to `model`, the sizes of context the settings hold for it, `agent.context.Sizes`): the one
+    place a request to a chat model takes them from the settings, the one a person gave the model there
+    (`given_context`, sent with it by `with_context`) and the one assumed where nobody says (`assumed_context`), which
+    is never sent. `values` are the run's settings by key (`RunContext.settings`), needed where the sizes are measured
+    by (`window_of`)."""
     stores = app.storage.db
-    given = contexts.given_context(stores.settings, connection.host_id, model)
-    return contexts.with_context(wire, details, _per_request(connection, details), given), given
+    sizes = contexts.Sizes(contexts.given_context(stores.settings, connection.host_id, model),
+                           contexts.assumed_context(values))
+    return contexts.with_context(wire, details, _per_request(connection, details), sizes.given), sizes
 
 
 def _per_request(connection, details) -> bool:
     return bool(connection.model_capabilities(details).context_size)
 
 
-def given_capacity(connection, details, options, given) -> Optional[int]:
-    """What a request's estimate warns against where the model was given the size `given` (`agent.context.capacity`)."""
-    return contexts.capacity(details, options, _per_request(connection, details), given)
-
-
-def loaded_context(connection, details, options, given=None) -> Optional[int]:
-    """The context, in tokens, the model of `details` is loaded with on `connection`'s host for a request sent
-    `options`, given the size `given` by a person (`agent.context.window`'s `limit`); None where not known: what its
-    calls' results are measured by (`types.Caller.context`, WP-278)."""
-    return contexts.window(details, options, _per_request(connection, details), given=given).limit
+def window_of(connection, details, options, sizes, loaded=None) -> contexts.Window:
+    """The context the model of `details` has on `connection`'s host for a request sent `options`, with the settings'
+    `sizes` (`with_sizes`) and what the host says is `loaded` (`agent.context.window`): what the request's estimate
+    warns against, and what its calls' results are measured by (`types.Caller.context`, WP-278)."""
+    return contexts.window(details, options, _per_request(connection, details), loaded, sizes.given, sizes.assumed)
 
 
 def reads_documents(connection, details):
@@ -1416,14 +1415,15 @@ def _name_of(call):
 # Asking a model, shared by every kind that asks a chat model with the session's context: the chat's turn and the
 # agent's loop (`agent.loop`).
 
-def prepare(app, context, said, wire, retrieval, sees, asking, connection, model, reads=False, capacity=None):
+def prepare(app, context, said, wire, retrieval, sees, asking, connection, model, reads=False,
+            window=contexts.Window(None)):
     """(messages, base): what the host is sent, the system prompt first and the passages on the turn's own
     message, and what its reply's end says however it ends; or the failure of the run. `said` is the context
     (`context_of`), `asking` whether the host has not been asked in this run yet; what the replies carried goes only
     to the host `connection`, its type and `model`, where they made it (`providers.carried_for`). A model that does
     not read PDFs (`reads` false, as for every type whose capabilities do not say `documents`) is sent none: the
-    history's are left out and the reply's end says so. Each PDF sent is its base64 and its pages. `capacity` is what the
-    estimate warns against where the model was given a context size (`given_capacity`)."""
+    history's are left out and the reply's end says so. Each PDF sent is its base64 and its pages. `window` is
+    the model's context, which the estimate warns against (`window_of`)."""
     kept = said
     # A model known not to see images is sent none of the history's (it was refused one of its own).
     omitted = sees is False and any('images' in message for message in said)
@@ -1457,7 +1457,7 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
     estimate = estimate_context([dict({key: value for key, value in before.items() if key != 'documents'},
                                       **({'documents': after['documents']} if after.get('documents') else {}))
                                  for before, after in zip(kept, said)], wire, retrieval,
-                                connection.capabilities.page_tokens, capacity)
+                                connection.capabilities.page_tokens, window.limit, window.source)
     # An image `view_image` showed that is not sent (gone, or the model does not see): nor are the words about it.
     messages = [message for message in said if not (message.get(NOTE) == VIEW_IMAGE and not message.get('images'))]
     if wire.system:
@@ -1936,13 +1936,12 @@ class ChatKind(RunKind):
                 return started
             tools = finding.offering(finding.searching(plain, search, chat=True), context.history())
             sending = dataclasses.replace(wire, tools=[*(wire.tools or []), *tools.wire_tools()] or None)
-        # The context size a person gave the model, read once for the stretch: every request of it is sent with it
-        # where the host takes it, and measured by it.
-        wire, given = with_given(app, connection, model, details, wire)
-        capacity = given_capacity(connection, details, wire.options, given)
+        # The model's context, its sizes of the settings read once for the stretch: every request of it is sent with
+        # the one a person gave where the host takes it, and measured by the same.
+        wire, sizes = with_sizes(app, connection, model, details, wire, context.settings)
+        window = window_of(connection, details, wire.options, sizes)
         sending = dataclasses.replace(sending, options=wire.options)
-        caller = Caller(record['target']['hostId'], model, sees,
-                        loaded_context(connection, details, wire.options, given))
+        caller = Caller(record['target']['hostId'], model, sees, window.limit)
         said, retrieval = context_of(context.context_details(), context.task_id)
         if first_ask and knowledge.get('enabled') and choice != WITHOUT:
             retrieval = self._search(context, knowledge, settings.view.query_override, parts, cancel)
@@ -1963,7 +1962,7 @@ class ChatKind(RunKind):
             sending = dataclasses.replace(sending, tools=[*([entry] if entry else []), *(wire.tools or []),
                                                           *tools.wire_tools()] or None)
             prepared = prepare(app, context, said, sending, retrieval, sees, first_ask, connection, model,
-                               reads_documents(connection, details), capacity)
+                               reads_documents(connection, details), window)
             if not isinstance(prepared, tuple):
                 return prepared
             messages, base = prepared

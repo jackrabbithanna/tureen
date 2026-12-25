@@ -62,11 +62,13 @@ model's details list (`chat_run.reply_cost`), kept on the reply's end, and a hos
 known, which stops nothing. Then the request is built and measured against the context the model is loaded with
 (`agent.context.window`; a size the person gave the model is read as each stretch checks its model, and is
 sent as `num_ctx` where the host sets the context per request, WP-323; for Ollama with none, asked of its running
-models once a stretch, and not known until then, which refuses nothing) (`fullness`): one
+models once a stretch, and not known until then, which refuses nothing; elsewhere, where neither the host nor the
+person says, the size assumed, WP-324) (`fullness`): one
 that would not fit is not sent: the older part of what it would send is summarised by the same model, and the request
 built again from the summary on (`agent.summary`); where a summary cannot help (nothing older to summarise), where one
 was made for it already, or where the summary's request fails, the run completes as at a limit nobody raised, its last
-reply that said something its answer, with `contextFull` and words saying why. A request the host refuses as too long
+reply that said something its answer, with `contextFull` and words saying why. Where the context is only assumed, a
+request a summary cannot help is sent as it is, and the host decides (`GOES`). A request the host refuses as too long
 (`providers.too_long`, marked on the failed reply's end) is summarised for once and tried again in the same turn; refused
 so again, the run ends the same way. A summary is no turn: its request is made in a step of its own (`summary`), and
 what it cost is the run's, counted against the budget. The first request that reaches the last part of the context
@@ -169,9 +171,9 @@ from gi.repository import Gio
 from .. import flatpak, skill_choice
 from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, CannotSend, Spent, agui_tools, ask_model, asking,
                         attached_kinds, calls_as_text, chat_title, check_target, close, context_of, cut_reasoning, encoder,
-                        exported_runs, found_on_end, given_capacity, prepare, reads_documents, reply_cost,
+                        exported_runs, found_on_end, prepare, reads_documents, reply_cost,
                         reply_figures, round_end, said_nothing, search_offered, stream_model, transcript, usage_of,
-                        with_given, write_searches)
+                        window_of, with_sizes, write_searches)
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
@@ -591,15 +593,17 @@ def sent_thinking(wish: Any, details: Any) -> Any:
 
 
 def fullness(context, messages: list, tools: Optional[list], limit: Optional[int],
-             output: int = 0, most: Optional[int] = None, page_tokens: int = 0, owner=None) -> contexts.Fullness:
+             output: int = 0, most: Optional[int] = None, page_tokens: int = 0, owner=None,
+             source: Optional[str] = None) -> contexts.Fullness:
     """How full a request of `messages` and `tools` makes the model's context of `limit` tokens, the one it is
-    loaded with (None where not known; `most`, the most it takes, only told), `output` kept for its reply: the
-    estimate, made truer by what the host counted of the run's request before (`agent.context.measure`), since its
-    latest summary; with no count since, by how much higher the host counted than the estimate before it.
+    loaded with (None where not known; `source`, where that comes from; `most`, the most it takes, only told),
+    `output` kept for its reply: the estimate, made truer by what the host counted of the run's request before
+    (`agent.context.measure`), since its latest summary; with no count since, by how much higher the host counted than
+    the estimate before it.
     `Fullness.used` and `.limit` are what summarising asks. A PDF's page is counted at `page_tokens`, the host's
     type's figure. What the host counted is of the agent `owner`'s requests (`agent.owner`)."""
     previous, scale = _counted(context, owner=owner)
-    return contexts.measure(messages, tools, limit, output, previous, most, scale, page_tokens)
+    return contexts.measure(messages, tools, limit, output, previous, most, scale, page_tokens, source)
 
 
 def _counted(context, owner=None) -> tuple:
@@ -824,6 +828,11 @@ class _Answer:
         self.message_id = message_id
 
 
+# What `AgentKind._full` gives for a request that would not fit a context only assumed, where a summary cannot help: it is
+# sent as it is.
+GOES = object()
+
+
 class _TooLong:
     """A turn whose request the host refused as too long for the model's context, with what it said."""
 
@@ -836,7 +845,7 @@ class _Stretch:
     known), the host's name, what was spent, and whether the host has been asked in the run yet (`first`) and since
     when."""
 
-    def __init__(self, context, target, connection, host_name, sees, tools, wire, spent, details, given=None):
+    def __init__(self, context, target, connection, host_name, sees, tools, wire, spent, details, sizes):
         self.target, self.connection, self.host_name, self.tools, self.wire = target, connection, host_name, tools, wire
         self.model = target['model']
         self.sees = sees
@@ -845,10 +854,9 @@ class _Stretch:
         able = connection.model_capabilities(details)
         # A host that sets the context per request (Ollama) is asked once a stretch, after the run's first request
         # has loaded the model, what it is loaded with, where its details do not say (`agent.context`).
-        self.per_request = bool(able.context_size)
         self.lists_running = bool(able.running_models) and hasattr(connection, 'running')
-        self.given = given  # the context size the person gave the model, which `wire` is sent with already
-        self.window = contexts.window(details, wire.options, self.per_request, given=given)
+        self.sizes = sizes  # the settings' sizes of context (`with_sizes`); `wire` is sent with the one given already
+        self.window = window_of(connection, details, wire.options, sizes)
         self.output = (wire.options or {}).get('num_predict') or 0
         self.first = context.first
         self.asked_loaded = False
@@ -1320,12 +1328,11 @@ class AgentKind(RunKind):
         return instructions.decide(context, self.app.executor.folders, folders)
 
     @staticmethod
-    def _sending(context, connection, wire, details, given=None):
+    def _sending(context, connection, wire, details, sizes):
         """The wire every request of the stretch is sent with, once the model's details are known: the output cap
         (`capped`) as the request's maximum output tokens, and the thinking the record asks for (`sent_thinking`).
-        `wire` holds the context size the person gave the model already, `given` (`chat_run.with_given`)."""
-        per_request = bool(connection.model_capabilities(details).context_size)
-        window = contexts.window(details, wire.options, per_request, given=given)
+        `wire` holds the context size the person gave the model already, one of `sizes` (`chat_run.with_sizes`)."""
+        window = window_of(connection, details, wire.options, sizes)
         return replace(capped(context, connection, wire, details, window),
                        thinking=sent_thinking(context.request.get('thinking'), details))
 
@@ -1425,7 +1432,7 @@ class AgentKind(RunKind):
         checked = self._checked_target(context, target, wire, images, documents, cancel, fresh)
         if not isinstance(checked, tuple):
             return checked
-        host, connection, sees, details, wire, given = checked
+        host, connection, sees, details, wire, sizes = checked
         give = False
         if fresh:
             if owner is None and presets.works_in_folders(context.request):
@@ -1461,11 +1468,11 @@ class AgentKind(RunKind):
                     checked = self._checked_target(context, target, wire, images, documents, cancel, fresh)
                     if not isinstance(checked, tuple):
                         return checked
-                    host, connection, sees, details, wire, given = checked
+                    host, connection, sees, details, wire, sizes = checked
         if owner is None:
             self._stretch_model(context, target)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
-                           details, given)
+                           details, sizes)
         listed = None
         if fresh and owner is None and self.offers_skills(context.request):
             stretch.folder_skills = self._folder_skills(context)
@@ -1534,11 +1541,12 @@ class AgentKind(RunKind):
             if request.size.over:
                 # Not sent, nor a turn: the earlier work is summarised and the request built again; where a summary
                 # cannot help, or one was made for it already, the run ends as at a limit, its last reply that said
-                # something its answer.
+                # something its answer; or, the context only assumed, the request is sent as it is.
                 outcome = self._full(context, stretch, cancel, request)
-                if outcome is not None:
+                if outcome is None:
+                    continue
+                if outcome is not GOES:
                     return outcome
-                continue
             if not again:
                 turn += 1
             # A request made only to tell the parent, after its answer, that a sub-agent ended: an empty reply to it
@@ -1568,14 +1576,14 @@ class AgentKind(RunKind):
 
     def _checked_target(self, context, target, wire, images, documents, cancel, fresh):
         """The checks of the stretch's model `target` before it is asked (`chat_run.check_target`, the request's
-        wire for it and the host's own check): (host, connection, sees images, details, the wire to send, the context
-        size the person gave the model or None), or the failure. That size is read here alone, so that the wire and the
+        wire for it and the host's own check): (host, connection, sees images, details, the wire to send, the settings'
+        sizes of context, `chat_run.with_sizes`), or the failure. Those sizes are read here alone, so that the wire and the
         stretch's window cannot differ."""
         not_asked = ev.tureen_metadata(asked=False) if fresh else None
         try:
             host, connection, sees, details = check_target(self.app, target, wire, images, cancel, documents)
-            wire, given = with_given(self.app, connection, target['model'], details, wire)
-            wire = self._sending(context, connection, wire, details, given)
+            wire, sizes = with_sizes(self.app, connection, target['model'], details, wire, context.settings)
+            wire = self._sending(context, connection, wire, details, sizes)
             connection.check(wire, host, target['model'], details)
         except RequestCancelled:
             context.check()
@@ -1586,7 +1594,7 @@ class AgentKind(RunKind):
                 return context.fail(str(exc), metadata=ev.tureen_metadata(asked=False if fresh else None,
                                                                           cannotSend=exc.reason))
             return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
-        return host, connection, sees, details, wire, given
+        return host, connection, sees, details, wire, sizes
 
     def _taking(self, context, target, plain, search, claims: list) -> tuple:
         """The stretch's model changed to `target` before its first request (WP-289): the model claimed, and the edit
@@ -1820,19 +1828,20 @@ class AgentKind(RunKind):
             # The context learned after the run's first request: the cap is worked out again for it, and the wire
             # and the measure follow, before the request is estimated.
             stretch.asked_loaded = True
-            stretch.window = contexts.window(stretch.details, stretch.wire.options, stretch.per_request,
-                                             _loaded(stretch.connection, stretch.model, cancel), stretch.given)
+            stretch.window = window_of(stretch.connection, stretch.details, stretch.wire.options, stretch.sizes,
+                                       _loaded(stretch.connection, stretch.model, cancel))
             stretch.wire = capped(context, stretch.connection, stretch.wire, stretch.details, stretch.window)
             stretch.output = (stretch.wire.options or {}).get('num_predict') or 0
         prepared = prepare(self.app, context, said, stretch.wire, None, stretch.sees, stretch.first,
                            stretch.connection, stretch.model, reads_documents(stretch.connection, stretch.details),
-                           given_capacity(stretch.connection, stretch.details, stretch.wire.options, stretch.given))
+                           stretch.window)
         if not isinstance(prepared, tuple):
             return prepared
         messages, base = prepared
         size = fullness(context, messages, stretch.wire.tools, stretch.window.limit, stretch.output,
                         stretch.window.most, stretch.connection.capabilities.page_tokens
-                        if reads_documents(stretch.connection, stretch.details) else 0, owner=owner)
+                        if reads_documents(stretch.connection, stretch.details) else 0, owner=owner,
+                        source=stretch.window.source)
         near = size.near and not _near_before(context, owner=owner)
         connection, model = stretch.connection, stretch.model
 
@@ -1858,12 +1867,16 @@ class AgentKind(RunKind):
 
     def _full(self, context, stretch, cancel, request):
         """A request that would not fit: the earlier work summarised (None, and the request is built again), or the
-        run's end: where one summary was made for it already, or a summary cannot help."""
+        run's end: where one summary was made for it already, or a summary cannot help. A context only assumed ends no
+        run: there it is `GOES`, and the request is sent as it is."""
         figures = request.size.figures()
+
+        def ended(words):
+            return GOES if request.size.source == contexts.ASSUMED else self._ended(context, stretch, words, figures)
         if summarised(context, owner=owners.of(context)) is not None:
-            return self._ended(context, stretch, summaries.still_too_large(too_large(request.size)), figures)
+            return ended(summaries.still_too_large(too_large(request.size)))
         return self._summarise(context, stretch, cancel, request, summaries.FULL, stretch.window.limit,
-                               lambda: self._ended(context, stretch, too_large(request.size), figures))
+                               lambda: ended(too_large(request.size)), ended)
 
     def _refused(self, context, stretch, cancel, request, number, error):
         """A request of the turn `number` the host refused as too long (`error`, its words): the earlier work
@@ -1878,12 +1891,13 @@ class AgentKind(RunKind):
         if stretch.window.limit is not None:
             limit = min(limit, stretch.window.limit)
         return self._summarise(context, stretch, cancel, request, summaries.REFUSED, limit,
-                               lambda: self._ended(context, stretch, summaries.refused_alone(error), figures))
+                               lambda: self._ended(context, stretch, summaries.refused_alone(error), figures),
+                               lambda words: self._ended(context, stretch, words, request.size.figures()))
 
-    def _summarise(self, context, stretch, cancel, request, reason, limit, helpless):
+    def _summarise(self, context, stretch, cancel, request, reason, limit, helpless, ended):
         """Summarise the older part of what `request` would send, for a context of `limit` tokens, in a step of its
         own: None once the summary is written (`agent.summary`); `helpless()` where there is nothing older worth
-        summarising (`agent.summary.worth`) or the run's task alone does not fit; the run's end, in words, where the
+        summarising (`agent.summary.worth`) or the run's task alone does not fit; `ended(words)` where the
         summary's request would not fit however shortened, failed twice running, was refused as too long, or gave no
         summary; or its stop."""
         owner = owners.of(context)
@@ -1904,7 +1918,7 @@ class AgentKind(RunKind):
             return helpless()
         messages, fitted = summaries.request(found, made.older, limit - size, scale)
         if messages is None:
-            return self._ended(context, stretch, summaries.unsendable(), request.size.figures())
+            return ended(summaries.unsendable())
         error = None
         with context.step(summaries.STEP):
             for _try in range(TRIES):
@@ -1915,7 +1929,7 @@ class AgentKind(RunKind):
                 if error is None or refused:
                     break
             if error is not None or not text.strip():
-                return self._ended(context, stretch, summaries.failed(error), request.size.figures())
+                return ended(summaries.failed(error))
             text = text.strip()
             truncated = spent.get('doneReason') == 'length'
             plan = self._kept_plan(context, details, made, found)

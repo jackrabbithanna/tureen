@@ -8,7 +8,7 @@ import json
 from dataclasses import replace
 from typing import Any, Callable, Optional
 
-from ..chat_run import check_target, stream_model, with_given
+from ..chat_run import check_target, stream_model, with_sizes
 from ..records import WireOptions
 from ..tools import questions
 
@@ -53,7 +53,7 @@ def answerer(app, target: dict, wire: WireOptions, cancel, reached: Optional[tup
     def answer(question: 'questions.Question') -> Any:
         if 'connection' not in held:
             _host, held['connection'], _sees, held['details'] = check_target(app, target, wire, False, cancel)
-            held['wire'], _given = with_given(app, held['connection'], target['model'], held['details'], wire)
+            held['wire'], _sizes = with_sizes(app, held['connection'], target['model'], held['details'], wire)
         sending = replace(held['wire'], system=None, tools=None, format=None, logprobs=False, top_logprobs=None,
                           thinking=None)
         written: list = []

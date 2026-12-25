@@ -20,7 +20,7 @@ from gi.repository import Gio
 
 from .artifact_ids import artifact_url, parse_artifact_url
 from .chat_run import (COMPLETE, EDITOR, FAILED, HANDLE, STOPPED, _editor_of, _piece, _Reply, _usage, chat_title,
-                       check_target, cut_reasoning, cut_reasoning_words, record_target, target_of, with_given)
+                       check_target, cut_reasoning, cut_reasoning_words, record_target, target_of, with_sizes)
 from .engine import events as ev
 from .engine import records as rec
 from .engine.run import RunKind
@@ -119,7 +119,7 @@ class GenerateKind(RunKind):
             return context.fail(_('Error occurred.'), 'artifact', metadata=not_asked)
         except (ValueError, ProviderError) as exc:
             return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
-        wire, _given = with_given(self.app, connection, record['target']['model'], details, wire)
+        wire, _sizes = with_sizes(self.app, connection, record['target']['model'], details, wire)
         prompt = ''.join(part['text'] for part in parts if 'text' in part)
         # The host is asked from here: a stop before it says anything closes the run with how long it was asked.
         asked_at = time.monotonic()

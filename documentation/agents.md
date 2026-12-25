@@ -56,7 +56,7 @@ The tab is split in two by a handle you can drag: the run above, and below it wh
 | **Sub-agents** | **Sub-agents** (see [Sub-agents](#sub-agents)); and while that is on, **Recipes sub-agents may run** |
 | **Skills** | **Skills**, a switch for all of them; **Search skills**, by name or description; then each skill a run would be offered, by the place it is kept in, the working folder's project first, with a choice for this session: **Off**, **Model Chooses** or **Always Loaded**. Click a skill to read it |
 | **Models** | **Roles** and **Allowed Models**, for this session (see [Session settings](#session-settings)) |
-| **Asking** | **Ask a Question**, when to ask for each class of call, **Maximum reply length (tokens)**, **Tool result share of the context (%)** and **Maximum tool result (tokens)**, for this session (see [Session settings](#session-settings)) |
+| **Asking** | **Ask a Question**, when to ask for each class of call, **Maximum reply length (tokens)**, **Tool result share of the context (%)**, **Maximum tool result (tokens)** and **Assumed Context Size (tokens)**, for this session (see [Session settings](#session-settings)) |
 | **Instructions** | The orchestrator's instructions for this tab (see [The instructions](#the-instructions)) |
 | **Plan** | **Plan tool**, the plan's switch, and **Plan first**; the session's plan as it stands, and each sub-agent's (see [The Plan page](planning.md#the-plan-page)). While steps are left, its title says how many are done, such as **Plan 2/5** |
 
@@ -149,13 +149,14 @@ When a call needs a role that has no model, the run asks on a **Model needed** c
 | **Maximum reply length (tokens)** (`agent.max_output_tokens`) | Automatic | Each reply of the orchestrator. Empty is automatic, 0 leaves it to the host, a number is a fixed cap |
 | **Tool result share of the context (%)** (`agent.result_share`) | Automatic | What a model reads of one tool's result, as a percent of its context, from 1 to 100. Empty is automatic: 12.5, an eighth |
 | **Maximum tool result (tokens)** (`agent.max_result_tokens`) | Automatic | What a model reads of one tool's result, whatever its context, at least 256. Empty is automatic: 32,768 |
+| **Assumed Context Size (tokens)** (`agent.assumed_context`) | 128,000 | The context a model is taken to have where neither its host nor you say, from 1,024 to 100,000,000. Not used on Ollama. A model's own **Context Size (tokens)** in **Manage Models** takes its place |
 | **Skill list share of the context (%)** (`skills.list_share`) | 2 | What the list of skills may fill of a model's context as an agent's run begins, as a percent, from 1 to 10. A longer list has its descriptions cut, then gives names alone, then only how many skills there are. Where a model's context is not known, the list may take 16,000 characters |
 
 They are on the **Tools** page of Preferences under **Limits**. A [recipe](recipes.md) may lower them for its own runs.
 
 **Maximum reply length** has three meanings:
 
-- **Empty, Automatic** (the default, which the row shows as **Automatic**): worked out for each model, as the least of the most the model writes in a reply (where its details say: OpenRouter, the Vercel AI Gateway, the OpenAI platform, Anthropic and Google Gemini give it), a quarter of the context it is loaded with, and 32,768 tokens. Where neither the model's most nor its context is known, the cap is 8192. On Ollama, where the context is learned after the run's first request, the cap is worked out again then.
+- **Empty, Automatic** (the default, which the row shows as **Automatic**): worked out for each model, as the least of the most the model writes in a reply (where its details say: OpenRouter, the Vercel AI Gateway, the OpenAI platform, Anthropic and Google Gemini give it), a quarter of the context it is loaded with, and 32,768 tokens. Where the host says neither, the assumed context gives it: 32,000 with 128,000 assumed. On Ollama, where nothing is assumed, the cap is 8192 until the context is known: it is learned after the run's first request, and the cap is worked out again then.
 - **0:** no cap is sent, and the host decides. An empty field does not do this: it is automatic. An Anthropic host refuses a request with no cap, so there 0 sends the model's own most, or 8192 where that is not known.
 - **A number:** a fixed cap, brought down to the most the model writes where that is lower, so that the host does not refuse the request. It is not brought down to fit the context: a request that does not fit with it is not sent.
 
@@ -169,9 +170,12 @@ A host or model that takes no cap is sent none, whatever the setting. The cap co
 | 32,768 tokens | 4,096 tokens, 16 KiB |
 | 131,072 tokens | 16,384 tokens, 64 KiB |
 | 262,144 tokens and more | 32,768 tokens, 128 KiB |
+| 128,000 tokens, assumed | 16,000 tokens, 62.5 KiB |
 | Not known | 4,096 tokens, 16 KiB |
 
-**A context is not known** where the host does not say what the model is loaded with or takes, as some OpenAI-compatible servers do not: there the last row holds, whatever the two settings say, unless **Maximum tool result (tokens)** is lower. Give such a model its **Context Size (tokens)** in **Manage Models**, and the run goes by that (see [A run in a folder](os-agent.md#a-run-in-a-folder)). An OpenAI host gives no context in its list of models either, so its models take Tureen's own figures, and a model newer than them a default of 400,000 tokens (see [Hosts and providers](hosts-and-providers.md#openai)).
+**A context is assumed** where the host does not say what the model is loaded with or takes, as Inference Manager and some other OpenAI-compatible servers do not: 128,000 tokens, or what **Assumed Context Size (tokens)** says. The run is then warned, summarised and given results by it. It is a guess, so it never ends a run or keeps a request back by itself: a request that seems too long is summarised for, and where a summary cannot help it is sent, and the server decides. Give such a model its own **Context Size (tokens)** in **Manage Models**, and the run goes by that instead (see [A run in a folder](os-agent.md#a-run-in-a-folder)).
+
+**A context is not known** on Ollama until the model is loaded, where the model's own settings name none and you gave it none. Nothing is assumed there, because Ollama cuts a request that is too long without a word. Until then the last row holds, whatever the two settings say, unless **Maximum tool result (tokens)** is lower. An OpenAI host gives no context in its list of models either, so its models take Tureen's own figures, and a model newer than them a default of 400,000 tokens (see [Hosts and providers](hosts-and-providers.md#openai)).
 
 **A small model has little room.** On a model of about 8,000 tokens, Tureen's instructions and the tools' definitions alone take near half the context, and two results at the limit in one reply nearly fill it: such a run is [summarised](#summarising) after nearly every round, whatever the limit. A result already in the run stays as it was given, also when a setting changes later.
 
@@ -206,11 +210,11 @@ Before each request the run estimates its size from its characters and compares 
 | Ollama | The size the model is loaded with |
 | LM Studio | The loaded instance's, else the model's maximum |
 | OpenRouter, Vercel AI Gateway, OpenAI, Anthropic, Google Gemini | The model's declared maximum |
-| Inference Manager, other OpenAI-compatible servers | None: nothing is checked |
+| Inference Manager, other OpenAI-compatible servers | The assumed context, 128,000 tokens unless you change it |
 
 A PDF, which a [recipe](recipes.md)'s file can send, counts by its pages (see [Attaching a PDF](chats.md#attaching-a-pdf)).
 
-The first request that reaches 80% of the context says so under its turn: **This request fills about 85% of the model's context: …**. A request that would not fit is not sent.
+The first request that reaches 80% of the context says so under its turn: **This request fills about 85% of the model's context: …**. A request that would not fit is not sent, unless the context is only assumed and a summary cannot make it fit.
 
 ### Summarising
 
@@ -218,7 +222,7 @@ When the next request would not fit, or a host refuses one as too long, the olde
 
 The summary shows as a step, **Summarising earlier work**, with a note of how much it shortened (**Earlier work was summarised to fit the model's context: about … tokens became about ….**) and **Show the summary**. Nothing is removed: the timeline, the log and an export keep everything the run did. A summary is not a turn, and its cost counts toward the budget.
 
-A run is summarised once for a request. When the request still does not fit, or there was nothing older to summarise, the run ends, completed, with its last reply that said something as its answer and words saying why.
+A run is summarised once for a request. When the request still does not fit, or there was nothing older to summarise, the run ends, completed, with its last reply that said something as its answer and words saying why. Where the context is only assumed, the request is sent instead, and the run ends that way only if the server refuses it.
 
 ## Stuck runs
 
@@ -292,7 +296,7 @@ The **Models** and **Asking** pages set what this session's runs may do. Before 
 
 - **Roles**, on **Models**: a host and model for each role, for this session only. **Default** keeps the binding from Preferences, which the row names.
 - **Allowed Models**, on **Models**: **Only These Models** (**This session may use only the models chosen here.**) limits the session to the hosts and models you add with **Add Model** (**Every model** of a host, or one model). The list can only narrow the models Tureen allows; by default every model of every host is allowed.
-- **Asking**: **Ask a Question** (see [Questions with options](planning.md#questions-with-options)), and when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**; and **Maximum reply length (tokens)**, **Tool result share of the context (%)** and **Maximum tool result (tokens)** (see [Limits](#limits)). A session may set these looser or stricter than Preferences. In a run with a working folder, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
+- **Asking**: **Ask a Question** (see [Questions with options](planning.md#questions-with-options)), and when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**; and **Maximum reply length (tokens)**, **Tool result share of the context (%)**, **Maximum tool result (tokens)** and **Assumed Context Size (tokens)** (see [Limits](#limits)). A session may set these looser or stricter than Preferences. In a run with a working folder, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
 
 Refusals, **Never Allow** rules, the allowed models and the limits always hold.
 
@@ -415,4 +419,3 @@ Right-clicking Tureen's icon offers **New Chat**, **New Decision**, **New Image*
 - Editing the built-in agent's defaults, **Agent**'s, in the window: its instructions are the setting `agent.system_prompt`, which is not shown in Preferences.
 - A recipe that names a saved agent in place of its own settings, a saved agent offered to an outside MCP client, and a saved agent as a sub-agent's kind.
 - A session that follows its saved agent: a session keeps a copy, and takes a later change only with **Use Its New Settings**.
-- A context check for hosts that report no context size (Inference Manager and other OpenAI-compatible servers).

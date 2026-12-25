@@ -449,6 +449,21 @@ msgstr "आउटपुट के लिए आरक्षित सीमा: 
 msgid "Explicit context: {0}"
 msgstr "स्पष्ट रूप से तय संदर्भ: {0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "इस मॉडल को आपका दिया कॉन्टेक्स्ट का आकार: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "होस्ट का बताया संदर्भ: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "माना गया संदर्भ: {0}। होस्ट नहीं बताता; “मॉडल प्रबंधित करें” में इस मॉडल को उसका कॉन्टेक्स्ट का आकार दें।"
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr "संदर्भ आकार सर्वर के डिफ़ॉल्ट का उपयोग करता है; मॉडल की क्षमता अलग हो सकती है।"
@@ -459,10 +474,10 @@ msgstr ""
 "छवियों और चैट टेम्पलेट का अतिरिक्त खर्च अज्ञात है। यह अनुमान केवल मार्गदर्शन के लिए "
 "है।"
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr "अनुमानित इनपुट और आउटपुट की आरक्षित सीमा तय संदर्भ के {percent} तक पहुँचती है।"
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "अनुमानित इनपुट और आउटपुट की आरक्षित सीमा इस संदर्भ के {percent} तक पहुँचती है।"
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -6735,9 +6750,9 @@ msgstr "रोक रहे हैं…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "चक्र {0} · {1} · प्रयास {2}"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "इतिहास निर्धारित संदर्भ आकार के निकट है।"
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "इतिहास उस संदर्भ आकार के निकट है जिस पर यह अनुमान आधारित है।"
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -10569,6 +10584,14 @@ msgstr "अधिकतम टूल परिणाम (टोकन)"
 #: src/settings_registry.py
 msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
 msgstr "एक टूल परिणाम के अधिकतम टोकन जो मॉडल को दिए जाते हैं, उसका संदर्भ जो भी हो। खाली स्वचालित है: 32,768। जहाँ मॉडल का संदर्भ ज्ञात नहीं है, वहाँ परिणाम 4,096 टोकन पर काटा जाता है, या इस मान पर जहाँ यह कम हो।"
+
+#: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "माना गया कॉन्टेक्स्ट का आकार (टोकन)"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "वह संदर्भ जो मॉडल का माना जाता है जहाँ न उसका होस्ट बताता है और न आप। “मॉडल प्रबंधित करें” में मॉडल का अपना कॉन्टेक्स्ट का आकार इसकी जगह लेता है।"
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

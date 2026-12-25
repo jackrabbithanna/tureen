@@ -5699,6 +5699,21 @@ msgstr ""
 msgid "Explicit context: {0}"
 msgstr ""
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr ""
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr ""
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr ""
+
 #: src/context.py:39
 msgid "Context size uses the server default; model capacity may differ."
 msgstr ""
@@ -5708,11 +5723,9 @@ msgid ""
 "Image and chat-template overhead are unknown. This is an advisory estimate."
 msgstr ""
 
-#: src/context.py:42
+#: src/context.py
 #, python-brace-format
-msgid ""
-"Estimated input and output allowance reach {percent} of the configured "
-"context."
+msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr ""
 
 #: src/credentials.py:80
@@ -9412,6 +9425,14 @@ msgid ""
 "The most tokens of one tool result a model is given, whatever its context. "
 "Empty is automatic: 32,768. Where a model’s context is not known, a result "
 "is cut to 4,096 tokens, or to this where it is lower."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
 msgstr ""
 
 #: src/settings_registry.py
@@ -13441,8 +13462,8 @@ msgstr ""
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr ""
 
-#: src/widgets/model_conversation_view.py:549
-msgid "History is approaching the configured context size."
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
 msgstr ""
 
 #: src/widgets/model_conversation_view.py:588

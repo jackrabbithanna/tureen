@@ -11,8 +11,9 @@ from; its owner places `models_page`, `asking_page` and `notice`.
   with `contextId`).
 - **Asking**: the per-class `approval.*` values for this session, the most a reply may be long
   (`agent.max_output_tokens`) and what a model reads of a tool's result (`agent.result_share`,
-  `agent.max_result_tokens`), as its `overrides` (`OVERRIDES`), in Preferences' rows (`SettingRow` writing the
-  session's layer); a session may set them either way, looser or tighter. Plan first (`approval.plan_first`, WP-285)
+  `agent.max_result_tokens`) and the context assumed (`agent.assumed_context`), as its `overrides` (`OVERRIDES`), in
+  Preferences' rows (`SettingRow` writing the session's layer); a session may set them either way, looser or tighter.
+  Plan first (`approval.plan_first`, WP-285)
   is one of them, though its row (`plan_first`) is placed by the owner on the Plan page. The owner places the switch
   of the agent's question to the person at the head of the page's list (`place_ask`, WP-290): a tool's switch, stored
   in the session's tools and not here.
@@ -32,7 +33,7 @@ from gi.repository import Adw, GObject, Gtk
 
 from ..allowed_entries import merged
 from ..settings_policy import PLAN_FIRST
-from ..settings_registry import MAX_OUTPUT, MAX_RESULT, RESULT_SHARE, default_registry
+from ..settings_registry import ASSUMED_CONTEXT, MAX_OUTPUT, MAX_RESULT, RESULT_SHARE, default_registry
 from .role_picker import RolePicker, entries_of
 from .setting_rows import SettingRow
 from .timeline import plain
@@ -44,8 +45,8 @@ ASKING = tuple(f'approval.{name}' for name in ('paid', 'read', 'write', 'execute
 # here so that the window loads no store).
 PLANNER = 'planner'
 # The settings the panel writes to the session's layer: the asking rows, the most a reply may be long, what a model
-# reads of a tool's result, and Plan first, whose row is on the Plan page.
-OVERRIDES = (*ASKING, MAX_OUTPUT, RESULT_SHARE, MAX_RESULT, PLAN_FIRST)
+# reads of a tool's result, the context assumed where nobody says, and Plan first, whose row is on the Plan page.
+OVERRIDES = (*ASKING, MAX_OUTPUT, RESULT_SHARE, MAX_RESULT, ASSUMED_CONTEXT, PLAN_FIRST)
 
 
 def kind_words(kind: str) -> str:

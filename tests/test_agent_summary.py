@@ -712,7 +712,7 @@ class FailureTests(SummaryCase):
 
 
 class RefusedTests(SummaryCase):
-    """A host whose context is not known (Inference Manager, a plain OpenAI-compatible host) refuses a request as too
+    """A host whose context is not known (Ollama before it says what is loaded) refuses a request as too
     long: one summary, and the turn's request tried again once."""
 
     def refused(self, *after):

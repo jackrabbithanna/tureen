@@ -16,7 +16,14 @@ not fit without a word; so there the context is the size the host says the model
 `context_length`), else the `num_ctx` its parameters name (a Modelfile's), never more than the most; and where
 neither is known it is not known: nothing is refused or warned of, and the figures say the most, not that it fits.
 Elsewhere it is what the details say: as loaded where the host says (LM Studio's loaded instance), else the most the
-model takes (`context_length`, `max_context_length`); None where they say nothing.
+model takes (`context_length`, `max_context_length`); where they say nothing, the size assumed.
+
+The size assumed (step 14, WP-324) is `agent.assumed_context`, read from a run's settings in one place
+(`assumed_context`). It is never used on a host that sets the context per request, which cuts a long request without a
+word: there an unknown context stays unknown, and the fixed figures for one (`UNKNOWN_RESULT`, `FLAT_OUTPUT`) are for that
+case alone. It is never sent to a host, and being a guess it fails no run and keeps no request back by itself
+(`agent.loop`): a server that refuses the request decides. `Window.source` says where a limit comes from: `REQUEST`,
+`PERSON`, `HOST` or `ASSUMED`; a size held to the most the model takes is the host's.
 
 A person may give a model on a host a size of context (step 14, WP-323): `KEY` of the settings store's `model_settings`,
 a whole number from `CONTEXT_LEAST` to `CONTEXT_MOST`, read in one place (`given_context`). On a host that sets the
@@ -25,8 +32,8 @@ its own, and never past the most the model takes: Ollama loads a model again for
 every request to it names the same. Elsewhere it only tells Tureen: the context is the lesser of it and what the details
 say, or it alone where they say nothing.
 
-A request whose estimate and the reply's cap pass it is not sent; one that reaches `NEAR` of it is warned of, once each
-time it crosses.
+A request whose estimate and the reply's cap pass it is not sent, unless it is only assumed; one that reaches `NEAR` of
+it is warned of, once each time it crosses.
 
 The reply's cap (`output_cap`) is worked out from `agent.max_output_tokens` for each model: a number is the person's,
 brought down to the most the model writes in a reply (its details' `max_completion_tokens`); 0 sends none; empty is
@@ -45,8 +52,9 @@ from dataclasses import dataclass, replace
 from gettext import gettext as _
 from typing import Any, Iterable, Optional
 
-from ..context import estimate_tokens
+from ..context import ASSUMED, HOST, PERSON, REQUEST, estimate_tokens
 from ..settings_descriptors import Descriptor, InvalidValue
+from ..settings_registry import ASSUMED_CONTEXT, CONTEXT_LEAST, CONTEXT_MOST, DEFAULT_ASSUMED_CONTEXT
 
 # What one image is counted as: hosts do not say before, and models differ widely.
 # model-updates: image-tokens
@@ -68,11 +76,9 @@ AUTO_RESULT = 32768
 UNKNOWN_RESULT = 4096
 RESULT_FLOOR = 256
 RESULT_BYTES_PER_TOKEN = 4
-# The per-model setting (`settings_store.model_setting`) that holds the context size a person gives, in tokens, and its
-# bounds.
+# The per-model setting (`settings_store.model_setting`) that holds the context size a person gives, in tokens, from
+# `CONTEXT_LEAST` to `CONTEXT_MOST`.
 KEY = 'context_size'
-CONTEXT_LEAST = 1024
-CONTEXT_MOST = 100_000_000
 
 
 @dataclass(frozen=True)
@@ -87,10 +93,12 @@ class Fullness:
     # The most the model takes, where its details say: kept in the figures, never itself a limit where the context
     # loaded is not known.
     most: Optional[int] = None
+    # Where the limit comes from (`Window.source`).
+    source: Optional[str] = None
 
     @property
     def over(self) -> bool:
-        """Whether the request and its reply cannot fit: it is not sent."""
+        """Whether the request and its reply cannot fit: it is not sent, unless the limit is only assumed."""
         return self.limit is not None and self.used + self.output > self.limit
 
     @property
@@ -104,9 +112,11 @@ class Fullness:
 
     def figures(self) -> dict:
         """What a reply's end keeps of it (`context`), for a reader and for the next request's estimate."""
-        made = {'estimate': self.estimate, 'tokens': self.used, 'output': self.output}
+        made: dict = {'estimate': self.estimate, 'tokens': self.used, 'output': self.output}
         if self.limit is not None:
             made['limit'] = self.limit
+            if self.source is not None:
+                made['source'] = self.source
         if self.most is not None:
             made['most'] = self.most
         return made
@@ -118,9 +128,19 @@ def _size(value: Any) -> Optional[int]:
 
 @dataclass(frozen=True)
 class Window:
-    """A model's context: `limit`, the one it is loaded with, None where not known; `most`, the most it takes."""
+    """A model's context: `limit`, the one it is loaded with, None where not known; `most`, the most it takes;
+    `source`, where the limit comes from (`REQUEST`, `PERSON`, `HOST`, `ASSUMED`), None where it is None."""
     limit: Optional[int]
     most: Optional[int] = None
+    source: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class Sizes:
+    """The sizes of context the settings hold for a request to a model: the one a person gave it (`given_context`) and
+    the one assumed where nobody says (`assumed_context`), read together (`chat_run.with_sizes`)."""
+    given: Optional[int] = None
+    assumed: Optional[int] = None
 
 
 def _parameter(details: Any, name: str) -> Optional[int]:
@@ -131,20 +151,26 @@ def _parameter(details: Any, name: str) -> Optional[int]:
 
 
 def window(details: Any, options: Optional[dict] = None, per_request: bool = False,
-           loaded: Any = None, given: Optional[int] = None) -> Window:
+           loaded: Any = None, given: Optional[int] = None, assumed: Optional[int] = None) -> Window:
     """The context a model is loaded with (see the module): the request's own `num_ctx` (`options`); for a host that
     sets it per request (`per_request`), the size the host says it is loaded with (`loaded`), else the `num_ctx` of
     its parameters, else not known; elsewhere what its details say. The size a person gave the model (`given`,
     `given_context`) comes after the request's own `num_ctx`: per request it is the size the request is sent with
-    (`with_context`), elsewhere it only lowers what the details say, or stands where they say nothing. Never more than
-    the most it takes."""
+    (`with_context`), elsewhere it only lowers what the details say, or stands where they say nothing; and there, with
+    none given, it is `assumed` (`assumed_context`). Never more than the most it takes."""
     table = details if isinstance(details, dict) else {}
     most = _size(table.get('context_length')) or _size(table.get('max_context_length'))
     asked = _size((options or {}).get('num_ctx'))
     if asked is None and not per_request:
-        return Window(min(most, given) if most and given else most or given, most)
-    known = asked or given or _size(loaded) or _parameter(table, 'num_ctx')
-    return Window(min(known, most) if known and most else known, most)
+        if given and (most is None or given <= most):
+            return Window(given, most, PERSON)
+        if most:
+            return Window(most, most, HOST)
+        return Window(assumed, most, ASSUMED if assumed else None)
+    for known, source in ((asked, REQUEST), (given, PERSON), (_size(loaded) or _parameter(table, 'num_ctx'), HOST)):
+        if known:
+            return Window(most, most, HOST) if most and known > most else Window(known, most, source)
+    return Window(None, most)
 
 
 def given_size(value: Any) -> Optional[int]:
@@ -173,6 +199,12 @@ def given_context(settings: Any, host_id: Any, model: str) -> Optional[int]:
     return given_size(settings.model_setting(host_id, model, KEY)) if host_id else None
 
 
+def assumed_context(values: Any) -> int:
+    """The context assumed where nobody says, from a run's settings (`values`, by key); the default where they hold none,
+    as those of a run begun before there was one."""
+    return given_size((values or {}).get(ASSUMED_CONTEXT)) or DEFAULT_ASSUMED_CONTEXT
+
+
 def with_context(wire: Any, details: Any, per_request: bool, given: Optional[int]) -> Any:
     """`wire` (`records.WireOptions`) as it is sent to a model given the size `given`: on a host that sets the context
     per request, with it as `num_ctx`, never past the most the model takes, unless the request names its own; else as
@@ -180,12 +212,6 @@ def with_context(wire: Any, details: Any, per_request: bool, given: Optional[int
     if not per_request or given is None or _size((wire.options or {}).get('num_ctx')):
         return wire
     return replace(wire, options=dict(wire.options or {}, num_ctx=window(details, None, True, given=given).limit))
-
-
-def capacity(details: Any, options: Optional[dict], per_request: bool, given: Optional[int]) -> Optional[int]:
-    """What a chat's estimate warns against (`context.estimate_context`) for a model given the size `given`: its
-    context, as `window` has it; None with none given, where the estimate goes by the request's own `num_ctx` alone."""
-    return None if given is None else window(details, options, per_request, given=given).limit
 
 
 def output_cap(setting: Any, window: Window, details: Any, takes: bool) -> Optional[int]:
@@ -271,11 +297,12 @@ def was_near(kept: Any) -> bool:
 
 def measure(messages: Iterable[dict], tools: Optional[list], limit: Optional[int], output: int = 0,
             previous: Optional[tuple] = None, most: Optional[int] = None, scale: float = 1.0,
-            page_tokens: int = 0) -> Fullness:
+            page_tokens: int = 0, source: Optional[str] = None) -> Fullness:
     """A request's `Fullness`: its estimate, raised to the host's count of the request before (`previous`, as
     `before` gives it) and the estimate of what was added since, where that is higher; with no such count, the
     estimate times `scale` (`ratio`: what the host counted against the estimate before, as after a summary, whose
-    request is unlike any counted before it). A PDF's page is counted at `page_tokens`."""
+    request is unlike any counted before it). A PDF's page is counted at `page_tokens`; `source` is where `limit`
+    comes from."""
     plain = estimate(messages, tools, page_tokens)
     used = plain
     if previous is not None:
@@ -283,10 +310,11 @@ def measure(messages: Iterable[dict], tools: Optional[list], limit: Optional[int
         used = max(plain, counted + max(0, plain - was))
     elif scale > 1:
         used = math.ceil(plain * scale)
-    return Fullness(used, limit, max(0, output or 0), plain, most)
+    return Fullness(used, limit, max(0, output or 0), plain, most, source)
 
 
-__all__ = ['AUTO_MOST', 'AUTO_RESULT', 'AUTO_SHARE', 'CONTEXT_LEAST', 'CONTEXT_MOST', 'FLAT_OUTPUT', 'FRAME_TOKENS',
-           'Fullness', 'IMAGE_TOKENS', 'KEY', 'NEAR', 'RESULT_BYTES_PER_TOKEN', 'RESULT_FLOOR', 'SIZE',
-           'UNKNOWN_RESULT', 'Window', 'before', 'capacity', 'check_size', 'estimate', 'given_context', 'given_size',
-           'measure', 'output_cap', 'pages', 'ratio', 'result_tokens', 'was_near', 'window', 'with_context']
+__all__ = ['ASSUMED', 'AUTO_MOST', 'AUTO_RESULT', 'AUTO_SHARE', 'CONTEXT_LEAST', 'CONTEXT_MOST', 'FLAT_OUTPUT',
+           'FRAME_TOKENS', 'Fullness', 'HOST', 'IMAGE_TOKENS', 'KEY', 'NEAR', 'PERSON', 'REQUEST',
+           'RESULT_BYTES_PER_TOKEN', 'RESULT_FLOOR', 'SIZE', 'Sizes', 'UNKNOWN_RESULT', 'Window', 'assumed_context',
+           'before', 'check_size', 'estimate', 'given_context', 'given_size', 'measure', 'output_cap', 'pages',
+           'ratio', 'result_tokens', 'was_near', 'window', 'with_context']

@@ -1193,7 +1193,7 @@ class GenerateText(_AsksAModel):
         if images and sees is False:
             return ToolResult(error=f'{who} cannot see images, so it cannot be sent '
                                     f'{_plural(len(images), "image")}.', host=host_id, model=model)
-        wire, _given = chat_run.with_given(self.app, connection, model, details, wire)
+        wire, _sizes = chat_run.with_sizes(self.app, connection, model, details, wire)
         user: dict = {'role': 'user', 'content': args['prompt']}
         if images:
             user['images'] = images

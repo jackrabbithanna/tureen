@@ -878,7 +878,8 @@ class ParityTests(ChatCase):
                          (sum(len(today) for today in self.expected['turns'].values()), {'http://localhost:11434'}))
         # The last turn's context, estimated as the window estimated it and saved.
         ended = self.stored_of(self.last['id'], ev.TEXT_MESSAGE_END)[-1]['metadata'][ev.TUREEN]
-        self.assertEqual(ended['contextEstimate'], self.expected['estimate'])
+        # Where its context comes from was not among it (WP-324): none here, as the host has not said.
+        self.assertEqual(ended['contextEstimate'], dict(self.expected['estimate'], context_source=None))
         self.assertNotIn('historyImagesOmitted', ended)
 
 

@@ -310,15 +310,15 @@ These rules hold for the whole task:
 - **Held by:** `tests/test_agent_summary.py`, `tests/test_anthropic.py`, `tests/test_gemini.py`.
 
 **`output-cap`: the automatic reply cap.** `src/agent/context.py`: `FLAT_OUTPUT`, `AUTO_MOST`
-- **Holds:** 8,192 where neither the model's most nor its context is known, and 32,768 at most.
+- **Holds:** 8,192 where neither the model's most nor its context is known, which is a model on Ollama not loaded yet (elsewhere a context is assumed, `DEFAULT_ASSUMED_CONTEXT` in `src/settings_registry.py`, 128,000), and 32,768 at most.
 - **When stale:** a model that writes longer replies is cut at 32,768.
 - **A decision:** both figures.
 - **Check:** none: changed only on the person's word.
 - **Held by:** `tests/test_agent_cost.py`, `tests/test_agent_summary.py`; the user's page [Agent runs](agents.md#limits).
 
 **`result-limit`: what a model reads of one tool's result.** `src/agent/context.py`: `AUTO_SHARE`, `AUTO_RESULT`, `UNKNOWN_RESULT`, `RESULT_FLOOR`, `RESULT_BYTES_PER_TOKEN`
-- **Holds:** an eighth of the context and 32,768 tokens while the settings are empty, 4,096 where the context is not known, 256 at least, four bytes a token. The settings' help in `src/settings_registry.py` repeats 32,768 and 4,096, in all 14 catalogues.
-- **When stale:** a model of a much larger context reads less of a result than it could.
+- **Holds:** an eighth of the context and 32,768 tokens while the settings are empty, 4,096 where the context is not known (on Ollama before the model is loaded; elsewhere one is assumed), 256 at least, four bytes a token. The settings' help in `src/settings_registry.py` repeats 32,768 and 4,096, in all 14 catalogues.
+- **When stale:** a model of a much larger context reads less of a result than it could, as does one whose host says none and which has more than the 128,000 assumed.
 - **A decision:** every figure.
 - **Check:** none: changed only on the person's word.
 - **Held by:** `tests/test_result_limit.py`, `tests/test_step11_documentation.py`, `tests/test_os_agent_documentation.py`; the user's pages [Agent runs](agents.md#limits), [Files, commands and git](os-agent.md#what-a-tool-gives-a-model) and [Tool calling playground](tool-calling.md#results-of-tureens-tools-in-a-chat).

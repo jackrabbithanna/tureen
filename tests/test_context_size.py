@@ -2,7 +2,12 @@
 on each kind of host, its bounds, the engine's calls and who may make them, and what a run does with it on a scripted
 host. On a host that reports nothing it is what the warning, the summary, the cut of a result and the reply's cap go by;
 on Ollama it goes with every request to the model as `num_ctx`, since a model loaded at one size and asked at another is
-loaded again."""
+loaded again.
+
+And the size assumed where neither the host nor the person says (WP-324, `agent.assumed_context`): an agent's run on such
+a host is warned, summarised, capped and given results by it, but never ended or kept back by it alone; a chat's estimate
+goes by the model's context whatever its source, and says which it is."""
+import json
 import unittest
 from dataclasses import replace
 from unittest.mock import patch
@@ -23,11 +28,12 @@ from src.engine import records as rec
 from src.engine.errors import HostNotFoundError, InvalidParamsError, SettingRefusedError
 from src.providers import LOCAL_SERVER, OllamaProvider
 from src.records import WireOptions
-from src.settings_registry import MAX_OUTPUT
+from src.settings_descriptors import SettingRefused, validate
+from src.settings_registry import ASSUMED_CONTEXT, DEFAULT_ASSUMED_CONTEXT, MAX_OUTPUT, default_registry
 from test_agent_cost import CAPABLE, MOST
 from test_agent_subagents import SubagentCase, spawn, wait
-from test_agent_summary import SummaryCase, counting, reading, summary
-from test_chat_run import ChatCase, call, done, piece
+from test_agent_summary import TOO_LONG, SummaryCase, counting, reading, summary
+from test_chat_run import ChatCase, broken, call, done, piece
 from tool_kit import KitTool
 
 # A server that says nothing of its models' context and takes none with a request.
@@ -73,18 +79,69 @@ class WindowTests(unittest.TestCase):
                                          contexts.window(details, options, per_request, loaded))
                     wire = WireOptions(options=options or {})
                     self.assertIs(contexts.with_context(wire, details, per_request, None), wire)
-                    self.assertIsNone(contexts.capacity(details, options, per_request, None))
         said = [{'role': 'user', 'content': 'x' * 400}]
         for options, warns in (({}, False), ({'num_ctx': 100}, True), ({'num_ctx': 200}, False)):
             self.assertEqual(estimate_context(said, WireOptions(options=options))['warning'], warns)
 
-    def test_an_estimate_goes_by_the_size_and_says_it(self):
+    def test_a_limit_says_where_it_comes_from(self):
+        most, file = {'context_length': MOST}, {'context_length': MOST, 'parameters': 'num_ctx 8192'}
+        ask = {'num_ctx': 2048}
+        for per_request, details, options, loaded, given, limit, source in (
+                (True, most, ask, 4096, 32768, 2048, contexts.REQUEST), (False, most, ask, None, 32768, 2048, 'request'),
+                (True, most, None, 4096, 32768, 32768, contexts.PERSON), (False, most, None, None, 32768, 32768, 'person'),
+                (False, None, None, None, 32768, 32768, 'person'), (False, most, None, None, MOST, MOST, 'person'),
+                # What the host says: the details' own figure, what is loaded, a Modelfile's parameter; and a size over
+                # the most the model takes is held to the host's.
+                (False, most, None, None, None, MOST, contexts.HOST), (True, most, None, 4096, None, 4096, 'host'),
+                (True, file, None, None, None, 8192, 'host'), (False, {'context_length': 8192}, None, None, 32768, 8192, 'host'),
+                (True, {'context_length': 8192}, None, None, 32768, 8192, 'host'),
+                (True, {'context_length': 1024}, ask, None, None, 1024, 'host'),
+                (False, None, None, None, None, 128000, contexts.ASSUMED), (False, {}, None, 4096, None, 128000, 'assumed'),
+                # Never on a host that sets the context per request, which cuts what does not fit without a word.
+                (True, most, None, None, None, None, None), (True, None, None, None, None, None, None)):
+            with self.subTest(per_request=per_request, details=details, options=options, loaded=loaded, given=given):
+                found = contexts.window(details, options, per_request, loaded, given, 128000)
+                self.assertEqual((found.limit, found.source), (limit, source))
+        self.assertEqual(contexts.window({}), contexts.Window(None))  # none assumed: as before
+
+    def test_the_size_assumed_is_the_run_s_setting_within_its_bounds(self):
+        self.assertEqual(DEFAULT_ASSUMED_CONTEXT, 128000)
+        for values, size in ((None, 128000), ({}, 128000), ({ASSUMED_CONTEXT: 32000}, 32000),
+                             ({ASSUMED_CONTEXT: None}, 128000), ({ASSUMED_CONTEXT: 12}, 128000)):
+            self.assertEqual(contexts.assumed_context(values), size)
+        descriptor = default_registry().get(ASSUMED_CONTEXT)
+        self.assertEqual((descriptor.default, descriptor.minimum, descriptor.maximum, descriptor.integer,
+                          descriptor.nullable, descriptor.per_profile, descriptor.session),
+                         (128000, contexts.CONTEXT_LEAST, contexts.CONTEXT_MOST, True, False, True, True))
+        for value in (contexts.CONTEXT_LEAST, contexts.CONTEXT_MOST):
+            validate(descriptor, value, 'global')
+        for value in (None, contexts.CONTEXT_LEAST - 1, contexts.CONTEXT_MOST + 1, 4096.5, True):
+            with self.subTest(value=value), self.assertRaises(SettingRefused):
+                validate(descriptor, value, 'global')
+
+    def test_an_estimate_goes_by_the_context_whatever_its_source_and_says_which(self):
         said, wire = [{'role': 'user', 'content': 'x' * 6000}], WireOptions()
-        made = estimate_context(said, wire, capacity=contexts.capacity(None, wire.options, False, 1800))
-        self.assertTrue(made['warning'])
-        words = describe_context(made)
-        self.assertIn('Explicit context: 1800', words)
-        self.assertNotIn('server default', words)
+        lines = {contexts.REQUEST: 'Explicit context: 1800', contexts.PERSON: 'Context size you gave this model: 1800',
+                 contexts.HOST: 'Context the host reports: 1800',
+                 contexts.ASSUMED: 'Assumed context: 1800. The host does not say; give this model its Context Size in '
+                                   'Manage Models.'}
+        unknown = 'Context size uses the server default; model capacity may differ.'
+        for source, line in lines.items():
+            with self.subTest(source=source):
+                made = estimate_context(said, wire, capacity=1800, source=source)
+                self.assertEqual((made['explicit_context'], made['context_source'], made['warning']),
+                                 (1800, source, True))
+                words = describe_context(made).split('\n')
+                self.assertEqual([shown for shown in words if shown in (*lines.values(), unknown)], [line])
+                self.assertEqual(words[-1], 'Estimated input and output allowance reach 80% of this context.')
+        made = estimate_context(said, wire)
+        self.assertEqual((made['explicit_context'], made['context_source'], made['warning']), (None, None, False))
+        self.assertIn(unknown, describe_context(made).split('\n'))
+        # With none told, the request's own; one kept before its source was reads as that.
+        made = estimate_context(said, WireOptions(options={'num_ctx': 1800}))
+        self.assertEqual(made['context_source'], contexts.REQUEST)
+        del made['context_source']
+        self.assertIn(lines[contexts.REQUEST], describe_context(made).split('\n'))
 
     def test_the_bounds(self):
         for value in (None, contexts.CONTEXT_LEAST, contexts.CONTEXT_MOST):
@@ -129,6 +186,20 @@ class CallTests(test_own_calls.OwnCase):
         self.assertIsNone(self.db.settings.model_setting('a41d', 'one', contexts.KEY))
 
 
+class LayerTests(test_own_calls.OwnCase):
+    def test_a_session_s_own_size_assumed_wins_over_the_profile_s_and_that_over_every_profile_s(self):
+        def found(session=None):
+            return tuple(self.db.settings.resolve(ASSUMED_CONTEXT, 'agent', session=session))
+        self.assertEqual(found(), (DEFAULT_ASSUMED_CONTEXT, 'default'))
+        self.db.settings.set(ASSUMED_CONTEXT, 64000)
+        self.assertEqual(found(), (64000, 'global'))
+        self.db.settings.set(ASSUMED_CONTEXT, 48000, 'agent')
+        self.assertEqual(found(), (48000, 'profile'))
+        self.assertEqual(found({'overrides': {ASSUMED_CONTEXT: 200000}}), (200000, 'session'))
+        with self.assertRaises(SettingRefused):
+            found({'overrides': {ASSUMED_CONTEXT: 12}})
+
+
 class SizeCase(SummaryCase):
     """An agent's run with the model `small`, given a size."""
 
@@ -168,13 +239,116 @@ class SilentTests(SizeCase):
         def run(tool, args, ctx, cancel):
             handed.append(ctx.result_bytes)
             return given(tool, args, ctx, cancel)
-        for size, tokens, cap in ((None, 4096, 8192), (32768, 4096, 8192), (65536, 8192, 16384)):
+        for size, tokens, cap in ((None, *self.shares(DEFAULT_ASSUMED_CONTEXT)), (32768, 4096, 8192),
+                                  (65536, 8192, 16384)):
             with self.subTest(size=size), patch.object(KitTool, 'run', run):
                 if size:
                     self.give(size)
                 self.go([piece(calls=[call('kit_read', key='a')]), done()], [piece('Done.'), done()])
                 self.assertEqual(handed.pop(), 4 * tokens)
                 self.assertEqual(self.calls[-1]['options']['num_predict'], cap)
+
+    @staticmethod
+    def shares(size):
+        """(what a model of a context of `size` reads of one result, its reply's cap), both automatic, in tokens."""
+        return int(size * contexts.AUTO_SHARE / 100), size // 4
+
+    def measured(self, *replies):
+        """A run of `replies` with a call among them: (its first reply's context, what its last call was handed in
+        tokens, the cap its last request was sent)."""
+        handed = []
+        given = KitTool.run
+
+        def run(tool, args, ctx, cancel):
+            handed.append(ctx.result_bytes)
+            return given(tool, args, ctx, cancel)
+        with patch.object(KitTool, 'run', run):
+            task = self.go(*(replies or ([piece(calls=[call('kit_read', key='a')]), done()],
+                                         [piece('Done.'), done()])))
+        return (self.ends(task['id'])[0][loop.CONTEXT], handed[-1] // contexts.RESULT_BYTES_PER_TOKEN,
+                self.calls[-1]['options']['num_predict'])
+
+    def test_with_nothing_said_a_run_goes_by_the_size_assumed_and_the_setting_moves_each_figure(self):
+        self.db.settings.clear(MAX_OUTPUT)
+        self.assertEqual(self.shares(DEFAULT_ASSUMED_CONTEXT), (16000, 32000))
+        for value, profile, size in ((None, '', DEFAULT_ASSUMED_CONTEXT), (32000, '', 32000), (64000, 'agent', 64000)):
+            with self.subTest(size=size):
+                if value:
+                    self.db.settings.set(ASSUMED_CONTEXT, value, profile)
+                kept, tokens, cap = self.measured()
+                self.assertEqual((kept['limit'], kept['source']), (size, contexts.ASSUMED))
+                self.assertNotIn('most', kept)
+                self.assertEqual((tokens, cap), self.shares(size))
+        self.assertTrue(all('num_ctx' not in call['options'] for call in self.calls))  # never sent
+
+    def test_a_size_given_and_the_host_s_own_take_the_place_of_the_one_assumed(self):
+        self.db.settings.clear(MAX_OUTPUT)
+        self.give(65536)
+        kept, tokens, cap = self.measured()
+        self.assertEqual((kept['limit'], kept['source'], tokens, cap), (65536, contexts.PERSON, *self.shares(65536)))
+        self.give(None)
+        self.extra['small'] = {'capabilities': CAPABLE, 'context_length': 16384}
+        kept, tokens, cap = self.measured()
+        self.assertEqual((kept['limit'], kept['source'], tokens, cap), (16384, contexts.HOST, *self.shares(16384)))
+
+    def test_a_run_is_warned_at_the_share_of_the_size_assumed_and_summarised_before_it_would_not_fit(self):
+        # The host counts each request sixty times its estimate, so that a few turns fill 128,000 tokens.
+        task = self.start(*(counting(reading(number), 60) for number in (1, 2, 3, 4)), summary(),
+                          [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        ends = self.ends(task['id'])
+        self.assertEqual({(end[loop.CONTEXT]['limit'], end[loop.CONTEXT]['source']) for end in ends},
+                         {(DEFAULT_ASSUMED_CONTEXT, contexts.ASSUMED)})
+        self.assertEqual([made['reason'] for made in self.summaries(task['id'])], [summaries.FULL])
+        self.assertIn(True, [end.get(loop.NEAR_FULL) for end in ends[:4]])
+        self.assertTrue(all(end[loop.CONTEXT]['tokens'] + end[loop.CONTEXT]['output'] <= DEFAULT_ASSUMED_CONTEXT
+                            for end in ends))
+
+    def test_a_request_that_cannot_be_shortened_is_sent_where_the_size_is_assumed_and_not_where_it_is_known(self):
+        self.db.settings.set(ASSUMED_CONTEXT, contexts.CONTEXT_LEAST)
+        big = 'word ' * contexts.CONTEXT_LEAST
+        first = len(self.calls)
+        task = self.start([piece('Done.'), done()], prompt=big)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.answer_text(task['id']), [rec.text_part('Done.')])
+        end, = self.ends(task['id'])
+        self.assertGreater(end[loop.CONTEXT]['tokens'], end[loop.CONTEXT]['limit'])
+        self.assertIs(end[loop.NEAR_FULL], True)
+        self.assertNotIn(loop.CONTEXT_FULL, self.ours(self.closing(task['id'])))
+        self.assertEqual(len(self.calls) - first, 1)
+        self.give(contexts.CONTEXT_LEAST)
+        task = self.start(prompt=big)
+        self.assertEqual(len(self.calls) - first, 1)  # the host was asked nothing
+        self.assertEqual(self.ours(self.closing(task['id']))[loop.CONTEXT_FULL]['source'], contexts.PERSON)
+
+    def test_after_a_summary_that_did_not_help_the_request_is_sent_where_the_size_is_assumed(self):
+        # The same run by both: its fourth request does not fit, and neither does it after its long summary, or after
+        # the summary's request failed twice.
+        sizes, _sent = self.sizes(reading(1), reading(2), reading(3), [piece('Done.'), done()])
+        limit = self.between(sizes, 3)
+        self.extra['small'] = {'capabilities': CAPABLE}  # says nothing again
+        for name, made in (('long', [summary('Too long. ' * 4000)]), ('failed', [broken(), broken()])):
+            for given in (False, True):
+                with self.subTest(summary=name, given=given):
+                    self.db.settings.set(ASSUMED_CONTEXT, limit)
+                    self.give(limit if given else None)
+                    first = len(self.calls)
+                    script = [reading(1), reading(2), reading(3), *made]
+                    task = self.start(*script, *([] if given else [[piece('Done.'), done()]]))
+                    self.assertEqual(task['status']['state'], rec.COMPLETED)
+                    self.assertEqual(len(self.calls) - first, len(script) + (not given))
+                    figures = self.ours(self.closing(task['id']))
+                    self.assertEqual(loop.CONTEXT_FULL in figures, given)
+                    if not given:
+                        self.assertEqual(self.answer_text(task['id']), [rec.text_part('Done.')])
+                    self.assertWellFormed(task['id'])
+
+    def test_a_request_sent_over_the_size_assumed_and_refused_by_the_host_ends_the_run_as_any_refusal(self):
+        self.db.settings.set(ASSUMED_CONTEXT, contexts.CONTEXT_LEAST)
+        task = self.start(broken(message=TOO_LONG), prompt='word ' * contexts.CONTEXT_LEAST)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        full = self.ours(self.closing(task['id']))[loop.CONTEXT_FULL]
+        self.assertEqual((full['refused'], full['source']), (True, contexts.ASSUMED))
 
     def test_a_size_over_the_one_the_host_reports_changes_no_figure(self):
         self.extra['small'] = {'capabilities': CAPABLE, 'context_length': 16384}
@@ -192,6 +366,24 @@ class SilentTests(SizeCase):
 
 
 class OllamaTests(SizeCase):
+    def test_a_host_that_has_not_said_what_is_loaded_has_nothing_assumed(self):
+        self.db.settings.clear(MAX_OUTPUT)
+        self.unknown()
+        handed = []
+        given = KitTool.run
+
+        def run(tool, args, ctx, cancel):
+            handed.append(ctx.result_bytes)
+            return given(tool, args, ctx, cancel)
+        with patch.object(KitTool, 'run', run):
+            task = self.go([piece(calls=[call('kit_read', key='a')]), done(10 ** 9, 5)], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        for end in self.ends(task['id']):
+            self.assertTrue({'limit', 'source'}.isdisjoint(end[loop.CONTEXT]))
+            self.assertIsNone(end.get(loop.NEAR_FULL))
+        self.assertEqual(handed, [contexts.RESULT_BYTES_PER_TOKEN * contexts.UNKNOWN_RESULT])
+        self.assertEqual([call['options'] for call in self.calls], [{'num_predict': contexts.FLAT_OUTPUT}] * 2)
+
     def test_every_request_of_a_run_holds_it_and_what_the_host_says_loaded_does_not_undo_it(self):
         self.unknown()
         self.give(32768)
@@ -241,6 +433,26 @@ class ChildTests(SubagentCase):
         self.assertEqual({(call['model'], call['options']['num_ctx']) for call in self.calls}, {('one', 32768)})
 
 
+    def test_a_sub_agent_goes_by_the_size_assumed_only_where_its_own_model_s_host_says_none(self):
+        for reports, limits in (({'one': 65536}, ((65536, contexts.HOST), (DEFAULT_ASSUMED_CONTEXT, contexts.ASSUMED))),
+                                ({'two': 65536}, ((DEFAULT_ASSUMED_CONTEXT, contexts.ASSUMED), (65536, contexts.HOST)))):
+            listed = [(name, {'capabilities': ['completion', 'tools'],
+                              **({'context_length': reports[name]} if name in reports else {})})
+                      for name in ('one', 'two')]
+            with self.subTest(reports=reports), silent(), patch.object(
+                    self.context.services.catalog, 'models', side_effect=lambda *args, **kwargs: listed):
+                self.child('Look.', lambda kwargs: iter([piece('Seen.'), done()]))
+                task = self.go([piece(calls=[spawn('Look.', name='Ada', model={'host': 'Local', 'name': 'two'})]),
+                                done()], [piece(calls=[wait('Ada')]), done()], [piece('Done.'), done()])
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                found: dict = {True: set(), False: set()}
+                for event in self.stored_of(task['id'], ev.TEXT_MESSAGE_END):
+                    kept = self.ours(event).get(loop.CONTEXT)
+                    if kept:
+                        found['subagentRunId' in event].add((kept['limit'], kept['source']))
+                self.assertEqual((found[False], found[True]), ({limits[0]}, {limits[1]}))
+
+
 class ChatTests(ChatCase):
     def give(self, size):
         self.db.settings.set_model_setting('a41d', 'one', contexts.KEY, size)
@@ -272,11 +484,47 @@ class ChatTests(ChatCase):
     def test_elsewhere_it_warns_and_is_not_sent(self):
         with silent():
             plain = self.made('word ' * 1000)
-            self.assertEqual((self.estimate(plain)['explicit_context'], self.estimate(plain)['warning']), (None, False))
+            self.assertEqual([self.estimate(plain)[key] for key in ('explicit_context', 'context_source', 'warning')],
+                             [DEFAULT_ASSUMED_CONTEXT, contexts.ASSUMED, False])
             self.give(1300)
             given = self.made('word ' * 1000)
         self.assertEqual((self.estimate(given)['explicit_context'], self.estimate(given)['warning']), (1300, True))
         self.assertEqual(self.calls[-1]['options'], self.calls[-2]['options'])
+
+    def test_the_estimate_warns_by_each_source_and_no_request_changes(self):
+        def reports(**details):
+            return patch.object(self.context.services.catalog, 'models', side_effect=lambda *args, **kwargs: [
+                ('one', {'capabilities': ['completion'], **details})])
+        words = 'word ' * 1000
+
+        def shown(task):
+            made = self.estimate(task)
+            return made['explicit_context'], made['context_source'], made['warning']
+        with silent():
+            with reports(context_length=1500):
+                self.assertEqual(shown(self.made(words)), (1500, contexts.HOST, True))  # 1,250 tokens: past 80%
+            with reports(context_length=1600):
+                self.assertEqual(shown(self.made(words)), (1600, contexts.HOST, False))
+            self.db.settings.set(ASSUMED_CONTEXT, 1500)
+            with reports():
+                self.assertEqual(shown(self.made(words)), (1500, contexts.ASSUMED, True))
+        with reports(context_length=1500):  # Ollama: the most it takes is no context it has
+            self.assertEqual(shown(self.made(words)), (None, None, False))
+        self.assertEqual([call['options'] for call in self.calls], [{}] * 4)
+        self.assertEqual(len({json.dumps(call['messages']) for call in self.calls}), 1)
+
+    def test_a_chat_s_calls_are_measured_by_the_size_assumed(self):
+        kept = []
+        made = chat_run.Caller
+
+        def caller(*args):
+            kept.append(made(*args))
+            return kept[-1]
+        with patch.object(chat_run, 'Caller', caller):
+            self.made()
+            with silent():
+                self.made()
+        self.assertEqual([one.context for one in kept], [None, DEFAULT_ASSUMED_CONTEXT])
 
     def test_with_none_given_a_request_is_as_before(self):
         self.made()
@@ -313,6 +561,19 @@ class ConversationTests(test_model_conversation_run.ConversationCase):
         self.reach(task['id'], *rec.TERMINAL)
         sent = [kwargs['options'].get('num_ctx') for _host, kwargs in self.calls[len(plain):]]
         self.assertEqual(sent, [32768, None])
+
+
+    def test_a_turn_s_estimate_says_where_its_context_comes_from(self):
+        with silent():
+            first = self.people()[0].target
+            self.db.settings.set_model_setting(first.host_id, first.model, contexts.KEY, 32768)
+            task = self.send(rounds=1)
+            self.reach(task['id'], *rec.TERMINAL)
+        made = [event['metadata'][ev.TUREEN]['contextEstimate'] for _s, event in self.stored(task['id'])
+                if 'contextEstimate' in event.get('metadata', {}).get(ev.TUREEN, {})]
+        self.assertEqual([(found['explicit_context'], found['context_source']) for found in made],
+                         [(32768, contexts.PERSON), (DEFAULT_ASSUMED_CONTEXT, contexts.ASSUMED)])
+        self.assertTrue(all('num_ctx' not in kwargs['options'] for _host, kwargs in self.calls))
 
 
 class SingleTests(test_generate_run.GenerateCase):

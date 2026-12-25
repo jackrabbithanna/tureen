@@ -406,6 +406,21 @@ msgstr "出力用の予約: {0}"
 msgid "Explicit context: {0}"
 msgstr "明示的なコンテキスト: {0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "このモデルに指定したコンテキストサイズ: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "ホストが示すコンテキスト: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "想定するコンテキスト: {0}。ホストは示していません。「モデルを管理」でこのモデルのコンテキストサイズを指定してください。"
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr "コンテキストサイズにはサーバーの既定値を使用します。モデルの容量とは異なる場合があります。"
@@ -414,10 +429,10 @@ msgstr "コンテキストサイズにはサーバーの既定値を使用しま
 msgid "Image and chat-template overhead are unknown. This is an advisory estimate."
 msgstr "画像とチャットテンプレートの追加コストは不明です。この推定値は参考用です。"
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr "推定入力と出力用の予約が設定済みコンテキストの{percent}に達しています。"
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "推定入力と出力用の予約がこのコンテキストの{percent}に達しています。"
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -6589,9 +6604,9 @@ msgstr "停止中…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "ラウンド {0} · {1} · 試行 {2}"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "履歴が設定されたコンテキストサイズに近づいています。"
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "履歴がこの推定の基準となるコンテキストサイズに近づいています。"
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -10396,6 +10411,14 @@ msgstr "ツール結果の最大 (トークン)"
 #: src/settings_registry.py
 msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
 msgstr "コンテキストにかかわらず、1 つのツール結果のうちモデルに渡す最大のトークン数。空欄は自動: 32,768。モデルのコンテキストがわからない場合、結果は 4,096 トークンで切られます。この値のほうが小さければこの値で切られます。"
+
+#: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "想定するコンテキストサイズ（トークン）"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "ホストもあなたも示していない場合に、モデルが持つとみなすコンテキスト。「モデルを管理」でモデル自身のコンテキストサイズを指定すると、そちらが使われます。"
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

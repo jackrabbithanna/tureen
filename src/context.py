@@ -3,6 +3,10 @@ from gettext import gettext as _
 import json
 import math
 
+# Where the size of a model's context comes from (`agent.context.Window.source`): the request's own `num_ctx`, the size a
+# person gave the model, what its host says, or the size assumed where nobody says.
+REQUEST, PERSON, HOST, ASSUMED = 'request', 'person', 'host', 'assumed'
+
 
 # model-updates: token-estimate
 def estimate_tokens(text):
@@ -10,11 +14,12 @@ def estimate_tokens(text):
     return math.ceil(len(text.encode('utf-8')) / 4)
 
 
-def estimate_context(messages, wire, retrieval=None, page_tokens=0, capacity=None):
+def estimate_context(messages, wire, retrieval=None, page_tokens=0, capacity=None, source=None):
     """`wire` is a WireOptions; a draft estimate passes unparsed tools and schema text. A message's PDFs
     (`documents`, each with its `pages`) are counted by their pages at `page_tokens`, the host's type's figure.
-    `capacity` is the model's context where a person gave it a size (`agent.context.capacity`); without it, the
-    request's own `num_ctx`, where it names one."""
+    `capacity` is the model's context and `source` where it comes from (`agent.context.window`); without it, the
+    request's own `num_ctx`, where it names one. The result holds them as `explicit_context`, whatever the source, and
+    `context_source`."""
     def tokens(value):
         if not isinstance(value, str):
             value = json.dumps(value, ensure_ascii=False) if value else ''
@@ -30,20 +35,38 @@ def estimate_context(messages, wire, retrieval=None, page_tokens=0, capacity=Non
         parts['history'] += tokens(message.get('thinking', message.get('thinking_content', ''))) + tokens(message.get('tool_calls'))
     options = wire.options
     reserve = max(0, options.get('num_predict') or 0)
-    capacity = capacity or options.get('num_ctx') or None
+    if not capacity:
+        capacity = options.get('num_ctx') or None
+        source = REQUEST if capacity else None
     total = sum(parts.values())
     return dict(parts=parts, text_tokens=total, output_allowance=reserve, explicit_context=capacity,
+        context_source=source,
         warning=bool(capacity and total + reserve >= .8 * capacity),
         image_overhead_unknown=any(m.get('images') for m in messages), template_overhead_unknown=True)
+
+
+def _size_words(estimate):
+    """The meter's line on the context: its size and where that comes from. An estimate kept before its source was has
+    the request's own."""
+    size, source = estimate['explicit_context'], estimate.get('context_source')
+    if not size:
+        return _('Context size uses the server default; model capacity may differ.')
+    if source == PERSON:
+        return _('Context size you gave this model: {0}').format(size)
+    if source == HOST:
+        return _('Context the host reports: {0}').format(size)
+    if source == ASSUMED:
+        return _('Assumed context: {0}. The host does not say; give this model its Context Size in Manage '
+                 'Models.').format(size)
+    return _('Explicit context: {0}').format(size)
 
 
 def describe_context(estimate):
     lines = [_('Estimated text tokens: {0} (UTF-8 bytes ÷ 4)').format(estimate['text_tokens']),
         _('History: {history}; prompt: {prompt}; system: {system}; tools/schema: {tools_schema}; sources: {retrieval}').format(**estimate['parts']),
         _('Output allowance: {0}').format(estimate['output_allowance'])]
-    lines.append(_('Explicit context: {0}').format(estimate['explicit_context']) if estimate['explicit_context'] else
-                 _('Context size uses the server default; model capacity may differ.'))
+    lines.append(_size_words(estimate))
     lines.append(_('Image and chat-template overhead are unknown. This is an advisory estimate.'))
     if estimate['warning']:
-        lines.append(_('Estimated input and output allowance reach {percent} of the configured context.').format(percent='80%'))
+        lines.append(_('Estimated input and output allowance reach {percent} of this context.').format(percent='80%'))
     return '\n'.join(lines)

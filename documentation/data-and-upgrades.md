@@ -27,6 +27,8 @@ The current release uses database schema version 45.
 
 **Upgrading from 0.21.0 or earlier.** This version keeps sessions in a new way, and sessions from earlier versions are not carried over: chats, comparisons, model conversations, decisions, images, and unsent drafts. Hosts, the knowledge library (documents, embeddings, and collections), and API keys are kept. On the first start after the upgrade, Tureen says so once and names the backup file, which still holds the earlier sessions. Tureen keeps that file until you remove it. Older versions of Tureen cannot open the upgraded database.
 
+**What a model's context changes with this version.** A host that does not say what context a model has, as many OpenAI-compatible servers do not, is now assumed to give it 128,000 tokens. An agent's run there is summarised by that size, its replies may be longer, and the tool results it reads are larger. A chat now warns at 80% of the context its host reports, or of the one assumed. For a model with less, give it its **Context Size (tokens)** in **Manage Models** (see [Limits](agents.md#limits)).
+
 Upgrades run automatically on startup, with progress and a recoverable error screen. If you close Tureen during an upgrade, it waits for the database operation to finish.
 
 - **Backups.** Before upgrading an existing database, Tureen saves a consistent, timestamped backup beside it, named like `tureen.db.pre-v45-<timestamp>.bak`, and reports its location. Keep that file until you have verified the upgrade; then it can be archived or removed.

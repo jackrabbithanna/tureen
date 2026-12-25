@@ -908,7 +908,7 @@ class ChatViewTests(ViewCase):
         self.settled(tab)
         self.reply(tab, 'An answer')
         pump_until(lambda: tab.context_expander.get_expanded(), timeout=WAIT)
-        self.assertIn('of the configured context', tab.editor.context_label.get_text())
+        self.assertIn('of this context', tab.editor.context_label.get_text())
 
     def meter(self, tab, *says, never=()):
         """The composer's estimate, once it holds each of `says` and none of `never`."""
@@ -929,20 +929,20 @@ class ChatViewTests(ViewCase):
         # Its own page wrote it: read again by this tab, on a worker, and the estimate made again.
         self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'contextSize': 1300})
         self.context.directory.model_settings_changed(host['id'], 'test')
-        self.meter(tab, 'Explicit context: 1300', 'of the configured context', never=('server default',))
+        self.meter(tab, 'Context size you gave this model: 1300', 'of this context', never=('server default',))
         # A chat's own Context size wins, as on the wire.
         tab.options_panel.num_ctx_entry.set_text('4000')
         self.type(tab, 'word ' * 1001)
-        self.meter(tab, 'Explicit context: 4000', never=('of the configured context',))
+        self.meter(tab, 'Explicit context: 4000', never=('of this context',))
         tab.options_panel.num_ctx_entry.set_text('')
         self.type(tab, 'word ' * 1000)
-        self.meter(tab, 'Explicit context: 1300')
+        self.meter(tab, 'Context size you gave this model: 1300')
         # Never past the most the model takes, once its host has said it.
         tab.chat_input.set_model_details({'capabilities': ['completion'], 'context_length': 1100})
-        self.meter(tab, 'Explicit context: 1100')
+        self.meter(tab, 'Context the host reports: 1100', never=('you gave',))
         self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'contextSize': None})
         self.context.directory.model_settings_changed(host['id'], 'test')
-        self.meter(tab, 'server default', never=('Explicit context',))
+        self.meter(tab, 'server default', never=('Explicit context', 'the host reports'))
 
     def test_on_a_host_that_reports_nothing_the_size_is_read_as_the_tab_opens_and_not_sent(self):
         self.stack.enter_context(provider_patch('list_models', return_value=['test', 'two']))
@@ -953,16 +953,49 @@ class ChatViewTests(ViewCase):
         _window, tab = self.window()
         tab.context_expander.set_expanded(True)
         self.type(tab, 'word ' * 1000)
-        self.meter(tab, 'Explicit context: 1300', 'of the configured context', never=('server default',))
+        self.meter(tab, 'Context size you gave this model: 1300', 'of this context', never=('server default',))
         self.send(tab, 'word ' * 1000)
         self.settled(tab)
         self.reply(tab, 'An answer')
         self.assertNotIn('num_ctx', self.chat.call_args.kwargs['options'])
         # Another model has none: the size goes with the one it was given to, with nothing typed since.
         self.type(tab, 'word ' * 1000)
-        self.meter(tab, 'Explicit context: 1300')
+        self.meter(tab, 'Context size you gave this model: 1300')
         tab.chat_input.model_dropdown.set_selected(1)
-        self.meter(tab, 'server default', never=('Explicit context',))
+        self.meter(tab, 'Assumed context: 128000', never=('you gave', 'of this context'))
+
+    def test_the_meter_goes_by_the_host_s_context_or_the_one_assumed_and_follows_the_setting(self):
+        self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', dataclasses.replace(
+            OllamaProvider.capabilities, context_size=False, running_models=False)))
+        settings = self.runtime.engine
+        _window, tab = self.window()
+        tab.context_expander.set_expanded(True)
+        self.type(tab, 'word ' * 1000)
+        assumed = 'Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models.'
+        self.meter(tab, assumed.format(128000), never=('server default', 'of this context'))
+        # Changed anywhere, it is read again by this tab, and the estimate made again.
+        settings.set_setting({'key': 'agent.assumed_context', 'value': 1500})
+        self.meter(tab, assumed.format(1500), 'reach 80% of this context.')
+        # As the turn was sent: the reply's end says the same.
+        self.send(tab, 'word ' * 1000)
+        self.settled(tab)
+        self.reply(tab, 'An answer')
+        self.meter(tab, 'prompt: 1250', assumed.format(1500), 'reach 80% of this context.')
+        # The host says: its figure, and the warning by it, in the draft and at the reply's end alike.
+        details = {'capabilities': ['completion'], 'context_length': 2000}
+        self.stack.enter_context(provider_patch('show_model', return_value=details))
+        self.context.services.catalog.invalidate()
+        tab.chat_input.set_model_details(details)
+        self.type(tab, 'word ' * 1000)
+        self.meter(tab, 'Context the host reports: 2000', 'reach 80% of this context.', never=('Assumed',))
+        self.send(tab, 'word ' * 1000)
+        self.settled(tab)
+        self.reply(tab, 'An answer')
+        self.meter(tab, 'prompt: 1250', 'Context the host reports: 2000', 'reach 80% of this context.')
+        self.assertNotIn('num_ctx', self.chat.call_args.kwargs['options'])
+        # Nothing is assumed while the host is still asked.
+        tab.chat_input.set_model_details(None, loading=True)
+        self.meter(tab, 'server default', never=('Assumed', 'the host reports'))
 
     def test_token_probabilities_are_drawn_live_and_on_reopen(self):
         window, tab = self.window()

@@ -461,6 +461,21 @@ msgstr "Réserve de sortie : {0}"
 msgid "Explicit context: {0}"
 msgstr "Contexte explicite : {0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "Taille du contexte que vous avez donnée à ce modèle : {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "Contexte indiqué par l’hôte : {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "Contexte supposé : {0}. L’hôte ne l’indique pas ; donnez à ce modèle sa taille du contexte dans Gérer les modèles."
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr ""
@@ -473,10 +488,10 @@ msgstr ""
 "Le coût supplémentaire des images et du modèle de conversation est inconnu. Cette "
 "estimation est indicative."
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr "L’entrée estimée et la réserve de sortie atteignent {percent} du contexte configuré."
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "L’entrée estimée et la réserve de sortie atteignent {percent} de ce contexte."
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -6835,9 +6850,9 @@ msgstr "Arrêt en cours…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "Tour {0} · {1} · Tentative {2}"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "L’historique approche de la taille de contexte configurée."
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "L’historique approche de la taille de contexte sur laquelle se fonde cette estimation."
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -10675,6 +10690,14 @@ msgstr "Résultat d’outil maximal (jetons)"
 #: src/settings_registry.py
 msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
 msgstr "Le nombre maximal de jetons d’un résultat d’outil donné à un modèle, quel que soit son contexte. Vide est automatique : 32 768. Là où le contexte d’un modèle n’est pas connu, un résultat est coupé à 4 096 jetons, ou à cette valeur là où elle est inférieure."
+
+#: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "Taille de contexte supposée (jetons)"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "Le contexte qu’un modèle est supposé avoir lorsque ni son hôte ni vous ne l’indiquez. La taille du contexte propre à un modèle, dans Gérer les modèles, prend sa place."
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

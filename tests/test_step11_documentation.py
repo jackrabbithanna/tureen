@@ -27,7 +27,7 @@ from src.cli import run as cli_run
 from src.providers import openai_platform
 from src.settings_descriptors import LIMITS
 from src.settings_policy import CHAT_TOOL_ROUNDS
-from src.settings_registry import MAX_RESULT, RESULT_SHARE, default_registry
+from src.settings_registry import DEFAULT_ASSUMED_CONTEXT, MAX_RESULT, RESULT_SHARE, default_registry
 from src.tools import tureen
 from src.tools.types import READ_RESULT
 from test_step9_documentation import (BLOCK, DOCS, ROOT, SPAN, Words, anchors, command_lines, options, page, prose,
@@ -294,7 +294,7 @@ class ResultTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertEqual(label, descriptor.label())
                 self.assertEqual(row[1], (descriptor.empty() if descriptor.empty else 'None') if default is None
-                                 else str(default))
+                                 else f'{default:,}')
             keys.append(key)
         self.assertLessEqual({RESULT_SHARE, MAX_RESULT}, set(keys))
         # Every limit an agent's run has; a chat's rounds are a chat's.
@@ -310,16 +310,19 @@ class ResultTests(unittest.TestCase):
         said = section('agents.md', 'Limits')
         rows = tables(said)[1]
         windows = {'8,192 tokens': 8192, '32,768 tokens': 32768, '131,072 tokens': 131072,
-                   '262,144 tokens and more': 262144, 'Not known': None}
+                   '262,144 tokens and more': 262144,
+                   f'{DEFAULT_ASSUMED_CONTEXT:,} tokens, assumed': DEFAULT_ASSUMED_CONTEXT, 'Not known': None}
         self.assertEqual([row[0] for row in rows], list(windows))
         for row in rows:
             tokens = contexts.result_tokens(None, None, windows[row[0]])
             size = contexts.RESULT_BYTES_PER_TOKEN * tokens
             with self.subTest(context=row[0]):
-                self.assertEqual(size % 1024, 0)
-                self.assertEqual(row[1], f'{tokens:,} tokens, {size // 1024} KiB')
+                self.assertEqual(row[1], f'{tokens:,} tokens, {size / 1024:g} KiB')
         self.assertEqual(contexts.result_tokens(None, None, 4 * 262144), contexts.result_tokens(None, None, 262144))
         self.assertIn(f'an eighth and {contexts.AUTO_RESULT:,} tokens while both are empty', said)
+        assumed = f'{DEFAULT_ASSUMED_CONTEXT:,} tokens, or what **Assumed Context Size (tokens)** says'
+        self.assertIn(assumed, said)
+        self.assertIn(f'the assumed context gives it: {DEFAULT_ASSUMED_CONTEXT // 4:,} with', said)
         self.assertIn(f'it is {contexts.UNKNOWN_RESULT:,} tokens, or the maximum where that is lower; it is never '
                       f'under {contexts.RESULT_FLOOR}', said)
         self.assertEqual(contexts.RESULT_BYTES_PER_TOKEN, 4)

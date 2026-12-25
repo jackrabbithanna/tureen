@@ -447,6 +447,21 @@ msgstr "المساحة المحجوزة للإخراج: {0}"
 msgid "Explicit context: {0}"
 msgstr "السياق المحدد صراحةً: {0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "حجم السياق الذي أعطيته لهذا النموذج: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "السياق الذي يذكره المضيف: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "السياق المفترض: {0}. المضيف لا يذكره؛ أعطِ هذا النموذج حجم سياقه في «إدارة النماذج»."
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr "يستخدم حجم السياق القيمة الافتراضية للخادم؛ وقد تختلف سعة النموذج."
@@ -455,10 +470,10 @@ msgstr "يستخدم حجم السياق القيمة الافتراضية لل�
 msgid "Image and chat-template overhead are unknown. This is an advisory estimate."
 msgstr "التكلفة الإضافية للصور وقالب المحادثة غير معروفة. هذا تقدير إرشادي."
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr "يبلغ الإدخال المقدر والمساحة المحجوزة للإخراج {percent} من السياق المضبوط."
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "يبلغ الإدخال المقدر والمساحة المحجوزة للإخراج {percent} من هذا السياق."
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -6812,9 +6827,9 @@ msgstr "جارٍ الإيقاف…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "الجولة {0} · {1} · المحاولة {2}"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "يقترب السجل من حجم السياق المحدد."
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "يقترب السجل من حجم السياق الذي يستند إليه هذا التقدير."
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -10661,6 +10676,14 @@ msgstr "أقصى نتيجة للأداة (رموز)"
 #: src/settings_registry.py
 msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
 msgstr "أكبر عدد من الرموز من نتيجة أداة واحدة يُعطى للنموذج، مهما كان سياقه. الفارغ تلقائي: 32,768. حيث لا يُعرف سياق النموذج، تُقطع النتيجة عند 4,096 رمزًا، أو عند هذه القيمة حيث تكون أقل."
+
+#: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "حجم السياق المفترض (رموز)"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "السياق الذي يُفترض أن النموذج يملكه حيث لا يذكره المضيف ولا أنت. ويحل محله حجم السياق الخاص بالنموذج في «إدارة النماذج»."
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

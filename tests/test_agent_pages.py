@@ -19,7 +19,7 @@ import store_reads
 import test_ui
 from src.agent import presets
 from src.engine import records as rec
-from src.settings_registry import MAX_OUTPUT, MAX_RESULT, RESULT_SHARE
+from src.settings_registry import ASSUMED_CONTEXT, MAX_OUTPUT, MAX_RESULT, RESULT_SHARE
 from src.window import TureenWindow
 from test_agent_view import WAIT, AgentCase, made, strings
 from test_chat_view import answer, calls, find, script, silent
@@ -329,12 +329,15 @@ class AgentPagesTests(AgentCase):
         read, longest = guards.asking['approval.read'], guards.asking[MAX_OUTPUT]
         # What a model reads of a tool's result, where the reply's length is (WP-278).
         share, most = guards.asking[RESULT_SHARE], guards.asking[MAX_RESULT]
-        pump_until(lambda: read.loaded and longest.loaded and share.loaded and most.loaded, timeout=WAIT)
+        assumed = guards.asking[ASSUMED_CONTEXT]  # the context assumed where nobody says (WP-324)
+        pump_until(lambda: read.loaded and longest.loaded and share.loaded and most.loaded and assumed.loaded, timeout=WAIT)
         read.row.set_selected(read.descriptor.choices.index('always'))
         for row, text in ((longest, '2048'), (share, '6.5'), (most, '1024')):
             row.row.set_text(text)
             row.row.emit('apply')
-        chosen = {'approval.read': 'always', MAX_OUTPUT: 2048, RESULT_SHARE: 6.5, MAX_RESULT: 1024}
+        assumed.row.set_value(32000)
+        chosen = {'approval.read': 'always', MAX_OUTPUT: 2048, RESULT_SHARE: 6.5, MAX_RESULT: 1024,
+                  ASSUMED_CONTEXT: 32000}
         pump_until(lambda: tab.read_draft()['settings']['guards'].get('overrides') == chosen, timeout=WAIT)
         draft_id = tab.draft.id
         tab.draft.flush()
@@ -355,6 +358,7 @@ class AgentPagesTests(AgentCase):
                     and again.guards.asking[MAX_OUTPUT].row.get_text() == '2048'
                     and again.guards.asking[RESULT_SHARE].row.get_text() == '6.5'
                     and again.guards.asking[MAX_RESULT].row.get_text() == '1024'
+                    and again.guards.asking[ASSUMED_CONTEXT].row.get_value() == 32000
                     and again.guards.asking['approval.read'].row.get_selected()
                     == read.descriptor.choices.index('always'))
         self.show_page(opened, 'agents')

@@ -48,7 +48,7 @@ Tool-capability notices are advisory, so you can test how a server behaves. Mode
 
 ## Results of Tureen's tools in a chat
 
-What a chat's model reads of one result of a tool that runs, Tureen's own or an outside server's, follows the context the model is loaded with, as an agent's does, by the same two settings in Preferences, on the **Tools** page under **Limits**: **Tool result share of the context (%)** and **Maximum tool result (tokens)** (see [Limits](agents.md#limits)). Where the model's context is not known, it is 4,096 tokens, or the maximum where that is lower.
+What a chat's model reads of one result of a tool that runs, Tureen's own or an outside server's, follows the context the model is loaded with, as an agent's does, by the same two settings in Preferences, on the **Tools** page under **Limits**: **Tool result share of the context (%)** and **Maximum tool result (tokens)** (see [Limits](agents.md#limits)). Where neither the host nor you say what context the model has, it follows the **Assumed Context Size (tokens)** set there. On Ollama nothing is assumed: where the context is not known, it is 4,096 tokens, or the maximum where that is lower.
 
 - **A result too large** to read whole is kept under a handle, such as `text#1`, and the model is given what fits and a note on how to read the rest.
 - **Read Stored Result** (`read_result`) reads such a result a page at a time. In a chat it is off, as each of Tureen's tools is, until you switch it on in the **Tools** list under **Options**. While it is off, the note tells the model to put the result into a later call's text instead.

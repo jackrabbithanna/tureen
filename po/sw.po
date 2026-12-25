@@ -454,6 +454,21 @@ msgstr "Nafasi ya matokeo: {0}"
 msgid "Explicit context: {0}"
 msgstr "Muktadha uliowekwa wazi: {0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "Ukubwa wa muktadha uliouipa modeli hii: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "Muktadha ambao seva mwenyeji inaripoti: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "Muktadha unaodhaniwa: {0}. Seva mwenyeji haisemi; ipe modeli hii ukubwa wake wa muktadha katika Dhibiti modeli."
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr ""
@@ -466,10 +481,10 @@ msgstr ""
 "Gharama ya ziada ya picha na kiolezo cha mazungumzo haijulikani. Haya ni makadirio ya"
 " ushauri."
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr "Ingizo lililokadiriwa na nafasi ya matokeo vinafikia {percent} ya muktadha uliowekwa."
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "Ingizo lililokadiriwa na nafasi ya matokeo vinafikia {percent} ya muktadha huu."
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -6788,9 +6803,9 @@ msgstr "Inasimamisha…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "Raundi {0} · {1} · Jaribio {2}"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "Historia inakaribia ukubwa wa muktadha uliowekwa."
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "Historia inakaribia ukubwa wa muktadha ambao makadirio haya yanautumia."
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -10627,6 +10642,14 @@ msgstr "Tokeo la juu la zana (tokeni)"
 #: src/settings_registry.py
 msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
 msgstr "Idadi ya juu ya tokeni za tokeo moja la zana ambazo modeli hupewa, bila kujali muktadha wake. Tupu ni kiotomatiki: 32,768. Pale ambapo muktadha wa modeli haujulikani, tokeo hukatwa kwenye tokeni 4,096, au kwenye thamani hii pale ilipo chini."
+
+#: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "Ukubwa wa muktadha unaodhaniwa (tokeni)"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "Muktadha ambao modeli hudhaniwa kuwa nao pale ambapo seva mwenyeji wala wewe hamsemi. Ukubwa wa muktadha wa modeli yenyewe katika Dhibiti modeli huchukua nafasi yake."
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

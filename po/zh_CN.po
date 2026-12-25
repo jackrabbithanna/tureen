@@ -405,6 +405,21 @@ msgstr "输出预留量：{0}"
 msgid "Explicit context: {0}"
 msgstr "显式上下文：{0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "您为此模型指定的上下文大小：{0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "主机报告的上下文：{0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "假定的上下文：{0}。主机未说明；请在“管理模型”中为此模型指定上下文大小。"
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr "上下文大小使用服务器默认值，可能与模型容量不同。"
@@ -413,10 +428,10 @@ msgstr "上下文大小使用服务器默认值，可能与模型容量不同。
 msgid "Image and chat-template overhead are unknown. This is an advisory estimate."
 msgstr "图片和聊天模板的额外开销未知。此估计仅供参考。"
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr "估计输入和输出预留量已达到所配置上下文的 {percent}。"
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "估计输入和输出预留量已达到此上下文的 {percent}。"
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -6582,9 +6597,9 @@ msgstr "正在停止…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "第 {0} 轮 · {1} · 第 {2} 次尝试"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "历史记录正在接近所配置的上下文大小。"
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "历史记录正在接近此估计所依据的上下文大小。"
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -10379,6 +10394,14 @@ msgstr "最大工具结果（令牌）"
 #: src/settings_registry.py
 msgid "The most tokens of one tool result a model is given, whatever its context. Empty is automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 tokens, or to this where it is lower."
 msgstr "无论模型的上下文多大，一个工具结果中给模型的最多令牌数。留空为自动：32,768。在模型的上下文未知时，结果会截断为 4,096 个令牌，若此值更低则截断为此值。"
+
+#: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "假定的上下文大小（令牌）"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "在主机和您都未说明时，视为模型所具有的上下文。模型在“管理模型”中自己的上下文大小会取代它。"
 
 #: src/settings_registry.py
 msgid "Skill list share of the context (%)"

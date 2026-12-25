@@ -49,6 +49,7 @@ from ..providers import ProviderError
 from ..records import RequestSettings, ModelTarget
 from ..sending import check_send, check_target, is_document
 from ..sent_files import is_pdf_type, remove_documents
+from ..settings_registry import ASSUMED_CONTEXT
 from ..structured import InvalidSchema
 from ..tab import ChatEditor
 from ..tool_calling import InvalidTools
@@ -587,8 +588,10 @@ class ChatTab(Gtk.Box):
         self._found = None
         self._estimated = None
         # The context size the person gave the composer's model, for the estimate: (host id, model) and the size, None
-        # until it is read (`_read_size`) and where none is given.
+        # until it is read (`_read_size`) and where none is given. The context assumed where nobody says
+        # (`agent.assumed_context`), None until it is read (`_read_assumed`).
         self._size_of, self._size = None, None
+        self._assumed = None
         self._hidden_replies = set()
         # The runs another took the place of, as `_run_changed` last read them (`SessionReader.replaced`), and each
         # run that took the place of others with those it stands for (`SessionReader.earlier`): what each row is
@@ -660,6 +663,9 @@ class ChatTab(Gtk.Box):
         self.connect('map', lambda *args: self._read_size())  # a command may have changed it meanwhile
         self._sizes_heard = context.directory.connect(
             'model_settings', lambda *model: self._read_size() if model == self._size_of else None)
+        self._assumed_heard = context.directory.connect(
+            'settings', lambda keys: self._read_assumed() if ASSUMED_CONTEXT in keys else None)
+        self._read_assumed()
         self.chat_input.send_button.connect('clicked', self.send_or_stop)
         self.chat_input.entry.connect('activate', self.send)
         self.discard_button.connect('clicked', self.discard_draft)
@@ -737,11 +743,9 @@ class ChatTab(Gtk.Box):
         self._changed()
 
     def _model_changed(self, *args):
-        before = self._size
         if self._chosen_model() != self._size_of:
             self._read_size()
-        if before is not None or self._size is not None:
-            self.editor.update_context()  # the size was the model's before, or its host has said what it takes
+        self.editor.update_context()  # another model's context, or its host has said what it takes
         self._changed()
 
     def _chosen_model(self):
@@ -769,6 +773,27 @@ class ChatTab(Gtk.Box):
                 size = self.engine.get_model_settings({'hostId': chosen[0], 'model': chosen[1]})['contextSize']
             except Exception:
                 return  # not known: as with none
+            GLib.idle_add(deliver, size)
+        self._submit(work)
+
+    def _read_assumed(self):
+        """Read the context assumed where nobody says (`settings/get`), as a turn sent from this tab gets it, on a
+        worker: as the tab is made and whenever it changes. Until it has come no context is assumed."""
+        if self.closing or self._disposed:
+            return
+
+        def deliver(size):
+            if size != self._assumed and not self._disposed and not self.closing:
+                self._assumed = size
+                self.editor.update_context()
+            return False
+
+        def work():
+            try:
+                size = self.engine.get_settings({'keys': [ASSUMED_CONTEXT],
+                                                 'profile': 'tab'})['values'][ASSUMED_CONTEXT]['value']
+            except Exception:
+                return  # not known: nothing is assumed
             GLib.idle_add(deliver, size)
         self._submit(work)
 
@@ -2014,13 +2039,16 @@ class ChatTab(Gtk.Box):
         # Pages count only where the chosen model reads PDFs: for one that reads none they are not sent.
         figure = (self.context.directory.capabilities(self.options_panel.get_selected_host()).page_tokens
                   if self.chat_input.document_support else 0)
-        # What it warns against where the person gave the model a context size, as the engine's own estimate.
-        capacity = contexts.capacity(self.chat_input.model_details, wire.options, self.context.directory.capabilities(
-            self.options_panel.get_selected_host()).context_size, self._size)
+        # The model's context, which it warns against, as the engine's own estimate has it. None is assumed while the
+        # host is still asked what the model takes.
+        window = contexts.window(self.chat_input.model_details, wire.options, self.context.directory.capabilities(
+            self.options_panel.get_selected_host()).context_size, given=self._size,
+            assumed=None if self.chat_input.capabilities_loading else self._assumed)
+        size = {'page_tokens': figure, 'capacity': window.limit, 'source': window.source}
         session = self.session_id if self.mode == 'chat' else None
         if session is None:
             self._estimating += 1
-            self.editor.show_estimate(estimate_context([latest], wire, page_tokens=figure, capacity=capacity), expand)
+            self.editor.show_estimate(estimate_context([latest], wire, **size), expand)
             return False
         self._estimating += 1
         asked = self._estimating
@@ -2033,7 +2061,7 @@ class ChatTab(Gtk.Box):
                            for message in self.engine.session_context({'contextId': session})['messages']]
             except Exception:
                 return
-            made = estimate_context(history + [latest], wire, page_tokens=figure, capacity=capacity)
+            made = estimate_context(history + [latest], wire, **size)
 
             def deliver():
                 if asked == self._estimating and not self._disposed and not self.closing:
@@ -2279,6 +2307,7 @@ class ChatTab(Gtk.Box):
         self.answers.close()
         self.editor.close()
         self._sizes_heard()
+        self._assumed_heard()
         self._close_dialogs()
         if self.sending is not None:
             self.sending.cancel.cancel()

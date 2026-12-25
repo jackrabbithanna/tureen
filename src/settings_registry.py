@@ -45,6 +45,13 @@ MAX_OUTPUT = 'agent.max_output_tokens'
 # agent's and a chat's, from the caller's context (`agent.context.result_tokens`); a run with none reads neither.
 RESULT_SHARE = 'agent.result_share'
 MAX_RESULT = 'agent.max_result_tokens'
+# The context a model is taken to have, in tokens, where neither its host nor the person says (step 14, WP-324), and the
+# bounds of a size of context, this one and the one a person gives a model alike. Read from a run's settings as each
+# stretch checks its model (`agent.context.assumed_context`), and by a chat tab for its draft's estimate.
+ASSUMED_CONTEXT = 'agent.assumed_context'
+DEFAULT_ASSUMED_CONTEXT = 128_000
+CONTEXT_LEAST = 1024
+CONTEXT_MOST = 100_000_000
 # The desktop's notifications (step 4, WP-109), read by the window and by the daemon (`notifications`): a run that
 # waits for an answer nobody sees; an agent's run that finished, or any run that finished with no window; a chat,
 # decision or image reply that finished.
@@ -196,6 +203,12 @@ DESCRIPTORS = (
                               'automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 '
                               'tokens, or to this where it is lower.'),
                empty=lambda: _('Automatic'),
+               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+    Descriptor(ASSUMED_CONTEXT, 'number', DEFAULT_ASSUMED_CONTEXT, integer=True, minimum=CONTEXT_LEAST,
+               maximum=CONTEXT_MOST,
+               label=lambda: _('Assumed Context Size (tokens)'),
+               help=lambda: _('The context a model is taken to have where neither its host nor you say. A model’s own '
+                              'Context Size in Manage Models takes its place.'),
                per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
     Descriptor(LIST_SHARE, 'number', DEFAULT_LIST_SHARE, minimum=1, maximum=10,
                label=lambda: _('Skill list share of the context (%)'),
