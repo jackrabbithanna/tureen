@@ -28,9 +28,9 @@ OS = 'os'
 # (an agent's run, a chat's own switch), never offered as functions, nor to an outside MCP client.
 HOST = 'host'
 # The source of the tools an agent's loop has of its own (`agent.subagents`, WP-257, WP-258; `agent.plan`, WP-265;
-# `agent.ask_user`, WP-290; `agent.create_skill`, WP-312): `update_plan`, `ask_user`, `create_skill`, `spawn_agent`,
-# `wait_agent`, `send_input`, `close_agent` and `list_agents`, registered as placeholders
-# the loop puts its own in place of; listed only for an agent's run, never offered to an outside MCP client, and a call
+# `agent.plan_document`, WP-330; `agent.ask_user`, WP-290; `agent.create_skill`, WP-312): `update_plan`, `write_plan`,
+# `ask_user`, `create_skill`, `spawn_agent`, `wait_agent`, `send_input`, `close_agent` and `list_agents`, registered as
+# placeholders the loop puts its own in place of; listed only for an agent's run, never offered to an outside MCP client, and a call
 # that reaches a placeholder ends in words.
 AGENTS = 'agents'
 # (The tools of skills an agent's run has, of the source `skills`, are in no registry: `agent.skill_tools`, WP-299.)
@@ -163,8 +163,9 @@ class ToolSet:
 
     def offered(self) -> list:
         """The tools whose definitions are offered: those switched on and not held back, and none a model's host runs
-        (`hosted`)."""
-        return [name for name in self.names() if name not in self._held and not self._tools[name].by_host]
+        (`hosted`) or that is never offered (`Tool.withheld`)."""
+        return [name for name in self.names() if name not in self._held and not self._tools[name].by_host
+                and not self._tools[name].withheld]
 
     def hosted(self) -> list:
         """The tools switched on that a model's host runs as it answers (`Tool.by_host`): never offered as functions."""

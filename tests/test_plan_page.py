@@ -409,6 +409,19 @@ class PlanPageTests(AgentCase):
         self.assertIsNone(tab._plan_key)
         self.assertEqual(tab._plan_asked, 0)
 
+    def test_a_plan_document_written_is_a_line_of_the_timeline_and_leaves_the_page_and_the_count_of_tools(self):
+        # WP-330: `write_plan`, on by the plan's switch, which no list of the tab names.
+        window, _first = self.window()
+        tab = self.tab(window)
+        self.assertNotIn('write_plan', tab.tool_names())
+        self.begin(tab, 'Plan it.', calls({'function': {'name': 'write_plan', 'arguments': {
+            'content': '# Tidy the notes\n\nBody.'}}}), answer('Written.'))
+        self.settled(tab)
+        words = _('Plan written, version {0}: {1}').format(1, 'Tidy the notes')
+        pump_until(lambda: words in texts(tab.timeline), timeout=WAIT)
+        self.assertNotIn('Body.', ' '.join(texts(tab.timeline)))
+        self.assertIn(_(NONE), texts(self.page(tab)))
+
     def test_copy_plan_puts_on_the_clipboard_what_an_export_writes_of_the_plan(self):
         # WP-287: the test display's own clipboard, read back through GDK; the export read from the engine.
         window, _first = self.window()

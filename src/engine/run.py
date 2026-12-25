@@ -414,6 +414,13 @@ class RunContext:
             engine._sessions_changed([self.context_id])
         return bool(changed)
 
+    def write_plan_document(self, make, keep=()) -> tuple:
+        """Write the next version of the run's session's plan document (WP-330, `RunStore.write_plan_document`) on the
+        storage writer, as this run's: (the version without its text, whether it was written now). What `make` raised is
+        raised here."""
+        engine = self._run.engine
+        return engine.write(lambda: engine.run_store.write_plan_document(self.context_id, self.task_id, make, keep))
+
     @staticmethod
     def artifact_url(file) -> str:
         return 'tureen:artifact/' + file.id

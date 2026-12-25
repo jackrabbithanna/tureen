@@ -15584,6 +15584,16 @@ msgstr "يمكن للوكيل أن يبدأ وكلاء آخرين ويكلّفه
 msgid "Keep a Plan"
 msgstr "الاحتفاظ بخطة"
 
+#: src/run_words.py
+msgid "Write a Plan"
+msgstr "كتابة خطة"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan written, version {0}: {1}"
+msgstr "كُتبت الخطة، الإصدار {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "طرح سؤال"

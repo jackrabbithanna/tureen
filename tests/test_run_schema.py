@@ -44,6 +44,9 @@ COLUMNS = {
                ('revision', 'INTEGER', 1, None, 0), ('updated_at', 'REAL', 1, None, 0)],
     'draft_artifacts': [('draft_id', 'TEXT', 1, None, 1), ('position', 'INTEGER', 1, None, 2),
                         ('artifact_id', 'TEXT', 1, None, 0)],
+    # Version 46 (WP-330).
+    'plan_documents': [('session_id', 'TEXT', 1, None, 1), ('version', 'INTEGER', 1, None, 2), ('run_id', 'TEXT', 1, None, 0),
+                       ('at', 'REAL', 1, None, 0), ('size', 'INTEGER', 1, None, 0), ('text', 'TEXT', 1, None, 0)],
 }
 WITHOUT_ROWID = {'run_events', 'run_changes', 'message_artifacts', 'draft_artifacts'}
 SEARCH = {'title_search': ['session_id', 'title'], 'message_search': ['session_id', 'message_uid', 'content']}
@@ -69,6 +72,7 @@ FOREIGN_KEYS = {
                           (('artifact_id',), 'artifacts', ('id',), 'CASCADE')},
     'drafts': {(('session_id',), 'sessions', ('id',), 'CASCADE')},
     'draft_artifacts': {(('draft_id',), 'drafts', ('id',), 'CASCADE'), (('artifact_id',), 'artifacts', ('id',), 'CASCADE')},
+    'plan_documents': {(('session_id',), 'sessions', ('id',), 'CASCADE'), (('run_id',), 'runs', ('id',), 'CASCADE')},
 }
 # A table name that, in a trigger or a foreign key of the old tables, would mean a new table.
 NEW_NAME = re.compile(r'(?<![\w"])"?(messages|drafts|title_search|message_search)"?(?![\w])')
@@ -111,7 +115,7 @@ class RunSchemaTests(unittest.TestCase):
 
     def test_a_new_database_has_the_schemas_tables_as_written(self):
         db = self.open()
-        self.assertEqual(self.version(self.path), 45)
+        self.assertEqual(self.version(self.path), 46)
         self.assertIsNone(db.backup_path)
         with db._get_conn() as conn:
             for table, columns in COLUMNS.items():
@@ -194,7 +198,7 @@ class RunSchemaTests(unittest.TestCase):
             self.assertEqual(conn.execute("SELECT chat_id FROM legacy_title_search WHERE legacy_title_search MATCH 'watchtower'")
                              .fetchall()[0][0], 'chat')
             conn.rollback()
-            for table in [*COLUMNS, *SEARCH]:
+            for table in [*(name for name in COLUMNS if name != 'plan_documents'), *SEARCH]:
                 self.assertEqual(conn.execute(f'SELECT count(*) FROM {table}').fetchone()[0], 0, table)
 
     def test_a_fresh_database_starts_again_unchanged(self):
@@ -227,7 +231,7 @@ class RunSchemaTests(unittest.TestCase):
             self.assertIn('order_index', [c[1] for c in conn.execute('PRAGMA table_info(messages)')])
             self.assertEqual(conn.execute('SELECT title FROM chats').fetchall(), [('Kept title',)])
         self.open()
-        self.assertEqual(self.version(self.path), 45)
+        self.assertEqual(self.version(self.path), 46)
 
     def add_session(self, conn, id):
         conn.execute("INSERT INTO sessions(id,kind,title,created_at,updated_at) VALUES (?,'chat','A title',1,1)", (id,))

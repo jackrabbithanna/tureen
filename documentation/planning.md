@@ -17,6 +17,15 @@ The agent is told to keep one for work of several steps, to mark the steps as it
 
 The plan is the session's, not one run's: see [A plan across a session's runs](#a-plan-across-a-sessions-runs).
 
+## The plan document
+
+The orchestrator may also write a plan as a document in Markdown, with **Write a Plan** (`write_plan`): the goal, what it found, the approach and why, what will change, how it will be checked and what is still open. It is told to write one when you ask for a plan, or before large work that needs one, and none for a small task. The steps of **Keep a Plan** are for tracking the work as it goes.
+
+- **One for each session, every version kept.** The orchestrator gives the whole document, or changes one passage of it, and each time a new version is kept, numbered from 1. A document has at most 64 KiB. The newest 50 versions are kept, and all of them are removed with the session.
+- **In the timeline** it is one line, with the version's number and the document's title, such as **Plan written, version 2: Tidy the notes**. The text is in the session's [export](chats.md#export). It is kept in Tureen, not as a file in the working folder.
+- **A turn made again.** A version written in a turn that was replaced since is kept, but is no longer the session's document: that is the newest version of the turns that stand.
+- **The switch** is **Plan tool**, for both tools. A sub-agent never writes the document. Like the steps, it is never asked about and not counted toward **Maximum tool calls**, and a **Never Allow** rule on **Write a Plan** refuses it.
+
 ## The Plan page
 
 The **Plan** page is the last of the tab's pages, after **Instructions**. A recipe's tab has none. From the top it holds:
@@ -69,7 +78,7 @@ Every agent of the run, the orchestrator and each sub-agent, is held the same wa
 | --- | --- |
 | Reading files, searching, and the web: `read`, `ls`, `find`, `grep`, **Fetch Web Page**, **Search Collection**, the host's web search | Runs, asked about or not as the settings say |
 | A git operation that only reads, such as `status`, `diff` or `log` | Runs, as the settings say |
-| **Keep a Plan** and **Ask a Question** | Run: they change nothing |
+| **Keep a Plan**, **Write a Plan** and **Ask a Question** | Run: they change nothing |
 | A model on a free host, such as **Generate Text** or a sub-agent started there | Runs, as the settings say |
 | A call that *changes files or data*, or *uses a paid host, which may cost money*: `write`, `edit`, a git operation that changes the repository, **Generate Text**, **Decide** or **Generate Image** on a paid host, a sub-agent started or sent more to do on a paid host | Refused |
 | git's `fetch` and `push`, which change the repository's or the remote's references | Refused |

@@ -206,18 +206,28 @@ def export_markdown(snapshot):
         for hit in (metadata.get('retrieval') or {}).get('hits', []):
             parts += ['### ' + str(hit.get('label', hit.get('id', 'Source'))), '',
                       str(hit.get('title', '')), '', hit.get('text', ''), '']
+    document = snapshot.get('planDocument')
+    if document:
+        # The session's plan document (WP-330), as it was written.
+        parts += [f"## Plan document, version {document['version']}", '', document['text'], '']
     return '\n'.join(parts)
 
 
 def session_snapshot(runs, read_artifact, host_name, session):
     """What export writes of a listed session (a run store row), by its kind's `snapshot` over its runs, read from
-    the run store `runs`; `read_artifact` gives an artifact's bytes, `host_name` a host's name."""
+    the run store `runs`; `read_artifact` gives an artifact's bytes, `host_name` a host's name. An agent's session with a
+    plan document (WP-330) has the newest version as `planDocument`: `{version, at, taskId, text}`."""
     from . import chat_run, comparison, decision_run, image_run, model_conversation
     from .agent import loop
     exports = {'decision': decision_run.snapshot, 'image': image_run.snapshot, 'comparison': comparison.snapshot,
                'conversation': model_conversation.snapshot, 'chat': chat_run.snapshot, 'agent': loop.snapshot}
     read, _before = runs.read_session(session['id'])
-    return exports[session['kind']](session, read, read_artifact, host_name)
+    made = exports[session['kind']](session, read, read_artifact, host_name)
+    document = runs.plan_document(session['id']) if session['kind'] == 'agent' else None
+    if document is not None:
+        made['planDocument'] = {'version': document['version'], 'at': document['at'], 'taskId': document['run_id'],
+                                'text': document['text']}
+    return made
 
 
 def choose_export(parent, engine, submit, chat_id, format):

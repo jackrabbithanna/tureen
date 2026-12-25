@@ -22,6 +22,7 @@ from skill_kit import rows_of, write_skill
 from src.agent import ask_user as asks
 from src.agent import context as contexts
 from src.agent import plan as plans
+from src.agent import plan_document as documents
 from src.agent import create_skill, presets, skill_list, skill_tools
 from src.agent import recipe as recipes
 from src.agent import subagents
@@ -527,6 +528,7 @@ TABLE = {
     'command': ('FileRows', 'a kept command\'s report of an output of 1 MB, scripted: the same result as `shell`\'s'),
     'git': ('FileRows', 'an output of 1 MB, git scripted: the runner\'s words as the git tool gives them'),
     'update_plan': ('AgentRows', 'its one sentence (`plan.UPDATED`): a plan is not given back'),
+    'write_plan': ('AgentRows', 'its one sentence (`plan_document.KEPT`): the document is not given back'),
     'ask_user': ('AgentRows', 'four questions at their longest, each answered in words at their longest (WP-290)'),
     'create_skill': ('AgentRows', 'what the check noted of a skill, 50 findings at their longest (WP-312)'),
     'spawn_agent': ('AgentRows', 'its id and name, and the note on a recipe\'s skills, the most it gives'),
@@ -978,6 +980,11 @@ def planned_log(held):
 
 
 class AgentRows(Rows):
+    def test_write_plan(self):
+        said = documents.KEPT.format(10 ** 6)
+        stand = Stand('write_plan', lambda args, ctx: ToolResult(summary=said))
+        self.both('write_plan', [], [call('write_plan')], said, stands=[stand], reader=False)
+
     def test_update_plan(self):
         stand = Stand('update_plan', lambda args, ctx: ToolResult(summary=plans.UPDATED))
         self.both('update_plan', [], [call('update_plan')], plans.UPDATED, stands=[stand], reader=False)

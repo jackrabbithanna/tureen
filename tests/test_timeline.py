@@ -697,6 +697,15 @@ class LiveAndReplayedTests(EngineCase):
             self.assertIn('Not here (a test).', drawn[0][2])
             self.assertEqual(timeline.store.get_item(0).fields['reason'], 'rejected')
 
+    def test_a_plan_document_written_twice_is_one_row_live_and_replayed(self):
+        def write(context):
+            for version in (1, 2):
+                context.emit(ev.activity_snapshot('planDocument', 'planDocument', {
+                    'version': version, 'size': 9, 'title': 'Tidy', 'callId': f'c{version}'}))
+        _task_id, live = self.play([[write, finishing]])
+        written = [row for row in live.store if row.fields.get('activityType') == 'planDocument']
+        self.assertEqual([(row.kind, row.fields['content']['version']) for row in written], [(tl.NOTE, 2)])
+
     def test_a_run_cut_off_shows_the_same_live_and_replayed(self):
         writer = self.runtime.context.storage.writer
         context_id = str(uuid.uuid4())
@@ -939,6 +948,18 @@ class RowTests(unittest.TestCase):
         sys.stderr.write(f'\na result bound and measured: {after * 1000:.0f} ms for {len(text) / 1e6:.1f} MB as its '
                          f'start; laid out whole {before * 1000:.0f} ms for 50 kB; opened, the whole {len(text) / 1e6:.1f} '
                          f'MB put in a text view in {opened * 1000:.0f} ms\n')
+
+    def test_a_plan_document_written_is_one_line_its_version_and_title(self):
+        note = tl.NoteRow(tl.Timeline())
+
+        def fields(version, title):
+            return {'activityType': 'planDocument', 'content': {'version': version, 'size': 9, 'title': title, 'callId': 'c'}}
+        note.bind(tl.Row('t/activity:planDocument', tl.NOTE, 't', fields(1, 'Tidy <b>the</b> notes')))
+        self.assertEqual(note.title.get_text(), _('Plan written, version {0}: {1}').format(1, 'Tidy <b>the</b> notes'))
+        self.assertEqual((note.content.get_visible(), note.expander.get_visible()), (False, False))
+        note.draw(fields(2, 'Go\u202e on'))
+        self.assertTrue(note.title.get_text().startswith(_('Plan written, version {0}: {1}').format(2, 'Go')))
+        self.assertNotIn('\u202e', note.title.get_text())
 
     def test_a_row_above_changing_height_moves_nothing(self):
         """A tool result arrives on a call above the view: following, the view stays at the end; scrolled up,

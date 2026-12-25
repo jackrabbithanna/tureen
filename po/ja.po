@@ -15114,6 +15114,16 @@ msgstr "エージェントは他のエージェントを開始して作業を任
 msgid "Keep a Plan"
 msgstr "計画を管理"
 
+#: src/run_words.py
+msgid "Write a Plan"
+msgstr "計画を書く"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan written, version {0}: {1}"
+msgstr "計画を書きました、バージョン {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "質問する"

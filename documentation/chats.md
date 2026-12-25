@@ -150,7 +150,7 @@ Search filters every category as you type, including entries hidden by the five-
 
 ### Export
 
-The conversation menu exports **Markdown** or versioned **JSON** after pending saves finish. JSON preserves settings, thinking, outcomes, tool rounds, retrieval snapshots, and embedded attachments. Credentials and their references are never included.
+The conversation menu exports **Markdown** or versioned **JSON** after pending saves finish. JSON preserves settings, thinking, outcomes, tool rounds, retrieval snapshots, and embedded attachments. Credentials and their references are never included. An agent's session with a [plan document](planning.md#the-plan-document) has its newest version in both: in JSON as `planDocument`, in Markdown under a heading of its own at the end.
 
 A chat with [earlier versions](#earlier-versions) exports its current turns only as Markdown. Its JSON holds every message, and each message of a replaced turn has `"replacedBy"` with the id of the run that replaced it. `tureen history export` writes the same files.
 

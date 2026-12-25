@@ -157,7 +157,7 @@ class CloudStorageTests(CloudStorageFixture, unittest.TestCase):
                                                          provider='ollama', credential_id=None, default=True,
                                                          refusal_fallback=True)])
         with upgraded.db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 45)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 46)
         self.assertIsNotNone(upgraded.db.backup_path)
 
 

@@ -57,7 +57,7 @@ SHARED = frozenset({
     'SUBAGENT_STARTED', 'SUBAGENT_FINISHED', 'SUBAGENT_ERROR', 'ACTIVITY_SNAPSHOT', 'ACTIVITY_DELTA', 'CUSTOM'})
 
 # The tables of the database as built (storage-schema.md): the run store's, which hold a run and its steps...
-RUN_STORE = frozenset({'sessions', 'runs', 'run_events', 'run_changes', 'artifacts', 'messages', 'message_artifacts',
+RUN_STORE = frozenset({'plan_documents', 'sessions', 'runs', 'run_events', 'run_changes', 'artifacts', 'messages', 'message_artifacts',
                        'title_search', 'message_search', 'drafts', 'draft_artifacts',
                        'file_changes'})  # what a run's `write` and `edit` changed, with its run (step 7)
 # ...the settings tables, the tables outside the design (hosts, knowledge and collections; a vector table is made

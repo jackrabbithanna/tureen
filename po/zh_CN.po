@@ -15097,6 +15097,16 @@ msgstr "代理可以启动其他代理并给它们分配工作。"
 msgid "Keep a Plan"
 msgstr "维护计划"
 
+#: src/run_words.py
+msgid "Write a Plan"
+msgstr "撰写计划"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan written, version {0}: {1}"
+msgstr "已写入计划，版本 {0}：{1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "提问"

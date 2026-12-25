@@ -15118,6 +15118,16 @@ msgstr "에이전트가 다른 에이전트를 시작하고 일을 맡길 수 �
 msgid "Keep a Plan"
 msgstr "계획 관리"
 
+#: src/run_words.py
+msgid "Write a Plan"
+msgstr "계획 작성"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan written, version {0}: {1}"
+msgstr "계획 작성됨, 버전 {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "질문하기"

@@ -15426,6 +15426,16 @@ msgstr "Ο πράκτορας μπορεί να ξεκινά άλλους πρά
 msgid "Keep a Plan"
 msgstr "Τήρηση σχεδίου"
 
+#: src/run_words.py
+msgid "Write a Plan"
+msgstr "Σύνταξη σχεδίου"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan written, version {0}: {1}"
+msgstr "Το σχέδιο γράφτηκε, έκδοση {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "Κάντε μια ερώτηση"

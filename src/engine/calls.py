@@ -160,7 +160,8 @@ OWN_ACCESS = {
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
     # A session's own settings are a window's to change for any session, a command's for a command's session alone
     # (`sessions.settings_refusal`): the call is told who asks, as the session's role and allowed-model calls are.
-    'sessions/context': READ, 'sessions/plan': READ, 'sessions/export': WRITE, 'sessions/update': WRITE, 'sessions/deleteAll': WINDOW,
+    'sessions/context': READ, 'sessions/plan': READ, 'sessions/planDocument': READ,
+    'sessions/export': WRITE, 'sessions/update': WRITE, 'sessions/deleteAll': WINDOW,
     'drafts/list': READ, 'drafts/get': READ, 'drafts/save': WRITE, 'drafts/delete': WRITE,
     'artifacts/read': READ, 'artifacts/write': WRITE,
     'hosts/list': READ, 'hosts/get': READ, 'hosts/address': WINDOW, 'hosts/test': READ, 'hosts/add': WINDOW,

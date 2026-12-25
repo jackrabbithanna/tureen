@@ -15328,6 +15328,16 @@ msgstr "एजेंट दूसरे एजेंट शुरू करक�
 msgid "Keep a Plan"
 msgstr "योजना रखें"
 
+#: src/run_words.py
+msgid "Write a Plan"
+msgstr "योजना लिखें"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan written, version {0}: {1}"
+msgstr "योजना लिखी गई, संस्करण {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "प्रश्न पूछें"

@@ -966,9 +966,11 @@ def _waits_for(call: '_Call', ahead: list) -> bool:
     """Whether `call` must wait for one of `ahead`, the calls before it in the round that have not ended: one of the
     two changes files and their paths meet (`_meets`), or one of the two keeps its place (`_in_order`) and the other
     is an OS call too, a file tool's, a command or a git call. Two reads run at once, and a call that is no OS call
-    beside any other."""
+    beside any other, but one of a tool whose calls keep their order (`Tool.in_turn`), which waits for that tool's."""
     named = _paths_of(call)
     for other in ahead:
+        if getattr(call.tool, 'in_turn', False) and other.tool is call.tool:
+            return True
         theirs = _paths_of(other)
         if WRITE in (_class(call), _class(other)) and _meets(named, theirs):
             return True

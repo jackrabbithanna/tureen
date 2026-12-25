@@ -119,6 +119,12 @@ DEFS: dict = {
     'Plan': _object({'steps': {'type': 'array', 'items': _object({
         'step': TEXT, 'status': {'enum': ['pending', 'in_progress', 'completed']}})}}, {'explanation': TEXT}),
     'AgentPlan': _object({'id': ID, 'name': TEXT, 'state': ID, 'plan': _ref('Plan'), 'done': COUNT, 'count': COUNT}),
+    # A version of a session's plan document (WP-330): its number, when and in which run it was written, its size in
+    # bytes, and whether that run's turn was replaced since.
+    'PlanVersion': _object({'version': {'type': 'integer', 'minimum': 1}, 'at': TIME, 'taskId': ID, 'size': COUNT,
+                            'superseded': FLAG}),
+    'PlanDocument': _object({'version': {'type': 'integer', 'minimum': 1}, 'at': TIME, 'taskId': ID, 'size': COUNT,
+                             'superseded': FLAG, 'text': TEXT}),
     'Draft': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'text': {'type': 'string'},
                       'settings': {'type': 'object'}, 'targets': {'type': 'array'},
                       'attachments': {'type': 'array', 'items': _ref('Attachment')},
@@ -164,6 +170,9 @@ DEFS: dict = {
                                      'count': COUNT, 'agents': {'type': 'array', 'items': _ref('AgentPlan')},
                                      'text': {'type': ['string', 'null']},
                                      'approval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}}),
+    'sessions/planDocument#params': _object({'contextId': ID}, {'version': {'type': 'integer', 'minimum': 1}}),
+    'sessions/planDocument#result': _object({'document': {'oneOf': [{'type': 'null'}, _ref('PlanDocument')]},
+                                             'versions': {'type': 'array', 'items': _ref('PlanVersion')}}),
     'drafts/list#params': _object({}, {'modes': MODES, 'query': {'type': 'string'}, 'cursor': ID, 'limit': LIMIT}),
     'drafts/list#result': _list('drafts', 'DraftRow'),
     'drafts/get#params': _object({'id': ID}),
@@ -1083,7 +1092,8 @@ CALLS = {
     'sessions/get': 'get_session', 'sessions/overview': 'sessions_overview', 'sessions/list': 'list_sessions',
     'sessions/search': 'search_sessions', 'sessions/update': 'update_session',
     'sessions/deleteAll': 'delete_all_sessions', 'sessions/export': 'export_session',
-    'sessions/context': 'session_context', 'sessions/plan': 'session_plan', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
+    'sessions/context': 'session_context', 'sessions/plan': 'session_plan',
+    'sessions/planDocument': 'session_plan_document', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
     'drafts/save': 'save_draft', 'drafts/delete': 'delete_draft', 'artifacts/read': 'read_artifact',
     'artifacts/write': 'write_artifact',
     'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host', 'hosts/add': 'add_host',
@@ -1231,6 +1241,13 @@ def plan_approval(value: Any) -> Optional[dict]:
         return None
     task_id = found.get('taskId')
     return {'at': rec.timestamp(found['at']), 'taskId': task_id if isinstance(task_id, str) and task_id else None}
+
+
+def plan_version(row: dict) -> dict:
+    """A version of a session's plan document from its row (`RunStore.plan_document`), its text where the row has it."""
+    made = {'version': row['version'], 'at': rec.timestamp(row['at']), 'taskId': row['run_id'], 'size': row['size'],
+            'superseded': row['superseded']}
+    return dict(made, text=row['text']) if 'text' in row else made
 
 
 def session_row(row: dict) -> dict:

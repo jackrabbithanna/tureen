@@ -43,6 +43,8 @@ _CANCELLED, _CLOSED = 'cancelled', 'closed'
 # The type of the activity that holds an agent's plan, and a step's status there (`agent.plan.TYPE`, `STATUSES`),
 # named here so that a view loads nothing of the loop's; each status's mark, as every view writes it.
 PLAN = 'plan'
+# The type of the activity a written version of the session's plan document leaves (`agent.plan_document.TYPE`, WP-330).
+PLAN_DOCUMENT = 'planDocument'
 PENDING, IN_PROGRESS, COMPLETED = 'pending', 'in_progress', 'completed'
 _MARKS = {COMPLETED: '[x]', IN_PROGRESS: '[>]', PENDING: '[ ]'}
 # Why a stretch's model is written (`events.STRETCH_MODEL`, WP-289): the planner's, as the run plans first; the
@@ -380,6 +382,21 @@ def plan_done_words(content: Any) -> str:
 def plan_status_words(status: str) -> str:
     """A step's status in words, as a reader of the screen says its mark."""
     return {COMPLETED: _('Done'), IN_PROGRESS: _('In progress')}.get(status, _('Pending'))
+
+
+def plan_written_words(fields: dict) -> Optional[str]:
+    """What a person reads of a version of the plan document written in a run (WP-330), from the activity's fields; None
+    for any other."""
+    content = fields.get('content')
+    if fields.get('activityType') != PLAN_DOCUMENT or not isinstance(content, dict):
+        return None
+    # Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+    return _('Plan written, version {0}: {1}').format(content.get('version'), content.get('title') or '')
+
+
+def write_plan_title() -> str:
+    """The title of the tool that writes the plan document (`write_plan`), which no list of tools gives."""
+    return _('Write a Plan')
 
 
 def plan_at_end(run) -> Optional[dict]:

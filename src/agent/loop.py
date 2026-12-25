@@ -155,7 +155,8 @@ request, the session's plan an earlier run wrote and left with steps not complet
 kept in the log and sent from there after the person's message in every request; a summary that takes that note in
 keeps the newest plan of the part it takes in, whichever run wrote it (`_kept_plan`). A sub-agent may be started with
 a plan of its parent's (WP-284, `agent.subagents`), refused where the run has the plan off or a deny rule refuses
-`update_plan` (`plan_denied`).
+`update_plan` (`plan_denied`). With `update_plan` on, the run's first agent has `write_plan` too, by which it writes the
+session's plan document (step 14, WP-330, `agent.plan_document`); a sub-agent's call of it ends in words.
 """
 from dataclasses import dataclass, replace
 from gettext import gettext as _, ngettext
@@ -198,6 +199,7 @@ from . import context as contexts
 from . import instructions
 from . import owner as owners
 from . import plan as plans
+from . import plan_document
 from . import plan_first
 from . import presets
 from . import project_skills
@@ -799,7 +801,7 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
         resolved = (record.get('settings') or {}).get(presets.stored(record.get('preset')).prompt)
         system = resolved.get('value') if isinstance(resolved, dict) else None
     return dict(id=session['id'], title=session['title'], kind=KIND, created_at=session['created_at'],
-                updated_at=session['updated_at'], tools=presets.names(record.get('tools')) or [],
+                updated_at=session['updated_at'], tools=presets.tool_names(record.get('tools')) or [],
                 system=system if isinstance(system, str) else None, messages=messages)
 
 
@@ -1064,12 +1066,13 @@ class AgentKind(RunKind):
         """The run's set: the tools its record switches on that are registered now, and every other registered tool
         switched off; of the tools a run may name (`presets.listed`), so the OS tools only in a run with a working
         folder, and `shell` there only where commands can run. A name no longer registered or not listed is left out,
-        and a call to it is settled as unknown."""
+        and a call to it is settled as unknown. The plan's one switch, `update_plan`, brings `write_plan` with it
+        (`presets.with_document`, WP-330)."""
         registry = self.app.tools
         mode = self._mode()
         registered = presets.listed(registry, presets.has_shell(mode), mode, agents=self.offers_agents,
                                     folder=presets.works_in_folders(record))
-        on = [name for name in presets.run_tools(record, registry) if name in registered]
+        on = [name for name in presets.with_document(presets.run_tools(record, registry)) if name in registered]
         return registry.tool_set(on, off=[name for name in registered if name not in on])
 
     def run(self, context):
@@ -1389,8 +1392,10 @@ class AgentKind(RunKind):
                 agents.offered(tools.names())
             # The agent's question to the person (WP-290), the run's first agent's alone, where the run has it on.
             tools = tools.putting([asks.AskUser(context)])
-        # The agent's plan (WP-265), the parent's or a sub-agent's own, where the run has it on.
-        tools = self._with_skills(context, tools.putting([plans.UpdatePlan(context)]), target)
+        # The agent's plan (WP-265), the parent's or a sub-agent's own, where the run has it on; and the plan document's
+        # tool (WP-330), which a sub-agent is not offered.
+        tools = self._with_skills(context, tools.putting([plans.UpdatePlan(context), plan_document.WritePlan(context)]),
+                                  target)
         # Over the most outside tools a run may send, they are held back and the model finds among them, the run's
         # tools as it started deciding (`tools.finding`).
         search = finding.over(tools, context.settings)

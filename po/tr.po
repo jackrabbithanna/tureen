@@ -15346,6 +15346,16 @@ msgstr "Ajan başka ajanlar başlatıp onlara iş verebilir."
 msgid "Keep a Plan"
 msgstr "Plan tut"
 
+#: src/run_words.py
+msgid "Write a Plan"
+msgstr "Plan yaz"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan written, version {0}: {1}"
+msgstr "Plan yazıldı, sürüm {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "Soru sor"

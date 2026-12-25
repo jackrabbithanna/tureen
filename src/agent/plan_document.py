@@ -1,0 +1,189 @@
+"""The plan document (step 14, WP-330): a plan as prose, in Markdown, one for each session, which the person reads; and
+`write_plan`, the tool of an agent's loop's own by which the run's first agent writes it. No widgets.
+
+**The document** is kept in Tureen's store, every version numbered from 1 in its session and kept with the run that wrote
+it (`RunStore.write_plan_document`, its bounds `run_store.MOST_DOCUMENT_BYTES` and `MOST_DOCUMENT_VERSIONS`). The
+session's document is the newest version whose run is current, as the session's checklist is (`agent.plan`): one whose
+turn was edited or made again since stays kept, and is not the newest. No file of it is in the working folder.
+`sessions/planDocument` gives it.
+
+**The tool is the loop's own,** placed as `update_plan` is: a placeholder under the source `agents`, never offered to an
+outside MCP client, whose call ends in words (`placeholder`), and the live one put in its place each stretch
+(`agent.loop`). **One switch** turns on both: a run that has `update_plan` on has this too, settled as its set of tools is
+made (`presets.with_document`), so no list of tools that is stored names it. The first agent alone has it: a sub-agent is
+never offered it (`Tool.withheld`), and its call ends in words that say whose the document is (`PARENTS`). A recipe's run and
+a chat have neither.
+
+**Its call** takes one of two forms (`changed`): `content`, the whole document; or `old_text` and `new_text`, one passage of
+the newest version replaced, found exactly once, character for character (none of the leeway of `edit`). The text is
+cleaned as outside text (`plan.cleaned`), and so are both parts of a passage, so that a passage copied from what the model
+wrote is found. What fits neither form, a document over the bound or an empty one is the call's error, in words, and
+nothing is written. The calls of one reply run one after another (`Tool.in_turn`), each on what the one before wrote. The
+model reads the version's number (`KEPT`) and nothing of the text. The same text written again in one run makes no version,
+and reads the same, so that a loop of it is seen (`agent.stuck`).
+
+**Written as an activity** of the type `planDocument`, one id for the session's document, so that each stands in place of
+the one before: `{version, size, title, callId}`, never the text. `title` is the document's first heading, or its first
+line (`title_of`).
+
+**Never asked about, never counted,** as `update_plan` is (`Tool.unasked`, the fact `tools.types.PLAN`): it runs while the
+run plans and past a limit, and a deny rule refuses it."""
+import re
+from typing import Any, Callable, Optional
+
+from ..engine import events as ev
+from ..run_store import MOST_DOCUMENT_BYTES, DocumentTooLarge
+from ..run_words import write_plan_title
+from ..tools.types import PLAN, READ, Tool, ToolContext, ToolError, ToolResult
+from . import owner as owners
+from .plan import cleaned
+from .presets import WRITE_PLAN
+
+NAME = WRITE_PLAN
+# The activity's type, and its id: one for the session's document (`run_words.PLAN_DOCUMENT`).
+TYPE = 'planDocument'
+TITLE_CHARS = 120
+# How many of the places a passage is found at are named.
+NAMED_PLACES = 5
+# Words a model reads, in English.
+DESCRIPTION = ('Write the plan document the person reads, in Markdown: the goal, what you found, the approach and why, '
+               'what will change, how it will be checked, what is still open. Write one when the user asks for a plan, or '
+               'before large work that needs one; a small task gets none. Give the whole as content. To change a part, '
+               'give old_text and new_text and do not send the whole again. The document is the plan; the checklist of '
+               'update_plan is for tracking the work as it goes, where that helps.')
+INPUT = {
+    'type': 'object',
+    'properties': {
+        'content': {'type': 'string', 'description': f'The whole document, at most {MOST_DOCUMENT_BYTES // 1024} KiB.'},
+        'old_text': {'type': 'string', 'description': 'One exact passage of the newest version, found in it once.'},
+        'new_text': {'type': 'string', 'description': 'What takes its place.'}},
+    'additionalProperties': False,
+}
+KEPT = 'The plan document is kept as version {0}.'
+PARENTS = ('The plan document is written by the agent that started you, and you cannot change it. Say in your answer what '
+           'it should say.')
+FORMS = ('Give either content, the whole document, or old_text and new_text, one passage to replace, and not both.')
+EMPTY = 'The plan document would be empty, so nothing was written.'
+NONE_YET = 'There is no plan document yet: write the whole of it first, with content.'
+MISSING = ('old_text was not found in the plan document. Copy it exactly from the newest version, every space and line '
+           'break included, with more of the lines around it, or give the whole document as content.')
+TWICE = ('old_text appears {0} times in the plan document (at lines {1}), and it must appear exactly once. Add more of the '
+         'lines around the place to old_text, and the same lines to new_text.')
+_HEADING = re.compile(r' {0,3}#{1,6}[ \t]')
+
+
+def placeholder() -> str:
+    """What a call of the placeholder says (`write_plan` outside an agent's run)."""
+    return f'{NAME} is a tool of an agent\'s run alone; it cannot be called here.'
+
+
+def _heading(line: str) -> str:
+    """The words of a heading's line, without the marks before them and after."""
+    words = line.strip().lstrip('#').strip()
+    bare = words.rstrip('#')
+    return words if bare and not bare[-1].isspace() else bare
+
+
+def title_of(text: str) -> str:
+    """A document's title: its first heading that says something, else its first line that does, on one line, at most
+    `TITLE_CHARS` characters."""
+    lines = text.splitlines()
+    headings = (_heading(line) for line in lines if _HEADING.match(line))
+    said = next((line for line in (*headings, *lines) if line.strip()), '')
+    said = ' '.join(said.split())
+    return said if len(said) <= TITLE_CHARS else said[:TITLE_CHARS - 1].rstrip() + '…'
+
+
+def _replaced(text: str, old: str, new: str) -> str:
+    """`text` with the one place `old` is at replaced by `new`; ToolError where it is at none or at more."""
+    places: list = []
+    at = text.find(old)
+    while at != -1:
+        places.append(at)
+        at = text.find(old, at + 1)
+    if not places:
+        raise ToolError(MISSING)
+    if len(places) > 1:
+        lines = [str(text.count('\n', 0, place) + 1) for place in places[:NAMED_PLACES]]
+        raise ToolError(TWICE.format(len(places), ', '.join(lines) + (', …' if len(places) > NAMED_PLACES else '')))
+    return text[:places[0]] + new + text[places[0] + len(old):]
+
+
+def changed(args: dict) -> Callable[[Optional[dict]], str]:
+    """What makes the next version's text of the newest one (`RunStore.write_plan_document`'s `make`) by a call's
+    arguments. ToolError, in words a model reads, from it or from what it gives, for a call that does not fit."""
+    whole, passage = 'content' in args, 'old_text' in args or 'new_text' in args
+    if whole == passage or passage and not ('old_text' in args and 'new_text' in args):
+        raise ToolError(FORMS)
+    content, old, new = (cleaned(args.get(name, '')) for name in ('content', 'old_text', 'new_text'))
+    if passage and not old:
+        raise ToolError('old_text is empty: give the exact passage to replace.')
+    if passage and old == new:
+        raise ToolError('old_text and new_text are the same, so nothing would change.')
+
+    def made(newest: Optional[dict]) -> str:
+        if passage and newest is None:
+            raise ToolError(NONE_YET)
+        text = _replaced(newest['text'], old, new) if newest is not None and passage else content
+        if not text.strip():
+            raise ToolError(EMPTY)
+        return text
+    return made
+
+
+class WritePlan(Tool):
+    """`write_plan`: the placeholder with no context, the live tool with the context of the agent whose loop it is in;
+    a sub-agent's is withheld from it, and refuses its call."""
+    name = NAME
+    description = DESCRIPTION
+    input_schema = INPUT
+    read_only = True
+    unasked = True
+    as_written = True
+    in_turn = True
+
+    def __init__(self, context: Any = None):
+        self.context = context
+        self.title = write_plan_title()
+        self.withheld = context is not None and owners.of(context) is not None
+
+    def _refusal(self) -> Optional[str]:
+        return placeholder() if self.context is None else PARENTS if self.withheld else None
+
+    def risk(self, args, ctx: ToolContext):
+        refusal = self._refusal()
+        if refusal is not None:
+            raise ToolError(refusal)
+        return READ
+
+    def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
+        facts = {PLAN: True}
+        refusal = self._refusal()
+        if refusal is not None:
+            return ToolResult(error=refusal, facts=facts)
+        texts: list = []
+        try:
+            make = changed(args)
+
+            def kept(newest: Optional[dict]) -> str:
+                texts.append(make(newest))
+                return texts[-1]
+            row, written = self.context.write_plan_document(kept)
+        except ToolError as exc:
+            return ToolResult(error=str(exc), facts=facts)
+        except DocumentTooLarge as exc:
+            return ToolResult(error=f'The plan document would be {exc.size} bytes long; it may have at most '
+                                    f'{MOST_DOCUMENT_BYTES}. Nothing was written: make it shorter.', facts=facts)
+        if written:
+            self.context.emit(ev.activity_snapshot(TYPE, TYPE, {
+                'version': row['version'], 'size': row['size'], 'title': title_of(texts[-1]), 'callId': ctx.call_id}))
+        return ToolResult(summary=KEPT.format(row['version']), facts=facts)
+
+
+def document_tools() -> list:
+    """The placeholder, to register under `tools.registry.AGENTS`."""
+    return [WritePlan()]
+
+
+__all__ = ['DESCRIPTION', 'EMPTY', 'FORMS', 'INPUT', 'KEPT', 'MISSING', 'NAME', 'NONE_YET', 'PARENTS', 'TITLE_CHARS',
+           'TWICE', 'TYPE', 'WritePlan', 'changed', 'document_tools', 'placeholder', 'title_of']

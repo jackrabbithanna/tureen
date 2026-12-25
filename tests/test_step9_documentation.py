@@ -385,6 +385,7 @@ class NumberTests(unittest.TestCase):
         rows = table(section('data-and-upgrades.md', 'Schema history'))
         self.assertEqual(int(rows[-1][0]), version)
         for before, said in enumerate((
+                'Adds the versions of each session\'s plan document',
                 'Adds what the last check for an update of each skill found', 'Adds what each skill Tureen installed was',
                 'Adds what each granted folder keeps of skills by name', 'is offered the skills of its project',
                 'Adds what you said of each skill', 'Adds the planner role, bound to no model',

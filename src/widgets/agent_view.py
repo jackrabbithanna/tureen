@@ -1444,7 +1444,7 @@ class AgentTab(Gtk.Box):
                 self._kind = kind
                 self._read_default()
         if self.strategy.chat_id is None and 'tools' in settings:
-            self._tools = presets.names(settings.get('tools'))
+            self._tools = presets.tool_names(settings.get('tools'))
         if self.strategy.chat_id is None and isinstance(settings.get('thinking'), bool):
             self._thinking = settings['thinking']
         if self.strategy.chat_id is None and 'agentRecipes' in settings:
@@ -2147,7 +2147,7 @@ class AgentTab(Gtk.Box):
         if self._kind != presets.AGENT:
             self._kind = presets.AGENT
             self._read_default()
-        self._tools = presets.names(document.get('tools'))
+        self._tools = presets.tool_names(document.get('tools'))
         ids = {name.casefold(): recipe_id for recipe_id, name in (names or {}).items()}
         self._recipe_names.update(names or {})
         wanted = [name for name in document.get('agentRecipes') or () if isinstance(name, str)]

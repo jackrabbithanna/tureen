@@ -15450,6 +15450,16 @@ msgstr "Агент може запускати інших агентів і да
 msgid "Keep a Plan"
 msgstr "Вести план"
 
+#: src/run_words.py
+msgid "Write a Plan"
+msgstr "Написати план"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan written, version {0}: {1}"
+msgstr "План написано, версія {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "Поставити запитання"

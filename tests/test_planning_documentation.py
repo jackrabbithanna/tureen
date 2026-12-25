@@ -13,7 +13,8 @@ import re
 import shlex
 import unittest
 
-from src.agent import ask_user, plan as plans, plan_first
+from src import run_store
+from src.agent import ask_user, plan as plans, plan_document, plan_first
 from src.cli import approver, statuses
 from src.rule_words import risk_words
 from src.settings_policy import PLAN_FIRST
@@ -29,6 +30,7 @@ from test_tool_policy import CHANGES, call
 NAME = 'planning.md'
 # The page's own words of emphasis, in bold, which are no label of the app's; every other bold span is the app's.
 EMPHASIS = {
+    'One for each session, every version kept.', 'A turn made again.',
     'In the timeline', 'In the timeline,', 'Never asked about, and not counted.',
     'Never asked about, and not counted', 'The switch', 'Kept through a summary.',
     'The switches:', 'The approval,', 'A line where there is nothing to show:', 'The session\'s plan,',
@@ -124,6 +126,12 @@ class SourceTests(unittest.TestCase):
                       f'explanation of at most {plans.EXPLANATION_CHARS:,}.', said)
         self.assertEqual(plans.STATUSES, ('pending', 'in_progress', 'completed'))
         self.assertIn('pending, in progress or completed', said)
+
+    def test_the_document_s_bounds_and_tool_are_the_source_s(self):
+        said = section(NAME, 'The plan document')
+        self.assertIn(f'**{plan_document.WritePlan().title}** (`{plan_document.NAME}`)', said)
+        self.assertIn(f'at most {run_store.MOST_DOCUMENT_BYTES // 1024} KiB', said)
+        self.assertIn(f'The newest {run_store.MOST_DOCUMENT_VERSIONS} versions are kept', said)
 
     def test_a_question_s_bounds_are_the_tool_s(self):
         said = section(NAME, 'Questions with options')

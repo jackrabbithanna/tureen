@@ -161,6 +161,16 @@ class SessionCalls(own.Part):
         return self._out(dict(plans.answer(plans.session_plan(found, approval), children),
                               approval=own.plan_approval(approval)))
 
+    def session_plan_document(self, params: Any) -> dict:
+        """`sessions/planDocument`: the session's plan document (`agent.plan_document`, WP-330), its newest version that is
+        not superseded, or the one numbered `version`, with its text (`document`; null for none), and every version kept
+        without its text (`versions`), newest first. Read-only, as `sessions/plan` is."""
+        params = own.params('sessions/planDocument', self._in(params))
+        runs, context_id = self.run_store, params['contextId']
+        found = runs.plan_document(context_id, params.get('version'))
+        return self._out({'document': own.plan_version(found) if found is not None else None,
+                          'versions': [own.plan_version(row) for row in runs.plan_document_versions(context_id)]})
+
     def export_session(self, params: Any) -> dict:
         """`sessions/export`: a listed session written out as a file is, in Markdown or JSON, stored as an artifact
         no run takes, its images in the text. The engine knows it by its table of exports (`_exports`): the text

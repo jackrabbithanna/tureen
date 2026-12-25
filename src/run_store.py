@@ -177,6 +177,26 @@ def migrate_plan_approval(conn, progress=None):
     conn.execute('ALTER TABLE sessions ADD COLUMN plan_approval TEXT')
 
 
+# A session's plan document (step 14, WP-330, `agent.plan_document`): the most bytes of UTF-8 one version may have, and
+# how many versions a session keeps, the oldest removed as a newer is written.
+MOST_DOCUMENT_BYTES = 65536
+MOST_DOCUMENT_VERSIONS = 50
+PLAN_DOCUMENTS = """CREATE TABLE plan_documents(
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    version INTEGER NOT NULL,
+    run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    at REAL NOT NULL,
+    size INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    PRIMARY KEY(session_id, version))"""
+
+
+def migrate_plan_documents(conn, progress=None):
+    """Version 46 (step 14, WP-330): the versions of each session's plan document, numbered from 1 in the session, each
+    with the run that wrote it, when, its size in bytes and its text; none for every session kept before."""
+    conn.execute(PLAN_DOCUMENTS)
+
+
 # Version 37 (step 11, WP-270): an agent session or draft that named no preset and no tools had Conductor's default,
 # where now it would have the one default (`agent.presets`). Each is marked with Conductor's preset, which keeps its
 # meaning: a session's `request` (made, with its kind, where there was none), a draft of an agent's tab its settings.
@@ -223,6 +243,14 @@ class RunStoreError(Exception):
 
 class SessionBusy(RunStoreError):
     """The session already has a run that is not finished."""
+
+
+class DocumentTooLarge(RunStoreError):
+    """A plan document over `MOST_DOCUMENT_BYTES`: its size in bytes, `size`."""
+
+    def __init__(self, size):
+        super().__init__(size)
+        self.size = size
 
 
 class RunFinished(RunStoreError):
@@ -427,6 +455,72 @@ class RunDatabase(Repository):
                                    (session_id,)).rowcount
             conn.commit()
         return bool(changed)
+
+    # A session's plan document (WP-330): a version is superseded where the run that wrote it holds none of the session's
+    # current messages (its turn was edited or made again), as `newest_activity` tells a run of now.
+
+    _DOCUMENT = """SELECT version, run_id, at, size, {text}run_id NOT IN (
+        SELECT run_id FROM messages WHERE session_id=? AND is_current) AS superseded
+        FROM plan_documents WHERE session_id=? {where}"""
+
+    def _documents(self, conn, session_id, where='', values=(), text=True):
+        rows = conn.execute(self._DOCUMENT.format(text='text, ' if text else '', where=where),
+                            (session_id, session_id, *values)).fetchall()
+        return [dict(row, superseded=bool(row['superseded'])) for row in rows]
+
+    def _current_document(self, conn, session_id):
+        # The versions newest first without their text, then the one's text alone.
+        found = next((row for row in self._documents(conn, session_id, 'ORDER BY version DESC', text=False)
+                      if not row['superseded']), None)
+        return self._documents(conn, session_id, 'AND version=?', (found['version'],))[0] if found else None
+
+    def write_plan_document(self, session_id, run_id, make, keep=(), at=None):
+        """Write the next version of a session's plan document, by its run `run_id`, in one transaction: `make(newest)`
+        is given the newest version that is not superseded (as `plan_document` gives it; None for none) and gives the
+        text; what it raises is raised, and a text over the bound raises `DocumentTooLarge`, with nothing written. A
+        number is never used again. The oldest versions past `MOST_DOCUMENT_VERSIONS` are removed, but none whose
+        number is in `keep`. A text the same as the newest one's, that this run wrote, makes no version. Returns (the
+        version, without its text; whether it was written now)."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            try:
+                newest = self._current_document(conn, session_id)
+                text = make(newest)
+                size = len(text.encode('utf-8'))
+                if size > MOST_DOCUMENT_BYTES:
+                    raise DocumentTooLarge(size)
+                if newest is not None and (newest['text'], newest['run_id']) == (text, run_id):
+                    conn.rollback()
+                    return {key: value for key, value in newest.items() if key != 'text'}, False
+                numbers = [row[0] for row in conn.execute(
+                    'SELECT version FROM plan_documents WHERE session_id=? ORDER BY version', (session_id,))]
+                row = {'version': (numbers[-1] if numbers else 0) + 1, 'run_id': run_id,
+                       'at': time.time() if at is None else at, 'size': size, 'superseded': False}
+                conn.execute('INSERT INTO plan_documents(session_id, version, run_id, at, size, text) '
+                             'VALUES (?,?,?,?,?,?)', (session_id, row['version'], run_id, row['at'], size, text))
+                over = len(numbers) + 1 - MOST_DOCUMENT_VERSIONS
+                removed = [number for number in numbers if number not in keep][:max(over, 0)]
+                conn.executemany('DELETE FROM plan_documents WHERE session_id=? AND version=?',
+                                 [(session_id, number) for number in removed])
+            except BaseException:
+                conn.rollback()
+                raise
+            conn.commit()
+        return row, True
+
+    def plan_document(self, session_id, version=None):
+        """A session's plan document: its newest version that is not superseded, or the one numbered `version`,
+        superseded or not, as `{version, run_id, at, size, text, superseded}`; None for none."""
+        with self._get_conn() as conn:
+            if version is None:
+                return self._current_document(conn, session_id)
+            return next(iter(self._documents(conn, session_id, 'AND version=?', (version,))), None)
+
+    def plan_document_versions(self, session_id):
+        """Every version kept of a session's plan document, newest first, each as `plan_document` gives it without its
+        text."""
+        with self._get_conn() as conn:
+            return self._documents(conn, session_id, 'ORDER BY version DESC', text=False)
 
     def move_to_history(self, session_id, origin='cli'):
         """A command's session (origin `cli`), or with `origin` `quick` a quick ask's, becomes one of the history's

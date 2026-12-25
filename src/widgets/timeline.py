@@ -1101,7 +1101,7 @@ class NoteRow(RowWidget):
     fixed-width font, set as plain text; the view follows the end unless the person scrolled it up. The warning of
     uncommitted changes (C10) says its words, and so does the note that the run read its project's instructions file
     (WP-264), never the file's text, and the note that the orchestrator's model takes over at a plan's approval
-    (WP-289)."""
+    (WP-289). A version of the plan document (WP-330) is one line, its number and its title."""
     KIND = NOTE
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -1234,6 +1234,13 @@ class NoteRow(RowWidget):
             # The orchestrator's model taking over from the planner's at the plan's approval (WP-289).
             self.title.set_text(_('Model Changed'))
             self.content.set_text(visible(took_over))
+            return
+        written = run_words.plan_written_words(fields)
+        if written is not None:
+            # A version of the session's plan document (WP-330): its number and title, never its text.
+            self.expander.set_visible(False)
+            self.title.set_text(visible(written))
+            self.content.set_visible(False)
             return
         if fields.get('name') == ev.EDIT_FORMAT and isinstance(value, dict) and isinstance(value.get('text'), str):
             # The suggestion of the other edit format (step 7, WP-181): its words, already in the user's language.

@@ -279,9 +279,10 @@ def run_agent(arguments, service) -> int:
         listed = service.call(lambda engine: engine.list_tools(listing)).get('tools', [])
         titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed if tool.get('name')}
         ok, tools = tools_of(arguments.tools, list(titles), output, FILE_TOOLS if where.working is None else ())
-        from ..agent.presets import CREATE_SKILL
-        from ..run_words import create_skill_title
+        from ..agent.presets import CREATE_SKILL, WRITE_PLAN
+        from ..run_words import create_skill_title, write_plan_title
         titles[CREATE_SKILL] = create_skill_title()  # in no list: `--tools` may name it
+        titles[WRITE_PLAN] = write_plan_title()  # nor this: it is under `update_plan`'s switch
     else:
         ok, tools, titles = agents.agent_tools(service, found['document'], arguments.tools, where.working is not None,
                                                output)

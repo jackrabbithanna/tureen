@@ -257,11 +257,11 @@ class ListTests(McpCase):
 
     def test_an_agent_loop_s_own_tools_are_never_listed_nor_called(self):
         # `spawn_agent`, `wait_agent` (WP-257), `send_input`, `close_agent`, `list_agents` (WP-258), `update_plan`
-        # (WP-265), `ask_user` (WP-290) and `create_skill` (WP-312) are registered as placeholders, under a source of their own.
+        # (WP-265), `write_plan` (WP-330), `ask_user` (WP-290) and `create_skill` (WP-312) are registered as placeholders, under a source of their own.
         client = self.client()
         listed = [tool['name'] for tool in client.result('tools/list')['tools']]
         for name in ('spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_agents', 'update_plan',
-                     'ask_user', 'create_skill'):
+                     'write_plan', 'ask_user', 'create_skill'):
             with self.subTest(tool=name):
                 self.assertIsNotNone(self.runtime.context.tools.get(name))
                 self.assertNotIn(name, listed)
