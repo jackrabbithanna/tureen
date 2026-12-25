@@ -3534,6 +3534,7 @@ class ChildPlanTests(SubagentCase):
                 subagents.Agents.planned(refused, {'task': 'x', 'plan': ['Look']})
             self.assertEqual(str(raised.exception), subagents.PLAN_OFF)
         self.assertEqual(subagents.SPAWN_INPUT['properties']['plan']['items'], {'type': 'string'})
+        self.assertEqual(subagents.SPAWN_INPUT['properties']['plan_document']['type'], 'boolean')
 
     def test_wait_agent_gives_the_whole_plan_of_an_ending_with_steps_left_and_list_agents_the_count_alone(self):
         left = (('Look', 'completed'), ('Tell', 'pending'))

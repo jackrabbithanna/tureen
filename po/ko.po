@@ -15128,6 +15128,11 @@ msgstr "계획 작성"
 msgid "Plan written, version {0}: {1}"
 msgstr "계획 작성됨, 버전 {0}: {1}"
 
+#. Translators: a line in an agent's run: the agent cleared the session's plan document.
+#: src/run_words.py
+msgid "Plan document cleared"
+msgstr "계획 문서를 지웠습니다"
+
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.
 #: src/run_words.py

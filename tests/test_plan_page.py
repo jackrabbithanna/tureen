@@ -572,6 +572,45 @@ class PlanPageTests(AgentCase):
         # No wider than the narrowest window leaves it.
         self.assertLessEqual(tab.page_scrollers['plan'].measure(Gtk.Orientation.HORIZONTAL, -1).minimum, 336)
 
+    def test_a_document_cleared_is_a_line_of_the_timeline_and_leaves_the_page_and_its_approval_s_line_goes(self):
+        # WP-334: approved, then cleared by the agent: neither the text nor the approved one is drawn, and Plan Again goes.
+        self.storage.db.settings.set(PLAN_FIRST, True)
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        go = threading.Event()
+        self.addCleanup(go.set)
+
+        def write(text):
+            return calls({'function': {'name': 'write_plan', 'arguments': {'content': text}}})
+        script = [write('# Tidy\n\nOne list.'), answer('It is ready.'), write(''), answer('Other work.')]
+
+        def chat(**kwargs):
+            turn = sum(1 for message in kwargs.get('messages') or () if message.get('role') == 'assistant')
+            if turn == 2:
+                go.wait(WAIT)
+            return script[min(turn, len(script) - 1)](**kwargs)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Tidy the notes.')
+        pump_until(lambda: any(plan_question(row.fields) for row in self.rows(tab, tl.INTERRUPT)), timeout=WAIT)
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if plan_question(row.fields))
+        card = self.widget(tab, row).planned
+        pump_until(lambda: card is not None and all(button.get_sensitive() for button in card.buttons), timeout=WAIT)
+        self.click(card.buttons[0])
+        pump_until(lambda: page.version_line.get_visible() and page.approved_box.get_visible()
+                   and 'One list.' in words(page.document_text), timeout=WAIT)
+        go.set()
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        pump_until(lambda: _('Plan document cleared') in texts(tab.timeline), timeout=WAIT)
+        pump_until(lambda: not page.document_text.get_visible() and not page.approved_box.get_visible(), timeout=WAIT)
+        self.assertFalse(page.version_line.get_visible() or page.approved_on.get_visible() or page.swap.get_visible())
+        self.assertEqual((texts(page.line), page.copy.is_visible()), ([_(NONE)], False))
+        # The record keeps the approval.
+        session = {'contextId': tab.strategy.chat_id}
+        self.assertEqual(self.runtime.engine.session_plan(session)['approval']['version'], 1)
+        self.assertIsNone(self.runtime.engine.session_plan_document(session)['document'])
+
     def test_the_card_waits_for_the_document_and_draws_the_answer_s_beginning_where_it_cannot_be_read(self):
         # WP-331: the card alone, as its owner tells it of the read.
         sent: list = []

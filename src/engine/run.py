@@ -429,8 +429,17 @@ class RunContext:
 
     def plan_document(self, version: Optional[int] = None) -> Optional[dict]:
         """The run's session's plan document with its text, its newest version that is not superseded or the one numbered
-        `version` (`RunStore.plan_document`); None for none."""
+        `version` (`RunStore.plan_document`); None for none, or for one cleared."""
         return self._run.engine.run_store.plan_document(self.context_id, version)
+
+    def plan_document_cleared(self) -> bool:
+        """Whether the agent cleared the run's session's plan document and wrote none since (WP-334)."""
+        return self._run.engine.run_store.plan_document_cleared(self.context_id)
+
+    def began_after(self, run_id: str, other: str) -> bool:
+        """Whether the session's run `run_id` was started after its run `other`; False where either is not there."""
+        runs = [self._run.engine.run_store.get_run(each) for each in (run_id, other)]
+        return None not in runs and runs[0]['ordinal'] > runs[1]['ordinal']
 
     @staticmethod
     def artifact_url(file) -> str:

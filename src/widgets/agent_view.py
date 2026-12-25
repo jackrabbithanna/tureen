@@ -2849,7 +2849,10 @@ class AgentTab(Gtk.Box):
 
         def both():
             found = engine.session_plan({'contextId': key[0]})
-            return {**found, 'document': engine.session_plan_document({'contextId': key[0]}).get('document')}
+            read = engine.session_plan_document({'contextId': key[0]})
+            stands = next((row for row in read.get('versions') or () if not row.get('superseded')), None)
+            return {**found, 'document': read.get('document'),
+                    'cleared': stands is not None and not stands.get('size')}
         self._call(both, read)
 
     def _plan_again(self):
@@ -2896,7 +2899,7 @@ class AgentTab(Gtk.Box):
         read = found if isinstance(found, dict) and self._plan_key is not None and key is not None \
             and key[0] == self._plan_key[0] else {}
         self.plan_page.show_document(read.get('document'), read.get('approval'), read.get('text'),
-                                     self.guards.plan_first.row.get_active())
+                                     self.guards.plan_first.row.get_active(), bool(read.get('cleared')))
         self.plan_tab.set_title(self.plan_page.title())
 
     def _loaded(self):

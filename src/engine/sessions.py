@@ -163,8 +163,9 @@ class SessionCalls(own.Part):
 
     def session_plan_document(self, params: Any) -> dict:
         """`sessions/planDocument`: the session's plan document (`agent.plan_document`, WP-330), its newest version that is
-        not superseded, or the one numbered `version`, with its text (`document`; null for none), and every version kept
-        without its text (`versions`), newest first. Read-only, as `sessions/plan` is."""
+        not superseded, or the one numbered `version`, with its text (`document`; null for none, or where the agent cleared
+        it), and every version kept without its text (`versions`), newest first, one that cleared it with the size 0. Read-only,
+        as `sessions/plan` is."""
         params = own.params('sessions/planDocument', self._in(params))
         runs, context_id = self.run_store, params['contextId']
         found = runs.plan_document(context_id, params.get('version'))

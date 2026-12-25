@@ -30,7 +30,8 @@ from test_tool_policy import CHANGES, call
 NAME = 'planning.md'
 # The page's own words of emphasis, in bold, which are no label of the app's; every other bold span is the app's.
 EMPHASIS = {
-    'One for each session, every version kept.', 'A turn made again.',
+    'One for each session, every version kept.', 'A turn made again.', 'Given to later runs.',
+    'Cleared by the orchestrator', 'Named to later runs,', 'The session\'s document.',
     'In the timeline', 'In the timeline,', 'Never asked about, and not counted.',
     'Never asked about, and not counted', 'The switch', 'Kept through a summary.',
     'The switches:', 'The approval,', 'A line where there is nothing to show:', 'The session\'s plan:',
@@ -40,7 +41,7 @@ EMPHASIS = {
     'A refusal, not a question.', 'The orchestrator\'s own requests are not refused.',
     'A command does not keep running.', 'A test that only reads runs as it would after the approval,',
     'A test that writes into the project\'s folders cannot,', 'A test that writes under `/tmp` runs:',
-    'On the Plan page,', 'Given to later runs', 'In place of the one before', 'The approval is the session\'s.',
+    'On the Plan page,', 'In place of the one before', 'The approval is the session\'s.',
     'Unbound,', 'Bound', 'Held as the orchestrator\'s model is:', 'The orchestrator\'s model must be there too.',
     'A sub-agent started while the run plans,', 'What the change of model costs,', 'The prompt cache.',
     'The planner\'s reasoning.', 'The context.', 'Where it is said.', 'In the window', 'On a terminal',

@@ -38,7 +38,8 @@ The engine gives it with the plans of the newest run's sub-agents (`sessions/pla
 `agent` is given it once, as its first agent begins, where it was written in an earlier run and has a step not
 completed (`given`): one `CUSTOM` event `events.PLAN_GIVEN` keeps the note's words (`note_words`), written before the
 run's first request, and every request of the run reads it from there, a message of the user's role after the
-person's message, joined to it (`chat_run.context_of`). A run that writes its own plan goes on as before; a summary
+person's message, joined to it (`chat_run.context_of`). The session's plan document follows it in the same event, or
+stands there alone (WP-334, `agent.plan_document.noted`). A run that writes its own plan goes on as before; a summary
 that takes the note in keeps the plan it gave.
 
 **A sub-agent's plan given** (step 12, WP-284, points 38 to 40): `spawn_agent`'s `plan`, a list of steps' texts
@@ -78,7 +79,7 @@ CLEARED = 'Plan cleared.'
 # Words a model reads, in English.
 GIVEN = 'Your plan as you last wrote it with update_plan, in an earlier run of this session:'
 LEFT = 'Steps not completed: {0} of {1}.'
-# Before an approved plan's text, where the session holds one (WP-285): proposed here, for the lead to read.
+# Before an approved plan's text, in a note of a summary made before the plan document was given in its place (WP-334).
 APPROVED = 'The plan as the person approved it:'
 # What a sub-agent reads with the plan the agent that started it gave it (WP-284, point 39), the plan as compact JSON
 # on the line after. Words a model reads, in English.
@@ -256,29 +257,31 @@ def compact(plan: dict) -> str:
     return json.dumps(plan, ensure_ascii=False, separators=(',', ':'))
 
 
-def note_words(plan: dict, text: Optional[str] = None) -> str:
-    """The note's words for a plan as written: `GIVEN`, the plan as compact JSON as a summary's note gives it, and
-    how many steps are not completed; an approved plan's `text` after them, under `APPROVED`, where there is one."""
+def finished(plan: Optional[dict]) -> bool:
+    """Whether a plan as written has steps and every one is completed."""
     done, count = counted(plan)
-    lines = [GIVEN, compact(plan), LEFT.format(count - done, count)]
-    if text:
-        lines += ['', APPROVED, text]
-    return '\n'.join(lines)
+    return 0 < count == done
 
 
-def given(found: SessionPlan, task_id: str, text: Optional[str] = None) -> Optional[dict]:
+def note_words(plan: dict) -> str:
+    """The note's words for a plan as written: `GIVEN`, the plan as compact JSON as a summary's note gives it, and
+    how many steps are not completed."""
+    done, count = counted(plan)
+    return '\n'.join((GIVEN, compact(plan), LEFT.format(count - done, count)))
+
+
+def given(found: SessionPlan, task_id: str) -> Optional[dict]:
     """The value of the `events.PLAN_GIVEN` event the run `task_id` is given as it begins (see the module): the plan
     as written (`plan`), the run it was written in (`taskId`), how many steps are completed of how many (`done`,
-    `count`) and the words every request of the run sends (`content`), the approved plan's text after the plan, or
-    `text` in its place (where the text is too long to give whole, the words that name its handle, WP-285); None where
-    the plan is not given: none, cleared, written in this run, or every step completed, whatever its text."""
+    `count`) and the words every request of the run sends (`content`); None where the plan is not given: none, cleared,
+    written in this run, or every step completed."""
     if found.plan is None or found.task_id is None or found.task_id == task_id:
         return None
     done, count = counted(found.plan)
     if done >= count:
         return None
     return {'plan': found.plan, 'taskId': found.task_id, 'done': done, 'count': count,
-            'content': note_words(found.plan, text if text is not None else found.text)}
+            'content': note_words(found.plan)}
 
 
 def from_texts(texts: Any) -> Optional[dict]:
@@ -343,19 +346,19 @@ def answer(found: SessionPlan, agents) -> dict:
 
 def is_given(event: dict, owner: Optional[str] = None) -> bool:
     """Whether a log event, or a row of `RunStore.context_details`' events, is a run's `events.PLAN_GIVEN` of the
-    agent `owner` (the run's first alone writes one)."""
+    agent `owner` (None for the run's first), which has one at most."""
     return event.get('type') == ev.CUSTOM and event.get('name') == ev.PLAN_GIVEN and owners.mine(event, owner)
 
 
-def given_in(history) -> Optional[tuple]:
-    """(its sequence, its value) of the `events.PLAN_GIVEN` in a run's log (`history`, (sequence, event)); None for
-    none."""
+def given_in(history, owner: Optional[str] = None) -> Optional[tuple]:
+    """(its sequence, its value) of the `events.PLAN_GIVEN` of the agent `owner` in a run's log (`history`, (sequence,
+    event)); None for none."""
     return next(((sequence, event['value']) for sequence, event in history
-                 if is_given(event) and isinstance(event.get('value'), dict)), None)
+                 if is_given(event, owner) and isinstance(event.get('value'), dict)), None)
 
 
 __all__ = ['APPROVED', 'CLEARED', 'COMPLETED', 'DESCRIPTION', 'EXPLANATION_CHARS', 'GIVEN', 'INPUT', 'IN_PROGRESS', 'LEFT',
            'MOST_STEPS', 'NAME', 'PENDING', 'STARTED', 'STATUSES', 'STEP_CHARS', 'SessionPlan', 'TYPE', 'UPDATED',
-           'UpdatePlan', 'activity_id', 'answer', 'checked', 'cleaned', 'cleared', 'compact', 'counted', 'from_texts', 'given',
-           'given_in', 'is_given', 'is_plan', 'newest', 'note_words', 'placeholder', 'plan_tools', 'progress',
+           'UpdatePlan', 'activity_id', 'answer', 'checked', 'cleaned', 'cleared', 'compact', 'counted', 'finished',
+           'from_texts', 'given', 'given_in', 'is_given', 'is_plan', 'newest', 'note_words', 'placeholder', 'plan_tools', 'progress',
            'session_plan', 'started', 'written']

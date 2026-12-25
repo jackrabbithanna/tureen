@@ -24,6 +24,8 @@ The orchestrator may also write a plan as a document in Markdown, with **Write a
 - **One for each session, every version kept.** The orchestrator gives the whole document, or changes one passage of it, and each time a new version is kept, numbered from 1. A document has at most 64 KiB. The newest 50 versions are kept, and the version you approved whatever its age, and all of them are removed with the session.
 - **In the timeline** it is one line, with the version's number and the document's title, such as **Plan written, version 2: Tidy the notes**. The text is on the tab's **Plan** page and in the session's [export](chats.md#export). It is kept in Tureen, not as a file in the working folder.
 - **A turn made again.** A version written in a turn that was replaced since is kept, but is no longer the session's document: that is the newest version of the turns that stand.
+- **Given to later runs.** Each later run of the session is told the document as it begins, approved or not and with steps or without: whole where it fits what the model reads of one result (see [Limits](agents.md#limits)), else by a handle it can read it with. Where the steps are all completed, it is told in one line that the document is there. A summary keeps the document in the same way.
+- **Cleared by the orchestrator** when your task is not part of it, as each later run is told to do: the session then has no document until another is written, the timeline says **Plan document cleared**, and the versions before are kept. Where a version of it was approved and **Plan first** is on, the next run plans first again.
 - **The switch** is **Plan tool**, for both tools. A sub-agent never writes the document. Like the steps, it is never asked about and not counted toward **Maximum tool calls**, and a **Never Allow** rule on **Write a Plan** refuses it.
 
 ## The Plan page
@@ -44,8 +46,8 @@ While steps are left, the page's title says how many are done, such as **Plan 2/
 
 A session's plan is its orchestrator's newest plan, in whichever run of the session it was written. Clicking **Run** again in the same tab carries it on:
 
-- **A later run is told the plan once, as it begins,** where the plan has steps not completed: the plan as it last stood, word for word, and how many steps are left, in a note sent with your message. Where a plan was approved, its text follows (see [The plan's text](#the-plans-text)). The note stays the same for the whole run, so a host that caches reads it from the cache.
-- **Not told** is a plan whose every step is completed, one that was cleared, or any plan where the run does not have **Keep a Plan**, such as with **Plan tool** switched off. A plan with every step completed is still shown on the page until another is written.
+- **A later run is told the plan once, as it begins,** where the plan has steps not completed: the plan as it last stood, word for word, and how many steps are left, in a note sent with your message. Where the session has [a plan document](#the-plan-document), it follows, or is told alone where there are no steps. The note stays the same for the whole run, so a host that caches reads it from the cache.
+- **Not told** are the steps of a plan whose every step is completed, one that was cleared, or any plan where the run does not have **Keep a Plan**, such as with **Plan tool** switched off. A plan with every step completed is still shown on the page until another is written.
 - **Until the later run writes its own,** the page shows the earlier plan under **From an earlier run.** Each later run is told the plan as it then stands, also where an earlier run was told the same.
 - **A summary keeps the newest plan** of the part it summarises, whichever run wrote it.
 
@@ -137,10 +139,10 @@ The session's plan was not approved, so its next run plans first again.
 The version of [the plan document](#the-plan-document) you approve is the plan's text. It is kept with the session's approval:
 
 - **On the Plan page,** over the steps, under **Approved: version 2** and **Approved on …** with the date and time. The orchestrator may change the document after the approval, and nothing is asked: the page then shows the newest version under **Changed since you approved it (version 2 approved)**, and **Show the Approved Version** puts the approved one in its place, **Show the Newest Version** the newest again.
-- **Given to later runs** with the plan, while the plan has steps not completed: whole where it fits what the model reads of one result (see [Limits](agents.md#limits)), else kept once under a handle, which the note names with how to read it. A summary keeps what the run was given of it.
+- **Named to later runs,** which are given the newest version of the document (see [The plan document](#the-plan-document)): the note says whether you approved it, or which version you approved in its place.
 - **In place of the one before** when a plan is approved again, after **Plan Again** or with `--plan-first`.
 
-The text stays with the session's approval while later runs change the steps, so a later run may be told new steps followed by the text approved for earlier ones.
+The approval stays in the session's record while later runs change the steps or the document, or clear it. Once the document is cleared, the page shows neither its text nor the approval.
 
 ### Plan Again
 
@@ -184,6 +186,7 @@ When a choice is yours to make and reading cannot answer it, the orchestrator ma
 A [sub-agent](agents.md#sub-agents) keeps a plan of its own, with **Keep a Plan**, whenever the run has the plan on. Its plan is shown inside its group in the timeline, after its task, and on the **Plan** page under its name.
 
 - **A plan given as it starts.** **Start a Sub-agent** (`spawn_agent`) may give a sub-agent, with its task, a first plan: `plan`, the texts of its steps in order, every one pending, held to the same bounds as **Keep a Plan**. The sub-agent reads it with its task, and it is shown at once. From then on the plan is the sub-agent's: it marks it and changes it as its work needs. The orchestrator is told to give one where a sub-agent's work has several steps. A plan that does not fit, one given with a recipe, and one in a run with the plan switched off are each the call's error, and no sub-agent is started.
+- **The session's document.** The orchestrator may also hand a sub-agent [the plan document](#the-plan-document) as it stands (`plan_document`), which the sub-agent reads with its task and cannot change. With a recipe, with the plan switched off, or where there is no document, that is the call's error, and no sub-agent is started.
 - **What the orchestrator reads of it.** **List Sub-agents** (`list_agents`) and **Wait for Sub-agents** (`wait_agent`) give, for each sub-agent with a plan, how many steps are done of how many and the step in progress. Where a sub-agent ends with steps not completed, the orchestrator is given its whole plan: in what **Wait for Sub-agents** gives, or in the note that tells it of the ending. One that finished its plan gives none.
 - **Nobody approves a sub-agent's plan,** and a sub-agent has no planner of its own: see [Not built yet](#not-built-yet).
 

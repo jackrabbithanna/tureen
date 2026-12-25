@@ -18,6 +18,7 @@ import test_engine
 from src.agent import loop, plan_first, presets
 from src.agent.loop import HELD
 from src.agent import plan as plans
+from src.agent import plan_document as documents
 from src.agent import summary as summaries
 from src.cli import history
 from src.engine import events as ev
@@ -153,8 +154,10 @@ class PlanningTests(PlanFirstCase):
         self.assertEqual(second['status']['state'], rec.COMPLETED)
         self.assertEqual(self.kit['kit_write'].calls, [{'key': 'k', 'lines': ['y']}])
         given, = given_of(self, second['id'])
-        self.assertEqual(given['content'], plans.note_words(given['plan'], ANSWER))
-        self.assertIn('\n\n' + plans.APPROVED + '\n' + ANSWER, given['content'])
+        self.assertEqual(given['content'], '\n\n'.join((
+            plans.note_words(given['plan']),
+            f'The session\'s plan document, version 1, written in an earlier run, approved by the person:\n{ANSWER}',
+            documents.NOT_THIS)))
         for request in sent:
             self.assertNotIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
         # Plan Again: the mark is gone, and the next run plans first.
@@ -364,7 +367,8 @@ class LongTextTests(PlanFirstCase):
         holder = {}
 
         def reading(_kwargs):
-            note = next(message['content'] for message in _kwargs['messages'] if plans.APPROVED in message['content'])
+            head = documents.GIVEN.format(1, documents.APPROVED)
+            note = next(message['content'] for message in _kwargs['messages'] if head in message['content'])
             self.assertIn('It is too long to give here, and is kept as text#', note)
             self.assertNotIn(LONG, note)
             handle = re.search(r'kept as (text#\d+)\.', note).group(1)
@@ -376,7 +380,7 @@ class LongTextTests(PlanFirstCase):
         task = self.run_agent(prompt='Again.', tools=tools, context_id=context_id)
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         given, = given_of(self, task['id'])
-        self.assertEqual(given[HELD]['words'], given['content'].split(plans.APPROVED + '\n', 1)[1])
+        self.assertTrue(given['content'].endswith(f'{documents.APPROVED}:\n{given[HELD]["words"]}\n\n{documents.NOT_THIS}'))
         starts = {event['toolCallId']: event['toolCallName'] for event in self.stored_of(task['id'],
                                                                                          ev.TOOL_CALL_START)}
         read, = [event['content'] for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)
@@ -733,7 +737,8 @@ class HeldTextTests(unittest.TestCase):
         self.assertEqual(loop.AgentKind._held_text(context, stretch, long), (words, held))
         self.assertEqual(len(stored), 1)
         # The summary's note keeps those words, never the text.
-        note = summaries.note('Earlier.', plan={'plan': [{'step': 'a', 'status': 'pending'}]}, plan_text=words)
+        kept = documents.kept({'version': 1, 'text': long}, words, None)
+        note = summaries.note('Earlier.', document=kept)
         self.assertLess(len(note['content']), 1_000)
 
 
@@ -743,7 +748,7 @@ class NotesTests(unittest.TestCase):
                          ['plan_approve', 'plan_revise', 'plan_stop'])
         self.assertEqual(loop.system_prompt('', [], [], planning='P').split('\n')[-1], 'P')
 
-    def test_a_summary_keeps_the_approved_text_after_its_plan_and_none_without_a_plan(self):
+    def test_a_summary_of_before_is_sent_with_the_approved_text_it_kept_after_its_plan(self):
         plan = {'plan': [{'step': 'Count', 'status': 'pending'}]}
         said = summaries.note('Earlier.', plan=plan, plan_text=ANSWER)['content']
         self.assertTrue(said.endswith('\n\n' + plans.APPROVED + '\n' + ANSWER))

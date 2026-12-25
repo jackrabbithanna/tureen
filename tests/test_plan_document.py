@@ -144,6 +144,27 @@ class StoreTests(unittest.TestCase):
                          [(2, True), (1, False)])
         self.assertTrue(self.runs.plan_document('s', 2)['superseded'])
 
+    def test_a_version_with_no_text_clears_the_document_and_a_run_replaced_takes_its_clearing_with_it(self):
+        self.assertFalse(self.runs.plan_document_cleared('s'))
+        self.runs.write_plan_document('s', 'r1', whole('Kept'))
+        self.assertFalse(self.runs.plan_document_cleared('s'))
+        self.run_row('s', 'r2', 1)
+        row, written = self.runs.write_plan_document('s', 'r2', whole(''))
+        self.assertEqual((row['version'], row['size'], written), (2, 0, True))
+        self.assertIsNone(self.runs.plan_document('s'))
+        self.assertTrue(self.runs.plan_document_cleared('s'))
+        self.assertEqual([(row['version'], row['size']) for row in self.runs.plan_document_versions('s')], [(2, 0), (1, 4)])
+        self.assertEqual(self.runs.plan_document('s', 2)['text'], '')
+        seen = []
+        self.runs.write_plan_document('s', 'r2', lambda newest: seen.append(newest) or 'Kept')  # the text of before, again
+        self.assertEqual((seen, self.runs.plan_document('s')['version']), ([None], 3))
+        with self.db._get_conn() as conn:
+            conn.execute("DELETE FROM plan_documents WHERE version=3")
+            conn.execute("UPDATE messages SET is_current=0 WHERE run_id='r2'")
+            conn.commit()
+        self.assertEqual(self.runs.plan_document('s')['version'], 1)
+        self.assertFalse(self.runs.plan_document_cleared('s'))
+
     def test_a_session_removed_leaves_no_row(self):
         self.runs.write_plan_document('s', 'r1', whole('Text'))
         self.runs.delete_session('s')
@@ -182,7 +203,8 @@ class WordsTests(unittest.TestCase):
         for args in ({}, {'content': 'x', 'old_text': 'a', 'new_text': 'b'}, {'content': 'x', 'new_text': 'b'},
                      {'old_text': 'a'}, {'new_text': 'b'}):
             self.refused(documents.FORMS, args, 'a')
-        self.refused(documents.EMPTY, {'content': ' \n'})
+        self.refused(documents.NONE_TO_CLEAR, {'content': ' \n'})
+        self.assertEqual(self.make({'content': ' \n'}, 'a'), '')
         self.refused(documents.EMPTY, {'old_text': 'a', 'new_text': ''}, 'a\n')
         self.refused(documents.NONE_YET, {'old_text': 'a', 'new_text': 'b'})
         self.refused(documents.MISSING, {'old_text': 'A  b', 'new_text': 'c'}, 'A b')  # no leeway in spaces
@@ -241,6 +263,8 @@ class WordsTests(unittest.TestCase):
         fields = {'activityType': documents.TYPE, 'content': {'version': 2, 'size': 9, 'title': 'Tidy', 'callId': 'c'}}
         self.assertEqual(run_words.plan_written_words(fields), 'Plan written, version 2: Tidy')
         self.assertIsNone(run_words.plan_written_words({'activityType': plans.TYPE, 'content': {}}))
+        fields['content'].update(size=0, title='')
+        self.assertEqual(run_words.plan_written_words(fields), 'Plan document cleared')
         self.assertEqual(run_words.PLAN_DOCUMENT, documents.TYPE)
         listing = Directory.tool(type('Stand', (), {'tools': []})(), documents.NAME)
         self.assertEqual(listing, {'name': documents.NAME, 'title': documents.WritePlan().title})
@@ -322,7 +346,7 @@ class RunTests(DocumentCase):
         task = self.run_agent([piece(calls=[writing('x' * 65537), writing('  '), passage('a', None)]), done()],
                               [piece('Fine.'), done()])
         for result, words in zip(self.results_of(task['id']), ('65537 bytes long; it may have at most 65536',
-                                                               documents.EMPTY, "None is not of type 'string'")):
+                                                               documents.NONE_TO_CLEAR, "None is not of type 'string'")):
             self.assertIn(words, result)
         self.assertEqual(self.written(task['id']), [])
         self.assertEqual(self.document(task['contextId']), {'document': None, 'versions': []})

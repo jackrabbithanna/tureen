@@ -17,7 +17,8 @@ tab answers with `sessions/update`'s `planAgain`).
 **The plan document** (WP-331) is drawn over the steps as a reply is drawn, with steps or without (`show_document`): the
 session's, its newest version. Where a version was approved, a line over it says so, "Approved: version N", or, where the
 newest is another, "Changed since you approved it (version N approved)", with a button that shows the approved version in
-its place and goes back. Over the approved text a line says when it was approved.
+its place and goes back. Over the approved text a line says when it was approved. Where the agent cleared the document
+(WP-334) none is drawn, nor the approved text, and the line on the approval goes: the next run plans first again.
 
 **Copy Plan** (WP-287), under the session's plan and shown with it, puts the plan on the clipboard, the document as it is
 drawn and then the steps as an export writes them in Markdown (`markdown`), and says so as the app's other copies do (`feedback.copy_text`).
@@ -105,13 +106,15 @@ class PlanPage(Gtk.Box):
             self.plan_again()
 
     def show_document(self, document: Optional[dict], approval: Optional[dict], approved: Optional[str],
-                      plan_first: bool) -> None:
+                      plan_first: bool, cleared: bool = False) -> None:
         """Show the session's plan document (`document`, its newest version as `sessions/planDocument` gives it; None for
         none) and the approval of its plan (`approval`, `{at, taskId, version?}` as `sessions/plan` gives it, None for
         none, and `approved`, the approved text): the line and Plan Again where Plan first is on (`plan_first`) and it was
-        approved; over the document which version was approved, and the way to it where that is not the newest."""
+        approved; over the document which version was approved, and the way to it where that is not the newest. Where the
+        agent `cleared` the document, an approval of one of its versions is as none."""
         before = self.approval
-        self.approval = approval if isinstance(approval, dict) else None
+        self.approval = approval if isinstance(approval, dict) \
+            and not (cleared and approval.get('version') is not None) else None
         if self.approval != before:
             self._swapped = False
         self.approved_box.set_visible(self.approval is not None and plan_first)

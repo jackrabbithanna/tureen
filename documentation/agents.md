@@ -268,7 +268,7 @@ A *sub-agent* is another agent of the same run, which the orchestrator starts it
 | **Close a Sub-agent** | `close_agent` | Stops a sub-agent and ends it for good: nothing more is sent to it |
 | **List Sub-agents** | `list_agents` | Lists the run's sub-agents with each one's state and turns |
 
-- **What it begins with.** A sub-agent sees nothing of the run but its task. Its model is the orchestrator's, unless the call names a role or a model the run may use; its tools are the orchestrator's that are switched on, or fewer that the call names. It works in the same folders, under the same approval settings, rules, folder trust levels and sandbox. The orchestrator may give it a first plan with its task (see [Sub-agents' plans](planning.md#sub-agents-plans)).
+- **What it begins with.** A sub-agent sees nothing of the run but its task. Its model is the orchestrator's, unless the call names a role or a model the run may use; its tools are the orchestrator's that are switched on, or fewer that the call names. It works in the same folders, under the same approval settings, rules, folder trust levels and sandbox. The orchestrator may give it a first plan with its task, and the session's plan document to read (see [Sub-agents' plans](planning.md#sub-agents-plans)).
 - **On a paid host,** starting a sub-agent, or sending one more to do, is asked about as a call to a paid host is, by **Paid hosts**, also where its model is the orchestrator's own.
 - **Its answer** is its last reply that said something. It is kept under a handle, such as `text#3`, and given to the orchestrator, cut to fit where it is long; the handle passes it on whole to another call.
 - **What it cannot do.** A sub-agent cannot start sub-agents of its own: it is never offered these tools. You cannot write to it: what you send the run goes to the orchestrator.
@@ -309,7 +309,7 @@ The agents of a run with a working folder share its folders: their changes of fi
 
 ## The plan
 
-The orchestrator may keep a plan, a short list of the steps of its task, with **Keep a Plan** (`update_plan`): it is shown in the timeline and on the tab's **Plan** page, and a later run of the session carries it on. It may also write a plan as a document, with **Write a Plan** (`write_plan`). With **Plan first** (`approval.plan_first`) on, a run reads and plans before it changes anything, and goes on once you approve the plan; the role `planner` may name a model of its own for that part. The orchestrator may also ask you a question with options to pick from, with **Ask a Question** (`ask_user`). All of it, sub-agents' plans and the command line among it, is on its own page: [Planning](planning.md).
+The orchestrator may keep a plan, a short list of the steps of its task, with **Keep a Plan** (`update_plan`): it is shown in the timeline and on the tab's **Plan** page, and a later run of the session carries it on. It may also write a plan as a document, with **Write a Plan** (`write_plan`), which later runs are given too. With **Plan first** (`approval.plan_first`) on, a run reads and plans before it changes anything, and goes on once you approve the plan; the role `planner` may name a model of its own for that part. The orchestrator may also ask you a question with options to pick from, with **Ask a Question** (`ask_user`). All of it, sub-agents' plans and the command line among it, is on its own page: [Planning](planning.md).
 
 ## Session settings
 

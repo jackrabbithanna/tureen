@@ -5,8 +5,9 @@ meanwhile. No widgets.
 **Whether a run begins by planning** (`starts`) is decided once, before its first request, by the agent's loop: its
 kind is an agent's (a recipe's run keeps no plan); its resolved settings have Plan first on; its first agent's
 requests offer `update_plan` and no deny rule refuses it (`agent.loop.AgentKind.plan_offered`, the one condition the
-plan's own note goes by too); and the session has no approval (`RunStore.approve_plan`'s mark, as it is then), or the
-run's request itself switched Plan first on (`tureen run --plan-first`, which plans again in a session already
+plan's own note goes by too); and the session has no approval that stands (`RunStore.approve_plan`'s mark, as it is
+then, of a plan document the agent has not cleared since: `stands`, WP-334), or the run's request itself switched Plan
+first on (`tureen run --plan-first`, which plans again in a session already
 approved: `again`). A run that begins so keeps a `CUSTOM` event `events.PLANNING_BEGUN` in its log (`began`); nothing
 is written for one that does not. **Whether a run is planning** (`planning`) is then read from its log alone, the same
 in every stretch and for every agent of it, an engine started again included: the event is there and no approval was
@@ -24,7 +25,7 @@ document it asks about (`version`, WP-331), whose text it does not carry: the ca
 the role planner planned and another does the work, both (`models`, WP-289); options `APPROVE`, `REVISE` (its answer may
 carry `message`, the person's words) and `STOP`. An answer names the version it answers (`version`); one that names an
 older is refused in words (`outdated`). The loop asks it when its first agent answers while planning and there is a plan
-to approve (`asks_on`): the agent wrote the document in this planning (`wrote`), the checklist has a step not completed,
+to approve (`asks_on`): the agent wrote the document in this planning and did not clear it since (`wrote`), the checklist has a step not completed,
 or the answer reads as a plan (`reads_as_plan`). Where the agent wrote none, the answer is kept as the document's next
 version (`plan_document.keep_answer`). With none of the three the run ends with its answer, still planning, and says so
 (`still_planning_words`). The question's answer (`answered`) is taken up by the next stretch. Approved, the session is
@@ -117,6 +118,12 @@ def approved_in(events: Iterable[dict]) -> bool:
     return any(is_answered(event) and event['value'].get('choice') == APPROVED for event in events)
 
 
+def stands(approval: Optional[dict], cleared: bool) -> Optional[dict]:
+    """A session's approval of its plan (its mark, None for none) as a run that begins goes by it: none where it is of a
+    version of the plan document and the agent has cleared the document since (`cleared`, WP-334). The mark stays."""
+    return None if cleared and approval is not None and approval.get('version') is not None else approval
+
+
 def starts(settings: Optional[dict], request: Optional[dict], kind: Optional[str], approval: Optional[dict],
            offered: bool) -> bool:
     """Whether a run begins by planning (see the module), decided once before its first request: `settings` its
@@ -161,19 +168,22 @@ def plan_of(history) -> Optional[dict]:
 
 def wrote(events: Iterable[dict]) -> bool:
     """Whether the run's first agent wrote the plan document in this planning (WP-331): a call of `write_plan` that ended
-    well since planning began, or since the plan was last sent back, by a run's log events."""
+    well since planning began, or since the plan was last sent back, by a run's log events, and the document not
+    cleared after it (WP-334)."""
     calls: set = set()
-    found = False
+    found = cleared = False
     for event in events:
         if begun(event) or is_answered(event):
-            calls, found = set(), False
+            calls, found, cleared = set(), False, False
         elif not owners.mine(event):
             continue
+        elif event.get('type') == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == PLAN_DOCUMENT:
+            cleared = (event.get('content') or {}).get('size') == 0
         elif event.get('type') == ev.TOOL_CALL_START and event.get('toolCallName') == WRITE_PLAN:
             calls.add(event.get('toolCallId'))
         elif event.get('type') == ev.TOOL_CALL_RESULT and event.get('toolCallId') in calls:
             found = found or _ours(event).get('ending') == ev.ENDED_OK
-    return found
+    return found and not cleared
 
 
 def by_the_agent(events: Iterable[dict]) -> bool:
@@ -334,4 +344,4 @@ __all__ = ['ANSWER_CHARS', 'APPROVE', 'APPROVED', 'APPROVED_NOTE', 'ASKING', 'CH
            'REVISE', 'SENT_BACK', 'SENT_BACK_NOTE', 'STOP', 'UNANSWERED', 'again', 'answered', 'approved_in', 'asked', 'asks_on',
            'began', 'begun', 'by_the_agent', 'instructions', 'is_answered', 'missing', 'outdated', 'outdated_words',
            'plan_of', 'planning', 'question',
-           'reads_as_plan', 'starts', 'steps_left', 'still_planning_words', 'unapproved_words', 'wrote']
+           'reads_as_plan', 'stands', 'starts', 'steps_left', 'still_planning_words', 'unapproved_words', 'wrote']

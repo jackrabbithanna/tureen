@@ -156,7 +156,11 @@ kept in the log and sent from there after the person's message in every request;
 keeps the newest plan of the part it takes in, whichever run wrote it (`_kept_plan`). A sub-agent may be started with
 a plan of its parent's (WP-284, `agent.subagents`), refused where the run has the plan off or a deny rule refuses
 `update_plan` (`plan_denied`). With `update_plan` on, the run's first agent has `write_plan` too, by which it writes the
-session's plan document (step 14, WP-330, `agent.plan_document`); a sub-agent's call of it ends in words.
+session's plan document (step 14, WP-330, `agent.plan_document`); a sub-agent's call of it ends in words. The note of the
+session's plan gives the document after the checklist, or alone where there is none (WP-334), its text whole where it is
+within what the model reads of one result, else by a handle (`_held_text`), and one whose checklist is completed in one
+line. A sub-agent whose spawn asked for it (`planDocument` in its record) has it after its task (`_hand_document`), and a
+summary keeps it (`_kept_document`).
 """
 from dataclasses import dataclass, replace
 from gettext import gettext as _, ngettext
@@ -213,7 +217,7 @@ from . import summary as summaries
 from .request import KIND, request_message, request_record, send_params
 
 log = logging.getLogger(__name__)
-# Beside the words that name the stored approved plan's text, in the `events.PLAN_GIVEN` or `events.SUMMARY` event that
+# Beside the words that name the plan document's stored text, in the `events.PLAN_GIVEN` or `events.SUMMARY` event that
 # gives them (WP-285): `{digest, words}`, the text's SHA-256 and those words, so that a later note of the run names
 # the same handle for the same text and stores it no more.
 HELD = 'planTextHeld'
@@ -1504,6 +1508,8 @@ class AgentKind(RunKind):
             plain = self._skilled(context, stretch, listed, search, form)
         if fresh and give:
             self._give_plan(context, stretch)
+        elif owner is not None:
+            self._hand_document(context, stretch)
         if fresh or owner is not None:
             self._give_skills(context, stretch)
             if listed is not None and skill_choice.loads(context.request):
@@ -1663,7 +1669,9 @@ class AgentKind(RunKind):
         request = run() if callable(run) else context.request
         settings = {key: item['value'] for key, item in (request.get('settings') or {}).items()
                     if isinstance(item, dict)}
-        if not plan_first.starts(settings, request, context.kind, context.plan_approval(), offered):
+        approval = context.plan_approval()
+        approval = plan_first.stands(approval, approval is not None and context.plan_document_cleared())
+        if not plan_first.starts(settings, request, context.kind, approval, offered):
             return False
         with context.holding():
             context.emit(plan_first.began(request))
@@ -1679,23 +1687,46 @@ class AgentKind(RunKind):
             found = []
         return any(rule.get('effect') == 'deny' for rule in found)
 
-    @staticmethod
-    def _give_plan(context, stretch) -> None:
+    def _give_plan(self, context, stretch) -> None:
         """Once, before the run's first request, for its first agent with the plan on: the session's plan an earlier run
-        wrote and left with a step not completed, kept as a `CUSTOM` event `events.PLAN_GIVEN` (`agent.plan.given`),
-        from which every request of the run sends its note. Nothing where the run was given one already.
+        wrote and left with a step not completed (`agent.plan.given`), and after it, or alone, the session's plan document
+        of an earlier run (WP-334, `agent.plan_document.given`), kept as one `CUSTOM` event `events.PLAN_GIVEN`, from
+        which every request of the run sends its note. Nothing where the run was given one already.
 
-        Where the session's plan was approved (WP-285), the note gives the approved plan's text after the plan, whole
-        where it is within what the model may read of one result (`types.result_bytes`, as the stretch's model's
-        results are measured); else the text is stored as a text of the run, and the note names its handle and how
-        to read it (`types.how_to_read`)."""
+        The document is given whole or by its handle (`_held_text`); where the session's checklist is completed, by one
+        line with its title and its handle, unless the document was written in a run after the one that completed the
+        checklist, whose steps are then not the document's."""
         if plans.given_in(context.history()) is not None:
             return
-        found = plans.session_plan(context.newest_activity(plans.TYPE), context.plan_approval())
-        text, held = found.text, None
-        if text and plans.given(found, context.task_id) is not None:
-            text, held = AgentKind._held_text(context, stretch, text)
-        value = plans.given(found, context.task_id, text)
+        found = plans.session_plan(context.newest_activity(plans.TYPE))
+        value, held = plans.given(found, context.task_id), None
+        document = context.plan_document()
+        if document is not None and document['run_id'] != context.task_id:
+            finished = found.task_id is not None and plans.finished(found.plan) and not (
+                document['run_id'] != found.task_id and context.began_after(document['run_id'], found.task_id))
+            text, held = self._held_text(context, stretch, document['text'], finished)
+            value = plan_document.given(value, document, text, context.plan_approval(), finished,
+                                        not self.plan_denied(context, plan_document.NAME))
+        self._emit_given(context, value, held)
+
+    def _hand_document(self, context, stretch) -> None:
+        """Once, before a sub-agent's first request, where its spawn asked for the session's plan document (its record's
+        `planDocument`, the version as it stood then; WP-334): the document after the sub-agent's own first plan, where it
+        was given one, kept as its `events.PLAN_GIVEN` (`agent.plan_document.started`), whole or by its handle by what its
+        own model reads of one result."""
+        version, owner, history = context.request.get('planDocument'), owners.of(context), context.history()
+        if type(version) is not int or plans.given_in(history, owner) is not None:
+            return
+        plan, held = plans.newest(history, owner), None
+        value = plans.started(plan) if plan is not None else None
+        document = context.plan_document(version)
+        if document is not None:  # no longer kept only where fifty versions were written since
+            text, held = self._held_text(context, stretch, document['text'])
+            value = plan_document.started(value, document, text)
+        self._emit_given(context, value, held)
+
+    @staticmethod
+    def _emit_given(context, value: Optional[dict], held: Optional[dict]) -> None:
         if value is not None:
             if held is not None:
                 value[HELD] = held
@@ -1705,30 +1736,31 @@ class AgentKind(RunKind):
     @staticmethod
     def result_bytes(context, stretch) -> int:
         """The most the stretch's model reads of one result, in bytes, as its calls' results are measured (WP-278): what
-        a note of Tureen's may give of a text, the approved plan's or the skills' (`agent.skill_tools.give`)."""
+        a note of Tureen's may give of a text, the plan document's or the skills' (`agent.skill_tools.give`)."""
         settings = context.settings or {}
         return contexts.RESULT_BYTES_PER_TOKEN * contexts.result_tokens(
             settings.get(RESULT_SHARE), settings.get(MAX_RESULT), stretch.caller.context)
 
     @staticmethod
-    def _held_text(context, stretch, text: str) -> tuple:
-        """The approved plan's text as a note gives it (WP-285): (`text` whole, None) where it is within what the
-        stretch's model may read of one result (`types.result_bytes`, as its results are measured); else (the words
-        that name its handle and how to read it (`types.how_to_read`), what to keep beside them in the event that gives
-        them, `HELD`): the handle an earlier note of the run named for the same text where there is one, else the text
-        stored now, once, as a text of the run."""
+    def _held_text(context, stretch, text: str, named: bool = False) -> tuple:
+        """The plan document's text as a note gives it (WP-285): (`text` whole, None) where it is within what the
+        stretch's model may read of one result (`types.result_bytes`, as its results are measured); else, and always where
+        it is only to be `named`, (the words that name its handle and how to read it (`types.how_to_read`), what to keep
+        beside them in the event that gives them, `HELD`): the handle an earlier note of the agent named for the same text
+        where there is one, else the text stored now, once, as a text of the run."""
         data = text.encode('utf-8')
-        if len(data) <= AgentKind.result_bytes(context, stretch):
+        if not named and len(data) <= AgentKind.result_bytes(context, stretch):
             return text, None
-        digest = hashlib.sha256(data).hexdigest()
+        digest, owner = hashlib.sha256(data).hexdigest(), owners.of(context)
         for _s, event in reversed(context.history()):
-            if event.get('type') == ev.CUSTOM and event.get('name') in (ev.PLAN_GIVEN, ev.SUMMARY):
+            if event.get('type') == ev.CUSTOM and event.get('name') in (ev.PLAN_GIVEN, ev.SUMMARY) \
+                    and owners.mine(event, owner):
                 held = (event.get('value') or {}).get(HELD)
                 if isinstance(held, dict) and held.get('digest') == digest and isinstance(held.get('words'), str):
                     return held['words'], held
         row = context.store_artifact(data, 'text/plain', 'text')
         reads = READ_RESULT in stretch.tools.names() and not stretch.tools.is_off(READ_RESULT)
-        words = (f'It is too long to give here, and is kept as {row["name"]}. '
+        words = (f'It is {"" if named else "too long to give here, and is "}kept as {row["name"]}. '
                  + how_to_read(row['name'], ToolContext(reads_results=reads)))
         return words, {'digest': digest, 'words': words}
 
@@ -1849,7 +1881,7 @@ class AgentKind(RunKind):
                           owner=owner)[0]
         if found is not None:
             said.insert(0, summaries.note(found.text, found.truncated, stretch.connection.kind in summaries.JOINED,
-                                          found.plan, found.plan_text, found.skills))
+                                          found.plan, found.plan_text, found.skills, found.document))
         if stretch.window.limit is None and stretch.lists_running and not stretch.first and not stretch.asked_loaded:
             # The context learned after the run's first request: the cap is worked out again for it, and the wire
             # and the measure follow, before the request is estimated.
@@ -1960,12 +1992,12 @@ class AgentKind(RunKind):
             text = text.strip()
             truncated = spent.get('doneReason') == 'length'
             plan = self._kept_plan(context, details, made, found)
-            kept_text, held = self._kept_text(context, stretch, found) if plan is not None else (None, None)
+            document, held = self._kept_document(context, stretch, made)
             older = summaries.older_size(made, found, scale, pages)
 
             def noted(skills=None):
-                return math.ceil(contexts.estimate([summaries.note(text, truncated, plan=plan, plan_text=kept_text,
-                                                                   skills=skills)]) * scale)
+                return math.ceil(contexts.estimate([summaries.note(text, truncated, plan=plan, skills=skills,
+                                                                   document=document)]) * scale)
             # What the request holds beside the note, and its reply: skills given again never make it too large.
             rest = max(0, request.size.used - older) + stretch.output
             skills = self._kept_skills(context, stretch, details, made, found,
@@ -1973,7 +2005,7 @@ class AgentKind(RunKind):
             shown = noted(skills)
             figures = {'summarised': older, 'summary': shown, 'before': request.size.used,
                        'after': max(0, request.size.used - older + shown)}
-            value = summaries.value(text, truncated, reason, made, figures, fitted, spent, plan, kept_text,
+            value = summaries.value(text, truncated, reason, made, figures, fitted, spent, plan, document,
                                     skills)
             if held is not None:
                 value[HELD] = held
@@ -2006,17 +2038,35 @@ class AgentKind(RunKind):
         return None if plans.cleared(plan) else plan
 
     @staticmethod
-    def _kept_text(context, stretch, found) -> tuple:
-        """The approved plan's text a summary keeps with its plan (WP-285), the run's first agent's alone, as the
-        plan's note holds it (`_held_text`: whole where it fits one result, else the handle's words): (the session's
-        mark's as it is now, what to keep beside it), else (what the earlier summary kept, None); (None, None) for
-        none."""
-        if owners.of(context) is not None:
+    def _kept_document(context, stretch, made) -> tuple:
+        """The plan document a summary keeps (WP-334), with a checklist or without: (what its record holds,
+        `agent.plan_document.kept`, what to keep beside it, `HELD`), the text whole where it fits one result, else the
+        handle's words (`_held_text`); (None, None) for none. For the run's first agent: the newest version it wrote in
+        the part the summary takes in, none where that cleared the document; else the one the run was given as it began,
+        where the summary takes in that note (one it does not is still sent), in the same words where they are the one
+        line of a finished plan; else, for a run given none (its plan is off), the session's document where it was written
+        in an earlier run the summary takes in whole. For a sub-agent: what it was given, in the same words."""
+        owner, history = owners.of(context), context.history()
+        here = made.task_id == context.task_id and made.through is not None
+        note = plans.given_in(history, owner)
+        given = plan_document.words_in(note[1]) if note is not None else None
+        wrote = plan_document.newest(history, made.through) if here and owner is None else None
+        if wrote is not None:
+            document = context.plan_document(wrote['version']) if wrote.get('size') else None
+        elif note is not None and given is not None:
+            if not here or note[0] > made.through:
+                return None, None
+            if owner is not None or note[1]['document'].get('finished'):
+                return given, note[1].get(HELD)
+            document = context.plan_document(given['version'])
+        else:
+            document = context.plan_document() if owner is None else None
+            if document is not None and document['run_id'] not in made.runs:
+                document = None
+        if document is None:
             return None, None
-        approval = context.plan_approval()
-        if isinstance(approval, dict) and isinstance(approval.get('text'), str) and approval['text']:
-            return AgentKind._held_text(context, stretch, approval['text'])
-        return (found.plan_text if found is not None else None), None
+        text, held = AgentKind._held_text(context, stretch, document['text'])
+        return plan_document.kept(document, text, context.plan_approval()), held
 
     def _kept_skills(self, context, stretch, details, made, found, fits) -> Optional[dict]:
         """The skills a summary keeps (WP-300): those the agent had loaded whose text the part it takes in holds, and

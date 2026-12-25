@@ -488,7 +488,8 @@ class RunDatabase(Repository):
         return bool(changed)
 
     # A session's plan document (WP-330): a version is superseded where the run that wrote it holds none of the session's
-    # current messages (its turn was edited or made again), as `newest_activity` tells a run of now.
+    # current messages (its turn was edited or made again), as `newest_activity` tells a run of now. A version of no bytes
+    # is one the agent cleared the document with (WP-334): while it is the newest, the session has no document.
 
     _DOCUMENT = """SELECT version, run_id, at, size, {text}run_id NOT IN (
         SELECT run_id FROM messages WHERE session_id=? AND is_current) AS superseded
@@ -499,11 +500,15 @@ class RunDatabase(Repository):
                             (session_id, session_id, *values)).fetchall()
         return [dict(row, superseded=bool(row['superseded'])) for row in rows]
 
+    def _newest_version(self, conn, session_id):
+        return next((row for row in self._documents(conn, session_id, 'ORDER BY version DESC', text=False)
+                     if not row['superseded']), None)
+
     def _current_document(self, conn, session_id):
         # The versions newest first without their text, then the one's text alone.
-        found = next((row for row in self._documents(conn, session_id, 'ORDER BY version DESC', text=False)
-                      if not row['superseded']), None)
-        return self._documents(conn, session_id, 'AND version=?', (found['version'],))[0] if found else None
+        found = self._newest_version(conn, session_id)
+        return self._documents(conn, session_id, 'AND version=?', (found['version'],))[0] \
+            if found and found['size'] else None
 
     def write_plan_document(self, session_id, run_id, make, keep=(), at=None):
         """Write the next version of a session's plan document, by its run `run_id`, in one transaction: `make(newest)`
@@ -541,11 +546,18 @@ class RunDatabase(Repository):
 
     def plan_document(self, session_id, version=None):
         """A session's plan document: its newest version that is not superseded, or the one numbered `version`,
-        superseded or not, as `{version, run_id, at, size, text, superseded}`; None for none."""
+        superseded or not, as `{version, run_id, at, size, text, superseded}`; None for none, and with no number where
+        the newest is one that cleared the document."""
         with self._get_conn() as conn:
             if version is None:
                 return self._current_document(conn, session_id)
             return next(iter(self._documents(conn, session_id, 'AND version=?', (version,))), None)
+
+    def plan_document_cleared(self, session_id):
+        """Whether the newest version of a session's plan document that is not superseded is one that cleared it."""
+        with self._get_conn() as conn:
+            found = self._newest_version(conn, session_id)
+        return found is not None and not found['size']
 
     def plan_document_versions(self, session_id):
         """Every version kept of a session's plan document, newest first, each as `plan_document` gives it without its

@@ -17,8 +17,10 @@ a chat have neither.
 **Its call** takes one of two forms (`changed`): `content`, the whole document; or `old_text` and `new_text`, one passage of
 the newest version replaced, found exactly once, character for character (none of the leeway of `edit`). The text is
 cleaned as outside text (`plan.cleaned`), and so are both parts of a passage, so that a passage copied from what the model
-wrote is found. What fits neither form, a document over the bound or an empty one is the call's error, in words, and
-nothing is written. The calls of one reply run one after another (`Tool.in_turn`), each on what the one before wrote. The
+wrote is found. What fits neither form, a document over the bound or one a passage leaves empty is the call's error, in
+words, and nothing is written. An empty `content` clears the document (WP-334): a version with no text is kept, the model
+reads `CLEARED`, and the session has no document until one is written again; with none to clear, the call's error
+says so. The calls of one reply run one after another (`Tool.in_turn`), each on what the one before wrote. The
 model reads the version's number (`KEPT`) and nothing of the text. The same text written again in one run makes no version,
 and reads the same, so that a loop of it is seen (`agent.stuck`).
 
@@ -27,7 +29,14 @@ the one before: `{version, size, title, callId}`, never the text. `title` is the
 line (`title_of`).
 
 **Never asked about, never counted,** as `update_plan` is (`Tool.unasked`, the fact `tools.types.PLAN`): it runs while the
-run plans and past a limit, and a deny rule refuses it."""
+run plans and past a limit, and a deny rule refuses it.
+
+**Given to a later run** (WP-334): the session's document, approved or not, follows the checklist in the run's
+`events.PLAN_GIVEN` (`noted`, `given`), or stands there alone, its text whole or by a handle (`agent.loop.AgentKind._give_plan`);
+one whose checklist is completed is named in one line (`finished`). The event's `document` is `{version, title, start}`,
+`start` where the document's words begin in `content`, and `finished` where they are that line. A sub-agent started with
+`plan_document` has it so after its task and its own first plan (`started`). A summary's record keeps
+`{version, title, content}` (`kept`), whose words follow its note."""
 import re
 from typing import Any, Callable, Optional
 
@@ -56,21 +65,37 @@ DESCRIPTION = ('Write the plan document the person reads, in Markdown: the goal,
 INPUT = {
     'type': 'object',
     'properties': {
-        'content': {'type': 'string', 'description': f'The whole document, at most {MOST_DOCUMENT_BYTES // 1024} KiB.'},
+        'content': {'type': 'string', 'description': f'The whole document, at most {MOST_DOCUMENT_BYTES // 1024} KiB; '
+                                                     'empty clears it.'},
         'old_text': {'type': 'string', 'description': 'One exact passage of the newest version, found in it once.'},
         'new_text': {'type': 'string', 'description': 'What takes its place.'}},
     'additionalProperties': False,
 }
 KEPT = 'The plan document is kept as version {0}.'
+CLEARED = 'The plan document is cleared.'
 PARENTS = ('The plan document is written by the agent that started you, and you cannot change it. Say in your answer what '
            'it should say.')
 FORMS = ('Give either content, the whole document, or old_text and new_text, one passage to replace, and not both.')
-EMPTY = 'The plan document would be empty, so nothing was written.'
+EMPTY = 'The plan document would be empty, so nothing was written. To clear it, give empty content.'
+NONE_TO_CLEAR = 'There is no plan document to clear, so nothing was written.'
 NONE_YET = 'There is no plan document yet: write the whole of it first, with content.'
 MISSING = ('old_text was not found in the plan document. Copy it exactly from the newest version, every space and line '
            'break included, with more of the lines around it, or give the whole document as content.')
 TWICE = ('old_text appears {0} times in the plan document (at lines {1}), and it must appear exactly once. Add more of the '
          'lines around the place to old_text, and the same lines to new_text.')
+# What a later run is told of the document (WP-334), before its text or the words that name its handle; which version the
+# person approved, in its place there; the line for one whose checklist is completed; and what ends the note.
+GIVEN = 'The session\'s plan document, version {0}, written in an earlier run{1}:'
+APPROVED = ', approved by the person'
+APPROVED_OTHER = ' (the person approved version {0}, not this one)'
+FINISHED = ('The session\'s plan document, version {0}, written in an earlier run{1}, is "{2}"; the steps of its checklist are '
+            'all completed. {3}')
+NOT_THIS = ('If the task you are given now is not part of this plan, clear it with write_plan and empty content, or write a '
+            'new one.')
+# The same in the note of a summary, and to a sub-agent.
+SUMMARISED = 'The session\'s plan document, version {0}, as it stood before this summary{1}:'
+STARTED = ('The session\'s plan document, version {0}, follows. It is the plan of the agent that started you: you cannot change '
+           'it.')
 _HEADING = re.compile(r' {0,3}#{1,6}[ \t]')
 
 
@@ -127,9 +152,13 @@ def changed(args: dict) -> Callable[[Optional[dict]], str]:
         if passage and newest is None:
             raise ToolError(NONE_YET)
         text = _replaced(newest['text'], old, new) if newest is not None and passage else content
-        if not text.strip():
+        if text.strip():
+            return text
+        if passage:
             raise ToolError(EMPTY)
-        return text
+        if newest is None:
+            raise ToolError(NONE_TO_CLEAR)
+        return ''
     return made
 
 
@@ -179,7 +208,7 @@ class WritePlan(Tool):
         if written:
             self.context.emit(ev.activity_snapshot(TYPE, TYPE, {
                 'version': row['version'], 'size': row['size'], 'title': title_of(texts[-1]), 'callId': ctx.call_id}))
-        return ToolResult(summary=KEPT.format(row['version']), facts=facts)
+        return ToolResult(summary=KEPT.format(row['version']) if row['size'] else CLEARED, facts=facts)
 
 
 def keep_answer(context: Any, text: str) -> Optional[int]:
@@ -196,10 +225,75 @@ def keep_answer(context: Any, text: str) -> Optional[int]:
     return row['version']
 
 
+def approval_words(version: int, approval: Optional[dict]) -> str:
+    """What a note says of the person's approval (`run_store.plan_approval`'s mark) beside the version it gives; '' where
+    none was given, or it names no version."""
+    approved = approval.get('version') if isinstance(approval, dict) else None
+    if approved is None:
+        return ''
+    return APPROVED if approved == version else APPROVED_OTHER.format(approved)
+
+
+def noted(value: Optional[dict], document: dict, words: str, finished: bool = False) -> dict:
+    """An `events.PLAN_GIVEN`'s value with the document `document` (a row of the store) after what it gives already
+    (`value`, the checklist's; None for none): `words` at the end of its `content`."""
+    before = f'{value["content"]}\n\n' if value is not None else ''
+    facts: dict = {'version': document['version'], 'title': title_of(document['text']), 'start': len(before)}
+    if finished:
+        facts['finished'] = True
+    return {**(value or {}), 'document': facts, 'content': before + words}
+
+
+def given(value: Optional[dict], document: dict, text: str, approval: Optional[dict], finished: bool,
+          writes: bool) -> dict:
+    """The value of a later run's `events.PLAN_GIVEN` with the session's document after its checklist's (`value`): under
+    `GIVEN`, `text`, the document's or the words that name its handle; where its checklist is completed (`finished`), the
+    line `FINISHED` with those words; and `NOT_THIS` where the run may call `write_plan` (`writes`)."""
+    version = document['version']
+    approved = approval_words(version, approval)
+    if finished:
+        words = FINISHED.format(version, approved, title_of(document['text']), text) + (f' {NOT_THIS}' if writes else '')
+    else:
+        words = f'{GIVEN.format(version, approved)}\n{text}' + (f'\n\n{NOT_THIS}' if writes else '')
+    return noted(value, document, words, finished)
+
+
+def started(value: Optional[dict], document: dict, text: str) -> dict:
+    """The value of a sub-agent's `events.PLAN_GIVEN` with the document its parent handed it, after its own first plan's
+    (`value`; None for none): under `STARTED`, `text`, the document's or the words that name its handle."""
+    return noted(value, document, f'{STARTED.format(document["version"])}\n{text}')
+
+
+def words_in(value: dict) -> Optional[dict]:
+    """The document an `events.PLAN_GIVEN`'s value gives, as a summary's record keeps it with the same words; None for
+    none."""
+    facts = value.get('document')
+    if not isinstance(facts, dict):
+        return None
+    return {'version': facts['version'], 'title': facts['title'], 'content': value['content'][facts['start']:]}
+
+
+def kept(document: dict, text: str, approval: Optional[dict]) -> dict:
+    """The document `document` as a summary's record keeps it (`agent.summary`): its words `SUMMARISED` and `text`, the
+    document's or those that name its handle."""
+    said = SUMMARISED.format(document['version'], approval_words(document['version'], approval))
+    return {'version': document['version'], 'title': title_of(document['text']), 'content': f'{said}\n{text}'}
+
+
+def newest(history, through: int) -> Optional[dict]:
+    """The content of the newest activity of a version the run's first agent wrote in a run's log (`history`, (sequence,
+    event)), at or before the sequence `through`; its `size` is 0 where that cleared the document. None for none."""
+    return next((event['content'] for sequence, event in reversed(history)
+                 if sequence <= through and event.get('type') == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == TYPE
+                 and owners.mine(event) and isinstance(event.get('content'), dict)), None)
+
+
 def document_tools() -> list:
     """The placeholder, to register under `tools.registry.AGENTS`."""
     return [WritePlan()]
 
 
-__all__ = ['ANSWER', 'DESCRIPTION', 'EMPTY', 'FORMS', 'INPUT', 'KEPT', 'MISSING', 'NAME', 'NONE_YET', 'PARENTS', 'TITLE_CHARS',
-           'TWICE', 'TYPE', 'WritePlan', 'changed', 'document_tools', 'keep_answer', 'placeholder', 'title_of']
+__all__ = ['ANSWER', 'APPROVED', 'APPROVED_OTHER', 'CLEARED', 'DESCRIPTION', 'EMPTY', 'FINISHED', 'FORMS', 'GIVEN', 'INPUT',
+           'KEPT', 'MISSING', 'NAME', 'NONE_TO_CLEAR', 'NONE_YET', 'NOT_THIS', 'PARENTS', 'STARTED', 'SUMMARISED', 'TITLE_CHARS',
+           'TWICE', 'TYPE', 'WritePlan', 'approval_words', 'changed', 'document_tools', 'given', 'keep_answer', 'kept', 'newest',
+           'noted', 'placeholder', 'started', 'title_of', 'words_in']

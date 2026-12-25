@@ -392,6 +392,9 @@ def plan_written_words(fields: dict) -> Optional[str]:
     content = fields.get('content')
     if fields.get('activityType') != PLAN_DOCUMENT or not isinstance(content, dict):
         return None
+    if content.get('size') == 0:
+        # Translators: a line in an agent's run: the agent cleared the session's plan document.
+        return _('Plan document cleared')
     if content.get('from') == PLAN_FROM_ANSWER:
         # Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
         # {1} the document's title.
