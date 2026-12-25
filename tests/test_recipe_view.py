@@ -469,7 +469,13 @@ class RecipeViewTests(AgentCase):
         pump_until(lambda: dialog.action_button.get_sensitive(), timeout=WAIT)
         turns = dialog.setting_rows['limits.max_turns']
         pump_until(lambda: turns.loaded and turns.row.get_sensitive(), timeout=WAIT)
-        turns.row.set_value(1)
+        # Emptied, the field names no limit of the recipe's: what it runs under is shown again, never Unlimited.
+        self.assertIsNone(turns.empty)
+        turns.row.set_text('')
+        turns.row.emit('apply')
+        self.assertEqual((turns.row.get_text(), 'limits.max_turns' in dialog.settings), ('12', False))
+        turns.row.set_text('1')
+        turns.row.emit('apply')
         self.click(dialog.action_button)
         pump_until(lambda: dialog.closed, timeout=WAIT)
         stored, = self.stored()

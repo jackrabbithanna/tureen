@@ -1475,8 +1475,8 @@ class Executor:
     def call_limit(self, context) -> Optional[int]:
         """The run's Maximum tool calls setting (`limits.max_tool_calls`), as set, nothing raised; None where the run
         has no such limit."""
-        most = policy.setting_of(dict(context.settings), context.profile, policy.MAX_TOOL_CALLS)
-        return int(most) if _number(most) else None
+        most = policy.limit_of(dict(context.settings), context.profile, policy.MAX_TOOL_CALLS)
+        return None if most is None else int(most)
 
     def calls_left(self, context) -> Optional[int]:
         """How many calls the run may still make under `limits.max_tool_calls`, with what was raised in it (none below

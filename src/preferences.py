@@ -34,6 +34,7 @@ from .rule_words import rule_words
 from .settings_descriptors import (ACTIVITY, APPROVALS, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, FOLDER_LIST,
                                    FOLDER_RULES, GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group, Page)
 from .allowed_entries import merged
+from .settings_policy import UNLIMITED
 from .settings_registry import (DEFAULT_MODEL, MCP_CALL_SECONDS, MCP_HTTP as HTTP_ON, MCP_HTTP_PORT, MCP_IDLE_SECONDS,
                                 MCP_START_SECONDS, QUICK_ASK_MODEL, QUICK_ASK_SHORTCUT, SEARCH_ENABLED,
                                 SEARCH_MESSAGE_TEXT, default_registry)
@@ -42,7 +43,7 @@ from .widgets.mcp_clients import McpHttp, McpModels, McpTools
 from .widgets.mcp_servers import McpServers
 from .widgets.role_picker import RolePicker, entries_of
 from .widgets.session_guards import ASKING, role_words
-from .widgets.setting_rows import SettingRow
+from .widgets.setting_rows import SettingRow, UnstoppedNotes
 from .widgets.timeline import plain, visible_line
 
 log = logging.getLogger(__name__)
@@ -823,7 +824,8 @@ HTTP_KEYS = (HTTP_ON, MCP_HTTP_PORT)
 MCP_PROFILE = 'mcp'
 MCP_ROWS = (*((key, MCP_APPROVALS, None) for key in ASKING),
             ('limits.max_tool_calls', MCP_LIMITS,
-             lambda: _('How many tools one outside client may call before its calls are refused.')),
+             lambda: _('How many tools one outside client may call before its calls are refused. Empty means no '
+                       'limit.')),
             ('limits.cost_budget', MCP_LIMITS,
              lambda: _('The most one outside client may spend on paid hosts. Empty means no budget.')))
 
@@ -875,6 +877,9 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self.column_rows = []
         self.setting_rows = {}
         self.profile_rows = {}  # the `mcp` profile's own values, by key
+        # The warnings under the limits that may be unlimited, for every profile's rows and for the `mcp` profile's.
+        self.unstopped = UnstoppedNotes()
+        self.profile_unstopped = UnstoppedNotes(MCP_PROFILE)
         registry = registry or default_registry()
         # HTTP's settings first: the group's other rows follow them.
         placed = [(MCP_HTTP, registry.get(key)) for key in HTTP_KEYS if key in registry]
@@ -902,6 +907,9 @@ class PreferencesDialog(Adw.PreferencesDialog):
                 row = SettingRow(self.engine, self.lane.submit, what, question=setting_question)
                 self.setting_rows[what.key] = row
             self._group(group).add(row.row)
+            if isinstance(row, SettingRow) and row.key in UNLIMITED:
+                notes = self.profile_unstopped if row.profile else self.unstopped
+                self._group(group).add(notes.note(row.key))
         for key, leader in FOLLOWS.items():
             if key in self.setting_rows and leader in self.setting_rows:
                 self._follow(self.setting_rows[key], self.setting_rows[leader].row)
@@ -969,6 +977,8 @@ class PreferencesDialog(Adw.PreferencesDialog):
         if not self.closed:
             for key, found in values.items():
                 self._rows(profile)[key].refresh(found['value'], found['layer'])
+            notes = self.profile_unstopped if profile else self.unstopped
+            notes.told({key: found['value'] for key, found in values.items()})
         return False
 
     def hosts_changed(self):

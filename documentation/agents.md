@@ -179,6 +179,16 @@ A host or model that takes no cap is sent none, whatever the setting. The cap co
 
 **A small model has little room.** On a model of about 8,000 tokens, Tureen's instructions and the tools' definitions alone take near half the context, and two results at the limit in one reply nearly fill it: such a run is [summarised](#summarising) after nearly every round, whatever the limit. A result already in the run stays as it was given, also when a setting changes later.
 
+**No limit.** Empty **Maximum turns** or **Maximum tool calls** and the row says **Unlimited**: the run is never asked about that count. **0** tool calls is not empty: it allows none. What still ends such a run is:
+
+- its answer;
+- the rules for [stuck runs](#stuck-runs), which hold whatever the limits;
+- the other limit, where it is still a number;
+- a **Cost budget** or a **Run time limit**, where one is set;
+- **Stop**.
+
+Where neither is set, the row warns: **Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price.** Such hosts are OpenAI, Anthropic and Google Gemini: set a run time limit there. A sub-agent of a run with unlimited turns still ends with its run. A recipe, and an agent imported from elsewhere, may only lower a limit, so neither can bring **Unlimited** where your setting is a number.
+
 At the turn or call limit, or when the budget is spent, the run asks on a **Limit reached** card, for example **This run has reached its limit of turns: 12. Allow 12 more?** **Allow More** grants as many again, or for the budget as much again; **Finish Here** ends the run, completed, with the last reply that said something as its answer. Not answered in time, the run ends at the limit the same way.
 
 ### Run time limit

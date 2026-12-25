@@ -1672,16 +1672,16 @@ msgid "Maximum tool calls"
 msgstr "Μέγιστες κλήσεις εργαλείων"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks."
-msgstr "Πόσα εργαλεία μπορεί να καλέσει μια εκτέλεση πριν σταματήσει και ρωτήσει."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
+msgstr "Πόσα εργαλεία μπορεί να καλέσει μια εκτέλεση πριν σταματήσει και ρωτήσει. Το 0 δεν επιτρέπει καμία κλήση εργαλείου. Κενό σημαίνει χωρίς όριο."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "Μέγιστοι γύροι"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks."
-msgstr "Πόσους γύρους μπορεί να κάνει ο ενορχηστρωτής πριν σταματήσει και ρωτήσει."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
+msgstr "Πόσους γύρους μπορεί να κάνει ο ενορχηστρωτής πριν σταματήσει και ρωτήσει. Κενό σημαίνει χωρίς όριο."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -1720,8 +1720,24 @@ msgid "Rounds of tool calls in a chat"
 msgstr "Γύροι κλήσεων εργαλείων σε μια συνομιλία"
 
 #: src/settings_policy.py
-msgid "How many times a chat’s model may call tools in one turn before the turn ends."
-msgstr "Πόσες φορές μπορεί το μοντέλο μιας συνομιλίας να καλέσει εργαλεία σε μία σειρά πριν τελειώσει η σειρά."
+msgid "How many times a chat’s model may call tools in one turn before the turn ends. Empty means no limit."
+msgstr "Πόσες φορές μπορεί το μοντέλο μιας συνομιλίας να καλέσει εργαλεία σε μία σειρά πριν τελειώσει η σειρά. Κενό σημαίνει χωρίς όριο."
+
+#: src/settings_policy.py
+msgid "Unlimited"
+msgstr "Απεριόριστο"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price."
+msgstr "Δεν έχει οριστεί προϋπολογισμός κόστους. Χωρίς όριο εδώ, τίποτα δεν σταματά τις κλήσεις ενός εξωτερικού προγράμματος. Ο προϋπολογισμός κόστους δεν μετράει τίποτα σε διακομιστή που δεν δίνει τιμή."
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, a chat’s turn ends only by its answer, Maximum tool calls or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "Δεν έχει οριστεί προϋπολογισμός κόστους. Χωρίς όριο εδώ, η σειρά μιας συνομιλίας τελειώνει μόνο με την απάντησή της, με το «Μέγιστες κλήσεις εργαλείων» ή με τη Διακοπή. Ο προϋπολογισμός κόστους δεν μετράει τίποτα σε διακομιστή που δεν δίνει τιμή."
+
+#: src/settings_policy.py
+msgid "Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "Δεν έχει οριστεί ούτε προϋπολογισμός κόστους ούτε χρονικό όριο εκτέλεσης. Χωρίς όριο εδώ, μια εκτέλεση τελειώνει μόνο με την απάντησή της, με άλλο όριο, με τους κανόνες για κολλημένες εκτελέσεις ή με τη Διακοπή. Ο προϋπολογισμός κόστους δεν μετράει τίποτα σε διακομιστή που δεν δίνει τιμή."
 
 #: src/settings_policy.py
 msgid "Paid hosts"
@@ -5416,8 +5432,8 @@ msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is
 msgstr "Τα προγράμματα αυτού του υπολογιστή μπορούν επίσης να φτάσουν στο Tureen μέσω HTTP όσο το Tureen χρησιμοποιείται, κάθε αίτημα με το διακριτικό. Ένας πελάτης που εκκινεί το «tureen mcp» δεν χρειάζεται τίποτα από αυτά."
 
 #: src/preferences.py
-msgid "How many tools one outside client may call before its calls are refused."
-msgstr "Πόσα εργαλεία μπορεί να καλέσει ένας εξωτερικός πελάτης πριν απορριφθούν οι κλήσεις του."
+msgid "How many tools one outside client may call before its calls are refused. Empty means no limit."
+msgstr "Πόσα εργαλεία μπορεί να καλέσει ένας εξωτερικός πελάτης πριν απορριφθούν οι κλήσεις του. Κενό σημαίνει χωρίς όριο."
 
 #: src/preferences.py
 msgid "The most one outside client may spend on paid hosts. Empty means no budget."

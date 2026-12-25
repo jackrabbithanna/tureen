@@ -8278,7 +8278,8 @@ msgstr ""
 
 #: src/preferences.py:826
 msgid ""
-"How many tools one outside client may call before its calls are refused."
+"How many tools one outside client may call before its calls are refused. "
+"Empty means no limit."
 msgstr ""
 
 #: src/preferences.py:828
@@ -9209,7 +9210,9 @@ msgid "Maximum tool calls"
 msgstr ""
 
 #: src/settings_policy.py:34
-msgid "How many tools a run may call before it stops and asks."
+msgid ""
+"How many tools a run may call before it stops and asks. 0 allows no tool "
+"call. Empty means no limit."
 msgstr ""
 
 #: src/settings_policy.py:37
@@ -9217,7 +9220,9 @@ msgid "Maximum turns"
 msgstr ""
 
 #: src/settings_policy.py:38
-msgid "How many turns the orchestrator may take before it stops and asks."
+msgid ""
+"How many turns the orchestrator may take before it stops and asks. Empty "
+"means no limit."
 msgstr ""
 
 #: src/settings_policy.py:41
@@ -9261,7 +9266,32 @@ msgstr ""
 #: src/settings_policy.py:50
 msgid ""
 "How many times a chat’s model may call tools in one turn before the turn "
-"ends."
+"ends. Empty means no limit."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Unlimited"
+msgstr ""
+
+#: src/settings_policy.py
+msgid ""
+"No cost budget is set. With no limit here, nothing stops an outside "
+"program’s calls. A cost budget counts nothing on a host that gives no "
+"price."
+msgstr ""
+
+#: src/settings_policy.py
+msgid ""
+"No cost budget is set. With no limit here, a chat’s turn ends only by its "
+"answer, Maximum tool calls or Stop. A cost budget counts nothing on a host "
+"that gives no price."
+msgstr ""
+
+#: src/settings_policy.py
+msgid ""
+"Neither a cost budget nor a run time limit is set. With no limit here, a "
+"run ends only by its answer, another limit, the rules for stuck runs or "
+"Stop. A cost budget counts nothing on a host that gives no price."
 msgstr ""
 
 #: src/settings_policy.py:52

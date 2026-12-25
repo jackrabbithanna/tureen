@@ -1658,16 +1658,16 @@ msgid "Maximum tool calls"
 msgstr "Найбільше викликів інструментів"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks."
-msgstr "Скільки інструментів може викликати запуск, перш ніж зупинитися й запитати."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
+msgstr "Скільки інструментів може викликати запуск, перш ніж зупинитися й запитати. 0 не дозволяє жодного виклику інструментів. Порожнє поле означає без ліміту."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "Найбільше ходів"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks."
-msgstr "Скільки ходів може зробити оркестратор, перш ніж зупинитися й запитати."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
+msgstr "Скільки ходів може зробити оркестратор, перш ніж зупинитися й запитати. Порожнє поле означає без ліміту."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -1706,8 +1706,24 @@ msgid "Rounds of tool calls in a chat"
 msgstr "Раунди викликів інструментів у чаті"
 
 #: src/settings_policy.py
-msgid "How many times a chat’s model may call tools in one turn before the turn ends."
-msgstr "Скільки разів модель чату може викликати інструменти за один хід, перш ніж хід завершиться."
+msgid "How many times a chat’s model may call tools in one turn before the turn ends. Empty means no limit."
+msgstr "Скільки разів модель чату може викликати інструменти за один хід, перш ніж хід завершиться. Порожнє поле означає без ліміту."
+
+#: src/settings_policy.py
+msgid "Unlimited"
+msgstr "Без обмежень"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price."
+msgstr "Бюджет витрат не задано. Без ліміту тут ніщо не зупиняє виклики зовнішньої програми. Бюджет витрат нічого не рахує на сервері, який не повідомляє ціни."
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, a chat’s turn ends only by its answer, Maximum tool calls or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "Бюджет витрат не задано. Без ліміту тут хід чату завершується лише відповіддю, лімітом «Найбільше викликів інструментів» або кнопкою «Зупинити». Бюджет витрат нічого не рахує на сервері, який не повідомляє ціни."
+
+#: src/settings_policy.py
+msgid "Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "Не задано ні бюджету витрат, ні ліміту часу запуску. Без ліміту тут запуск завершується лише своєю відповіддю, іншим лімітом, правилами для застряглих запусків або кнопкою «Зупинити». Бюджет витрат нічого не рахує на сервері, який не повідомляє ціни."
 
 #: src/settings_policy.py
 msgid "Paid hosts"
@@ -5399,8 +5415,8 @@ msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is
 msgstr "Програми на цьому комп’ютері також можуть звертатися до Tureen через HTTP, поки Tureen використовується, кожен запит — з токеном. Клієнтові, який запускає «tureen mcp», нічого з цього не потрібно."
 
 #: src/preferences.py
-msgid "How many tools one outside client may call before its calls are refused."
-msgstr "Скільки інструментів може викликати зовнішній клієнт, перш ніж його виклики відхилятимуться."
+msgid "How many tools one outside client may call before its calls are refused. Empty means no limit."
+msgstr "Скільки інструментів може викликати зовнішній клієнт, перш ніж його виклики відхилятимуться. Порожнє поле означає без ліміту."
 
 #: src/preferences.py
 msgid "The most one outside client may spend on paid hosts. Empty means no budget."

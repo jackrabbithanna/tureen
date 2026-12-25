@@ -866,6 +866,25 @@ class StretchTests(SubagentCase):
                          subagents.note({'limit': limit}))
         self.assertWellFormed(task['id'])
 
+    def test_a_child_with_no_limit_of_turns_goes_past_the_default_and_ends_with_its_run(self):
+        # WP-325.
+        self.db.settings.set('limits.max_turns', None)
+        self.db.settings.set('limits.max_tool_calls', None)
+        entered = threading.Event()
+        self.child('Task A.', *(answering(piece(calls=[call('kit_read', key=str(number))]), done())
+                                for number in range(14)), waiting(entered))
+        task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
+                          [piece(calls=[wait('a', seconds=60)]), done()])
+        self.assertTrue(entered.wait(WAIT))
+        self.assertEqual(len(self.asked['Task A.']), 15)
+        child_id = self.child_id(task['id'], 'a')
+        self.assertEqual(self.ended_of(task['id'], child_id), [])
+        self.engine.cancel_task({'id': task['id']})
+        task = self.reach(task['id'], *rec.TERMINAL)
+        stopped, = self.ended_of(task['id'], child_id)
+        self.assertEqual((stopped['type'], stopped.get('code')), (ev.SUBAGENT_ERROR, 'cancelled'))
+        self.assertWellFormed(task['id'])
+
     def test_a_child_s_calls_are_nothing_of_the_parent_s_requests(self):
         self.child('Task A.', answering(piece(calls=[call('kit_read', key='childkey')]), done()),
                    answering(piece('A.'), done()))

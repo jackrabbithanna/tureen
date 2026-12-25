@@ -1571,16 +1571,16 @@ msgid "Maximum tool calls"
 msgstr "ツール呼び出しの上限"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks."
-msgstr "実行が停止して確認するまでに呼び出せるツールの数。"
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
+msgstr "実行が停止して確認するまでに呼び出せるツールの数。0はツールの呼び出しを許可しません。空欄は制限なしを意味します。"
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "ターンの上限"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks."
-msgstr "オーケストレーターが停止して確認するまでに進められるターン数。"
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
+msgstr "オーケストレーターが停止して確認するまでに進められるターン数。空欄は制限なしを意味します。"
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -1619,8 +1619,24 @@ msgid "Rounds of tool calls in a chat"
 msgstr "チャットでのツール呼び出しのラウンド数"
 
 #: src/settings_policy.py
-msgid "How many times a chat’s model may call tools in one turn before the turn ends."
-msgstr "チャットのモデルが1回のターンでツールを呼び出せる回数。これを超えるとターンは終わります。"
+msgid "How many times a chat’s model may call tools in one turn before the turn ends. Empty means no limit."
+msgstr "チャットのモデルが1回のターンでツールを呼び出せる回数。これを超えるとターンは終わります。空欄は制限なしを意味します。"
+
+#: src/settings_policy.py
+msgid "Unlimited"
+msgstr "無制限"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price."
+msgstr "費用の予算が設定されていません。ここに制限がないと、外部プログラムの呼び出しを止めるものはありません。価格を示さないサーバーでは、費用の予算は何も数えません。"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, a chat’s turn ends only by its answer, Maximum tool calls or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "費用の予算が設定されていません。ここに制限がないと、チャットのターンが終わるのは、その回答、「ツール呼び出しの上限」、「停止」のいずれかによってだけです。価格を示さないサーバーでは、費用の予算は何も数えません。"
+
+#: src/settings_policy.py
+msgid "Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "費用の予算も実行の時間制限も設定されていません。ここに制限がないと、実行が終わるのは、その回答、ほかの制限、抜け出せなくなった実行の規則、「停止」のいずれかによってだけです。価格を示さないサーバーでは、費用の予算は何も数えません。"
 
 #: src/settings_policy.py
 msgid "Paid hosts"
@@ -5207,8 +5223,8 @@ msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is
 msgstr "このコンピューター上のプログラムは、Tureen の使用中に HTTP でも Tureen に接続できます。各リクエストにはトークンが必要です。「tureen mcp」を起動するクライアントには、これらは必要ありません。"
 
 #: src/preferences.py
-msgid "How many tools one outside client may call before its calls are refused."
-msgstr "外部クライアントの呼び出しが拒否されるまでに呼び出せるツールの数。"
+msgid "How many tools one outside client may call before its calls are refused. Empty means no limit."
+msgstr "外部クライアントの呼び出しが拒否されるまでに呼び出せるツールの数。空欄は制限なしを意味します。"
 
 #: src/preferences.py
 msgid "The most one outside client may spend on paid hosts. Empty means no budget."

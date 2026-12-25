@@ -1631,16 +1631,16 @@ msgid "Maximum tool calls"
 msgstr "الحد الأقصى لاستدعاءات الأدوات"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks."
-msgstr "عدد الأدوات التي يمكن للتشغيل استدعاؤها قبل أن يتوقف ويسأل."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
+msgstr "عدد الأدوات التي يمكن للتشغيل استدعاؤها قبل أن يتوقف ويسأل. الرقم 0 لا يسمح بأي استدعاء للأدوات. الفراغ يعني بلا حد."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "الحد الأقصى للأدوار"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks."
-msgstr "عدد الأدوار التي يمكن للمنسّق أخذها قبل أن يتوقف ويسأل."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
+msgstr "عدد الأدوار التي يمكن للمنسّق أخذها قبل أن يتوقف ويسأل. الفراغ يعني بلا حد."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -1679,8 +1679,24 @@ msgid "Rounds of tool calls in a chat"
 msgstr "جولات استدعاء الأدوات في المحادثة"
 
 #: src/settings_policy.py
-msgid "How many times a chat’s model may call tools in one turn before the turn ends."
-msgstr "عدد المرات التي يمكن فيها لنموذج المحادثة استدعاء الأدوات في دور واحد قبل أن ينتهي الدور."
+msgid "How many times a chat’s model may call tools in one turn before the turn ends. Empty means no limit."
+msgstr "عدد المرات التي يمكن فيها لنموذج المحادثة استدعاء الأدوات في دور واحد قبل أن ينتهي الدور. الفراغ يعني بلا حد."
+
+#: src/settings_policy.py
+msgid "Unlimited"
+msgstr "غير محدود"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price."
+msgstr "لم تُحدَّد ميزانية تكلفة. بلا حد هنا، لا شيء يوقف استدعاءات برنامج خارجي. لا تحسب ميزانية التكلفة شيئًا على خادم لا يذكر سعرًا."
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, a chat’s turn ends only by its answer, Maximum tool calls or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "لم تُحدَّد ميزانية تكلفة. بلا حد هنا، لا ينتهي دور المحادثة إلا بإجابته أو بـ«الحد الأقصى لاستدعاءات الأدوات» أو بزر «إيقاف». لا تحسب ميزانية التكلفة شيئًا على خادم لا يذكر سعرًا."
+
+#: src/settings_policy.py
+msgid "Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "لم تُحدَّد ميزانية تكلفة ولا حد زمني للتشغيل. بلا حد هنا، لا ينتهي التشغيل إلا بإجابته أو بحد آخر أو بقواعد التشغيلات العالقة أو بزر «إيقاف». لا تحسب ميزانية التكلفة شيئًا على خادم لا يذكر سعرًا."
 
 #: src/settings_policy.py
 msgid "Paid hosts"
@@ -5350,8 +5366,8 @@ msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is
 msgstr "يمكن للبرامج على هذا الحاسوب أيضًا الوصول إلى Tureen عبر HTTP ما دام Tureen قيد الاستخدام، وكل طلب مع الرمز المميز. العميل الذي يشغّل «tureen mcp» لا يحتاج إلى أي من هذا."
 
 #: src/preferences.py
-msgid "How many tools one outside client may call before its calls are refused."
-msgstr "عدد الأدوات التي يمكن لعميل خارجي استدعاؤها قبل أن تُرفض استدعاءاته."
+msgid "How many tools one outside client may call before its calls are refused. Empty means no limit."
+msgstr "عدد الأدوات التي يمكن لعميل خارجي استدعاؤها قبل أن تُرفض استدعاءاته. الفراغ يعني بلا حد."
 
 #: src/preferences.py
 msgid "The most one outside client may spend on paid hosts. Empty means no budget."

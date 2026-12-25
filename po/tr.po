@@ -1641,16 +1641,16 @@ msgid "Maximum tool calls"
 msgstr "En fazla araç çağrısı"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks."
-msgstr "Bir çalıştırmanın durup sormadan önce çağırabileceği araç sayısı."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
+msgstr "Bir çalıştırmanın durup sormadan önce çağırabileceği araç sayısı. 0, hiçbir araç çağrısına izin vermez. Boş, sınır yok demektir."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "En fazla tur"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks."
-msgstr "Düzenleyicinin durup sormadan önce atabileceği tur sayısı."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
+msgstr "Düzenleyicinin durup sormadan önce atabileceği tur sayısı. Boş, sınır yok demektir."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -1689,8 +1689,24 @@ msgid "Rounds of tool calls in a chat"
 msgstr "Bir sohbette araç çağrısı turları"
 
 #: src/settings_policy.py
-msgid "How many times a chat’s model may call tools in one turn before the turn ends."
-msgstr "Bir sohbetin modelinin bir sırada, sıra bitmeden önce kaç kez araç çağırabileceği."
+msgid "How many times a chat’s model may call tools in one turn before the turn ends. Empty means no limit."
+msgstr "Bir sohbetin modelinin bir sırada, sıra bitmeden önce kaç kez araç çağırabileceği. Boş, sınır yok demektir."
+
+#: src/settings_policy.py
+msgid "Unlimited"
+msgstr "Sınırsız"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price."
+msgstr "Maliyet bütçesi ayarlı değil. Burada sınır yokken bir dış programın çağrılarını hiçbir şey durdurmaz. Maliyet bütçesi, fiyat vermeyen bir sunucuda hiçbir şey saymaz."
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, a chat’s turn ends only by its answer, Maximum tool calls or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "Maliyet bütçesi ayarlı değil. Burada sınır yokken bir sohbetin sırası yalnızca yanıtıyla, “En fazla araç çağrısı” ile veya Durdur ile biter. Maliyet bütçesi, fiyat vermeyen bir sunucuda hiçbir şey saymaz."
+
+#: src/settings_policy.py
+msgid "Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "Ne maliyet bütçesi ne de çalıştırma süre sınırı ayarlı. Burada sınır yokken bir çalıştırma yalnızca yanıtıyla, başka bir sınırla, takılan çalıştırmalar için kurallarla veya Durdur ile biter. Maliyet bütçesi, fiyat vermeyen bir sunucuda hiçbir şey saymaz."
 
 #: src/settings_policy.py
 msgid "Paid hosts"
@@ -5356,8 +5372,8 @@ msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is
 msgstr "Bu bilgisayardaki programlar, Tureen kullanılırken Tureen’e HTTP üzerinden de ulaşabilir; her istek belirteçle yapılır. “tureen mcp” başlatan bir istemcinin bunların hiçbirine ihtiyacı yoktur."
 
 #: src/preferences.py
-msgid "How many tools one outside client may call before its calls are refused."
-msgstr "Bir dış istemcinin, çağrıları reddedilmeden önce çağırabileceği araç sayısı."
+msgid "How many tools one outside client may call before its calls are refused. Empty means no limit."
+msgstr "Bir dış istemcinin, çağrıları reddedilmeden önce çağırabileceği araç sayısı. Boş, sınır yok demektir."
 
 #: src/preferences.py
 msgid "The most one outside client may spend on paid hosts. Empty means no budget."

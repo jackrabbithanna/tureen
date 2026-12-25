@@ -77,8 +77,9 @@ Reasons are for the model and are not translated; the executor words the card.
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Optional, Sequence, Union
 
-from ..settings_descriptors import PROFILES
-from ..settings_policy import ASKING, DESCRIPTORS, MAX_MINUTES, SKIPPABLE
+from ..settings_descriptors import PROFILES, finite_number
+from ..settings_policy import (ASKING, COST_BUDGET, DESCRIPTORS, MAX_MINUTES, MAX_TOOL_CALLS, MAX_TURNS,
+                               SKIPPABLE)
 from . import commands
 from .types import EXECUTE, NETWORK, PAID, WRITE, Risk, Tool, as_risk
 
@@ -138,9 +139,6 @@ FOLDER_READ_ONLY, FOLDER_ASK, FOLDER_TRUSTED = 'read_only', 'ask', 'trusted'
 # Where an outside client's models are allowed, said to its model after a model refused it (the `mcp` profile alone).
 OUTSIDE_MODELS = 'The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients page.'
 
-MAX_TOOL_CALLS = 'limits.max_tool_calls'
-COST_BUDGET = 'limits.cost_budget'
-MAX_TURNS = 'limits.max_turns'
 # The file tool whose failures are counted, path by path (step 7, WP-174, D1): after `EDIT_TRIES` edits of one path in
 # a row in a run whose old_text did not match (`EDIT_NO_MATCH`), the run stops and asks to allow as many again
 # (`edit_limit`); an edit of the path that is made starts the count again. Not a setting.
@@ -285,6 +283,13 @@ def setting_of(settings, profile: str, key: str) -> Any:
     return descriptor.profile_defaults.get(profile, descriptor.default)
 
 
+def limit_of(settings, profile: str, key: str) -> Any:
+    """A run's limit `key` (`setting_of`): its number, 0 among them, or None, set as no limit (step 14, WP-325). A value
+    that is neither is not read as no limit: the built-in default stands."""
+    value = setting_of(settings, profile, key)
+    return value if value is None or finite_number(value) else setting_of({}, profile, key)
+
+
 def _site(site: Optional[str]) -> Optional[str]:
     return site.strip().lower() if isinstance(site, str) and site.strip() else None
 
@@ -330,7 +335,7 @@ def _covers(answer: Answer, call: Call, risk: Risk) -> bool:
 
 
 def _limit(call: Call) -> Optional[Limit]:
-    calls = _setting(call, MAX_TOOL_CALLS)
+    calls = limit_of(call.settings, call.profile, MAX_TOOL_CALLS)
     if calls is not None:
         allowed = calls + call.raised_calls
         if call.tool_calls + 1 > allowed:  # this call would be one more
@@ -352,9 +357,9 @@ def budget_limit(settings: Mapping[str, Any], profile: str, spent: Optional[floa
 
 def turn_limit(settings: dict, profile: str, turns: int, raised: float) -> Optional[Limit]:
     """Whether a run that has made `turns` requests of its model may not make one more: `limits.max_turns` (the
-    run's value, or the profile's built-in default) with what was granted beyond it (`raised`) reached."""
-    descriptor = DEFAULTS[MAX_TURNS]
-    value = settings[MAX_TURNS] if MAX_TURNS in settings else descriptor.profile_defaults.get(profile, descriptor.default)
+    run's value, or the profile's built-in default) with what was granted beyond it (`raised`) reached; never with no
+    limit."""
+    value = limit_of(settings, profile, MAX_TURNS)
     if value is None or turns + 1 <= value + raised:
         return None
     return Limit(MAX_TURNS, value, raised, turns + 1 - (value + raised))

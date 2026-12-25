@@ -1566,16 +1566,16 @@ msgid "Maximum tool calls"
 msgstr "最大工具调用次数"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks."
-msgstr "一次运行在停下询问之前可调用的工具次数。"
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
+msgstr "一次运行在停下询问之前可调用的工具次数。0 表示不允许任何工具调用。留空表示没有上限。"
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "最大轮次"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks."
-msgstr "编排器在停下询问之前可进行的轮次。"
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
+msgstr "编排器在停下询问之前可进行的轮次。留空表示没有上限。"
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -1614,8 +1614,24 @@ msgid "Rounds of tool calls in a chat"
 msgstr "聊天中的工具调用轮数"
 
 #: src/settings_policy.py
-msgid "How many times a chat’s model may call tools in one turn before the turn ends."
-msgstr "聊天的模型在一个回合内可以调用工具的次数，超过后该回合结束。"
+msgid "How many times a chat’s model may call tools in one turn before the turn ends. Empty means no limit."
+msgstr "聊天的模型在一个回合内可以调用工具的次数，超过后该回合结束。留空表示没有上限。"
+
+#: src/settings_policy.py
+msgid "Unlimited"
+msgstr "无限制"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price."
+msgstr "没有设置费用预算。此处没有上限时，没有什么会停下外部程序的调用。在不提供价格的服务器上，费用预算不计任何费用。"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, a chat’s turn ends only by its answer, Maximum tool calls or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "没有设置费用预算。此处没有上限时，聊天的回合只会因其回答、“最大工具调用次数”或“停止”而结束。在不提供价格的服务器上，费用预算不计任何费用。"
+
+#: src/settings_policy.py
+msgid "Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "既没有设置费用预算，也没有设置运行时间上限。此处没有上限时，运行只会因其回答、其他上限、针对陷入循环的运行的规则或“停止”而结束。在不提供价格的服务器上，费用预算不计任何费用。"
 
 #: src/settings_policy.py
 msgid "Paid hosts"
@@ -5200,8 +5216,8 @@ msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is
 msgstr "在 Tureen 使用期间，本计算机上的程序也可以通过 HTTP 访问 Tureen，每个请求都需附带令牌。启动“tureen mcp”的客户端无需进行这些设置。"
 
 #: src/preferences.py
-msgid "How many tools one outside client may call before its calls are refused."
-msgstr "外部客户端的调用被拒绝之前，它可以调用的工具次数。"
+msgid "How many tools one outside client may call before its calls are refused. Empty means no limit."
+msgstr "外部客户端的调用被拒绝之前，它可以调用的工具次数。留空表示没有上限。"
 
 #: src/preferences.py
 msgid "The most one outside client may spend on paid hosts. Empty means no budget."

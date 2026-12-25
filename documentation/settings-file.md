@@ -20,7 +20,7 @@ Without `-o` the file is printed on standard output. With `-o`, a file already t
 
 | Member | What |
 | --- | --- |
-| `settings` | Each setting you set, for every profile or for one: `key`, `profile` (empty for every profile, or `tab`, `cli`, `mcp` or `agent`) and `value`. A setting at its default is not written |
+| `settings` | Each setting you set, for every profile or for one: `key`, `profile` (empty for every profile, or `tab`, `cli`, `mcp` or `agent`) and `value`. A limit you left empty has the value `null`: no limit. A setting at its default is not written |
 | `rules` | The rules kept with **Always Allow** and **Never Allow**, each whole: a tool, an outside server's tool, a command's first words, or a tool's calls to one site |
 | `allowedModels` | The models each profile may use, `tab`, `cli`, `mcp` and `agent`, each list whole |
 | `roles` | Each role and the model bound to it for every session; a built-in role only when a model is bound to it |

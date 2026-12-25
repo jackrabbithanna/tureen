@@ -30,6 +30,10 @@ row writes nothing of itself (the context size a host named as it refused a requ
 
 A row may also be made unavailable from outside (`set_available`): it cannot be changed then, and keeps its value
 (Preferences' `FOLLOWS`: `search.message_text` while `search.enabled` is off).
+
+`UnstoppedNotes` are the warnings of one place's rows for the limits that may be unlimited (step 14, WP-325): a row of
+words to put under each, shown while its limit is empty and nothing that would stop what it counts is set there
+(`settings_policy.stops`).
 """
 from gettext import gettext as _
 
@@ -37,6 +41,7 @@ from gi.repository import Adw, GLib, Gtk
 
 from ..engine.errors import EngineError
 from ..settings_descriptors import SettingRefused, validate
+from ..settings_policy import unstopped, unstopped_words
 
 # How long a spin row waits after its last change before it writes.
 SETTLE_MS = 500
@@ -343,3 +348,25 @@ class SettingRow:
                 row.set_text('' if value is None else str(value))
         finally:
             row.handler_unblock(self._handler)
+
+
+class UnstoppedNotes:
+    """See the module. `note(key)` makes a limit's warning, for its owner to place under the limit's row; `told(values)`
+    gives the values now stored, by key, whichever were read. `profile` is the place's, where it is one's own."""
+
+    def __init__(self, profile=None):
+        self.profile = profile
+        self.notes: dict = {}  # a limit's key -> its Adw.PreferencesRow
+        self._values: dict = {}
+
+    def note(self, key):
+        words = Gtk.Label(label=unstopped_words(key, self.profile), wrap=True, xalign=0, margin_top=9, margin_bottom=9,
+                          margin_start=12, margin_end=12, css_classes=['caption', 'warning'])
+        self.notes[key] = Adw.PreferencesRow(child=words, visible=False, activatable=False, selectable=False,
+                                             focusable=False)
+        return self.notes[key]
+
+    def told(self, values):
+        self._values.update(values)
+        for key, note in self.notes.items():
+            note.set_visible(unstopped(key, self._values, self.profile))

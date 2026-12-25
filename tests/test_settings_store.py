@@ -561,11 +561,15 @@ class DescriptorTests(unittest.TestCase):
             Descriptor('a', 'switch', False, imports='ask')
         self.assertEqual(Descriptor('a', 'switch', False, imports='apply').imports, 'apply')
         # A word for an empty value only on a setting that may be empty (WP-240); the reply's length has one, and what a
-        # model reads of a tool's result, its share and its most (WP-278).
+        # model reads of a tool's result, its share and its most (WP-278). The three limits that may be none say
+        # Unlimited (WP-325).
         with self.assertRaisesRegex(ValueError, 'a word for an empty value'):
             Descriptor('a', 'number', 1, empty=lambda: 'Automatic', imports='confirm')
         automatic = ['agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens']
-        self.assertEqual([d.key for d in default_registry() if d.empty is not None], automatic)
+        unlimited = ['limits.max_tool_calls', 'limits.max_turns', 'limits.chat_tool_rounds']
+        self.assertEqual({d.key for d in default_registry() if d.empty is not None}, {*automatic, *unlimited})
+        for key in unlimited:
+            self.assertEqual(default_registry().get(key).empty(), 'Unlimited')
         for key in automatic:
             self.assertEqual(default_registry().get(key).empty(), 'Automatic')
 
@@ -626,6 +630,8 @@ class DescriptorTests(unittest.TestCase):
         self.assertTrue(minutes.looser(None, 5))
         self.assertTrue(minutes.looser(6, 5))
         self.assertFalse(minutes.looser(5, None))
+        self.assertTrue(limit.looser(None, 20))
+        self.assertFalse(limit.looser(0, None))
         self.assertTrue(limit.looser(21, 20))
         self.assertFalse(limit.looser(20, 20))
         self.assertFalse(limit.looser(5, 20))

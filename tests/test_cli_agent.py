@@ -315,6 +315,16 @@ class TurnTests(Case):
         status, _out, _err = self.ask(*MODEL, '--max-turns', '12', 'Do it.')
         self.assertEqual(status, statuses.OK)
 
+    def test_with_no_limit_of_turns_any_number_of_1_or_more_lowers_it(self):
+        # WP-325: the setting empty for commands, 13 is over the default and is taken; 0 is not.
+        self.db.settings.set('limits.max_turns', None)
+        self.replies([piece('Done.'), done()])
+        status, _out, _err = self.ask(*MODEL, '--max-turns', '13', 'Do it.')
+        self.assertEqual(status, statuses.OK)
+        self.assertEqual(self.request()['settings']['limits.max_turns'], {'value': 13, 'layer': 'request'})
+        status, _out, _err = self.ask(*MODEL, '--max-turns', '0', 'Do it.')
+        self.assertEqual(status, statuses.USAGE)
+
     def test_the_daemon_refuses_a_looser_value_with_2_as_the_command_does(self):
         # The command's check passed over: the request's layer may only tighten, and the run is refused.
         with patch.object(run, 'turns_allowed', lambda _service: None):

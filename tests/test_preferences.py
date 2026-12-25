@@ -843,9 +843,11 @@ class ToolsPageTests(PageCase):
         self.assertFalse(roles.notice.get_visible())
 
     def test_the_turns_and_the_budget_are_written_and_an_empty_budget_is_none(self):
-        turns = self.row('limits.max_turns')
-        turns.row.set_value(20)
-        turns.flush()
+        turns = self.row('limits.max_turns').row
+        self.assertIsInstance(turns, Adw.EntryRow)
+        turns.grab_focus()
+        turns.set_text('20')
+        turns.get_delegate().emit('activate')
         self.settle()
         self.assertEqual(self.stored('limits.max_turns'), {'': 20})
         budget = self.row('limits.cost_budget').row
@@ -1013,9 +1015,8 @@ class ToolsPageTests(PageCase):
         pump_until(lambda: setting.row.get_text() == '25' and setting.error is None)
 
     def test_the_limits_and_the_wait_are_written_within_their_bounds(self):
-        bounds = {'limits.max_tool_calls': (0, 10 ** 9), 'limits.parallel_tool_calls': (1, 4),
-                  'limits.agents_at_once': (1, 8),
-                  'limits.chat_tool_rounds': (1, 50), 'approval.wait_seconds': (1, 10 ** 9)}
+        bounds = {'limits.parallel_tool_calls': (1, 4), 'limits.agents_at_once': (1, 8),
+                  'approval.wait_seconds': (1, 10 ** 9)}
         for key, (low, high) in bounds.items():
             with self.subTest(key=key):
                 setting = self.row(key)
@@ -1026,6 +1027,68 @@ class ToolsPageTests(PageCase):
                     setting.flush()
                     self.settle()
                     self.assertEqual(self.stored(key), {'': kept})
+
+    def enter(self, row, text):
+        row.grab_focus()
+        row.set_text(text)
+        row.get_delegate().emit('activate')
+
+    def test_a_limit_that_may_be_unlimited_keeps_its_bounds_and_empty_is_no_limit(self):
+        # WP-325: a number within its bounds, 0 tool calls among them; empty says Unlimited, and reset is the default.
+        cases = {'limits.max_tool_calls': ('20', '0', '-1'), 'limits.max_turns': ('12', '1', '0'),
+                 'limits.chat_tool_rounds': ('8', '50', '51')}
+        for key, (default, good, bad) in cases.items():
+            with self.subTest(key=key):
+                setting = self.row(key)
+                row = setting.row
+                pump_until(lambda: setting.loaded and row.get_text() == default and not setting.empty.get_visible())
+                self.assertEqual(setting.empty.get_label(), 'Unlimited')
+                self.assertTrue(row.get_tooltip_text().endswith('Empty means no limit.'))
+                self.enter(row, bad)
+                pump_until(lambda: setting.error is not None)
+                self.assertEqual(self.stored(key), {})
+                self.enter(row, good)
+                pump_until(lambda: self.stored(key) == {'': int(good)} and setting.error is None
+                           and row.get_text() == good)
+                self.assertFalse(setting.empty.get_visible())
+                self.enter(row, '')
+                pump_until(lambda: self.stored(key) == {'': None} and setting.empty.get_visible()
+                           and setting.reset.get_visible())
+                self.assertIsNone(self.settings.resolve(key, 'tab').value)
+                setting.reset.emit('clicked')
+                pump_until(lambda: self.stored(key) == {} and row.get_text() == default
+                           and not setting.empty.get_visible())
+
+    def test_an_unlimited_limit_warns_until_a_budget_or_a_time_limit_is_set(self):
+        self.dialog.set_visible_page_name('tools')
+        notes = self.dialog.unstopped.notes
+        self.assertEqual(list(notes), ['limits.max_tool_calls', 'limits.max_turns', 'limits.chat_tool_rounds'])
+        self.assertFalse(any(note.get_visible() for note in notes.values()))
+        for key, note in notes.items():
+            with self.subTest(key=key):
+                # Under its own row.
+                self.assertIs(self.row(key).row.get_next_sibling(), note)
+                self.assertEqual(label_texts(note), [settings_policy.unstopped_words(key)])
+                self.enter(self.row(key).row, '')
+                pump_until(lambda: note.get_visible())
+                self.assertEqual([other for other in notes if notes[other].get_visible()], [key])
+                for stop, value in (('limits.cost_budget', '2.5'), ('limits.max_minutes', '30')):
+                    # A time limit is an agent's run's: a chat's rounds still warn.
+                    hides = stop == 'limits.cost_budget' or key != 'limits.chat_tool_rounds'
+                    limit = self.row(stop)
+                    self.enter(limit.row, value)
+                    pump_until(lambda: limit.reset.get_visible())  # read back, the warnings told with it
+                    self.assertEqual(note.get_visible(), not hides)
+                    limit.reset.emit('clicked')
+                    pump_until(lambda: not limit.reset.get_visible())
+                    self.assertTrue(note.get_visible())
+                # At the narrowest the warning wraps, and the page asks for no more than 360 pixels.
+                self.assertLessEqual(note.measure(Gtk.Orientation.HORIZONTAL, -1)[0], 300)
+                page = self.dialog._pages['tools']
+                self.assertLessEqual(page.measure(Gtk.Orientation.HORIZONTAL, -1)[0], 360)
+                # Set elsewhere, it is followed.
+                self.storage.submit(self.settings.set, key, 5, set_by='command')
+                pump_until(lambda: not note.get_visible())
 
     def test_the_notifications_switches_are_on_the_general_page_and_write_what_is_read(self):
         keys = (settings_registry.NOTIFY_APPROVAL, settings_registry.NOTIFY_RUN_FINISHED,
@@ -1219,7 +1282,8 @@ class ToolsPageTests(PageCase):
                 if isinstance(value, str):
                     self.assertEqual(row.row.get_selected(), settings_policy.ASKING.index(value))
                 else:
-                    self.assertEqual(row.row.get_value(), value)
+                    shown = row.row.get_value() if isinstance(row.row, Adw.SpinRow) else int(row.row.get_text())
+                    self.assertEqual(shown, value)
                 self.assertTrue(row.reset.get_visible())
 
     def test_no_rule_shows_the_placeholder(self):
@@ -1496,9 +1560,10 @@ class McpClientsPageTests(PageCase):
         for key in ASKING:
             self.assertEqual(self.mcp_row(key).profile, 'mcp')
         calls = self.mcp_row('limits.max_tool_calls')
-        self.assertEqual((calls.row.get_value(), calls.reset.get_visible()), (50, False))
-        self.assertEqual(calls.row.get_subtitle(),
-                         'How many tools one outside client may call before its calls are refused.')
+        self.assertEqual((calls.row.get_text(), calls.reset.get_visible()), ('50', False))
+        self.assertEqual(calls.row.get_tooltip_text(),
+                         'How many tools one outside client may call before its calls are refused. Empty means no '
+                         'limit.')
         self.assertEqual(self.mcp_row('limits.cost_budget').row.get_tooltip_text(),
                          'The most one outside client may spend on paid hosts. Empty means no budget.')
 
@@ -1516,8 +1581,9 @@ class McpClientsPageTests(PageCase):
                 row.reset.emit('clicked')
                 pump_until(lambda: self.stored(key) == {} and not row.reset.get_visible())
         calls = self.mcp_row('limits.max_tool_calls')
-        calls.row.set_value(7)
-        calls.flush()
+        calls.row.grab_focus()
+        calls.row.set_text('7')
+        calls.row.get_delegate().emit('activate')
         pump_until(lambda: self.stored('limits.max_tool_calls') == {'mcp': 7})
         self.assertEqual(self.settings.resolve('limits.max_tool_calls', 'tab').value, 20)
         budget = self.mcp_row('limits.cost_budget').row
@@ -1527,16 +1593,42 @@ class McpClientsPageTests(PageCase):
         pump_until(lambda: self.stored('limits.cost_budget') == {'mcp': 2.5})
         self.assertIsNone(self.settings.resolve('limits.cost_budget', 'tab').value)
         # The rows for every profile are not touched.
-        self.assertEqual(self.row('limits.max_tool_calls').row.get_value(), 20)
+        self.assertEqual(self.row('limits.max_tool_calls').row.get_text(), '20')
+
+    def test_an_outside_client_s_calls_may_be_unlimited_with_the_warning_by_its_profile_s_values(self):
+        # WP-325: a time limit, which is not checked for these calls, does not hide it.
+        calls, budget = self.mcp_row('limits.max_tool_calls'), self.mcp_row('limits.cost_budget')
+        note, = self.dialog.profile_unstopped.notes.values()
+        self.assertEqual(label_texts(note), [settings_policy.unstopped_words('limits.max_tool_calls', 'mcp')])
+        self.settings.set('limits.max_minutes', 30, profile='mcp')
+        self.dialog.set_visible_page_name('mcp')
+
+        def enter(row, text):
+            row.grab_focus()
+            row.set_text(text)
+            row.get_delegate().emit('activate')
+        enter(calls.row, '')
+        pump_until(lambda: self.stored('limits.max_tool_calls') == {'mcp': None} and note.get_visible()
+                   and calls.empty.get_visible())
+        self.assertIs(calls.row.get_next_sibling(), note)
+        self.assertEqual(self.settings.resolve('limits.max_tool_calls', 'tab').value, 20)
+        self.assertFalse(any(other.get_visible() for other in self.dialog.unstopped.notes.values()))
+        enter(budget.row, '3')
+        pump_until(lambda: not note.get_visible())
+        budget.reset.emit('clicked')
+        pump_until(lambda: note.get_visible())
+        calls.reset.emit('clicked')
+        pump_until(lambda: self.stored('limits.max_tool_calls') == {} and calls.row.get_text() == '50')
+        self.assertFalse(note.get_visible())
 
     def test_a_value_for_every_profile_shows_until_the_profile_has_its_own(self):
         calls = self.mcp_row('limits.max_tool_calls')
         self.storage.submit(self.settings.set, 'limits.max_tool_calls', 30, set_by='command')
-        pump_until(lambda: calls.row.get_value() == 30)
+        pump_until(lambda: calls.row.get_text() == '30')
         self.assertFalse(calls.reset.get_visible())
         self.storage.submit(self.settings.set, 'limits.max_tool_calls', 9, profile='mcp', set_by='command')
-        pump_until(lambda: calls.row.get_value() == 9 and calls.reset.get_visible())
-        self.assertEqual(self.row('limits.max_tool_calls').row.get_value(), 30)
+        pump_until(lambda: calls.row.get_text() == '9' and calls.reset.get_visible())
+        self.assertEqual(self.row('limits.max_tool_calls').row.get_text(), '30')
 
     def test_a_switch_for_each_tool_writes_the_names_switched_off(self):
         tools = self.column(McpTools)

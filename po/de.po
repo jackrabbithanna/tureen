@@ -1683,16 +1683,16 @@ msgid "Maximum tool calls"
 msgstr "Höchstzahl an Werkzeugaufrufen"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks."
-msgstr "Wie viele Werkzeuge ein Lauf aufrufen darf, bevor er anhält und nachfragt."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
+msgstr "Wie viele Werkzeuge ein Lauf aufrufen darf, bevor er anhält und nachfragt. 0 erlaubt keinen Werkzeugaufruf. Leer bedeutet kein Limit."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "Höchstzahl an Runden"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks."
-msgstr "Wie viele Runden der Orchestrator machen darf, bevor er anhält und nachfragt."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
+msgstr "Wie viele Runden der Orchestrator machen darf, bevor er anhält und nachfragt. Leer bedeutet kein Limit."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -1731,8 +1731,24 @@ msgid "Rounds of tool calls in a chat"
 msgstr "Runden von Werkzeugaufrufen in einem Chat"
 
 #: src/settings_policy.py
-msgid "How many times a chat’s model may call tools in one turn before the turn ends."
-msgstr "Wie oft das Modell eines Chats in einem Durchgang Werkzeuge aufrufen darf, bevor der Durchgang endet."
+msgid "How many times a chat’s model may call tools in one turn before the turn ends. Empty means no limit."
+msgstr "Wie oft das Modell eines Chats in einem Durchgang Werkzeuge aufrufen darf, bevor der Durchgang endet. Leer bedeutet kein Limit."
+
+#: src/settings_policy.py
+msgid "Unlimited"
+msgstr "Unbegrenzt"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price."
+msgstr "Es ist kein Kostenbudget festgelegt. Ohne Limit hier hält nichts die Aufrufe eines externen Programms auf. Ein Kostenbudget zählt nichts auf einem Host, der keinen Preis angibt."
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, a chat’s turn ends only by its answer, Maximum tool calls or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "Es ist kein Kostenbudget festgelegt. Ohne Limit hier endet der Durchgang eines Chats nur durch seine Antwort, „Höchstzahl an Werkzeugaufrufen“ oder „Stoppen“. Ein Kostenbudget zählt nichts auf einem Host, der keinen Preis angibt."
+
+#: src/settings_policy.py
+msgid "Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "Weder ein Kostenbudget noch ein Zeitlimit des Laufs ist festgelegt. Ohne Limit hier endet ein Lauf nur durch seine Antwort, ein anderes Limit, die Regeln für festgefahrene Läufe oder „Stoppen“. Ein Kostenbudget zählt nichts auf einem Host, der keinen Preis angibt."
 
 #: src/settings_policy.py
 msgid "Paid hosts"
@@ -5430,8 +5446,8 @@ msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is
 msgstr "Programme auf diesem Computer können Tureen auch über HTTP erreichen, während Tureen verwendet wird, jede Anfrage mit dem Token. Ein Client, der „tureen mcp“ startet, braucht nichts davon."
 
 #: src/preferences.py
-msgid "How many tools one outside client may call before its calls are refused."
-msgstr "Wie viele Werkzeuge ein externer Client aufrufen darf, bevor seine Aufrufe abgelehnt werden."
+msgid "How many tools one outside client may call before its calls are refused. Empty means no limit."
+msgstr "Wie viele Werkzeuge ein externer Client aufrufen darf, bevor seine Aufrufe abgelehnt werden. Leer bedeutet kein Limit."
 
 #: src/preferences.py
 msgid "The most one outside client may spend on paid hosts. Empty means no budget."

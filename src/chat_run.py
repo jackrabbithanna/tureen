@@ -1758,9 +1758,9 @@ class ChatKind(RunKind):
     Two kinds of tool. Calls to the playground's (the record's `tools`) are left to the user to answer by hand
     (`Pending`); with the answers the next stretch sends the reply and the results, and the model goes on. Calls
     to Tureen's tools switched on (`toolNames`) go to the executor, one `run_calls` for a reply's calls, and the
-    model is asked again with the results, for at most `limits.chat_tool_rounds` rounds in the turn: a round is a
-    reply that called one of Tureen's tools, counted from the log as the executor's round marks of the run, so the
-    count holds across stretches and a restart. A reply over the limit stands: each of its calls is written with a
+    model is asked again with the results, for at most `limits.chat_tool_rounds` rounds in the turn (any number where
+    it is empty): a round is a reply that called one of Tureen's tools, counted from the log as the executor's round
+    marks of the run, so the count holds across stretches and a restart. A reply over the limit stands: each of its calls is written with a
     refusal saying so (`ROUNDS_CODE`) and the turn ends, its closing naming the limit and a note for a person.
     Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`,
     which finds among those their server marks read-only; each found is offered from the next request of the turn on
@@ -2095,7 +2095,7 @@ class ChatKind(RunKind):
         ours, manual = value
         parent = reply.message.id
         limit = _round_limit(context)
-        if _rounds(context) >= limit:
+        if limit is not None and _rounds(context) >= limit:
             said = 'The turn has reached its limit of {0} rounds of tool calls, so {1} was not run.'
             kept = {id(call): check for call, check in manual}
             with context.keeping():
@@ -2164,10 +2164,12 @@ def _ours_of(event):
 
 
 def _round_limit(context):
-    """The run's `limits.chat_tool_rounds`; the built-in default for its profile where it carries none."""
-    value = context.settings.get(CHAT_TOOL_ROUNDS)
-    if type(value) is int and value >= 1:
-        return value
+    """The run's `limits.chat_tool_rounds`, None set as no limit; the built-in default for its profile where it
+    carries none."""
+    if CHAT_TOOL_ROUNDS in context.settings:
+        value = context.settings[CHAT_TOOL_ROUNDS]
+        if value is None or type(value) is int and value >= 1:
+            return value
     descriptor = next(item for item in DESCRIPTORS if item.key == CHAT_TOOL_ROUNDS)
     return descriptor.profile_defaults.get(context.profile, descriptor.default)
 
