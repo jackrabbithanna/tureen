@@ -1,9 +1,9 @@
 """OpenRouter: the OpenAI-compatible chat API at one address, with a catalog that describes each model."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from gettext import gettext as _
 
 from . import imaging, systemone
-from .base import Capabilities, named
+from .base import Capabilities, named, supports
 from .openai import OpenAICompatibleProvider, effort, find, fingerprint, narrowed, table
 from .transport import ProviderError
 
@@ -17,6 +17,14 @@ EFFORTS = {False: 'none', 'low': 'low', 'medium': 'medium', 'high': 'high', 'max
 # prompt every time, at more than the plain price (measured), and it caches by itself.
 # model-updates: openrouter-cache
 CACHE_MARKED = ('anthropic/',)
+
+# A PDF sent with a message (`documents`) goes as a `file` part (`openai.file_part`) to a model whose list entry says it
+# reads files, through this service and the Vercel AI Gateway. Each passes it on and the model's own provider counts it:
+# measured on 2026-12-25 (WP-317) with two short pages, 76 tokens in all on an OpenAI model, about 270 a page on a
+# Google one and about 1,600 a page on an Anthropic one. One figure for the type, so the highest: the estimate errs
+# high, never low.
+# model-updates: gateway-documents
+PAGE_TOKENS = 1600
 
 
 def _extracted():
@@ -46,7 +54,7 @@ def describe(model):
     parameters = [name for name in model.get('supported_parameters') or [] if isinstance(name, str)]
     reasoning = model.get('reasoning')
     levels = thinking_levels(reasoning, parameters)
-    offered = (('vision', sees(model)),
+    offered = (('vision', sees(model)), ('documents', reads_files(model)),
                ('tools', 'tools' in parameters), ('thinking', levels is not None))
     # The catalog answers for every model, so a capability not listed here is one it lacks.
     result = {'capabilities': ['completion'] + [name for name, has in offered if has],
@@ -65,6 +73,16 @@ def describe(model):
 
 def sees(model):
     return 'image' in (table(model.get('architecture')).get('input_modalities') or [])
+
+
+def reads_files(model):
+    return 'file' in (table(model.get('architecture')).get('input_modalities') or [])
+
+
+def holds_files(messages):
+    """Whether a request's messages, as they are sent, hold a `file` part."""
+    return any(isinstance(part, dict) and part.get('type') == 'file' for message in messages
+               if isinstance(message.get('content'), list) for part in message['content'])
 
 
 def tag(model):
@@ -117,7 +135,8 @@ class OpenRouterProvider(OpenAICompatibleProvider):
                                 # Few models answer a box question; the service says so for one that does not.
                                 decisions=True, decision_images=True, decision_boxes=True,
                                 decision_image_formats=systemone.ASSET_FORMATS,
-                                image_generation=True, image_references=True)
+                                image_generation=True, image_references=True,
+                                documents=True, page_tokens=PAGE_TOKENS)
 
     @classmethod
     def check_url(cls, url):
@@ -130,12 +149,21 @@ class OpenRouterProvider(OpenAICompatibleProvider):
         return super()._address(endpoint)
 
     def model_capabilities(self, details):
-        return narrowed(self.capabilities, details)
+        caps = narrowed(self.capabilities, details)
+        # A model whose details do not say it reads a PDF is taken as reading none.
+        return replace(caps, documents=caps.documents and supports(details, 'documents') is True)
 
     def request_body(self, *settings, **named):
         # Left to itself the service may route to an upstream provider that lacks an option sent, which
         # ignores it and does not say so. This makes it choose one that takes them all, or refuse.
-        return {**super().request_body(*settings, **named), 'provider': {'require_parameters': True}}
+        data = {**super().request_body(*settings, **named), 'provider': {'require_parameters': True}}
+        if holds_files(data['messages']):
+            # Left to itself the service parses a PDF for a model that reads no files, with an engine that may be
+            # charged by the page; `native` never does. It does not refuse such a model either: it leaves the PDF out
+            # and says nothing (measured on 2026-12-25). So `model_capabilities` is what keeps a PDF from one, and this
+            # is the second guard, against a charge.
+            data['plugins'] = [{'id': 'file-parser', 'pdf': {'engine': 'native'}}]
+        return data
 
     def caches(self, model):
         return isinstance(model, str) and model.removeprefix('~').startswith(CACHE_MARKED)

@@ -9,6 +9,7 @@ from gettext import gettext as _
 from gi.repository import Soup
 
 from ..keys import CredentialError
+from ..sent_files import FILE_NAME, PDF
 from .base import Capabilities, Provider, check_vectors, embedding_inputs, embedding_texts
 from .transport import ANSWER, ProviderError, RequestCancelled, error_code, error_text, validate_url
 
@@ -72,8 +73,14 @@ def embedding_input(item):
     return item
 
 
-def wire_messages(messages, images=None):
-    """Translate history in Ollama's shape; `images` go on a final user message."""
+def file_part(document):
+    """A PDF of a message (`documents`: its base64 and its pages) as a part of the message's content."""
+    return {'type': 'file', 'file': {'filename': FILE_NAME, 'file_data': f'data:{PDF};base64,{document["data"]}'}}
+
+
+def wire_messages(messages, images=None, documents=False):
+    """Translate history in Ollama's shape; `images` go on a final user message. Only where `documents`, a user's PDFs
+    are `file` parts before the message's text and its images; every other caller makes its own part of one, or none."""
     made = 0
 
     def new_id():
@@ -92,10 +99,11 @@ def wire_messages(messages, images=None):
         if images and role == 'user' and index == len(messages) - 1:
             pictures = images
         item = {'role': role, 'content': content}
-        if pictures:
-            parts: list = [{'type': 'text', 'text': content}] if content else []
+        files = [file_part(each) for each in message.get('documents') or ()] if documents and role == 'user' else []
+        if files or pictures:
+            parts: list = files + ([{'type': 'text', 'text': content}] if content else [])
             item['content'] = parts + [{'type': 'image_url', 'image_url': {'url': image_url(picture)}}
-                                       for picture in pictures]
+                                       for picture in pictures or ()]
         if role == 'assistant':
             pending = []
             calls = []
@@ -169,9 +177,9 @@ def narrowed(capabilities, details):
 
 def chat_body(model, messages, options=None, thinking=None, logprobs=False, top_logprobs=None,
               images=None, format=None, keep_alive=None, tools=None, *, names=OPTION_NAMES,
-              thinking_fields=level_fields, json_mode=JSON_OBJECT):
+              thinking_fields=level_fields, json_mode=JSON_OBJECT, documents=False):
     """The request for the plain API; the keyword-only arguments are what a server type changes."""
-    data = {'model': model, 'messages': wire_messages(messages, images), 'stream': True,
+    data = {'model': model, 'messages': wire_messages(messages, images, documents), 'stream': True,
             'stream_options': {'include_usage': True}}
     # Capability checks stop these earlier; nothing is ever dropped without saying so.
     refused = sorted(set(options or {}) - set(names)) + (['keep_alive'] if keep_alive is not None else [])
@@ -298,7 +306,8 @@ class OpenAICompatibleProvider(Provider):
     def request_body(self, model, messages, *settings, **named):
         names = OPTION_NAMES | (EXTRA_NAMES if self.capabilities.sampling_extras else {})
         data = chat_body(model, messages, *settings, **named, names=names,
-                         thinking_fields=self.thinking_fields, json_mode=self.json_mode)
+                         thinking_fields=self.thinking_fields, json_mode=self.json_mode,
+                         documents=self.capabilities.documents)
         return cache_marked(data) if self.caches(model) else data
 
     def _address(self, endpoint):

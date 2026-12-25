@@ -227,6 +227,13 @@ These rules hold for the whole task:
 - **Check:** OpenRouter's list. Free.
 - **Held by:** `tests/test_openrouter.py`, `tests/fixtures/openrouter_models.json`.
 
+**`gateway-documents`: a PDF's measure through a gateway.** `src/providers/openrouter.py`: `PAGE_TOKENS`
+- **Holds:** 1,600 tokens a page, for OpenRouter and the Vercel AI Gateway both. Each passes the PDF on, and the model's own provider counts it: measured on 2026-12-25 with the two short pages of the tests, 76 tokens in all on an OpenAI model, about 270 a page on a Google one and about 1,600 a page on an Anthropic one. The figure is the highest of them, so that the estimate errs high. No limit of size or pages: neither gateway states one. Which models read a PDF is not held here: each gateway's list says.
+- **When stale:** the context's estimate is too low for a chat with a PDF, where a provider counts more for a page.
+- **Truth:** what a gateway's usage counts for a request with a PDF; the rows `anthropic-documents`, `gemini-documents` and `openai-documents`, whose hosts count the same pages.
+- **Check:** those rows first, free where they are: take the highest page of the three. Then, if one has changed, one request through a gateway with the PDF as a `file` part before a short text, and one with the text alone: the difference in `prompt_tokens`, by the PDF's pages, is a page. On OpenRouter with `"plugins": [{"id": "file-parser", "pdf": {"engine": "native"}}]`, or it may charge to parse the PDF. Paid, under a cent.
+- **Held by:** `tests/test_documents.py`.
+
 ## Vercel AI Gateway
 
 **`vercel-images`: what an image request takes.** `src/providers/vercel.py`: `ASPECT_RATIOS`, `IMAGE_COUNT`, `REFERENCES`

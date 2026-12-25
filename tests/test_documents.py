@@ -2,8 +2,8 @@
 its artifact (schema 35); a password and a broken file refused in words; the context's measure counting it by its
 pages at each type's figure; the bodies of the two types that read one, from the PDF of two pages measured (WP-242:
 `out/anthropic-pdf.json`, `out/google-pdf.json`, the same bytes as `pdf_kit.TWO_PAGES`), and of the OpenAI type, as
-WP-317 measured it (`out/openai-pdf-gpt-5.4-nano-low.json`), each limit said in words; a chat on a scripted OpenAI host;
-and every other type never given one. The runs of a type made for them are `test_chat_run.DocumentTests`."""
+WP-317 measured it (`out/openai-pdf-gpt-5.4-nano-low.json`), each limit said in words; a chat on a scripted OpenAI host
+and one on each scripted gateway (WP-320), whose lists say who reads one; and every other type never given one. The runs of a type made for them are `test_chat_run.DocumentTests`."""
 import base64
 import contextlib
 import hashlib
@@ -22,14 +22,15 @@ from src.context import estimate_context
 from src.database import DatabaseManager
 from src.engine import events as ev
 from src.engine import records as rec
-from src.providers import PROVIDERS, AnthropicProvider, GeminiProvider, OpenAIProvider, ProviderError, supports
-from src.providers import anthropic, gemini
+from src.providers import (PROVIDERS, AnthropicProvider, GeminiProvider, OpenAIProvider, OpenRouterProvider,
+                           ProviderError, supports)
+from src.providers import anthropic, gemini, openrouter, vercel
 from src.providers import openai_platform as platform
 from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
 from src.sending import is_document
 from src.tools import host_search
 from test_chat_run import ChatCase
-from test_openai_search import NANO, Host, ended, said
+from test_openai_search import NANO, Handler, Host, ended, said
 
 # The measured file's sha256: the two pages of `a3.py`'s `pdf_bytes`, sent to both hosts (WP-242, WP-253's brief).
 MEASURED = '886f3fce294114460a8a0bce0c9815032e0f498d48f891f906eee5ec287474d6'
@@ -37,7 +38,11 @@ PNG = base64.b64encode(b'\x89PNG\r\n\x1a\n' + b'\0' * 16).decode()
 DOCUMENT = {'data': encoded(), 'pages': 2}
 QUESTION = 'What colour is the heron, and how much does the kettle hold? One line.'
 # The types whose capabilities say they read a PDF.
-READERS = ('anthropic', 'gemini', 'openai_official')
+READERS = ('anthropic', 'gemini', 'openai_official', 'openrouter', 'vercel')
+# Those of them where only a model whose details say so reads one: silence is a no.
+GATEWAYS = ('openrouter', 'vercel')
+# What a model that reads a PDF has in its details, in both the forms a type gives them.
+READING = {'capabilities': ['completion', 'documents'], 'supports': {'documents': True}}
 NARROW, WIDE = {'max_input_tokens': 200000, 'max_tokens': 64000}, {'max_input_tokens': 1000000, 'max_tokens': 64000}
 MARK = {'type': 'ephemeral'}
 
@@ -123,9 +128,11 @@ class MeasureTests(unittest.TestCase):
     """A PDF counted by its pages at the figure its host's type gives, never by its bytes."""
 
     def test_each_type_s_figure_is_its_own(self):
-        self.assertEqual([cls.capabilities.page_tokens for cls in (AnthropicProvider, GeminiProvider, OpenAIProvider)],
-                         [1600, 520, 1000])
-        self.assertEqual((anthropic.PAGE_TOKENS, gemini.PAGE_TOKENS, platform.PAGE_TOKENS), (1600, 520, 1000))
+        self.assertEqual([cls.capabilities.page_tokens for cls in (
+            AnthropicProvider, GeminiProvider, OpenAIProvider, OpenRouterProvider, vercel.VercelProvider)],
+                         [1600, 520, 1000, 1600, 1600])
+        self.assertEqual((anthropic.PAGE_TOKENS, gemini.PAGE_TOKENS, platform.PAGE_TOKENS, openrouter.PAGE_TOKENS),
+                         (1600, 520, 1000, 1600))
         for kind, cls in PROVIDERS.items():
             with self.subTest(kind=kind):
                 self.assertEqual(cls.capabilities.documents, kind in READERS)
@@ -430,6 +437,128 @@ class OpenAIChatTests(Host, ChatCase):
         self.assertEqual(self.bodies(), [])
 
 
+class GatewayHandler(Handler):
+    """Answers a chat with the next of the server's `replies`: its lines, or (status, body) for a refusal."""
+
+    def do_POST(self):
+        reply = self.server.replies[0]
+        if isinstance(reply, list):
+            return super().do_POST()
+        self.server.received.append((self.path, json.loads(self.rfile.read(int(self.headers['Content-Length'])))))
+        status, body = self.server.replies.pop(0)
+        self.send_response(status)
+        self.end_headers()
+        self.wfile.write(json.dumps(body).encode())
+
+
+class GatewayHost(Host):
+    """OpenRouter and the Vercel AI Gateway at a loopback server, each with models of its recorded list: one that
+    reads files, one that does not and, where the list has one, one it says nothing of."""
+    MODELS = {'openrouter': ('google/gemini-4-neon', 'thinkingmachines/inkling-2-mini'),
+              'vercel': ('alibaba/qwen3.7-flash', 'mistral/mistral-nemo', 'scaledown/scaledown-summarize-1')}
+    ENGINE = [{'id': 'file-parser', 'pdf': {'engine': 'native'}}]
+
+    def gateway(self, kind):
+        """The id of a host of the type `kind`, made here; its models' details are the type's own."""
+        self.server.RequestHandlerClass = GatewayHandler
+        self.server.received.clear()
+        address = f'{self.url}/{kind}'
+        moved = patch.object(PROVIDERS[kind], 'fixed_url', address)
+        moved.start()
+        self.addCleanup(moved.stop)
+        self.db.hosts.add_host(kind, kind, address, False, provider=kind)
+        listed = json.loads((Path(__file__).parent / 'fixtures' / f'{kind}_models.json').read_text(encoding='utf-8'))
+        describe = {'openrouter': openrouter, 'vercel': vercel}[kind].describe
+        made = [(entry['id'], describe(entry)) for entry in listed['data'] if entry['id'] in self.MODELS[kind]]
+        self.assertEqual({name for name, _details in made}, set(self.MODELS[kind]))
+        catalog = self.context.services.catalog
+        others = catalog.models
+        patched = patch.object(catalog, 'models', side_effect=lambda connection, cancel=None, refresh=False:
+                               made if connection.kind == kind else others(connection, cancel, refresh))
+        patched.start()
+        self.addCleanup(patched.stop)
+        return kind
+
+    def bodies(self):
+        """The body of each chat asked for, in order."""
+        self.assertLessEqual({path.split('/', 2)[2] for path, _body in self.server.received}, {'v1/chat/completions'})
+        return [body for _path, body in self.server.received]
+
+    @staticmethod
+    def answer_of(text='Grey.'):
+        """The lines of a reply."""
+        return [b'data: ' + json.dumps({'choices': [{'index': 0, 'delta': {'content': text},
+                                                     'finish_reason': 'stop'}]}).encode(), b'data: [DONE]']
+
+    @staticmethod
+    def content(text, *files):
+        """A user message's content with PDFs, as a gateway is sent it."""
+        return [{'type': 'file', 'file': {'filename': 'document.pdf',
+                                          'file_data': 'data:application/pdf;base64,' + encoded(data)}}
+                for data in files] + [{'type': 'text', 'text': text}]
+
+
+class GatewayChatTests(GatewayHost, ChatCase):
+    """A chat through the engine on each scripted gateway (WP-320)."""
+
+    def ask(self, kind, prompt, model, context_id=None, images=(), reply=None):
+        self.server.replies[:] = [reply or self.answer_of()]
+        settings = RequestSettings(target=ModelTarget(kind, None, model), wire=WireOptions(), view=ViewState())
+        return self.made(prompt, context_id, settings, images=images)
+
+    def end(self, task):
+        return self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[-1]['metadata'][ev.TUREEN]
+
+    def test_a_pdf_goes_with_its_turn_and_the_next_and_never_to_a_model_that_lists_none(self):
+        for kind in GATEWAYS:
+            with self.subTest(kind=kind):
+                host = self.gateway(kind)
+                reader, *others = self.MODELS[kind]
+                first = self.ask(host, QUESTION, reader, images=[encoded()])
+                self.assertEqual(first['status']['state'], rec.COMPLETED)
+                held = {'role': 'user', 'content': self.content(QUESTION, TWO_PAGES)}
+                self.assertEqual(self.bodies()[-1]['messages'], [held])
+                bare = estimate_context([{'role': 'user', 'content': QUESTION}], WireOptions())
+                self.assertEqual(self.end(first)['contextEstimate']['parts']['prompt'] - bare['parts']['prompt'], 3200)
+                second = self.ask(host, 'Which page?', reader, first['contextId'])
+                self.assertEqual(self.bodies()[-1]['messages'], [
+                    held, {'role': 'assistant', 'content': 'Grey.'}, {'role': 'user', 'content': 'Which page?'}])
+                self.assertIsNone(self.end(second).get('historyDocumentsOmitted'))
+                engine = self.ENGINE if kind == 'openrouter' else None
+                self.assertEqual([body.get('plugins') for body in self.bodies()], [engine] * 2)
+                for model in others:
+                    task = self.ask(host, 'And now?', model, first['contextId'])
+                    self.assertEqual(task['status']['state'], rec.COMPLETED)
+                    body = self.bodies()[-1]
+                    self.assertEqual((body['model'], body['messages'][0]), (model, {'role': 'user', 'content': QUESTION}))
+                    self.assertNotIn('"file', json.dumps(body))
+                    self.assertNotIn('plugins', body)
+                    self.assertIs(self.end(task)['historyDocumentsOmitted'], True)
+
+    def test_a_model_that_lists_none_is_refused_one_of_its_own_turn(self):
+        for kind in GATEWAYS:
+            host = self.gateway(kind)
+            for model in self.MODELS[kind][1:]:
+                with self.subTest(kind=kind, model=model):
+                    task = self.ask(host, QUESTION, model, images=[encoded()])
+                    self.assertEqual((task['status']['state'], self.stored(task['id'])[-1][1]['message']),
+                                     (rec.FAILED, sent_files.remove_documents()))
+                    self.assertEqual(self.bodies(), [])
+
+    def test_a_gateway_s_refusal_of_a_pdf_is_said_in_its_own_words(self):
+        # As Vercel answered two models that take no files (WP-317: `out/vercel-pdf-*.json`), cut to the error.
+        host = self.gateway('vercel')
+        for words, name in (("'Non-image file content parts' functionality not supported.",
+                             'AI_UnsupportedFunctionalityError'), ('Bad Request', 'AI_APICallError')):
+            with self.subTest(words=words):
+                error = {'message': words, 'type': name, 'param': {'error': words, 'statusCode': 400, 'name': name,
+                                                                   'message': words, 'type': name}}
+                task = self.ask(host, QUESTION, self.MODELS['vercel'][0], images=[encoded()],
+                                reply=(400, {'error': error, 'providerMetadata': {'gateway': {}}}))
+                self.assertEqual((task['status']['state'], self.stored(task['id'])[-1][1]['message']),
+                                 (rec.FAILED, words))
+
+
 class LeftOutTests(unittest.TestCase):
     """A model that reads no PDF is never sent one: `chat_run.prepare` leaves them out of every message, for every
     type but those that read them (`READERS`), and the reply's end says so."""
@@ -446,8 +575,10 @@ class LeftOutTests(unittest.TestCase):
         for kind, cls in PROVIDERS.items():
             with self.subTest(kind=kind):
                 connection = cls(cls.fixed_url or 'http://127.0.0.1:9', 'h1')
-                reads = chat_run.reads_documents(connection, None)
+                reads = chat_run.reads_documents(connection, READING)
                 self.assertEqual(reads, kind in READERS)
+                # A model nothing is known of: the type's record, but on a gateway, where it is taken as reading none.
+                self.assertEqual(chat_run.reads_documents(connection, None), reads and kind not in GATEWAYS)
                 messages, base = self.prepare(connection, reads)
                 held = [message.get('documents') for message in messages if message.get('documents')]
                 if reads:

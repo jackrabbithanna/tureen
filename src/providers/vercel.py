@@ -1,11 +1,11 @@
 """Vercel AI Gateway: the OpenAI-compatible chat API at one address, with a public list that describes each model."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from gettext import gettext as _
 
 from . import imaging, systemone
-from .base import Capabilities, named
+from .base import Capabilities, named, supports
 from .openai import OpenAICompatibleProvider, effort, find, fingerprint, narrowed, table
-from .openrouter import EFFORTS
+from .openrouter import EFFORTS, PAGE_TOKENS
 from .transport import ProviderError, error_text
 
 URL = 'https://ai-gateway.vercel.sh'
@@ -74,7 +74,8 @@ def describe(model):
     parameters = [name for name in model.get('supported_parameters') or [] if isinstance(name, str)]
     levels = thinking_levels(model)
     tags = model.get('tags')
-    offered = {'tools': 'tools' in parameters, 'thinking': levels is not None}
+    # A chat model reads a PDF where it has this tag. Without tags it is taken as reading none.
+    offered = {'documents': tagged(model, 'file-input'), 'tools': 'tools' in parameters, 'thinking': levels is not None}
     result: dict = {'supported_parameters': parameters}
     if isinstance(tags, list):
         # The list answers for every model with tags, so a capability not listed here is one it lacks.
@@ -165,7 +166,8 @@ class VercelProvider(OpenAICompatibleProvider):
                                 # Few models answer a box question; the gateway says so for one that does not.
                                 decisions=True, decision_images=True, decision_boxes=True,
                                 decision_image_formats=systemone.ASSET_FORMATS,
-                                image_generation=True, image_references=True)
+                                image_generation=True, image_references=True,
+                                documents=True, page_tokens=PAGE_TOKENS)
 
     @classmethod
     def check_url(cls, url):
@@ -184,7 +186,9 @@ class VercelProvider(OpenAICompatibleProvider):
         return super()._explain(status, detail)
 
     def model_capabilities(self, details):
-        return narrowed(self.capabilities, details)
+        caps = narrowed(self.capabilities, details)
+        # A model whose details do not say it reads a PDF is taken as reading none.
+        return replace(caps, documents=caps.documents and supports(details, 'documents') is True)
 
     def caches(self, model):
         return isinstance(model, str) and model.startswith(CACHE_MARKED)

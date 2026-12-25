@@ -13,6 +13,9 @@ IMAGE_BYTES = 50 * 1024 * 1024
 RAW_BYTES = 256 * 1024
 # A PDF's media type: a chat sends one as a document, to a host and model that read them.
 PDF = 'application/pdf'
+# The name every PDF is sent to a model's host under, where the host takes one: a stored attachment keeps no name of the
+# person's file.
+FILE_NAME = 'document.pdf'
 # A file's media type by its first bytes.
 MAGIC = ((b'\x89PNG\r\n\x1a\n', 'image/png'), (b'\xff\xd8\xff', 'image/jpeg'), (b'GIF87a', 'image/gif'),
          (b'GIF89a', 'image/gif'), (b'%PDF-', 'application/pdf'))
@@ -86,5 +89,5 @@ def named_text(name: str, text: str) -> str:
     return f'{name}:\n{text}'
 
 
-__all__ = ['IMAGE_BYTES', 'MAGIC', 'MOST_BYTES', 'PDF', 'RAW_BYTES', 'is_pdf', 'is_pdf_type', 'media_of', 'named_text', 'no_documents',
-           'pdf_pages', 'remove_documents', 'size_words']
+__all__ = ['FILE_NAME', 'IMAGE_BYTES', 'MAGIC', 'MOST_BYTES', 'PDF', 'RAW_BYTES', 'is_pdf', 'is_pdf_type', 'media_of',
+           'named_text', 'no_documents', 'pdf_pages', 'remove_documents', 'size_words']

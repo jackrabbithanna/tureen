@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass, replace
 from gettext import gettext as _
 
-from ..sent_files import PDF
+from ..sent_files import FILE_NAME, PDF
 from . import imaging, systemone
 from .base import (WEB_SEARCH, Capabilities, function_tools, host_search, keep_refused, named, refused_before,
                    supports)
@@ -118,8 +118,6 @@ OPENED = ('open_page', 'find_in_page')
 PAGE_TOKENS = 1000
 # The most bytes the files of one request may hold, by OpenAI's guide, which states no limit of pages.
 MOST_FILES = 50000000
-# The name every PDF is sent under: a stored attachment keeps no name of the person's file.
-FILE_NAME = 'document.pdf'
 
 # What a reply carries for the next request (`carried`): a reasoning item's encrypted content, asked for with
 # `include` on a model that reasons and nothing stored (measured on 2026-12-13, WP-242), and sent back as

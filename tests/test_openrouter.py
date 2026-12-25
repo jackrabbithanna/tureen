@@ -1,9 +1,13 @@
 """The OpenRouter host type against a loopback server that answers with a recorded catalog."""
 import json
+import os
 import unittest
+from dataclasses import replace
+from pathlib import Path
 from unittest.mock import patch
 
 from gi.repository import Gdk
+from pdf_kit import TWO_PAGES, encoded, pdf
 from src.credentials import CredentialError
 from src.host_manager import HostEditDialog
 from src.providers import PROVIDERS, OpenRouterProvider, ProviderError, supports
@@ -12,6 +16,7 @@ from src.providers.openai import cache_marked, fingerprint
 from src.providers.openrouter import thinking_levels
 from test_lmstudio import SCHEMA, HostFixture, KeyChecks, Loopback
 from test_openai import DONE, USER, Handler, event, vectors
+from test_ui import pump_until
 from host_kit import host_types
 
 PNG = 'iVBORw0KGgoAAAAAAAAAAAAAAAAAAAAA'
@@ -176,8 +181,8 @@ class ModelTests(Catalog, KeyChecks, unittest.TestCase):
         self.assertEqual(provider.show_model(COHERE), {
             'capabilities': ['embedding', 'vision'], 'context_length': 128000,
             'pricing': {'prompt': '0.00000008', 'completion': '0', 'image_token': '0.0000004'}})
-        # It lists no parameters, so nothing about the host's options is narrowed by it.
-        self.assertIs(provider.model_capabilities(free), provider.capabilities)
+        # It lists no parameters, so nothing about the host's options is narrowed by it; it reads no PDF.
+        self.assertEqual(provider.model_capabilities(free), replace(provider.capabilities, documents=False))
         self.embedder(BGE).update(context_length='8194', pricing=None)
         self.assertEqual(provider.show_model(BGE), {'capabilities': ['embedding']})
         self.assertIsNone(provider.embedding_context(BGE))
@@ -260,7 +265,8 @@ class DeclarationTests(unittest.TestCase):
         offered = {name for name, value in vars(caps).items() if value is True}
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'logprobs',
                                    'thinking_text', 'sampling_extras', 'decisions', 'decision_images',
-                                   'decision_boxes', 'image_generation', 'image_references', 'image_embeddings'})
+                                   'decision_boxes', 'image_generation', 'image_references', 'image_embeddings',
+                                   'documents'})
         self.assertEqual(cls(cls.fixed_url)._address('/embeddings/models'),
                          'https://openrouter.ai/api/v1/embeddings/models')
         self.assertEqual(caps.options_notice, '')
@@ -308,6 +314,27 @@ class HostTests(Catalog, HostFixture, unittest.TestCase):
                              (ROUTER, (True, True, '', True, [None, False, True]))):
             with self.subTest(model=model):
                 self.assertEqual(self.shown(self.select(tab, model)), shown)
+
+    def test_the_composer_takes_a_pdf_for_a_model_that_lists_files_alone(self):
+        tab = self.make_tab(TEXT)
+        path = os.path.join(self.temp.name, 'birds.pdf')
+        Path(path).write_bytes(TWO_PAGES)
+        composer = tab.chat_input
+        for model in (TEXT, EFFORTS):
+            with self.subTest(model=model), patch.object(composer, '_toast') as toast:
+                self.select(tab, model)
+                self.assertFalse(composer.document_support)
+                composer.import_images([path])
+                pump_until(lambda: toast.called and not composer.pending_imports)
+                self.assertEqual((toast.call_args.args, composer.get_images()),
+                                 (('This model does not read documents.',), []))
+        self.select(tab, MANDATORY)
+        self.assertTrue(composer.document_support)
+        composer.import_images([path])
+        pump_until(lambda: composer.document_pages() == {encoded(): 2} and not composer.pending_imports)
+        body = self.send(tab, 'What colour is the heron?')[1]
+        self.assertEqual([part['type'] for part in body['messages'][-1]['content']], ['file', 'text'])
+        self.assertNotIn('birds', json.dumps(body))
 
     def test_tab_sends_the_key_and_the_reasoning_object(self):
         tab = self.make_tab(TEXT)
@@ -487,6 +514,69 @@ class CacheTests(Catalog, unittest.TestCase):
                              DONE]
         last = list(self.provider().chat(self.MARKED[0], USER))[-1]
         self.assertEqual((last['prompt_eval_cached_count'], last['prompt_eval_cache_write_count']), (0, 0))
+
+
+class DocumentTests(Catalog, unittest.TestCase):
+    """A PDF through the service (WP-320): who reads one, by the list, and the body that holds one."""
+    # The one engine that is never charged; no other is ever named.
+    ENGINE = [{'id': 'file-parser', 'pdf': {'engine': 'native'}}]
+    DOCUMENT = {'data': encoded(), 'pages': 2}
+
+    def part(self, data=TWO_PAGES):
+        return {'type': 'file', 'file': {'filename': 'document.pdf',
+                                         'file_data': 'data:application/pdf;base64,' + encoded(data)}}
+
+    def asked(self, *messages, model=MANDATORY):
+        return self.provider().request_body(model, list(messages))
+
+    def test_a_model_whose_entry_lists_files_reads_one_and_no_other_does(self):
+        provider = self.provider()
+        for model in LISTED:
+            with self.subTest(model=model):
+                details = provider.show_model(model)
+                reads = model in (MANDATORY, ROUTER)
+                self.assertIs('file' in self.entry(model)['architecture']['input_modalities'], reads)
+                self.assertIs(supports(details, 'documents'), reads)
+                self.assertIs(provider.model_capabilities(details).documents, reads)
+        self.entry(MANDATORY)['architecture'] = None
+        self.assertIs(supports(provider.show_model(MANDATORY), 'documents'), False)
+        # No embedding or decision model, whatever its entry lists.
+        files = {'id': 'x', 'architecture': {'input_modalities': ['text', 'file']}}
+        for details in (openrouter.describe_embedding(files), openrouter.describe_decision(files),
+                        openrouter.describe_image(files), None, {}):
+            with self.subTest(details=details):
+                self.assertFalse(provider.model_capabilities(details).documents)
+
+    def test_the_part_before_the_text_and_the_images(self):
+        user = {'role': 'user', 'content': 'Q', 'documents': [self.DOCUMENT]}
+        text, picture = {'type': 'text', 'text': 'Q'}, {'type': 'image_url', 'image_url': {
+            'url': 'data:image/png;base64,' + PNG}}
+        other = pdf('One page.')
+        for message, content in ((user, [self.part(), text]), (dict(user, content=''), [self.part()]),
+                                 (dict(user, images=[PNG]), [self.part(), text, picture]),
+                                 (dict(user, documents=[{'data': encoded(other), 'pages': 1}, self.DOCUMENT]),
+                                  [self.part(other), self.part(), text])):
+            with self.subTest(content=[part['type'] for part in content]):
+                body = self.asked(message)
+                self.assertEqual(body['messages'], [{'role': 'user', 'content': content}])
+                self.assertEqual((body['plugins'], body['provider']), (self.ENGINE, {'require_parameters': True}))
+        # One of an earlier turn stays with its own message, and is sent again.
+        later = self.asked(user, {'role': 'assistant', 'content': 'A'}, {'role': 'user', 'content': 'And?'})
+        self.assertEqual(later['messages'], [{'role': 'user', 'content': [self.part(), text]},
+                                             {'role': 'assistant', 'content': 'A'}, {'role': 'user', 'content': 'And?'}])
+        self.assertEqual(later['plugins'], self.ENGINE)
+        # A cache's marker goes on the text, never on the file.
+        marked = self.asked(user, model='anthropic/claude-haiku-5.5')
+        self.assertEqual(marked['messages'][0]['content'], [self.part(), dict(text, cache_control=MARK)])
+
+    def test_a_request_with_no_pdf_is_the_same_bytes_as_before(self):
+        history = [SYSTEM, {'role': 'user', 'content': 'Look', 'images': [PNG], 'documents': []},
+                   {'role': 'assistant', 'content': 'Seen.'}, {'role': 'user', 'content': 'Then?'}]
+        self.assertEqual(json.dumps(self.asked(*history)), (
+            '{"model": "' + MANDATORY + '", "messages": [{"role": "system", "content": "Be brief."}, '
+            '{"role": "user", "content": [{"type": "text", "text": "Look"}, {"type": "image_url", "image_url": '
+            '{"url": "data:image/png;base64,' + PNG + '"}}]}, {"role": "assistant", "content": "Seen."}, '
+            '{"role": "user", "content": "Then?"}], "stream": true, "stream_options": {"include_usage": true}, "provider": {"require_parameters": true}}'))
 
 
 if __name__ == '__main__':

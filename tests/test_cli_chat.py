@@ -45,6 +45,7 @@ from test_cli_approval import AT_PROMPT, Screen, resumed, within
 from test_cli_run import RUN_ID, Terminal
 from test_cli_run import Child as CommandChild
 from test_daemon import cmdline, ours, signal_exactly
+from test_documents import GATEWAYS, GatewayHost
 from test_openai_search import NANO, Host, ended
 from test_openai_search import said as answered
 
@@ -493,6 +494,32 @@ class OpenAIDocumentTests(Host, Case):
             {'type': 'input_file', 'filename': 'document.pdf', 'file_data': 'data:application/pdf;base64,' + encoded()},
             {'type': 'input_text', 'text': 'What colour is the heron?'}]}])
         self.assertNotIn('birds', json.dumps(body))
+
+
+class GatewayDocumentTests(GatewayHost, Case):
+    """`--document` on each scripted gateway (WP-320): sent to a model whose list entry says it reads files, and
+    refused for one whose entry does not."""
+
+    def test_a_pdf_is_sent_to_a_model_that_lists_files_and_refused_for_one_that_does_not(self):
+        path = self.file('birds.pdf', TWO_PAGES)
+        for kind in GATEWAYS:
+            host = self.gateway(kind)
+            reader, *others = self.MODELS[kind]
+            with self.subTest(kind=kind):
+                self.server.replies[:] = [self.answer_of()]
+                self.assertEqual(self.tureen('chat', '--host', host, '--model', reader, '--document', path,
+                                             'What colour is the heron?'), (statuses.OK, 'Grey.\n', ''))
+                body, = self.bodies()
+                self.assertEqual(body['messages'], [
+                    {'role': 'user', 'content': self.content('What colour is the heron?', TWO_PAGES)}])
+                self.assertNotIn('birds', json.dumps(body))
+            for model in others:
+                with self.subTest(kind=kind, model=model):
+                    status, out, err = self.tureen('chat', '--host', host, '--model', model, '--document', path, 'Read.')
+                    self.assertEqual(out, '')
+                    self.assertIn('Remove the PDFs or select a model that reads documents to send.', err)
+                    self.assertNotEqual(status, statuses.OK)
+                    self.assertEqual(len(self.bodies()), 1)
 
 
 class SchemaTests(Case):
