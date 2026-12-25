@@ -413,7 +413,7 @@ class OpeningTests(ServerCase):
         self.assertTrue(card['capabilities']['streaming'])
         self.assertEqual(card['capabilities']['extensions'][0]['uri'], rec.EXT)
         self.assertTrue(card['capabilities']['extensions'][0]['required'])
-        self.assertEqual([skill['id'] for skill in card['skills']], list(rec.KINDS))
+        self.assertEqual([skill['id'] for skill in card['skills']], [name for name in rec.KINDS if name != rec.COMPACT])
         again = raw.initialize()
         self.assertEqual(again['error']['code'], -32600)
         self.assertEqual(raw.request(2, 'GetTask', {'id': 'x'})['error']['code'], -32001)
@@ -941,7 +941,7 @@ class DaemonTests(unittest.TestCase):
         noticed: list = []
         client.on(LIST_CHANGED, noticed.append)
         card = client.server['agentCard']
-        self.assertEqual([skill['id'] for skill in card['skills']], list(rec.KINDS))
+        self.assertEqual([skill['id'] for skill in card['skills']], [name for name in rec.KINDS if name != rec.COMPACT])
         task = client.call('SendMessage', started('reply'), WAIT)['task']
         stream = client.stream('events/subscribe', {'taskId': task['id']})
         events = stream.wait(WAIT)
