@@ -2955,6 +2955,15 @@ msgstr "“{0}”에 암호가 있습니다. 암호가 없는 사본을 첨부�
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "이 PDF에 암호가 있습니다. 암호가 없는 사본을 첨부하세요."
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "이 PDF에는 읽을 수 있는 텍스트가 없습니다. 스캔본일 수 있습니다. 모델 {0}은(는) PDF를 텍스트로만 읽습니다."
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "이 PDF를 텍스트로 읽는 데 시간이 너무 오래 걸렸습니다."
+
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
 msgstr "이 모델은 문서를 읽지 않습니다."
@@ -3334,6 +3343,28 @@ msgstr[0] "{0}페이지"
 #: src/widgets/chat_input.py src/widgets/chat_view.py
 msgid "PDF"
 msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "텍스트로 전송"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "읽는 중…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "보낼 텍스트 없음"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "{0}페이지에 텍스트가 없습니다"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "이 모델은 PDF를 읽지 않으므로 텍스트만 보냅니다. 표, 단, 그림은 손실될 수 있으며 스캔본은 읽을 수 없습니다."
 
 #: src/widgets/chat_input.py
 msgid "Remove PDF"
@@ -8712,8 +8743,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "프롬프트와 함께 보낼 이미지. 여러 번 지정할 수 있습니다"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "프롬프트와 함께 문서를 읽는 모델에 보낼 PDF. 여러 번 지정할 수 있습니다"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "프롬프트와 함께 보낼 PDF. PDF를 읽지 않는 모델에는 그 텍스트를 보냅니다. 여러 번 지정할 수 있습니다"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "{0}의 텍스트를 보냅니다. {1}은(는) PDF를 텍스트로만 읽습니다."
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -14485,10 +14521,6 @@ msgstr "편집 중인 메시지가 더 이상 채팅의 현재 턴이 아니므�
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "이 턴에는 이미지가 있습니다: 다시 실행하려면 이미지 지원 모델을 선택하세요."
-
-#: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "이 차례에는 PDF가 있습니다: 다시 실행하려면 문서를 읽는 모델을 선택하세요."
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

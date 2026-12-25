@@ -3039,6 +3039,15 @@ msgstr "“{0}” parolalı. Parolasız bir kopyasını ekleyin."
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "Bu PDF parolalı. Parolasız bir kopyasını ekleyin."
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "Bu PDF’de okunabilecek metin yok: bir tarama olabilir. {0} modeli PDF’leri yalnızca metin olarak okur."
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "Bu PDF’yi metin olarak okumak çok uzun sürdü."
+
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
 msgstr "Bu model belge okumuyor."
@@ -3433,6 +3442,29 @@ msgstr[1] "{0} sayfa"
 #: src/widgets/chat_input.py src/widgets/chat_view.py
 msgid "PDF"
 msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "Metin olarak gönderilir"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "Okunuyor…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "Gönderilecek metin yok"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "{0}. sayfada metin yok"
+msgstr[1] "{0} numaralı sayfalarda metin yok"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "Bu model PDF okumuyor: yalnızca metin gönderilir. Tablolar, sütunlar ve şekiller kaybolabilir; bir tarama okunamaz."
 
 #: src/widgets/chat_input.py
 msgid "Remove PDF"
@@ -8894,8 +8926,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "İstemle birlikte gönderilecek bir görsel. Birden fazla kez verilebilir"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "İstemle birlikte belge okuyan bir modele gönderilecek PDF. Birden fazla kez verilebilir"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "İstemle birlikte gönderilecek PDF; PDF okumayan bir modele metni gönderilir. Birden fazla kez verilebilir"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "{0} dosyasının metni gönderiliyor: {1} PDF’leri yalnızca metin olarak okur."
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -14704,10 +14741,6 @@ msgstr "Düzenlenen ileti artık sohbetin geçerli sıralarından biri değil, b
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "Bu sırada görüntüler var: yeniden çalıştırmak için görsel destekli bir model seçin."
-
-#: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "Bu turda PDF’ler var: yeniden çalıştırmak için belge okuyan bir model seçin."
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

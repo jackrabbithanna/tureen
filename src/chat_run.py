@@ -4,8 +4,8 @@ the request a tab or a call fills in, the context a turn is sent with, and the k
 A turn's context is built as the chat before the engine built it (`session.api_messages`, `ChatStrategy.begin`):
 the session's current messages in their order, the system prompt first, a reply with nothing said and no calls
 left out, thinking sent back, a host's calls as the log keeps them followed by their results (`context_of`), the
-images of every turn unless the model is known not to see them, its PDFs (`documents`) only where the model reads
-them, and the passages found for this turn added to its
+images of every turn unless the model is known not to see them, its PDFs (`documents`) where the model reads them and
+their text in their place where it does not (`pdf_text`), and the passages found for this turn added to its
 message alone. What a reply carried for its provider goes back with it (`carried`), to the host, type and model that
 made it alone (`providers.carried_for`).
 The messages are the run store's derived rows; what the rows leave out (thinking, a call as the host made it,
@@ -38,6 +38,7 @@ from typing import Optional
 import jsonschema
 from gi.repository import Gio
 
+from . import pdf_text
 from .artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from .context import estimate_context
 from .engine import events as ev
@@ -444,7 +445,7 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
     (`CannotSend` for what has to change first, as the tab says it; ProviderError for an address that is not one, or
     a host that cannot say). `images` says whether this turn attaches any, `documents` whether it attaches a PDF.
     Asks the host for its models, and for the model's details when the catalog holds none, so it is called off the
-    main loop."""
+    main loop. A chat says no `documents`: a model that reads no PDF is sent its text (`prepare`)."""
     cancellable = cancellable or Gio.Cancellable()
     host = app.storage.get_host(target['hostId']) if target.get('hostId') else None
     if not host:
@@ -1419,14 +1420,16 @@ def _name_of(call):
 # agent's loop (`agent.loop`).
 
 def prepare(app, context, said, wire, retrieval, sees, asking, connection, model, reads=False,
-            window=contexts.Window(None)):
+            window=contexts.Window(None), texts=None, cancel=None):
     """(messages, base): what the host is sent, the system prompt first and the passages on the turn's own
     message, and what its reply's end says however it ends; or the failure of the run. `said` is the context
     (`context_of`), `asking` whether the host has not been asked in this run yet; what the replies carried goes only
     to the host `connection`, its type and `model`, where they made it (`providers.carried_for`). A model that does
-    not read PDFs (`reads` false, as for every type whose capabilities do not say `documents`) is sent none: the
-    history's are left out and the reply's end says so. Each PDF sent is its base64 and its pages. `window` is
-    the model's context, which the estimate warns against (`window_of`)."""
+    not read PDFs (`reads` false, as for every type whose capabilities do not say `documents`) is sent none. With
+    `texts` (`pdf_text.Held`, a chat's) it is sent the text of each in its place, before the words of the message that
+    holds it (`_with_texts`), taken out until `cancel` is set, and the reply's end says so only where one could not be;
+    without it (an agent's run) the history's are left out and the reply's end says so. Each PDF sent is its base64 and
+    its pages. `window` is the model's context, which the estimate warns against (`window_of`)."""
     kept = said
     # A model known not to see images is sent none of the history's (it was refused one of its own).
     omitted = sees is False and any('images' in message for message in said)
@@ -1436,10 +1439,9 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
     if omitted:
         for message in said:
             message.pop('images', None)
-    if left_out:
-        for message in said:
-            message.pop('documents', None)
     try:
+        if left_out:
+            left_out = _with_texts(context, said, texts, model, cancel)
         for message in said:
             if 'images' in message:
                 message['images'] = [_image(context, artifact_id) for artifact_id in message['images']]
@@ -1455,10 +1457,13 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
         return context.fail(_('Error occurred.'), 'artifact', metadata=_not_asked() if asking else None)
     except Unreadable as exc:
         return context.fail(str(exc), 'artifact', metadata=_not_asked() if asking else None)
-    # As the window estimated it: over the history it kept, its images among it; its PDFs as they go, none where the
-    # model reads none, each counted by its pages.
+    except RequestCancelled:
+        context.check()
+        return context.fail(_('Stopped'), 'cancelled', metadata=_not_asked() if asking else None)
+    # As the window estimated it: over the history it kept, its images among it; its PDFs as they go, each counted by
+    # its pages, or by its text where that is what is sent.
     estimate = estimate_context([dict({key: value for key, value in before.items() if key != 'documents'},
-                                      **({'documents': after['documents']} if after.get('documents') else {}))
+                                      **{key: after[key] for key in ('content', 'documents') if after.get(key)})
                                  for before, after in zip(kept, said)], wire, retrieval,
                                 connection.capabilities.page_tokens, window.limit, window.source,
                                 contexts.near_share(context.settings))
@@ -1475,7 +1480,46 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
 
 
 class Unreadable(ValueError):
-    """A PDF of this turn that cannot be read as one, in words (`sent_files.pdf_pages`)."""
+    """A PDF of this turn that cannot be read as one, or as text, in words (`sent_files.pdf_pages`, `pdf_text`)."""
+
+
+def _with_texts(context, said, texts, model, cancel):
+    """Take the PDFs out of the messages `said` for a model that reads none and, with `texts`, put the text of each
+    before its message's words (`pdf_text.block`): whether any was left out."""
+    left_out = False
+    for message in said:
+        documents = message.pop('documents', None) or []
+        found = [None if texts is None else _text_of(context, document['id'], texts, model, cancel)
+                 for document in documents]
+        blocks = [pdf_text.block(text, place, len(documents)) for place, text in enumerate(found, 1)
+                  if text is not None]
+        if blocks:
+            message['content'] = '\n\n'.join([*blocks, *([message['content']] if message.get('content') else [])])
+        left_out = left_out or len(blocks) < len(documents)
+    return left_out
+
+
+def _text_of(context, artifact_id, texts, model, cancel):
+    """The text of a PDF of the context (`pdf_text.PdfText`), held in `texts` once it is taken out. One of this
+    turn's that has none that can be sent fails the run in words (`Unreadable`), one of this turn's that is gone too
+    (KeyError); an earlier turn's is None, and is not tried again while the engine runs."""
+    ours = _this_turns(context, artifact_id)
+    found = texts.get(artifact_id)
+    if found is not None or (artifact_id in texts and not ours):
+        return found
+    try:
+        found = pdf_text.take_out(context.read_artifact(artifact_id)[0], model, cancel)
+    except KeyError:
+        if ours:
+            raise
+        log.warning('Chat %s: an earlier turn\'s PDF %s is gone; it is not sent', context.task_id, artifact_id)
+        return None
+    except pdf_text.Unsendable as exc:
+        if ours:
+            raise Unreadable(str(exc)) from None
+        log.warning('Chat %s: an earlier turn\'s PDF %s cannot be sent as text', context.task_id, artifact_id)
+    texts.keep(artifact_id, found)
+    return found
 
 
 def _this_turns(context, artifact_id):
@@ -1790,6 +1834,8 @@ class ChatKind(RunKind):
 
     def __init__(self, context):
         self.app = context
+        # The text of the PDFs sent to models that read none, held while the engine runs.
+        self.texts = pdf_text.Held()
 
     @staticmethod
     def check_record(record):
@@ -1925,9 +1971,9 @@ class ChatKind(RunKind):
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
         parts = (context.message or {}).get('parts', [])
-        images, documents = attached_kinds(context.message) if first_ask else (False, False)
+        images = attached_kinds(context.message)[0] if first_ask else False
         try:
-            host, connection, sees, details = check_target(app, record['target'], sending, images, cancel, documents)
+            host, connection, sees, details = check_target(app, record['target'], sending, images, cancel)
             if first_ask and knowledge.get('enabled') and choice != WITHOUT:
                 validate_rag(knowledge)
         except RequestCancelled:
@@ -1969,7 +2015,7 @@ class ChatKind(RunKind):
             sending = dataclasses.replace(sending, tools=[*([entry] if entry else []), *(wire.tools or []),
                                                           *tools.wire_tools()] or None)
             prepared = prepare(app, context, said, sending, retrieval, sees, first_ask, connection, model,
-                               reads_documents(connection, details), window)
+                               reads_documents(connection, details), window, self.texts, cancel)
             if not isinstance(prepared, tuple):
                 return prepared
             messages, base = prepared

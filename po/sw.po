@@ -3056,6 +3056,15 @@ msgstr "“{0}” ina nenosiri. Ambatisha nakala isiyo na nenosiri."
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "PDF hii ina nenosiri. Ambatisha nakala isiyo na nenosiri."
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "PDF hii haina maandishi yanayoweza kusomwa: huenda ni skani. Modeli {0} husoma PDF kama maandishi tu."
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "Kusoma PDF hii kama maandishi kulichukua muda mrefu mno."
+
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
 msgstr "Modeli hii haisomi hati."
@@ -3458,6 +3467,29 @@ msgstr[1] "Kurasa {0}"
 #: src/widgets/chat_input.py src/widgets/chat_view.py
 msgid "PDF"
 msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "Hutumwa kama maandishi"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "Inasoma…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "Hakuna maandishi ya kutuma"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "Ukurasa {0} hauna maandishi"
+msgstr[1] "Kurasa {0} hazina maandishi"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "Modeli hii haisomi PDF: maandishi pekee hutumwa. Majedwali, safu wima na michoro inaweza kupotea, na skani haiwezi kusomwa."
 
 #: src/widgets/chat_input.py
 msgid "Remove PDF"
@@ -8933,8 +8965,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "Picha ya kutuma pamoja na ingizo. Inaweza kutolewa zaidi ya mara moja"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "PDF ya kutuma pamoja na kidokezo, kwa modeli inayosoma hati. Inaweza kutolewa zaidi ya mara moja"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "PDF ya kutuma pamoja na kidokezo; modeli isiyosoma PDF hutumiwa maandishi yake. Inaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "Inatuma maandishi ya {0}: {1} husoma PDF kama maandishi tu."
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -14744,10 +14781,6 @@ msgstr "Ujumbe unaohaririwa si mojawapo tena ya zamu za sasa za gumzo, kwa hivyo
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "Zamu hii ina picha: chagua modeli inayochakata picha ili kuiendesha tena."
-
-#: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "Zamu hii ina PDF: chagua modeli inayosoma hati ili kuiendesha tena."
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

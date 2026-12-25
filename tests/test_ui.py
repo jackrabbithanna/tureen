@@ -263,11 +263,11 @@ class UITests(unittest.TestCase):
         pump_until(lambda: widget.entry.read_draft() == notes)
         self.assertEqual(len(widget.restored_images), 1)
 
-    def test_a_copied_pdf_is_attached_only_by_a_chat_s_composer_and_refused_there_in_the_words_of_documents(self):
-        """WP-253: any other composer pastes a PDF's path as text, as before; a chat's attaches it, and on a model
-        that reads none says so in the words about documents, never those about images."""
+    def test_a_copied_pdf_is_attached_only_by_a_chat_s_composer(self):
+        """WP-253: any other composer pastes a PDF's path as text, as before; a chat's attaches it, on a model
+        that sees no image too, whatever it reads (WP-321)."""
         from gi.repository import Gio, GObject
-        from pdf_kit import TWO_PAGES
+        from pdf_kit import TWO_PAGES, encoded
         widget = self.picker()
         clipboard = widget.entry.view.get_clipboard()
         folder = tempfile.TemporaryDirectory()
@@ -289,9 +289,8 @@ class UITests(unittest.TestCase):
             widget.entry.clear_draft()
             widget.takes_documents, widget.image_support = True, False
             widget.entry.view.emit('paste-clipboard')
-            pump_until(lambda: said and not widget.pending_imports)
-        self.assertEqual((said, widget.restored_images, widget.entry.read_draft()),
-                         (['This model does not read documents.'], [], ''))
+            pump_until(lambda: widget.restored_images and not widget.pending_imports)
+        self.assertEqual((said, widget.restored_images, widget.entry.read_draft()), ([], [encoded(TWO_PAGES)], ''))
 
     def test_statistics_distinguish_missing_zero_and_speed(self):
         # A zero duration is reported, but gives no rate; a missing count is left out, a zero one is not.
@@ -891,7 +890,7 @@ class UITests(unittest.TestCase):
             self.sent(tab, 'describe this')
             self.assertIn('images', requests[0][0])
             model('completion')
-            self.assertFalse(tab.chat_input.attach_button.get_sensitive())
+            self.assertEqual(tab.chat_input.attach_button.get_tooltip_text(), 'Attach a PDF')  # and no image
             self.assertIn('only text history', tab.chat_input.capability_notice.get_text())
             self.sent(tab, 'continue without vision')
             self.assertTrue(all('images' not in msg for msg in requests[-1]))

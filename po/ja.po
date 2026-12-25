@@ -2954,6 +2954,15 @@ msgstr "「{0}」にはパスワードがあります。パスワードのない
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "この PDF にはパスワードがあります。パスワードのないコピーを添付してください。"
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "この PDF には読み取れるテキストがありません。スキャンの可能性があります。モデル {0} は PDF をテキストとしてのみ読みます。"
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "この PDF をテキストとして読み取るのに時間がかかりすぎました。"
+
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
 msgstr "このモデルはドキュメントを読みません。"
@@ -3333,6 +3342,28 @@ msgstr[0] "{0} ページ"
 #: src/widgets/chat_input.py src/widgets/chat_view.py
 msgid "PDF"
 msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "テキストとして送信"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "読み込み中…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "送信するテキストなし"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "{0} ページにテキストがありません"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "このモデルは PDF を読みません。テキストだけが送信されます。表、段組み、図は失われることがあり、スキャンは読めません。"
 
 #: src/widgets/chat_input.py
 msgid "Remove PDF"
@@ -8709,8 +8740,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "プロンプトと一緒に送る画像。複数回指定できます"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "プロンプトと一緒に、ドキュメントを読むモデルへ送る PDF。複数回指定できます"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "プロンプトと一緒に送る PDF。PDF を読まないモデルにはそのテキストが送られます。複数回指定できます"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "{0} のテキストを送信します: {1} は PDF をテキストとしてのみ読みます。"
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -14481,10 +14517,6 @@ msgstr "編集中のメッセージはもうチャットの現在のターンで
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "このターンには画像があります。もう一度実行するには画像対応モデルを選択してください。"
-
-#: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "このターンには PDF があります。再実行するにはドキュメントを読むモデルを選択してください。"
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

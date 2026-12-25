@@ -3069,6 +3069,15 @@ msgstr "Το «{0}» έχει κωδικό πρόσβασης. Επισυνάψ�
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "Αυτό το PDF έχει κωδικό πρόσβασης. Επισυνάψτε ένα αντίγραφο χωρίς κωδικό."
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "Αυτό το PDF δεν έχει κείμενο που να διαβάζεται: μπορεί να είναι σάρωση. Το μοντέλο {0} διαβάζει τα PDF μόνο ως κείμενο."
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "Η ανάγνωση αυτού του PDF ως κειμένου πήρε πολύ χρόνο."
+
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
 msgstr "Αυτό το μοντέλο δεν διαβάζει έγγραφα."
@@ -3475,6 +3484,29 @@ msgstr[1] "{0} σελίδες"
 #: src/widgets/chat_input.py src/widgets/chat_view.py
 msgid "PDF"
 msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "Στέλνεται ως κείμενο"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "Ανάγνωση…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "Κανένα κείμενο για αποστολή"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "Η σελίδα {0} δεν έχει κείμενο"
+msgstr[1] "Οι σελίδες {0} δεν έχουν κείμενο"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "Αυτό το μοντέλο δεν διαβάζει PDF: στέλνεται μόνο το κείμενο. Πίνακες, στήλες και σχήματα μπορεί να χαθούν, και μια σάρωση δεν διαβάζεται."
 
 #: src/widgets/chat_input.py
 msgid "Remove PDF"
@@ -8969,8 +9001,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "Μια εικόνα που αποστέλλεται με την προτροπή. Μπορεί να δοθεί περισσότερες από μία φορές"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "Ένα PDF που στέλνεται με το μήνυμα σε μοντέλο που διαβάζει έγγραφα. Μπορεί να δοθεί περισσότερες από μία φορές"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "Ένα PDF που στέλνεται με το μήνυμα· σε μοντέλο που δεν διαβάζει PDF στέλνεται το κείμενό του. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "Στέλνεται το κείμενο του {0}: το {1} διαβάζει τα PDF μόνο ως κείμενο."
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -14784,10 +14821,6 @@ msgstr "Το μήνυμα που επεξεργάζεστε δεν είναι π
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "Αυτή η σειρά έχει εικόνες: επιλέξτε μοντέλο όρασης για να την εκτελέσετε ξανά."
-
-#: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "Αυτός ο γύρος έχει PDF: επιλέξτε ένα μοντέλο που διαβάζει έγγραφα για να τον εκτελέσετε ξανά."
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

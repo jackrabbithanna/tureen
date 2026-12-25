@@ -17,6 +17,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from pdf_kit import pdf
 from provider_fixture import provider_patch
 from skill_kit import rows_of, write_skill
 from src.agent import ask_user as asks
@@ -764,6 +765,26 @@ class FileRows(Rows):
                               f'{count} lines or {size}.]', given.content)
                 contents[context] = given.content
         self.assertEqual(contents[32768], contents[None])
+
+    def test_read_of_a_pdf(self):
+        """Whole pages within the same figure, and the pages to go on with (WP-321)."""
+        words = [f'Page {number:03d}. ' + 'heron ' * 330 for number in range(1, 101)]
+        Path(self.work, 'long.pdf').write_bytes(pdf(*words))
+        given_pages = {}
+        for context in CONTEXTS:
+            with self.subTest(context=context):
+                most = figure(context, os_tools.READ_BYTES, twice=True)
+                given, without = self.both('read', [], [call('read', {'path': 'long.pdf'})], 'Page 001. heron', folder=True,
+                                           reader=False, by=caller(context), most=most)
+                self.assertEqual(given.content, without.content)
+                shown = len(re.findall(r'^\[Page [0-9]+\]$', given.content, re.M))
+                self.assertIn(f'[More follows: read again with pages "{shown + 1}-100" to go on. A call gives at most 100 '
+                              f'pages or {most // 1024} KiB.]', given.content)
+                body = given.content.split('\n\n', 1)[1].rsplit('\n\n[More follows', 1)[0]
+                self.assertLessEqual(len(body.encode('utf-8')), most)
+                self.assertGreater(len(body.encode('utf-8')) + 2100, most)
+                given_pages[context] = shown
+        self.assertEqual(given_pages[32768], given_pages[None])
 
     def test_write(self):
         text = lines(300_000, 50)

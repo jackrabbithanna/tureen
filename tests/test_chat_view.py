@@ -22,9 +22,10 @@ import image_kit
 import test_openai
 import test_ui
 from engine_kind import until
-from pdf_kit import TWO_PAGES, encoded, locked
+from pdf_kit import TWO_PAGES, encoded, locked, pdf
 from provider_fixture import LIMITED, READING, limited_host, provider_patch
-from src import chat_run, run_words, sent_files
+from src import chat_run, pdf_text, run_words, sent_files
+from src.context import estimate_tokens
 from src.drafts import read_draft
 from src.bubbles import AiBubble
 from src.engine import events as ev
@@ -2617,9 +2618,10 @@ class ChatViewTests(ViewCase):
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class DocumentViewTests(ViewCase):
-    """A PDF in a chat's composer (WP-253): taken only where the host's type and the model read one, shown as a chip
-    with its name and pages, sent as a document; refused in words otherwise; and the reply's note when a later turn's
-    model reads none. The host of `ReadingProvider` reads one for a model whose details say `documents`."""
+    """A PDF in a chat's composer (WP-253): shown as a chip with its name and pages, sent as a document where the host's
+    type and the model read one, and as its text to any other (WP-321), which its chip says. The host of
+    `ReadingProvider` reads one for a model whose details say `documents`."""
+    AS_TEXT = 'This PDF has no text that can be read: it may be a scan. The model test reads PDFs as text only.'
 
     def setUp(self):
         super().setUp()
@@ -2639,19 +2641,21 @@ class DocumentViewTests(ViewCase):
         Path(path).write_bytes(data)
         return path
 
-    def test_a_pdf_is_taken_where_the_model_reads_one_and_refused_in_words_elsewhere(self):
+    def test_a_pdf_is_sent_whole_where_the_model_reads_one_and_as_its_text_elsewhere(self):
         _window, tab = self.window()
         composer = tab.chat_input
         local = self.storage.get_all_hosts()[0]
         notes, locked_one = self.file('notes.pdf', TWO_PAGES), self.file('locked.pdf', locked())
         said = []
         with patch.object(composer, '_toast', side_effect=said.append):
-            # On a host whose type reads none: refused, and nothing attached.
+            # On a host whose type reads none: taken too, its chip saying what is sent.
             self.assertFalse(composer.document_support)
-            self.assertEqual(composer.attach_button.get_tooltip_text(), 'Attach Image')
+            self.assertEqual(composer.attach_button.get_tooltip_text(), 'Attach an Image or a PDF')
             composer.import_images([notes])
-            pump_until(lambda: not composer.pending_imports and said, timeout=WAIT)
-            self.assertEqual((said, composer.restored_images), (['This model does not read documents.'], []))
+            pump_until(lambda: composer.document_tokens(), timeout=WAIT)
+            self.assertEqual((said, composer.restored_images), ([], [encoded()]))
+            self.assertTrue({'notes.pdf', '2 pages', 'Sent as text'} <= set(texts(composer.image_preview_box)))
+            composer.restore_images([])
             # On one that reads them: taken, a locked one refused in words, the one taken drawn as a chip.
             reading = self.storage.save_host('Reading', 'http://localhost:11434', provider='reading')
             self.select(tab, reading)
@@ -2665,6 +2669,7 @@ class DocumentViewTests(ViewCase):
         self.assertEqual(composer.document_pages(), {encoded(): 2})
         self.assertEqual(composer.image_label.get_text(), '1 file selected')
         self.assertTrue({'notes.pdf', '2 pages'} <= set(texts(composer.image_preview_box)))
+        self.assertNotIn('Sent as text', texts(composer.image_preview_box))
         self.assertFalse(composer.has_draft_images())
         self.send(tab, 'What colour is the heron?')
         self.settled(tab)
@@ -2673,23 +2678,70 @@ class DocumentViewTests(ViewCase):
                                          'documents': [{'data': encoded(), 'pages': 2}]}])
         user, = self.drawn(tab, tl.USER)
         pump_until(lambda: 'PDF' in texts(user), timeout=WAIT)
-        # Back on a host that reads none: a PDF in the draft stops the send and says why.
+        # Back on a host that reads none: the next turn goes with the earlier PDF's text, and nothing is said of it.
         self.select(tab, local)
         pump_until(lambda: not composer.document_support, timeout=WAIT)
-        composer.restore_images([encoded()])
-        self.type(tab, 'Again')
-        pump_until(lambda: composer.capability_notice.get_text() ==
-                   'This model does not read documents. Remove the PDFs or select a model that reads documents to '
-                   'send.' and not composer.send_button.get_sensitive(), timeout=WAIT)
-        # Without it, the turn goes, the earlier PDF left out, and the reply says so.
-        composer.restore_images([])
         self.send(tab, 'Which page spoke of the kettle?')
         self.settled(tab)
         bubble = self.reply(tab, 'An answer')
         self.assertFalse(any('documents' in message for message in self.given()))
-        pump_until(lambda: 'Earlier PDFs were left out: this model does not read documents.' in texts(bubble),
-                   timeout=WAIT)
+        first = self.given()[0]['content']
+        self.assertTrue(first.startswith('[The text of the attached PDF, 2 pages.'), first)
+        self.assertTrue(first.endswith('[End of the attached PDF]\n\nWhat colour is the heron?'), first)
+        pump_until(lambda: 'An answer' in texts(bubble), timeout=WAIT)
+        self.assertNotIn('Earlier PDFs were left out: this model does not read documents.', texts(bubble))
 
+    def test_a_chip_says_it_is_read_then_the_pages_with_no_text_and_follows_the_model(self):
+        _window, tab = self.window()
+        composer = tab.chat_input
+        release, real = threading.Event(), pdf_text.extract_document
+        self.addCleanup(release.set)
+
+        def held(*args):
+            release.wait(WAIT)
+            return real(*args)
+        partly = self.file('partly.pdf', pdf('The heron is grey.', '', 'More.', '', ''))
+
+        def chip():
+            return texts(composer.image_preview_box)
+        with patch.object(pdf_text, 'extract_document', held):
+            composer.import_images([partly])
+            pump_until(lambda: 'Reading…' in chip(), timeout=WAIT)
+            self.type(tab, 'Look')
+            pump_until(composer.send_button.get_sensitive, timeout=WAIT)  # a send does not wait for it
+            release.set()
+            pump_until(lambda: 'Pages 2, 4-5 have no text' in chip(), timeout=WAIT)
+        self.assertIn('Sent as text', chip())
+        self.assertNotIn('Reading…', chip())
+        tips = [found.get_tooltip_text() for found in find(composer.image_preview_box, Gtk.Box) if found.has_css_class('card')]
+        self.assertEqual(tips, ['partly.pdf\nThis model does not read PDFs: the text alone is sent. Tables, columns and '
+                                'figures may be lost, and a scan cannot be read.'])
+        self.select(tab, self.storage.save_host('Reading', 'http://localhost:11434', provider='reading'))
+        pump_until(lambda: composer.document_support and 'Sent as text' not in chip(), timeout=WAIT)
+        self.assertIn('5 pages', chip())
+
+    def test_a_scan_is_taken_off_as_it_is_attached_and_one_held_as_the_model_changes_stops_the_send(self):
+        _window, tab = self.window()
+        composer = tab.chat_input
+        scan = self.file('scan.pdf', pdf('', ''))
+        said = []
+        with patch.object(composer, '_toast', side_effect=said.append):
+            composer.import_images([scan])
+            pump_until(lambda: said and not composer.restored_images, timeout=WAIT)
+            self.assertEqual(said, [self.AS_TEXT])
+            self.select(tab, self.storage.save_host('Reading', 'http://localhost:11434', provider='reading'))
+            pump_until(lambda: composer.document_support, timeout=WAIT)
+            self.attached(composer, scan)
+            self.type(tab, 'Look')
+            pump_until(composer.send_button.get_sensitive, timeout=WAIT)
+            composer.set_model_details({'capabilities': ['completion', 'tools', 'vision']})
+            pump_until(lambda: composer.capability_notice.get_text() == self.AS_TEXT or not composer.restored_images,
+                       timeout=WAIT)
+        self.assertEqual((said, len(composer.restored_images)), ([self.AS_TEXT], 1))
+        self.assertIn('No text to send', texts(composer.image_preview_box))
+        self.assertFalse(composer.send_button.get_sensitive())
+        composer.restore_images([])
+        pump_until(composer.send_button.get_sensitive, timeout=WAIT)
 
     def reading_tab(self):
         """A window's tab on a host of the reading type, its model reading PDFs: (window, tab)."""
@@ -2761,14 +2813,26 @@ class DocumentViewTests(ViewCase):
         self.reply(tab, 'An answer')
         pump_until(lambda: tab._history_images and composer.has_history_images, timeout=WAIT)
 
-    def test_the_meter_counts_a_pdf_as_it_is_attached_and_only_for_a_model_that_reads_one(self):
+    def test_the_meter_counts_a_pdf_by_its_pages_or_by_the_text_that_is_sent(self):
         _window, tab = self.window()
         composer = tab.chat_input
         tab.context_expander.set_expanded(True)  # the meter is measured while it is shown
         self.type(tab, 'Look')
-        composer.restore_images([encoded()])
-        pump_until(lambda: composer.document_pages() == {encoded(): 2}, timeout=WAIT)
-        pump_until(lambda: 'prompt: 1;' in tab.editor.context_label.get_text(), timeout=WAIT)
+        release, real = threading.Event(), pdf_text.extract_document
+        self.addCleanup(release.set)
+
+        def held(*args):
+            release.wait(WAIT)
+            return real(*args)
+        with patch.object(pdf_text, 'extract_document', held):
+            composer.restore_images([encoded()])
+            # 800 tokens a page until the text is known, and then the text's own.
+            pump_until(lambda: 'prompt: 1601;' in tab.editor.context_label.get_text(), timeout=WAIT)
+            release.set()
+            pump_until(lambda: composer.document_tokens(), timeout=WAIT)
+        counted = estimate_tokens(pdf_text.block(pdf_text.take_out(TWO_PAGES, 'test')))
+        self.assertEqual(composer.document_tokens(), {encoded(): counted})
+        pump_until(lambda: f'prompt: {counted + 1};' in tab.editor.context_label.get_text(), timeout=WAIT)
         composer.restore_images([])
         reading = self.storage.save_host('Reading', 'http://localhost:11434', provider='reading')
         self.select(tab, reading)
@@ -2805,7 +2869,7 @@ class DocumentViewTests(ViewCase):
                        timeout=WAIT)
             composer.on_attach_clicked(composer.attach_button)
         self.assertEqual([(dialog.title, dialog.filters) for dialog in made],
-                         [('Select Images', ['Images']),
+                         [('Select Images or PDFs', ['Images and PDFs', 'Images', 'PDFs']),
                           ('Select Images or PDFs', ['Images and PDFs', 'Images', 'PDFs']),
                           ('Select PDFs', ['PDFs'])])
 
@@ -4617,8 +4681,8 @@ class ReplaceTurnTests(ToolCase):
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class DocumentTurnTests(ToolCase):
-    """Run Again and Edit of a turn holding a PDF (WP-253): on a model that reads none, Run Again says the turn has
-    PDFs; Edit brings the PDF back into the composer, its pages counted."""
+    """Run Again and Edit of a turn holding a PDF (WP-253): on a model that reads none, Run Again sends its text
+    (WP-321); Edit brings the PDF back into the composer, its pages counted."""
     turns, row, run_again, edit = (ReplaceTurnTests.turns, ReplaceTurnTests.row, ReplaceTurnTests.run_again,
                                    ReplaceTurnTests.edit)
     READS = {'capabilities': ['completion', 'thinking', 'tools', 'vision', 'documents']}
@@ -4628,7 +4692,7 @@ class DocumentTurnTests(ToolCase):
         self.stack.enter_context(patch.dict(PROVIDERS, READING))
         self.stack.enter_context(provider_patch('show_model', return_value=self.READS))
 
-    def test_run_again_says_the_turn_has_pdfs_and_edit_brings_the_pdf_back(self):
+    def test_run_again_goes_on_a_model_that_reads_none_and_edit_brings_the_pdf_back(self):
         _window, tab = self.window()
         reading = self.storage.save_host('Reading', 'http://localhost:11434', provider='reading')
         DocumentViewTests.select(self, tab, reading)
@@ -4641,12 +4705,11 @@ class DocumentTurnTests(ToolCase):
         try:
             pump_until(lambda: not composer.document_support, timeout=WAIT)
             self.click(self.run_again(tab, -1))
-            pump_until(lambda: tab.notice.get_text() ==
-                       _('This turn has PDFs: select a model that reads documents to run it again.'), timeout=WAIT)
+            pump_until(lambda: len(self.stored(tab.session_id)) == runs + 1, timeout=WAIT)
         finally:
             composer.set_model_details(self.READS)
         self.settled(tab)
-        self.assertEqual(len(self.stored(tab.session_id)), runs)
+        self.assertEqual(tab.notice.get_text(), '')
         self.click(self.edit(tab, 0))
         self.given_back(tab, 'Look', [encoded()])
         pump_until(lambda: composer.document_pages() == {encoded(): 2}, timeout=WAIT)

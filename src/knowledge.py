@@ -5,12 +5,14 @@ import copy
 import hashlib
 import io
 import json
+import threading
 import time
 import uuid
 from typing import Any, Dict
 from gettext import gettext as _
 
 from gi.repository import GLib
+from . import sent_files
 from .context import estimate_tokens
 from .image_files import reduced_png
 from .providers import ProviderError, RequestCancelled, validate_url
@@ -56,11 +58,20 @@ def check_cancel(cancel):
         raise RequestCancelled(_('Operation stopped'))
 
 
+class Unusable(ValueError):
+    """A document that cannot be taken, in words for a person; `what` says why, for a caller with words of its own:
+    'size', 'password', 'pages', 'page' (one too complex), 'long' (too much text) or 'empty' (none at all)."""
+
+    def __init__(self, what, words):
+        super().__init__(words)
+        self.what = what
+
+
 def make_document(title, text, filename='', pages=None, file_hash=None):
     if not text.strip():
-        raise ValueError(_('No text was found. Scanned documents require OCR before import.'))
+        raise Unusable('empty', _('No text was found. Scanned documents require OCR before import.'))
     if len(text) > 5_000_000:
-        raise ValueError(_('This document exceeds the limit of 5 million extracted characters. Split it into smaller files.'))
+        raise Unusable('long', _('This document exceeds the limit of 5 million extracted characters. Split it into smaller files.'))
     return dict(id=str(uuid.uuid4()), title=title.strip() or _('Untitled'), filename=filename,
                 text=text, pages=pages or [], content_hash=hashlib.sha256(text.encode('utf-8')).hexdigest(),
                 file_hash=file_hash, created_at=time.time())
@@ -107,39 +118,93 @@ class Bounded(ValueError):
         self.what = what
 
 
+class TookTooLong(Exception):
+    """Work given up at its deadline (`given_up_after`)."""
+
+
+class _GivenUp:
+    """What work on a thread of its own reads as its `cancel`: whether its caller gave it up, or was stopped."""
+
+    def __init__(self, cancel):
+        self.cancel, self.over = cancel, threading.Event()
+
+    def is_cancelled(self):
+        return self.over.is_set() or (self.cancel is not None and self.cancel.is_cancelled())
+
+
+def given_up_after(seconds, work, cancel=None):
+    """What `work(cancel)` gives, or the exception it raises, run on a thread of its own that is given up after
+    `seconds` (`TookTooLong`) or at a stop (`RequestCancelled`). The thread then ends by itself, at the next look at
+    the `cancel` it was given: an extraction looks once a page, and its work on one page is bounded."""
+    done, given = threading.Event(), _GivenUp(cancel)
+    outcome: list = []
+
+    def run():
+        try:
+            outcome.append((work(given), None))
+        except BaseException as exc:
+            outcome.append((None, exc))
+        finally:
+            done.set()
+    threading.Thread(target=run, name='TureenExtract', daemon=True).start()
+    deadline = time.monotonic() + seconds
+    try:
+        while not done.wait(0.1):
+            check_cancel(cancel)
+            if time.monotonic() > deadline:
+                raise TookTooLong()
+    finally:
+        given.over.set()
+    made, failed = outcome[0]
+    if failed is not None:
+        raise failed
+    return made
+
+
+def open_pdf(raw):
+    """A reader (`pypdf.PdfReader`) of a PDF's bytes; `Unusable` for one with a password."""
+    from pypdf import PdfReader
+    reader = PdfReader(io.BytesIO(raw))
+    if reader.is_encrypted:
+        raise Unusable('password', _('Password-protected PDFs are not supported. Import an unencrypted copy.'))
+    return reader
+
+
+def page_text(page):
+    """The text of one page of `open_pdf`'s reader, '' for none; `Unusable` for one too complex
+    (`sent_files.PAGE_CONTENT`)."""
+    text = sent_files.page_text(page)
+    if text is None:
+        raise Unusable('page', _('A PDF page is too complex to extract. Import its text instead.'))
+    return text
+
+
 def extract_document(filename, raw, cancel=None, max_pages=None):
     """A document of a file's bytes, and its warnings. `max_pages` bounds a PDF's pages below the import's own limit:
     `Bounded('pages')` past it."""
     check_cancel(cancel)
     if len(raw) > MAX_FILE:
-        raise ValueError(_('Files must be no larger than 50 MiB.'))
+        raise Unusable('size', _('Files must be no larger than 50 MiB.'))
     if image_mime(raw):
         return extract_image(filename, raw, cancel=cancel), []
     pages, warnings = [], []
     if raw.startswith(b'%PDF-') or filename.lower().endswith('.pdf'):
-        from pypdf import PdfReader
-        reader = PdfReader(io.BytesIO(raw))
-        if reader.is_encrypted:
-            raise ValueError(_('Password-protected PDFs are not supported. Import an unencrypted copy.'))
+        reader = open_pdf(raw)
         pieces, position = [], 0
         if len(reader.pages) > 2000:
-            raise ValueError(_('PDFs must contain no more than 2,000 pages.'))
+            raise Unusable('pages', _('PDFs must contain no more than 2,000 pages.'))
         if max_pages is not None and len(reader.pages) > max_pages:
             raise Bounded('pages')
         for number, page in enumerate(reader.pages, 1):
             check_cancel(cancel)
-            # Bound decompressed content before handing it to the text extractor.
-            contents = page.get_contents()
-            if contents is not None and len(contents.get_data()) > 20 * 1024 * 1024:
-                raise ValueError(_('A PDF page is too complex to extract. Import its text instead.'))
-            text = page.extract_text() or ''
+            text = page_text(page)
             if not text.strip():
                 warnings.append(_('Page {0} has no extractable text.').format(number))
             pieces.append(text + '\n\n')
             pages.append(dict(page=number, start=position, end=position + len(text)))
             position += len(text) + 2
             if position > 5_000_000:
-                raise ValueError(_('The PDF contains too much text. Split it into smaller files.'))
+                raise Unusable('long', _('The PDF contains too much text. Split it into smaller files.'))
         text = ''.join(pieces)
     else:
         try:

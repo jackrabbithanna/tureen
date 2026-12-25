@@ -153,7 +153,7 @@ complete -c tureen -n '__tureen_at "agents delete"' -l yes-delete -d 'Delete wit
 # tureen chat
 complete -c tureen -n '__tureen_at "chat"' -l system -x -d 'System prompt'
 complete -c tureen -n '__tureen_at "chat"' -l image -r -F -d 'An image to send'
-complete -c tureen -n '__tureen_at "chat"' -l document -r -F -d 'A PDF to send, to a model that reads documents'
+complete -c tureen -n '__tureen_at "chat"' -l document -r -F -d 'A PDF to send, as its text to a model that reads none'
 complete -c tureen -n '__tureen_at "chat"' -l file -r -F -d 'A text file to send'
 complete -c tureen -n '__tureen_at "chat"' -l schema -r -F -d 'A JSON Schema the reply must fit'
 complete -c tureen -n '__tureen_at "chat"' -l tool -x -a '(__tureen_names tools)' -d 'A tool the model may call'

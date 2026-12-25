@@ -3050,6 +3050,15 @@ msgstr "“{0}” محمي بكلمة مرور. أرفق نسخة بدونها."
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "ملف PDF هذا محمي بكلمة مرور. أرفق نسخة بدونها."
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "لا يحتوي ملف PDF هذا على نص يمكن قراءته: قد يكون مسحًا ضوئيًا. النموذج {0} يقرأ ملفات PDF كنص فقط."
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "استغرقت قراءة ملف PDF هذا كنص وقتًا طويلًا جدًا."
+
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
 msgstr "هذا النموذج لا يقرأ المستندات."
@@ -3444,6 +3453,33 @@ msgstr[5] "{0} صفحة"
 #: src/widgets/chat_input.py src/widgets/chat_view.py
 msgid "PDF"
 msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "يُرسل كنص"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "جارٍ القراءة…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "لا نص لإرساله"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "لا صفحات بلا نص ({0})"
+msgstr[1] "الصفحة {0} بلا نص"
+msgstr[2] "الصفحتان {0} بلا نص"
+msgstr[3] "الصفحات {0} بلا نص"
+msgstr[4] "الصفحات {0} بلا نص"
+msgstr[5] "الصفحات {0} بلا نص"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "هذا النموذج لا يقرأ ملفات PDF: يُرسل النص وحده. قد تضيع الجداول والأعمدة والأشكال، ولا يمكن قراءة المسح الضوئي."
 
 #: src/widgets/chat_input.py
 msgid "Remove PDF"
@@ -8948,8 +8984,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "صورة تُرسل مع المطالبة. يمكن إعطاؤها أكثر من مرة"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "ملف PDF يُرسل مع الطلب إلى نموذج يقرأ المستندات. يمكن تمريره أكثر من مرة"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "ملف PDF يُرسل مع الطلب؛ النموذج الذي لا يقرأ ملفات PDF يُرسل إليه نصه. يمكن تمريره أكثر من مرة"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "يُرسل نص {0}: النموذج {1} يقرأ ملفات PDF كنص فقط."
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -14906,10 +14947,6 @@ msgstr "لم تعد الرسالة التي تُحرَّر من الأدوار �
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "لهذا الدور صور: اختر نموذجًا يدعم الرؤية لتشغيله مجددًا."
-
-#: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "في هذا الدور ملفات PDF: اختر نموذجًا يقرأ المستندات لتشغيله مرة أخرى."
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

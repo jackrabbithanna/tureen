@@ -384,9 +384,9 @@ class HostTests(HostFixture, unittest.TestCase):
         tab = self.make_tab(GEMMA)
         self.assertEqual(self.server.received[0][0], '/api/v1/models')
         self.assertEqual(self.shown(tab.chat_input), (True, True, '', True, [None, False, True]))
-        # The summary says what a model lacks, and the disabled button says why.
-        self.assertEqual(self.shown(self.select(tab, K2)), (False, False, '', False, [None, False, True]))
-        self.assertEqual(tab.chat_input.attach_button.get_tooltip_text(), 'This model does not support images.')
+        # The summary says what a model lacks, and the button what it still takes.
+        self.assertEqual(self.shown(self.select(tab, K2)), (False, False, '', True, [None, False, True]))
+        self.assertEqual(tab.chat_input.attach_button.get_tooltip_text(), 'Attach a PDF')
         # Reporting no training for tools is advice: the option stays, with a notice.
         panel = tab.options_panel
         self.assertIs(panel.tool_support, False)
@@ -397,7 +397,7 @@ class HostTests(HostFixture, unittest.TestCase):
         panel.tools_check.set_active(False)
         self.assertFalse(panel.provider_notice.get_visible())
         self.assertEqual(self.shown(self.select(tab, PLAIN)), (None, None, '', True, ALL_LEVELS))
-        self.assertEqual(tab.chat_input.attach_button.get_tooltip_text(), 'Attach Image')
+        self.assertEqual(tab.chat_input.attach_button.get_tooltip_text(), 'Attach an Image or a PDF')
         self.assertIsNone(panel.tool_support)
 
     def test_embedding_models_are_never_in_the_chat_list(self):

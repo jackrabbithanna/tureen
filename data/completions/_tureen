@@ -167,7 +167,7 @@ _tureen__chat() {
     '(- : *)--help[show this help and exit]' \
     '--system=[system prompt]:text: ' \
     '*--image=[an image to send]:file:_files' \
-    '*--document=[a PDF to send, to a model that reads documents]:file:_files' \
+    '*--document=[a PDF to send, as its text to a model that reads none]:file:_files' \
     '*--file=[a text file to send]:file:_files' \
     '--schema=[a JSON Schema the reply must fit]:file:_files' \
     '*--tool=[a tool the model may call]:tool:_tureen_names tools' \

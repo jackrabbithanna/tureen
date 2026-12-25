@@ -42,7 +42,7 @@ class ChatEditor(Gtk.Box):
         self.chat_input.services = context.services
         self.chat_input.directory = context.directory
         self.chat_input.discovery_enabled = discover_models
-        # A chat's turn takes a PDF, where its model reads one; a single response does not.
+        # A chat's turn takes a PDF, sent as its text to a model that reads none; a single response does not.
         self.chat_input.takes_documents = mode == 'chat'
 
         self.knowledge_control = KnowledgeControl(context, self._settings_edited)
@@ -225,8 +225,7 @@ class ChatEditor(Gtk.Box):
             show_stats=panel.stats_check.get_active(), knowledge=copy.deepcopy(self.knowledge_control.options),
             query_override=self.knowledge_control.query.get_text().strip(), unsent=panel.get_unsent(),
             image_support=self.chat_input.image_support,
-            capabilities_loading=self.chat_input.capabilities_loading,
-            document_support=self.chat_input.document_support)
+            capabilities_loading=self.chat_input.capabilities_loading)
 
     def local_options(self):
         # With what is held and not sent, or a ticked box the model cannot take would be stored as cleared.
@@ -275,6 +274,7 @@ class ChatEditor(Gtk.Box):
         """Close for good: a dialog that saves as it closes is not listened to."""
         self.knowledge_control.close_dialog(dispose=True)
         self.close_dialogs()
+        self.chat_input.stop_reading()
         if self._tools_heard is not None:
             self._tools_heard()
             self._tools_heard = None

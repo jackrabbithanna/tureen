@@ -90,6 +90,7 @@ src/flatpak.py
 src/mcp_import.py
 src/mcp_servers.py
 src/search_provider.py
+src/pdf_text.py
 src/sent_files.py
 src/open_files.py
 src/generate_run.py

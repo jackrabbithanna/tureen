@@ -3025,6 +3025,15 @@ msgstr "“{0}” पर पासवर्ड है। बिना पास�
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "इस PDF पर पासवर्ड है। बिना पासवर्ड की प्रति संलग्न करें।"
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "इस PDF में पढ़ने योग्य टेक्स्ट नहीं है: यह स्कैन हो सकती है। मॉडल {0} PDF को केवल टेक्स्ट के रूप में पढ़ता है।"
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "इस PDF को टेक्स्ट के रूप में पढ़ने में बहुत समय लगा।"
+
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
 msgstr "यह मॉडल दस्तावेज़ नहीं पढ़ता।"
@@ -3417,6 +3426,29 @@ msgstr[1] "{0} पृष्ठ"
 #: src/widgets/chat_input.py src/widgets/chat_view.py
 msgid "PDF"
 msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "टेक्स्ट के रूप में भेजी जाती है"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "पढ़ी जा रही है…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "भेजने के लिए टेक्स्ट नहीं"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "पृष्ठ {0} में टेक्स्ट नहीं है"
+msgstr[1] "पृष्ठों {0} में टेक्स्ट नहीं है"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "यह मॉडल PDF नहीं पढ़ता: केवल टेक्स्ट भेजा जाता है। तालिकाएँ, कॉलम और आकृतियाँ खो सकती हैं, और स्कैन नहीं पढ़ा जा सकता।"
 
 #: src/widgets/chat_input.py
 msgid "Remove PDF"
@@ -8875,8 +8907,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "प्रॉम्प्ट के साथ भेजी जाने वाली एक छवि। एक से अधिक बार दी जा सकती है"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "प्रॉम्प्ट के साथ दस्तावेज़ पढ़ने वाले मॉडल को भेजी जाने वाली PDF। एक से अधिक बार दी जा सकती है"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "प्रॉम्प्ट के साथ भेजी जाने वाली PDF; जो मॉडल PDF नहीं पढ़ता, उसे उसका टेक्स्ट भेजा जाता है। एक से अधिक बार दी जा सकती है"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "{0} का टेक्स्ट भेजा जा रहा है: {1} PDF को केवल टेक्स्ट के रूप में पढ़ता है।"
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -14686,10 +14723,6 @@ msgstr "संपादित किया जा रहा संदेश अ�
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "इस बारी में चित्र हैं: इसे फिर चलाने के लिए दृष्टि मॉडल चुनें।"
-
-#: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "इस बारी में PDF हैं: इसे फिर से चलाने के लिए दस्तावेज़ पढ़ने वाला मॉडल चुनें।"
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

@@ -2949,6 +2949,15 @@ msgstr "“{0}”设有密码。请附加一份没有密码的副本。"
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "此 PDF 设有密码。请附加一份没有密码的副本。"
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "此 PDF 没有可读取的文本：可能是扫描件。模型 {0} 只能以文本形式读取 PDF。"
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "以文本形式读取此 PDF 耗时过长。"
+
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
 msgstr "此模型不读取文档。"
@@ -3328,6 +3337,28 @@ msgstr[0] "{0} 页"
 #: src/widgets/chat_input.py src/widgets/chat_view.py
 msgid "PDF"
 msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "以文本形式发送"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "正在读取…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "没有可发送的文本"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "第 {0} 页没有文本"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "此模型不读取 PDF：只发送文本。表格、分栏和图形可能会丢失，扫描件无法读取。"
 
 #: src/widgets/chat_input.py
 msgid "Remove PDF"
@@ -8695,8 +8726,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "随提示词一起发送的图像。可多次指定"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "随提示一起发送给读取文档的模型的 PDF。可多次指定"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "随提示一起发送的 PDF；不读取 PDF 的模型会收到其文本。可多次指定"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "正在发送 {0} 的文本：{1} 只能以文本形式读取 PDF。"
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -14464,10 +14500,6 @@ msgstr "正在编辑的消息已不再是聊天的当前回合之一，因此无
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "此回合包含图片：请选择视觉模型以再次运行。"
-
-#: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "此轮包含 PDF：请选择一个读取文档的模型以再次运行。"
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

@@ -77,6 +77,7 @@ tureen_sources = [
   'global_shortcut.py',
   'tab.py',
   'records.py',
+  'pdf_text.py',
   'sent_files.py',
   'services.py',
   'history.py',

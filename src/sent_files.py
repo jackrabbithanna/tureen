@@ -3,7 +3,9 @@ it may be to ride in the message itself, its media type, its size in words, and 
 Headless."""
 import io
 import mimetypes
+import time
 from gettext import gettext as _
+from typing import Optional
 
 # The most a file sent to the daemon may hold: the daemon's limit on an upload (`engine.own.MOST_UPLOAD_BYTES`).
 MOST_BYTES = 64 * 1024 * 1024
@@ -16,6 +18,10 @@ PDF = 'application/pdf'
 # The name every PDF is sent to a model's host under, where the host takes one: a stored attachment keeps no name of the
 # person's file.
 FILE_NAME = 'document.pdf'
+# The most a PDF page's content holds, decompressed, for its text to be taken out; and how long a command looks for a
+# page with a text (`is_scan`) before it leaves that to the run.
+PAGE_CONTENT = 20 * 1024 * 1024
+SCAN_SECONDS = 60.0
 # A file's media type by its first bytes.
 MAGIC = ((b'\x89PNG\r\n\x1a\n', 'image/png'), (b'\xff\xd8\xff', 'image/jpeg'), (b'GIF87a', 'image/gif'),
          (b'GIF89a', 'image/gif'), (b'%PDF-', 'application/pdf'))
@@ -73,13 +79,44 @@ def pdf_pages(source, name: str = '') -> int:
     return count
 
 
+def page_text(page) -> Optional[str]:
+    """The text of one page of a pypdf reader, '' for none; None for one whose content is past `PAGE_CONTENT`, which
+    bounds what is handed to the text extractor."""
+    contents = page.get_contents()
+    if contents is not None and len(contents.get_data()) > PAGE_CONTENT:
+        return None
+    return page.extract_text() or ''
+
+
+def is_scan(data: bytes) -> bool:
+    """Whether a PDF, already found readable (`pdf_pages`), has no text on any page: false as soon as one has some, or
+    cannot be read, or the looking takes longer than `SCAN_SECONDS`."""
+    from pypdf import PdfReader
+    deadline = time.monotonic() + SCAN_SECONDS
+    try:
+        for page in PdfReader(io.BytesIO(data)).pages:
+            text = page_text(page)
+            if text is None or text.strip() or time.monotonic() > deadline:
+                return False
+    except Exception:  # pypdf's errors on a broken file are of many kinds
+        return False
+    return True
+
+
+def no_text(model: str) -> str:
+    """What a scan is refused with, for a model that is sent a PDF's text alone."""
+    return _('This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text '
+             'only.').format(model)
+
+
 def no_documents() -> str:
-    """What a PDF attached for a model that reads none is refused with."""
+    """What a PDF attached where none is taken is refused with."""
     return _('This model does not read documents.')
 
 
 def remove_documents() -> str:
-    """What a turn holding a PDF is refused with, where its model reads none."""
+    """What a turn holding a PDF is refused with, where its model reads none and is sent no text in its place (an
+    agent's run)."""
     return _('Remove the PDFs or select a model that reads documents to send.')
 
 
@@ -89,5 +126,6 @@ def named_text(name: str, text: str) -> str:
     return f'{name}:\n{text}'
 
 
-__all__ = ['FILE_NAME', 'IMAGE_BYTES', 'MAGIC', 'MOST_BYTES', 'PDF', 'RAW_BYTES', 'is_pdf', 'is_pdf_type', 'media_of',
-           'named_text', 'no_documents', 'pdf_pages', 'remove_documents', 'size_words']
+__all__ = ['FILE_NAME', 'IMAGE_BYTES', 'MAGIC', 'MOST_BYTES', 'PAGE_CONTENT', 'PDF', 'RAW_BYTES', 'SCAN_SECONDS',
+           'is_pdf', 'is_pdf_type', 'is_scan', 'media_of', 'named_text', 'no_documents', 'no_text', 'page_text',
+           'pdf_pages', 'remove_documents', 'size_words']

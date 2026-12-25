@@ -33,7 +33,7 @@ import logging
 import uuid
 from types import SimpleNamespace
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
-from .. import chat_run, generate_run, run_words
+from .. import chat_run, generate_run, pdf_text, run_words
 from ..agent import context as contexts
 from ..artifact_ids import URL_PREFIX
 from ..bubbles import AiBubble
@@ -48,7 +48,7 @@ from ..history import display_chat_title
 from ..providers import ProviderError
 from ..records import RequestSettings, ModelTarget
 from ..sending import check_send, check_target, is_document
-from ..sent_files import is_pdf_type, remove_documents
+from ..sent_files import is_pdf_type
 from ..settings_registry import ASSUMED_CONTEXT, DEFAULT_NEAR_FULL, NEAR_FULL
 from ..structured import InvalidSchema
 from ..tab import ChatEditor
@@ -910,8 +910,6 @@ class ChatTab(Gtk.Box):
             if attachments and words == _('Remove draft images or select a vision model to send.'):
                 # A turn asked again holds images of its own, not the draft's.
                 words = _('This turn has images: select a vision model to run it again.')
-            elif attachments and words == remove_documents():
-                words = _('This turn has PDFs: select a model that reads documents to run it again.')
             self.error = words
             self._changed()
             return None
@@ -2033,7 +2031,8 @@ class ChatTab(Gtk.Box):
         """Estimate the context a prompt would use after the chat's history; `expand` opens the estimate when it
         warns, as a request starting did (its reply's end corrects it, with the sources found). A PDF (`images` holds
         it beside the images) is counted by its pages (`pages`, by its base64; the history's as they were stored) at
-        the host's type's figure."""
+        the host's type's figure; where the model reads none, by its text once the composer knows it, and until then,
+        as the history's, at `pdf_text.PAGE_TOKENS` a page."""
         self._estimate_source = 0
         if not images and self.mode == 'chat':
             # The meter, as the draft is written: its PDFs counted as soon as they are attached.
@@ -2043,12 +2042,13 @@ class ChatTab(Gtk.Box):
         pictures = [image for image in images if not is_document(image)]
         if pictures:
             latest['images'] = pictures
-        documents = [{'pages': (pages or {}).get(image)} for image in images if is_document(image)]
+        tokens = self.chat_input.document_tokens()
+        documents = [{'pages': (pages or {}).get(image), 'tokens': tokens.get(image)} for image in images
+                     if is_document(image)]
         if documents:
             latest['documents'] = documents
-        # Pages count only where the chosen model reads PDFs: for one that reads none they are not sent.
         figure = (self.context.directory.capabilities(self.options_panel.get_selected_host()).page_tokens
-                  if self.chat_input.document_support else 0)
+                  if self.chat_input.document_support else pdf_text.PAGE_TOKENS)
         # The model's context, which it warns against, as the engine's own estimate has it. None is assumed while the
         # host is still asked what the model takes.
         window = contexts.window(self.chat_input.model_details, wire.options, self.context.directory.capabilities(

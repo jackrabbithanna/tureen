@@ -302,36 +302,37 @@ class HostTests(Catalog, HostFixture, unittest.TestCase):
         self.assertEqual(self.server.received[0], ('/api/v1/models', None, 'Bearer sk-or-test'))
         # The summary beside the selector says what the model lacks; the notice is for what stops a send.
         without = ''
-        self.assertEqual(self.shown(tab.chat_input), (False, False, without, False, [None]))
-        self.assertEqual(tab.chat_input.attach_button.get_tooltip_text(), 'This model does not support images.')
+        self.assertEqual(self.shown(tab.chat_input), (False, False, without, True, [None]))
+        self.assertEqual(tab.chat_input.attach_button.get_tooltip_text(), 'Attach a PDF')
         self.assertFalse(tab.chat_input.thinking_dropdown.get_sensitive())
         self.assertFalse(tab.options_panel.provider_notice.get_visible())
         for model, shown in ((VISION, (True, False, '', True, [None])),
                              (EFFORTS, (True, True, '', True, [None, False, 'low', 'medium', 'high', 'max'])),
                              (MANDATORY, (True, True, '', True, [None, 'low', 'medium', 'high', 'max'])),
-                             (ALWAYS, (False, True, without, False, [None, True])),
+                             (ALWAYS, (False, True, without, True, [None, True])),
                              (SWITCH, (True, True, '', True, [None, False, True])),
                              (ROUTER, (True, True, '', True, [None, False, True]))):
             with self.subTest(model=model):
                 self.assertEqual(self.shown(self.select(tab, model)), shown)
 
-    def test_the_composer_takes_a_pdf_for_a_model_that_lists_files_alone(self):
+    def test_the_composer_takes_a_pdf_for_every_model_as_text_for_one_that_lists_no_files(self):
         tab = self.make_tab(TEXT)
         path = os.path.join(self.temp.name, 'birds.pdf')
         Path(path).write_bytes(TWO_PAGES)
         composer = tab.chat_input
         for model in (TEXT, EFFORTS):
-            with self.subTest(model=model), patch.object(composer, '_toast') as toast:
+            with self.subTest(model=model):
                 self.select(tab, model)
                 self.assertFalse(composer.document_support)
                 composer.import_images([path])
-                pump_until(lambda: toast.called and not composer.pending_imports)
-                self.assertEqual((toast.call_args.args, composer.get_images()),
-                                 (('This model does not read documents.',), []))
+                pump_until(lambda: composer.document_tokens() and not composer.pending_imports)
+                self.assertEqual(composer.get_images(), [encoded()])
+                composer.restore_images([])
         self.select(tab, MANDATORY)
         self.assertTrue(composer.document_support)
         composer.import_images([path])
         pump_until(lambda: composer.document_pages() == {encoded(): 2} and not composer.pending_imports)
+        self.assertEqual(composer.document_tokens(), {})
         body = self.send(tab, 'What colour is the heron?')[1]
         self.assertEqual([part['type'] for part in body['messages'][-1]['content']], ['file', 'text'])
         self.assertNotIn('birds', json.dumps(body))

@@ -14,8 +14,10 @@ command says what is wrong and sends nothing (bad arguments).
 `files.send`); a file whose first bytes are not a PNG, JPEG, GIF or WebP image's is refused, whatever its name. They
 are never named to a tool: `attachment#k` is a `tool` run's alone. **A PDF** (`--document`) goes the same way, after
 the images: at most what the window attaches (`sent_files.IMAGE_BYTES`), refused when its first bytes are not a PDF's,
-when it has a password or cannot be read (`sent_files.pdf_pages`); the daemon counts its pages itself, and the run
-refuses it for a model that reads none.
+when it has a password or cannot be read (`sent_files.pdf_pages`); the daemon counts its pages itself. To a model that
+reads none (`models/get`'s `capabilities.documents`) the run sends the PDF's text (`pdf_text`): the command says so on
+standard error, once it has found a page with text (`sent_files.is_scan`): a scan, which has none, is bad arguments and
+sends nothing. A host that does not answer leaves that to the run.
 
 **Size:** what the message carries in itself (the text, the system prompt, the schema, each small image's bytes as
 they are encoded) must fit on one line of the wire with room for the rest of the request (`send_limit`); a larger one
@@ -83,8 +85,8 @@ def add(commands):
     chat.add_argument('--image', dest='images', action='append', default=[], metavar=_('FILE'),
                       help=_('An image to send with the prompt. May be given more than once'))
     chat.add_argument('--document', dest='documents', action='append', default=[], metavar=_('FILE'),
-                      help=_('A PDF to send with the prompt, to a model that reads documents. May be given more than '
-                             'once'))
+                      help=_('A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be '
+                             'given more than once'))
     chat.add_argument('--file', dest='texts', action='append', default=[], metavar=_('FILE'),
                       help=_('A text file to send after the prompt. May be given more than once'))
     chat.add_argument('--schema', metavar=_('FILE'),
@@ -250,9 +252,9 @@ def last_turn(service, session_id: str) -> dict:
     return (run or {}).get('request') or {}
 
 
-def can_call_tools(service, target: dict) -> Optional[bool]:
-    """Whether the model takes tools, as `models/get` says (`capabilities.tools`); None when it cannot say (the host
-    did not answer): the run then finds out."""
+def can(service, target: dict, name: str) -> Optional[bool]:
+    """Whether the model takes tools, or reads PDFs, as `models/get` says (`capabilities`, `name` `tools` or
+    `documents`); None when it cannot say (the host did not answer): the run then finds out."""
     from ..engine.connection import ConnectionClosed
     from ..engine.errors import EngineError
 
@@ -263,9 +265,21 @@ def can_call_tools(service, target: dict) -> Optional[bool]:
             raise
         except EngineError:
             return None
-        taken = (found.get('capabilities') or {}).get('tools')
+        taken = (found.get('capabilities') or {}).get(name)
         return taken if isinstance(taken, bool) else None
     return service.call(asked)
+
+
+def send_as_text(documents: list, model: str, output) -> bool:
+    """Say that the text of each PDF goes to `model`, which reads none; False once a scan, which has none, has been
+    said."""
+    for one in documents:
+        if sent_files.is_scan(one.data):
+            output.say(f'{one.path}: {sent_files.no_text(model)}')
+            return False
+    for one in documents:
+        output.say(_('Sending the text of {0}: {1} reads PDFs as text only.').format(one.path, model))
+    return True
 
 
 def run_chat(arguments, service) -> int:
@@ -321,7 +335,7 @@ def run_chat(arguments, service) -> int:
         if unknown:
             output.say(_('There is no tool named {0}. tureen tools list gives the tools.').format(unknown[0]))
             return statuses.USAGE
-        if can_call_tools(service, target) is False:
+        if can(service, target, 'tools') is False:
             output.say(_('{0} cannot call tools, so --tool cannot be given for it.').format(target['model']))
             return statuses.USAGE
     try:
@@ -336,6 +350,9 @@ def run_chat(arguments, service) -> int:
         return statuses.USAGE
     try:
         with files.interruptible():
+            if documents and can(service, target, 'documents') is False and \
+                    not send_as_text(documents, target['model'], output):
+                return statuses.USAGE
             parts = [rec.text_part(prompt), *files.send(service, images)]
     except files.Interrupted as stopped:
         return 128 + stopped.number
@@ -344,8 +361,9 @@ def run_chat(arguments, service) -> int:
 
 
 def ended(runner, status: int, schema: bool) -> int:
-    """The exit status, once what the run's end says is said: that the history's PDFs were left out, once, on
-    standard error (the model reads none); and, for a chat asked to fit a schema, its check (`checked`)."""
+    """The exit status, once what the run's end says is said: that PDFs of the history were left out, once, on
+    standard error (the model reads none, and they have no text that could be sent); and, for a chat asked to fit a
+    schema, its check (`checked`)."""
     if runner.documents_left_out:
         runner.output.say(_('Earlier PDFs were left out: this model does not read documents.'))
     return checked(runner, status) if schema else status

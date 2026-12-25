@@ -54,8 +54,6 @@ class ComposerInput:
     # None while unknown; False when the model cannot read images.
     image_support: bool | None = None
     capabilities_loading: bool = False
-    # Whether the model reads a PDF: its host's type and its details say so.
-    document_support: bool = False
 
     def settings(self, url=None, endpoint='chat', history_images_omitted=False,
                  draft_settings=None, extra=None):
@@ -135,7 +133,8 @@ def check_send(context, limits, composer, mode='chat', history_images=False, ext
         raise ValueError(_('Wait for image support to be checked before sending.'))
     if composer.image_support is False and images:
         raise ValueError(_('Remove draft images or select a vision model to send.'))
-    if documents and not composer.document_support:
+    # A chat's PDF goes to any model, as its text to one that reads none (`pdf_text`); nothing else takes one.
+    if documents and mode != 'chat':
         raise ValueError(remove_documents())
     settings = composer.settings(hostname, mode, extra=extra,
                                  history_images_omitted=composer.image_support is False and history_images)

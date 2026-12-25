@@ -121,7 +121,9 @@ An image to send with the prompt: PNG, JPEG, GIF or WebP, told by its bytes.
 May be given more than once.
 .TP
 .BI \-\-document " FILE"
-A PDF to send with the prompt, to a model that reads documents, told by its bytes.
+A PDF to send with the prompt, told by its bytes.
+A model that does not read PDFs is sent its text, which standard error says; a PDF with no text, such as a scan, is
+then refused.
 May be given more than once.
 .TP
 .BI \-\-file " FILE"

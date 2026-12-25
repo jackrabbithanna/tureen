@@ -3085,6 +3085,15 @@ msgstr "„{0}“ hat ein Passwort. Hängen Sie eine Kopie ohne Passwort an."
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "Diese PDF hat ein Passwort. Hängen Sie eine Kopie ohne Passwort an."
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "Diese PDF hat keinen lesbaren Text: Sie ist vielleicht ein Scan. Das Modell {0} liest PDFs nur als Text."
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "Es dauerte zu lange, diese PDF als Text zu lesen."
+
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
 msgstr "Dieses Modell liest keine Dokumente."
@@ -3491,6 +3500,29 @@ msgstr[1] "{0} Seiten"
 #: src/widgets/chat_input.py src/widgets/chat_view.py
 msgid "PDF"
 msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "Als Text gesendet"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "Wird gelesen…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "Kein Text zu senden"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "Seite {0} hat keinen Text"
+msgstr[1] "Seiten {0} haben keinen Text"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "Dieses Modell liest keine PDFs: Nur der Text wird gesendet. Tabellen, Spalten und Abbildungen können verloren gehen, und ein Scan kann nicht gelesen werden."
 
 #: src/widgets/chat_input.py
 msgid "Remove PDF"
@@ -8978,8 +9010,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "Ein Bild, das mit dem Prompt gesendet wird. Kann mehrmals angegeben werden"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "Eine PDF, die mit der Eingabe an ein Modell gesendet wird, das Dokumente liest. Kann mehrfach angegeben werden"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "Eine PDF, die mit der Eingabe gesendet wird; ein Modell, das keine PDFs liest, erhält ihren Text. Kann mehrfach angegeben werden"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "Der Text von {0} wird gesendet: {1} liest PDFs nur als Text."
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -14791,10 +14828,6 @@ msgstr "Die bearbeitete Nachricht gehört nicht mehr zu den aktuellen Durchgäng
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "Dieser Durchgang enthält Bilder: Wählen Sie ein Bildmodell, um ihn erneut auszuführen."
-
-#: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "Diese Runde hat PDFs: Wählen Sie ein Modell, das Dokumente liest, um sie erneut auszuführen."
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

@@ -302,32 +302,33 @@ class HostTests(Gateway, HostFixture, unittest.TestCase):
             return {name for name, (label, hint) in panel.field_hints.items()
                     if not getattr(panel, name).get_parent().get_sensitive() and label.get_text() == MODEL_HINT}
         self.assertEqual(lacking(), {'top_p_entry', 'seed_entry'})
-        for model, shown in ((BEAM, (False, True, '', False, [None, 'low', 'medium', 'high', 'max'])),
-                             (LING, (False, True, '', False, [None, False, True])),
-                             (NEMO, (False, True, '', False, [None])),
+        for model, shown in ((BEAM, (False, True, '', True, [None, 'low', 'medium', 'high', 'max'])),
+                             (LING, (False, True, '', True, [None, False, True])),
+                             (NEMO, (False, True, '', True, [None])),
                              (SCALEDOWN, (None, False, '', True, [None]))):
             with self.subTest(model=model):
                 self.assertEqual(self.shown(self.select(tab, model)), shown)
         self.select(tab, FABLE)
         self.assertEqual(lacking(), {'temperature_entry', 'top_p_entry', 'seed_entry'})
 
-    def test_the_composer_takes_a_pdf_for_a_model_that_lists_files_alone(self):
+    def test_the_composer_takes_a_pdf_for_every_model_as_text_for_one_that_lists_no_files(self):
         tab = self.make_tab(NEMO)
         path = os.path.join(self.temp.name, 'birds.pdf')
         Path(path).write_bytes(TWO_PAGES)
         composer = tab.chat_input
         for model in (NEMO, SCALEDOWN):
-            with self.subTest(model=model), patch.object(composer, '_toast') as toast:
+            with self.subTest(model=model):
                 self.select(tab, model)
                 self.assertFalse(composer.document_support)
                 composer.import_images([path])
-                pump_until(lambda: toast.called and not composer.pending_imports)
-                self.assertEqual((toast.call_args.args, composer.get_images()),
-                                 (('This model does not read documents.',), []))
+                pump_until(lambda: composer.document_tokens() and not composer.pending_imports)
+                self.assertEqual(composer.get_images(), [encoded()])
+                composer.restore_images([])
         self.select(tab, QWEN)
         self.assertTrue(composer.document_support)
         composer.import_images([path])
         pump_until(lambda: composer.document_pages() == {encoded(): 2} and not composer.pending_imports)
+        self.assertEqual(composer.document_tokens(), {})
         body = self.send(tab, 'What colour is the heron?')[1]
         self.assertEqual([part['type'] for part in body['messages'][-1]['content']], ['file', 'text'])
         self.assertNotIn('birds', json.dumps(body))

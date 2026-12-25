@@ -19,6 +19,7 @@ import tempfile
 import threading
 import time
 import unittest
+from concurrent.futures import Future
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
@@ -26,7 +27,7 @@ from unittest.mock import patch
 import test_chat_run
 import test_tool_run
 from engine_kind import until
-from pdf_kit import BROKEN, TWO_PAGES, encoded, locked
+from pdf_kit import BROKEN, TWO_PAGES, encoded, locked, pdf
 from provider_fixture import READING, provider_patch
 from src.cli import approver, chat, files, runner, statuses
 from src.cli import main as cli
@@ -411,9 +412,22 @@ class PromptTests(Case):
         self.assertEqual([part['source']['mimeType'] for part in sources], ['image/png', 'image/png'])
 
 
+def answer_details(case):
+    """Have the hosts of `case` answer for one model's details with those of its list, as a real one does."""
+    catalog = case.context.services.catalog
+
+    def details(connection, name, cancel=None):
+        future = Future()
+        future.set_result(dict(catalog.models(connection)).get(name))
+        return future
+    patched = patch.object(catalog, 'request_details', side_effect=details)
+    patched.start()
+    case.addCleanup(patched.stop)
+
+
 class DocumentTests(Case):
     """`--document` (WP-253): a PDF, known by its first bytes, read and counted before anything is sent, and sent to
-    a model that reads one; a host of `ReadingProvider` whose `reader` does."""
+    a model that reads one, as its text to any other (WP-321); a host of `ReadingProvider` whose `reader` does."""
 
     def setUp(self):
         registered = patch.dict(PROVIDERS, READING)
@@ -452,10 +466,10 @@ class DocumentTests(Case):
                 self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: ' + words.format(path) + '\n'))
         self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
 
-    def test_a_turn_on_a_model_that_reads_none_says_once_that_earlier_pdfs_were_left_out(self):
+    def test_a_turn_on_a_model_that_reads_none_says_once_that_an_earlier_pdf_with_no_text_was_left_out(self):
         self.replies([piece('Grey.'), done()], [piece('Fine.'), done()], [piece('Still.'), done()])
         status, _out, err = self.tureen('chat', '--host', 'Reading', '--model', 'reader', '--document',
-                                        self.file('notes.pdf', TWO_PAGES), 'What colour is the heron?')
+                                        self.file('scan.pdf', pdf('')), 'What colour is the heron?')
         self.assertEqual((status, err), (statuses.OK, ''))
         context_id = self.last()['contextId']
         words = 'tureen: Earlier PDFs were left out: this model does not read documents.\n'
@@ -467,15 +481,28 @@ class DocumentTests(Case):
                                        'Again?')
         self.assertEqual((status, out, err), (statuses.OK, 'Still.\n', ''))
 
-    def test_a_model_that_reads_none_is_refused_in_the_window_s_words(self):
+    def test_a_model_that_reads_none_is_sent_the_text_which_standard_error_says(self):
+        answer_details(self)
         path = self.file('notes.pdf', TWO_PAGES)
         for argv in (MODEL, ('--host', 'Reading', '--model', 'one')):
             with self.subTest(argv=argv):
+                self.replies([piece('Grey.'), done()])
                 status, out, err = self.tureen('chat', *argv, '--document', path, 'Read this.')
-                self.assertEqual(out, '')
-                self.assertIn('Remove the PDFs or select a model that reads documents to send.', err)
-                self.assertNotEqual(status, statuses.OK)
-        self.assertEqual(self.chat.call_count, 0)
+                self.assertEqual((status, out, err), (
+                    statuses.OK, 'Grey.\n', f'tureen: Sending the text of {path}: one reads PDFs as text only.\n'))
+                content = self.sent()['content']
+                self.assertTrue(content.startswith('[The text of the attached PDF, 2 pages.'), content)
+                self.assertTrue(content.endswith('[End of the attached PDF]\n\nRead this.'), content)
+                self.assertNotIn('notes', content)
+
+    def test_a_scan_for_a_model_that_reads_none_is_refused_before_anything_is_sent(self):
+        answer_details(self)
+        good, scan = self.file('notes.pdf', TWO_PAGES), self.file('scan.pdf', pdf('', ''))
+        status, out, err = self.tureen('chat', *MODEL, '--document', good, '--document', scan, 'Read these.')
+        self.assertEqual((status, out, err), (statuses.USAGE, '', (
+            f'tureen: {scan}: This PDF has no text that can be read: it may be a scan. The model one reads PDFs as text '
+            'only.\n')))
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
 
 
 class OpenAIDocumentTests(Host, Case):
@@ -497,13 +524,14 @@ class OpenAIDocumentTests(Host, Case):
 
 
 class GatewayDocumentTests(GatewayHost, Case):
-    """`--document` on each scripted gateway (WP-320): sent to a model whose list entry says it reads files, and
-    refused for one whose entry does not."""
+    """`--document` on each scripted gateway (WP-320): sent to a model whose list entry says it reads files, and as its
+    text to one whose entry does not."""
 
-    def test_a_pdf_is_sent_to_a_model_that_lists_files_and_refused_for_one_that_does_not(self):
+    def test_a_pdf_is_sent_to_a_model_that_lists_files_and_as_text_to_one_that_does_not(self):
         path = self.file('birds.pdf', TWO_PAGES)
         for kind in GATEWAYS:
             host = self.gateway(kind)
+            answer_details(self)
             reader, *others = self.MODELS[kind]
             with self.subTest(kind=kind):
                 self.server.replies[:] = [self.answer_of()]
@@ -515,11 +543,12 @@ class GatewayDocumentTests(GatewayHost, Case):
                 self.assertNotIn('birds', json.dumps(body))
             for model in others:
                 with self.subTest(kind=kind, model=model):
+                    self.server.replies[:] = [self.answer_of()]
                     status, out, err = self.tureen('chat', '--host', host, '--model', model, '--document', path, 'Read.')
-                    self.assertEqual(out, '')
-                    self.assertIn('Remove the PDFs or select a model that reads documents to send.', err)
-                    self.assertNotEqual(status, statuses.OK)
-                    self.assertEqual(len(self.bodies()), 1)
+                    self.assertEqual((status, out, err), (
+                        statuses.OK, 'Grey.\n', f'tureen: Sending the text of {path}: {model} reads PDFs as text only.\n'))
+                    message, = self.bodies()[-1]['messages']
+                    self.assertTrue(message['content'].endswith('[End of the attached PDF]\n\nRead.'), message)
 
 
 class SchemaTests(Case):

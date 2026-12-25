@@ -1880,6 +1880,15 @@ msgstr ""
 msgid "This PDF has a password. Attach a copy without one."
 msgstr ""
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr ""
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr ""
+
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
 msgstr ""
@@ -2512,7 +2521,12 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr ""
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr ""
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
 msgstr ""
 
 #: src/cli/chat.py:83
@@ -11328,6 +11342,29 @@ msgid "PDF"
 msgstr ""
 
 #: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr ""
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr ""
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr ""
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr ""
+
+#: src/widgets/chat_input.py
 msgid "Remove PDF"
 msgstr ""
 
@@ -11396,10 +11433,6 @@ msgstr ""
 
 #: src/widgets/chat_view.py:822
 msgid "This turn has images: select a vision model to run it again."
-msgstr ""
-
-#: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
 msgstr ""
 
 #: src/widgets/chat_view.py:900 src/widgets/agent_view.py:1219

@@ -304,7 +304,7 @@ def run_agent(arguments, service) -> int:
         # A role the agent binds is its binding, as the session's own roles are the run's.
         own = (lay.session.get('roles') or {}).get(model.role) if lay is not None and model.role is not None else None
         target = dict(own) if own is not None else model.target(service)
-    if target is not None and tools != [] and chat.can_call_tools(service, target) is False:
+    if target is not None and tools != [] and chat.can(service, target, 'tools') is False:
         output.say(_('{0} cannot call tools. Give --tools none to run it with none.').format(target['model']))
         return statuses.USAGE
     layer: dict = {}

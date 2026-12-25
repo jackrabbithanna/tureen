@@ -19,7 +19,8 @@ def estimate_tokens(text):
 def estimate_context(messages, wire, retrieval=None, page_tokens=0, capacity=None, source=None,
                      near=DEFAULT_NEAR_FULL):
     """`wire` is a WireOptions; a draft estimate passes unparsed tools and schema text. A message's PDFs
-    (`documents`, each with its `pages`) are counted by their pages at `page_tokens`, the host's type's figure.
+    (`documents`, each with its `pages`) are counted by their pages at `page_tokens`, the host's type's figure; one
+    whose text is sent in its place (`pdf_text`) by its `tokens`, where they are known.
     `capacity` is the model's context and `source` where it comes from (`agent.context.window`); without it, the
     request's own `num_ctx`, where it names one. The result holds them as `explicit_context`, whatever the source, and
     `context_source`; its `warning` says whether they reach `near` percent of it (`agent.near_full_share`), which it
@@ -33,9 +34,10 @@ def estimate_context(messages, wire, retrieval=None, page_tokens=0, capacity=Non
                  retrieval=sum(tokens(h.get('text', '')) for h in (retrieval or {}).get('hits', [])))
     visible = [m for m in messages if m.get('role') != 'system']
     for index, message in enumerate(visible):
-        pages = sum((document.get('pages') or 1) for document in message.get('documents') or ())
+        documents = sum(document['tokens'] if document.get('tokens') else page_tokens * (document.get('pages') or 1)
+                        for document in message.get('documents') or ())
         parts['prompt' if index == len(visible) - 1 and message['role'] == 'user' else 'history'] += \
-            tokens(message.get('content', '')) + page_tokens * pages
+            tokens(message.get('content', '')) + documents
         parts['history'] += tokens(message.get('thinking', message.get('thinking_content', ''))) + tokens(message.get('tool_calls'))
     options = wire.options
     reserve = max(0, options.get('num_predict') or 0)
