@@ -74,11 +74,18 @@ These rules hold for the whole task:
 - **Held by:** `tests/test_openai_platform.py`, `tests/fixtures/openai_models.json`.
 
 **`openai-capabilities`: what every chat model is said to take.** `src/providers/openai_platform.py`: `describe`
-- **Holds:** images and tools for every chat model, with structured output.
+- **Holds:** images and tools for every chat model, with structured output; the web search for every one but those of the next row.
 - **When stale:** a new model without images or tools is offered them, and the host refuses the request.
 - **Truth:** OpenAI's model reference.
 - **Check:** the reference. Free.
 - **Held by:** `tests/test_openai_platform.py`.
+
+**`openai-search`: the chat models that cannot search the web, and the search's names.** `src/providers/openai_platform.py`: `NO_SEARCH`, `SEARCH_TOOL`, `SEARCH_SOURCES`, `SEARCH_CALL`, `OPENED`
+- **Holds:** `gpt-4.1-nano` alone, by base name, measured on 2026-12-25: the 37 others OpenAI answered for took it (`o3` was gone for the account that asked); the tool `web_search`, which each of them took at every effort but `minimal`, an effort Tureen never sends; the names of a search's item in a reply and of what it did.
+- **When stale:** a new model that cannot search is offered the switch, and OpenAI refuses the request; the host's web search fails once the tool is renamed.
+- **Truth:** what OpenAI answers for the model; [OpenAI's guide to web search](https://developers.openai.com/api/docs/guides/tools-web-search).
+- **Check:** OpenAI's count call, `POST /v1/responses/input_tokens`, for each new chat model, with `model`, a short `input` and `"tools": [{"type": "web_search"}]`: it generates nothing, and refuses what a real request refuses, in the same words. Add `reasoning.effort` to try an effort. Free; a search itself is paid.
+- **Held by:** `tests/test_openai_search.py`, `tests/fixtures/openai_search.json`.
 
 **`openai-embedding-context`: an embedding model's input.** `src/providers/openai_platform.py`: `EMBEDDING_CONTEXT`
 - **Holds:** 8,191 tokens for every `text-embedding-` model; no source is given.

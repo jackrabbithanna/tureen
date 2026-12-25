@@ -46,6 +46,8 @@ class PangoMarkupParser(HTMLParser):
         # number for ordered lists.
         self.lists: List[Optional[int]] = []
         self.item_start: bool = False  # Marker written, no item content yet
+        # One entry per open <a>: whether it was written as a link.
+        self.links: List[bool] = []
 
         # Table state
         self.in_table: bool = False
@@ -136,12 +138,17 @@ class PangoMarkupParser(HTMLParser):
                 self.lists[-1] = number + 1
             self.item_start = True
         elif tag == 'a':
-            href = dict(attrs).get('href') or ''
-            tag_str = f"<a href='{html.escape(href)}'>"
-            if self.in_table: 
-                 self.cell_content += tag_str
-            else:
-                self.output.append(tag_str)
+            # Only an address of the web is a link (WP-318): the text is a model's, and may be what a site wrote. Any
+            # other, a file's, a script's, a data address, mail or a path, is drawn as its words alone.
+            href = (dict(attrs).get('href') or '').strip()
+            linked = href.lower().startswith(('https://', 'http://'))
+            self.links.append(linked)
+            if linked:
+                tag_str = f"<a href='{html.escape(href)}'>"
+                if self.in_table:
+                    self.cell_content += tag_str
+                else:
+                    self.output.append(tag_str)
         elif tag == 'br':
             if self.in_table:
                 self.cell_content += " "
@@ -205,11 +212,12 @@ class PangoMarkupParser(HTMLParser):
             elif not self.in_table:
                 self.output.append("\n")
         elif tag == 'a':
-            tag_str = "</a>"
-            if self.in_table:
-                self.cell_content += tag_str
-            else:
-                self.output.append(tag_str)
+            if self.links and self.links.pop():
+                tag_str = "</a>"
+                if self.in_table:
+                    self.cell_content += tag_str
+                else:
+                    self.output.append(tag_str)
         elif tag == 'li':
             self._ensure_newline()
             self.item_start = False

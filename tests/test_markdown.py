@@ -1,5 +1,8 @@
 """Markdown text blocks rendered as Pango markup."""
+from html.parser import HTMLParser
 import importlib.util
+import json
+from pathlib import Path
 import unittest
 
 from unittest import mock
@@ -421,3 +424,97 @@ class StreamingTests(unittest.TestCase):
         self.assertEqual(self.shown(bubble.markdown_view), [('text', 'Hello <b>there</b>')])
         bubble.show_response_metadata({})
         self.assertEqual(self.shown(bubble.markdown_view), [('text', 'Hello <b>there</b>')])
+
+
+def search_reply(name):
+    """(the text, the addresses it cites) of a reply an OpenAI host searched for, as kept (`test_openai_search`)."""
+    replies = json.loads((Path(__file__).parent / 'fixtures' / 'openai_search.json').read_text(encoding='utf-8'))
+    events = [json.loads(line[5:]) for line in replies[name]]
+    said, = [event['item'] for event in events if event['type'] == 'response.output_item.done'
+             and event['item']['type'] == 'message']
+    part, = said['content']
+    return part['text'], [note['url'] for note in part['annotations']]
+
+
+class Links(HTMLParser):
+    """The address of each link in a label's markup."""
+
+    def __init__(self, markup):
+        super().__init__()
+        self.found = []
+        self.feed(markup)
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'a':
+            self.found.append(dict(attrs)['href'])
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class CitationTests(unittest.TestCase):
+    """A citation the model of an OpenAI host wrote in its text (WP-318), a Markdown link: drawn as a link to the
+    address it cites, with nothing put in the text."""
+
+    def drawn(self, view):
+        """The address of each link the view draws, in order."""
+        found, child = [], view.get_first_child()
+        while child:
+            if isinstance(child, Gtk.Label):
+                found += Links(child.get_label()).found
+            child = child.get_next_sibling()
+        return found
+
+    def test_each_cited_address_is_a_link_to_exactly_that_address(self):
+        for name, count in (('alone', 1), ('open', 3), ('capped', 3)):
+            text, cited = search_reply(name)
+            with self.subTest(reply=name):
+                self.assertEqual(len(cited), count)
+                view = MarkdownView(text)
+                self.assertEqual(self.drawn(view), cited)
+                # GTK took the markup: the words are shown, and not the address.
+                self.assertIn('(python.org)' if name != 'capped' else '(docs.python.org)',
+                              view.get_first_child().get_text())
+                self.assertNotIn('https://', view.get_first_child().get_text())
+
+    def test_a_citation_cut_by_a_chunk_s_edge_is_the_same_link_once_whole(self):
+        text, cited = search_reply('open')
+        start = text.index('([python.org]')
+        for cut in range(start, text.index('\n', start)):
+            view = MarkdownView('')
+            view.update(text[:cut], streaming=True)
+            view.update(text, streaming=True)
+            self.assertEqual(self.drawn(view), cited, cut)
+
+    def test_an_address_that_is_not_of_the_web_is_never_a_link(self):
+        # Any model's text, which may be what a site wrote: a file's, a script's, a data address, mail, a path.
+        for address in ('javascript:alert(1)', 'file:///etc/hostname', 'data:text/html,hi', 'mailto:x@example.org',
+                        '../notes.txt', '/etc/hostname', 'ftp://example.org/x', ' JavaScript:alert(1)',
+                        'httpx://example.org', '//example.org/x'):
+            for text in (f'See [the page]({address}) now.', f'See <a href="{address}">the page</a> now.',
+                         f'| a |\n| --- |\n| [the page]({address}) |'):
+                with self.subTest(address=address, text=text):
+                    view = MarkdownView(text)
+                    self.assertEqual(self.drawn(view), [])
+                    # Its words are drawn all the same, and the markup is whole.
+                    shown, child = '', view.get_first_child()
+                    while child:
+                        if isinstance(child, Gtk.Label):
+                            shown += child.get_text()
+                        child = child.get_next_sibling()
+                    if not text.startswith('|'):
+                        self.assertIn('the page', shown)
+        for address in ('https://example.org/x', 'HTTP://example.org/x', ' http://example.org/x'):
+            with self.subTest(address=address):
+                self.assertEqual(self.drawn(MarkdownView(f'See [the page]({address}) now.')), [address.strip()])
+        # One that is no link inside one that is, and after it: each tag is closed once.
+        view = MarkdownView('<a href="file:///x">a</a> then [b](https://example.org/) and <a href="mailto:x">c</a>.')
+        self.assertEqual(self.drawn(view), ['https://example.org/'])
+        self.assertEqual(view.get_first_child().get_text(), 'a then b and c.')
+
+    def test_a_citation_in_code_or_in_an_equation_is_no_link(self):
+        cited = '([python.org](https://www.python.org/))'
+        for text in (f'`{cited}`', f'```\n{cited}\n```', f'Then:\n\n    {cited}', f'$x {cited}$', f'\\(x {cited}\\)',
+                     f'\\[\nx {cited}\n\\]'):
+            with self.subTest(text=text):
+                self.assertEqual(self.drawn(MarkdownView(text)), [])
+                # One after it is a link all the same.
+                self.assertEqual(self.drawn(MarkdownView(f'{text}\n\nSee {cited}.')), ['https://www.python.org/'])

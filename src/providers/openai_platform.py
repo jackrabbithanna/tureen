@@ -5,11 +5,12 @@ The model list names each model and nothing else, so what a model takes comes fr
 import copy
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from gettext import gettext as _
 
 from . import imaging, systemone
-from .base import Capabilities, keep_refused, named, refused_before
+from .base import (WEB_SEARCH, Capabilities, function_tools, host_search, keep_refused, named, refused_before,
+                   supports)
 from .openai import (OpenAICompatibleProvider, find, fingerprint, image_url, narrowed, table, text, whole_calls,
                      wire_messages)
 from .transport import STATUS, ProviderError, RequestCancelled, error_text
@@ -96,6 +97,17 @@ DECIDERS = ('gpt-6-luna',)
 # The application's question types as the Decisions API names them. It has no box questions.
 QUESTION_TYPES = {'noul': 'predicate', 'choice': 'choice', 'score': 'score'}
 
+# The chat models that cannot search the web, by base name: OpenAI refuses the search's tool for them. Every other one
+# measured took it, on 2026-12-25 by the count call (WP-317), so one the table does not name is taken to.
+# model-updates: openai-search
+NO_SEARCH = ('gpt-4.1-nano',)
+# The host's search as the request's tools name it, what `include` names to be given the addresses each search found,
+# an item of the reply for each thing the search did, and the actions of one that opened a page, which is no search.
+SEARCH_TOOL = 'web_search'
+SEARCH_SOURCES = 'web_search_call.action.sources'
+SEARCH_CALL = 'web_search_call'
+OPENED = ('open_page', 'find_in_page')
+
 # What a reply carries for the next request (`carried`): a reasoning item's encrypted content, asked for with
 # `include` on a model that reasons and nothing stored (measured on 2026-12-13, WP-242), and sent back as
 # `{type: "reasoning", encrypted_content, summary: []}`, its summary required and empty, with no id.
@@ -173,6 +185,8 @@ def describe(model):
     parameters += ['temperature', 'top_p', 'logprobs'] if sampling != NEVER else []
     result: dict = {'capabilities': ['completion', 'vision', 'tools'] + (['thinking'] if efforts else []),
                     'supported_parameters': parameters}
+    if base_name(model['id']) not in NO_SEARCH:
+        result['capabilities'].append(WEB_SEARCH)
     if efforts:
         result['thinking_levels'] = thinking_levels(efforts)
     result.update(limits(model['id']))
@@ -343,20 +357,25 @@ def holds_carried(data):
 
 
 def flat_tools(tools):
-    """Tools in the chat shape, as the Responses API takes them; strict mode would refuse loose schemas."""
+    """Tools in the chat shape, as the Responses API takes them; strict mode would refuse loose schemas. The host's
+    search, where the tools hold it (`base.host_search`), goes after the functions, which are the same without it."""
     result = []
-    for tool in tools:
+    for tool in function_tools(tools):
         function = table(table(tool).get('function'))
         if table(tool).get('type') != 'function' or not function:
             raise ProviderError(_('This server does not accept: {0}.').format(table(tool).get('type')))
         result.append({'type': 'function', 'strict': False, **copy.deepcopy(function)})
+    if host_search(tools) is not None:
+        result.append({'type': SEARCH_TOOL})
     return result
 
 
 def responses_body(model, messages, options=None, thinking=None, logprobs=False, top_logprobs=None,
                    images=None, format=None, keep_alive=None, tools=None, carry=True):
     """A streamed Responses API request; nothing is kept on the server. A model that reasons is asked for its
-    reasoning's encrypted content, and given back what its replies carried where `carry`."""
+    reasoning's encrypted content, and given back what its replies carried where `carry`. With the host's search among
+    the `tools`, the most calls of the host's own tools (`max_tool_calls`, at least one) and the addresses each search
+    found are asked for too."""
     efforts, _sampling = model_settings(model)
     data: dict = {'model': model, 'input': input_items(messages, images, carry), 'stream': True, 'store': False}
     refused = sorted(set(options or {}) - set(OPTION_NAMES)) + (['keep_alive'] if keep_alive is not None else [])
@@ -390,10 +409,16 @@ def responses_body(model, messages, options=None, thinking=None, logprobs=False,
             data['top_logprobs'] = top_logprobs
     if efforts:
         include.append(ENCRYPTED)
+    found = host_search(tools)
+    if found is not None:
+        include.append(SEARCH_SOURCES)
     if include:
         data['include'] = include
     if tools:
         data['tools'] = flat_tools(tools)
+    if found is not None:
+        most = found.get('max_uses')
+        data['max_tool_calls'] = most if type(most) is int and most >= 1 else 1
     return data
 
 
@@ -420,17 +445,75 @@ def decode_event(line):
 STOPPED = {'max_output_tokens': 'length', 'content_filter': 'content_filter'}
 
 
-def counts(usage, resent):
+def counts(usage, resent, searched=0):
     """The last chunk's figures: the prompt, the output (its reasoning within it), what was read from a cache, the
-    reasoning alone (`eval_reasoning_count`), and whether the request was sent again without what it carried
-    (`reasoning_resent_count`)."""
+    reasoning alone (`eval_reasoning_count`), the searches the host made (`web_search_count`, where there were any),
+    and whether the request was sent again without what it carried (`reasoning_resent_count`)."""
     figures = (('prompt_eval_count', usage.get('input_tokens')), ('eval_count', usage.get('output_tokens')),
                ('prompt_eval_cached_count', table(usage.get('input_tokens_details')).get('cached_tokens')),
                ('eval_reasoning_count', table(usage.get('output_tokens_details')).get('reasoning_tokens')))
     found = {key: value for key, value in figures if type(value) is int}
+    if searched > 0:
+        found['web_search_count'] = searched
     if resent:
         found['reasoning_resent_count'] = resent
     return found
+
+
+def entries(value):
+    """The objects of a list the API gave; none where it is no list."""
+    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
+
+
+def cited_in(message):
+    """(address, title) of each citation in a message item's text, in order."""
+    return [(text(note.get('url')), text(note.get('title'))) for part in entries(message.get('content'))
+            for note in entries(part.get('annotations')) if note.get('type') == 'url_citation' and text(note.get('url'))]
+
+
+def sources_of(cited):
+    """The sources a reply cites, each once, in the order first cited: `[{'url', 'title'}]`, each address as OpenAI
+    wrote it."""
+    titles: dict = {}
+    for url, title in cited:
+        titles[url] = titles.get(url) or title
+    return [{'url': url, 'title': title} for url, title in titles.items()]
+
+
+def query_of(action):
+    """What a search asked: its queries where it made several at once, else its one."""
+    given = action.get('queries')
+    queries = [query for query in given if isinstance(query, str) and query] if isinstance(given, list) else []
+    return '; '.join(queries) if len(queries) > 1 else text(action.get('query')) or ''.join(queries)
+
+
+def searches_of(items, sources):
+    """What a reply's `web_search_call` items did: (its searches as the last chunk gives them, `searches`; the pages it
+    opened before any search, `[{'url', 'title'}]`). A search is its query and what it found, or its error; the API
+    names what it found by address alone, so a title is that of a citation of the same address among `sources`. A page
+    opened is no search (it is not charged): it joins what the search before it found. An item left unfinished, as
+    `max_tool_calls` leaves one, is nothing."""
+    titles = {source['url']: source['title'] for source in sources}
+    made: list = []
+    alone: list = []
+    places = alone  # Where a page opened goes: what the latest search found.
+    for item in items:
+        action, status = table(item.get('action')), item.get('status')
+        opened = action.get('type') in OPENED
+        if status == 'failed' and not opened:
+            made.append({'query': query_of(action), 'results': [],
+                         'error': text(table(item.get('error')).get('code')) or status})
+        elif status == 'completed' and action.get('type') == 'search':
+            places = []
+            for url in (text(source.get('url')) for source in entries(action.get('sources'))):
+                if url:
+                    places.append({'title': titles.get(url, ''), 'url': url})
+            made.append({'query': query_of(action), 'results': places})
+        elif status == 'completed' and opened:
+            url = text(action.get('url'))
+            if url and all(place['url'] != url for place in places):
+                places.append({'title': titles.get(url, ''), 'url': url})
+    return made, alone
 
 
 def _chain(first, lines):
@@ -455,7 +538,7 @@ class OpenAIProvider(OpenAICompatibleProvider):
                                 logprobs=True, thinking_text=True, image_generation=True, image_references=True,
                                 decisions=True, decision_images=True, decision_question_limit=400,
                                 decision_image_formats=systemone.ASSET_FORMATS, left_out=('seed', 'stop'),
-                                carries_reasoning=True, carries_past_summary=True)
+                                carries_reasoning=True, carries_past_summary=True, web_search=True)
 
     @classmethod
     def check_url(cls, url):
@@ -475,7 +558,9 @@ class OpenAIProvider(OpenAICompatibleProvider):
         return super()._explain(status, detail)
 
     def model_capabilities(self, details):
-        return narrowed(self.capabilities, details)
+        caps = narrowed(self.capabilities, details)
+        # Details that say nothing of a model leave the type's record, as for its other capabilities.
+        return replace(caps, web_search=caps.web_search and supports(details, WEB_SEARCH) is not False)
 
     def check(self, wire, host, model, details):
         super().check(wire, host, model, details)
@@ -588,11 +673,15 @@ class OpenAIProvider(OpenAICompatibleProvider):
 
     def _read(self, lines, first, resent):
         """Tureen's chunks from the events of a reply: text, the reasoning's summary, calls, and a last chunk with
-        the finish reason, the figures, the calls and what the reply carried."""
+        the finish reason, the figures, the calls, what the reply carried, the searches the host made and the sources
+        its text cites."""
         parts: dict = {}   # Calls by their place in the output.
         summaries: set = set()  # (item, index) of each summary part begun.
         carried: list = []  # (a reasoning item's encrypted content, the output index of the call it came before).
         waiting: list = []  # Of `carried`, the places of those since the last call or the text.
+        searched: list = []  # The items of the host's search, as each ended.
+        cited: list = []  # (address, title) of each citation, in order.
+        charged = None  # How many searches OpenAI says it charged.
         finish: str | None = None
         usage: dict = {}
         try:
@@ -626,6 +715,12 @@ class OpenAIProvider(OpenAICompatibleProvider):
                         part['arguments'] = text(item.get('arguments')) or part['arguments']
                     elif item.get('type') == 'message':
                         waiting = []  # Before the text: sent back before it.
+                        if kind == 'response.output_item.done':
+                            cited += cited_in(item)
+                    elif item.get('type') == SEARCH_CALL:
+                        # Not sent back: OpenAI does nothing with one it is given (measured, WP-317).
+                        if kind == 'response.output_item.done':
+                            searched.append(item)
                     elif (kind == 'response.output_item.done' and item.get('type') == REASONING
                           and isinstance(item.get('encrypted_content'), str) and item['encrypted_content']):
                         # The summary is shown as the reply's thinking and not kept: only what was encrypted is.
@@ -637,6 +732,7 @@ class OpenAIProvider(OpenAICompatibleProvider):
                 elif kind in ('response.completed', 'response.incomplete'):
                     response = table(event.get('response'))
                     usage = table(response.get('usage'))
+                    charged = table(table(response.get('tool_usage')).get('web_search')).get('num_requests')
                     if kind == 'response.incomplete':
                         reason = text(table(response.get('incomplete_details')).get('reason'))
                         finish = STOPPED.get(reason) or reason or 'incomplete'
@@ -660,6 +756,13 @@ class OpenAIProvider(OpenAICompatibleProvider):
             last['message']['carried'] = [
                 dict({'value': value, 'type': REASONING}, **({'call': placed.index(index)} if index in placed else {}))
                 for value, index in carried]
+        sources = sources_of(cited)
+        searches, opened = searches_of(searched, sources)
+        if searches:
+            last['message']['searches'] = searches
+        sources += [page for page in opened if all(source['url'] != page['url'] for source in sources)]
+        if sources:
+            last['message']['sources'] = sources
         last.update(done=True, done_reason=finish)
-        last.update(counts(usage, resent))
+        last.update(counts(usage, resent, charged if type(charged) is int else len(searches)))
         yield last

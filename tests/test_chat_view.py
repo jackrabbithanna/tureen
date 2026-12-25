@@ -19,6 +19,7 @@ from unittest.mock import PropertyMock, patch
 from gi.repository import Adw, Gdk, GLib, Gtk
 
 import image_kit
+import test_openai
 import test_ui
 from engine_kind import until
 from pdf_kit import TWO_PAGES, encoded, locked
@@ -33,6 +34,7 @@ from src.engine.reader import SessionReader
 from src.knowledge import DEFAULT_RAG
 from src.model_manager import ModelDetailsView
 from src.providers import PROVIDERS, Capabilities, OllamaProvider, ProviderError, RequestCancelled
+from src.providers.openai_platform import OpenAIProvider
 from src.runtime import Runtime
 from src import window as window_module
 from src.widgets import chat_view
@@ -4778,6 +4780,70 @@ class HostSearchViewTests(ToolCase):
             self.settled(tab)
             self.reply(tab, 'An answer')
             self.assertFalse(self.chat.call_args.kwargs.get('tools'))
+
+
+class OpenAISearchViewTests(ToolCase):
+    """The host's search on an OpenAI host (WP-318), one that answers on this machine with a reply as kept: the switch
+    for a model that can and not for one that cannot, the model's own citations drawn as links in its text, which is
+    as it wrote it, and the sources it cites listed under it."""
+    ABLE, UNABLE = 'gpt-5.4-nano', 'gpt-4.1-nano'
+
+    def setUp(self):
+        lines = json.loads((Path(__file__).parent / 'fixtures' / 'openai_search.json').read_text(encoding='utf-8'))
+        fixture = test_openai.Server([line.encode() for line in lines['open']])
+        self.addCleanup(fixture.close)
+        self.server = fixture.server
+        self.server.models = {'data': [{'id': name} for name in (self.ABLE, self.UNABLE)]}
+        moved = patch.object(OpenAIProvider, 'fixed_url', fixture.host)
+        moved.start()
+        self.addCleanup(moved.stop)
+        super().setUp()
+        self.host = self.storage.save_host('OpenAI', fixture.host, provider='openai_official',
+                                           api_key='sk-openai-test', session_only=True)
+
+    def choose(self, tab, model):
+        tab.chat_input.select_model(model)
+        test_ui.wait_for_model(tab, model)
+
+    def test_the_switch_the_question_the_links_and_the_sources(self):
+        _window, tab = self.window()
+        panel = tab.options_panel
+        pump_until(lambda: self.host['id'] in [host['id'] for host in panel.host_list], timeout=WAIT)
+        panel.host_dropdown.set_selected([host['id'] for host in panel.host_list].index(self.host['id']))
+        pump_until(lambda: tab.chat_input.get_selected_model() in (self.ABLE, self.UNABLE), timeout=WAIT)
+        self.choose(tab, self.UNABLE)
+        pump_until(lambda: panel.capabilities.tools and not panel.web_search_list.get_visible(), timeout=WAIT)
+        self.choose(tab, self.ABLE)
+        pump_until(lambda: panel.web_search_list.get_visible(), timeout=WAIT)
+        self.assertFalse(panel.web_search_row.get_active())
+        panel.web_search_row.set_active(True)
+        self.send(tab, 'Which are the latest?')
+        self.waiting(tab)
+        asked = [path for path, _body, _key in self.server.received if path == '/v1/responses']
+        self.assertEqual(asked, [])
+        self.click(self.button(self.card(tab, 'web_search'), _('Allow Once')))
+        self.settled(tab)
+        text = ('- Python — 3.15.3 — Dec. 8, 2026 ([python.org](https://www.python.org/downloads/release/python-3153/'
+                '?utm_source=openai))  \n- Ruby — 4.0.10 — 2026-11-18 ([ruby-lang.org](https://www.ruby-lang.org/en/'
+                'downloads/releases/))  \n- PHP — 8.6.1 — 17 Dec 2026 ([php.net](https://www.php.net/downloads.php'
+                '?source=Y))')
+        bubble = self.reply(tab, text)
+        sources = [('Python Release Python 3.15.3 | Python.org',
+                    'https://www.python.org/downloads/release/python-3153/?utm_source=openai'),
+                   ('Ruby Releases | Ruby', 'https://www.ruby-lang.org/en/downloads/releases/'),
+                   ('PHP: Downloads', 'https://www.php.net/downloads.php?source=Y')]
+        pump_until(lambda: link_buttons(bubble.bubble_box) == sources, timeout=WAIT)
+        for _title, address in sources:
+            self.assertIn(f"<a href='{address}'>", bubble.markdown_view.get_first_child().get_label())
+        pump_until(lambda: hasattr(bubble, '_stats_label'), timeout=WAIT)
+        self.assertIn('Web searches: 2', bubble._stats_label.get_text())
+        self.card(tab, 'web_search', count=3)  # the permit's, and one for each search
+        body, = [body for path, body, _key in self.server.received if path == '/v1/responses']
+        self.assertEqual((body['tools'], body['max_tool_calls']), ([{'type': 'web_search'}], 5))
+        # Not offered to the model that cannot, though the switch was on.
+        self.choose(tab, self.UNABLE)
+        pump_until(lambda: not panel.web_search_list.get_visible(), timeout=WAIT)
+        self.assertNotIn('web_search', panel.tool_names())
 
 # The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
 # guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.

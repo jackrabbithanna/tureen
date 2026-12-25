@@ -113,11 +113,11 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
     def test_details_come_from_the_table(self):
         show = self.provider().show_model
         self.assertEqual(show(MINI41), {
-            'capabilities': ['completion', 'vision', 'tools'],
+            'capabilities': ['completion', 'vision', 'tools', 'web_search'],
             'supported_parameters': ['max_tokens', 'response_format', 'tools', 'temperature', 'top_p', 'logprobs'],
             'context_length': 1047576, 'max_completion_tokens': 32768, 'shutdown_date': '2027-01-14'})
         self.assertEqual(show(SOL), {
-            'capabilities': ['completion', 'vision', 'tools', 'thinking'],
+            'capabilities': ['completion', 'vision', 'tools', 'thinking', 'web_search'],
             'supported_parameters': ['max_tokens', 'response_format', 'tools', 'reasoning'],
             'thinking_levels': ['low', 'medium', 'high', 'max'],
             'context_length': 1050000, 'max_completion_tokens': 128000})
@@ -220,8 +220,8 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
         # Strict mode would refuse a schema that leaves anything open, so it is off.
         self.assertEqual(self.body(tools=TOOLS)['tools'], [{'type': 'function', 'strict': False, 'name': 'lookup',
                                                             'parameters': TOOLS[0]['function']['parameters']}])
-        with self.assertRaisesRegex(ProviderError, 'does not accept: web_search'):
-            self.body(tools=[{'type': 'web_search'}])
+        with self.assertRaisesRegex(ProviderError, 'does not accept: file_search'):
+            self.body(tools=[{'type': 'file_search'}])
 
     def test_history_becomes_input_items(self):
         history = [
@@ -650,7 +650,7 @@ class DeclarationTests(unittest.TestCase):
         offered = {name for name, value in vars(caps).items() if value is True}
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'logprobs',
                                    'thinking_text', 'image_generation', 'image_references', 'decisions',
-                                   'decision_images', 'carries_reasoning', 'carries_past_summary'})
+                                   'decision_images', 'carries_reasoning', 'carries_past_summary', 'web_search'})
         self.assertEqual((caps.options_notice, caps.left_out), ('', ('seed', 'stop')))
         self.assertIs(PROVIDERS['openai_official'], cls)
         self.assertEqual(list(PROVIDERS).index('openai_official'), list(PROVIDERS).index('vercel') + 1)
