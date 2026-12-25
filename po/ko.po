@@ -15408,6 +15408,67 @@ msgstr "변경 {count}개 중 {n}번째: {mark}"
 msgid "The question is about version {n}."
 msgstr "질문은 버전 {n}에 관한 것입니다."
 
+#. Translators: a button that opens a form to comment on the words selected in a plan document.
+#: src/widgets/plan_window.py src/widgets/plan_comment_list.py
+msgid "Comment"
+msgstr "댓글"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comments"
+msgstr "댓글"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comment on the Whole Plan"
+msgstr "계획 전체에 댓글 달기"
+
+#: src/widgets/plan_comment_list.py
+msgid "On the whole plan"
+msgstr "계획 전체에 대해"
+
+#. Translators: beside a comment on a plan document that was written on another version than the one shown.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "on version {n}"
+msgstr "버전 {n}에 대해"
+
+#. Translators: under a comment whose quoted words the version of the plan document shown does not have.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Not in version {n}."
+msgstr "버전 {n}에는 없습니다."
+
+#. Translators: over the comments on a plan document; {n} is how many there are.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Comments ({n})"
+msgid_plural "Comments ({n})"
+msgstr[0] "댓글({n})"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Comments"
+msgstr "댓글과 함께 돌려보내기"
+
+#: src/widgets/plan_window.py
+msgid "Send Comments"
+msgstr "댓글 보내기"
+
+#: src/widgets/plan_window.py
+msgid "Put Comments in the Next Message"
+msgstr "다음 메시지에 댓글 넣기"
+
+#: src/widgets/plan_window.py
+msgid "They can be sent once the run goes on or has ended."
+msgstr "실행이 계속되거나 끝나면 보낼 수 있습니다."
+
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "The comments could not be sent: {0}"
+msgstr "댓글을 보낼 수 없습니다: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Comment added"
+msgstr "댓글이 추가됨"
+
 #: src/widgets/plan_window.py
 msgid "Plan saved"
 msgstr "계획을 저장했습니다"

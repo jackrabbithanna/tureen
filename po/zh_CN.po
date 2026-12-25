@@ -15387,6 +15387,67 @@ msgstr "第 {n} 处更改，共 {count} 处：{mark}"
 msgid "The question is about version {n}."
 msgstr "该问题针对版本 {n}。"
 
+#. Translators: a button that opens a form to comment on the words selected in a plan document.
+#: src/widgets/plan_window.py src/widgets/plan_comment_list.py
+msgid "Comment"
+msgstr "评论"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comments"
+msgstr "评论"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comment on the Whole Plan"
+msgstr "评论整个计划"
+
+#: src/widgets/plan_comment_list.py
+msgid "On the whole plan"
+msgstr "针对整个计划"
+
+#. Translators: beside a comment on a plan document that was written on another version than the one shown.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "on version {n}"
+msgstr "针对版本 {n}"
+
+#. Translators: under a comment whose quoted words the version of the plan document shown does not have.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Not in version {n}."
+msgstr "版本 {n} 中没有。"
+
+#. Translators: over the comments on a plan document; {n} is how many there are.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Comments ({n})"
+msgid_plural "Comments ({n})"
+msgstr[0] "评论（{n}）"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Comments"
+msgstr "附评论退回"
+
+#: src/widgets/plan_window.py
+msgid "Send Comments"
+msgstr "发送评论"
+
+#: src/widgets/plan_window.py
+msgid "Put Comments in the Next Message"
+msgstr "将评论放入下一条消息"
+
+#: src/widgets/plan_window.py
+msgid "They can be sent once the run goes on or has ended."
+msgstr "运行继续或结束后即可发送。"
+
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "The comments could not be sent: {0}"
+msgstr "无法发送评论：{0}"
+
+#: src/widgets/plan_window.py
+msgid "Comment added"
+msgstr "已添加评论"
+
 #: src/widgets/plan_window.py
 msgid "Plan saved"
 msgstr "计划已保存"

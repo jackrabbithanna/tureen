@@ -17124,6 +17124,68 @@ msgstr ""
 msgid "The question is about version {n}."
 msgstr ""
 
+#. Translators: a button that opens a form to comment on the words selected in a plan document.
+#: src/widgets/plan_window.py src/widgets/plan_comment_list.py
+msgid "Comment"
+msgstr ""
+
+#: src/widgets/plan_comment_list.py
+msgid "Comments"
+msgstr ""
+
+#: src/widgets/plan_comment_list.py
+msgid "Comment on the Whole Plan"
+msgstr ""
+
+#: src/widgets/plan_comment_list.py
+msgid "On the whole plan"
+msgstr ""
+
+#. Translators: beside a comment on a plan document that was written on another version than the one shown.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "on version {n}"
+msgstr ""
+
+#. Translators: under a comment whose quoted words the version of the plan document shown does not have.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Not in version {n}."
+msgstr ""
+
+#. Translators: over the comments on a plan document; {n} is how many there are.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Comments ({n})"
+msgid_plural "Comments ({n})"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Comments"
+msgstr ""
+
+#: src/widgets/plan_window.py
+msgid "Send Comments"
+msgstr ""
+
+#: src/widgets/plan_window.py
+msgid "Put Comments in the Next Message"
+msgstr ""
+
+#: src/widgets/plan_window.py
+msgid "They can be sent once the run goes on or has ended."
+msgstr ""
+
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "The comments could not be sent: {0}"
+msgstr ""
+
+#: src/widgets/plan_window.py
+msgid "Comment added"
+msgstr ""
+
 #: src/widgets/plan_window.py
 msgid "Plan saved"
 msgstr ""

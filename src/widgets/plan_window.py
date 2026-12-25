@@ -22,6 +22,13 @@ go from one to the next.
 the timeline's `answer`, and may be pressed when the card's may. They are offered at the version the question asks about
 alone. What a refused answer says is said here too (`Answering.failure`).
 
+**Comments** (WP-333; `plan_comment_list`, whose module says how a passage is read). Words of the version shown are selected
+and commented with **Comment**, by the button, its shortcut (`COMMENT_KEYS`) or the menu of the words; **Comment on the Whole
+Plan** quotes none. While two versions are compared the blocks of the version shown take comments, those removed and those of
+before do not. They are listed under the steps, and one button sends them all, its words saying where: with the plan's
+question's answer Send Back, to the run at work, or into the tab's next message. They are the tab's (`rows.comments`), and
+the Activity window's page, which has none, offers no comment.
+
 It reads the engine on a worker: the session, its plan and the versions (`sessions/planDocument`) once, and again as the
 owner's runs write a version, answer the question or end (`moved`) and as the engine says the session changed; and the text of a
 version by its number, once. An answer to a read that a later one replaced is not drawn."""
@@ -30,9 +37,9 @@ import logging
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
-from gi.repository import Adw, GLib, GObject, Graphene, Gtk, Pango
+from gi.repository import Adw, Gio, GLib, GObject, Graphene, Gtk, Pango
 
-from .. import plan_compare, run_words
+from .. import plan_comments, plan_compare, run_words
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..export import choose_save, plan_file_name
@@ -41,6 +48,7 @@ from ..markdown_view import Heading, MarkdownView
 from . import timeline as tl
 from .answering import newest, open_questions, waits
 from .feedback import copy_text, toast
+from .plan_comment_list import NEXT, RUN, CommentForm, CommentList, located, pieces, selectable, selected
 from .plan_question import APPROVE, REVISE, STOP, asked, plan_question
 
 log = logging.getLogger(__name__)
@@ -52,6 +60,8 @@ FOLDS = 'max-width: 700sp'
 MOST_HEADINGS = 500
 # How far each level of heading stands in, in pixels.
 INDENT = 12
+# The shortcut that opens the form for a comment on the words selected, or with none on the whole plan.
+COMMENT_KEYS = '<Control><Alt>m'
 
 
 def _words(*classes: str) -> Gtk.Label:
@@ -176,8 +186,19 @@ class PlanWindow(Adw.Window):
         self._trouble = ''  # why the document could not be read
         self._question: Optional[str] = None  # the id of the question on the bar
         self._subscription: Optional[int] = None
+        self._views: List[MarkdownView] = []  # the version shown as it is drawn, and its text
+        self._drawn_text = ''
+        self._looking = 0  # the source that looks at what is selected
         rows.answers.failure = ''  # one said before is the owner's
+        self.comments = rows.comments
         self._build()
+        if self.comments is not None:
+            self.comments.failure = ''
+            self.comments.changed = self._draw_comments
+        # A label's or a code block's selection takes the desktop's primary selection, and one that loses it is cleared:
+        # there is one at a time, and this is told of each.
+        self._primary = self.get_primary_clipboard()
+        self._primary_heard = self._primary.connect('changed', lambda _clipboard: self._selection_moved())
         self.connect('close-request', self._closing)
         self.set_focus(self.scrolled)
         self._listen()
@@ -207,7 +228,10 @@ class PlanWindow(Adw.Window):
         self.save = Gtk.Button(label=_('Save as Markdown…'), sensitive=False)
         self.save.connect('clicked', lambda _button: self.save_as())
         tools = Adw.WrapBox(child_spacing=12, line_spacing=6, margin_start=12, margin_end=12, margin_bottom=6)
-        for child in (self.choice, compared, self.copy, self.save):
+        # Translators: a button that opens a form to comment on the words selected in a plan document.
+        self.comment = Gtk.Button(label=_('Comment'), sensitive=False, visible=False)
+        self.comment.connect('clicked', lambda _button: self._comment())
+        for child in (self.choice, compared, self.copy, self.save, self.comment):
             tools.append(child)
         view.add_top_bar(tools)
         self.banner = Adw.Banner(button_label=_('Show It'), revealed=False)
@@ -225,7 +249,8 @@ class PlanWindow(Adw.Window):
         self.steps = tl.PlanDrawing(_('Steps'))
         self.steps.set_margin_start(6)
         self.steps.set_visible(False)
-        for child in (self.contents_title, self.contents, self.steps):
+        self.listed = CommentList(self._go_to_comment, self._edit_comment, self._remove_comment, self._send_comments)
+        for child in (self.contents_title, self.contents, self.steps, self.listed):
             side.append(child)
         # The document: its versions compared in one box, or one drawn whole.
         self.view = MarkdownView()
@@ -266,10 +291,18 @@ class PlanWindow(Adw.Window):
         narrow.add_setter(self.split, 'collapsed', True)
         self.add_breakpoint(narrow)
         keys = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)
-        for trigger in ('Escape', '<Control>w'):
+        for trigger, does in (('Escape', self._escape), ('<Control>w', self.close), (COMMENT_KEYS, self._comment)):
             keys.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string(trigger),
-                                           action=Gtk.CallbackAction.new(lambda *_args: self.close() or True)))
+                                           action=Gtk.CallbackAction.new(lambda *_args, does=does: does() or True)))
         self.add_controller(keys)
+        # The same in the menu of the words selected.
+        self.can_comment = Gio.SimpleAction(name='comment', enabled=False)
+        self.can_comment.connect('activate', lambda *_args: self._comment())
+        actions = Gio.SimpleActionGroup()
+        actions.add_action(self.can_comment)
+        self.insert_action_group('plan', actions)
+        self.menu = Gio.Menu()
+        self.menu.append(_('Comment'), 'plan.comment')
 
     def _make_bar(self) -> Gtk.Widget:
         """The plan's question while it waits, and under it why an answer was refused or a version not read."""
@@ -309,6 +342,8 @@ class PlanWindow(Adw.Window):
         self.failure = _words('error')
         self.failure.set_selectable(True)
         self.failure.set_margin_bottom(6)
+        self.form = CommentForm(lambda: self.scrolled.grab_focus())
+        bottom.append(self.form)
         bottom.append(self.bar)
         bottom.append(self.failure)
         return bottom
@@ -553,6 +588,12 @@ class PlanWindow(Adw.Window):
             self.changed.append(change)
             if entry.mark != plan_compare.REMOVED:
                 views.append(change.view)
+        self._views, self._drawn_text = views, '\n'.join(piece.text for piece in pieces(views))
+        if self.comments is not None:
+            for widget in selectable(views):
+                widget.set_extra_menu(self.menu)
+        self.comment.set_visible(self.comments is not None and bool(text))
+        self._selection_moved()
         self.changed.set_visible(found is not None)
         self.compare_line.set_visible(found is not None)
         if found is not None and wanted[1] is not None:
@@ -571,9 +612,131 @@ class PlanWindow(Adw.Window):
                 margin_start=INDENT * heading.level)))
         for widget in (self.contents_title, self.contents):
             widget.set_visible(bool(self.headings))
+        self._draw_comments()
         self._draw_side()
         self._draw_failure()
         self._draw_bar()
+
+    # The comments.
+
+    def _selection_moved(self) -> None:
+        if not self._looking and not self.closed:
+            self._looking = GLib.idle_add(self._look)  # once what lost the selection is cleared too
+
+    def _look(self) -> bool:
+        self._looking = 0
+        can = self.comments is not None and selected(self._views) is not None
+        self.comment.set_sensitive(can)
+        self.can_comment.set_enabled(can)
+        return False
+
+    def _comment(self) -> None:
+        """Comment: the form for the words selected, or with none for the whole plan."""
+        if self.comments is None or self.drawn is None or not self.comment.get_visible():
+            return
+        quote, heading = selected(self._views) or ('', '')
+        self._write_comment(quote, heading)
+
+    def _write_comment(self, quote: str, heading: str) -> None:
+        if self.drawn is None:
+            return
+        comments, new = self.comments, plan_comments.comment(quote, heading, self.drawn[0], '')
+
+        def done(text: str) -> None:
+            comments.add({**new, 'text': text.strip()})
+            if self.split.get_collapsed():
+                toast(self.scrolled, _('Comment added'))  # the list is folded away
+        self.form.open(new['quote'], '', done)
+
+    def _edit_comment(self, each: Optional[dict]) -> None:
+        if self.split.get_collapsed():
+            self.split.set_show_sidebar(False)  # it lies over the form's document
+        if each is None:
+            self._write_comment('', '')
+        else:
+            self.form.open(each['quote'], each['text'], lambda text: self.comments.edit(each, text))
+
+    def _remove_comment(self, each: dict) -> None:
+        at = next((index for index, row in enumerate(self.listed.rows) if row.comment is each), 0)
+        self.comments.remove(each)
+        rows = self.listed.rows
+        (rows[min(at, len(rows) - 1)].remove if rows else self.listed.whole).grab_focus()
+
+    def _go_to_comment(self, each: dict) -> None:
+        """A comment's row: its passage brought into view, or where the version shown has it not, its heading."""
+        piece, at, heading = located(self._views, self.headings, each)
+        if piece is None:
+            if heading is not None:
+                self.go_to(heading)
+            return
+        self._uncover()
+        if isinstance(piece.widget, Gtk.Label):
+            self._scroll_to_text(piece.widget, len(piece.widget.get_text()[:at].encode('utf-8')))
+        elif isinstance(piece.widget, Gtk.TextView):
+            place = piece.widget.get_iter_location(piece.widget.get_buffer().get_iter_at_offset(at))
+            _x, y = piece.widget.buffer_to_window_coords(Gtk.TextWindowType.WIDGET, place.x, place.y)
+            self._scroll_to(piece.widget, y)
+        else:
+            self._scroll_to(piece.widget)
+
+    def _draw_comments(self) -> None:
+        """The comments listed, as the version drawn has their quotes or not."""
+        if self.comments is None or self.closed or self.drawn is None:
+            return
+        self.listed.draw(self.comments.all, self.drawn[0], self._drawn_text)
+        self.listed.set_visible(self.comment.get_visible() or bool(self.comments.all))
+        self.listed.whole.set_visible(self.comment.get_visible())
+        self._draw_side()
+        self._draw_failure()
+        self._draw_sending()
+
+    def _draw_sending(self) -> None:
+        """The button that sends the comments: where they go now."""
+        if self.comments is None or self.drawn is None:
+            return
+        found, ready, note = self._asked_now(), not self.comments.sending, ''
+        if found is not None:
+            reader, item, version = found
+            said = self.rows.answers.labels(SimpleNamespace(task_id=reader.task_id, fields=item.fields), reader)
+            here = self.drawn[0] == version
+            words, ready = _('Send Back With Comments'), said.get('offer', True) and bool(said.get('ready')) and here
+            note = '' if here else _('The question is about version {n}.').format(n=version)
+        elif self.comments.where() == NEXT:
+            words = _('Put Comments in the Next Message')
+        else:
+            words = _('Send Comments')
+            if self.comments.where() != RUN:
+                ready, note = False, _('They can be sent once the run goes on or has ended.')
+        self.listed.offer(words, ready, note)
+
+    def _send_comments(self) -> None:
+        """All of them as one message of the person's (`plan_comments.message`), on the version drawn: the words the plan is
+        sent back with, a message to the run at work, or put into the next task."""
+        comments = self.comments
+        if comments is None or not comments.all or self.drawn is None:
+            return
+        text = plan_comments.message(comments.all, self.drawn[0], self._drawn_text, comments.writes())
+        found = self._asked_now()
+        if found is not None:
+            if found[2] == self.drawn[0]:
+                comments.sent_back(found[1].fields.get('interruptId') or '', text)
+                self._answer(REVISE, text)
+        elif comments.where() == RUN:
+            comments.send(text)
+        elif comments.where() == NEXT:
+            comments.put(text)
+        self._draw_sending()
+
+    def _uncover(self) -> None:
+        """The column folded away where it lies over the document."""
+        if self.split.get_collapsed():
+            self.split.set_show_sidebar(False)
+            self.scrolled.grab_focus()
+
+    def _scroll_to_text(self, label: Gtk.Label, at: int) -> None:
+        """The line of a label that holds its byte `at` to the top of the view."""
+        _x, top = label.get_layout_offsets()
+        self._scroll_to(label, top + label.get_layout().index_to_pos(at).y / Pango.SCALE)
 
     def _scroll_to(self, widget: Gtk.Widget, y: float = 0) -> None:
         point = Graphene.Point().init(0, y)
@@ -583,12 +746,8 @@ class PlanWindow(Adw.Window):
 
     def go_to(self, heading: Heading) -> None:
         """Bring a heading to the top of the view; the column, where it lies over the document, folded away."""
-        if self.split.get_collapsed():
-            self.split.set_show_sidebar(False)
-            self.scrolled.grab_focus()
-        _x, top = heading.label.get_layout_offsets()
-        line = heading.label.get_layout().index_to_pos(heading.at)
-        self._scroll_to(heading.label, top + line.y / Pango.SCALE)
+        self._uncover()
+        self._scroll_to_text(heading.label, heading.at)
 
     def _go(self, at: int) -> None:
         """Previous Change and Next Change: the change numbered `at` brought into view, marked, and said beside the buttons."""
@@ -627,7 +786,7 @@ class PlanWindow(Adw.Window):
 
     def _draw_side(self) -> None:
         """The column with nothing to show is folded, and its button gone."""
-        has = bool(self.headings) or self.steps.get_visible()
+        has = bool(self.headings) or self.steps.get_visible() or self.listed.get_visible()
         if has != self.toggle.get_visible():
             self.toggle.set_visible(has)
             self.split.set_show_sidebar(has and not self.split.get_collapsed())
@@ -649,6 +808,7 @@ class PlanWindow(Adw.Window):
     def _draw_bar(self) -> None:
         if self.closed:
             return
+        self._draw_sending()
         found = self._asked_now()
         self.bar.set_visible(found is not None)
         self._draw_failure()
@@ -683,7 +843,8 @@ class PlanWindow(Adw.Window):
         _said(self.note, said.get('note') or '')
 
     def _draw_failure(self) -> None:
-        _said(self.failure, '\n'.join(words for words in (self._trouble, self.rows.answers.failure) if words))
+        _said(self.failure, '\n'.join(words for words in (
+            self._trouble, self.rows.answers.failure, self.comments.failure if self.comments is not None else '') if words))
 
     def _show_asked(self) -> None:
         found = self._asked_now()
@@ -694,15 +855,16 @@ class PlanWindow(Adw.Window):
         self.words_box.set_visible(True)
         self.words.grab_focus()
 
-    def _answer(self, option: str) -> None:
-        """An answer, sent as the card sends its own; it names the version shown, which is the one asked about."""
+    def _answer(self, option: str, words: Optional[str] = None) -> None:
+        """An answer, sent as the card sends its own; it names the version shown, which is the one asked about. `words`:
+        those the plan is sent back with, else the field's."""
         found = self._asked_now()
         if found is None or self.drawn is None or self.drawn[0] != found[2]:
             self._draw_bar()
             return
         reader, item, version = found
         payload: dict = {'optionId': option, 'version': version}
-        words = self.words.get_text().strip()
+        words = self.words.get_text().strip() if words is None else words
         if option == REVISE and words:
             payload['message'] = words
         for widget in (self.stop, self.revise, self.approve, self.words, self.send):
@@ -722,9 +884,22 @@ class PlanWindow(Adw.Window):
         choose_save(self, self.rows.submit, _('Save Plan'), plan_file_name(run_words.plan_title(text)),
                     text.encode('utf-8'), done)
 
+    def _escape(self) -> None:
+        """Escape gives up the comment being written, else closes the window."""
+        if self.form.get_visible():
+            self.form.close()
+        else:
+            self.close()
+
     def _closing(self, *_args) -> bool:
         if not self.closed:
             self.closed = True
+            self._primary.disconnect(self._primary_heard)
+            if self._looking:
+                GLib.source_remove(self._looking)
+                self._looking = 0
+            if self.comments is not None:
+                self.comments.changed = None
             if self._subscription is not None:
                 try:
                     self.engine.unsubscribe(self._subscription)

@@ -101,6 +101,7 @@ from . import timeline as tl
 from .answering import Answering, newest, paused
 from .agent_folders import FolderPicker, failed_words
 from .agent_list import SaveAgentDialog, refused_words
+from .plan_comment_list import HELD, NEXT, RUN, PlanComments
 from .plan_page import PlanPage
 from .skill_completion import SkillCompletion
 from .skills_page import SkillsPage
@@ -724,7 +725,8 @@ class AgentRows:
     The session's plan document at full size is a window of its own (`plan_window.PlanWindow`, WP-332), one at a time,
     opened by the timeline's `open-plan` and the tab's Plan page (`open_plan`). It is the owner's as the timeline is:
     the owner calls `plan_moved()` as its runs or its answers move, `plan_rejoined()` once attached again, and
-    `close_plan()` as it ends."""
+    `close_plan()` as it ends. The person's comments on the document (`comments`, WP-333) are the agent tab's, which has a
+    draft to keep them in and a composer; the Activity window's page has none, and its plan's window takes no comment."""
 
     def __init__(self, engine, directory, submit: Callable, opener: Optional[Callable] = None) -> None:
         self.engine, self.directory, self.submit, self.opener = engine, directory, submit, opener
@@ -745,6 +747,7 @@ class AgentRows:
         self.changes_read: Optional[Callable[[], None]] = None
         # The window of the session's plan document (WP-332), while it is open.
         self.plan_window: Any = None
+        self.comments: Optional[PlanComments] = None
 
     def call(self, call, then=None) -> None:
         """An engine call on a worker; `then(result, error)` on the main loop after it."""
@@ -794,6 +797,8 @@ class AgentRows:
         window.present()
 
     def plan_moved(self) -> None:
+        if self.comments is not None and self.timeline is not None:
+            self.comments.moved(self.timeline.session)
         if self.plan_window is not None:
             self.plan_window.moved()
 
@@ -1117,6 +1122,12 @@ class AgentTab(Gtk.Box):
         self.timeline.connect('stop-subagent', lambda _timeline, task_id, subagent: self._call(
             lambda: engine.stop_subagent({'taskId': task_id, 'subagentRunId': subagent})))
         self.append(self.timeline)
+        # The person's comments on the session's plan document, not sent yet (WP-333): kept in the draft. In recipe mode
+        # there is no composer and nothing is kept.
+        self._comments_unsaved = False
+        if recipe is None:
+            self.rows.comments = PlanComments(self._save_comments, self._comments_go, self._steer_with, self._put_in_task,
+                                              self._writes_plan)
 
         self.notice = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,
                                 margin_start=12, margin_end=12, visible=False, css_classes=['error'])
@@ -1461,6 +1472,8 @@ class AgentTab(Gtk.Box):
             settings['agent'] = dict(self._agent)
         if self.strategy.chat_id is None:
             settings['guards'] = self.guards.values()  # a session's are its settings'
+        if self.rows.comments is not None and self.rows.comments.all:
+            settings['planComments'] = self.rows.comments.all
         return dict(text=self.chat_input.entry.read_draft(), settings=settings)
 
     def _apply_draft(self, draft):
@@ -1497,11 +1510,16 @@ class AgentTab(Gtk.Box):
             self._set_system(_system_of(settings.get('system')))
         if self.strategy.chat_id is None and self.recipe is None and 'agent' in settings:
             self._agent = _agent_part(settings.get('agent'))
+        self._restore_comments(settings)
         self.draft.restored(draft)
 
     def restore_draft(self, draft):
         # An open editor keeps edits more recent than the saved draft.
         if self.draft.dirty or self.sending is not None:
+            if self.sending is None and self.rows.comments is not None and not self.rows.comments.all:
+                # Its comments on the plan stay all the same, and the edits are saved over it with them.
+                self._restore_comments(draft.get('settings') or {})
+                self.draft.revision = max(self.draft.revision, draft.get('revision', 0))
             return
         restoring, self.draft.restoring = self.draft.restoring, True
         self._apply_draft(draft)
@@ -1518,9 +1536,61 @@ class AgentTab(Gtk.Box):
         self.draft.restoring = True
         self.chat_input.entry.clear_draft()
         self.draft.restoring = False
+        if self.rows.comments is not None and self.rows.comments.all:
+            self._save_comments()  # the comments on the plan are no part of what is discarded
         self.error = ''
         self.emit('chat-updated', '', '')
         self._changed()
+
+    # The comments on the session's plan document (`plan_comment_list.PlanComments`, WP-333).
+
+    def _restore_comments(self, settings):
+        if self.rows.comments is not None and self.strategy.chat_id is not None:
+            self.rows.comments.restore(settings.get('planComments'))
+
+    def _save_comments(self):
+        """The comments moved: the draft written at once; while a task is sent, which consumes the draft at the revision it
+        was sent with, once it was (`_sent`)."""
+        if self.sending is not None:
+            self._comments_unsaved = True
+        elif self.rows.comments is not None and (self.rows.comments.all or self.strategy.chat_id is not None):
+            self.draft.changed()
+            self.draft.flush()
+
+    def _comments_go(self):
+        """Where comments can go now, the plan's question aside: to the run at work, as Send Message; into the next task;
+        or nowhere, while a run is sent, stops, waits or takes no message."""
+        reader = self._newest()
+        status = self._status(reader) if reader is not None else None
+        if self.sending is not None or self.loading or self.closing or self._unanswered is not None:
+            return HELD
+        if status == 'running':
+            return RUN if self._steers(reader) and not self._stopping else HELD
+        return HELD if status in UNDER_WAY else NEXT
+
+    def _writes_plan(self):
+        """Whether the agent the comments go to may write the plan document, as far as the tab knows: the plan is among the
+        tools of the run under way, or of the next. A deny rule for `write_plan` is not seen here."""
+        reader = self._newest()
+        if reader is None or self._status(reader) not in UNDER_WAY:
+            return self.plan_on()
+        tools = presets.tool_names((reader.root.fields.get('request') or {}).get('tools'))
+        return tools is None or presets.PLAN in tools
+
+    def _put_in_task(self, text):
+        """`text` into the task, after what it holds, a blank line between, and the tab raised with the focus in it."""
+        entry = self.chat_input.entry
+        held = entry.read_draft()
+        entry.restore_draft(f'{held.rstrip()}\n\n{text}' if held.strip() else text)
+        root = self.get_root()
+        if isinstance(root, Gtk.Window):
+            if hasattr(root, 'select_tab'):
+                root.select_tab(self)
+            root.present()
+        self.fold(False)
+        buffer = entry.view.get_buffer()
+        buffer.place_cursor(buffer.get_end_iter())
+        entry.grab_focus()
 
     def _edited(self, *args):
         self.draft.changed()
@@ -2606,6 +2676,9 @@ class AgentTab(Gtk.Box):
                     self._find_unanswered()  # attached again already
             elif not sending.cancel.is_cancelled():
                 self.error = sent.error
+            if self._comments_unsaved:
+                self._comments_unsaved = False
+                self._save_comments()
             self._changed()
             return False
         refused = task['status']['state'] == rec.REJECTED
@@ -2636,6 +2709,9 @@ class AgentTab(Gtk.Box):
             self.draft.dirty = True
         else:
             self._stopping = sending.cancel.is_cancelled()
+        if self._comments_unsaved or self.rows.comments is not None and self.rows.comments.all:
+            self._comments_unsaved = False
+            self.draft.dirty = True  # the run consumed the draft, which kept them: saved again
         if self.draft.dirty:
             self.draft.flush()
         if not self.closing:
@@ -2764,16 +2840,20 @@ class AgentTab(Gtk.Box):
         reader, text = self._newest(), self.steer_entry.get_text()
         if reader is None or self._status(reader) != 'running' or not text.strip():
             return
-        task_id, session = reader.task_id, self.strategy.chat_id
         self.steer_entry.set_text('')
 
-        def sent(_result, error):
+        def sent(error):
             if self._disposed:
                 return
             if error is not None and not self.steer_entry.get_text():
                 self.steer_entry.set_text(text)  # refused: what was typed is there to send again
             self._done(error)
-        self._call(lambda: self.engine.send(steer_params(task_id, session, text)), sent)
+        self._steer_with(text, sent)
+
+    def _steer_with(self, text, done):
+        """A message to the run at work, which it is given between turns; `done(error)` once the engine took it or not."""
+        reader, session = self._newest(), self.strategy.chat_id
+        self._call(lambda: self.engine.send(steer_params(reader.task_id, session, text)), lambda _result, error: done(error))
 
     # Answering what a run asks (`answering`).
 

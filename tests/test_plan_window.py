@@ -35,8 +35,7 @@ def write(text):
     return {'function': {'name': 'write_plan', 'arguments': {'content': text}}}
 
 
-@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
-class PlanWindowTests(AgentCase):
+class PlanWindowCase(AgentCase):
 
     def tab(self, window):
         tab = self.opened(window.new_agent_tab())
@@ -106,6 +105,33 @@ class PlanWindowTests(AgentCase):
         top, adjustment = self.top(plan, what), plan.scrolled.get_vadjustment()
         at_end = adjustment.get_value() >= adjustment.get_upper() - adjustment.get_page_size() - 1
         return top is not None and (abs(top) <= 2 or at_end and 0 <= top < plan.scrolled.get_height())
+
+    def planned(self, *after):
+        """A run that plans first, waiting for its plan's approval, and the window opened on it; `after`: its replies
+        once it is answered."""
+        self.storage.db.settings.set(PLAN_FIRST, True)
+        window, _first = self.window()
+        tab = self.tab(window)
+        self.scripted(calls(write(FIRST)), calls(write(SECOND)), answer('It is ready.'), *after)
+        self.begin(tab, 'Tidy the notes.')
+        row = self.asked(tab, 2)
+        self.click(self.widget(tab, row).planned.open)
+        plan = self.shows(tab, 2)
+        pump_until(lambda: plan.answers.get_mapped() and plan.approve.get_sensitive(), timeout=WAIT)
+        return tab, row, plan
+
+    def settled_by(self, tab, row, plan, payload):
+        """The question answered once, with `payload`: on its card, in the store, and gone from the window's bar."""
+        pump_until(lambda: row.fields.get('state') == ev.RESOLVED and not plan.answers.get_mapped()
+                   and not tab._answering, timeout=WAIT)
+        self.assertEqual(row.fields['payload'], payload)
+        card = self.widget(tab, row).planned
+        pump_until(lambda: card.answered.get_visible() and not card.actions.get_visible(), timeout=WAIT)
+        self.assertFalse(plan.failure.get_visible())
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class PlanWindowTests(PlanWindowCase):
 
     def test_it_opens_from_the_card_the_line_and_the_page_at_the_right_version_and_is_one_window(self):
         self.storage.db.settings.set(PLAN_FIRST, True)
@@ -324,29 +350,6 @@ class PlanWindowTests(AgentCase):
                 patch.object(pw, 'choose_save', wraps=pw.choose_save) as asked:
             self.click(plan.save)
             asked.assert_called_once()
-
-    def planned(self, *after):
-        """A run that plans first, waiting for its plan's approval, and the window opened on it; `after`: its replies
-        once it is answered."""
-        self.storage.db.settings.set(PLAN_FIRST, True)
-        window, _first = self.window()
-        tab = self.tab(window)
-        self.scripted(calls(write(FIRST)), calls(write(SECOND)), answer('It is ready.'), *after)
-        self.begin(tab, 'Tidy the notes.')
-        row = self.asked(tab, 2)
-        self.click(self.widget(tab, row).planned.open)
-        plan = self.shows(tab, 2)
-        pump_until(lambda: plan.answers.get_mapped() and plan.approve.get_sensitive(), timeout=WAIT)
-        return tab, row, plan
-
-    def settled_by(self, tab, row, plan, payload):
-        """The question answered once, with `payload`: on its card, in the store, and gone from the window's bar."""
-        pump_until(lambda: row.fields.get('state') == ev.RESOLVED and not plan.answers.get_mapped()
-                   and not tab._answering, timeout=WAIT)
-        self.assertEqual(row.fields['payload'], payload)
-        card = self.widget(tab, row).planned
-        pump_until(lambda: card.answered.get_visible() and not card.actions.get_visible(), timeout=WAIT)
-        self.assertFalse(plan.failure.get_visible())
 
     def test_approve_in_the_window_settles_the_card_and_the_run_goes_on(self):
         tab, row, plan = self.planned(answer('Done.'))

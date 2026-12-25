@@ -15682,6 +15682,68 @@ msgstr "Alteração {n} de {count}: {mark}"
 msgid "The question is about version {n}."
 msgstr "A pergunta é sobre a versão {n}."
 
+#. Translators: a button that opens a form to comment on the words selected in a plan document.
+#: src/widgets/plan_window.py src/widgets/plan_comment_list.py
+msgid "Comment"
+msgstr "Comentar"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comments"
+msgstr "Comentários"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comment on the Whole Plan"
+msgstr "Comentar todo o plano"
+
+#: src/widgets/plan_comment_list.py
+msgid "On the whole plan"
+msgstr "Sobre todo o plano"
+
+#. Translators: beside a comment on a plan document that was written on another version than the one shown.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "on version {n}"
+msgstr "sobre a versão {n}"
+
+#. Translators: under a comment whose quoted words the version of the plan document shown does not have.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Not in version {n}."
+msgstr "Não está na versão {n}."
+
+#. Translators: over the comments on a plan document; {n} is how many there are.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Comments ({n})"
+msgid_plural "Comments ({n})"
+msgstr[0] "Comentários ({n})"
+msgstr[1] "Comentários ({n})"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Comments"
+msgstr "Devolver com comentários"
+
+#: src/widgets/plan_window.py
+msgid "Send Comments"
+msgstr "Enviar comentários"
+
+#: src/widgets/plan_window.py
+msgid "Put Comments in the Next Message"
+msgstr "Pôr os comentários na próxima mensagem"
+
+#: src/widgets/plan_window.py
+msgid "They can be sent once the run goes on or has ended."
+msgstr "Podem ser enviados quando a execução continuar ou terminar."
+
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "The comments could not be sent: {0}"
+msgstr "Não foi possível enviar os comentários: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Comment added"
+msgstr "Comentário adicionado"
+
 #: src/widgets/plan_window.py
 msgid "Plan saved"
 msgstr "Plano guardado"

@@ -15637,6 +15637,68 @@ msgstr "Değişiklik {n}/{count}: {mark}"
 msgid "The question is about version {n}."
 msgstr "Soru {n}. sürümle ilgili."
 
+#. Translators: a button that opens a form to comment on the words selected in a plan document.
+#: src/widgets/plan_window.py src/widgets/plan_comment_list.py
+msgid "Comment"
+msgstr "Yorum Yap"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comments"
+msgstr "Yorumlar"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comment on the Whole Plan"
+msgstr "Planın Tümüne Yorum Yap"
+
+#: src/widgets/plan_comment_list.py
+msgid "On the whole plan"
+msgstr "Planın tümü hakkında"
+
+#. Translators: beside a comment on a plan document that was written on another version than the one shown.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "on version {n}"
+msgstr "{n}. sürüm hakkında"
+
+#. Translators: under a comment whose quoted words the version of the plan document shown does not have.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Not in version {n}."
+msgstr "{n}. sürümde yok."
+
+#. Translators: over the comments on a plan document; {n} is how many there are.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Comments ({n})"
+msgid_plural "Comments ({n})"
+msgstr[0] "Yorumlar ({n})"
+msgstr[1] "Yorumlar ({n})"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Comments"
+msgstr "Yorumlarla Geri Gönder"
+
+#: src/widgets/plan_window.py
+msgid "Send Comments"
+msgstr "Yorumları Gönder"
+
+#: src/widgets/plan_window.py
+msgid "Put Comments in the Next Message"
+msgstr "Yorumları Sonraki İletiye Koy"
+
+#: src/widgets/plan_window.py
+msgid "They can be sent once the run goes on or has ended."
+msgstr "Çalıştırma sürdüğünde veya bittiğinde gönderilebilirler."
+
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "The comments could not be sent: {0}"
+msgstr "Yorumlar gönderilemedi: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Comment added"
+msgstr "Yorum eklendi"
+
 #: src/widgets/plan_window.py
 msgid "Plan saved"
 msgstr "Plan kaydedildi"

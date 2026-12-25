@@ -15879,6 +15879,72 @@ msgstr "التغيير {n} من {count}: {mark}"
 msgid "The question is about version {n}."
 msgstr "السؤال عن الإصدار {n}."
 
+#. Translators: a button that opens a form to comment on the words selected in a plan document.
+#: src/widgets/plan_window.py src/widgets/plan_comment_list.py
+msgid "Comment"
+msgstr "تعليق"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comments"
+msgstr "التعليقات"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comment on the Whole Plan"
+msgstr "التعليق على الخطة كاملة"
+
+#: src/widgets/plan_comment_list.py
+msgid "On the whole plan"
+msgstr "على الخطة كاملة"
+
+#. Translators: beside a comment on a plan document that was written on another version than the one shown.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "on version {n}"
+msgstr "على الإصدار {n}"
+
+#. Translators: under a comment whose quoted words the version of the plan document shown does not have.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Not in version {n}."
+msgstr "غير موجود في الإصدار {n}."
+
+#. Translators: over the comments on a plan document; {n} is how many there are.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Comments ({n})"
+msgid_plural "Comments ({n})"
+msgstr[0] "التعليقات ({n})"
+msgstr[1] "التعليقات ({n})"
+msgstr[2] "التعليقات ({n})"
+msgstr[3] "التعليقات ({n})"
+msgstr[4] "التعليقات ({n})"
+msgstr[5] "التعليقات ({n})"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Comments"
+msgstr "إعادتها مع التعليقات"
+
+#: src/widgets/plan_window.py
+msgid "Send Comments"
+msgstr "إرسال التعليقات"
+
+#: src/widgets/plan_window.py
+msgid "Put Comments in the Next Message"
+msgstr "وضع التعليقات في الرسالة التالية"
+
+#: src/widgets/plan_window.py
+msgid "They can be sent once the run goes on or has ended."
+msgstr "يمكن إرسالها بعد أن يتابع التشغيل أو ينتهي."
+
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "The comments could not be sent: {0}"
+msgstr "تعذّر إرسال التعليقات: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Comment added"
+msgstr "أُضيف التعليق"
+
 #: src/widgets/plan_window.py
 msgid "Plan saved"
 msgstr "حُفظت الخطة"

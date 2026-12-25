@@ -217,4 +217,4 @@ def has_saved_work(draft=None):
     settings = draft.get('settings', {})
     return bool(draft.get('text', '').strip() or draft.get('images') or draft.get('targets')
                 or settings.get('_configured') or settings.get('questions') or settings.get('tool_results')
-                or settings.get('given_back'))
+                or settings.get('given_back') or settings.get('planComments'))

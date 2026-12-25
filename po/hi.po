@@ -15619,6 +15619,68 @@ msgstr "{count} में से बदलाव {n}: {mark}"
 msgid "The question is about version {n}."
 msgstr "प्रश्न संस्करण {n} के बारे में है।"
 
+#. Translators: a button that opens a form to comment on the words selected in a plan document.
+#: src/widgets/plan_window.py src/widgets/plan_comment_list.py
+msgid "Comment"
+msgstr "टिप्पणी"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comments"
+msgstr "टिप्पणियाँ"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comment on the Whole Plan"
+msgstr "पूरी योजना पर टिप्पणी करें"
+
+#: src/widgets/plan_comment_list.py
+msgid "On the whole plan"
+msgstr "पूरी योजना पर"
+
+#. Translators: beside a comment on a plan document that was written on another version than the one shown.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "on version {n}"
+msgstr "संस्करण {n} पर"
+
+#. Translators: under a comment whose quoted words the version of the plan document shown does not have.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Not in version {n}."
+msgstr "संस्करण {n} में नहीं है।"
+
+#. Translators: over the comments on a plan document; {n} is how many there are.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Comments ({n})"
+msgid_plural "Comments ({n})"
+msgstr[0] "टिप्पणियाँ ({n})"
+msgstr[1] "टिप्पणियाँ ({n})"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Comments"
+msgstr "टिप्पणियों के साथ वापस भेजें"
+
+#: src/widgets/plan_window.py
+msgid "Send Comments"
+msgstr "टिप्पणियाँ भेजें"
+
+#: src/widgets/plan_window.py
+msgid "Put Comments in the Next Message"
+msgstr "टिप्पणियाँ अगले संदेश में रखें"
+
+#: src/widgets/plan_window.py
+msgid "They can be sent once the run goes on or has ended."
+msgstr "रन के आगे बढ़ने या समाप्त होने पर इन्हें भेजा जा सकता है।"
+
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "The comments could not be sent: {0}"
+msgstr "टिप्पणियाँ भेजी नहीं जा सकीं: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Comment added"
+msgstr "टिप्पणी जोड़ी गई"
+
 #: src/widgets/plan_window.py
 msgid "Plan saved"
 msgstr "योजना सहेजी गई"
