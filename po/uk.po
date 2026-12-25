@@ -2537,6 +2537,45 @@ msgstr[2] "Зупинено після {0} раундів викликів ін�
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Модель надала лише свої міркування і не дала відповіді, коли її запитали знову."
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr "Розмір контексту має бути цілим числом токенів від {0} до {1}."
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "Розмір контексту (токени)"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "Залиште порожнім, щоб зважати на те, що повідомляє хост."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "Хост повідомляє {0}."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "Модель приймає щонайбільше {0}."
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr ""
+"Розмір надсилається хосту з кожним запитом, якщо власні параметри чату не "
+"вказують іншого."
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr ""
+"Він каже Tureen, на що розраховувати, ніколи не більше, ніж повідомляє "
+"хост, і не завантажує модель із таким розміром."
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "Формат редагування"
@@ -9407,8 +9446,33 @@ msgid "List, read, export and import the settings"
 msgstr "Перелічити, прочитати, експортувати й імпортувати налаштування"
 
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "Налаштування Tureen. Їх змінюють у вікні Tureen."
+msgid ""
+"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
+"context size, which tureen settings model sets."
+msgstr ""
+"Налаштування Tureen. Їх змінюють у вікні Tureen, крім розміру контексту "
+"моделі, який задає tureen settings model."
+
+#: src/cli/settings.py
+msgid "Read a model’s own settings, or set its context size"
+msgstr "Прочитати власні налаштування моделі або задати її розмір контексту"
+
+#: src/cli/settings.py
+msgid ""
+"Print a model’s own settings: its context size, where you gave it one, and "
+"its edit format. The model is not looked for on its host, which may be off."
+msgstr ""
+"Показати власні налаштування моделі: розмір контексту, якщо ви його задали, "
+"і формат редагування. Модель не шукають на її хості, який може бути "
+"вимкнений."
+
+#: src/cli/settings.py
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr "Спершу задати розмір контексту моделі, у токенах; none прибирає його"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "Не задано"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"

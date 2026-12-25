@@ -316,6 +316,41 @@ msgstr ""
 msgid "Show more"
 msgstr ""
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr ""
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr ""
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr ""
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr ""
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr ""
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr ""
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr ""
+
 #: src/agent/blocks.py:37 src/widgets/timeline.py:1027
 msgid "Edit Format"
 msgstr ""
@@ -5322,8 +5357,28 @@ msgstr ""
 msgid "List, read, export and import the settings"
 msgstr ""
 
-#: src/cli/settings.py:38
-msgid "Tureen’s settings. They are changed in Tureen’s window."
+#: src/cli/settings.py
+msgid ""
+"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
+"context size, which tureen settings model sets."
+msgstr ""
+
+#: src/cli/settings.py
+msgid "Read a model’s own settings, or set its context size"
+msgstr ""
+
+#: src/cli/settings.py
+msgid ""
+"Print a model’s own settings: its context size, where you gave it one, and "
+"its edit format. The model is not looked for on its host, which may be off."
+msgstr ""
+
+#: src/cli/settings.py
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr ""
+
+#: src/cli/settings.py
+msgid "None given"
 msgstr ""
 
 #: src/cli/settings.py:41

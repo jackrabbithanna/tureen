@@ -10,9 +10,11 @@ def estimate_tokens(text):
     return math.ceil(len(text.encode('utf-8')) / 4)
 
 
-def estimate_context(messages, wire, retrieval=None, page_tokens=0):
+def estimate_context(messages, wire, retrieval=None, page_tokens=0, capacity=None):
     """`wire` is a WireOptions; a draft estimate passes unparsed tools and schema text. A message's PDFs
-    (`documents`, each with its `pages`) are counted by their pages at `page_tokens`, the host's type's figure."""
+    (`documents`, each with its `pages`) are counted by their pages at `page_tokens`, the host's type's figure.
+    `capacity` is the model's context where a person gave it a size (`agent.context.capacity`); without it, the
+    request's own `num_ctx`, where it names one."""
     def tokens(value):
         if not isinstance(value, str):
             value = json.dumps(value, ensure_ascii=False) if value else ''
@@ -28,7 +30,7 @@ def estimate_context(messages, wire, retrieval=None, page_tokens=0):
         parts['history'] += tokens(message.get('thinking', message.get('thinking_content', ''))) + tokens(message.get('tool_calls'))
     options = wire.options
     reserve = max(0, options.get('num_predict') or 0)
-    capacity = options.get('num_ctx') or None
+    capacity = capacity or options.get('num_ctx') or None
     total = sum(parts.values())
     return dict(parts=parts, text_tokens=total, output_allowance=reserve, explicit_context=capacity,
         warning=bool(capacity and total + reserve >= .8 * capacity),

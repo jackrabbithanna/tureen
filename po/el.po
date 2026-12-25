@@ -2547,6 +2547,47 @@ msgstr[1] "Διακόπηκε μετά από {0} γύρους κλήσεων ε
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Το μοντέλο έδωσε μόνο τη συλλογιστική του, και καμία απάντηση όταν ρωτήθηκε ξανά."
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr ""
+"Το μέγεθος συμφραζομένων πρέπει να είναι ακέραιος αριθμός token από {0} έως "
+"{1}."
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "Μέγεθος συμφραζομένων (token)"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "Αφήστε το κενό για να ισχύει ό,τι λέει ο κεντρικός υπολογιστής."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "Ο κεντρικός υπολογιστής αναφέρει {0}."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "Το μοντέλο δέχεται το πολύ {0}."
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr ""
+"Το μέγεθος στέλνεται στον κεντρικό υπολογιστή με κάθε αίτημα, εκτός αν οι "
+"επιλογές μιας συνομιλίας ορίζουν άλλο."
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr ""
+"Λέει στο Tureen με τι να υπολογίζει, ποτέ περισσότερο από όσο αναφέρει ο "
+"κεντρικός υπολογιστής, και δεν φορτώνει το μοντέλο σε αυτό το μέγεθος."
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "Μορφή επεξεργασίας"
@@ -9423,8 +9464,37 @@ msgid "List, read, export and import the settings"
 msgstr "Λίστα, ανάγνωση, εξαγωγή και εισαγωγή των ρυθμίσεων"
 
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "Οι ρυθμίσεις του Tureen. Αλλάζουν στο παράθυρο του Tureen."
+msgid ""
+"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
+"context size, which tureen settings model sets."
+msgstr ""
+"Οι ρυθμίσεις του Tureen. Αλλάζουν στο παράθυρο του Tureen, εκτός από το "
+"μέγεθος συμφραζομένων ενός μοντέλου, που το ορίζει το tureen settings model."
+
+#: src/cli/settings.py
+msgid "Read a model’s own settings, or set its context size"
+msgstr ""
+"Ανάγνωση των ρυθμίσεων ενός μοντέλου ή ορισμός του μεγέθους συμφραζομένων "
+"του"
+
+#: src/cli/settings.py
+msgid ""
+"Print a model’s own settings: its context size, where you gave it one, and "
+"its edit format. The model is not looked for on its host, which may be off."
+msgstr ""
+"Εμφάνιση των ρυθμίσεων ενός μοντέλου: το μέγεθος συμφραζομένων του, αν του "
+"δώσατε, και η μορφή επεξεργασίας του. Το μοντέλο δεν αναζητείται στον "
+"κεντρικό υπολογιστή του, που μπορεί να είναι κλειστός."
+
+#: src/cli/settings.py
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr ""
+"Ορισμός πρώτα του μεγέθους συμφραζομένων του μοντέλου, σε token· το none το "
+"αφαιρεί"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "Δεν δόθηκε"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"

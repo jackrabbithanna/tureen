@@ -2436,6 +2436,42 @@ msgstr[0] "도구 호출 {0}라운드 후 중지했습니다."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "모델이 추론만 제공했고, 다시 요청해도 답변하지 않았습니다."
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr "컨텍스트 크기는 {0}에서 {1} 사이의 정수 토큰 수여야 합니다."
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "컨텍스트 크기(토큰)"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "비워 두면 호스트가 알려 주는 값을 따릅니다."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "호스트가 알려 준 값은 {0}입니다."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "모델이 받는 최대 크기는 {0}입니다."
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr "채팅 자체의 옵션이 다른 크기를 지정하지 않는 한, 이 크기는 요청마다 호스트로 전송됩니다."
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr ""
+"Tureen이 기준으로 삼을 크기를 알려 줍니다. 호스트가 알려 준 값을 넘지 않으며, 모델을 그 크기로 불러오지는 않습니다."
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "편집 형식"
@@ -9167,8 +9203,32 @@ msgid "List, read, export and import the settings"
 msgstr "설정 나열, 읽기, 내보내기 및 가져오기"
 
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "Tureen의 설정입니다. 설정은 Tureen 창에서 바꿉니다."
+msgid ""
+"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
+"context size, which tureen settings model sets."
+msgstr ""
+"Tureen의 설정입니다. 설정은 Tureen 창에서 바꿉니다. 단, 모델의 컨텍스트 크기는 tureen settings model로 "
+"설정합니다."
+
+#: src/cli/settings.py
+msgid "Read a model’s own settings, or set its context size"
+msgstr "모델 자체의 설정을 읽거나 컨텍스트 크기를 설정합니다"
+
+#: src/cli/settings.py
+msgid ""
+"Print a model’s own settings: its context size, where you gave it one, and "
+"its edit format. The model is not looked for on its host, which may be off."
+msgstr ""
+"모델 자체의 설정을 출력합니다. 지정한 경우의 컨텍스트 크기와 편집 형식입니다. 호스트가 꺼져 있을 수 있으므로 호스트에서 모델을 "
+"찾지는 않습니다."
+
+#: src/cli/settings.py
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr "먼저 모델의 컨텍스트 크기를 토큰 수로 설정합니다. none은 이를 제거합니다"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "지정되지 않음"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"

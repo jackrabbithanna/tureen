@@ -380,6 +380,68 @@ class ModelSettingsTests(unittest.TestCase):
         view.force_close()
         manager.force_close()
 
+    def details(self, shown):
+        """The page of the model `test`, its host's details `shown`."""
+        from unittest.mock import patch
+        from src.model_manager import ModelDetailsView, ModelManagerDialog
+        self.stack.enter_context(provider_patch('show_model', return_value=shown))
+        manager, views = ModelManagerDialog(self.context), []
+        with patch.object(ModelDetailsView, 'present', lambda view, parent: views.append(view)):
+            manager.on_model_info_clicked(None, {'name': 'test'})
+        view, = views
+        self.addCleanup(manager.force_close)
+        self.addCleanup(view.force_close)
+        return view
+
+    def stored(self):
+        return self.storage.db.settings.model_setting(self.storage.get_all_hosts()[0]['id'], 'test', 'context_size')
+
+    def test_a_chat_model_s_context_size_is_given_changed_refused_and_removed(self):
+        view = self.details({'capabilities': ['completion'], 'context_length': 131072})
+        row = view.context_size
+        pump_until(lambda: row.loaded and row.row.get_visible())
+        self.assertEqual((row.row.get_title(), row.row.get_text()), ('Context Size (tokens)', ''))
+        self.assertFalse(row.reset.get_visible())
+        words = view.context_words.get_text()
+        self.assertTrue(view.context_words.get_visible() and view.context_words.get_wrap())
+        self.assertIn('The model takes at most 131072.', words)
+        self.assertIn('sent to the host with each request', words)
+
+        def apply(text):
+            row.row.set_text(text)
+            row.row.emit('apply')
+        apply('32768')
+        pump_until(lambda: self.stored() == 32768 and row.reset.get_visible())
+        apply('12')
+        pump_until(lambda: row.error is not None)
+        self.assertIn('from 1024 to 100000000', row.error)
+        self.assertEqual(self.stored(), 32768)
+        apply('8192')
+        pump_until(lambda: self.stored() == 8192 and row.error is None)
+        apply('')
+        pump_until(lambda: self.stored() is None and not row.reset.get_visible())
+        # The words wrap: the page is as narrow with them as without.
+        narrow = view.main_box.measure(0, -1)[0]
+        view.context_words.set_visible(False)
+        self.assertEqual(view.main_box.measure(0, -1)[0], narrow)
+
+    def test_elsewhere_the_words_say_what_the_host_reports_and_that_nothing_is_loaded_by_it(self):
+        from dataclasses import replace
+        from unittest.mock import patch
+        self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', replace(
+            OllamaProvider.capabilities, context_size=False)))
+        view = self.details({'capabilities': ['completion'], 'context_length': 8192})
+        pump_until(lambda: view.context_words.get_visible())
+        self.assertIn('The host reports 8192.', view.context_words.get_text())
+        self.assertIn('does not load the model at that size', view.context_words.get_text())
+
+    def test_an_embedding_model_has_no_context_size_row(self):
+        view = self.details({'capabilities': ['embedding'], 'context_length': 512})
+        pump_until(lambda: view.edit_format.loaded and view.main_box.get_first_child().get_next_sibling() is not None
+                   and self.context.services.idle)
+        self.assertFalse(view.context_size.row.get_visible())
+        self.assertFalse(view.context_words.get_visible())
+
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
 class CatalogDialogTests(Catalog, Dialog, unittest.TestCase):

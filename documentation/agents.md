@@ -171,7 +171,7 @@ A host or model that takes no cap is sent none, whatever the setting. The cap co
 | 262,144 tokens and more | 32,768 tokens, 128 KiB |
 | Not known | 4,096 tokens, 16 KiB |
 
-**A context is not known** where the host does not say what the model is loaded with or takes, as some OpenAI-compatible servers do not: there the last row holds, whatever the two settings say, unless **Maximum tool result (tokens)** is lower. An OpenAI host gives no context in its list of models either, so its models take Tureen's own figures, and a model newer than them a default of 400,000 tokens (see [Hosts and providers](hosts-and-providers.md#openai)).
+**A context is not known** where the host does not say what the model is loaded with or takes, as some OpenAI-compatible servers do not: there the last row holds, whatever the two settings say, unless **Maximum tool result (tokens)** is lower. Give such a model its **Context Size (tokens)** in **Manage Models**, and the run goes by that (see [A run in a folder](os-agent.md#a-run-in-a-folder)). An OpenAI host gives no context in its list of models either, so its models take Tureen's own figures, and a model newer than them a default of 400,000 tokens (see [Hosts and providers](hosts-and-providers.md#openai)).
 
 **A small model has little room.** On a model of about 8,000 tokens, Tureen's instructions and the tools' definitions alone take near half the context, and two results at the limit in one reply nearly fill it: such a run is [summarised](#summarising) after nearly every round, whatever the limit. A result already in the run stays as it was given, also when a setting changes later.
 

@@ -281,11 +281,16 @@ DEFS.update({
     # The settings file (step 9, WP-227, `settings_file`), stored as an artifact as `sessions/export`'s text is.
     'settings/export#params': _object({}),
     'settings/export#result': _object({'artifactId': ID, 'mediaType': ID, 'size': {'type': 'integer', 'minimum': 0}}),
-    # A model's own settings (`model_settings`): its edit format (step 7, WP-181), `tool` unless set apart.
+    # A model's own settings (`model_settings`): its edit format (step 7, WP-181), `tool` unless set apart, and
+    # the context size the person gave it (step 14, WP-323), null for none. Its bounds are the engine's to say in words.
     'modelSettings/get#params': _object({'hostId': ID, 'model': ID}),
     'modelSettings/get#result': _object({'editFormat': {'enum': ['tool', 'block']},
-                                         'layer': {'type': ['string', 'null']}}),
-    'modelSettings/set#params': _object({'hostId': ID, 'model': ID, 'editFormat': {'enum': ['tool', 'block']}}),
+                                         'layer': {'type': ['string', 'null']},
+                                         'contextSize': {'type': ['integer', 'null']}}),
+    'modelSettings/set#params': {**_object({'hostId': ID, 'model': ID},
+                                           {'editFormat': {'enum': ['tool', 'block']},
+                                            'contextSize': {'type': ['integer', 'null']}}),
+                                 'minProperties': 3},
     'modelSettings/set#result': _object({'changed': FLAG}),
     # The notices.
     HOSTS_CHANGED: _object({'hostIds': {'type': 'array', 'items': ID}}),

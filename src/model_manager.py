@@ -1,13 +1,17 @@
 """The model manager: a host's models, those loaded in its memory, and pulling, unloading and deleting one, all
 through the engine's calls (`models/...`, a pull as a job); and the details of one model, with its own settings at
-their head: its edit format for an agent's run (step 7, WP-181), a row of the two forms (`agent.blocks.FORMAT`) read
-and written with `modelSettings/get` and `modelSettings/set` in the host's lane."""
+their head: its edit format for an agent's run (step 7, WP-181), a row of the two forms (`agent.blocks.FORMAT`), and for
+a chat model the context size the person gives it (step 14, WP-323, `agent.context.SIZE`), empty for none, with what the
+host says of its context under it. Both are read and written with `modelSettings/get` and `modelSettings/set` in the
+host's lane."""
 from gettext import gettext as _
 from typing import Any, List, Dict, Optional
 from gi.repository import Adw, Gtk, GLib
 from .agent import blocks
+from .agent import context as contexts
 from .directory import REATTACHED, gone
 from .engine.errors import EngineError, ModelBusyError
+from .providers.base import generates
 from .widgets.feedback import ViewRequests
 from .widgets.setting_rows import SettingRow
 import json
@@ -41,6 +45,9 @@ class ModelDetailsView(Adw.Dialog):
         self.requests = ViewRequests(self)
         self.set_title(f"{_('Model Details')}: {model_name}")
         self.edit_format: Optional[SettingRow] = None  # the model's edit format row, once its manager adds it
+        # Its context size's row and the words under it, shown once the details say it is a chat model.
+        self.context_size: Optional[SettingRow] = None
+        self.context_words: Optional[Gtk.Label] = None
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/model_manager.ui')
 class ModelManagerDialog(Adw.Dialog):
@@ -369,6 +376,7 @@ class ModelManagerDialog(Adw.Dialog):
                                       cancellable=cancel)
                 view.requests.deliver(view.main_box.remove, spinner, cancellable=cancel)
                 view.requests.deliver(self.populate_model_details, view, data, model, cancellable=cancel)
+                view.requests.deliver(self._show_context_size, view, host, data, cancellable=cancel)
             except EngineError as e:
                 view.requests.deliver(view.close, cancellable=cancel)
                 self.requests.deliver(self.show_error, _("Failed to fetch details"), str(e), cancellable=cancel)
@@ -376,38 +384,76 @@ class ModelManagerDialog(Adw.Dialog):
         self.directory.submit_for(host, thread_func)
 
     def _model_settings(self, view: Any, host: Dict[str, Any], name: str) -> Adw.PreferencesGroup:
-        """The model's own settings in its details: its edit format, read once as the details open and written as it
-        is chosen, a refusal said on the row. Choosing the edit tool again, or its reset, removes the model's own
-        value."""
+        """The model's own settings in its details: its edit format and its context size, read once as the details open
+        and each written as it is chosen or applied, a refusal said on its row. Choosing the edit tool again, emptying
+        the size, or a row's reset, removes the model's own value. The size's row is hidden until the details say that
+        the model chats (`_show_context_size`)."""
         params = {'hostId': host['id'], 'model': name}
         cancel = view.requests.new_cancel()
         self.requests._cancellables.add(cancel)
 
-        def write(value):
-            def work():
-                try:
-                    self.engine.set_model_settings({**params, 'editFormat': value})
-                except Exception as exc:  # refused, or the connection lost: shown, never silent
-                    view.requests.deliver(row.refused, str(exc) or _('Error occurred.'), cancellable=cancel)
-                    return
-                view.requests.deliver(row.refresh, value, 'model' if value == blocks.BLOCK else None,
-                                      cancellable=cancel)
-            self.directory.submit_for(host, work)
+        def writer(row, key, none):
+            def write(value):
+                def work():
+                    try:
+                        self.engine.set_model_settings({**params, key: value})
+                    except Exception as exc:  # refused, or the connection lost: shown, never silent
+                        view.requests.deliver(row().refused, str(exc) or _('Error occurred.'), cancellable=cancel)
+                        return
+                    view.requests.deliver(row().refresh, value, None if value == none else 'model', cancellable=cancel)
+                    GLib.idle_add(self.directory.model_settings_changed, host['id'], name)
+                self.directory.submit_for(host, work)
+            return write
 
         def read():
             try:
                 found = self.engine.get_model_settings(params)
             except Exception as exc:
-                view.requests.deliver(row.failed, str(exc) or _('Error occurred.'), cancellable=cancel)
+                for row in (form, size):
+                    view.requests.deliver(row.failed, str(exc) or _('Error occurred.'), cancellable=cancel)
                 return
-            view.requests.deliver(row.refresh, found['editFormat'], found['layer'], cancellable=cancel)
-        row = SettingRow(self.engine, lambda work: None, blocks.FORMAT, write=write,
-                         clear=lambda: write(blocks.TOOL), layer='model')
-        view.edit_format = row
+            view.requests.deliver(form.refresh, found['editFormat'], found['layer'], cancellable=cancel)
+            view.requests.deliver(size.refresh, found['contextSize'],
+                                  None if found['contextSize'] is None else 'model', cancellable=cancel)
+        write_form = writer(lambda: form, 'editFormat', blocks.TOOL)
+        form: SettingRow = SettingRow(self.engine, lambda work: None, blocks.FORMAT, write=write_form,
+                                      clear=lambda: write_form(blocks.TOOL), layer='model')
+        write_size = writer(lambda: size, 'contextSize', None)
+        size: SettingRow = SettingRow(self.engine, lambda work: None, contexts.SIZE, write=write_size,
+                                      clear=lambda: write_size(None), layer='model',
+                                      check=contexts.check_size)
+        size.row.set_visible(False)
+        words = Gtk.Label(wrap=True, xalign=0, visible=False, margin_top=6, margin_start=12, margin_end=12)
+        words.add_css_class('dim-label')
+        words.add_css_class('caption')
+        size.row.update_relation([Gtk.AccessibleRelation.DESCRIBED_BY], [Gtk.AccessibleList.new_from_list([words])])
+        view.edit_format, view.context_size, view.context_words = form, size, words
         group = Adw.PreferencesGroup()
-        group.add(row.row)
+        group.add(form.row)
+        group.add(size.row)
+        group.add(words)
         self.directory.submit_for(host, read)
         return group
+
+    def _show_context_size(self, view: Any, host: Dict[str, Any], details: Dict[str, Any]) -> None:
+        """Show the context size's row where the model chats, and under it what the host says of the model's context
+        and what the size does there."""
+        if not generates(details):
+            return
+        per_request = self.directory.capabilities(host).context_size
+        said = contexts.window(details, None, per_request)
+        words = [contexts.SIZE.help()]
+        if said.limit:
+            words.append(_('The host reports {0}.').format(said.limit))
+        elif said.most:
+            words.append(_('The model takes at most {0}.').format(said.most))
+        words.append(_('The size is sent to the host with each request, unless a chat’s own options name another.')
+                     if per_request else
+                     _('It tells Tureen what to reckon with, never more than the host reports, and does not load the '
+                       'model at that size.'))
+        view.context_words.set_text(' '.join(words))
+        view.context_size.row.set_visible(True)
+        view.context_words.set_visible(True)
 
     def show_error(self, title: str, msg: str) -> None:
         """Displays an error message dialog."""

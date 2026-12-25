@@ -2558,6 +2558,47 @@ msgstr[1] "Arrêté après {0} séries d’appels d’outils."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Le modèle n’a donné que son raisonnement, et aucune réponse quand on le lui a redemandé."
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr ""
+"La taille du contexte doit être un nombre entier de jetons compris entre "
+"{0} et {1}."
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "Taille du contexte (jetons)"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "Laissez vide pour suivre ce que dit l’hôte."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "L’hôte indique {0}."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "Le modèle accepte au plus {0}."
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr ""
+"La taille est envoyée à l’hôte avec chaque requête, sauf si les options "
+"propres à une discussion en indiquent une autre."
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr ""
+"Elle indique à Tureen sur quoi compter, jamais plus que ce que l’hôte "
+"indique, et ne charge pas le modèle à cette taille."
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "Format de modification"
@@ -9431,8 +9472,35 @@ msgid "List, read, export and import the settings"
 msgstr "Lister, lire, exporter et importer les paramètres"
 
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "Les paramètres de Tureen. Ils se modifient dans la fenêtre de Tureen."
+msgid ""
+"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
+"context size, which tureen settings model sets."
+msgstr ""
+"Les paramètres de Tureen. Ils se modifient dans la fenêtre de Tureen, sauf "
+"la taille du contexte d’un modèle, que tureen settings model définit."
+
+#: src/cli/settings.py
+msgid "Read a model’s own settings, or set its context size"
+msgstr ""
+"Lire les paramètres propres à un modèle ou définir sa taille de contexte"
+
+#: src/cli/settings.py
+msgid ""
+"Print a model’s own settings: its context size, where you gave it one, and "
+"its edit format. The model is not looked for on its host, which may be off."
+msgstr ""
+"Afficher les paramètres propres à un modèle : sa taille de contexte, si "
+"vous lui en avez donné une, et son format de modification. Le modèle n’est "
+"pas cherché sur son hôte, qui peut être éteint."
+
+#: src/cli/settings.py
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr ""
+"Définir d’abord la taille du contexte du modèle, en jetons ; none la retire"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "Aucune indiquée"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"

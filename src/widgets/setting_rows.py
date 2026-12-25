@@ -22,6 +22,9 @@ answered; the value is written only on that answer (the Folders page turning `ag
 A nullable setting whose descriptor names its empty state (`Descriptor.empty`: "Automatic" for the agent's reply
 length) shows that word, dim, at the row's end while the field is empty: emptied and applied, or reset, it is back.
 
+Given `check`, a value is checked by it in place of the descriptor (`settings_descriptors.validate`): it raises
+`SettingRefused` in words of its own (a model's context size, `agent.context.check_size`).
+
 A row may also be made unavailable from outside (`set_available`): it cannot be changed then, and keeps its value
 (Preferences' `FOLLOWS`: `search.message_text` while `search.enabled` is off).
 """
@@ -42,7 +45,8 @@ class SettingRow:
     """One descriptor's row, bound to the engine's settings. `row` is the widget to add to a group; `submit` runs
     a call on a worker."""
 
-    def __init__(self, engine, submit, descriptor, write=None, clear=None, layer=None, profile=None, question=None):
+    def __init__(self, engine, submit, descriptor, write=None, clear=None, layer=None, profile=None, question=None,
+                 check=None):
         if descriptor.kind == 'model':
             raise ValueError(f'{descriptor.key}: Preferences has no row for a {descriptor.kind} setting yet')
         self.engine, self.submit, self.descriptor, self.profile = engine, submit, descriptor, profile
@@ -50,6 +54,7 @@ class SettingRow:
         self.layer = layer or ('profile' if profile else 'global')
         self.loaded = False
         self._question = question
+        self._check = check or (lambda value: validate(descriptor, value, self.layer))
         self.question = None  # the question shown now, for tests
         self._stored = None  # the value last told
         self._settle = 0
@@ -201,7 +206,7 @@ class SettingRow:
 
     def _write(self, value):
         try:
-            validate(self.descriptor, value, self.layer)
+            self._check(value)
         except SettingRefused as exc:
             self._refused(exc)
             return

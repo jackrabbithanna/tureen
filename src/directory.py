@@ -52,7 +52,7 @@ from .lanes import host_key, model_key
 
 # Notices a view may follow by name, and what its callback is given.
 SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
-           'agents', 'servers', 'http', 'folders', 'imports', 'skills')
+           'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings')
 # The profiles whose allowed models the `roles` notice names once attached again (`settings_descriptors.PROFILES`).
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The `jobs` notice given once attached again (`restart`).
@@ -437,6 +437,8 @@ class Directory:
         window or client, and once attached again), `imports` with `notifications/settings/import_waiting`'s
         `{importId, filename, waiting}`, when an import of the settings file leaves changes waiting for a window,
         `skills` with nothing, when a skill outside a project was switched or its scripts let run or not.
+        `model_settings` with a host's id and a model, when this window changed the model's own settings
+        (`model_settings_changed`): the engine sends no notice of those.
         Once attached again, `settings`, `rules`, `roles`, `servers`, `folders` and `skills` are told as if everything they
         name had changed (`restart`).
         Returns the disconnecter."""
@@ -518,6 +520,10 @@ class Directory:
 
     def remember_model(self, host_id, name, found: dict):
         self._models[(host_id, name)] = (time.monotonic(), found)
+
+    def model_settings_changed(self, host_id, name):
+        """Tell this window's views that it changed the own settings of the model `name` (`modelSettings/set`)."""
+        self._emit('model_settings', host_id, name)
 
     def forget_models(self, host_id=None):
         """Drop the copies of the host's models (every host's, with none): they changed, or the user asked the host

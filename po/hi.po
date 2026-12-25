@@ -2503,6 +2503,45 @@ msgstr[1] "टूल कॉल के {0} दौरों के बाद र�
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "मॉडल ने केवल अपना तर्क दिया, और दोबारा पूछे जाने पर कोई उत्तर नहीं दिया।"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr "कॉन्टेक्स्ट का आकार {0} से {1} टोकन तक की पूर्ण संख्या होना चाहिए।"
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "कॉन्टेक्स्ट का आकार (टोकन)"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "होस्ट जो बताता है उसी को मानने के लिए इसे खाली छोड़ें।"
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "होस्ट {0} बताता है।"
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "मॉडल अधिकतम {0} लेता है।"
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr ""
+"यह आकार हर अनुरोध के साथ होस्ट को भेजा जाता है, जब तक किसी चैट के अपने "
+"विकल्प दूसरा आकार न बताएँ।"
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr ""
+"यह Tureen को बताता है कि किस आकार से हिसाब करना है, होस्ट के बताए से कभी "
+"अधिक नहीं, और मॉडल को उस आकार में लोड नहीं करता।"
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "संपादन प्रारूप"
@@ -9329,8 +9368,33 @@ msgid "List, read, export and import the settings"
 msgstr "सेटिंग्स सूचीबद्ध करें, पढ़ें, निर्यात और आयात करें"
 
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "Tureen की सेटिंग्स। इन्हें Tureen की विंडो में बदला जाता है।"
+msgid ""
+"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
+"context size, which tureen settings model sets."
+msgstr ""
+"Tureen की सेटिंग्स। इन्हें Tureen की विंडो में बदला जाता है, सिवाय मॉडल के "
+"कॉन्टेक्स्ट के आकार के, जिसे tureen settings model तय करता है।"
+
+#: src/cli/settings.py
+msgid "Read a model’s own settings, or set its context size"
+msgstr "किसी मॉडल की अपनी सेटिंग्स पढ़ें, या उसके कॉन्टेक्स्ट का आकार तय करें"
+
+#: src/cli/settings.py
+msgid ""
+"Print a model’s own settings: its context size, where you gave it one, and "
+"its edit format. The model is not looked for on its host, which may be off."
+msgstr ""
+"किसी मॉडल की अपनी सेटिंग्स दिखाएँ: उसके कॉन्टेक्स्ट का आकार, अगर आपने दिया "
+"हो, और उसका संपादन प्रारूप। मॉडल को उसके होस्ट पर नहीं खोजा जाता, जो बंद हो "
+"सकता है।"
+
+#: src/cli/settings.py
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr "पहले मॉडल के कॉन्टेक्स्ट का आकार टोकन में तय करें; none उसे हटाता है"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "कोई नहीं दिया गया"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"

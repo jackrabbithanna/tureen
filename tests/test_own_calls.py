@@ -126,11 +126,11 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
           'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import', 'settings/import', 'agents/delete',
           'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview',
-          'skills/install', 'skills/discard', 'skillsmp/search'}
+          'skills/install', 'skills/discard', 'skillsmp/search', 'modelSettings/set'}
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
-                'servers/log', 'folders/add', 'folders/update', 'folders/remove', 'changes/revert', 'modelSettings/set',
+                'servers/log', 'folders/add', 'folders/update', 'folders/remove', 'changes/revert',
                 'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
                 'skillsmp/setToken'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
@@ -643,6 +643,20 @@ class AccessTests(test_engine.EngineCase):
         self.assertEqual(set(SOME), set(OWN_ACCESS))
         self.assertEqual(set(OWN_ACCESS), set(own.CALLS))
 
+    def test_a_command_sets_a_model_s_own_settings_as_a_window_does_and_a_marked_one_does_not(self):
+        named = {'hostId': 'a41d', 'model': 'one'}
+        for size, kind, marked in ((4096, 'window', False), (8192, 'command', False), (None, 'command', True)):
+            client, checker = self.connect(marked, kind)
+            with self.subTest(kind=kind, marked=marked):
+                change = {**named, 'contextSize': size, 'editFormat': 'tool'}
+                if marked:
+                    with self.assertRaises(ClientNotPermittedError):
+                        client.set_model_settings(change)
+                else:
+                    self.assertEqual(client.set_model_settings(change), {'changed': True})
+                self.assertEqual(client.get_model_settings(named)['contextSize'], size or 8192)
+                checker.assertClean(self)
+
     def test_a_marked_connection_may_read_and_nothing_else(self):
         client, checker = self.connect(True)
         answers = self.answers(client)
@@ -755,7 +769,7 @@ class AccessTests(test_engine.EngineCase):
         self.assertEqual(client.revert_changes({'runId': 'none'}), {'reverted': [], 'changedSince': [], 'refused': []})
         client.set_model_settings({'hostId': 'a41d', 'model': 'one', 'editFormat': 'block'})
         self.assertEqual(client.get_model_settings({'hostId': 'a41d', 'model': 'one'}),
-                         {'editFormat': 'block', 'layer': 'model'})
+                         {'editFormat': 'block', 'layer': 'model', 'contextSize': None})
         client.delete_all_sessions({})
         until(lambda: len(notices) >= 2, WAIT)
         self.assertEqual(self.answers(client)['sessions/get'], 'ok')

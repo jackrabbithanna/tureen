@@ -60,8 +60,9 @@ what the run spent,
 its replies' and its tools', where known; each reply's cost is what its host said, else its tokens at the prices its
 model's details list (`chat_run.reply_cost`), kept on the reply's end, and a host that says neither leaves it not
 known, which stops nothing. Then the request is built and measured against the context the model is loaded with
-(`agent.context.window`; for Ollama, asked of its running models once a stretch, and not known until then, which
-refuses nothing) (`fullness`): one
+(`agent.context.window`; a size the person gave the model is read as each stretch checks its model, and is
+sent as `num_ctx` where the host sets the context per request, WP-323; for Ollama with none, asked of its running
+models once a stretch, and not known until then, which refuses nothing) (`fullness`): one
 that would not fit is not sent: the older part of what it would send is summarised by the same model, and the request
 built again from the summary on (`agent.summary`); where a summary cannot help (nothing older to summarise), where one
 was made for it already, or where the summary's request fails, the run completes as at a limit nobody raised, its last
@@ -168,8 +169,9 @@ from gi.repository import Gio
 from .. import flatpak, skill_choice
 from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, CannotSend, Spent, agui_tools, ask_model, asking,
                         attached_kinds, calls_as_text, chat_title, check_target, close, context_of, cut_reasoning, encoder,
-                        exported_runs, found_on_end, prepare, reads_documents, reply_cost, reply_figures, round_end,
-                        said_nothing, search_offered, stream_model, transcript, usage_of, write_searches)
+                        exported_runs, found_on_end, given_capacity, prepare, reads_documents, reply_cost,
+                        reply_figures, round_end, said_nothing, search_offered, stream_model, transcript, usage_of,
+                        with_given, write_searches)
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
@@ -834,7 +836,7 @@ class _Stretch:
     known), the host's name, what was spent, and whether the host has been asked in the run yet (`first`) and since
     when."""
 
-    def __init__(self, context, target, connection, host_name, sees, tools, wire, spent, details):
+    def __init__(self, context, target, connection, host_name, sees, tools, wire, spent, details, given=None):
         self.target, self.connection, self.host_name, self.tools, self.wire = target, connection, host_name, tools, wire
         self.model = target['model']
         self.sees = sees
@@ -845,7 +847,8 @@ class _Stretch:
         # has loaded the model, what it is loaded with, where its details do not say (`agent.context`).
         self.per_request = bool(able.context_size)
         self.lists_running = bool(able.running_models) and hasattr(connection, 'running')
-        self.window = contexts.window(details, wire.options, self.per_request)
+        self.given = given  # the context size the person gave the model, which `wire` is sent with already
+        self.window = contexts.window(details, wire.options, self.per_request, given=given)
         self.output = (wire.options or {}).get('num_predict') or 0
         self.first = context.first
         self.asked_loaded = False
@@ -1317,11 +1320,12 @@ class AgentKind(RunKind):
         return instructions.decide(context, self.app.executor.folders, folders)
 
     @staticmethod
-    def _sending(context, connection, wire, details):
+    def _sending(context, connection, wire, details, given=None):
         """The wire every request of the stretch is sent with, once the model's details are known: the output cap
-        (`capped`) as the request's maximum output tokens, and the thinking the record asks for (`sent_thinking`)."""
+        (`capped`) as the request's maximum output tokens, and the thinking the record asks for (`sent_thinking`).
+        `wire` holds the context size the person gave the model already, `given` (`chat_run.with_given`)."""
         per_request = bool(connection.model_capabilities(details).context_size)
-        window = contexts.window(details, wire.options, per_request)
+        window = contexts.window(details, wire.options, per_request, given=given)
         return replace(capped(context, connection, wire, details, window),
                        thinking=sent_thinking(context.request.get('thinking'), details))
 
@@ -1421,7 +1425,7 @@ class AgentKind(RunKind):
         checked = self._checked_target(context, target, wire, images, documents, cancel, fresh)
         if not isinstance(checked, tuple):
             return checked
-        host, connection, sees, details, wire = checked
+        host, connection, sees, details, wire, given = checked
         give = False
         if fresh:
             if owner is None and presets.works_in_folders(context.request):
@@ -1457,11 +1461,11 @@ class AgentKind(RunKind):
                     checked = self._checked_target(context, target, wire, images, documents, cancel, fresh)
                     if not isinstance(checked, tuple):
                         return checked
-                    host, connection, sees, details, wire = checked
+                    host, connection, sees, details, wire, given = checked
         if owner is None:
             self._stretch_model(context, target)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
-                           details)
+                           details, given)
         listed = None
         if fresh and owner is None and self.offers_skills(context.request):
             stretch.folder_skills = self._folder_skills(context)
@@ -1564,12 +1568,14 @@ class AgentKind(RunKind):
 
     def _checked_target(self, context, target, wire, images, documents, cancel, fresh):
         """The checks of the stretch's model `target` before it is asked (`chat_run.check_target`, the request's
-        wire for it and the host's own check): (host, connection, sees images, details, the wire to send), or the
-        failure."""
+        wire for it and the host's own check): (host, connection, sees images, details, the wire to send, the context
+        size the person gave the model or None), or the failure. That size is read here alone, so that the wire and the
+        stretch's window cannot differ."""
         not_asked = ev.tureen_metadata(asked=False) if fresh else None
         try:
             host, connection, sees, details = check_target(self.app, target, wire, images, cancel, documents)
-            wire = self._sending(context, connection, wire, details)
+            wire, given = with_given(self.app, connection, target['model'], details, wire)
+            wire = self._sending(context, connection, wire, details, given)
             connection.check(wire, host, target['model'], details)
         except RequestCancelled:
             context.check()
@@ -1580,7 +1586,7 @@ class AgentKind(RunKind):
                 return context.fail(str(exc), metadata=ev.tureen_metadata(asked=False if fresh else None,
                                                                           cannotSend=exc.reason))
             return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
-        return host, connection, sees, details, wire
+        return host, connection, sees, details, wire, given
 
     def _taking(self, context, target, plain, search, claims: list) -> tuple:
         """The stretch's model changed to `target` before its first request (WP-289): the model claimed, and the edit
@@ -1815,11 +1821,12 @@ class AgentKind(RunKind):
             # and the measure follow, before the request is estimated.
             stretch.asked_loaded = True
             stretch.window = contexts.window(stretch.details, stretch.wire.options, stretch.per_request,
-                                             _loaded(stretch.connection, stretch.model, cancel))
+                                             _loaded(stretch.connection, stretch.model, cancel), stretch.given)
             stretch.wire = capped(context, stretch.connection, stretch.wire, stretch.details, stretch.window)
             stretch.output = (stretch.wire.options or {}).get('num_predict') or 0
         prepared = prepare(self.app, context, said, stretch.wire, None, stretch.sees, stretch.first,
-                           stretch.connection, stretch.model, reads_documents(stretch.connection, stretch.details))
+                           stretch.connection, stretch.model, reads_documents(stretch.connection, stretch.details),
+                           given_capacity(stretch.connection, stretch.details, stretch.wire.options, stretch.given))
         if not isinstance(prepared, tuple):
             return prepared
         messages, base = prepared

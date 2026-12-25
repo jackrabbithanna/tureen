@@ -191,6 +191,15 @@ class ParserTests(unittest.TestCase):
         self.assertIn('waits to be confirmed in Tureen’s window', ' '.join(out.split()))
         self.assertIn('--json', out)
 
+    def test_a_model_s_context_size_is_said_to_be_the_one_thing_set_here(self):
+        status, out, err = run(['settings', '--help'])
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertIn('changed in Tureen’s window, but for a model’s context size', ' '.join(out.split()))
+        status, out, err = run(['settings', 'model', '--help'])
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertIn('--context-size N', out)
+        self.assertIn('not looked for on its host, which may be off', ' '.join(out.split()))
+
     def test_tools_call_s_help_says_a_typed_call_is_not_asked_about(self):
         # The call typed runs unasked whatever its class (`policy.check`, `BY_TYPED`); only an always-ask call, an
         # address on this computer or the local network, is asked; `--yes` is read after the typed call's allow.

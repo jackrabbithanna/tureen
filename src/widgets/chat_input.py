@@ -80,6 +80,7 @@ class ChatInput(Gtk.Box):
         # name and its pages, counted once as it was attached.
         self.takes_documents = False
         self.document_support = False
+        self.model_details = None
         self.documents: Dict[str, tuple] = {}
         factory = Gtk.SignalListItemFactory()
         factory.connect('setup', lambda f, item: item.set_child(Gtk.Label(ellipsize=Pango.EllipsizeMode.END, max_width_chars=24, xalign=0)))
@@ -158,6 +159,7 @@ class ChatInput(Gtk.Box):
 
     def set_model_details(self, details, loading=False):
         self.capabilities_loading = loading
+        self.model_details = details  # what the host says of the chosen model, None until it has
         # None where the server did not say.
         self.image_support = supports(details, 'vision')
         self.document_support = self._reads_documents(details)

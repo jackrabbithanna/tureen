@@ -444,6 +444,39 @@ class HostsTests(Case):
                         self.assertLessEqual(width_of(line), columns)
                         self.assertFalse(line.startswith('Injected'), out)
 
+    def test_a_model_s_context_size_is_printed_set_and_removed(self):
+        self.add_host('Local')
+        self.add_host('Down', DOWN)  # not asked, so it may be off
+        for host in ('Local', 'Down'):
+            named = ('settings', 'model', '--host', host, '--model', 'test:latest')
+            with self.subTest(host=host):
+                self.assertEqual(self.tureen(*named), (
+                    statuses.OK, 'Context Size (tokens)\tNone given\nEdit Format\tEdit tool\n', ''))
+                self.assertEqual(self.tureen(*named, '--context-size', '32768'), (
+                    statuses.OK, 'Context Size (tokens)\t32768\nEdit Format\tEdit tool\n', ''))
+                status, out, _err = self.tureen(*named, '--json')
+                self.assertEqual((status, json.loads(out)), (
+                    statuses.OK, {'editFormat': 'tool', 'layer': None, 'contextSize': 32768}))
+                for size in ('512', '100000001', 'large', '-1', '4096.5', ''):
+                    status, out, err = self.tureen(*named, f'--context-size={size}')
+                    self.assertEqual((status, out, err), (statuses.USAGE, '', (
+                        'tureen: The context size must be a whole number of tokens from 1024 to 100000000.\n')))
+                self.assertIn('\t32768\n', self.tureen(*named)[1])
+                self.assertIn('\tNone given\n', self.tureen(*named, '--context-size', 'none')[1])
+        status, out, _err = self.tureen('settings', 'model', '--host', 'Nowhere', '--model', 'm')
+        self.assertEqual((status, out), (statuses.USAGE, ''))
+
+    def test_a_marked_command_reads_a_model_s_size_and_sets_none(self):
+        self.add_host('Local')
+        named = ['settings', 'model', '--host', 'Local', '--model', 'test:latest']
+        call = self.client().connection.call
+        found = call('test/command', {'version': VERSION, 'argv': [*named, '--context-size', '4096']}, WAIT)
+        self.assertEqual((found['status'], found['out']), (statuses.REFUSED, ''))
+        self.assertTrue(found['err'])
+        found = call('test/command', {'version': VERSION, 'argv': named}, WAIT)
+        self.assertEqual((found['status'], found['out'].splitlines()[0]),
+                         (statuses.OK, 'Context Size (tokens)\tNone given'))
+
     def test_marked_commands_may_read_and_start_no_run(self):
         self.add_host('Local')
         found = self.client().connection.call('test/command', {'version': VERSION, 'argv': ['hosts', 'list']}, WAIT)

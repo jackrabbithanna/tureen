@@ -67,6 +67,13 @@ The model is told the folders, how to read before it edits, that its commands ha
 
 **Edits.** A model edits a file with the `edit` tool, or with search/replace blocks in its text. Which form a model gets is **Edit Format** at the head of its details in **Manage Models**: **Edit tool** or **Search/replace blocks**. A block is checked, asked about and kept as an `edit` call is. After several failed edits in a run, the timeline suggests the other form once.
 
+**A model's context size.** Beside **Edit Format**, a chat model's details in **Manage Models** have **Context Size (tokens)**, empty unless you give one. Give it where the server does not say what context a model has, as a plain OpenAI-compatible server, Inference Manager or llama.cpp may not: enter the size the server loads the model with, and a run is warned, summarised and given results by it, and a chat's estimate warns by it. The line under the row says what the host reports.
+
+- **On Ollama** the size is sent with each request to the model, never more than the model takes, so Ollama loads it at that size. A chat's own **Context size** option wins over it.
+- **On any other host** it is not sent and does not load the model at that size. It never raises what the host reports: a size over that changes nothing, and a lower one is what Tureen goes by.
+
+`tureen settings model` prints and sets the same (see [Command line](command-line.md#settings-and-rules)).
+
 ## The project's instructions file
 
 A project may hold instructions for agents in a file `AGENTS.md` at the top of its folder. A run whose working folder has one asks, before its first request, whether to read it into the run: **… has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?**, with **Read It** and **Do Not Read It**.

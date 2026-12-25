@@ -2431,6 +2431,41 @@ msgstr[0] "已在 {0} 轮工具调用后停止。"
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "模型只给出了推理过程，再次询问后仍没有回答。"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr "上下文大小必须是 {0} 到 {1} 之间的整数词元数。"
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "上下文大小（词元）"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "留空则以主机给出的为准。"
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "主机报告的大小为 {0}。"
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "模型最多接受 {0}。"
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr "该大小会随每个请求发送给主机，除非聊天自身的选项指定了其他大小。"
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr "它告诉 Tureen 按多大来计算，绝不会超过主机报告的大小，也不会以该大小加载模型。"
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "编辑格式"
@@ -9151,8 +9186,28 @@ msgid "List, read, export and import the settings"
 msgstr "列出、读取、导出和导入设置"
 
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "Tureen 的设置。设置在 Tureen 的窗口中更改。"
+msgid ""
+"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
+"context size, which tureen settings model sets."
+msgstr "Tureen 的设置。设置在 Tureen 的窗口中更改，但模型的上下文大小由 tureen settings model 设置。"
+
+#: src/cli/settings.py
+msgid "Read a model’s own settings, or set its context size"
+msgstr "读取模型自身的设置，或设置其上下文大小"
+
+#: src/cli/settings.py
+msgid ""
+"Print a model’s own settings: its context size, where you gave it one, and "
+"its edit format. The model is not looked for on its host, which may be off."
+msgstr "显示模型自身的设置：上下文大小（如果您指定过）和编辑格式。不会在主机上查找该模型，主机可能已关闭。"
+
+#: src/cli/settings.py
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr "先设置模型的上下文大小，以词元为单位；none 将其移除"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "未指定"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"

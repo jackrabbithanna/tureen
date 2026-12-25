@@ -17,7 +17,7 @@ from typing import Optional
 import jsonschema
 from gi.repository import Gio
 
-from .chat_run import cut_reasoning, cut_reasoning_words
+from .chat_run import cut_reasoning, cut_reasoning_words, given_capacity, with_given
 from .context import estimate_context
 from .engine import events as ev
 from .engine import reader as rd
@@ -453,6 +453,8 @@ class ConversationKind(RunKind):
                 return context.fail(error)
             # Once the conversation has begun, a host that cannot be had now is asked again, as a failed turn is.
             return self._retry(context, said, error)
+        # Each participant with the context size its model was given, and what its estimates warn against.
+        sized = [self._sized(settings, connection) for settings, connection in zip(participants, connections)]
         names = names_of(record)
         usages: list = []  # what this stretch's turns used
         while True:
@@ -467,12 +469,19 @@ class ConversationKind(RunKind):
                 raise
             participant = number % 2
             turn = _Turn(context, number, participant, attempt, names[participant])
-            entry, error = self._turn(context, turn, said, participants[participant], connections[participant],
-                                      cancel, usages)
+            settings, capacity = sized[participant]
+            entry, error = self._turn(context, turn, said, settings, connections[participant], cancel, usages,
+                                      capacity)
             said.append(entry)
             usages.append(entry['usage'])
             if error is not None:
                 return self._retry(context, said, error)
+
+    def _sized(self, settings, connection) -> tuple:
+        model = settings.target.model
+        details = self.app.services.catalog.cached_details(connection, model)
+        wire, given = with_given(self.app, connection, model, details, settings.wire)
+        return replace(settings, wire=wire), given_capacity(connection, details, wire.options, given)
 
     @staticmethod
     def _steered(context, said):
@@ -486,7 +495,7 @@ class ConversationKind(RunKind):
         retry = ev.permission_option(RETRY, _('Retry turn'), ev.ALLOW_ONCE)
         return context.ask([context.interrupt(ev.PAUSED, error, options=[retry], expires=False)])
 
-    def _turn(self, context, turn, said, settings, connection, cancel, usages):
+    def _turn(self, context, turn, said, settings, connection, cancel, usages, capacity=None):
         """Ask one participant and write its answer under the turn's step. Returns what was said, and the error
         a failed turn ended with. A stop ends here at once, the engine closing what is open with the text so far;
         what an answer whose last chunk came cost is the run's before its end is written, and the answer is
@@ -495,7 +504,7 @@ class ConversationKind(RunKind):
         turn.maker = (connection.host_id, connection.kind, model)
         messages = carried_for(conversation_messages(said, turn.participant, wire.system, carried_of(context.history())),
                                connection.capabilities, connection.host_id, connection.kind, model)
-        estimate = estimate_context(messages, wire)
+        estimate = estimate_context(messages, wire, capacity=capacity)
         context.emit(ev.step_started(turn.step))
         done = None
         try:

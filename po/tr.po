@@ -2514,6 +2514,46 @@ msgstr[1] "{0} tur araç çağrısından sonra durduruldu."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Model yalnızca akıl yürütmesini verdi ve yeniden sorulduğunda yanıt vermedi."
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr ""
+"Bağlam boyutu, {0} ile {1} arasında tam sayı olarak bir token sayısı olmalı."
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "Bağlam boyutu (token)"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "Ana makinenin söylediğine uymak için boş bırakın."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "Ana makine {0} bildiriyor."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "Model en fazla {0} alır."
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr ""
+"Bir sohbetin kendi seçenekleri başka bir boyut belirtmedikçe, boyut her "
+"istekle ana makineye gönderilir."
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr ""
+"Tureen’e hangi boyutu hesaba katacağını söyler; ana makinenin bildirdiğini "
+"hiçbir zaman aşmaz ve modeli o boyutta yüklemez."
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "Düzenleme biçimi"
@@ -9347,8 +9387,32 @@ msgid "List, read, export and import the settings"
 msgstr "Ayarları listele, oku, dışa ve içe aktar"
 
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "Tureen’in ayarları. Tureen’in penceresinde değiştirilir."
+msgid ""
+"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
+"context size, which tureen settings model sets."
+msgstr ""
+"Tureen’in ayarları. Tureen’in penceresinde değiştirilir; bir modelin bağlam "
+"boyutunu ise tureen settings model ayarlar."
+
+#: src/cli/settings.py
+msgid "Read a model’s own settings, or set its context size"
+msgstr "Bir modelin kendi ayarlarını oku ya da bağlam boyutunu ayarla"
+
+#: src/cli/settings.py
+msgid ""
+"Print a model’s own settings: its context size, where you gave it one, and "
+"its edit format. The model is not looked for on its host, which may be off."
+msgstr ""
+"Bir modelin kendi ayarlarını yazdırır: verdiyseniz bağlam boyutu ve "
+"düzenleme biçimi. Model, kapalı olabilecek ana makinesinde aranmaz."
+
+#: src/cli/settings.py
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr "Önce modelin bağlam boyutunu token olarak ayarla; none onu kaldırır"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "Verilmedi"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"

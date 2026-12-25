@@ -175,8 +175,9 @@ OWN_ACCESS = {
     # Importing it (WP-228): a command may, a marked one not; what is not harmless only waits, and is the window's to
     # confirm, as it is the window's to set; and to list, as an import's changes name the hosts and servers it adds.
     'settings/import': WRITE, 'settings/imports': WINDOW, 'settings/confirmImport': WINDOW,
-    # A model's own settings: anyone may read them; only the window may change them, as it does settings.
-    'modelSettings/get': READ, 'modelSettings/set': WINDOW,
+    # A model's own settings: anyone may read them; a command may change them (`tureen settings model`), and a marked one
+    # not: a context size is the person's, never written by a run.
+    'modelSettings/get': READ, 'modelSettings/set': WRITE,
     'tools/list': READ,
     # A value for every session is the window's alone; a session's own is any writer's (`engine.roles`).
     'roles/list': READ, 'roles/set': WRITE, 'roles/clear': WRITE, 'allowedModels/list': READ,

@@ -910,6 +910,60 @@ class ChatViewTests(ViewCase):
         pump_until(lambda: tab.context_expander.get_expanded(), timeout=WAIT)
         self.assertIn('of the configured context', tab.editor.context_label.get_text())
 
+    def meter(self, tab, *says, never=()):
+        """The composer's estimate, once it holds each of `says` and none of `never`."""
+        def text():
+            return tab.editor.context_label.get_text()
+        try:
+            pump_until(lambda: all(words in text() for words in says) and not any(words in text() for words in never),
+                       timeout=WAIT)
+        except AssertionError:
+            raise AssertionError(f'{says} {never}: {text()}') from None
+
+    def test_the_draft_s_estimate_goes_by_the_context_size_the_person_gave_the_model(self):
+        host = self.storage.get_all_hosts()[0]
+        _window, tab = self.window()
+        tab.context_expander.set_expanded(True)
+        self.type(tab, 'word ' * 1000)
+        self.meter(tab, 'server default', never=('Explicit context',))
+        # Its own page wrote it: read again by this tab, on a worker, and the estimate made again.
+        self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'contextSize': 1300})
+        self.context.directory.model_settings_changed(host['id'], 'test')
+        self.meter(tab, 'Explicit context: 1300', 'of the configured context', never=('server default',))
+        # A chat's own Context size wins, as on the wire.
+        tab.options_panel.num_ctx_entry.set_text('4000')
+        self.type(tab, 'word ' * 1001)
+        self.meter(tab, 'Explicit context: 4000', never=('of the configured context',))
+        tab.options_panel.num_ctx_entry.set_text('')
+        self.type(tab, 'word ' * 1000)
+        self.meter(tab, 'Explicit context: 1300')
+        # Never past the most the model takes, once its host has said it.
+        tab.chat_input.set_model_details({'capabilities': ['completion'], 'context_length': 1100})
+        self.meter(tab, 'Explicit context: 1100')
+        self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'contextSize': None})
+        self.context.directory.model_settings_changed(host['id'], 'test')
+        self.meter(tab, 'server default', never=('Explicit context',))
+
+    def test_on_a_host_that_reports_nothing_the_size_is_read_as_the_tab_opens_and_not_sent(self):
+        self.stack.enter_context(provider_patch('list_models', return_value=['test', 'two']))
+        self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', dataclasses.replace(
+            OllamaProvider.capabilities, context_size=False, running_models=False)))
+        host = self.storage.get_all_hosts()[0]
+        self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'contextSize': 1300})
+        _window, tab = self.window()
+        tab.context_expander.set_expanded(True)
+        self.type(tab, 'word ' * 1000)
+        self.meter(tab, 'Explicit context: 1300', 'of the configured context', never=('server default',))
+        self.send(tab, 'word ' * 1000)
+        self.settled(tab)
+        self.reply(tab, 'An answer')
+        self.assertNotIn('num_ctx', self.chat.call_args.kwargs['options'])
+        # Another model has none: the size goes with the one it was given to, with nothing typed since.
+        self.type(tab, 'word ' * 1000)
+        self.meter(tab, 'Explicit context: 1300')
+        tab.chat_input.model_dropdown.set_selected(1)
+        self.meter(tab, 'server default', never=('Explicit context',))
+
     def test_token_probabilities_are_drawn_live_and_on_reopen(self):
         window, tab = self.window()
         tab.options_panel.logprobs_check.set_active(True)
@@ -4595,6 +4649,7 @@ class HostSearchViewTests(ToolCase):
 NO_DATABASE = {'ChatViewTests': (
     'test_an_image_goes_as_an_artifact_and_is_drawn_from_it',
     'test_validation_the_context_estimate_and_omitted_images_are_noted',
+    'test_the_draft_s_estimate_goes_by_the_context_size_the_person_gave_the_model',
     'test_reopening_shows_the_panel_the_last_turn_was_sent_with_whole',
     'test_a_draft_wins_over_the_last_turn_on_reopen',
     'test_closing_a_tab_waits_for_writes_and_image_imports',

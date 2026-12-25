@@ -416,7 +416,7 @@ _tureen__search() {
 }
 
 _tureen__settings() {
-  _tureen_group settings list get export import
+  _tureen_group settings list get model export import
 }
 
 _tureen__settings_list() {
@@ -434,6 +434,16 @@ _tureen__settings_get() {
     '--profile=[the values a profile gets]:profile:(tab cli mcp agent)' \
     '--json[print the result as JSON]' \
     '1:key:_tureen_names settings'
+}
+
+_tureen__settings_model() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--host=[the model'\''s host]:host:_tureen_names hosts' \
+    '--model=[the model]:model: ' \
+    '--context-size=[set its context size first, or none]:tokens:(none)' \
+    '--json[print the result as JSON]'
 }
 
 _tureen__settings_export() {

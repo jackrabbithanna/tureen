@@ -2528,6 +2528,45 @@ msgstr[5] "توقف بعد {0} جولة من استدعاءات الأدوات."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "لم يقدّم النموذج سوى استدلاله، ولم يقدّم أي إجابة عند سؤاله مرة أخرى."
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr "يجب أن يكون حجم السياق عددًا صحيحًا من وحدات النص من {0} إلى {1}."
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "حجم السياق (بوحدات النص)"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "اتركه فارغًا للأخذ بما يقوله المضيف."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "يذكر المضيف {0}."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "يقبل النموذج {0} على الأكثر."
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr ""
+"يُرسَل الحجم إلى المضيف مع كل طلب، ما لم تحدد خيارات المحادثة نفسها حجمًا "
+"آخر."
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr ""
+"يخبر Tureen بالحجم الذي يحسب به، ولا يتجاوز أبدًا ما يذكره المضيف، ولا "
+"يحمّل النموذج بذلك الحجم."
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "تنسيق التعديل"
@@ -9410,8 +9449,32 @@ msgid "List, read, export and import the settings"
 msgstr "اعرض الإعدادات واقرأها وصدّرها واستوردها"
 
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "إعدادات Tureen. تُغيَّر في نافذة Tureen."
+msgid ""
+"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
+"context size, which tureen settings model sets."
+msgstr ""
+"إعدادات Tureen. تُغيَّر في نافذة Tureen، ما عدا حجم سياق النموذج الذي يضبطه "
+"tureen settings model."
+
+#: src/cli/settings.py
+msgid "Read a model’s own settings, or set its context size"
+msgstr "قراءة إعدادات النموذج الخاصة أو ضبط حجم سياقه"
+
+#: src/cli/settings.py
+msgid ""
+"Print a model’s own settings: its context size, where you gave it one, and "
+"its edit format. The model is not looked for on its host, which may be off."
+msgstr ""
+"طباعة إعدادات النموذج الخاصة: حجم سياقه إن كنت قد أعطيته واحدًا، وتنسيق "
+"تعديله. لا يُبحث عن النموذج على مضيفه، الذي قد يكون متوقفًا."
+
+#: src/cli/settings.py
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr "ضبط حجم سياق النموذج أولًا، بوحدات النص؛ none تزيله"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "لم يُعطَ حجم"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"

@@ -14,7 +14,7 @@ import jsonschema
 from gi.repository import Gio
 
 from .artifact_ids import ArtifactError, artifact_url, parse_artifact_url
-from .chat_run import cut_reasoning, cut_reasoning_words
+from .chat_run import cut_reasoning, cut_reasoning_words, with_given
 from .context import estimate_context
 from .engine import events as ev
 from .engine import reader as rd
@@ -278,6 +278,7 @@ class _Column:
     def __init__(self, target, host, connection, sees, claim):
         self.target, self.host, self.connection, self.sees, self.claim = target, host, connection, sees, claim
         self.subagent = None
+        self.wire = None
         self.text = ''
         self.thought = ''
         self.usage = None
@@ -356,6 +357,10 @@ class ComparisonKind(RunKind):
             return context.fail(str(exc) or _('Error occurred.'))
         for column, (_target, host, connection, sees) in zip(columns, resolved):
             column.host, column.connection, column.sees = host, connection, sees
+            # Each model with the context size it was given, where its host takes one with the request.
+            model = column.target['model']
+            details = app.services.catalog.cached_details(connection, model)
+            column.wire, _given = with_given(app, connection, model, details, wire)
         asked: dict = {'role': 'user', 'content': prompt}
         if images:
             asked['images'] = images
@@ -385,7 +390,7 @@ class ComparisonKind(RunKind):
                                                f"{column.target['model']}")
         lock = threading.Lock()
         threads = [threading.Thread(target=self._column, name='TureenComparison',
-                                    args=(context, column, seeing if column.sees else sent, wire, lock, columns),
+                                    args=(context, column, seeing if column.sees else sent, column.wire, lock, columns),
                                     daemon=True) for column in columns]
         for thread in threads:
             thread.start()

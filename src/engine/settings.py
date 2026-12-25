@@ -8,7 +8,8 @@ binding with its name in `roles`, for a profile's allowed models with the profil
 short name or whether it is paid, `notifications/hosts/list_changed` with the host.
 
 A model's own settings (`model_settings`) are read and written by host and model: its edit format (step 7, WP-181,
-`agent.blocks`), `tool` unless the model is set apart, which `block` does; setting it back to `tool` removes its row.
+`agent.blocks`), `tool` unless the model is set apart, which `block` does; setting it back to `tool` removes its row;
+and the context size the person gave it (step 14, WP-323, `agent.context`), whose row null removes.
 
 `settings/export` (step 9, WP-227) writes the settings file (`settings_file`) of what the stores hold now, checks it
 against the file's own schema, and stores it as an artifact no run takes, kept as a chat's export is
@@ -21,6 +22,7 @@ from typing import Any, Optional
 
 from .. import settings_file
 from ..agent import blocks
+from ..agent import context as contexts
 from ..settings_descriptors import SettingRefused
 from . import own
 from .errors import EngineError, SettingRefusedError
@@ -114,21 +116,34 @@ class SettingCalls(own.Part):
         return self._out({'artifactId': row['id'], 'mediaType': settings_file.MEDIA_TYPE, 'size': row['size']})
 
     def get_model_settings(self, params: Any) -> dict:
-        """`modelSettings/get`: a model's edit format, and `layer` `model` where it is its own (else null)."""
+        """`modelSettings/get`: a model's edit format, with `layer` `model` where it is its own (else null), and the
+        context size the person gave it (`contextSize`), null for none."""
         params = own.params('modelSettings/get', self._in(params))
         self._host_row(params['hostId'])
         found = self.settings_store.model_setting(params['hostId'], params['model'], blocks.KEY)
-        return self._out({'editFormat': blocks.form_of(found), 'layer': 'model' if found in blocks.FORMS else None})
+        return self._out({'editFormat': blocks.form_of(found), 'layer': 'model' if found in blocks.FORMS else None,
+                          'contextSize': contexts.given_context(self.settings_store, params['hostId'],
+                                                                params['model'])})
 
     def set_model_settings(self, params: Any) -> dict:
-        """`modelSettings/set`: a model's edit format, its row removed for `tool`; whether it changed."""
+        """`modelSettings/set`: a model's edit format, its row removed for `tool`, its context size, its row removed
+        for null, or both; whether anything changed. A size out of bounds is refused, and nothing is written."""
         params = own.params('modelSettings/set', self._in(params))
         self._host_row(params['hostId'])
-        store, host_id, model, value = self.settings_store, params['hostId'], params['model'], params['editFormat']
-        if value == blocks.TOOL:
-            return self._out({'changed': bool(self.write(lambda: store.clear_model_setting(host_id, model, blocks.KEY)))})
-        return self._out({'changed': bool(self.write(lambda: store.set_model_setting(host_id, model, blocks.KEY,
-                                                                                    value)))})
+        store, model = self.settings_store, (params['hostId'], params['model'])
+        values = {}
+        if 'contextSize' in params:
+            try:
+                values[contexts.KEY] = contexts.check_size(params['contextSize'])
+            except SettingRefused as exc:
+                raise SettingRefusedError(str(exc), {'key': contexts.KEY}) from None
+        if 'editFormat' in params:
+            values[blocks.KEY] = None if params['editFormat'] == blocks.TOOL else params['editFormat']
+
+        def write():
+            return [store.clear_model_setting(*model, key) if value is None
+                    else store.set_model_setting(*model, key, value) for key, value in values.items()]
+        return self._out({'changed': any(self.write(write))})
 
     def _setting_write(self, job, key) -> bool:
         try:

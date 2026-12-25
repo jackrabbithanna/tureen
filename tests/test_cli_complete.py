@@ -513,10 +513,16 @@ class BashTests(unittest.TestCase):
                                        ['tureen', 'settings', 'export', '-o', 'dri'],
                                        ['tureen', 'settings', 'import', '-'], ['tureen', 'settings', 'import', 'dri'],
                                        ['tureen', 'settings', 'import', 'driver.sh', ''])
-        self.assertEqual(replies[:2], [['list', 'get', 'export', 'import'], ['export']])
+        self.assertEqual(replies[:2], [['list', 'get', 'model', 'export', 'import'], ['export']])
         self.assertEqual(replies[2:], [['-h', '--help', '-o', '--output'], ['driver.sh'], ['-h', '--help', '--json'],
                                        ['driver.sh'], []])
         self.assertEqual(asked, [])  # nothing of the settings file asks Tureen
+
+    def test_a_model_s_settings_complete_their_options_and_the_word_that_removes_the_size(self):
+        replies, asked = self.complete(['tureen', 'settings', 'model', '-'],
+                                       ['tureen', 'settings', 'model', '--context-size', ''])
+        self.assertEqual(replies, [['-h', '--help', '--host', '--model', '--context-size', '--json'], ['none']])
+        self.assertEqual(asked, [])
 
 
 class HelperTests(Case):

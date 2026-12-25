@@ -2436,6 +2436,41 @@ msgstr[0] "ツール呼び出しを {0} ラウンド行ったところで停止�
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "モデルは推論だけを返し、再度尋ねても回答しませんでした。"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr "コンテキストサイズは {0} から {1} までの整数のトークン数である必要があります。"
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "コンテキストサイズ（トークン）"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "空にすると、ホストが示す値に従います。"
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "ホストが示す値は {0} です。"
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "モデルが受け付けるのは最大 {0} です。"
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr "このサイズは、チャット自身のオプションで別のサイズが指定されていない限り、リクエストごとにホストへ送信されます。"
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr "Tureen が見込むサイズを指定します。ホストが示す値を超えることはなく、モデルをそのサイズで読み込むこともありません。"
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "編集形式"
@@ -9165,8 +9200,31 @@ msgid "List, read, export and import the settings"
 msgstr "設定の一覧、読み取り、エクスポート、インポート"
 
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "Tureen の設定です。設定は Tureen のウィンドウで変更します。"
+msgid ""
+"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
+"context size, which tureen settings model sets."
+msgstr ""
+"Tureen の設定です。設定は Tureen のウィンドウで変更します。ただし、モデルのコンテキストサイズは tureen settings "
+"model で設定します。"
+
+#: src/cli/settings.py
+msgid "Read a model’s own settings, or set its context size"
+msgstr "モデル自身の設定を表示、またはコンテキストサイズを設定"
+
+#: src/cli/settings.py
+msgid ""
+"Print a model’s own settings: its context size, where you gave it one, and "
+"its edit format. The model is not looked for on its host, which may be off."
+msgstr ""
+"モデル自身の設定を表示します。指定したコンテキストサイズ（あれば）と編集形式です。ホストが停止していることもあるため、ホスト上でモデルを探すことはしません。"
+
+#: src/cli/settings.py
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr "先にモデルのコンテキストサイズをトークン数で設定します。none で削除します"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "指定なし"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"

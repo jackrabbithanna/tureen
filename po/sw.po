@@ -2533,6 +2533,46 @@ msgstr[1] "Imesimamishwa baada ya mizunguko {0} ya miito ya zana."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Modeli ilitoa hoja zake tu, na haikutoa jibu ilipoulizwa tena."
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr ""
+"Ukubwa wa muktadha lazima uwe nambari kamili ya tokeni kutoka {0} hadi {1}."
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "Ukubwa wa muktadha (tokeni)"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "Acha tupu ili kufuata kile seva mwenyeji inachosema."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "Seva mwenyeji inaripoti {0}."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "Modeli inachukua {0} kwa upeo."
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr ""
+"Ukubwa hutumwa kwa seva mwenyeji pamoja na kila ombi, isipokuwa chaguo za "
+"gumzo lenyewe zitaje mwingine."
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr ""
+"Huiambia Tureen ihesabu kwa ukubwa gani, kamwe si zaidi ya ule seva "
+"mwenyeji inaoripoti, na haipakii modeli kwa ukubwa huo."
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "Muundo wa uhariri"
@@ -9386,8 +9426,33 @@ msgid "List, read, export and import the settings"
 msgstr "Orodhesha, soma, hamisha na leta mipangilio"
 
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "Mipangilio ya Tureen. Hubadilishwa katika dirisha la Tureen."
+msgid ""
+"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
+"context size, which tureen settings model sets."
+msgstr ""
+"Mipangilio ya Tureen. Hubadilishwa katika dirisha la Tureen, isipokuwa "
+"ukubwa wa muktadha wa modeli, ambao huwekwa na tureen settings model."
+
+#: src/cli/settings.py
+msgid "Read a model’s own settings, or set its context size"
+msgstr "Soma mipangilio ya modeli yenyewe, au weka ukubwa wa muktadha wake"
+
+#: src/cli/settings.py
+msgid ""
+"Print a model’s own settings: its context size, where you gave it one, and "
+"its edit format. The model is not looked for on its host, which may be off."
+msgstr ""
+"Onyesha mipangilio ya modeli yenyewe: ukubwa wa muktadha wake, ikiwa "
+"uliupa, na muundo wake wa uhariri. Modeli haitafutwi kwenye seva mwenyeji "
+"yake, ambayo huenda imezimwa."
+
+#: src/cli/settings.py
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr "Weka kwanza ukubwa wa muktadha wa modeli, kwa tokeni; none huuondoa"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "Haujatolewa"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"
