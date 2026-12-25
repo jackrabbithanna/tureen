@@ -14,8 +14,8 @@ from src.tools import EXECUTE, NETWORK, PAID, READ, RISKS, WRITE, Risk, ToolCont
 from src.tools.policy import (ALLOW_ALWAYS, ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE, BY_ANSWER, BY_RULE, BY_SETTING, BY_TYPED,
                               BY_YES, CHAT,
                               COST_BUDGET, DENY, MAX_TOOL_CALLS, MODEL, NOBODY, OPTION_IDS, OPTION_KINDS, REJECT_ALWAYS,
-                              OUTSIDE_MODELS, PLANNING, REJECT_ONCE, SWITCHED_OFF, Allow, Answer, Ask, Call, Limit,
-                              Refuse, check)
+                              OUTSIDE_MODELS, PLANNING, PLANNING_DOCUMENT_WORDS, PLANNING_WORDS, REJECT_ONCE,
+                              SWITCHED_OFF, Allow, Answer, Ask, Call, Limit, Refuse, check)
 from tool_kit import Execute, Fetch, Look, Note, Spend, Visit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -370,6 +370,25 @@ class PolicyTests(unittest.TestCase):
                 reason = check(call(model='m9', model_allowed=False, profile=profile)).reason
                 self.assertEqual(reason.endswith(OUTSIDE_MODELS), profile == 'mcp')
         self.assertIn('MCP Clients page', OUTSIDE_MODELS)
+
+    def test_a_refusal_while_planning_names_write_plan_to_the_agent_that_may_write_the_document(self):
+        self.assertEqual(PLANNING_WORDS, (
+            'The plan is not approved yet, so nothing is changed and no paid call is made. Write the steps with '
+            'update_plan and answer with the plan; the person approves it or sends it back.'))
+        self.assertEqual(PLANNING_DOCUMENT_WORDS, (
+            'The plan is not approved yet, so nothing was changed and no paid call was made. Write the plan with '
+            'write_plan, then answer in one short paragraph that the plan is ready; the person approves it or sends it '
+            'back. Do not say that anything was changed.'))
+        self.assertFalse(call().documents)
+        for given in (call(WRITE, planning=True), call(PAID, planning=True),
+                      call(tool=TOOLS[NETWORK], risk=CHANGES, planning=True)):
+            with self.subTest(given.tool.name):
+                self.assertEqual(check(given), Refuse(PLANNING, PLANNING_WORDS))
+                self.assertEqual(check(replace(given, documents=True)), Refuse(PLANNING, PLANNING_DOCUMENT_WORDS))
+        # The field changes those words alone: every verdict of the table is the same with it.
+        for name, given, expected in rows():
+            with self.subTest(name):
+                self.assertEqual(seen(check(replace(given, documents=True))), expected)
 
     def test_an_outside_server_s_tool_has_its_trust_level_in_the_place_of_approval(self):
         # WP-155 (`test_mcp_policy` has the whole table): `approval.network` is not read for it, its level is.

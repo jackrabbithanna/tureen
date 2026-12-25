@@ -1199,8 +1199,7 @@ class AgentKind(RunKind):
         # While the run plans first and its plan is not approved (WP-285): its instructions, gone once it is, the
         # one change of the system prompt within a run.
         planning = (plan_first.CHILD if child else plan_first.instructions(
-            asks.NAME in tools.names(),
-            plan_document.NAME in tools.names() and not self.plan_denied(context, plan_document.NAME))) \
+            asks.NAME in tools.names(), self.writes_document(context, tools))) \
             if self.planning(context) else None
         system = system_prompt(editable if isinstance(editable, str) else '',
                                self._roles(context) if asks_models(tools) else None,
@@ -1677,6 +1676,14 @@ class AgentKind(RunKind):
             context.emit(plan_first.began(request))
         return True
 
+    def writes_document(self, context, tools) -> bool:
+        """Whether the agent of `context` may write the plan document: the run's first agent, with `write_plan` among its
+        tools switched on and no deny rule refusing it. What a planning run's instructions go by
+        (`agent.plan_first.instructions`, WP-331), and the words of a call refused while it plans
+        (`tools.policy.Call.documents`, WP-322a)."""
+        return (owners.of(context) is None and plan_document.NAME in tools.names()
+                and not self.plan_denied(context, plan_document.NAME))
+
     def plan_denied(self, context, tool: str = plans.NAME) -> bool:
         """Whether a deny rule of the run's profile refuses `update_plan`, or the other tool of the plan's named
         (`tools.policy`: a deny rule refuses it whatever the rest says), for every agent of the run."""
@@ -1862,7 +1869,8 @@ class AgentKind(RunKind):
         context.on_cancel(cancel)
         owner = owners.of(context)
         waited = self.app.executor.resume(context, tools, caller=Caller(target['hostId'], target['model'], None),
-                                          answerer=questions.answerer(self.app, target, wire, cancel), owner=owner)
+                                          answerer=questions.answerer(self.app, target, wire, cancel), owner=owner,
+                                          documents=lambda: self.writes_document(context, tools))
         return None if waited is None else self._after(context, waited, spent,
                                                        lambda context: _said_last(context, owner=owner))
 
@@ -2197,7 +2205,8 @@ class AgentKind(RunKind):
                                       caller=stretch.caller,
                                       answerer=questions.answerer(app, stretch.target, stretch.wire, cancel,
                                                                   (stretch.connection, stretch.details)),
-                                      blocks=[(block.number, block.call(), block.words()) for block in found])
+                                      blocks=[(block.number, block.call(), block.words()) for block in found],
+                                      documents=lambda: self.writes_document(context, stretch.tools))
         return self._after(context, made, stretch.spent, lambda _context: reply.text)
 
     def _after(self, context, made, spent, said):

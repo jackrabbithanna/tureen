@@ -27,7 +27,7 @@ from src.engine import records as rec
 from src.settings_policy import PLAN_FIRST
 from src.settings_registry import MAX_RESULT
 from src.tools.types import READ_RESULT
-from src.tools.policy import PLANNING, PLANNING_WORDS
+from src.tools.policy import PLANNING, PLANNING_DOCUMENT_WORDS, PLANNING_WORDS
 from test_agent_plan import FIRST, SECOND, THIRD, SessionCase, given_of, planning, times
 from test_agent_subagents import ON, SubagentCase, spawn, wait
 from test_agent_summary import OUT, TOOLS, SummaryCase, long, reading, summary
@@ -105,12 +105,28 @@ class PlanningTests(PlanFirstCase):
             with self.subTest(name=name):
                 result = results[starts[name]]
                 self.assertEqual(result['metadata'][ev.TUREEN]['code'], PLANNING)
-                self.assertIn(PLANNING_WORDS, result['content'])
+                self.assertIn(PLANNING_DOCUMENT_WORDS, result['content'])
+                self.assertNotIn(PLANNING_WORDS, result['content'])
         # The instructions are in the system prompt of every request while it plans.
         for request in self.calls:
             self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
         self.assertIsNone(self.db.runs.get_session(task['contextId'])['plan_approval'])
         self.assertWellFormed(task_id)
+
+    def test_with_write_plan_refused_by_a_rule_a_refused_call_reads_the_words_without_it(self):
+        self.db.rules.add('tool', 'deny', tool=documents.NAME)
+        task = self.run_agent([piece(calls=[planning(*FIRST), call('kit_write', key='k', lines=['x']),
+                                            call('kit_paid', prompt='p')]), done()], [piece(ANSWER), done()])
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual((self.kit['kit_write'].calls, self.kit['kit_paid'].calls), ([], []))
+        refused = [event['content'] for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)
+                   if event['metadata'][ev.TUREEN].get('code') == PLANNING]
+        self.assertEqual(len(refused), 2)
+        for content in refused:
+            self.assertIn(PLANNING_WORDS, content)
+            self.assertNotIn(PLANNING_DOCUMENT_WORDS, content)
+        for request in self.calls:  # the same fact as its instructions
+            self.assertIn(plan_first.INSTRUCTIONS, self.system(request))
 
     def test_approved_the_session_is_marked_the_model_told_and_the_rest_as_before(self):
         task = self.planned()
@@ -419,6 +435,8 @@ class SubagentTests(SubagentCase):
         refused = [event for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)
                    if event.get('subagentRunId') == child_id]
         self.assertEqual(refused[0]['metadata'][ev.TUREEN]['code'], PLANNING)
+        self.assertIn(PLANNING_WORDS, refused[0]['content'])  # it may not write the document
+        self.assertNotIn(PLANNING_DOCUMENT_WORDS, refused[0]['content'])
         # Approved: the next child is not told so, and its write runs.
         self.script += [answering(piece(calls=[spawn('Task B.', name='b')]), done()),
                         answering(piece(calls=[wait('b', seconds=30)]), done()), answering(piece('Done.'), done())]

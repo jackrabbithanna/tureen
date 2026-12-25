@@ -68,9 +68,10 @@ asks every call; `ask_writes` asks a call of a tool its server does not mark rea
 everything that allows: a call of the class `write` or `paid`, or one that changes something though its class is
 neither (`Risk.changes`: the git tool's `fetch` and `push`), is refused (`PLANNING`), and no rule, `--yes`, trust of a
 folder, typed call or earlier answer lets it through; a command that is not contained and not on the unasked list is
-asked about every time, offered once or no (refused with nobody to ask). Everything else goes on as above: reading and
-the web as the settings say, a contained command as a contained command is decided (its tool holds the run's folders
-read-only while it plans).
+asked about every time, offered once or no (refused with nobody to ask). The refusal tells the agent that may write the
+plan document (`Call.documents`, step 14, WP-322a) to write it with `write_plan`, and any other to write the steps. Everything else
+goes on as above: reading and the web as the settings say, a contained command as a contained command is decided (its
+tool holds the run's folders read-only while it plans).
 
 Reasons are for the model and are not translated; the executor words the card.
 """
@@ -128,6 +129,11 @@ PLANNING = 'planning'  # a write, a paid call or one that changes (`Risk.changes
 # What the model reads of a call refused while the run plans first (WP-285): words a model reads, in English.
 PLANNING_WORDS = ('The plan is not approved yet, so nothing is changed and no paid call is made. Write the steps with '
                   'update_plan and answer with the plan; the person approves it or sends it back.')
+# The same for the agent that may write the plan document, as its instructions tell it to (`Call.documents`, WP-322a).
+PLANNING_DOCUMENT_WORDS = (
+    'The plan is not approved yet, so nothing was changed and no paid call was made. Write the plan with write_plan, then '
+    'answer in one short paragraph that the plan is ready; the person approves it or sends it back. Do not say that '
+    'anything was changed.')
 
 # An outside MCP server's trust levels (`mcp_servers.TRUST`), a server's or one tool's: ask every call, ask a call of
 # a tool not marked read-only, ask none.
@@ -192,7 +198,9 @@ class Call:
     `command_denies` are the deny `command` rules `matching` found for each command the line runs as seen through its
     wrappers, its program by name (`commands.unwrapped`): `nice npm publish` and `/usr/bin/npm publish` meet a deny
     for `npm publish`; an allow is matched only as typed. `planning` is whether the run plans first and its plan is
-    not approved yet (`agent.plan_first.planning`, WP-285), for every agent of it."""
+    not approved yet (`agent.plan_first.planning`, WP-285), for every agent of it. `documents` is whether the agent
+    that made the call may write the plan document (`agent.loop.AgentKind.writes_document`, WP-322a), read only while
+    the run plans, for the refusal's words."""
     tool: Tool
     risk: Union[str, Risk]
     arguments: Mapping[str, Any]
@@ -217,6 +225,7 @@ class Call:
     command_rules: Sequence[Sequence[Mapping[str, Any]]] = ()
     command_denies: Sequence[Mapping[str, Any]] = ()
     planning: bool = False
+    documents: bool = False
 
 
 @dataclass(frozen=True)
@@ -497,7 +506,7 @@ def check(call: Call) -> Verdict:
     # cannot be, it is asked about every time.
     if call.planning:
         if risk.risk_class in (WRITE, PAID) or risk.changes:
-            return Refuse(PLANNING, PLANNING_WORDS)
+            return Refuse(PLANNING, PLANNING_DOCUMENT_WORDS if call.documents else PLANNING_WORDS)
         if line is not None and not risk.contained and not commands.unasked(line):
             return _ask(call, risk, every=True)
     # 4. Limits, but for a tool that changes nothing but the run's own record (`Tool.unasked`, the agent's plan,

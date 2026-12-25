@@ -122,7 +122,7 @@ Every agent of the run, the orchestrator and each sub-agent, is held the same wa
 | Any other command, where no sandbox can be started ([Ask by Rule](os-agent.md#ask-by-rule)) | Asked about every time, offered **Allow Once** and **No**; refused with nobody to ask |
 | A command given input to keep open (`stdin`) | Refused: no command is kept running past its call |
 
-**A refusal, not a question.** A refused call is not asked about: no rule, no `--yes`, no folder's trust level and no earlier answer lets it through. The model reads that the plan is not approved yet, so nothing is changed and no paid call is made, and that it should write the steps and answer with the plan. A model may try a refused call again, a small one more often; each try is refused the same way. A **Never Allow** rule and a switched-off tool still refuse first.
+**A refusal, not a question.** A refused call is not asked about: no rule, no `--yes`, no folder's trust level and no earlier answer lets it through. The model reads that the plan is not approved yet, so nothing is changed and no paid call is made, and what to do instead. The orchestrator reads that it should write the plan with `write_plan`, answer that the plan is ready, and not say that anything was changed; a sub-agent, or an orchestrator that a **Never Allow** rule keeps from `write_plan`, reads that it should write the steps and answer with the plan. A model may try a refused call again, a small one more often; each try is refused the same way. A **Never Allow** rule and a switched-off tool still refuse first.
 
 **The orchestrator's own requests are not refused.** The model planning, the orchestrator's or the [planner's](#a-model-for-planning), is asked as in any run, on a paid host too.
 

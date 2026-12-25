@@ -626,6 +626,7 @@ class _Log:
     plan_approved: bool = False  # the run's plan was approved in it (`agent.plan_first`, WP-285)
     skills: Optional[dict] = None  # the list of skills the run was given (`agent.skill_list.kept`, WP-298)
     planning: bool = False  # the run plans first and its plan is not approved (`_planning`), set as a round settles
+    documents: bool = False  # and the agent whose round it is may write the plan document (WP-322a), set with it
 
 
 def _text(arguments: Any) -> str:
@@ -1335,12 +1336,14 @@ class Executor:
 
     def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None,
                   caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
-                  blocks: Iterable[tuple] = ()) -> Round:
+                  blocks: Iterable[tuple] = (), documents: Optional[Callable[[], bool]] = None) -> Round:
         """Write the calls of one model reply and settle them: the `Round`. `calls` are in the wire shape,
         `{'id'?, 'function': {'name', 'arguments'}}`; `parent` is the reply's message id; `caller` the model that made
         them, which each tool is handed (`ToolContext.caller`), when the kind knows it; `answerer(question)` the run's
-        model answering a server's question with nobody there (the agent's: see the module). Raises `Stopped` when the
-        run is stopped meanwhile: the engine then gives each call left open its result.
+        model answering a server's question with nobody there (the agent's: see the module); `documents()` whether the
+        agent that made them may write the plan document, asked only while the run plans first, for the words of a
+        refusal (`policy.Call.documents`). Raises `Stopped` when the run is stopped meanwhile: the engine then gives
+        each call left open its result.
 
         `blocks` are the search/replace blocks of the reply's text (WP-181), each (its number, its call of `edit` in
         the wire shape with no id, the words of why it is no edit or None): written before the model's calls in the
@@ -1354,7 +1357,8 @@ class Executor:
         for call in made:
             if call.written.block in unfit:
                 call.settled = self._ended(call, ev.ENDED_INVALID, unfit[call.written.block], code=BLOCK)
-        return self._settle(context, tools, made, self._read(context), caller=caller, answerer=answerer)
+        return self._settle(context, tools, made, self._read(context), caller=caller, answerer=answerer,
+                            documents=documents)
 
     # Writing the calls.
 
@@ -1624,11 +1628,12 @@ class Executor:
         return (found['hostId'], found['model']) if found else None
 
     def resume(self, context, tools: ToolSet, caller: Optional[Caller] = None,
-               answerer: Optional[Callable] = None, owner: Optional[str] = None) -> Optional[Round]:
+               answerer: Optional[Callable] = None, owner: Optional[str] = None,
+               documents: Optional[Callable[[], bool]] = None) -> Optional[Round]:
         """At the start of a stretch: take up the calls of the agent `owner` (`agent.owner`; None, the run's first)
         the stretch before left waiting on the executor's own interrupts, with the answers given, and finish their
-        reply's round (or ask again); another agent's calls are left for it. None when the stretch before asked
-        nothing of the executor's."""
+        reply's round (or ask again); another agent's calls are left for it. `documents` is
+        `run_calls`'. None when the stretch before asked nothing of the executor's."""
         entries = {entry.get('interruptId'): entry for entry in context.resume}
         approvals: dict = {}
         questions_: dict = {}
@@ -1697,7 +1702,7 @@ class Executor:
                 if call.settled is None and call_id in finished:
                     call.settled = self._over(call, finished[call_id])
             calls.append(call)
-        return self._settle(context, tools, calls, found, finishing, caller, answerer, kept, known)
+        return self._settle(context, tools, calls, found, finishing, caller, answerer, kept, known, documents)
 
     def close_waiting(self, context, owner: Optional[str]) -> int:
         """At a run's end that the agent `owner` (a sub-agent, `agent.owner`) was not started again to reach: each of
@@ -1730,7 +1735,8 @@ class Executor:
 
     def _settle(self, context, tools: ToolSet, calls: list, found: _Log, finishing: Optional[dict] = None,
                 caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
-                kept: Optional[int] = None, known: bool = False) -> Round:
+                kept: Optional[int] = None, known: bool = False,
+                documents: Optional[Callable[[], bool]] = None) -> Round:
         """Decide each call not yet settled, in order, before any tool starts; then run the allowed ones, write each
         result in order, and ask. `finishing` is a limit already answered "finish": a call that reaches a limit now
         is refused with it. The round's results are measured by `kept`, the figure the round asked with, where
@@ -1750,6 +1756,7 @@ class Executor:
         made, spent = found.made, found.spent
         session = self._session(context)
         found.planning = self._planning(context, found)
+        found.documents = found.planning and documents is not None and documents()
         tool_context = ToolContext(profile=context.profile, session_id=context.context_id, run_id=context.task_id,
                                    settings=dict(context.settings), services=self.services,
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
@@ -2125,7 +2132,8 @@ class Executor:
                            raised_budget=found.raised_budget, can_ask=can_ask, switched_off=call.off, trust=trust,
                            typed=typed(context, call.written, found.starts.values()),
                            yes=frozenset(context.request.get('yes') or ()), source=call.source,
-                           command_rules=pieces, command_denies=denies, planning=found.planning)
+                           command_rules=pieces, command_denies=denies, planning=found.planning,
+                           documents=found.documents)
 
     def _allowed(self, context, session: Optional[dict], host_id: str, model: str) -> bool:
         """Whether the run may use `model` on `host_id`: allowed by the profile's list, the session's and the
