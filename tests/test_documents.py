@@ -268,7 +268,7 @@ class LeftOutTests(unittest.TestCase):
     def prepare(self, connection, reads):
         said = [{'role': 'user', 'content': 'Look', 'documents': [{'id': 'gone', 'pages': 2}], 'images': []},
                 {'role': 'assistant', 'content': 'Seen.'}, {'role': 'user', 'content': 'Which page?'}]
-        context = SimpleNamespace(message={'parts': []}, task_id='t1',
+        context = SimpleNamespace(message={'parts': []}, task_id='t1', settings={},
                                   read_artifact=lambda artifact_id: (TWO_PAGES, 'application/pdf'))
         return chat_run.prepare(SimpleNamespace(), context, said, WireOptions(), None, True, True, connection, 'm',
                                 reads)
@@ -304,7 +304,8 @@ class LeftOutTests(unittest.TestCase):
     def test_a_pdf_stored_with_no_pages_is_counted_as_it_is_read_and_held_to_the_limit(self):
         kept = []
         long = pdf(*['A page.'] * 101)
-        context = SimpleNamespace(message={'parts': []}, task_id='t1', keep_pages=lambda *given: kept.append(given),
+        context = SimpleNamespace(message={'parts': []}, task_id='t1', settings={},
+                                  keep_pages=lambda *given: kept.append(given),
                                   read_artifact=lambda artifact_id: (long, 'application/pdf'))
         said = [{'role': 'user', 'content': 'Look', 'documents': [{'id': 'old', 'pages': None}]}]
         connection = AnthropicProvider(anthropic.URL, 'h1')
