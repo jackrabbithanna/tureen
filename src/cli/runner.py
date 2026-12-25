@@ -249,7 +249,8 @@ class Asked(NamedTuple):
     answered, the question expired, it ended), a signal asked the command to stop, or standard output closed.
     `wake`: a file descriptor that is readable when something happened that the runner must look at, for an
     approver's `select` beside the terminal's. `poll(seconds)`: one turn of the runner's loop (see `Approver`); True
-    once `over` is set. `why()`: once `over` is set, why (`OVER_*`); None when it is not known."""
+    once `over` is set. `why()`: once `over` is set, why (`OVER_*`); None when it is not known. `documents`: the text of
+    each version of the session's plan document a plan's question names, by its number (WP-331)."""
     task_id: str
     interrupts: list
     generation: int
@@ -258,6 +259,7 @@ class Asked(NamedTuple):
     wake: int
     poll: Callable[[float], bool]
     why: Callable[[], Optional[str]] = lambda: None
+    documents: dict = {}
 
 
 class Approver(Protocol):
@@ -1432,7 +1434,7 @@ class Runner:
                     calls[interrupt['toolCallId']] = {'name': call[0], 'arguments': call[1]}
             asked = Asked(self.task_id or '', list(question.interrupts), generation, question.over, calls,
                           self._wake[0] if self._wake else -1, functools.partial(self._poll, question.over),
-                          functools.partial(self._why, question))
+                          functools.partial(self._why, question), self._documents(question))
             if self.output.terminal:
                 self.printer.end_line()  # a line of the answer cut by the question is ended: it starts its own
             if self.printer._reasoning not in ('', '\n'):
@@ -1469,6 +1471,24 @@ class Runner:
             ANSWERS))
         self.failed = True
         self._cancel()
+
+    def _documents(self, question: Question) -> dict:
+        """The text of each version of the plan document the interrupts of `question` ask about, by its number, which the
+        question does not carry (WP-331); none for one that could not be read: the question then shows what it carries."""
+        found: dict = {}
+        for interrupt in question.interrupts:
+            facts = ((interrupt.get('metadata') or {}).get(ev.TUREEN) or {}).get('planApproval')
+            version = facts.get('version') if isinstance(facts, dict) else None
+            if type(version) is not int:
+                continue
+            try:
+                session = self._io(lambda: self.engine.get_task({'id': self.task_id}))['contextId']
+                read = self._io(lambda: self.engine.session_plan_document({'contextId': session, 'version': version}))
+            except (EngineError, ValueError):
+                continue
+            if read['document'] is not None:
+                found[version] = read['document']['text']
+        return found
 
     def _why(self, question: Question) -> Optional[str]:
         """Why the answer to `question` is no longer wanted (`Asked.why`)."""

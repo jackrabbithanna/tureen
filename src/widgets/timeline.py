@@ -1867,6 +1867,8 @@ class Timeline(Gtk.Overlay):
         parent.children.insert(place, node)
         self._nodes[item_id] = node
         row_kind = _message_kind(fields) if kind == rd.MESSAGE else _ROW_OF.get(kind)
+        if kind == rd.ACTIVITY and fields.get('activityType') == run_words.PLAN_DOCUMENT:
+            self._plans_touched[task_id or ''] = None  # the Plan page draws it (WP-331)
         if is_plan(fields) and kind == rd.ACTIVITY:
             row_kind = None  # drawn at the head of its agent's work, once the rows are in (`_place_plans`)
             self._plans_due.append(node)
@@ -1924,6 +1926,8 @@ class Timeline(Gtk.Overlay):
             node.row.update(change.fields)  # the row holds the node's own fields
         else:
             node.fields.update(change.fields)
+        if node.kind == rd.ACTIVITY and node.fields.get('activityType') == run_words.PLAN_DOCUMENT:
+            self._plans_touched[node.task_id or ''] = None
         if node.kind == rd.ACTIVITY and is_plan(node.fields):
             self._plans_touched[node.task_id or ''] = None
             placed = self._plans.get(change.id)

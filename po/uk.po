@@ -15460,6 +15460,13 @@ msgstr "Написати план"
 msgid "Plan written, version {0}: {1}"
 msgstr "План написано, версія {0}: {1}"
 
+#. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
+#. {1} the document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan kept from the answer, version {0}: {1}"
+msgstr "План узято з відповіді, версія {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "Поставити запитання"
@@ -15580,6 +15587,12 @@ msgstr "Повернути зі словами"
 msgid "Approve the plan?"
 msgstr "Схвалити план?"
 
+#. Translators: the heading of the card that asks for a plan's approval; {n} is the plan document's version.
+#: src/widgets/plan_question.py
+#, python-brace-format
+msgid "Approve the plan, version {n}?"
+msgstr "Схвалити план, версія {n}?"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "План не схвалено: не було кого запитати."
@@ -15587,6 +15600,16 @@ msgstr "План не схвалено: не було кого запитати.
 #: src/agent/plan_first.py
 msgid "The plan was not approved in time."
 msgstr "План не схвалено вчасно."
+
+#: src/agent/plan_first.py
+msgid "Plan first is on and no plan is approved yet: nothing was changed."
+msgstr "«Спершу план» увімкнено, і жодного плану ще не схвалено: нічого не змінено."
+
+#. Translators: an answer to "Approve the plan?" was refused; {0} is the version answered, {1} the newest one.
+#: src/agent/plan_first.py
+#, python-brace-format
+msgid "Your answer was for version {0} of the plan, and version {1} has been written since. Read it and answer again."
+msgstr "Ваша відповідь стосувалася версії {0} плану, а відтоді написано версію {1}. Прочитайте її та дайте відповідь знову."
 
 #: src/agent/plan_first.py
 msgid "The plan was not answered, so it was not approved."
@@ -15610,6 +15633,27 @@ msgstr "Спланувати знову"
 msgid "Approved on {date}"
 msgstr "Схвалено {date}"
 
+#. Translators: over the plan document on the agent tab's Plan page; {n} is the number of its version.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved: version {n}"
+msgstr "Схвалено: версія {n}"
+
+#. Translators: over the plan document on the agent tab's Plan page, where the agent changed it after the
+#. person approved it; {n} is the number of the version approved.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Changed since you approved it (version {n} approved)"
+msgstr "Змінено після вашого схвалення (схвалено версію {n})"
+
+#: src/widgets/plan_page.py
+msgid "Show the Approved Version"
+msgstr "Показати схвалену версію"
+
+#: src/widgets/plan_page.py
+msgid "Show the Newest Version"
+msgstr "Показати найновішу версію"
+
 #: src/cli/run.py
 msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
 msgstr "Планувати, перш ніж щось змінити, і чекати схвалення плану; у сеансі, план якого схвалено, спланувати знову"
@@ -15629,6 +15673,12 @@ msgstr "зупинити запуск"
 #: src/cli/approver.py
 msgid "The answer:"
 msgstr "Відповідь:"
+
+#. Translators: over a plan's text in a terminal, before its approval is asked; {0} is its version's number.
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The plan, version {0}:"
+msgstr "План, версія {0}:"
 
 #: src/cli/approver.py
 #, python-brace-format

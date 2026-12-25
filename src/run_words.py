@@ -45,6 +45,8 @@ _CANCELLED, _CLOSED = 'cancelled', 'closed'
 PLAN = 'plan'
 # The type of the activity a written version of the session's plan document leaves (`agent.plan_document.TYPE`, WP-330).
 PLAN_DOCUMENT = 'planDocument'
+# What such a version says it is `from` where Tureen kept a planning run's answer as one (WP-331).
+PLAN_FROM_ANSWER = 'answer'
 PENDING, IN_PROGRESS, COMPLETED = 'pending', 'in_progress', 'completed'
 _MARKS = {COMPLETED: '[x]', IN_PROGRESS: '[>]', PENDING: '[ ]'}
 # Why a stretch's model is written (`events.STRETCH_MODEL`, WP-289): the planner's, as the run plans first; the
@@ -390,8 +392,14 @@ def plan_written_words(fields: dict) -> Optional[str]:
     content = fields.get('content')
     if fields.get('activityType') != PLAN_DOCUMENT or not isinstance(content, dict):
         return None
-    # Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
-    return _('Plan written, version {0}: {1}').format(content.get('version'), content.get('title') or '')
+    if content.get('from') == PLAN_FROM_ANSWER:
+        # Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
+        # {1} the document's title.
+        words = _('Plan kept from the answer, version {0}: {1}')
+    else:
+        # Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+        words = _('Plan written, version {0}: {1}')
+    return words.format(content.get('version'), content.get('title') or '')
 
 
 def write_plan_title() -> str:

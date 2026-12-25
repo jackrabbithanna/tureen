@@ -32,8 +32,8 @@ import re
 from typing import Any, Callable, Optional
 
 from ..engine import events as ev
-from ..run_store import MOST_DOCUMENT_BYTES, DocumentTooLarge
-from ..run_words import write_plan_title
+from ..run_store import MOST_DOCUMENT_BYTES, DocumentTooLarge, fitted_document
+from ..run_words import PLAN_FROM_ANSWER, write_plan_title
 from ..tools.types import PLAN, READ, Tool, ToolContext, ToolError, ToolResult
 from . import owner as owners
 from .plan import cleaned
@@ -42,6 +42,8 @@ from .presets import WRITE_PLAN
 NAME = WRITE_PLAN
 # The activity's type, and its id: one for the session's document (`run_words.PLAN_DOCUMENT`).
 TYPE = 'planDocument'
+# What a version kept from an answer says it is from (`keep_answer`).
+ANSWER = PLAN_FROM_ANSWER
 TITLE_CHARS = 120
 # How many of the places a passage is found at are named.
 NAMED_PLACES = 5
@@ -180,10 +182,24 @@ class WritePlan(Tool):
         return ToolResult(summary=KEPT.format(row['version']), facts=facts)
 
 
+def keep_answer(context: Any, text: str) -> Optional[int]:
+    """A planning run's answer kept as the next version of the session's plan document, where its model wrote none
+    (WP-331, `agent.plan_first`): its number, or None for an answer that says nothing. Cut to the bound, never refused.
+    Its activity has no call and says where it is from (`from`: `ANSWER`), so that nobody reads that the model wrote it."""
+    text = fitted_document(text)
+    if not text.strip():
+        return None
+    row, written = context.write_plan_document(lambda _newest: text)
+    if written:
+        context.emit(ev.activity_snapshot(TYPE, TYPE, {'version': row['version'], 'size': row['size'],
+                                                       'title': title_of(text), 'callId': None, 'from': ANSWER}))
+    return row['version']
+
+
 def document_tools() -> list:
     """The placeholder, to register under `tools.registry.AGENTS`."""
     return [WritePlan()]
 
 
-__all__ = ['DESCRIPTION', 'EMPTY', 'FORMS', 'INPUT', 'KEPT', 'MISSING', 'NAME', 'NONE_YET', 'PARENTS', 'TITLE_CHARS',
-           'TWICE', 'TYPE', 'WritePlan', 'changed', 'document_tools', 'placeholder', 'title_of']
+__all__ = ['ANSWER', 'DESCRIPTION', 'EMPTY', 'FORMS', 'INPUT', 'KEPT', 'MISSING', 'NAME', 'NONE_YET', 'PARENTS', 'TITLE_CHARS',
+           'TWICE', 'TYPE', 'WritePlan', 'changed', 'document_tools', 'keep_answer', 'placeholder', 'title_of']

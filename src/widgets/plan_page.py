@@ -12,14 +12,18 @@ switch is off, a line says that instead, and a plan that stands is still shown u
 
 **Plan first** (`approval.plan_first`, WP-285) is under the switch, the guard panel's row (`place_plan_first`). Where
 Plan first is on and the session's plan was approved, a line says so, with **Plan Again** (`plan_again()`, which the
-tab answers with `sessions/update`'s `planAgain`); and where a plan was approved, its text is drawn over the steps as a
-reply is drawn, under a line that says when (`show_approval`).
+tab answers with `sessions/update`'s `planAgain`).
 
-**Copy Plan** (WP-287), under the session's plan and shown with it, puts the plan on the clipboard as an export writes
-it in Markdown (`markdown`), and says so as the app's other copies do (`feedback.copy_text`).
+**The plan document** (WP-331) is drawn over the steps as a reply is drawn, with steps or without (`show_document`): the
+session's, its newest version. Where a version was approved, a line over it says so, "Approved: version N", or, where the
+newest is another, "Changed since you approved it (version N approved)", with a button that shows the approved version in
+its place and goes back. Over the approved text a line says when it was approved.
 
-What it shows is given (`show`, `show_approval`): the tab reads the plan from a run under way's events and from the
-engine's `sessions/plan` (`agent_view`). `title()` is the page's title, with the count while steps are left."""
+**Copy Plan** (WP-287), under the session's plan and shown with it, puts the plan on the clipboard, the document as it is
+drawn and then the steps as an export writes them in Markdown (`markdown`), and says so as the app's other copies do (`feedback.copy_text`).
+
+What it shows is given (`show`, `show_document`): the tab reads the plan from a run under way's events and from the
+engine's `sessions/plan` and `sessions/planDocument` (`agent_view`). `title()` is the page's title, with the count while steps are left."""
 from gettext import gettext as _
 from typing import Any, Callable, List, Optional
 
@@ -47,20 +51,22 @@ class PlanPage(Gtk.Box):
         self.list.append(self.switch)
         # Where there is no plan, or the switch is off.
         self.line = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=['dim-label'])
-        # The session's plan, under the line that says it is of an earlier run where it is. An approved plan's text
-        # (WP-285) goes between that line and the steps.
+        # The session's plan, under the line that says it is of an earlier run where it is: the plan document
+        # (WP-331), then the steps.
         self.plan_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
         self.earlier = Gtk.Label(label=_('From an earlier run.'), xalign=0, wrap=True,
                                  css_classes=['dim-label', 'caption'], visible=False)
         self.drawing = PlanDrawing(_('Plan'))
-        # The approved plan's text (WP-285), under when it was approved.
+        # Which version was approved, and the button that shows it in place of a newer one (WP-331); when it was.
+        self.version_line = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False)
+        self.swap = Gtk.Button(child=Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR), halign=Gtk.Align.START,
+                               visible=False)
+        self.swap.connect('clicked', self._swap)
         self.approved_on = Gtk.Label(xalign=0, wrap=True, css_classes=['dim-label', 'caption'], visible=False)
-        self.approved_text = MarkdownView()
-        self.approved_text.set_visible(False)
-        self.plan_box.append(self.earlier)
-        self.plan_box.append(self.approved_on)
-        self.plan_box.append(self.approved_text)
-        self.plan_box.append(self.drawing)
+        self.document_text = MarkdownView()
+        self.document_text.set_visible(False)
+        for child in (self.version_line, self.swap, self.approved_on, self.document_text, self.earlier, self.drawing):
+            self.plan_box.append(child)
         # Copy Plan (WP-287): the plan as an export writes it, shown with the plan.
         self.copy = Gtk.Button(label=_('Copy Plan'), halign=Gtk.Align.START)
         self.copy.connect('clicked', lambda button: copy_text(button, self.markdown()))
@@ -82,7 +88,10 @@ class PlanPage(Gtk.Box):
         self.plan: Optional[dict] = None
         self.from_earlier = False
         self.approval: Optional[dict] = None
-        self._text: Optional[str] = None
+        self.document: Optional[dict] = None  # the newest version, `{version, text}`
+        self._approved: Optional[str] = None  # the approved version's text
+        self._text: Optional[str] = None  # as drawn
+        self._swapped = False  # the approved version is shown in place of a newer one
         self._show_line()
 
     def place_plan_first(self, row: Gtk.Widget) -> None:
@@ -95,22 +104,67 @@ class PlanPage(Gtk.Box):
         if self.plan_again is not None:
             self.plan_again()
 
-    def show_approval(self, approval: Optional[dict], text: Optional[str], plan_first: bool) -> None:
-        """Show the session's approval of its plan (`approval`, `{at, taskId}` as `sessions/plan` gives it; None for
-        none) and the approved plan's text (`text`): the line and Plan Again where Plan first is on (`plan_first`)
-        and it was approved; the text over the steps, under when it was approved."""
+    def show_document(self, document: Optional[dict], approval: Optional[dict], approved: Optional[str],
+                      plan_first: bool) -> None:
+        """Show the session's plan document (`document`, its newest version as `sessions/planDocument` gives it; None for
+        none) and the approval of its plan (`approval`, `{at, taskId, version?}` as `sessions/plan` gives it, None for
+        none, and `approved`, the approved text): the line and Plan Again where Plan first is on (`plan_first`) and it was
+        approved; over the document which version was approved, and the way to it where that is not the newest."""
+        before = self.approval
         self.approval = approval if isinstance(approval, dict) else None
+        if self.approval != before:
+            self._swapped = False
         self.approved_box.set_visible(self.approval is not None and plan_first)
         self.again.set_sensitive(True)
-        shown = text if isinstance(text, str) and text.strip() and self.approval is not None else None
+        self.document = document if isinstance(document, dict) and isinstance(document.get('text'), str) else None
+        self._approved = approved if isinstance(approved, str) and approved.strip() and self.approval is not None else None
+        self._show_document()
+        self._show_plan_box()
+
+    def _swap(self, _button) -> None:
+        self._swapped = not self._swapped
+        self._show_document()
+
+    def _show_document(self) -> None:
+        number = self.approval.get('version') if self.approval is not None else None
+        newest = self.document.get('version') if self.document is not None else None
+        changed = number is not None and newest is not None and newest != number
+        swaps = changed and self._approved is not None
+        # The approved text where the person asked for it, where it is the newest, and where there is no newest: steps
+        # approved with no document, or the turns that wrote it replaced since.
+        self._swapped = self._swapped and swaps
+        whole = self.document is None or not changed and number is not None or swaps and self._swapped
+        shown = self._approved if whole and self._approved is not None else (
+            self.document['text'] if self.document is not None else None)
+        if changed:
+            # Translators: over the plan document on the agent tab's Plan page, where the agent changed it after the
+            # person approved it; {n} is the number of the version approved.
+            words = _('Changed since you approved it (version {n} approved)').format(n=number)
+        elif number is not None:
+            # Translators: over the plan document on the agent tab's Plan page; {n} is the number of its version.
+            words = _('Approved: version {n}').format(n=number)
+        else:
+            words = ''
+        self.version_line.set_text(words if shown is not None else '')
+        self.version_line.set_visible(bool(self.version_line.get_text()))
+        label = self.swap.get_child()
+        assert isinstance(label, Gtk.Label)
+        label.set_text(_('Show the Newest Version') if self._swapped else _('Show the Approved Version'))
+        self.swap.set_visible(swaps)
         if shown != self._text:
             self._text = shown
-            self.approved_text.update(shown or '')
-        self.approved_text.set_visible(shown is not None)
-        when = run_words.when(self.approval.get('at')) if self.approval is not None else ''
+            self.document_text.update(shown or '')
+        self.document_text.set_visible(shown is not None)
+        when = run_words.when(self.approval.get('at')) if self.approval is not None and shown is not None \
+            and shown == self._approved and whole else ''
         # Translators: over the approved plan's text on the agent tab's Plan page; {date} is a date and time.
-        self.approved_on.set_text(_('Approved on {date}').format(date=when) if shown is not None and when else '')
+        self.approved_on.set_text(_('Approved on {date}').format(date=when) if when else '')
         self.approved_on.set_visible(bool(self.approved_on.get_text()))
+
+    def _show_plan_box(self) -> None:
+        self.plan_box.set_visible(self.plan is not None or self._text is not None)
+        self.drawing.set_visible(self.plan is not None)
+        self._show_line()
 
     def on(self) -> bool:
         return self.switch.get_active()
@@ -130,7 +184,7 @@ class PlanPage(Gtk.Box):
     def _show_line(self) -> None:
         if not self.on():
             words = _('The plan is switched off for this session.')
-        elif self.plan is None:
+        elif self.plan is None and self._text is None:
             words = _('No plan yet. The agent writes one for work of several steps.')
         else:
             words = ''
@@ -145,9 +199,8 @@ class PlanPage(Gtk.Box):
         self.from_earlier = earlier and self.plan is not None
         if self.plan is not None:
             self.drawing.draw(self.plan)
-        self.plan_box.set_visible(self.plan is not None)
         self.earlier.set_visible(self.from_earlier)
-        self._show_line()
+        self._show_plan_box()
         listed = [(agent_id, name, state, content) for agent_id, name, state, content in agents
                   if run_words.plan_steps(content)]
         while len(self.agent_drawings) < len(listed):
@@ -165,9 +218,10 @@ class PlanPage(Gtk.Box):
         self.agents_box.set_visible(bool(listed))
 
     def markdown(self) -> str:
-        """The session's plan as Copy Plan copies it: in Markdown as an export writes it, a list item a step
-        (`run_words.plan_markdown`); '' for none."""
-        return run_words.plan_markdown('\n'.join(run_words.plan_lines(self.plan)))
+        """The session's plan as Copy Plan copies it: the document as it is drawn, then the steps in Markdown as an export
+        writes them, a list item a step (`run_words.plan_markdown`); '' for none."""
+        steps = run_words.plan_markdown('\n'.join(run_words.plan_lines(self.plan)))
+        return '\n\n'.join(part for part in ((self._text or '').strip('\n'), steps) if part)
 
     def show_ended(self, words: str) -> None:
         """Under the count of the session's plan, the words of the newest run that ended with its plan's steps left

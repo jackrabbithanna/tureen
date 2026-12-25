@@ -501,6 +501,28 @@ class ApprovalTests(Case):
         self.assertEqual(len(self.kit['kit_network'].calls), 1)
         self.assertEqual(self.request()['canAnswer'], True)
 
+    def test_a_plan_s_document_is_shown_with_its_version_over_the_steps_and_approved_by_it(self):
+        # WP-331: the question holds none of the document's text; the terminal reads it by its number.
+        document = '# Tidy\n\n' + 'One list. ' * 400 + '\nThe end.'
+        write = {'function': {'name': 'write_plan', 'arguments': {'content': document}}}
+        plan = {'function': {'name': 'update_plan', 'arguments': {'plan': [{'step': 'Count', 'status': 'pending'}]}}}
+        self.replies([piece(calls=[write, plan]), done()], [piece('It is ready.'), done()], [piece('Tidied.'), done()])
+        own = patch.dict(presets.PRESETS, {presets.AGENT: replace(presets.PRESETS[presets.AGENT], own=(presets.PLAN,))})
+        own.start()
+        self.addCleanup(own.stop)
+        screen = Screen(self)
+        status, out, err = self.ask(*MODEL, '--plan-first', 'Do it.', screen=screen, steps=(b'y\n',))
+        self.assertEqual(status, statuses.OK, err)
+        self.assertTrue(out.endswith('Tidied.\n'))
+        said = screen.text()
+        self.assertIn('tureen: Approve the plan?\n  The plan, version 1:\n  # Tidy\n', said)
+        self.assertIn('  The end.\n  Plan:\n  [ ] Count\n  y = approve the plan\n', said)
+        self.assertNotIn('The answer:', said)
+        task = self.task_of()
+        started = [event for event in self.stored_of(task['id'], ev.RUN_STARTED) if (event.get('input') or {}).get('resume')]
+        self.assertEqual(started[0]['input']['resume'][0]['payload'], {'optionId': 'plan_approve', 'version': 1})
+        self.assertEqual(self.db.runs.get_session(task['contextId'])['plan_approval']['text'], document)
+
     def test_no_on_the_terminal_the_model_reads_the_refusal_and_goes_on(self):
         self.fetch()
         screen = Screen(self)

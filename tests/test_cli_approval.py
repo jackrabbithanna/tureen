@@ -1089,15 +1089,25 @@ class TerminalTests(unittest.TestCase):
         made = self.plan_interrupt()
         self.assertEqual([key for key, _o, _w in approver.choices(made)], ['y', 'e', 'n'])
         lines = approver.question_lines(made, None, width=80)
-        self.assertEqual(lines[:6], ['tureen: Approve the plan?', INDENT + 'Plan:', INDENT + '[>] Count',
-                                     INDENT + '[ ] Tell', INDENT + 'The answer:', INDENT + 'Count the boxes,'])
+        self.assertEqual([*lines[:3], *lines[4:7]], [
+            'tureen: Approve the plan?', INDENT + 'The answer:', INDENT + 'Count the boxes,', INDENT + 'Plan:',
+            INDENT + '[>] Count', INDENT + '[ ] Tell'])
         self.assertNotIn('\x1b', '\n'.join(lines))
         self.assertEqual(lines[-3:], [INDENT + 'y = approve the plan', INDENT + 'e = send it back with words',
                                       INDENT + 'n = stop the run'])
-        for typed, payload in ((b'y\n', {'optionId': plan_first.APPROVE}), (b'n\n', {'optionId': plan_first.STOP})):
-            with self.subTest(typed=typed):
+        # WP-331: the version it names, read by the runner, in place of the answer and with no steps none; an answer names it.
+        facts = made['metadata'][ev.TUREEN][plan_first.KEY]
+        facts.update(version=2, plan={'steps': []})
+        lines = approver.question_lines(made, None, width=80, documents={2: '# Tidy\n\nOne \x1b[2Jlist.'})
+        self.assertEqual(lines[:3], ['tureen: Approve the plan?', INDENT + 'The plan, version 2:', INDENT + '# Tidy'])
+        self.assertNotIn('\x1b', '\n'.join(lines))
+        self.assertNotIn(INDENT + 'Plan:', lines)
+        for given, typed, payload in ((made, b'y\n', {'optionId': plan_first.APPROVE, 'version': 2}),
+                                      (self.plan_interrupt(), b'y\n', {'optionId': plan_first.APPROVE}),
+                                      (self.plan_interrupt(), b'n\n', {'optionId': plan_first.STOP})):
+            with self.subTest(typed=typed, payload=payload):
                 screen = Screen(self)
-                entries = self.answered(screen, Asking([self.plan_interrupt()]), typed)
+                entries = self.answered(screen, Asking([given]), typed)
                 self.assertEqual(entries, [ev.resume_entry('i-plan', payload=payload)])
                 self.assertIn('Your answer [y/e/n]: ', screen.text())
         # e, then a line of words.
@@ -1128,11 +1138,11 @@ class TerminalTests(unittest.TestCase):
         lines = approver.question_lines(made, None, width=80)
         self.assertEqual(lines[:3], ['tureen: Approve the plan?',
                                      INDENT + visible_line('Planned by big\x1b[2J. small does the work.'),
-                                     INDENT + 'Plan:'])
+                                     INDENT + 'The answer:'])
         self.assertNotIn('\x1b', '\n'.join(lines))
         # None named, as where one model plans and works: no such line.
         del made['metadata'][ev.TUREEN][plan_first.KEY]['models']
-        self.assertEqual(approver.question_lines(made, None, width=80)[1], INDENT + 'Plan:')
+        self.assertEqual(approver.question_lines(made, None, width=80)[1], INDENT + 'The answer:')
 
     def test_the_plan_s_question_asks_again_at_enter_and_is_left_unanswered_never_stopped(self):
         screen = Screen(self)

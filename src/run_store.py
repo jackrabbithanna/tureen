@@ -197,6 +197,36 @@ def migrate_plan_documents(conn, progress=None):
     conn.execute(PLAN_DOCUMENTS)
 
 
+def fitted_document(text: str) -> str:
+    """A text the model did not write with `write_plan`, as a version of the plan document keeps it: cleaned as outside
+    text (`agent.plan.cleaned`), and cut to `MOST_DOCUMENT_BYTES`, saying so with an ellipsis, never refused."""
+    from .agent.plan import cleaned
+    text = cleaned(text)
+    data = text.encode('utf-8')
+    if len(data) <= MOST_DOCUMENT_BYTES:
+        return text
+    return data[:MOST_DOCUMENT_BYTES - len('…'.encode('utf-8'))].decode('utf-8', 'ignore') + '…'
+
+
+def migrate_approved_documents(conn, progress=None):
+    """Version 47 (step 14, WP-331): each session with an approval of its plan and no plan document has the approved text
+    (`fitted_document`) as version 1, written at the approval's time by its run, which the approval then names
+    (`version`). An approval with no text, or whose run is not there, stays as it was, with no version."""
+    for session_id, value in conn.execute(
+            'SELECT id, plan_approval FROM sessions WHERE plan_approval IS NOT NULL AND id NOT IN '
+            '(SELECT session_id FROM plan_documents)').fetchall():
+        approval = plan_approval(value)
+        if approval is None or not approval['text'].strip() or not isinstance(approval.get('taskId'), str):
+            continue
+        if conn.execute('SELECT 1 FROM runs WHERE id=? AND session_id=?',
+                        (approval['taskId'], session_id)).fetchone() is None:
+            continue
+        text = fitted_document(approval['text'])
+        conn.execute('INSERT INTO plan_documents(session_id, version, run_id, at, size, text) VALUES (?,1,?,?,?,?)',
+                     (session_id, approval['taskId'], approval['at'], len(text.encode('utf-8')), text))
+        conn.execute('UPDATE sessions SET plan_approval=? WHERE id=?', (_dump({**approval, 'version': 1}), session_id))
+
+
 # Version 37 (step 11, WP-270): an agent session or draft that named no preset and no tools had Conductor's default,
 # where now it would have the one default (`agent.presets`). Each is marked with Conductor's preset, which keeps its
 # meaning: a session's `request` (made, with its kind, where there was none), a draft of an agent's tab its settings.
@@ -300,8 +330,8 @@ class RunChange:
 
 
 def plan_approval(value) -> Optional[dict]:
-    """A session's approval of its plan as its row keeps it (`{at, taskId, text}`), or None: none, or one not in that
-    shape."""
+    """A session's approval of its plan as its row keeps it (`{at, taskId, text, version?}`, `version` the plan document's
+    it approved, WP-331), or None: none, or one not in that shape."""
     if isinstance(value, str):
         try:
             value = json.loads(value)
@@ -439,8 +469,9 @@ class RunDatabase(Repository):
         return True
 
     def approve_plan(self, session_id, approval):
-        """Mark a session's plan approved (WP-285): `approval` is `{at, taskId, text}`, the answer that ended planning
-        its text. Only the run that asked writes it; no settings part can. Returns whether the session exists."""
+        """Mark a session's plan approved (WP-285): `approval` is `{at, taskId, text, version?}`, the version of
+        the plan document approved and its text (WP-331). Only the run that asked writes it; no settings part can.
+        Returns whether the session exists."""
         with self._get_conn() as conn:
             changed = conn.execute('UPDATE sessions SET plan_approval=? WHERE id=?',
                                    (_dump(approval), session_id)).rowcount

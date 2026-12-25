@@ -61,7 +61,8 @@ height while it is open; nothing is stored.
 The Plan page (step 12, WP-283) shows the session's plan and the newest run's sub-agents' (`_show_plan`). While a run
 is under way it reads them from the run's events as the timeline folds them (`plan-changed`, `run-changed`), with no
 call for each; what the run has not written, a plan of an earlier run, from the engine's `sessions/plan`
-(`_read_plan`), called once when the tab learns of the run. With no run under way, the page is that call's answer,
+(`_read_plan`), called once when the tab learns of the run. The plan document, which no event holds, is read beside it
+(`sessions/planDocument`, WP-331), and again as a run writes a version. With no run under way, the page is that call's answer,
 called once when a session is opened in the tab and once when a run ends; an answer to an older call is not drawn.
 Its title carries the count while steps are left. A recipe's tab has no Plan page.
 """
@@ -1067,7 +1068,7 @@ class AgentTab(Gtk.Box):
         self._openings: dict = {}
         self.timeline = self.rows.make_timeline(vexpand=True)
         self.timeline.connect('run-changed', lambda *args: self._run_changed())
-        self.timeline.connect('plan-changed', lambda *args: self._show_plan())
+        self.timeline.connect('plan-changed', lambda *args: self._plan_moved())
         self.timeline.connect('loaded', lambda *args: self._loaded())
         self.timeline.connect('loaded', lambda *args: self._read_openings())
         # What the run asks, answered from its cards (`answering`).
@@ -2810,12 +2811,17 @@ class AgentTab(Gtk.Box):
         """The session's plan read again (`_read_plan`) where the session, its newest run or whether that run is under
         way has changed since it was last read: a session opened, a run learned of, a run ended; then drawn. A
         session with no run read yet has none to read."""
+        if self._disposed:
+            return
         reader = self._newest()
         session = self.strategy.chat_id
         # An answer to the plan's question (WP-285) is read again too: the session's approval is written before it.
         answers = sum(1 for item in _walk(reader.root) if item.kind == rd.CUSTOM
                       and item.fields.get('name') == ev.PLAN_ANSWERED) if reader is not None else 0
-        key = (session, reader.task_id, self._status(reader) in UNDER_WAY, answers) \
+        # And so is a version of the plan document as it is written (WP-331).
+        version = max((int((item.fields.get('content') or {}).get('version') or 0) for item in _walk(reader.root)
+                       if item.fields.get('activityType') == run_words.PLAN_DOCUMENT), default=0) if reader is not None else 0
+        key = (session, reader.task_id, self._status(reader) in UNDER_WAY, answers, version) \
             if session is not None and reader is not None else None
         if key != self._plan_key:
             self._plan_key = key
@@ -2824,7 +2830,8 @@ class AgentTab(Gtk.Box):
         self._show_plan()
 
     def _read_plan(self, key):
-        """`sessions/plan` for the session of `key`, on a worker; its answer kept with `key` and drawn, unless another
+        """`sessions/plan` for the session of `key`, and its plan document (`document`), on a worker; its answer kept
+        with `key` and drawn, unless another
         read was asked since or the tab holds another session. A failure leaves the page as it was."""
         if self.recipe is not None:
             return
@@ -2839,7 +2846,11 @@ class AgentTab(Gtk.Box):
                 return
             self._plan_read = (key, result)
             self._show_plan()
-        self._call(lambda: engine.session_plan({'contextId': key[0]}), read)
+
+        def both():
+            found = engine.session_plan({'contextId': key[0]})
+            return {**found, 'document': engine.session_plan_document({'contextId': key[0]}).get('document')}
+        self._call(both, read)
 
     def _plan_again(self):
         """Plan Again (WP-285): the session's approval of its plan taken away (`sessions/update`'s `planAgain`), so
@@ -2884,7 +2895,8 @@ class AgentTab(Gtk.Box):
         self.plan_page.show_ended(run_words.plan_ended_words(reader.root) if reader is not None else '')
         read = found if isinstance(found, dict) and self._plan_key is not None and key is not None \
             and key[0] == self._plan_key[0] else {}
-        self.plan_page.show_approval(read.get('approval'), read.get('text'), self.guards.plan_first.row.get_active())
+        self.plan_page.show_document(read.get('document'), read.get('approval'), read.get('text'),
+                                     self.guards.plan_first.row.get_active())
         self.plan_tab.set_title(self.plan_page.title())
 
     def _loaded(self):

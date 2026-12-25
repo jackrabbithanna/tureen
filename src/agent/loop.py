@@ -1194,7 +1194,9 @@ class AgentKind(RunKind):
             part = f'{part}\n\n{named}' if named else part
         # While the run plans first and its plan is not approved (WP-285): its instructions, gone once it is, the
         # one change of the system prompt within a run.
-        planning = (plan_first.CHILD if child else plan_first.instructions(asks.NAME in tools.names())) \
+        planning = (plan_first.CHILD if child else plan_first.instructions(
+            asks.NAME in tools.names(),
+            plan_document.NAME in tools.names() and not self.plan_denied(context, plan_document.NAME))) \
             if self.planning(context) else None
         system = system_prompt(editable if isinstance(editable, str) else '',
                                self._roles(context) if asks_models(tools) else None,
@@ -1667,12 +1669,12 @@ class AgentKind(RunKind):
             context.emit(plan_first.began(request))
         return True
 
-    def plan_denied(self, context) -> bool:
-        """Whether a deny rule of the run's profile refuses `update_plan` (`tools.policy`: a deny rule refuses it
-        whatever the rest says), for every agent of the run."""
+    def plan_denied(self, context, tool: str = plans.NAME) -> bool:
+        """Whether a deny rule of the run's profile refuses `update_plan`, or the other tool of the plan's named
+        (`tools.policy`: a deny rule refuses it whatever the rest says), for every agent of the run."""
         rules = getattr(self.app.executor, 'rules', None)
         try:
-            found = rules.matching(context.profile, tool=plans.NAME) if rules is not None else []
+            found = rules.matching(context.profile, tool=tool) if rules is not None else []
         except ValueError:
             found = []
         return any(rule.get('effect') == 'deny' for rule in found)
@@ -1738,12 +1740,19 @@ class AgentKind(RunKind):
 
     def _plan_answered(self, context, found: dict, spent):
         """The person's answer to the plan's question (`agent.plan_first.answered`), taken up: approved, the session
-        is marked with the answer's text and the model told; sent back, the words are the person's message, or the
+        is marked with the version of the plan document it was asked about and its text (WP-331), and the model told;
+        sent back, the words are the person's message, or the
         model is told there were none; stopped, the run is cancelled; no answer, the run ends with the answer and says
         why. None for the model to be asked again, else the outcome."""
         choice, message_id = found['choice'], found.get('messageId')
+        # The question carries the beginning of the answer alone.
+        answer = _said_last(context) or found.get('answer') or ''
         if choice == plan_first.APPROVE:
-            context.approve_plan(found.get('answer') or '')
+            version = found.get('version')
+            if version is None:  # asked before questions named one
+                version = plan_document.keep_answer(context, answer)
+            document = context.plan_document(version) if version is not None else None
+            context.approve_plan(document['text'] if document is not None else answer, version)
             with context.holding():
                 context.emit(ev.custom(ev.PLAN_ANSWERED, {'messageId': message_id, 'choice': plan_first.APPROVED,
                                                           'content': plan_first.APPROVED_NOTE}))
@@ -1761,7 +1770,7 @@ class AgentKind(RunKind):
             return None
         if choice == plan_first.STOP:
             return context.cancelled(spent.usage(), spent.metadata())
-        return self._completing(context, found.get('answer') or '', spent,
+        return self._completing(context, answer, spent,
                                 note=plan_first.unapproved_words(found['missing']),
                                 **{plan_first.NOT_APPROVED: found['missing']})
 
@@ -2192,20 +2201,34 @@ class AgentKind(RunKind):
         answer. A kind built on the loop may check the answer first, end the stretch to ask, or give the model another
         turn (None).
 
-        The run's first agent answering while the run plans first, its plan with a step not completed (WP-285): the
-        stretch ends on the plan's question (`agent.plan_first.question`); with nobody to ask, the run ends with the
-        answer and says so."""
+        The run's first agent answering while the run plans first, with a plan to approve (`agent.plan_first.asks_on`,
+        WP-285 and WP-331): the stretch ends on the plan's question (`agent.plan_first.question`), for the version of the
+        plan document `_plan_version` gives; with nobody to ask, the run ends with the answer and says so. With no plan
+        to approve it ends with the answer, and says that nothing was changed."""
         if owners.of(context) is None and self.planning(context):
-            plan = plan_first.plan_of(context.history())
-            if plan is not None and plan_first.asks_on(plan):
-                if not can_ask(context):
-                    return self._completing(context, answer.text, stretch.spent,
-                                            note=plan_first.unapproved_words(plan_first.NOBODY),
-                                            **{plan_first.NOT_APPROVED: plan_first.NOBODY})
-                return plan_first.question(context, plan, answer.text, answer.message_id,
-                                           self._models(context, stretch.target))
+            history = context.history()
+            plan, events = plan_first.plan_of(history), [event for _s, event in history]
+            written = plan_first.wrote(events)
+            if not plan_first.asks_on(plan, written, answer.text):
+                return self._completing(context, answer.text, stretch.spent, note=plan_first.still_planning_words())
+            version = self._plan_version(context, events, written, answer.text)
+            if not can_ask(context):
+                return self._completing(context, answer.text, stretch.spent,
+                                        note=plan_first.unapproved_words(plan_first.NOBODY),
+                                        **{plan_first.NOT_APPROVED: plan_first.NOBODY})
+            return plan_first.question(context, plan, answer.text, answer.message_id,
+                                       self._models(context, stretch.target), version)
         with context.keeping():
             return close(context, answer.text, stretch.spent)
+
+    @staticmethod
+    def _plan_version(context, events, written: bool, answer: str) -> Optional[int]:
+        """The version of the session's plan document the plan's question asks about (WP-331): the newest, where the agent
+        wrote it in this planning (`written`), and where the plan was sent back and the agent changed only its steps, saying
+        so in an answer that is no plan; else the answer, kept as the next version. None where there is neither."""
+        kept = written or plan_first.by_the_agent(events) and not plan_first.reads_as_plan(answer)
+        newest = context.plan_document() if kept or not answer.strip() else None
+        return newest['version'] if newest is not None else plan_document.keep_answer(context, answer)
 
 
 __all__ = ['AgentKind', 'CALLS_AS_TEXT', 'CALLS_AS_TEXT_NOTE', 'CONTEXT', 'CONTEXT_FULL', 'CUT_OFF', 'CUT_REASONED',

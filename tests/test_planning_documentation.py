@@ -33,7 +33,7 @@ EMPHASIS = {
     'One for each session, every version kept.', 'A turn made again.',
     'In the timeline', 'In the timeline,', 'Never asked about, and not counted.',
     'Never asked about, and not counted', 'The switch', 'Kept through a summary.',
-    'The switches:', 'The approval,', 'A line where there is nothing to show:', 'The session\'s plan,',
+    'The switches:', 'The approval,', 'A line where there is nothing to show:', 'The session\'s plan:',
     'Each sub-agent\'s plan', 'A later run is told the plan once, as it begins,', 'Not told',
     'Until the later run writes its own,', 'A summary keeps the newest plan', 'for this session,', 'as a default,',
     'in a [saved agent](agents.md#saved-agents),', 'for one run,', 'It needs the plan.', 'Decided as a run begins.',

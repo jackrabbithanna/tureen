@@ -16,11 +16,12 @@ from gi.repository import Adw, Gdk, Gtk
 
 from src.agent import plan as plans
 from src.engine import events as ev
+from src.engine import reader as rd
 from src.engine import records as rec
 from src.engine.artifacts import read_whole
 from src.settings_policy import PLAN_FIRST
 from src.widgets import timeline as tl
-from src.widgets.plan_question import plan_question
+from src.widgets.plan_question import PlanQuestionCard, plan_question
 from provider_fixture import provider_patch
 from test_agent_subagents import spawn, wait
 from test_agent_view import WAIT, AgentCase
@@ -47,6 +48,11 @@ def texts(widget):
             child = child.get_next_sibling()
     walk(widget)
     return found
+
+
+def words(widget):
+    """What `texts` finds, as one text: a Markdown drawing may hold several blocks in one label."""
+    return ' '.join(texts(widget))
 
 
 # What the planner's row says under its kind (WP-289).
@@ -409,7 +415,7 @@ class PlanPageTests(AgentCase):
         self.assertIsNone(tab._plan_key)
         self.assertEqual(tab._plan_asked, 0)
 
-    def test_a_plan_document_written_is_a_line_of_the_timeline_and_leaves_the_page_and_the_count_of_tools(self):
+    def test_a_plan_document_written_is_a_line_of_the_timeline_and_drawn_on_the_page_and_no_tool_of_the_tab_s_lists(self):
         # WP-330: `write_plan`, on by the plan's switch, which no list of the tab names.
         window, _first = self.window()
         tab = self.tab(window)
@@ -420,7 +426,13 @@ class PlanPageTests(AgentCase):
         words = _('Plan written, version {0}: {1}').format(1, 'Tidy the notes')
         pump_until(lambda: words in texts(tab.timeline), timeout=WAIT)
         self.assertNotIn('Body.', ' '.join(texts(tab.timeline)))
-        self.assertIn(_(NONE), texts(self.page(tab)))
+        # WP-331: the page draws it, with no steps, no approval's line and no line that there is no plan.
+        page = self.page(tab)
+        pump_until(lambda: page.document_text.get_visible() and 'Body.' in ' '.join(texts(page.document_text)),
+                   timeout=WAIT)
+        self.assertFalse(page.line.get_visible() or page.drawing.get_visible() or page.version_line.get_visible()
+                         or page.swap.get_visible() or page.approved_on.get_visible())
+        self.assertEqual(page.markdown(), '# Tidy the notes\n\nBody.')
 
     def test_copy_plan_puts_on_the_clipboard_what_an_export_writes_of_the_plan(self):
         # WP-287: the test display's own clipboard, read back through GDK; the export read from the engine.
@@ -475,25 +487,107 @@ class PlanPageTests(AgentCase):
         card = widget.planned
         pump_until(lambda: card is not None and card.get_visible() and all(b.get_sensitive() for b in card.buttons),
                    timeout=WAIT)
-        self.assertEqual(card.heading.get_text(), _('Approve the plan?'))
+        self.assertEqual(card.heading.get_text(), _('Approve the plan, version {n}?').format(n=1))
         self.assertEqual([button.get_label() for button in card.buttons],
                          [_('Approve'), _('Send Back With Words'), _('Stop')])
         self.assertEqual(card.plan.shown(), [('▶', _('In progress'), 'Count'), ('○', _('Pending'), 'Tell')])
         self.assertTrue(card.text.get_visible())
+        self.assertEqual(texts(card.view), [planned])  # the answer, kept as the document (WP-331)
         self.assertFalse(widget.large.get_visible())
         self.click(card.buttons[0])
         self.settled(tab)
         session = tab.strategy.chat_id
-        pump_until(lambda: page.approved_box.get_visible() and page.approved_text.get_visible(), timeout=WAIT)
+        pump_until(lambda: page.approved_box.get_visible() and page.version_line.get_visible()
+                   and page.document_text.get_visible(), timeout=WAIT)
+        self.assertEqual(page.version_line.get_text(), _('Approved: version {n}').format(n=1))
         self.assertEqual(texts(page.approved_box), [_('This session’s plan was approved.'), _('Plan Again')])
         self.assertTrue(page.approved_on.get_text().startswith(_('Approved on {date}').split('{')[0]))
         self.assertEqual(self.runtime.engine.session_plan({'contextId': session})['text'], planned)
         self.assertIn(_('Approve'), card.answered.get_text())
-        # Plan Again: the mark gone, the line with it.
+        # Plan Again: the mark gone, the lines with it; the document stays.
         self.show_page(tab, 'plan')
         self.click(page.again)
-        pump_until(lambda: not page.approved_box.get_visible() and not page.approved_text.get_visible(), timeout=WAIT)
+        pump_until(lambda: not page.approved_box.get_visible() and not page.version_line.get_visible()
+                   and not page.approved_on.get_visible(), timeout=WAIT)
+        self.assertEqual(texts(page.document_text), [planned])
         self.assertIsNone(self.runtime.engine.session_plan({'contextId': session})['approval'])
+
+    def test_the_document_is_approved_on_its_card_and_the_page_says_where_it_changed_since_and_shows_either(self):
+        # WP-331: a document and steps; the card draws the document over the steps with its version; approved, the agent
+        # changes it, with nothing asked.
+        self.storage.db.settings.set(PLAN_FIRST, True)
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+
+        def write(**arguments):
+            return {'function': {'name': 'write_plan', 'arguments': arguments}}
+        script = [calls(write(content='# Tidy\n\nOne list.'), plan_call(('Count', 'pending'))), answer('It is ready.'),
+                  calls(write(old_text='One list.', new_text='Two lists.')), answer('Done.')]
+
+        def chat(**kwargs):
+            turn = sum(1 for message in kwargs.get('messages') or () if message.get('role') == 'assistant')
+            return script[min(turn, len(script) - 1)](**kwargs)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Tidy the notes.')
+        pump_until(lambda: any(plan_question(row.fields) for row in self.rows(tab, tl.INTERRUPT)), timeout=WAIT)
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if plan_question(row.fields))
+        self.assertNotIn('One list.', str(row.fields))
+        card = self.widget(tab, row).planned
+        pump_until(lambda: card is not None and 'One list.' in words(card) and all(
+            button.get_sensitive() for button in card.buttons), timeout=WAIT)
+        said = words(card)
+        self.assertEqual(texts(card)[0], _('Approve the plan, version {n}?').format(n=1))
+        self.assertLess(said.index('One list.'), said.index('Count'))
+        self.assertNotIn('It is ready.', said)
+        # Not approved yet: the page draws it with no line.
+        pump_until(lambda: 'One list.' in words(page.document_text), timeout=WAIT)
+        self.assertFalse(page.version_line.get_visible() or page.swap.get_visible())
+        self.click(card.buttons[0])
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual([len(self.rows(tab, tl.INTERRUPT)), row.fields['payload']],
+                         [1, {'optionId': 'plan_approve', 'version': 1}])
+        self.show_page(tab, 'plan')
+        changed = _('Changed since you approved it (version {n} approved)').format(n=1)
+        pump_until(lambda: page.version_line.get_text() == changed and page.swap.get_visible()
+                   and 'Two lists.' in words(page.document_text), timeout=WAIT)
+        self.assertEqual(texts(page.swap), [_('Show the Approved Version')])
+        self.assertFalse(page.approved_on.get_visible())
+        steps = '- [ ] Count'
+        self.assertEqual(page.markdown(), f'# Tidy\n\nTwo lists.\n\n{steps}')
+        self.click(page.swap)
+        pump_until(lambda: 'One list.' in words(page.document_text), timeout=WAIT)
+        self.assertNotIn('Two lists.', words(page.document_text))
+        self.assertEqual((texts(page.swap), page.version_line.get_text()), ([_('Show the Newest Version')], changed))
+        self.assertTrue(page.approved_on.get_visible())
+        clipboard, read = page.copy.get_clipboard(), []
+        self.click(page.copy)
+        pump_until(lambda: clipboard.get_content() is not None, timeout=WAIT)
+        clipboard.read_text_async(None, lambda found, result: read.append(found.read_text_finish(result)))
+        pump_until(lambda: bool(read), timeout=WAIT)
+        self.assertEqual(read, [f'# Tidy\n\nOne list.\n\n{steps}'])
+        self.click(page.swap)
+        pump_until(lambda: 'Two lists.' in words(page.document_text), timeout=WAIT)
+        # No wider than the narrowest window leaves it.
+        self.assertLessEqual(tab.page_scrollers['plan'].measure(Gtk.Orientation.HORIZONTAL, -1).minimum, 336)
+
+    def test_the_card_waits_for_the_document_and_draws_the_answer_s_beginning_where_it_cannot_be_read(self):
+        # WP-331: the card alone, as its owner tells it of the read.
+        sent: list = []
+        card = PlanQuestionCard(sent.append)
+        fields = {'reason': ev.QUESTION, 'state': rd.OPEN, 'metadata': {'planApproval': {
+            'version': 3, 'plan': {'steps': []}, 'answer': 'The beginning…', 'messageId': 'm'}}}
+        card.draw(fields, {'ready': True, 'document': None, 'reading': True})
+        self.assertEqual([button.get_sensitive() for button in card.buttons], [False, True, True])
+        self.assertFalse(card.text.get_visible() or card.plan.get_visible())
+        card.draw(fields, {'ready': True, 'document': 'The whole.', 'reading': False})
+        self.assertEqual((texts(card.view), card.buttons[0].get_sensitive()), (['The whole.'], True))
+        card.draw(fields, {'ready': True, 'document': None, 'reading': False})
+        self.assertEqual((texts(card.view), card.buttons[0].get_sensitive()), (['The beginning…'], True))
+        card.words.set_text(' Shorter. ')
+        card.buttons[1].emit('clicked')
+        self.assertEqual(sent, [{'optionId': 'plan_revise', 'version': 3, 'message': 'Shorter.'}])
 
     def test_planned_by_the_planner_s_model_the_card_names_both_and_the_timeline_says_where_the_run_s_own_took_over(self):
         # WP-289: the role planner bound to another model than the tab's own, one listed after it, which the tab does

@@ -2319,6 +2319,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         tools, error = run.tools_or_error()
         with run.lock:
             current = self._row(row['id'])
+            if current['state'] in rec.WAITING:
+                self._check_plan_version(run, entries)  # first: its words say more than that the run moved on
             if sent.if_generation_match is not None and current['generation'] != sent.if_generation_match:
                 raise TaskGenerationMismatchError('The task has moved on since the generation given')
             if current['state'] not in rec.WAITING or run.stretch_open or run.terminal:
@@ -2347,6 +2349,15 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._enqueue(run)
         self._settled(row['id'], closing)  # once the run counts as busy, as at an expiry
         return self._task(row['id'])
+
+    @staticmethod
+    def _check_plan_version(run, entries):
+        """An answer to a plan's question that names another version of the plan document than the run now asks about, from
+        a window or a terminal still showing an older question (WP-331), is refused in words, and the question stands."""
+        from ..agent import plan_first
+        found = plan_first.outdated(entries, run.last_asked or ())
+        if found is not None:
+            raise TaskGenerationMismatchError(plan_first.outdated_words(*found), {'reason': names.PLAN_VERSION})
 
     def _check_answers(self, run, entries, results):
         if run.last_asked:

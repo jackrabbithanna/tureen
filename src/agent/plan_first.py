@@ -17,25 +17,34 @@ as a fact of each call (`tools.policy.Call.planning`).
 **The instructions** of a planning run (`INSTRUCTIONS`, for the run's first agent; `CHILD`, for a sub-agent) are in its
 system prompt while it plans, and gone once the plan is approved: the one change of the system prompt within a run.
 
-**The question** (`question`) is a `tureen:question` with Tureen's member `planApproval` (`KEY`): the plan as it stands,
-the answer that ended planning (`answer`) and that answer's message id, and where a model bound to the role planner
-planned and another does the work, both (`models`, WP-289); options `APPROVE`, `REVISE` (its answer may
-carry `message`, the person's words) and `STOP`. The loop asks it when its first agent answers while planning and its
-plan has a step not completed (`asks_on`). Its answer (`answered`) is taken up by the next stretch. Approved, the
-session is marked, and the model is told in a note (`APPROVED_NOTE`) kept as a `CUSTOM` event `events.PLAN_ANSWERED`
+**The question** (`question`) is a `tureen:question` with Tureen's member `planApproval` (`KEY`): the version of the plan
+document it asks about (`version`, WP-331), whose text it does not carry: the card and the terminal read it by its number
+(`sessions/planDocument`); the steps as they stand, the beginning of the answer that ended planning (`answer`, at most
+`ANSWER_CHARS`, what is shown where the document cannot be read) and that answer's message id, and where a model bound to
+the role planner planned and another does the work, both (`models`, WP-289); options `APPROVE`, `REVISE` (its answer may
+carry `message`, the person's words) and `STOP`. An answer names the version it answers (`version`); one that names an
+older is refused in words (`outdated`). The loop asks it when its first agent answers while planning and there is a plan
+to approve (`asks_on`): the agent wrote the document in this planning (`wrote`), the checklist has a step not completed,
+or the answer reads as a plan (`reads_as_plan`). Where the agent wrote none, the answer is kept as the document's next
+version (`plan_document.keep_answer`). With none of the three the run ends with its answer, still planning, and says so
+(`still_planning_words`). The question's answer (`answered`) is taken up by the next stretch. Approved, the session is
+marked with the version and its text, and the model is told in a note (`APPROVED_NOTE`) kept as a `CUSTOM` event `events.PLAN_ANSWERED`
 (`{messageId, choice, content}`), which every later request sends after the answer it follows (`chat_run.context_of`);
 sent back with words, those are the person's message to the run; sent back without, the note says so
 (`SENT_BACK_NOTE`). Nobody to ask, no answer in time, or the asker giving up without one,
 the run ends with the answer and says which (`unapproved_words`, the figure `NOT_APPROVED`)."""
+import re
 import time
 from datetime import datetime
 from gettext import gettext as _
 from typing import Any, Iterable, Optional
 
 from ..engine import events as ev
+from ..run_words import PLAN_DOCUMENT
 from ..settings_policy import PLAN_FIRST
 from . import owner as owners
 from . import plan as plans
+from .presets import WRITE_PLAN
 from .request import KIND
 
 # The tool a planning run writes its steps with.
@@ -45,7 +54,14 @@ KEY = 'planApproval'
 APPROVE, REVISE, STOP = 'plan_approve', 'plan_revise', 'plan_stop'
 OPTIONS = (APPROVE, REVISE, STOP)
 RESPONSE_SCHEMA = {'type': 'object', 'required': ['optionId'], 'additionalProperties': False,
-                   'properties': {'optionId': {'enum': list(OPTIONS)}, 'message': {'type': 'string'}}}
+                   'properties': {'optionId': {'enum': list(OPTIONS)}, 'message': {'type': 'string'},
+                                  'version': {'type': 'integer', 'minimum': 1}}}
+# The most characters of the answer the question carries, and how long an answer is that reads as a plan by its length.
+ANSWER_CHARS = 2000
+PLAN_CHARS = 600
+# A line that makes an answer read as a plan: a heading, or a list's item; and a code block's fence.
+_PLAN_LINE = re.compile(r' {0,3}(?:#{1,6}|[-*+]|\d{1,9}[.)])[ \t]+\S')
+_FENCE = re.compile(r' {0,3}(`{3,}|~{3,})')
 # The figure on the closing of a run that ended with its plan not approved: nobody could be asked (no terminal and
 # no window, or the question closed at once with nobody there to be told of it), nobody answered within
 # `approval.wait_seconds` (the engine's expiry), or the asker gave up without an answer (a terminal's end of input, or
@@ -59,6 +75,14 @@ INSTRUCTIONS = ('Plan first is on, and no plan is approved yet. Read what you ne
                 'commands, which run where they can change nothing. Change nothing. Write the steps with update_plan, '
                 'then answer with the plan: what is to be done and how, the decisions you took, what will change, how '
                 'it will be tested, and what you assumed. The person approves it or sends it back.')
+# The same where the run has the plan document's tool, `write_plan` (WP-331).
+DOCUMENT_INSTRUCTIONS = (
+    'Plan first is on, and no plan is approved yet. Read what you need: files, searches, the web, and commands, which '
+    'run where they can change nothing. Change nothing. Write the plan as a document with write_plan: the goal, in a '
+    'sentence or two; what you found; the approach, and why this one and not another; what will change, part by part; '
+    'how it will be checked; the risks; and what is still open or needs the person\'s decision. Write for the person who '
+    'must approve it: plain words, short sections. Track the steps with update_plan where that helps. Then answer in one '
+    'short paragraph that the plan is ready. The person approves it or sends it back.')
 # The line more where the run has the agent's question to the person (`agent.ask_user`, WP-290), as the design gives it.
 ASKING = 'Ask with ask_user only what reading cannot answer.'
 CHILD = 'Plan first is on, and no plan is approved yet: read, and change nothing.'
@@ -66,10 +90,13 @@ APPROVED_NOTE = 'The person approved the plan. Go on with it.'
 SENT_BACK_NOTE = 'The person sent the plan back without words: ask what to change, or revise it.'
 
 
-def instructions(asks: bool) -> str:
-    """The instructions of a planning run's first agent: `INSTRUCTIONS`, and `ASKING` on a line of its own where the
-    run has `ask_user` (`asks`, WP-290)."""
-    return f'{INSTRUCTIONS}\n{ASKING}' if asks else INSTRUCTIONS
+def instructions(asks: bool, documents: bool = True) -> str:
+    """The instructions of a planning run's first agent: `DOCUMENT_INSTRUCTIONS` where it may call `write_plan`
+    (`documents`, WP-331), else `INSTRUCTIONS`; and `ASKING` on a line of its own where the run has `ask_user` (`asks`,
+    WP-290)."""
+    words = DOCUMENT_INSTRUCTIONS if documents else INSTRUCTIONS
+    return f'{words}\n{ASKING}' if asks else words
+
 
 
 def again(request: Optional[dict]) -> bool:
@@ -132,23 +159,81 @@ def plan_of(history) -> Optional[dict]:
     return None if plan is None or plans.cleared(plan) else plan
 
 
-def asks_on(plan: Optional[dict]) -> bool:
-    """Whether an answer ends planning on the question: the plan has a step not completed."""
+def wrote(events: Iterable[dict]) -> bool:
+    """Whether the run's first agent wrote the plan document in this planning (WP-331): a call of `write_plan` that ended
+    well since planning began, or since the plan was last sent back, by a run's log events."""
+    calls: set = set()
+    found = False
+    for event in events:
+        if begun(event) or is_answered(event):
+            calls, found = set(), False
+        elif not owners.mine(event):
+            continue
+        elif event.get('type') == ev.TOOL_CALL_START and event.get('toolCallName') == WRITE_PLAN:
+            calls.add(event.get('toolCallId'))
+        elif event.get('type') == ev.TOOL_CALL_RESULT and event.get('toolCallId') in calls:
+            found = found or _ours(event).get('ending') == ev.ENDED_OK
+    return found
+
+
+def by_the_agent(events: Iterable[dict]) -> bool:
+    """Whether the newest version of the plan document a run holds is one its first agent wrote with `write_plan`, and not
+    an answer Tureen kept as one (`plan_document.keep_answer`)."""
+    found = False
+    for event in events:
+        if event.get('type') == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == PLAN_DOCUMENT and owners.mine(event):
+            found = bool((event.get('content') or {}).get('callId'))
+    return found
+
+
+def reads_as_plan(answer: str) -> bool:
+    """Whether an answer reads as a plan: it is at least `PLAN_CHARS` characters, or has a Markdown heading or a list
+    outside its code blocks."""
+    if len(answer.strip()) >= PLAN_CHARS:
+        return True
+    fence = None
+    for line in answer.splitlines():
+        mark = _FENCE.match(line)
+        if fence is not None:
+            if mark and mark[1].startswith(fence) and not line.strip().strip(fence[0]):
+                fence = None
+        elif mark:
+            fence = mark[1]
+        elif _PLAN_LINE.match(line):
+            return True
+    return False
+
+
+def steps_left(plan: Optional[dict]) -> bool:
+    """Whether a plan as written has a step not completed."""
     done, count = plans.counted(plan)
-    return plan is not None and done < count
+    return done < count
 
 
-def question(context: Any, plan: dict, answer: str, message_id: Optional[str], models: Optional[dict] = None):
-    """The stretch's end that asks the person to approve `plan`, the answer `answer` (its message `message_id`) its
-    text; `models`, where the model that planned is not the one that does the work once it is approved (WP-289),
+def asks_on(plan: Optional[dict], written: bool, answer: str) -> bool:
+    """Whether an answer ends planning on the question (see the module): the run's first agent wrote the plan document in
+    this planning (`written`, `wrote`), its checklist `plan` has a step not completed, or `answer` reads as a plan."""
+    return written or steps_left(plan) or reads_as_plan(answer)
+
+
+def question(context: Any, plan: Optional[dict], answer: str, message_id: Optional[str], models: Optional[dict] = None,
+             version: Optional[int] = None):
+    """The stretch's end that asks the person to approve the plan document's version `version` (None where there is no
+    document, for steps answered with nothing) with the checklist `plan` (None for none), after the answer `answer` (its
+    message `message_id`), of which it carries the beginning; `models`, where the model that planned is not the one
+    that does the work once it is approved (WP-289),
     names both (`{planner, orchestrator}`, each `{hostId, model}`), which the card and the terminal say."""
     options = [ev.permission_option(APPROVE, _('Approve'), ev.ALLOW_ONCE),
                ev.permission_option(REVISE, _('Send Back With Words'), ev.REJECT_ONCE),
                ev.permission_option(STOP, _('Stop'), ev.REJECT_ONCE)]
-    shown: dict = {'steps': list(plan['plan'])}
-    if isinstance(plan.get('explanation'), str):
+    shown: dict = {'steps': list(plan['plan']) if plan is not None else []}
+    if plan is not None and isinstance(plan.get('explanation'), str):
         shown['explanation'] = plan['explanation']
-    facts = {'plan': shown, 'answer': answer, 'messageId': message_id}
+    if len(answer) > ANSWER_CHARS:
+        answer = answer[:ANSWER_CHARS - 1] + '…'
+    facts: dict = {'plan': shown, 'answer': answer, 'messageId': message_id}
+    if version is not None:
+        facts['version'] = version
     if models is not None:
         facts['models'] = models
     return context.ask([context.interrupt(ev.QUESTION, _('Approve the plan?'), response_schema=RESPONSE_SCHEMA,
@@ -160,9 +245,31 @@ def _ours(item: dict) -> dict:
 
 
 def asked(item: dict) -> Optional[dict]:
-    """The plan's question's facts on an interrupt (`{plan, answer, messageId, models?}`), or None for another."""
+    """The plan's question's facts on an interrupt (`{plan, answer, messageId, version?, models?}`), or None for another."""
     found = _ours(item).get(KEY)
     return found if isinstance(found, dict) else None
+
+
+def outdated(entries: Iterable[dict], asked_now: Iterable[dict]) -> Optional[tuple]:
+    """(the version an answer names, the version the run asks about) where resume entries `entries` answer a plan's question
+    for another version of the plan document than the one of the interrupts `asked_now`; None where they do not, or
+    either names none."""
+    stands = next((facts.get('version') for facts in map(asked, asked_now) if facts is not None), None)
+    if stands is None:
+        return None
+    for entry in entries:
+        payload = entry.get('payload')
+        if isinstance(payload, dict) and payload.get('optionId') in OPTIONS and type(payload.get('version')) is int \
+                and payload['version'] != stands:
+            return payload['version'], stands
+    return None
+
+
+def outdated_words(given: int, stands: int) -> str:
+    """What a person reads where their answer was for an older version of the plan (`outdated`)."""
+    # Translators: an answer to "Approve the plan?" was refused; {0} is the version answered, {1} the newest one.
+    return _('Your answer was for version {0} of the plan, and version {1} has been written since. Read it and answer '
+             'again.').format(given, stands)
 
 
 def answered(context: Any) -> Optional[dict]:
@@ -205,6 +312,11 @@ def _past(expires: Any) -> bool:
         return False
 
 
+def still_planning_words() -> str:
+    """What a person reads at the end of a planning run whose answer was no plan (`asks_on`, WP-331)."""
+    return _('Plan first is on and no plan is approved yet: nothing was changed.')
+
+
 def unapproved_words(missing: str) -> str:
     """What a person reads at the end of a run whose plan was not approved, by why (`NOBODY`, `LATE` or
     `UNANSWERED`)."""
@@ -215,8 +327,11 @@ def unapproved_words(missing: str) -> str:
     return _('The plan was not answered, so it was not approved.')
 
 
-__all__ = ['APPROVE', 'APPROVED', 'APPROVED_NOTE', 'ASKING', 'CHILD', 'INSTRUCTIONS', 'KEY', 'LATE', 'NOBODY', 'NOT_APPROVED',
-           'OPTIONS', 'PLAN_FIRST', 'PLAN_TOOL',
+__all__ = ['ANSWER_CHARS', 'APPROVE', 'APPROVED', 'APPROVED_NOTE', 'ASKING', 'CHILD', 'DOCUMENT_INSTRUCTIONS',
+           'INSTRUCTIONS', 'KEY', 'LATE', 'NOBODY', 'NOT_APPROVED',
+           'OPTIONS', 'PLAN_CHARS', 'PLAN_FIRST', 'PLAN_TOOL',
            'RESPONSE_SCHEMA',
            'REVISE', 'SENT_BACK', 'SENT_BACK_NOTE', 'STOP', 'UNANSWERED', 'again', 'answered', 'approved_in', 'asked', 'asks_on',
-           'began', 'begun', 'instructions', 'is_answered', 'missing', 'plan_of', 'planning', 'question', 'starts', 'unapproved_words']
+           'began', 'begun', 'by_the_agent', 'instructions', 'is_answered', 'missing', 'outdated', 'outdated_words',
+           'plan_of', 'planning', 'question',
+           'reads_as_plan', 'starts', 'steps_left', 'still_planning_words', 'unapproved_words', 'wrote']

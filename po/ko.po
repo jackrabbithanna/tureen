@@ -15128,6 +15128,13 @@ msgstr "계획 작성"
 msgid "Plan written, version {0}: {1}"
 msgstr "계획 작성됨, 버전 {0}: {1}"
 
+#. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
+#. {1} the document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan kept from the answer, version {0}: {1}"
+msgstr "답변을 계획으로 보관함, 버전 {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "질문하기"
@@ -15246,6 +15253,12 @@ msgstr "의견과 함께 돌려보내기"
 msgid "Approve the plan?"
 msgstr "계획을 승인할까요?"
 
+#. Translators: the heading of the card that asks for a plan's approval; {n} is the plan document's version.
+#: src/widgets/plan_question.py
+#, python-brace-format
+msgid "Approve the plan, version {n}?"
+msgstr "계획 버전 {n}을(를) 승인할까요?"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "계획이 승인되지 않았습니다: 물어볼 사람이 없었습니다."
@@ -15253,6 +15266,16 @@ msgstr "계획이 승인되지 않았습니다: 물어볼 사람이 없었습니
 #: src/agent/plan_first.py
 msgid "The plan was not approved in time."
 msgstr "계획이 시간 안에 승인되지 않았습니다."
+
+#: src/agent/plan_first.py
+msgid "Plan first is on and no plan is approved yet: nothing was changed."
+msgstr "‘먼저 계획’이 켜져 있고 아직 승인된 계획이 없습니다. 아무것도 변경되지 않았습니다."
+
+#. Translators: an answer to "Approve the plan?" was refused; {0} is the version answered, {1} the newest one.
+#: src/agent/plan_first.py
+#, python-brace-format
+msgid "Your answer was for version {0} of the plan, and version {1} has been written since. Read it and answer again."
+msgstr "답변은 계획의 버전 {0}에 대한 것이었고, 그 뒤 버전 {1}이(가) 작성되었습니다. 읽고 다시 답변하세요."
 
 #: src/agent/plan_first.py
 msgid "The plan was not answered, so it was not approved."
@@ -15276,6 +15299,27 @@ msgstr "다시 계획"
 msgid "Approved on {date}"
 msgstr "{date}에 승인됨"
 
+#. Translators: over the plan document on the agent tab's Plan page; {n} is the number of its version.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved: version {n}"
+msgstr "승인됨: 버전 {n}"
+
+#. Translators: over the plan document on the agent tab's Plan page, where the agent changed it after the
+#. person approved it; {n} is the number of the version approved.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Changed since you approved it (version {n} approved)"
+msgstr "승인한 뒤 변경됨(버전 {n} 승인됨)"
+
+#: src/widgets/plan_page.py
+msgid "Show the Approved Version"
+msgstr "승인된 버전 보기"
+
+#: src/widgets/plan_page.py
+msgid "Show the Newest Version"
+msgstr "최신 버전 보기"
+
 #: src/cli/run.py
 msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
 msgstr "무엇이든 바꾸기 전에 계획을 세우고 계획이 승인될 때까지 기다립니다. 계획이 승인된 세션에서는 다시 계획합니다"
@@ -15295,6 +15339,12 @@ msgstr "실행 중지"
 #: src/cli/approver.py
 msgid "The answer:"
 msgstr "답변:"
+
+#. Translators: over a plan's text in a terminal, before its approval is asked; {0} is its version's number.
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The plan, version {0}:"
+msgstr "계획, 버전 {0}:"
 
 #: src/cli/approver.py
 #, python-brace-format

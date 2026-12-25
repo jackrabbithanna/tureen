@@ -21,8 +21,8 @@ The plan is the session's, not one run's: see [A plan across a session's runs](#
 
 The orchestrator may also write a plan as a document in Markdown, with **Write a Plan** (`write_plan`): the goal, what it found, the approach and why, what will change, how it will be checked and what is still open. It is told to write one when you ask for a plan, or before large work that needs one, and none for a small task. The steps of **Keep a Plan** are for tracking the work as it goes.
 
-- **One for each session, every version kept.** The orchestrator gives the whole document, or changes one passage of it, and each time a new version is kept, numbered from 1. A document has at most 64 KiB. The newest 50 versions are kept, and all of them are removed with the session.
-- **In the timeline** it is one line, with the version's number and the document's title, such as **Plan written, version 2: Tidy the notes**. The text is in the session's [export](chats.md#export). It is kept in Tureen, not as a file in the working folder.
+- **One for each session, every version kept.** The orchestrator gives the whole document, or changes one passage of it, and each time a new version is kept, numbered from 1. A document has at most 64 KiB. The newest 50 versions are kept, and the version you approved whatever its age, and all of them are removed with the session.
+- **In the timeline** it is one line, with the version's number and the document's title, such as **Plan written, version 2: Tidy the notes**. The text is on the tab's **Plan** page and in the session's [export](chats.md#export). It is kept in Tureen, not as a file in the working folder.
 - **A turn made again.** A version written in a turn that was replaced since is kept, but is no longer the session's document: that is the newest version of the turns that stand.
 - **The switch** is **Plan tool**, for both tools. A sub-agent never writes the document. Like the steps, it is never asked about and not counted toward **Maximum tool calls**, and a **Never Allow** rule on **Write a Plan** refuses it.
 
@@ -33,12 +33,12 @@ The **Plan** page is the last of the tab's pages, after **Instructions**. A reci
 1. **The switches:** **Plan tool**, and under it **Plan first** (see [Plan first](#plan-first)).
 2. **The approval,** where Plan first is on and this session's plan was approved: **This session’s plan was approved.**, with **Plan Again** (see [Plan Again](#plan-again)).
 3. **A line where there is nothing to show:** **No plan yet. The agent writes one for work of several steps.**, or, with the switch off, **The plan is switched off for this session.** A plan that stands is still shown under that line.
-4. **The session's plan,** drawn as the timeline's row draws it. Over it, **From an earlier run.** where the session's newest run did not write it, and where the plan was approved, its text under **Approved on …** with the date and time (see [The plan's text](#the-plans-text)). Under the count, a dim line where the newest run ended with steps left, such as **Ended with 2 of 5 steps done.**, gone again while a run is under way. Under the plan, **Copy Plan**.
+4. **The session's plan:** the newest version of [the plan document](#the-plan-document), where there is one, with which version was approved over it (see [The plan's text](#the-plans-text)), and then the steps, drawn as the timeline's row draws them, with **From an earlier run.** over them where the session's newest run did not write them. Under the count, a dim line where the newest run ended with steps left, such as **Ended with 2 of 5 steps done.**, gone again while a run is under way. Under the plan, **Copy Plan**.
 5. **Each sub-agent's plan** of the session's newest run, under its name and its state, **Working**, **Waiting for an answer**, **Waiting**, **Ended**, **Failed** or **Stopped**, in the order they were started. A sub-agent with no plan is not listed.
 
 While steps are left, the page's title says how many are done, such as **Plan 2/5**. Nothing on the page is edited but the switches: to change the plan, tell the orchestrator, with **Send Message** while it works or in the next task.
 
-**Copy Plan** puts the plan on the clipboard as an export writes it, in Markdown, one list item a step with its mark, and says **Copied**. It copies the steps alone, not the explanation, as an export does.
+**Copy Plan** puts the plan on the clipboard, the document as it is shown and then the steps, in Markdown, one list item a step with its mark, and says **Copied**. It does not copy the explanation of the steps.
 
 ## A plan across a session's runs
 
@@ -70,7 +70,7 @@ An imported agent, or the request a command sends, may switch it on and never of
 
 ### While the run plans
 
-The orchestrator is told, in its instructions while it plans: to read what it needs, files, searches, the web and commands; to change nothing; to write the steps with **Keep a Plan**; and then to answer with the plan, saying what is to be done and how, the decisions it took, what will change, how it will be tested and what it assumed. Where the run has **Ask a Question**, it is also told to ask only what reading cannot answer. A sub-agent started while the run plans is told to read and change nothing.
+The orchestrator is told, in its instructions while it plans: to read what it needs, files, searches, the web and commands; to change nothing; to write the plan as a document with **Write a Plan**, saying the goal, what it found, the approach and why, what will change, how it will be checked, the risks and what is still open; to track the steps with **Keep a Plan** where that helps; and then to answer that the plan is ready. With a **Never Allow** rule on **Write a Plan**, it is told to write the steps and answer with the plan. Where the run has **Ask a Question**, it is also told to ask only what reading cannot answer. A sub-agent started while the run plans is told to read and change nothing.
 
 Every agent of the run, the orchestrator and each sub-agent, is held the same way:
 
@@ -106,15 +106,17 @@ Where no sandbox can be started, the test is asked about every time. Allowed, it
 
 ### Approving the plan
 
-When the orchestrator answers while the run plans, and its plan has a step not completed, the run asks, once every sub-agent has ended, **Approve the plan?** on a card of its own in the timeline, or in the [Activity window](agents.md#the-activity-window) for a command's run started with `--ask-window`. The card shows the plan as it stands and the orchestrator's answer under it; where a model bound to the role `planner` planned and another model does the work, it says so, **Planned by …. … does the work.** It has a field, **What to change**, and three answers:
+When the orchestrator answers while the run plans, the run asks, once every sub-agent has ended, **Approve the plan?** where there is a plan to approve: the orchestrator wrote [the plan document](#the-plan-document), its steps are not all completed, or its answer reads as a plan, with at least 600 characters, a heading or a list. Where it wrote no document, its answer is kept as the document's next version, and the timeline says so: **Plan kept from the answer, version 1: Tidy the notes**. The question is on a card of its own in the timeline, or in the [Activity window](agents.md#the-activity-window) for a command's run started with `--ask-window`. The card names the version it asks about, as in **Approve the plan, version 2?**, and shows the document and the steps under it, where there are any; where a model bound to the role `planner` planned and another model does the work, it says so, **Planned by …. … does the work.** It has a field, **What to change**, and three answers:
 
 | Answer | What happens |
 | --- | --- |
-| **Approve** | The refusals end, the model is told the plan was approved and to go on with it, and the same run goes on to do the work, each call asked about or not as the settings, rules and trust levels say. The session's plan is approved |
+| **Approve** | The refusals end, the model is told the plan was approved and to go on with it, and the same run goes on to do the work, each call asked about or not as the settings, rules and trust levels say. The session's plan is approved, in the version the card showed |
 | **Send Back With Words** | The words in **What to change** are your message to the run, and it plans on. Sent back with no words, the model is told to ask what to change, or to revise the plan |
 | **Stop** | The run is stopped |
 
-A run that answers while it plans with no plan, or with a plan whose every step is completed, ends as any run, with no card: it changed nothing, so there is nothing to approve. The session still plans first, and its next run plans again. A model that marks its steps completed while it plans, though the calls that would have done them were refused, ends this way too: the refused calls are in the timeline, and nothing was changed.
+A run that answers while it plans with none of these, such as a short question back to you, ends with its answer and no card, and says **Plan first is on and no plan is approved yet: nothing was changed.** The session still plans first, and its next run plans again.
+
+An answer from a window or a terminal that still shows an older version is refused, in words that name both versions, and the question stands for the newest.
 
 The question waits for **Approval wait (seconds)** (`approval.wait_seconds`), as every question of a run does. On a terminal, `tureen run` asks it in its own way: see [On the command line](#on-the-command-line).
 
@@ -132,9 +134,9 @@ The session's plan was not approved, so its next run plans first again.
 
 ### The plan's text
 
-The answer that ended planning, with its approach, decisions, changes, tests and assumptions, is the plan's text. Approved, it is kept with the session's approval:
+The version of [the plan document](#the-plan-document) you approve is the plan's text. It is kept with the session's approval:
 
-- **On the Plan page,** over the steps, under **Approved on …** with the date and time.
+- **On the Plan page,** over the steps, under **Approved: version 2** and **Approved on …** with the date and time. The orchestrator may change the document after the approval, and nothing is asked: the page then shows the newest version under **Changed since you approved it (version 2 approved)**, and **Show the Approved Version** puts the approved one in its place, **Show the Newest Version** the newest again.
 - **Given to later runs** with the plan, while the plan has steps not completed: whole where it fits what the model reads of one result (see [Limits](agents.md#limits)), else kept once under a handle, which the note names with how to read it. A summary keeps what the run was given of it.
 - **In place of the one before** when a plan is approved again, after **Plan Again** or with `--plan-first`.
 
@@ -199,7 +201,7 @@ It counts the plan the run wrote, or the session's plan it was given and did not
 ## On the command line
 
 - **`tureen run`** prints the plan under **Plan:** as it changes, a step a line with its mark, `[x]` done, `[>]` in progress and `[ ]` pending; a sub-agent's under its name.
-- **`tureen run --plan-first`** switches Plan first on for the run, and plans again in a session already approved. The terminal asks **Approve the plan?** with the plan and the answer: `y` approves it, `e` sends it back, with a line of words read next (**What to change:**), and `n` stops the run. Enter alone is asked again, so that a stray key neither approves nor stops; the end of input, or three answers not understood, leave it unanswered. With no terminal and without `--ask-window`, the run plans, ends with the plan as its answer and status 3, and says: **--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window.**
+- **`tureen run --plan-first`** switches Plan first on for the run, and plans again in a session already approved. The terminal asks **Approve the plan?** with the document and the steps: `y` approves it, `e` sends it back, with a line of words read next (**What to change:**), and `n` stops the run. Enter alone is asked again, so that a stray key neither approves nor stops; the end of input, or three answers not understood, leave it unanswered. With no terminal and without `--ask-window`, the run plans, ends with the plan as its answer and status 3, and says: **--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window.**
 - **`tureen history show`** prints each agent's plan as it last stood, why a plan was not approved, the note where the orchestrator's model took over, and where a run ended with steps left.
 - **`tureen history plan`** prints an agent's session's plan as the Plan page shows it: how many steps are done, **From an earlier run.** where it applies, the explanation, a line a step, the approved text under **Approved on …**, and each sub-agent's plan of the newest run. With `--json`, the plan as Tureen's background service gives it.
 

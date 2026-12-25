@@ -107,7 +107,7 @@ class PlanningTests(PlanFirstCase):
                 self.assertIn(PLANNING_WORDS, result['content'])
         # The instructions are in the system prompt of every request while it plans.
         for request in self.calls:
-            self.assertIn(plan_first.INSTRUCTIONS, self.system(request))
+            self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
         self.assertIsNone(self.db.runs.get_session(task['contextId'])['plan_approval'])
         self.assertWellFormed(task_id)
 
@@ -129,7 +129,7 @@ class PlanningTests(PlanFirstCase):
         # The instructions are gone: the one change of the system prompt; the note follows the answer, the same
         # bytes in each later request.
         for request in after:
-            self.assertNotIn(plan_first.INSTRUCTIONS, self.system(request))
+            self.assertNotIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
             self.assertEqual(times(request['messages'], plan_first.APPROVED_NOTE), 1)
         said = [message['content'] for message in after[0]['messages']]
         self.assertEqual(said[said.index(ANSWER) + 1], plan_first.APPROVED_NOTE)
@@ -156,13 +156,13 @@ class PlanningTests(PlanFirstCase):
         self.assertEqual(given['content'], plans.note_words(given['plan'], ANSWER))
         self.assertIn('\n\n' + plans.APPROVED + '\n' + ANSWER, given['content'])
         for request in sent:
-            self.assertNotIn(plan_first.INSTRUCTIONS, self.system(request))
+            self.assertNotIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
         # Plan Again: the mark is gone, and the next run plans first.
         self.engine.update_session({'contextId': context_id, 'planAgain': True})
         self.assertIsNone(self.db.runs.get_session(context_id)['plan_approval'])
         third, sent = self.later(context_id, [piece(calls=[call('kit_write', key='k', lines=['z'])]), done()],
                                  [piece('Planned.'), done()])
-        self.assertIn(plan_first.INSTRUCTIONS, self.system(sent[0]))
+        self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(sent[0]))
         self.assertEqual(self.kit['kit_write'].calls, [{'key': 'k', 'lines': ['y']}])
         # Given SECOND, still with a step not completed, as the plan as it stands: its answer asks again.
         self.assertEqual(third['status']['state'], rec.INPUT_REQUIRED)
@@ -207,7 +207,7 @@ class PlanningTests(PlanFirstCase):
         again = self.respond(task['id'], (plan_first.REVISE, '  Use the other notes.  '))
         self.assertEqual(again['status']['state'], rec.INPUT_REQUIRED)  # the plan written again asks again
         request = self.calls[before]
-        self.assertIn(plan_first.INSTRUCTIONS, self.system(request))
+        self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
         said = [message['content'] for message in request['messages']]
         self.assertEqual(said[said.index(ANSWER) + 1], 'Use the other notes.')
         value, = answered_of(self, task['id'])
@@ -268,7 +268,7 @@ class PlanningTests(PlanFirstCase):
         self.assertEqual((ours.get('note'), ours.get(plan_first.NOT_APPROVED)),
                          ('The plan was not approved: nobody could be asked.', plan_first.NOBODY))
         self.assertEqual(self.answer_text(task['id']), [rec.text_part(ANSWER)])
-        self.assertIn(plan_first.INSTRUCTIONS, self.system(self.calls[0]))
+        self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(self.calls[0]))
         self.assertIsNone(self.db.runs.get_session(task['contextId'])['plan_approval'])
         self.assertEqual(plan_first.unapproved_words(plan_first.NOBODY), ours['note'])
 
@@ -285,7 +285,7 @@ class PlanningTests(PlanFirstCase):
                               [piece(ANSWER), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(self.kit['kit_write'].calls, [{'key': 'k', 'lines': ['x']}])
-        self.assertNotIn(plan_first.INSTRUCTIONS, self.system(self.calls[0]))
+        self.assertNotIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(self.calls[0]))
 
 
 class SameInEveryStretchTests(PlanFirstCase):
@@ -308,11 +308,11 @@ class SameInEveryStretchTests(PlanFirstCase):
         self.assertEqual(ended['status']['state'], rec.COMPLETED)
         self.assertEqual(self.kit['kit_write'].calls, [{'key': 'k', 'lines': ['y']}])
         for request in self.calls[before:]:
-            self.assertNotIn(plan_first.INSTRUCTIONS, self.system(request))
+            self.assertNotIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
         self.assertEqual(begun_of(self, second['id']), [])
         # The next run plans.
         third, sent = self.later(context_id, [piece('Planned.'), done()])
-        self.assertIn(plan_first.INSTRUCTIONS, self.system(sent[0]))
+        self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(sent[0]))
         self.assertEqual(len(begun_of(self, third['id'])), 1)
 
     def test_a_mark_another_run_wrote_does_not_end_this_run_s_planning(self):
@@ -326,7 +326,7 @@ class SameInEveryStretchTests(PlanFirstCase):
         self.assertEqual(again['status']['state'], rec.INPUT_REQUIRED)  # asked again: it still plans
         self.assertEqual(self.kit['kit_write'].calls, [])
         for request in self.calls[before:]:
-            self.assertIn(plan_first.INSTRUCTIONS, self.system(request))
+            self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
 
     def test_an_engine_started_again_mid_planning_still_plans(self):
         task = self.planned()
@@ -341,7 +341,7 @@ class SameInEveryStretchTests(PlanFirstCase):
                    if (event.get('metadata') or {}).get(ev.TUREEN, {}).get('code') == PLANNING]
         self.assertEqual(len(refused), 1)
         for request in self.calls[before:]:
-            self.assertIn(plan_first.INSTRUCTIONS, self.system(request))
+            self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
         self.assertEqual(len(begun_of(self, task['id'])), 1)
 
 
@@ -409,7 +409,7 @@ class SubagentTests(SubagentCase):
         self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
         child = self.asked['Task A.']
         self.assertIn(plan_first.CHILD, child[0]['messages'][0]['content'])
-        self.assertNotIn(plan_first.INSTRUCTIONS, child[0]['messages'][0]['content'])
+        self.assertNotIn(plan_first.DOCUMENT_INSTRUCTIONS, child[0]['messages'][0]['content'])
         self.assertEqual(self.kit['kit_write'].calls, [])
         child_id = self.child_id(task['id'], 'a')
         refused = [event for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)

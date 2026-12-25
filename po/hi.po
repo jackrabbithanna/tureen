@@ -15338,6 +15338,13 @@ msgstr "योजना लिखें"
 msgid "Plan written, version {0}: {1}"
 msgstr "योजना लिखी गई, संस्करण {0}: {1}"
 
+#. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
+#. {1} the document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan kept from the answer, version {0}: {1}"
+msgstr "योजना उत्तर से रखी गई, संस्करण {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "प्रश्न पूछें"
@@ -15457,6 +15464,12 @@ msgstr "शब्दों के साथ वापस भेजें"
 msgid "Approve the plan?"
 msgstr "योजना स्वीकृत करें?"
 
+#. Translators: the heading of the card that asks for a plan's approval; {n} is the plan document's version.
+#: src/widgets/plan_question.py
+#, python-brace-format
+msgid "Approve the plan, version {n}?"
+msgstr "योजना, संस्करण {n} स्वीकृत करें?"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "योजना स्वीकृत नहीं हुई: पूछने के लिए कोई नहीं था।"
@@ -15464,6 +15477,16 @@ msgstr "योजना स्वीकृत नहीं हुई: पूछ�
 #: src/agent/plan_first.py
 msgid "The plan was not approved in time."
 msgstr "योजना समय पर स्वीकृत नहीं हुई।"
+
+#: src/agent/plan_first.py
+msgid "Plan first is on and no plan is approved yet: nothing was changed."
+msgstr "“पहले योजना” चालू है और अभी तक कोई योजना स्वीकृत नहीं हुई है: कुछ भी नहीं बदला गया।"
+
+#. Translators: an answer to "Approve the plan?" was refused; {0} is the version answered, {1} the newest one.
+#: src/agent/plan_first.py
+#, python-brace-format
+msgid "Your answer was for version {0} of the plan, and version {1} has been written since. Read it and answer again."
+msgstr "आपका उत्तर योजना के संस्करण {0} के लिए था, और उसके बाद संस्करण {1} लिखा गया है। उसे पढ़ें और फिर से उत्तर दें।"
 
 #: src/agent/plan_first.py
 msgid "The plan was not answered, so it was not approved."
@@ -15487,6 +15510,27 @@ msgstr "फिर से योजना बनाएँ"
 msgid "Approved on {date}"
 msgstr "{date} को स्वीकृत"
 
+#. Translators: over the plan document on the agent tab's Plan page; {n} is the number of its version.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved: version {n}"
+msgstr "स्वीकृत: संस्करण {n}"
+
+#. Translators: over the plan document on the agent tab's Plan page, where the agent changed it after the
+#. person approved it; {n} is the number of the version approved.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Changed since you approved it (version {n} approved)"
+msgstr "आपकी स्वीकृति के बाद बदली गई (संस्करण {n} स्वीकृत)"
+
+#: src/widgets/plan_page.py
+msgid "Show the Approved Version"
+msgstr "स्वीकृत संस्करण दिखाएँ"
+
+#: src/widgets/plan_page.py
+msgid "Show the Newest Version"
+msgstr "नवीनतम संस्करण दिखाएँ"
+
 #: src/cli/run.py
 msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
 msgstr "कुछ भी बदलने से पहले योजना बनाएँ, और योजना के स्वीकृत होने की प्रतीक्षा करें; जिस सत्र की योजना स्वीकृत हो चुकी है, उसमें फिर से योजना बनाएँ"
@@ -15506,6 +15550,12 @@ msgstr "रन रोकें"
 #: src/cli/approver.py
 msgid "The answer:"
 msgstr "उत्तर:"
+
+#. Translators: over a plan's text in a terminal, before its approval is asked; {0} is its version's number.
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The plan, version {0}:"
+msgstr "योजना, संस्करण {0}:"
 
 #: src/cli/approver.py
 #, python-brace-format

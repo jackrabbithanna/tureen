@@ -398,28 +398,39 @@ class RunContext:
         return self.request
 
     def plan_approval(self) -> Optional[dict]:
-        """The run's session's approval of its plan (`RunStore.approve_plan`'s mark: `{at, taskId, text}`), or None
-        (step 12, WP-285)."""
+        """The run's session's approval of its plan (`RunStore.approve_plan`'s mark: `{at, taskId, text, version?}`),
+        or None (step 12, WP-285)."""
         session = self._run.engine.run_store.get_session(self.context_id)
         return (session or {}).get('plan_approval')
 
-    def approve_plan(self, text: str) -> bool:
-        """Mark the run's session's plan approved, `text` the answer that ended planning, on the storage writer, told
-        to every connection as the session's change: the one write of the mark, the loop's as the person approves
-        (WP-285). Whether the session is there."""
+    def approve_plan(self, text: str, version: Optional[int] = None) -> bool:
+        """Mark the run's session's plan approved, `version` the plan document's the person approved (None for steps with
+        no document) and `text` its text, on the storage writer, told to every connection as the session's change: the
+        one write of the mark, the loop's as the person approves (WP-285). Whether the session is there."""
         engine = self._run.engine
-        approval = {'at': time.time(), 'taskId': self.task_id, 'text': text}
+        approval = {'at': time.time(), 'taskId': self.task_id, 'text': text,
+                    **({'version': version} if version is not None else {})}
         changed = engine.write(lambda: engine.run_store.approve_plan(self.context_id, approval))
         if changed:
             engine._sessions_changed([self.context_id])
         return bool(changed)
 
-    def write_plan_document(self, make, keep=()) -> tuple:
+    def write_plan_document(self, make) -> tuple:
         """Write the next version of the run's session's plan document (WP-330, `RunStore.write_plan_document`) on the
-        storage writer, as this run's: (the version without its text, whether it was written now). What `make` raised is
-        raised here."""
+        storage writer, as this run's: (the version without its text, whether it was written now). The version the
+        session's approval names is never removed for it (WP-331). What `make` raised is raised here."""
         engine = self._run.engine
-        return engine.write(lambda: engine.run_store.write_plan_document(self.context_id, self.task_id, make, keep))
+
+        def write():
+            approved = ((engine.run_store.get_session(self.context_id) or {}).get('plan_approval') or {}).get('version')
+            return engine.run_store.write_plan_document(self.context_id, self.task_id, make,
+                                                        () if approved is None else (approved,))
+        return engine.write(write)
+
+    def plan_document(self, version: Optional[int] = None) -> Optional[dict]:
+        """The run's session's plan document with its text, its newest version that is not superseded or the one numbered
+        `version` (`RunStore.plan_document`); None for none."""
+        return self._run.engine.run_store.plan_document(self.context_id, version)
 
     @staticmethod
     def artifact_url(file) -> str:

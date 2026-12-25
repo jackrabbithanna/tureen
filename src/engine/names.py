@@ -108,6 +108,9 @@ MARKED = 'marked'
 # Why an answer to a waiting run was refused (`data.reason` of its ClientNotPermittedError): it came from neither a
 # window nor the connection that started the run (decision 12 of step 4). The question stays open.
 NOT_YOURS = 'notYours'
+# Why an answer to a plan's question was refused (`data.reason` of its TaskGenerationMismatchError): it names an older
+# version of the plan document than the one the run now asks about (WP-331). The question stays open.
+PLAN_VERSION = 'planVersion'
 # Why a change of a session's own settings was refused (`data.reason` of its ClientNotPermittedError): a window
 # changes any session's, a command only those of a session a command made (origin `cli`), any other client none
 # (step 5's decision 8). A command says so in its own words (`cli.service`).

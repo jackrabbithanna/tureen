@@ -23,7 +23,8 @@ from .mcp_servers import (McpServerDatabase, migrate_accepted_definitions, migra
                           migrate_server_roots, migrate_server_sandbox, migrate_tool_names)
 from .recipe_store import RecipeDatabase, migrate_recipes
 from .rule_store import RuleDatabase, migrate_rules
-from .run_store import (CONDUCTOR_MARKS, RunDatabase, migrate_artifact_pages, migrate_plan_approval, migrate_plan_documents,
+from .run_store import (CONDUCTOR_MARKS, RunDatabase, migrate_artifact_pages, migrate_approved_documents,
+                        migrate_plan_approval, migrate_plan_documents,
                         migrate_quick_origin, migrate_runs)
 from .settings_store import SettingsDatabase, migrate_planner, migrate_refusal_fallback, migrate_roles, migrate_settings
 from .skill_store import SkillDatabase, migrate_skills, migrate_skills_installed, migrate_skills_updates
@@ -135,6 +136,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_skills_updates,
     # Version 46: the versions of each session's plan document (WP-330); none for every session.
     migrate_plan_documents,
+    # Version 47: the text of each approval kept as version 1 of its session's plan document (WP-331).
+    migrate_approved_documents,
 ]
 # The migrations that make again a table other tables' foreign keys name: run with foreign keys off, so that dropping
 # the old table deletes nothing that names it. Each checks the keys that name it before it commits.

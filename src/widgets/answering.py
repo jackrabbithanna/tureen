@@ -11,7 +11,8 @@ given meanwhile is held, and sent with the generation once it is read, or droppe
 waits. A pause is carried on at once; an approval, a limit or a role's model is kept until every question of the
 run's last stretch has its answer, then all are sent as one resume; so is an outside server's question
 (`server_question`), its form as filled in, the plan's question and the agent's (`ask_question`, WP-290). One answer is in flight at a time. A role's
-question has its picker (`role_picker.Pickers`), kept while it waits.
+question has its picker (`role_picker.Pickers`), kept while it waits. The plan's question names a version of the plan
+document, whose text is read here once by its number (`document`, WP-331) and drawn on its card.
 
 Who may answer is the engine's (WP-108): a window may answer any run, so the view only says when its buttons may be
 pressed (`may_answer`), and what the engine refuses is said in words. A run whose outside client asks its own user
@@ -25,11 +26,12 @@ from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.errors import TaskGenerationMismatchError
+from ..engine.names import PLAN_VERSION
 from ..run_words import boxes_of, walk
 from .approval_card import answer_payload, chosen, executors, role_chosen, role_question
 from .role_picker import Pickers, session_picker
 from .ask_question import ask_question, is_answer as agent_answer
-from .plan_question import is_answer as plan_answer, plan_question
+from .plan_question import asked as plan_asked, is_answer as plan_answer, plan_question
 from .server_question import is_answer, server_chosen, server_question
 
 
@@ -90,6 +92,11 @@ class Answering:
         # An answer given before the run's generation was read: (task id, the params' maker, the stale words,
         # the ids of the questions it answers, what is done once it is taken).
         self.held: Optional[tuple] = None
+        # The versions of the plan document the plan's questions name, by (session, version): the text, or None for one
+        # that is not there; one being read, or that could not be, is in `documents_reading` or `documents_failed`.
+        self.documents: dict = {}
+        self.documents_reading: set = set()
+        self.documents_failed: set = set()
         # A role question's picker, kept while its question waits.
         self.pickers = Pickers(self._picker)
         timeline.pickers = self.pickers.get
@@ -146,6 +153,8 @@ class Answering:
         self.pickers.keep({item.fields.get('interruptId') for run in (session.runs.values() if session else ())
                            for item in walk(run.root) if item.kind == rd.INTERRUPT
                            and item.fields.get('state') == rd.OPEN and not item.fields.get('ended')})
+        if changed:
+            self.documents_failed.clear()  # read again
         if reader is not None and changed:
             if waits(reader) and not self.answering:
                 self.read_generation(reader.task_id)
@@ -248,7 +257,8 @@ class Answering:
             if error is None and done is not None:
                 done()
             if isinstance(error, TaskGenerationMismatchError):
-                self.said(stale or str(error))
+                older = isinstance(error.data, dict) and error.data.get('reason') == PLAN_VERSION
+                self.said(str(error) if older else stale or str(error))
                 self.read_generation(task_id)
             else:
                 self.said(str(error) if error is not None else '')
@@ -299,12 +309,36 @@ class Answering:
         return {'title': tool['title'] if tool else name, 'host': self._host_name(host) if host else None,
                 'call': call, 'hosts': hosts}
 
+    def document(self, fields) -> dict:
+        """What the plan's question's card is told of the version it names: `document`, its text, None where it is not
+        there or could not be read; and `reading`, while it is being read, once for each version."""
+        version, session = plan_asked(fields).get('version'), self.session()
+        if type(version) is not int or session is None:
+            return {}
+        key = (session, version)
+        if key not in self.documents and key not in self.documents_failed and key not in self.documents_reading:
+            self.documents_reading.add(key)
+            engine = self.engine
+
+            def read(result, error):
+                self.documents_reading.discard(key)
+                if error is not None:
+                    self.documents_failed.add(key)
+                else:
+                    self.documents[key] = (result.get('document') or {}).get('text')
+                if not self.gone():
+                    self.refresh()
+            self.call(lambda: engine.session_plan_document({'contextId': session, 'version': version}), read)
+        return {'document': self.documents.get(key), 'reading': key in self.documents_reading}
+
     def labels(self, row, reader, note=None) -> dict:
         """What a question's row is told (`ApprovalRow`): whether it may be answered now, the choice kept, a note
         under it, and for one of the executor's the call it asks about."""
         said = {'ready': self.may_answer(row.task_id), 'note': note, **self.chosen(row)}
         if executors(row.fields):
             said.update(self.asked(row, reader))
+        if plan_question(row.fields):
+            said.update(self.document(row.fields))
         if asks_client(reader) and row.fields.get('state') == rd.OPEN and not row.fields.get('ended'):
             # Not ours to answer: no answer is offered, and the card says who answers.
             said.update(offer=False, note='\n'.join(text for text in (

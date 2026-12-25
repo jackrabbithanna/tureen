@@ -15396,6 +15396,13 @@ msgstr "Andika mpango"
 msgid "Plan written, version {0}: {1}"
 msgstr "Mpango umeandikwa, toleo la {0}: {1}"
 
+#. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
+#. {1} the document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan kept from the answer, version {0}: {1}"
+msgstr "Mpango umehifadhiwa kutoka kwa jibu, toleo la {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "Uliza swali"
@@ -15515,6 +15522,12 @@ msgstr "Rudisha kwa maneno"
 msgid "Approve the plan?"
 msgstr "Uidhinishe mpango?"
 
+#. Translators: the heading of the card that asks for a plan's approval; {n} is the plan document's version.
+#: src/widgets/plan_question.py
+#, python-brace-format
+msgid "Approve the plan, version {n}?"
+msgstr "Uidhinishe mpango, toleo la {n}?"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "Mpango haukuidhinishwa: hakuna aliyeweza kuulizwa."
@@ -15522,6 +15535,16 @@ msgstr "Mpango haukuidhinishwa: hakuna aliyeweza kuulizwa."
 #: src/agent/plan_first.py
 msgid "The plan was not approved in time."
 msgstr "Mpango haukuidhinishwa kwa wakati."
+
+#: src/agent/plan_first.py
+msgid "Plan first is on and no plan is approved yet: nothing was changed."
+msgstr "Panga kwanza imewashwa na hakuna mpango ulioidhinishwa bado: hakuna kilichobadilishwa."
+
+#. Translators: an answer to "Approve the plan?" was refused; {0} is the version answered, {1} the newest one.
+#: src/agent/plan_first.py
+#, python-brace-format
+msgid "Your answer was for version {0} of the plan, and version {1} has been written since. Read it and answer again."
+msgstr "Jibu lako lilikuwa la toleo la {0} la mpango, na toleo la {1} limeandikwa tangu wakati huo. Lisome na ujibu tena."
 
 #: src/agent/plan_first.py
 msgid "The plan was not answered, so it was not approved."
@@ -15545,6 +15568,27 @@ msgstr "Panga upya"
 msgid "Approved on {date}"
 msgstr "Uliidhinishwa {date}"
 
+#. Translators: over the plan document on the agent tab's Plan page; {n} is the number of its version.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved: version {n}"
+msgstr "Uliidhinishwa: toleo la {n}"
+
+#. Translators: over the plan document on the agent tab's Plan page, where the agent changed it after the
+#. person approved it; {n} is the number of the version approved.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Changed since you approved it (version {n} approved)"
+msgstr "Umebadilishwa tangu ulipouidhinisha (toleo la {n} liliidhinishwa)"
+
+#: src/widgets/plan_page.py
+msgid "Show the Approved Version"
+msgstr "Onyesha toleo lililoidhinishwa"
+
+#: src/widgets/plan_page.py
+msgid "Show the Newest Version"
+msgstr "Onyesha toleo jipya zaidi"
+
 #: src/cli/run.py
 msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
 msgstr "Panga kabla ya kubadilisha chochote, na usubiri mpango uidhinishwe; katika kipindi ambacho mpango wake uliidhinishwa, panga upya"
@@ -15564,6 +15608,12 @@ msgstr "simamisha uendeshaji"
 #: src/cli/approver.py
 msgid "The answer:"
 msgstr "Jibu:"
+
+#. Translators: over a plan's text in a terminal, before its approval is asked; {0} is its version's number.
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The plan, version {0}:"
+msgstr "Mpango, toleo la {0}:"
 
 #: src/cli/approver.py
 #, python-brace-format

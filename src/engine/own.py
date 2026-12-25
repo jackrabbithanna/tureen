@@ -94,8 +94,10 @@ DEFS: dict = {
                         'origin': {'enum': [*ORIGINS, QUICK]}, 'settings': {'type': 'object'},
                         'createdAt': TIME, 'updatedAt': TIME,
                         'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}}),
-    # A session's approval of its plan (step 12, WP-285): when, and in which run; its text is `sessions/plan`'s.
-    'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}}),
+    # A session's approval of its plan (step 12, WP-285): when, in which run, and which version of the plan document
+    # (WP-331; not there for steps approved with no document); its text is `sessions/plan`'s.
+    'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}},
+                            {'version': {'type': 'integer', 'minimum': 1}}),
     'SessionRow': _object({'contextId': ID, 'kind': {'enum': list(LISTED)}, 'title': {'type': 'string'},
                            'isPinned': {'type': 'boolean'}, 'updatedAt': TIME},
                           {'matchId': ID, 'snippet': {'type': 'string'}}),
@@ -1228,7 +1230,7 @@ def session(row: Optional[dict]) -> Optional[dict]:
 
 
 def plan_approval(value: Any) -> Optional[dict]:
-    """A session's approval of its plan as a record gives it (`{at, taskId}`, WP-285), from its row's column; None for
+    """A session's approval of its plan as a record gives it (`{at, taskId, version?}`, WP-285), from its row's column; None for
     none. Its text is not given here: `sessions/plan` gives it."""
     found = value
     if isinstance(found, str):  # the column's JSON, read here: the window loads this module, and no store
@@ -1239,8 +1241,9 @@ def plan_approval(value: Any) -> Optional[dict]:
     if not isinstance(found, dict) or not isinstance(found.get('at'), (int, float)) \
             or isinstance(found.get('at'), bool) or not isinstance(found.get('text'), str):
         return None
-    task_id = found.get('taskId')
-    return {'at': rec.timestamp(found['at']), 'taskId': task_id if isinstance(task_id, str) and task_id else None}
+    task_id, version = found.get('taskId'), found.get('version')
+    return {'at': rec.timestamp(found['at']), 'taskId': task_id if isinstance(task_id, str) and task_id else None,
+            **({'version': version} if type(version) is int and version > 0 else {})}
 
 
 def plan_version(row: dict) -> dict:
