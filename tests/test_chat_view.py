@@ -4747,7 +4747,7 @@ class HostSearchViewTests(ToolCase):
         self.click(self.button(card, _('Allow Once')))
         self.settled(tab)
         bubble = self.reply(tab, 'Galdhøpiggen.')
-        self.assertEqual(self.chat.call_args.kwargs['tools'], [{'type': 'web_search', 'max_uses': 5, 'left': 20}])
+        self.assertEqual(self.chat.call_args.kwargs['tools'], [{'type': 'web_search', 'max_uses': 5, 'left': 100}])
         expected = [('Mountains in Norway', 'https://www.visitnorway.com/mountains/'),
                     ('tallest mountain', 'https://www.google.com/search?q=tallest+mountain')]
         pump_until(lambda: link_buttons(bubble.bubble_box) == expected, timeout=WAIT)
