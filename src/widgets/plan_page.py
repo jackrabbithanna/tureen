@@ -17,13 +17,14 @@ tab answers with `sessions/update`'s `planAgain`).
 **The plan document** (WP-331) is drawn over the steps as a reply is drawn, with steps or without (`show_document`): the
 session's, its newest version. Where a version was approved, a line over it says so, "Approved: version N", or, where the
 newest is another, "Changed since you approved it (version N approved)", with a button that shows the approved version in
-its place and goes back. Over the approved text a line says when it was approved. Where the agent cleared the document
+its place and goes back. Over the approved text a line says when it was approved. Where the document was cleared
 (WP-334) none is drawn, nor the approved text, and the line on the approval goes: the next run plans first again.
 
 **Copy Plan** (WP-287), under the session's plan and shown with it, puts the plan on the clipboard, the document as it is
 drawn and then the steps as an export writes them in Markdown (`markdown`), and says so as the app's other copies do (`feedback.copy_text`).
 **Open Plan** (WP-332), beside it where the session has a document, opens the plan's window (`plan_window`) at the version
-drawn: `open_plan(version)`, the tab's.
+drawn: `open_plan(version)`, the tab's. **Clear Plan…** (WP-322b), beside them where the session has a document and no run
+of it is at work or waits, asks, and on yes calls `clear_plan()`, the tab's.
 
 What it shows is given (`show`, `show_document`): the tab reads the plan from a run under way's events and from the
 engine's `sessions/plan` and `sessions/planDocument` (`agent_view`). `title()` is the page's title, with the count while steps are left."""
@@ -34,6 +35,7 @@ from gi.repository import Adw, Gtk, Pango
 
 from .. import run_words
 from ..markdown_view import MarkdownView
+from .agent_folders import ask
 from .feedback import copy_text
 from .timeline import PlanDrawing
 from .tool_switches import boxed
@@ -43,11 +45,13 @@ class PlanPage(Gtk.Box):
     """See the module. `changed()` is called when the person switches the plan."""
 
     def __init__(self, changed: Callable[[], Any], plan_again: Optional[Callable[[], Any]] = None,
-                 open_plan: Optional[Callable[[int], Any]] = None) -> None:
+                 open_plan: Optional[Callable[[int], Any]] = None,
+                 clear_plan: Optional[Callable[[], Any]] = None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.changed = changed
         self.plan_again = plan_again
         self.open_plan = open_plan
+        self.clear_plan = clear_plan
         self.restoring = False
         self.list = boxed(_('Plan'))
         self.switch = Adw.SwitchRow(title=_('Plan tool'), use_markup=False, title_lines=2,
@@ -80,6 +84,11 @@ class PlanPage(Gtk.Box):
         buttons = Adw.WrapBox(child_spacing=6, line_spacing=6)
         buttons.append(self.copy)
         buttons.append(self.open)
+        # Translators: a button that asks, and then takes a session's plan document away from its later runs.
+        self.clear = Gtk.Button(label=_('Clear Plan…'), visible=False)
+        self.clear.connect('clicked', self._ask_clear)
+        self.question: Optional[Adw.AlertDialog] = None  # Clear Plan's, while it is open
+        buttons.append(self.clear)
         self.plan_box.append(buttons)
         # Where Plan first is on and the session's plan was approved: the line, and Plan Again.
         self.approved_box = Gtk.Box(spacing=12, visible=False)
@@ -115,12 +124,13 @@ class PlanPage(Gtk.Box):
             self.plan_again()
 
     def show_document(self, document: Optional[dict], approval: Optional[dict], approved: Optional[str],
-                      plan_first: bool, cleared: bool = False) -> None:
+                      plan_first: bool, cleared: bool = False, at_work: bool = False) -> None:
         """Show the session's plan document (`document`, its newest version as `sessions/planDocument` gives it; None for
         none) and the approval of its plan (`approval`, `{at, taskId, version?}` as `sessions/plan` gives it, None for
         none, and `approved`, the approved text): the line and Plan Again where Plan first is on (`plan_first`) and it was
-        approved; over the document which version was approved, and the way to it where that is not the newest. Where the
-        agent `cleared` the document, an approval of one of its versions is as none."""
+        approved; over the document which version was approved, and the way to it where that is not the newest. Where it
+        was `cleared`, an approval of one of its versions is as none. Clear Plan is not offered while a run of the session is
+        `at_work` or waits."""
         before = self.approval
         self.approval = approval if isinstance(approval, dict) \
             and not (cleared and approval.get('version') is not None) else None
@@ -130,8 +140,21 @@ class PlanPage(Gtk.Box):
         self.again.set_sensitive(True)
         self.document = document if isinstance(document, dict) and isinstance(document.get('text'), str) else None
         self._approved = approved if isinstance(approved, str) and approved.strip() and self.approval is not None else None
+        self.clear.set_visible(self.document is not None and not at_work)
         self._show_document()
         self._show_plan_box()
+
+    def _ask_clear(self, _button) -> None:
+        if self.question is not None or self.clear_plan is None:
+            return
+
+        def closed() -> None:
+            self.question = None
+        self.question = ask(
+            self, _('Clear the Plan?'),
+            _('Later runs of this session are no longer given the plan document. Its versions are kept, and Open on '
+              'a version’s line in the timeline still shows them.'),
+            'clear', _('Clear Plan'), self.clear_plan, destructive=True, closed=closed)
 
     def _open(self, _button) -> None:
         number = self.approval.get('version') if self._swapped and self.approval is not None else (

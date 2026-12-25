@@ -30,7 +30,7 @@ from test_tool_policy import CHANGES, call
 NAME = 'planning.md'
 # The page's own words of emphasis, in bold, which are no label of the app's; every other bold span is the app's.
 EMPHASIS = {
-    'One for each session, every version kept.', 'A turn made again.', 'Cleared by the orchestrator',
+    'One for each session, every version kept.', 'A turn made again.', 'Cleared by the orchestrator', 'Cleared by you,',
     'The session\'s document.', 'In the timeline', 'In the timeline,', 'Never asked about, and not counted.',
     'Never asked about, and not counted', 'The switch', 'The switches:', 'The approval,',
     'A line where there is nothing to show:', 'for this session,', 'as a default,',
@@ -50,7 +50,7 @@ EMPHASIS = {
     'In Tureen, not in the working folder.', 'In an export.', 'It needs the steps\' tool.',
     'Later runs are told of it:', 'On all of it:', 'On words of it:', 'Once the document is cleared,', 'One line,',
     'Removed with the session.', 'Steps given as it starts.', 'The agent may revise the document,', 'The document,',
-    'The document:', 'The newest 50 versions are kept,', 'The steps,', 'Two buttons:', 'Unchanged,',
+    'The document:', 'The newest 50 versions are kept,', 'The steps,', 'The buttons:', 'Unchanged,',
     'What is refused.', 'What to do with it:', 'With no terminal', 'You do not edit the plan.',
     '[The plan document](#the-plan-document)', '[The steps](#the-steps)',
 }

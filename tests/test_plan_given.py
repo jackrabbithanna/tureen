@@ -162,6 +162,13 @@ class LaterRunTests(DocumentCase):
         fourth, _sent = self.later(session, [piece(calls=[writing(WHOLE)]), done()], [piece('Written.'), done()])
         self.assertEqual(self.results_of(fourth['id']), [documents.KEPT.format(3)])
 
+    def test_cleared_by_the_person_the_next_run_is_given_nothing(self):
+        session = self.first(writing(WHOLE))['contextId']
+        self.assertEqual(self.engine.clear_plan_document({'contextId': session}), {'cleared': True})
+        task, (request,) = self.later(session)
+        self.assertEqual(given_of(self, task['id']), [])
+        self.assertEqual(last_words(request), 'Again.')
+
     def test_too_long_for_a_result_it_is_named_by_a_handle_read_in_parts(self):
         self.db.settings.set(MAX_RESULT, 512)
         first = self.first(writing(LONG), tools=TOOLS)
@@ -221,6 +228,17 @@ class ApprovedTests(ApprovalCase):
         fourth, sent = self.later(session)
         self.assertNotIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(sent[0]))
         self.assertEqual(fourth['status']['state'], rec.COMPLETED)
+
+    def test_cleared_by_the_person_the_approval_stays_in_the_record_and_the_next_run_plans_first_again(self):
+        task = self.documented()
+        session = task['contextId']
+        self.approved(task)
+        mark = self.mark(session)
+        self.assertEqual(self.engine.clear_plan_document({'contextId': session}), {'cleared': True})
+        self.assertEqual(self.mark(session), mark)
+        second, sent = self.later(session, [piece(calls=[writing(CHANGED)]), done()], [piece('The plan is ready.'), done()])
+        self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(sent[0]))
+        self.assertEqual((second['status']['state'], self.facts(second['id'])['version']), (rec.INPUT_REQUIRED, 3))
 
     def test_cleared_while_the_run_plans_it_ends_as_with_none(self):
         cleared = [piece(calls=[writing(WHOLE)]), done()], [piece(calls=[writing('')]), done()]

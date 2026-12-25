@@ -3,15 +3,17 @@ the oldest removed past 50 but one in `keep`, their bound, gone with the session
 by one passage, in words where it does not fit, over a restart; a version whose turn was made again, kept and marked but
 no longer the session's document; a sub-agent, a recipe, a chat and an outside client without it; the plan's one switch;
 never asked about, not counted, run while planning, refused by a deny rule; an activity without the text; the definition's
-size; `sessions/planDocument` and the export."""
+size; `sessions/planDocument` and the export; and the person's own clearing, `sessions/clearPlanDocument` (WP-322b)."""
 import contextlib
 import json
 import sqlite3
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
 import engine_modes
+from engine_kind import WAIT, until
 from legacy_schema import database_at
 from src import run_store, run_words, tool_run
 from src.agent import plan as plans
@@ -24,6 +26,8 @@ from src.engine import events as ev
 from src.engine import reader as rd
 from src.engine import records as rec
 from src.engine.artifacts import read_whole
+from src.engine.errors import SessionNotFoundError, UnsupportedOperationError
+from src.engine.names import SESSION_BUSY
 from src.export import export_markdown
 from src.settings_policy import ASKING, PLAN_FIRST
 from src.tools import READ, ToolContext, ToolError
@@ -39,6 +43,7 @@ from test_upgrade import kept, kept_after
 
 WHOLE = '# Tidy the notes\n\nGoal: one list.\n\n## Open\n\nNothing.\n'
 SECOND = WHOLE.replace('one list', 'two lists')
+BUSY = 'A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan.'
 
 
 def writing(content):
@@ -431,6 +436,81 @@ class RunTests(DocumentCase):
     def test_no_list_of_tools_gives_it(self):
         for params in ({}, {'preset': presets.AGENT}):
             self.assertNotIn(documents.NAME, [tool['name'] for tool in self.engine.list_tools(params)['tools']])
+
+    def cleared(self, session):
+        return self.engine.clear_plan_document({'contextId': session})
+
+    def assertBusy(self, session):
+        with self.assertRaises(UnsupportedOperationError) as refused:
+            self.cleared(session)
+        self.assertEqual((refused.exception.message, refused.exception.data), (BUSY, {'reason': SESSION_BUSY}))
+
+    def test_the_person_clears_it_by_the_run_that_wrote_it_and_every_connection_is_told(self):
+        first = self.run_agent([piece(calls=[planning(*FIRST), writing(WHOLE)]), done()], [piece('Planned.'), done()])
+        session = first['contextId']
+        second = self.run_agent([piece('Fine.'), done()], prompt='Go on.', context_id=session)
+        logs = [self.db.runs.read_events(task['id']) for task in (first, second)]
+        steps = self.engine.session_plan({'contextId': session})['plan']
+        told: list = []
+        self.engine.listen_sessions(told.append)
+        self.assertEqual(self.cleared(session), {'cleared': True})
+        until(lambda: any(session in notice['contextIds'] for notice in told), WAIT)
+        found = self.document(session)
+        self.assertIsNone(found['document'])
+        # By the run that wrote the newest version, not the session's newest run; the version before is kept.
+        self.assertEqual([(row['version'], row['size'], row['taskId']) for row in found['versions']],
+                         [(2, 0, first['id']), (1, len(WHOLE), first['id'])])
+        self.assertEqual(self.document(session, version=1)['document']['text'], WHOLE)
+        # No event of a run that has ended, and the checklist as it was.
+        self.assertEqual([self.db.runs.read_events(task['id']) for task in (first, second)], logs)
+        self.assertEqual(self.engine.session_plan({'contextId': session})['plan'], steps)
+        self.assertNotIn('planDocument', json.loads(self.exported(session, 'json'))['conversation'])
+        # Cleared already: nothing is written.
+        self.assertEqual(self.cleared(session), {'cleared': False})
+        self.assertEqual(self.document(session), found)
+        self.restart()
+        self.assertEqual(self.document(session), found)
+
+    def test_the_person_s_clearing_goes_with_the_turn_that_wrote_the_document(self):
+        session = self.run_agent([piece(calls=[writing(WHOLE)]), done()], [piece('Planned.'), done()])['contextId']
+        self.assertEqual(self.cleared(session), {'cleared': True})
+        self.made_again(session, [piece('Fine.'), done()])
+        self.assertEqual([(row['version'], row['superseded']) for row in self.document(session)['versions']],
+                         [(2, True), (1, True)])
+        self.assertFalse(self.db.runs.plan_document_cleared(session))
+
+    def test_with_no_document_there_is_nothing_to_clear_and_no_session_is_refused(self):
+        session = self.run_agent([piece('Fine.'), done()])['contextId']
+        self.assertEqual(self.cleared(session), {'cleared': False})
+        self.assertEqual(self.document(session), {'document': None, 'versions': []})
+        with self.assertRaises(SessionNotFoundError):
+            self.cleared('no-such-session')
+
+    def test_the_person_s_clearing_is_refused_while_a_run_works_or_waits(self):
+        session = self.run_agent([piece(calls=[writing(WHOLE)]), done()], [piece('Planned.'), done()])['contextId']
+        go = threading.Event()
+        self.addCleanup(go.set)
+
+        def held(_kwargs):
+            go.wait(WAIT)
+            return iter([piece('Fine.'), done()])
+        self.script.append(held)
+        working = self.sent(send_params('Go on.', TARGET, context_id=session))
+        self.reach(working['id'], rec.WORKING)
+        self.assertBusy(session)
+        go.set()
+        self.reach(working['id'], rec.COMPLETED)
+        self.db.settings.set(PLAN_FIRST, True)
+        waiting = self.run_agent([piece(calls=[writing(SECOND)]), done()], [piece('Ready.'), done()], prompt='Plan it.',
+                                 context_id=session)
+        self.assertEqual(waiting['status']['state'], rec.INPUT_REQUIRED)
+        self.assertBusy(session)
+        self.assertEqual([row['version'] for row in self.document(session)['versions']], [2, 1])
+        self.engine.cancel_task({'id': waiting['id']})
+        self.reach(waiting['id'], rec.CANCELED)
+        self.assertEqual(self.cleared(session), {'cleared': True})
+        self.assertEqual([(row['version'], row['taskId']) for row in self.document(session)['versions']][0],
+                         (3, waiting['id']))
 
 
 class RunTestsOverSocket(engine_modes.OverSocket, RunTests):

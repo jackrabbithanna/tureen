@@ -17058,6 +17058,32 @@ msgstr ""
 msgid "Open Plan"
 msgstr ""
 
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr ""
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr ""
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr ""
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr ""
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr ""
+
 #: src/widgets/plan_window.py
 msgid "Added"
 msgstr ""
@@ -17182,7 +17208,7 @@ msgid "This version is no longer kept."
 msgstr ""
 
 #: src/widgets/plan_window.py
-msgid "The agent cleared the plan here."
+msgid "The plan was cleared here."
 msgstr ""
 
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in

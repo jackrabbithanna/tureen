@@ -15341,6 +15341,32 @@ msgstr "계획 버전 {n}을(를) 승인할까요?"
 msgid "Open Plan"
 msgstr "계획 열기"
 
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr "계획 지우기…"
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr "계획을 지울까요?"
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr "이 세션의 이후 실행에는 더 이상 계획 문서가 주어지지 않습니다. 문서의 버전은 보관되며, 타임라인에서 버전 줄의 “열기”로 계속 볼 수 있습니다."
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr "계획 지우기"
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr "이 세션의 실행이 작업 중이거나 답변을 기다리고 있습니다. 먼저 중지하거나 답변한 다음 계획을 지우세요."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr "계획을 지우지 못했습니다: {0}"
+
 #: src/widgets/plan_window.py
 msgid "Added"
 msgstr "추가됨"
@@ -15465,8 +15491,8 @@ msgid "This version is no longer kept."
 msgstr "이 버전은 더 이상 보관되지 않습니다."
 
 #: src/widgets/plan_window.py
-msgid "The agent cleared the plan here."
-msgstr "에이전트가 여기에서 계획을 지웠습니다."
+msgid "The plan was cleared here."
+msgstr "여기에서 계획이 지워졌습니다."
 
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".

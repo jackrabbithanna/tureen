@@ -62,7 +62,8 @@ The Plan page (step 12, WP-283) shows the session's plan and the newest run's su
 is under way it reads them from the run's events as the timeline folds them (`plan-changed`, `run-changed`), with no
 call for each; what the run has not written, a plan of an earlier run, from the engine's `sessions/plan`
 (`_read_plan`), called once when the tab learns of the run. The plan document, which no event holds, is read beside it
-(`sessions/planDocument`, WP-331), and again as a run writes a version. With no run under way, the page is that call's answer,
+(`sessions/planDocument`, WP-331), and again as a run writes a version and as the engine says the session changed
+(`session_noticed`, WP-322b), which is all that tells of a document the person cleared. With no run under way, the page is that call's answer,
 called once when a session is opened in the tab and once when a run ends; an answer to an older call is not drawn.
 Its title carries the count while steps are left. A recipe's tab has no Plan page.
 """
@@ -1278,9 +1279,11 @@ class AgentTab(Gtk.Box):
         # `sessions/plan` asked, and the newest answer with what it was asked for.
         self.agents_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.agent_switches = AgentSwitches(self.agents_list, self._agents_switched)
-        self.plan_page = PlanPage(self._agents_switched, self._plan_again, self.rows.open_plan)
+        self.plan_page = PlanPage(self._agents_switched, self._plan_again, self.rows.open_plan, self._clear_plan)
         self._plan_key = None
         self._plan_asked = 0
+        self._plan_reading = False  # a read is on its way, and the session's change was noticed meanwhile
+        self._plan_noticed = False
         self._plan_read = (None, None)
         # What the session chooses of skills (WP-304), and their names as they are typed in the message.
         self.skills_page = SkillsPage(engine, self._call, self._skills_chosen, self._skills_listed, self._present)
@@ -2945,31 +2948,72 @@ class AgentTab(Gtk.Box):
                 self._read_plan(key)
         self._show_plan()
 
-    def _read_plan(self, key):
+    def session_noticed(self):
+        """The engine said the tab's session changed (`WindowLink`): its plan document is read again, which the person may
+        have cleared here or in another window (WP-322b), with no run to say so. One call a notice: after a read under
+        way, not beside it."""
+        if self._disposed or self.recipe is not None or self._plan_key is None:
+            return
+        if self._plan_reading:
+            self._plan_noticed = True
+        else:
+            self._read_plan(self._plan_key, document_alone=True)
+
+    def _read_plan(self, key, document_alone=False):
         """`sessions/plan` for the session of `key`, and its plan document (`document`), on a worker; its answer kept
         with `key` and drawn, unless another
-        read was asked since or the tab holds another session. A failure leaves the page as it was."""
+        read was asked since or the tab holds another session. With `document_alone` the document's call alone, its answer
+        put over the one kept. A failure leaves the page as it was, and so does a session that is gone."""
         if self.recipe is not None:
             return
         self._plan_asked += 1
+        self._plan_reading = True
         asked, engine = self._plan_asked, self.engine
 
         def read(result, error):
-            if asked != self._plan_asked or self._disposed or key[0] != self.strategy.chat_id:
+            if asked != self._plan_asked:
+                return
+            self._plan_reading = False
+            noticed, self._plan_noticed = self._plan_noticed, False
+            if self._disposed or key[0] != self.strategy.chat_id:
                 return
             if error is not None or not isinstance(result, dict):
                 log.warning('The plan of session %s could not be read: %s', key[0], error)
-                return
-            self._plan_read = (key, result)
-            self._show_plan()
+            elif not document_alone:
+                self._plan_read = (key, result)
+                self._show_plan()
+            elif result['versions'] and self._plan_read[0] is not None and self._plan_read[0][0] == key[0]:
+                # No version at all: there never was a document, or the session is gone, whose tab stays as it is.
+                self._plan_read = (self._plan_read[0], {**self._plan_read[1], **result})
+                self._show_plan()
+            if noticed:
+                self.session_noticed()
 
-        def both():
-            found = engine.session_plan({'contextId': key[0]})
+        def asks():
+            found = {} if document_alone else engine.session_plan({'contextId': key[0]})
             read = engine.session_plan_document({'contextId': key[0]})
-            stands = next((row for row in read.get('versions') or () if not row.get('superseded')), None)
-            return {**found, 'document': read.get('document'),
+            versions = read.get('versions') or []
+            stands = next((row for row in versions if not row.get('superseded')), None)
+            return {**found, 'document': read.get('document'), 'versions': versions,
                     'cleared': stands is not None and not stands.get('size')}
-        self._call(both, read)
+        self._call(asks, read)
+
+    def _clear_plan(self):
+        """Clear Plan (WP-322b), once the person said yes: the session's plan document cleared by the engine, whose notice
+        of the session's change draws the page again (`session_noticed`); a refusal is said in a toast."""
+        session, engine = self.strategy.chat_id, self.engine
+        if session is None or self.recipe is not None:
+            return
+        self.plan_page.clear.set_sensitive(False)  # one press
+
+        def done(_result, error):
+            if self._disposed:
+                return
+            self.plan_page.clear.set_sensitive(True)
+            if error is not None:
+                log.warning('The plan of session %s was not cleared: %s', session, error)
+                feedback.toast(self, _('The plan was not cleared: {0}').format(error))
+        self._call(lambda: engine.clear_plan_document({'contextId': session}), done)
 
     def _plan_again(self):
         """Plan Again (WP-285): the session's approval of its plan taken away (`sessions/update`'s `planAgain`), so
@@ -3015,7 +3059,8 @@ class AgentTab(Gtk.Box):
         read = found if isinstance(found, dict) and self._plan_key is not None and key is not None \
             and key[0] == self._plan_key[0] else {}
         self.plan_page.show_document(read.get('document'), read.get('approval'), read.get('text'),
-                                     self.guards.plan_first.row.get_active(), bool(read.get('cleared')))
+                                     self.guards.plan_first.row.get_active(), bool(read.get('cleared')),
+                                     reader is not None and self._status(reader) in UNDER_WAY)
         self.plan_tab.set_title(self.plan_page.title())
 
     def _loaded(self):

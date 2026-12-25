@@ -570,7 +570,7 @@ class PlanWindow(Adw.Window):
         self.view.update(text or '' if found is None else '')
         self.view.set_visible(found is None and bool(text))
         _said(self.nothing, '' if text or found is not None else _('This version is no longer kept.') if text is None
-              else _('The agent cleared the plan here.'))
+              else _('The plan was cleared here.'))
         child = self.changed.get_first_child()
         while child is not None:
             self.changed.remove(child)

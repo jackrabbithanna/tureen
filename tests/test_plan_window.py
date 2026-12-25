@@ -187,11 +187,17 @@ class PlanWindowTests(PlanWindowCase):
             row = plan.contents.get_row_at_index(index)
             self.assertTrue(row.get_focusable() and row.get_activatable())
             row.activate()  # as Enter on the row does
+
             # A jump is made once, by the layout as it is then. On a slow machine the document's height is still
             # growing as its labels are measured (it timed out once on CI's ARM runner), so the row is activated
-            # again until the layout has settled and the heading is where the jump put it.
-            pump_until(lambda index=index, row=row: self.in_view(plan, plan.headings[index]) or row.activate(),
-                       timeout=WAIT)
+            # again until the layout has settled and the heading is where the jump put it. The wait ends only with
+            # the heading in view: what activating a row answers is not read.
+            def there(index=index, row=row):
+                if self.in_view(plan, plan.headings[index]):
+                    return True
+                row.activate()
+                return False
+            pump_until(there, timeout=WAIT)
         # No checklist: no steps.
         self.assertFalse(plan.steps.get_visible())
 
@@ -469,7 +475,7 @@ class PlanWindowTests(PlanWindowCase):
         self.assertEqual(plan.drawn, (1, None))
         self.choose(plan.choice, 2)
         self.shows(tab, 2)
-        self.assertEqual((plan.nothing.get_text(), plan.view.get_visible()), (_('The agent cleared the plan here.'), False))
+        self.assertEqual((plan.nothing.get_text(), plan.view.get_visible()), (_('The plan was cleared here.'), False))
         self.assertFalse(plan.copy.get_sensitive() or plan.save.get_sensitive() or plan.toggle.get_visible())
         self.choose(plan.compared, 1)
         self.shows(tab, 2, 1)
@@ -482,6 +488,21 @@ class PlanWindowTests(PlanWindowCase):
         # What the engine says of a version whose turn was made again.
         self.assertEqual(plan.version_words({'version': 4, 'size': 9, 'superseded': True}, 3, set()),
                          _('Version {n} ({words})').format(n=4, words=_('from a replaced turn')))
+
+    def test_cleared_by_the_person_the_open_window_says_what_it_says_after_the_agent_s_clearing(self):
+        tab, plan = self.written(FIRST)
+        self.runtime.engine.clear_plan_document({'contextId': tab.strategy.chat_id})
+        cleared = _('Version {n} ({words})').format(n=2, words=_('cleared'))
+        pump_until(lambda: plan.choice.listed[0] == (2, cleared) and plan.banner.get_revealed(), timeout=WAIT)
+        self.assertEqual(plan.banner.get_title(), _('Version {n} has been written.').format(n=2))
+        self.assertEqual((plan.drawn, plan.view.get_visible()), ((1, None), True))  # nothing moved
+        self.choose(plan.choice, 2)
+        self.shows(tab, 2)
+        self.assertEqual((plan.nothing.get_text(), plan.view.get_visible()), (_('The plan was cleared here.'), False))
+        self.choose(plan.choice, 1)
+        self.shows(tab, 1)
+        self.assertIn('three places', words(plan.view))
+        pump_until(lambda: not tab.plan_page.open.get_visible(), timeout=WAIT)
 
     def test_it_closes_once_the_session_is_removed(self):
         tab, plan = self.written(FIRST)

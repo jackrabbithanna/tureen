@@ -15553,6 +15553,32 @@ msgstr "योजना, संस्करण {n} स्वीकृत कर�
 msgid "Open Plan"
 msgstr "योजना खोलें"
 
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr "योजना साफ़ करें…"
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr "योजना साफ़ करें?"
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr "इस सत्र के बाद के रन को अब योजना दस्तावेज़ नहीं दिया जाएगा। इसके संस्करण रखे जाते हैं, और टाइमलाइन में किसी संस्करण की पंक्ति पर “खोलें” उन्हें अब भी दिखाता है।"
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr "योजना साफ़ करें"
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr "इस सत्र का एक रन काम कर रहा है या उत्तर की प्रतीक्षा में है। पहले उसे रोकें या उसका उत्तर दें, फिर योजना साफ़ करें।"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr "योजना साफ़ नहीं की गई: {0}"
+
 #: src/widgets/plan_window.py
 msgid "Added"
 msgstr "जोड़ा गया"
@@ -15677,8 +15703,8 @@ msgid "This version is no longer kept."
 msgstr "यह संस्करण अब रखा नहीं गया है।"
 
 #: src/widgets/plan_window.py
-msgid "The agent cleared the plan here."
-msgstr "एजेंट ने यहाँ योजना साफ़ की।"
+msgid "The plan was cleared here."
+msgstr "योजना यहाँ साफ़ की गई।"
 
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".

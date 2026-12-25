@@ -15817,6 +15817,32 @@ msgstr "الموافقة على الخطة، الإصدار {n}؟"
 msgid "Open Plan"
 msgstr "فتح الخطة"
 
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr "مسح الخطة…"
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr "هل تريد مسح الخطة؟"
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr "لن تُعطى عمليات التشغيل اللاحقة في هذه الجلسة وثيقة الخطة بعد الآن. تُحفظ إصداراتها، ولا يزال زر «فتح» في سطر الإصدار ضمن المخطط الزمني يعرضها."
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr "مسح الخطة"
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr "هناك تشغيل في هذه الجلسة يعمل أو ينتظر إجابة. أوقفه أو أجب عنه أولًا، ثم امسح الخطة."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr "لم تُمسح الخطة: {0}"
+
 #: src/widgets/plan_window.py
 msgid "Added"
 msgstr "أُضيف"
@@ -15941,8 +15967,8 @@ msgid "This version is no longer kept."
 msgstr "لم يعد هذا الإصدار محفوظًا."
 
 #: src/widgets/plan_window.py
-msgid "The agent cleared the plan here."
-msgstr "مسح الوكيل الخطة هنا."
+msgid "The plan was cleared here."
+msgstr "مُسحت الخطة هنا."
 
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".

@@ -15571,6 +15571,32 @@ msgstr "Planın {n}. sürümü onaylansın mı?"
 msgid "Open Plan"
 msgstr "Planı Aç"
 
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr "Planı Temizle…"
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr "Plan temizlensin mi?"
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr "Bu oturumun sonraki çalıştırmalarına artık plan belgesi verilmez. Sürümleri saklanır ve zaman çizelgesinde bir sürümün satırındaki “Aç” onları göstermeye devam eder."
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr "Planı Temizle"
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr "Bu oturumun bir çalıştırması çalışıyor veya yanıt bekliyor. Önce onu durdurun veya yanıtlayın, ardından planı temizleyin."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr "Plan temizlenmedi: {0}"
+
 #: src/widgets/plan_window.py
 msgid "Added"
 msgstr "Eklendi"
@@ -15695,8 +15721,8 @@ msgid "This version is no longer kept."
 msgstr "Bu sürüm artık saklanmıyor."
 
 #: src/widgets/plan_window.py
-msgid "The agent cleared the plan here."
-msgstr "Ajan planı burada temizledi."
+msgid "The plan was cleared here."
+msgstr "Plan burada temizlendi."
 
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".

@@ -15623,6 +15623,32 @@ msgstr "Approvare il piano, versione {n}?"
 msgid "Open Plan"
 msgstr "Apri piano"
 
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr "Cancella piano…"
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr "Cancellare il piano?"
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr "Le esecuzioni successive di questa sessione non ricevono più il documento del piano. Le sue versioni sono conservate e «Apri» sulla riga di una versione nella sequenza temporale le mostra ancora."
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr "Cancella piano"
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr "Un’esecuzione di questa sessione è al lavoro o attende una risposta. Interrompila o rispondi prima, poi cancella il piano."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr "Il piano non è stato cancellato: {0}"
+
 #: src/widgets/plan_window.py
 msgid "Added"
 msgstr "Aggiunto"
@@ -15747,8 +15773,8 @@ msgid "This version is no longer kept."
 msgstr "Questa versione non è più conservata."
 
 #: src/widgets/plan_window.py
-msgid "The agent cleared the plan here."
-msgstr "L’agente ha cancellato il piano qui."
+msgid "The plan was cleared here."
+msgstr "Il piano è stato cancellato qui."
 
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".

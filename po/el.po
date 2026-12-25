@@ -15651,6 +15651,32 @@ msgstr "Έγκριση του σχεδίου, έκδοση {n};"
 msgid "Open Plan"
 msgstr "Άνοιγμα σχεδίου"
 
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr "Εκκαθάριση σχεδίου…"
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr "Εκκαθάριση του σχεδίου;"
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr "Οι επόμενες εκτελέσεις αυτής της συνεδρίας δεν λαμβάνουν πλέον το έγγραφο σχεδίου. Οι εκδόσεις του διατηρούνται και το «Άνοιγμα» στη γραμμή μιας έκδοσης στο χρονολόγιο τις εμφανίζει ακόμη."
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr "Εκκαθάριση σχεδίου"
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr "Μια εκτέλεση αυτής της συνεδρίας εργάζεται ή περιμένει απάντηση. Διακόψτε την ή απαντήστε της πρώτα και μετά εκκαθαρίστε το σχέδιο."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr "Το σχέδιο δεν εκκαθαρίστηκε: {0}"
+
 #: src/widgets/plan_window.py
 msgid "Added"
 msgstr "Προστέθηκε"
@@ -15775,8 +15801,8 @@ msgid "This version is no longer kept."
 msgstr "Αυτή η έκδοση δεν διατηρείται πλέον."
 
 #: src/widgets/plan_window.py
-msgid "The agent cleared the plan here."
-msgstr "Ο πράκτορας εκκαθάρισε το σχέδιο εδώ."
+msgid "The plan was cleared here."
+msgstr "Το σχέδιο εκκαθαρίστηκε εδώ."
 
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".

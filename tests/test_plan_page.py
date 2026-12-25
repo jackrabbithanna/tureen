@@ -6,11 +6,13 @@ orchestrator gives a sub-agent (WP-284), in its group and on the page before the
 ended with its plan's steps left (WP-286), said under the count and under its last reply, or after Stopped. Copy Plan
 (WP-287), which copies what an export writes of the plan, and is not shown with none. The model bound to the role
 planner (WP-289): named on the plan's card beside the run's own, the note where the run's own took over, each reply's
-model, and the role's row on the Models page. A real window over a
+model, and the role's row on the Models page. Clear Plan… (WP-322b), and the page drawn again from the engine's notice. A
+real window over a
 real engine, the host's chat scripted and held turn by turn. Needs a display."""
 from gettext import gettext as _, ngettext
 import threading
 import unittest
+from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gtk
 
@@ -25,7 +27,7 @@ from src.widgets.plan_question import PlanQuestionCard, plan_question
 from provider_fixture import provider_patch
 from test_agent_subagents import spawn, wait
 from test_agent_view import WAIT, AgentCase
-from test_chat_view import answer, calls, silent
+from test_chat_view import answer, calls, find, silent
 from test_ui import pump_until
 
 NONE = 'No plan yet. The agent writes one for work of several steps.'
@@ -612,6 +614,119 @@ class PlanPageTests(AgentCase):
         session = {'contextId': tab.strategy.chat_id}
         self.assertEqual(self.runtime.engine.session_plan(session)['approval']['version'], 1)
         self.assertIsNone(self.runtime.engine.session_plan_document(session)['document'])
+
+    def documented(self):
+        """A tab whose run wrote a plan document and ended, on its Plan page, Clear Plan offered: (window, tab, page)."""
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        self.assertFalse(page.clear.get_visible())  # no document
+        self.begin(tab, 'Plan it.', calls({'function': {'name': 'write_plan', 'arguments': {
+            'content': '# Tidy\n\nOne list.'}}}), answer('Written.'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.show_page(tab, 'plan')
+        pump_until(lambda: page.clear.get_mapped() and 'One list.' in words(page.document_text), timeout=WAIT)
+        return window, tab, page
+
+    def ask_clear(self, page):
+        """Clear Plan pressed: its question, once it is shown."""
+        self.click(page.clear)
+        pump_until(lambda: page.question is not None and page.question.get_mapped(), timeout=WAIT)
+        return page.question
+
+    def press(self, dialog, label):
+        """A response of a question, pressed as the person does."""
+        pump_until(lambda: any(button.get_label() == label and button.get_mapped() for button in find(dialog, Gtk.Button)),
+                   timeout=WAIT)
+        next(button for button in find(dialog, Gtk.Button) if button.get_label() == label).emit('clicked')
+
+    def test_clear_plan_asks_and_on_yes_the_document_leaves_the_page_by_the_engine_s_notice(self):
+        window, tab, page = self.documented()
+        session = {'contextId': tab.strategy.chat_id}
+        engine = self.runtime.engine
+        self.assertEqual(page.clear.get_label(), _('Clear Plan…'))
+        dialog = self.ask_clear(page)
+        self.assertEqual((dialog.get_heading(), dialog.get_body()), (_('Clear the Plan?'), _(
+            'Later runs of this session are no longer given the plan document. Its versions are kept, and Open on '
+            'a version’s line in the timeline still shows them.')))
+        self.assertEqual((dialog.get_response_label('clear'), dialog.get_response_appearance('clear'),
+                          dialog.get_default_response(), dialog.get_close_response()),
+                         (_('Clear Plan'), Adw.ResponseAppearance.DESTRUCTIVE, 'cancel', 'cancel'))
+        with patch.object(engine, 'clear_plan_document', wraps=engine.clear_plan_document) as asked:
+            self.press(dialog, _('Cancel'))
+            pump_until(lambda: page.question is None, timeout=WAIT)
+            asked.assert_not_called()
+            self.assertIsNotNone(engine.session_plan_document(session)['document'])
+            dialog = self.ask_clear(page)
+            self.press(dialog, _('Clear Plan'))
+            pump_until(lambda: not page.document_text.get_visible() and not page.clear.get_visible()
+                       and not page.open.get_visible() and texts(page.line) == [_(NONE)]
+                       and page.clear.get_sensitive(), timeout=WAIT)
+            asked.assert_called_once_with(session)
+        self.assertEqual([row['size'] for row in engine.session_plan_document(session)['versions']], [0, 17])
+
+    def test_a_document_cleared_elsewhere_leaves_the_page_and_a_notice_costs_one_call(self):
+        window, tab, page = self.documented()
+        session = {'contextId': tab.strategy.chat_id}
+        engine = self.runtime.engine
+        pump_until(lambda: not tab._plan_reading and tab._plan_read[0] == tab._plan_key
+                   and not window.link._reload_source, timeout=WAIT)
+        plans_asked = self.counted(tab)
+        with patch.object(engine, 'session_plan_document', wraps=engine.session_plan_document) as asked:
+            engine.clear_plan_document(session)
+            pump_until(lambda: not page.document_text.get_visible() and not page.clear.get_visible(), timeout=WAIT)
+            asked.assert_called_once_with(session)
+        self.assertEqual(plans_asked, [])
+
+    def test_a_notice_while_the_plan_is_read_is_read_after_it(self):
+        window, tab, page = self.documented()
+        session = {'contextId': tab.strategy.chat_id}
+        engine = self.runtime.engine
+        pump_until(lambda: not tab._plan_reading and not window.link._reload_source, timeout=WAIT)
+        go = threading.Event()
+        self.addCleanup(go.set)
+        real, asked = engine.session_plan_document, []
+
+        def slow(params, *args, **kwargs):
+            asked.append(params)
+            read = real(params, *args, **kwargs)  # as it stood before the clearing
+            if len(asked) == 1:
+                go.wait(WAIT)
+            return read
+        with patch.object(engine, 'session_plan_document', side_effect=slow):
+            tab._read_plan(tab._plan_key)
+            pump_until(lambda: len(asked) == 1, timeout=WAIT)
+            engine.clear_plan_document(session)
+            pump_until(lambda: tab._plan_noticed, timeout=WAIT)
+            go.set()
+            pump_until(lambda: not page.document_text.get_visible() and not tab._plan_reading, timeout=WAIT)
+        self.assertEqual(asked, [session] * 2)
+
+    def test_clear_plan_is_not_offered_while_a_run_works_and_a_refusal_is_said(self):
+        window, tab, page = self.documented()
+        go = threading.Event()
+        self.addCleanup(go.set)
+
+        def chat(**kwargs):
+            go.wait(WAIT)
+            return answer('Fine.')(**kwargs)
+        dialog = self.ask_clear(page)  # open as a run begins
+        self.chat.side_effect = chat
+        self.begin(tab, 'Go on.')
+        pump_until(lambda: tab._plan_key is not None and tab._plan_key[2] and not page.clear.get_visible(), timeout=WAIT)
+        self.assertTrue(page.document_text.get_visible())
+        said: list = []
+        with patch.object(window.toast_overlay, 'add_toast', side_effect=said.append):
+            self.press(dialog, _('Clear Plan'))
+            pump_until(lambda: bool(said), timeout=WAIT)
+        self.assertEqual([toast.get_title() for toast in said], [_('The plan was not cleared: {0}').format(
+            _('A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan.'))])
+        self.assertTrue(page.document_text.get_visible())
+        go.set()
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        pump_until(lambda: page.clear.get_visible() and page.clear.get_sensitive(), timeout=WAIT)
 
     def test_the_card_waits_for_the_document_and_draws_the_answer_s_beginning_where_it_cannot_be_read(self):
         # WP-331: the card alone, as its owner tells it of the read.

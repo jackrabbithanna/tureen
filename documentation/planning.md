@@ -24,7 +24,8 @@ The orchestrator writes the document in Markdown with **Write a Plan** (`write_p
 - **One for each session, every version kept.** The orchestrator gives the whole document, or changes one passage of it, and each time a new version is kept, numbered from 1. How many, and how long one may be, is under [What is kept](#what-is-kept).
 - **In the timeline** it is one line, with the version's number and the document's title, such as **Plan written, version 2: Tidy the notes**, and **Open**, which opens [the plan window](#the-plan-window) at that version.
 - **A turn made again.** A version written in a turn that was replaced since is kept, but is no longer the session's document: that is the newest version of the turns that stand.
-- **Cleared by the orchestrator** when a new task is not part of it, as each later run is told to do: the session then has no document until another is written, the timeline says **Plan document cleared**, and the versions before are kept. A model may leave this undone. Ask it to clear the plan, or for a new one, when an old plan is in the way.
+- **Cleared by the orchestrator** when a new task is not part of it, as each later run is told to do: the session then has no document until another is written, the timeline says **Plan document cleared**, and the versions before are kept. A model may leave this undone.
+- **Cleared by you,** with **Clear Plan…** on the **Plan** page, when an old plan is in the way. It asks first. Later runs of the session are then given no document until another is written, as after the orchestrator's own clearing; the steps stay, and so does every version, which **Open** on the timeline's line of a version still shows. The timeline has no line for your clearing: the plan window's list of versions has it, as **cleared**. The button is there while the session has a document and none of its runs is at work or waits for an answer: stop the run, or answer it, first.
 
 ### The steps
 
@@ -43,7 +44,7 @@ The **Plan** page is the last of the tab's pages, after **Instructions**. A reci
 3. **A line where there is nothing to show:** **No plan yet. The agent writes one for work of several steps.**, or, with the switch off, **The plan is switched off for this session.** A plan that stands is still shown under that line.
 4. **The document:** its newest version, with which version was approved over it (see [After the approval](#after-the-approval)).
 5. **The steps,** drawn as the timeline's row draws them, with **From an earlier run.** over them where the session's newest run did not write them. Under the count, a dim line where the newest run ended with steps left, such as **Ended with 2 of 5 steps done.**, gone again while a run is under way.
-6. **Two buttons:** **Copy Plan** puts the document as it is shown and then the steps on the clipboard, in Markdown, one list item a step with its mark, and says **Copied**; it does not copy the explanation of the steps. **Open Plan**, where there is a document, opens [the plan window](#the-plan-window).
+6. **The buttons:** **Copy Plan** puts the document as it is shown and then the steps on the clipboard, in Markdown, one list item a step with its mark, and says **Copied**; it does not copy the explanation of the steps. **Open Plan**, where there is a document, opens [the plan window](#the-plan-window). **Clear Plan…**, where there is a document and no run is under way, clears it (see [The plan document](#the-plan-document)).
 7. **Each sub-agent's steps,** of the session's newest run, under its name and its state, **Working**, **Waiting for an answer**, **Waiting**, **Ended**, **Failed** or **Stopped**, in the order they were started. A sub-agent with none is not listed.
 
 While steps are left, the page's title says how many are done, such as **Plan 2/5**.
@@ -58,7 +59,7 @@ The plan window shows the document at full size, beside the main window, so that
 
 ### Versions
 
-**Version** lists every version kept, each with what it is, such as **Version 3 (newest, approved)**: **newest**, **approved**, **from the answer** (Tureen kept it from the agent's answer, see [Approving the plan](#approving-the-plan)), **from a replaced turn**, or **cleared**, which shows **The agent cleared the plan here.** in place of a text.
+**Version** lists every version kept, each with what it is, such as **Version 3 (newest, approved)**: **newest**, **approved**, **from the answer** (Tureen kept it from the agent's answer, see [Approving the plan](#approving-the-plan)), **from a replaced turn**, or **cleared**, which shows **The plan was cleared here.** in place of a text.
 
 **Compare with** names another version. The document is then drawn block by block, a block being a heading, a paragraph, a whole list, a table or a block of code, and each that differs is marked in words, **Added**, **Removed** or **Changed**, with a bar at its side. **Before**, under a changed block, unfolds what it was. A line counts them, such as **Compared with version 1: 2 added, 1 changed**, or says **No differences**, and **Previous Change** and **Next Change** go from one to the next. **None** ends the comparing.
 
@@ -281,7 +282,6 @@ The options and statuses of each are in [Command line](command-line.md#run) and 
 
 - A form for a program that uses [Tureen's MCP server](mcp-server.md): such a program cannot start an agent's run, so it is never asked to approve a plan or answer a question with options.
 - Editing the plan yourself: comment on it, or tell the orchestrator what to change.
-- A button that clears the plan document: ask the orchestrator to.
 - Approving a sub-agent's plan.
 - A planner for a sub-agent: a sub-agent runs on the model its start names, or, started while the run plans with no model named, on the planner's.
 - Adding, renaming or removing a role in the window.

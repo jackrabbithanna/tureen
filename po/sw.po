@@ -15611,6 +15611,32 @@ msgstr "Uidhinishe mpango, toleo la {n}?"
 msgid "Open Plan"
 msgstr "Fungua Mpango"
 
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr "Futa Mpango…"
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr "Ufute mpango?"
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr "Uendeshaji wa baadaye wa kipindi hiki haupewi tena hati ya mpango. Matoleo yake yanahifadhiwa, na “Fungua” kwenye mstari wa toleo katika rekodi ya matukio bado huyaonyesha."
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr "Futa Mpango"
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr "Uendeshaji wa kipindi hiki unafanya kazi au unasubiri jibu. Usimamishe au ujibu kwanza, kisha ufute mpango."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr "Mpango haukufutwa: {0}"
+
 #: src/widgets/plan_window.py
 msgid "Added"
 msgstr "Imeongezwa"
@@ -15735,8 +15761,8 @@ msgid "This version is no longer kept."
 msgstr "Toleo hili halihifadhiwi tena."
 
 #: src/widgets/plan_window.py
-msgid "The agent cleared the plan here."
-msgstr "Wakala alifuta mpango hapa."
+msgid "The plan was cleared here."
+msgstr "Mpango ulifutwa hapa."
 
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".

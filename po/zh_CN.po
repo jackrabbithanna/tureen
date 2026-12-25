@@ -15320,6 +15320,32 @@ msgstr "批准该计划（版本 {n}）？"
 msgid "Open Plan"
 msgstr "打开计划"
 
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr "清除计划…"
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr "清除计划？"
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr "此会话之后的运行将不再获得计划文档。其各个版本会保留，点击时间线中某个版本所在行的“打开”仍可查看。"
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr "清除计划"
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr "此会话有一个运行正在工作或等待回答。请先停止它或作出回答，然后再清除计划。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr "计划未清除：{0}"
+
 #: src/widgets/plan_window.py
 msgid "Added"
 msgstr "已添加"
@@ -15444,8 +15470,8 @@ msgid "This version is no longer kept."
 msgstr "此版本已不再保留。"
 
 #: src/widgets/plan_window.py
-msgid "The agent cleared the plan here."
-msgstr "智能体在此清除了计划。"
+msgid "The plan was cleared here."
+msgstr "计划已在此清除。"
 
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".

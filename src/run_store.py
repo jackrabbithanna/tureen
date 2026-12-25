@@ -489,7 +489,8 @@ class RunDatabase(Repository):
 
     # A session's plan document (WP-330): a version is superseded where the run that wrote it holds none of the session's
     # current messages (its turn was edited or made again), as `newest_activity` tells a run of now. A version of no bytes
-    # is one the agent cleared the document with (WP-334): while it is the newest, the session has no document.
+    # is one the agent cleared the document with (WP-334), or the person (`sessions/clearPlanDocument`): while it is the
+    # newest, the session has no document.
 
     _DOCUMENT = """SELECT version, run_id, at, size, {text}run_id NOT IN (
         SELECT run_id FROM messages WHERE session_id=? AND is_current) AS superseded
@@ -564,6 +565,12 @@ class RunDatabase(Repository):
         text."""
         with self._get_conn() as conn:
             return self._documents(conn, session_id, 'ORDER BY version DESC', text=False)
+
+    def has_open_run(self, session_id):
+        """Whether a run of the session is not finished: at work, or waiting for an answer or an approval."""
+        with self._get_conn() as conn:
+            return conn.execute(f'SELECT 1 FROM runs WHERE session_id=? AND state IN {OPEN}',
+                                (session_id,)).fetchone() is not None
 
     def move_to_history(self, session_id, origin='cli'):
         """A command's session (origin `cli`), or with `origin` `quick` a quick ask's, becomes one of the history's

@@ -2,7 +2,8 @@
 again, and the runs that carry on after the window.
 
 Notices followed: `notifications/sessions/list_changed` reloads the sidebars and the Activity window's list and gives an open tab the
-title its session now has; `notifications/tasks/list_changed` reloads them too, the sidebars ordering sessions by their
+title its session now has, and an agent's tab reads its session's plan document again (`session_noticed`);
+`notifications/tasks/list_changed` reloads them too, the sidebars ordering sessions by their
 last run, and is handed to the window's notifications (`window_notices`).
 Both are gathered for `NOTICE_MS`, since one change of the window's own brings several. A session deleted
 elsewhere leaves its open tab open, showing what it showed, and a run another client starts in a session open here
@@ -102,6 +103,9 @@ class WindowLink:
             self.window.activity.reload()
         shown = {getattr(tab.strategy, 'chat_id', None) for tab in self.window.tabs()}
         changed, self._sessions = self._sessions & shown, set()
+        for tab in self.window.tabs() if changed else ():
+            if getattr(tab.strategy, 'chat_id', None) in changed and hasattr(tab, 'session_noticed') and not tab.closing:
+                tab.session_noticed()
         engine = self.context.engine
 
         def read():
