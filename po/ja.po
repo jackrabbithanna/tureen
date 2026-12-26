@@ -17273,6 +17273,140 @@ msgstr "サインインの応答はこのコンピューターのポート {port
 msgid "The server {name} asks you to sign in."
 msgstr "サーバー {name} がサインインを求めています。"
 
+#: src/widgets/mcp_servers.py
+msgid "Asks you to sign in"
+msgstr "サインインを求めています"
+
+#: src/widgets/mcp_servers.py
+msgid "Signing in…"
+msgstr "サインイン中…"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser, or give it up."
+msgstr "ブラウザーで完了するか、中止してください。"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in"
+msgstr "サインイン済み"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "At {site}."
+msgstr "サイト: {site}"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed out"
+msgstr "サインアウト済み"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks you to sign in."
+msgstr "このサーバーはサインインを求めています。"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign in again"
+msgstr "もう一度サインイン"
+
+#: src/widgets/mcp_servers.py
+msgid "This server now signs in at another site."
+msgstr "このサーバーのサインイン先が別のサイトに変わりました。"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks for more rights than you gave."
+msgstr "このサーバーは、与えた以上の権限を求めています。"
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in has ended."
+msgstr "サインインが終了しました。"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in"
+msgstr "サインイン"
+
+#: src/widgets/mcp_servers.py
+msgid "This server has not asked you to sign in."
+msgstr "このサーバーはサインインを求めていません。"
+
+#: src/widgets/mcp_servers.py
+msgid "A server given an Authorization header is not signed in to."
+msgstr "Authorization ヘッダーを設定したサーバーにはサインインしません。"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign In…"
+msgstr "サインイン…"
+
+#: src/widgets/mcp_servers.py
+msgid "Give Up"
+msgstr "中止"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign Out"
+msgstr "サインアウト"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in client"
+msgstr "サインイン用クライアント"
+
+#: src/widgets/mcp_servers.py
+msgid "Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no program it does not know, with the id that site gave you for Tureen."
+msgstr "ほとんどのサーバーではどちらも不要です: Tureen が自分で名乗ります。サインイン先のサイトが知らないプログラムを受け付けないサーバーにだけ、そのサイトから Tureen 用に渡された ID を入力してください。"
+
+#: src/widgets/mcp_servers.py
+msgid "Client Secret (kept in the keyring)"
+msgstr "クライアントシークレット (キーリングに保存済み)"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out. {site} confirmed that it took the sign-in back."
+msgstr "サインアウトしました。{site} はサインインを取り消したことを確認しました。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out here. {site} did not confirm that it took the sign-in back: it may still count there until it ends."
+msgstr "ここではサインアウトしました。{site} はサインインを取り消したことを確認していません: 期限が切れるまで、そこでは有効なままかもしれません。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Sign In to {0}"
+msgstr "{0} にサインイン"
+
+#: src/widgets/mcp_servers.py
+msgid "Finding where to sign in…"
+msgstr "サインイン先を探しています…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tureen will open {site} in your browser to sign in to {server}."
+msgstr "Tureen は {server} にサインインするため、ブラウザーで {site} を開きます。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{browser} signs in for {site}."
+msgstr "{browser} が {site} のサインインを行います。"
+
+#: src/widgets/mcp_servers.py
+msgid "Open Browser"
+msgstr "ブラウザーを開く"
+
+#: src/widgets/mcp_servers.py
+msgid "Copy Address"
+msgstr "アドレスをコピー"
+
+#: src/widgets/mcp_servers.py
+msgid "The Browser Did Not Open"
+msgstr "ブラウザーが開きませんでした"
+
+#: src/widgets/mcp_servers.py
+msgid "Open this address in your browser to go on. It is for you alone."
+msgstr "続けるには、このアドレスをブラウザーで開いてください。あなただけのものです。"
+
+#: src/mcp/client.py
+msgid "Sign in to it in Preferences, under MCP Servers."
+msgstr "「設定」の「MCP サーバー」でサインインしてください。"
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon signs in to MCP servers."
+msgstr "MCP サーバーにサインインするのは Tureen のバックグラウンドサービスだけです。"
+
 #: src/mcp/sign_in.py
 #, python-brace-format
 msgid "The server {name} now signs in at another site, so you must sign in to it again."

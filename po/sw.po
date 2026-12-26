@@ -17560,6 +17560,140 @@ msgstr "Jibu la kuingia huja kwenye mojawapo ya milango {ports} ya kompyuta hii,
 msgid "The server {name} asks you to sign in."
 msgstr "Seva {name} inakuomba uingie."
 
+#: src/widgets/mcp_servers.py
+msgid "Asks you to sign in"
+msgstr "Inakuomba uingie"
+
+#: src/widgets/mcp_servers.py
+msgid "Signing in…"
+msgstr "Inaingia…"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser, or give it up."
+msgstr "Kamilisha katika kivinjari chako, au ukuache."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in"
+msgstr "Umeingia"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "At {site}."
+msgstr "Kwenye {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed out"
+msgstr "Umetoka"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks you to sign in."
+msgstr "Seva hii inakuomba uingie."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign in again"
+msgstr "Ingia tena"
+
+#: src/widgets/mcp_servers.py
+msgid "This server now signs in at another site."
+msgstr "Kuingia kwenye seva hii sasa hufanyika kwenye tovuti nyingine."
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks for more rights than you gave."
+msgstr "Seva hii inaomba haki zaidi ya zile ulizotoa."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in has ended."
+msgstr "Kuingia kwako kumekwisha."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in"
+msgstr "Kuingia"
+
+#: src/widgets/mcp_servers.py
+msgid "This server has not asked you to sign in."
+msgstr "Seva hii haijakuomba uingie."
+
+#: src/widgets/mcp_servers.py
+msgid "A server given an Authorization header is not signed in to."
+msgstr "Seva iliyopewa kichwa cha Authorization haiingiwi."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign In…"
+msgstr "Ingia…"
+
+#: src/widgets/mcp_servers.py
+msgid "Give Up"
+msgstr "Acha"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign Out"
+msgstr "Toka"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in client"
+msgstr "Mteja wa kuingia"
+
+#: src/widgets/mcp_servers.py
+msgid "Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no program it does not know, with the id that site gave you for Tureen."
+msgstr "Seva nyingi hazihitaji chochote kati ya hivi: Tureen hujitambulisha yenyewe. Viweke tu kwa seva ambayo tovuti yake ya kuingia haikubali programu isiyoijua, ukitumia kitambulisho ambacho tovuti hiyo ilikupa kwa ajili ya Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Client Secret (kept in the keyring)"
+msgstr "Siri ya Mteja (imehifadhiwa kwenye keyring)"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out. {site} confirmed that it took the sign-in back."
+msgstr "Umetoka. {site} imethibitisha kwamba imebatilisha kuingia huko."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out here. {site} did not confirm that it took the sign-in back: it may still count there until it ends."
+msgstr "Umetoka hapa. {site} haikuthibitisha kwamba imebatilisha kuingia huko: huenda bado kunatumika huko hadi kutakapokwisha."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Sign In to {0}"
+msgstr "Ingia kwenye {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Finding where to sign in…"
+msgstr "Inatafuta mahali pa kuingia…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tureen will open {site} in your browser to sign in to {server}."
+msgstr "Tureen itafungua {site} katika kivinjari chako ili kuingia kwenye {server}."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{browser} signs in for {site}."
+msgstr "{browser} hushughulikia kuingia kwa niaba ya {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Open Browser"
+msgstr "Fungua Kivinjari"
+
+#: src/widgets/mcp_servers.py
+msgid "Copy Address"
+msgstr "Nakili Anwani"
+
+#: src/widgets/mcp_servers.py
+msgid "The Browser Did Not Open"
+msgstr "Kivinjari Hakikufunguka"
+
+#: src/widgets/mcp_servers.py
+msgid "Open this address in your browser to go on. It is for you alone."
+msgstr "Fungua anwani hii katika kivinjari chako ili kuendelea. Ni yako peke yako."
+
+#: src/mcp/client.py
+msgid "Sign in to it in Preferences, under MCP Servers."
+msgstr "Ingia kwenye seva hiyo katika Mapendeleo, chini ya Seva za MCP."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon signs in to MCP servers."
+msgstr "Huduma ya chinichini ya Tureen pekee ndiyo huingia kwenye seva za MCP."
+
 #: src/mcp/sign_in.py
 #, python-brace-format
 msgid "The server {name} now signs in at another site, so you must sign in to it again."

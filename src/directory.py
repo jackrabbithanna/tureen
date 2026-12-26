@@ -553,14 +553,21 @@ class Directory:
 
     def call(self, call: Callable, done: Callable, *args):
         """Make `call(*args)` on a worker, then `done(result, error)` on the main loop."""
-        def work():
-            result = error = None
-            try:
-                result = call(*args)
-            except Exception as exc:
-                error = exc
-            GLib.idle_add(lambda: done(result, error) and False)
-        return self.services.control.submit(work)
+        return self.services.control.submit(self._work, call, done, args)
+
+    def call_apart(self, lane: Any, call: Callable, done: Callable, *args):
+        """`call`, for one that waits on a site of the network (a sign-in to an MCP server): in a lane of its own, so that
+        no other call waits for it."""
+        return self.services.lookups.submit(lane, self._work, call, done, args)
+
+    @staticmethod
+    def _work(call: Callable, done: Callable, args: tuple):
+        result = error = None
+        try:
+            result = call(*args)
+        except Exception as exc:
+            error = exc
+        GLib.idle_add(lambda: done(result, error) and False)
 
     def search(self, address: str, kind: Optional[str], call: Callable, params: dict,
                done: Callable) -> Callable[[], None]:

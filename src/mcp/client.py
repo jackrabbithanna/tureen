@@ -169,6 +169,15 @@ class SignInNeeded(StartFailed):
     connected, a request's (`sign_in`, WP-357)."""
 
 
+def asks_you(name: str) -> str:
+    """What a server that asks for a sign-in fails with, and where it is made: only a person at the window makes one."""
+    return _('The server {name} asks you to sign in.').format(name=name) + ' ' + where_to_sign_in()
+
+
+def where_to_sign_in() -> str:
+    return _('Sign in to it in Preferences, under MCP Servers.')
+
+
 class ConnectionLost(ClientError):
     """The connection ended, and every request waiting on it failed with this one error."""
 

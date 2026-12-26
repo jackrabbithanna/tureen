@@ -205,6 +205,8 @@ OWN_ACCESS = {
     'servers/remove': WINDOW, 'servers/accept': WINDOW, 'servers/setTool': WINDOW,
     # A test starts the program it is given; a server's log may hold what it was given: the window's alone too.
     'servers/test': WINDOW, 'servers/log': WINDOW,
+    # Only a person at the window signs in to a server, and out of it (WP-358).
+    'servers/signIn': WINDOW, 'servers/giveUpSignIn': WINDOW, 'servers/signOut': WINDOW,
     # The folders granted to the agent: anyone may read the list; only the window may change it.
     'folders/list': READ, 'folders/add': WINDOW, 'folders/update': WINDOW, 'folders/remove': WINDOW,
     'workspace/files': WINDOW, 'workspace/export': WINDOW,

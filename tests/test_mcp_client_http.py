@@ -739,7 +739,8 @@ class RefusalTests(HttpCase):
         harness = self.harness({'form': 'second', 'token': TOKEN, 'challenge': 'oauth'})
         with self.assertRaises(client.StartFailed) as raised:
             self.start(self.add(harness))
-        self.assertEqual(str(raised.exception), 'The server scripted asks you to sign in.')
+        self.assertEqual(str(raised.exception), 'The server scripted asks you to sign in. Sign in to it in '
+                                                'Preferences, under MCP Servers.')
         self.assertIsInstance(raised.exception, client.SignInNeeded)
 
     def test_403_404_and_no_answer_are_said_in_words(self):

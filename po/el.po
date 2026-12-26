@@ -17598,6 +17598,140 @@ msgstr "Η απάντηση μιας σύνδεσης έρχεται σε μία
 msgid "The server {name} asks you to sign in."
 msgstr "Ο διακομιστής {name} σας ζητά να συνδεθείτε."
 
+#: src/widgets/mcp_servers.py
+msgid "Asks you to sign in"
+msgstr "Σας ζητά να συνδεθείτε"
+
+#: src/widgets/mcp_servers.py
+msgid "Signing in…"
+msgstr "Σύνδεση σε εξέλιξη…"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser, or give it up."
+msgstr "Ολοκληρώστε την στον περιηγητή σας ή εγκαταλείψτε την."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in"
+msgstr "Συνδεδεμένοι"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "At {site}."
+msgstr "Στο {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed out"
+msgstr "Αποσυνδεδεμένοι"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks you to sign in."
+msgstr "Αυτός ο διακομιστής σάς ζητά να συνδεθείτε."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign in again"
+msgstr "Συνδεθείτε ξανά"
+
+#: src/widgets/mcp_servers.py
+msgid "This server now signs in at another site."
+msgstr "Η σύνδεση σε αυτόν τον διακομιστή γίνεται πλέον σε άλλον ιστότοπο."
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks for more rights than you gave."
+msgstr "Αυτός ο διακομιστής ζητά περισσότερα δικαιώματα από όσα δώσατε."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in has ended."
+msgstr "Η σύνδεσή σας έληξε."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in"
+msgstr "Σύνδεση"
+
+#: src/widgets/mcp_servers.py
+msgid "This server has not asked you to sign in."
+msgstr "Αυτός ο διακομιστής δεν σας έχει ζητήσει να συνδεθείτε."
+
+#: src/widgets/mcp_servers.py
+msgid "A server given an Authorization header is not signed in to."
+msgstr "Σε διακομιστή με δική του κεφαλίδα Authorization δεν γίνεται σύνδεση."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign In…"
+msgstr "Σύνδεση…"
+
+#: src/widgets/mcp_servers.py
+msgid "Give Up"
+msgstr "Εγκατάλειψη"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign Out"
+msgstr "Αποσύνδεση"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in client"
+msgstr "Πελάτης σύνδεσης"
+
+#: src/widgets/mcp_servers.py
+msgid "Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no program it does not know, with the id that site gave you for Tureen."
+msgstr "Οι περισσότεροι διακομιστές δεν χρειάζονται κανένα από τα δύο: το Tureen συστήνεται μόνο του. Εισαγάγετέ τα μόνο για διακομιστή του οποίου ο ιστότοπος σύνδεσης δεν δέχεται πρόγραμμα που δεν γνωρίζει, με το αναγνωριστικό που σας έδωσε εκείνος ο ιστότοπος για το Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Client Secret (kept in the keyring)"
+msgstr "Μυστικό πελάτη (φυλάσσεται στην κλειδοθήκη)"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out. {site} confirmed that it took the sign-in back."
+msgstr "Αποσυνδεθήκατε. Το {site} επιβεβαίωσε ότι ανακάλεσε τη σύνδεση."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out here. {site} did not confirm that it took the sign-in back: it may still count there until it ends."
+msgstr "Αποσυνδεθήκατε εδώ. Το {site} δεν επιβεβαίωσε ότι ανακάλεσε τη σύνδεση: ίσως ισχύει ακόμη εκεί μέχρι να λήξει."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Sign In to {0}"
+msgstr "Σύνδεση στον {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Finding where to sign in…"
+msgstr "Αναζήτηση του τόπου σύνδεσης…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tureen will open {site} in your browser to sign in to {server}."
+msgstr "Το Tureen θα ανοίξει το {site} στον περιηγητή σας για σύνδεση στον {server}."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{browser} signs in for {site}."
+msgstr "Το {browser} κάνει τη σύνδεση για το {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Open Browser"
+msgstr "Άνοιγμα περιηγητή"
+
+#: src/widgets/mcp_servers.py
+msgid "Copy Address"
+msgstr "Αντιγραφή διεύθυνσης"
+
+#: src/widgets/mcp_servers.py
+msgid "The Browser Did Not Open"
+msgstr "Ο περιηγητής δεν άνοιξε"
+
+#: src/widgets/mcp_servers.py
+msgid "Open this address in your browser to go on. It is for you alone."
+msgstr "Ανοίξτε αυτή τη διεύθυνση στον περιηγητή σας για να συνεχίσετε. Είναι μόνο για εσάς."
+
+#: src/mcp/client.py
+msgid "Sign in to it in Preferences, under MCP Servers."
+msgstr "Συνδεθείτε σε αυτόν στις Προτιμήσεις, στους Διακομιστές MCP."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon signs in to MCP servers."
+msgstr "Μόνο η υπηρεσία παρασκηνίου του Tureen συνδέεται σε διακομιστές MCP."
+
 #: src/mcp/sign_in.py
 #, python-brace-format
 msgid "The server {name} now signs in at another site, so you must sign in to it again."

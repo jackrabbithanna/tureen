@@ -17569,6 +17569,140 @@ msgstr "La risposta di un accesso arriva a una delle porte {ports} di questo com
 msgid "The server {name} asks you to sign in."
 msgstr "Il server {name} ti chiede di effettuare l’accesso."
 
+#: src/widgets/mcp_servers.py
+msgid "Asks you to sign in"
+msgstr "Ti chiede di accedere"
+
+#: src/widgets/mcp_servers.py
+msgid "Signing in…"
+msgstr "Accesso in corso…"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser, or give it up."
+msgstr "Completalo nel browser o abbandonalo."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in"
+msgstr "Accesso effettuato"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "At {site}."
+msgstr "Su {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed out"
+msgstr "Disconnesso"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks you to sign in."
+msgstr "Questo server ti chiede di accedere."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign in again"
+msgstr "Accedi di nuovo"
+
+#: src/widgets/mcp_servers.py
+msgid "This server now signs in at another site."
+msgstr "L’accesso a questo server avviene ora su un altro sito."
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks for more rights than you gave."
+msgstr "Questo server chiede più diritti di quelli che hai dato."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in has ended."
+msgstr "Il tuo accesso è terminato."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in"
+msgstr "Accesso"
+
+#: src/widgets/mcp_servers.py
+msgid "This server has not asked you to sign in."
+msgstr "Questo server non ti ha chiesto di accedere."
+
+#: src/widgets/mcp_servers.py
+msgid "A server given an Authorization header is not signed in to."
+msgstr "A un server con un’intestazione Authorization propria non si effettua l’accesso."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign In…"
+msgstr "Accedi…"
+
+#: src/widgets/mcp_servers.py
+msgid "Give Up"
+msgstr "Abbandona"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign Out"
+msgstr "Esci"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in client"
+msgstr "Client per l’accesso"
+
+#: src/widgets/mcp_servers.py
+msgid "Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no program it does not know, with the id that site gave you for Tureen."
+msgstr "La maggior parte dei server non richiede né l’uno né l’altro: Tureen si presenta da sé. Inseriscili solo per un server il cui sito di accesso non accetta programmi che non conosce, con l’ID che quel sito ti ha dato per Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Client Secret (kept in the keyring)"
+msgstr "Segreto client (conservato nel portachiavi)"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out. {site} confirmed that it took the sign-in back."
+msgstr "Disconnesso. {site} ha confermato di aver revocato l’accesso."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out here. {site} did not confirm that it took the sign-in back: it may still count there until it ends."
+msgstr "Disconnesso qui. {site} non ha confermato di aver revocato l’accesso: può restare valido lì finché non termina."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Sign In to {0}"
+msgstr "Accedi a {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Finding where to sign in…"
+msgstr "Ricerca del sito di accesso…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tureen will open {site} in your browser to sign in to {server}."
+msgstr "Tureen aprirà {site} nel browser per accedere a {server}."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{browser} signs in for {site}."
+msgstr "{browser} gestisce l’accesso per {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Open Browser"
+msgstr "Apri browser"
+
+#: src/widgets/mcp_servers.py
+msgid "Copy Address"
+msgstr "Copia indirizzo"
+
+#: src/widgets/mcp_servers.py
+msgid "The Browser Did Not Open"
+msgstr "Il browser non si è aperto"
+
+#: src/widgets/mcp_servers.py
+msgid "Open this address in your browser to go on. It is for you alone."
+msgstr "Apri questo indirizzo nel browser per continuare. È solo per te."
+
+#: src/mcp/client.py
+msgid "Sign in to it in Preferences, under MCP Servers."
+msgstr "Effettua l’accesso nelle Preferenze, in Server MCP."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon signs in to MCP servers."
+msgstr "Solo il servizio in background di Tureen accede ai server MCP."
+
 #: src/mcp/sign_in.py
 #, python-brace-format
 msgid "The server {name} now signs in at another site, so you must sign in to it again."

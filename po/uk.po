@@ -17641,6 +17641,140 @@ msgstr "Відповідь входу надходить на один із по
 msgid "The server {name} asks you to sign in."
 msgstr "Сервер {name} просить вас увійти."
 
+#: src/widgets/mcp_servers.py
+msgid "Asks you to sign in"
+msgstr "Просить вас увійти"
+
+#: src/widgets/mcp_servers.py
+msgid "Signing in…"
+msgstr "Триває вхід…"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser, or give it up."
+msgstr "Завершіть його в браузері або відмовтеся від нього."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in"
+msgstr "Вхід виконано"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "At {site}."
+msgstr "На {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed out"
+msgstr "Вхід не виконано"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks you to sign in."
+msgstr "Цей сервер просить вас увійти."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign in again"
+msgstr "Увійдіть знову"
+
+#: src/widgets/mcp_servers.py
+msgid "This server now signs in at another site."
+msgstr "Вхід до цього сервера тепер відбувається на іншому сайті."
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks for more rights than you gave."
+msgstr "Цей сервер просить більше прав, ніж ви надали."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in has ended."
+msgstr "Ваш вхід закінчився."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in"
+msgstr "Вхід"
+
+#: src/widgets/mcp_servers.py
+msgid "This server has not asked you to sign in."
+msgstr "Цей сервер не просив вас увійти."
+
+#: src/widgets/mcp_servers.py
+msgid "A server given an Authorization header is not signed in to."
+msgstr "До сервера, якому надано заголовок Authorization, вхід не виконується."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign In…"
+msgstr "Увійти…"
+
+#: src/widgets/mcp_servers.py
+msgid "Give Up"
+msgstr "Відмовитися"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign Out"
+msgstr "Вийти"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in client"
+msgstr "Клієнт для входу"
+
+#: src/widgets/mcp_servers.py
+msgid "Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no program it does not know, with the id that site gave you for Tureen."
+msgstr "Більшості серверів не потрібне ні те, ні інше: Tureen представляється сам. Вводьте їх лише для сервера, чий сайт входу не приймає невідомих йому програм, з ідентифікатором, який цей сайт дав вам для Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Client Secret (kept in the keyring)"
+msgstr "Секрет клієнта (зберігається у сховищі ключів)"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out. {site} confirmed that it took the sign-in back."
+msgstr "Ви вийшли. {site} підтвердив, що відкликав вхід."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out here. {site} did not confirm that it took the sign-in back: it may still count there until it ends."
+msgstr "Ви вийшли тут. {site} не підтвердив, що відкликав вхід: там він може діяти, доки не закінчиться."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Sign In to {0}"
+msgstr "Увійти до {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Finding where to sign in…"
+msgstr "Пошук місця входу…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tureen will open {site} in your browser to sign in to {server}."
+msgstr "Tureen відкриє {site} у вашому браузері, щоб увійти до {server}."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{browser} signs in for {site}."
+msgstr "{browser} виконує вхід для {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Open Browser"
+msgstr "Відкрити браузер"
+
+#: src/widgets/mcp_servers.py
+msgid "Copy Address"
+msgstr "Копіювати адресу"
+
+#: src/widgets/mcp_servers.py
+msgid "The Browser Did Not Open"
+msgstr "Браузер не відкрився"
+
+#: src/widgets/mcp_servers.py
+msgid "Open this address in your browser to go on. It is for you alone."
+msgstr "Щоб продовжити, відкрийте цю адресу у своєму браузері. Вона лише для вас."
+
+#: src/mcp/client.py
+msgid "Sign in to it in Preferences, under MCP Servers."
+msgstr "Увійдіть до нього в Параметрах, у розділі «MCP-сервери»."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon signs in to MCP servers."
+msgstr "До MCP-серверів входить лише фонова служба Tureen."
+
 #: src/mcp/sign_in.py
 #, python-brace-format
 msgid "The server {name} now signs in at another site, so you must sign in to it again."

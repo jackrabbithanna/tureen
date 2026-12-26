@@ -94,6 +94,7 @@ tureen_sources = [
   'chat_run.py',
   'generate_run.py',
   'sending.py',
+  'sites.py',
   'model_conversation.py',
   'library_repository.py',
   'structured.py',

@@ -98,6 +98,8 @@ SOME = {
     'servers/update': {'id': 'x', 'trust': 'ask'}, 'servers/remove': {'id': 'x'},
     'servers/test': {'transport': 'stdio'}, 'servers/accept': {'id': 'x', 'tools': ['t']},
     'servers/setTool': {'id': 'x', 'tool': 't', 'isEnabled': True}, 'servers/log': {'id': 'x'},
+    # Signing in (`test_mcp_sign_in_calls` makes them work).
+    'servers/signIn': {'id': 'x'}, 'servers/giveUpSignIn': {'id': 'x'}, 'servers/signOut': {'id': 'x'},
     'folders/list': {}, 'folders/add': {'path': '/'}, 'folders/update': {'id': 'x', 'trust': 'ask'},
     'folders/remove': {'id': 'x'},
     # The Flatpak's workspace (`test_flatpak_workspace` makes them work): there is none natively.
@@ -137,7 +139,8 @@ WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
 WINDOW_CALLS = {'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
-                'servers/log', 'folders/add', 'folders/update', 'folders/remove', 'changes/revert',
+                'servers/log', 'servers/signIn', 'servers/giveUpSignIn', 'servers/signOut',
+                'folders/add', 'folders/update', 'folders/remove', 'changes/revert',
                 'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
                 'skillsmp/setToken'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.

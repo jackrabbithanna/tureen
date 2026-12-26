@@ -17259,6 +17259,140 @@ msgstr "登录的回应会到达本计算机的端口 {ports} 之一，而它们
 msgid "The server {name} asks you to sign in."
 msgstr "服务器 {name} 要求您登录。"
 
+#: src/widgets/mcp_servers.py
+msgid "Asks you to sign in"
+msgstr "要求您登录"
+
+#: src/widgets/mcp_servers.py
+msgid "Signing in…"
+msgstr "正在登录…"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser, or give it up."
+msgstr "请在浏览器中完成，或放弃。"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in"
+msgstr "已登录"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "At {site}."
+msgstr "网站：{site}"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed out"
+msgstr "已退出登录"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks you to sign in."
+msgstr "此服务器要求您登录。"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign in again"
+msgstr "重新登录"
+
+#: src/widgets/mcp_servers.py
+msgid "This server now signs in at another site."
+msgstr "此服务器现在通过另一个网站登录。"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks for more rights than you gave."
+msgstr "此服务器要求的权限多于您授予的权限。"
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in has ended."
+msgstr "您的登录已结束。"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in"
+msgstr "登录"
+
+#: src/widgets/mcp_servers.py
+msgid "This server has not asked you to sign in."
+msgstr "此服务器没有要求您登录。"
+
+#: src/widgets/mcp_servers.py
+msgid "A server given an Authorization header is not signed in to."
+msgstr "已设置 Authorization 标头的服务器无需登录。"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign In…"
+msgstr "登录…"
+
+#: src/widgets/mcp_servers.py
+msgid "Give Up"
+msgstr "放弃"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign Out"
+msgstr "退出登录"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in client"
+msgstr "登录客户端"
+
+#: src/widgets/mcp_servers.py
+msgid "Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no program it does not know, with the id that site gave you for Tureen."
+msgstr "大多数服务器两者都不需要：Tureen 会自我介绍。仅当服务器的登录网站不接受它不认识的程序时，才填写该网站为 Tureen 给您的 ID。"
+
+#: src/widgets/mcp_servers.py
+msgid "Client Secret (kept in the keyring)"
+msgstr "客户端密钥（已保存在密钥环中）"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out. {site} confirmed that it took the sign-in back."
+msgstr "已退出登录。{site} 确认已撤销此次登录。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out here. {site} did not confirm that it took the sign-in back: it may still count there until it ends."
+msgstr "已在此处退出登录。{site} 没有确认已撤销此次登录：在它到期之前，在那里可能仍然有效。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Sign In to {0}"
+msgstr "登录 {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Finding where to sign in…"
+msgstr "正在查找登录位置…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tureen will open {site} in your browser to sign in to {server}."
+msgstr "Tureen 将在您的浏览器中打开 {site}，以登录 {server}。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{browser} signs in for {site}."
+msgstr "{browser} 为 {site} 处理登录。"
+
+#: src/widgets/mcp_servers.py
+msgid "Open Browser"
+msgstr "打开浏览器"
+
+#: src/widgets/mcp_servers.py
+msgid "Copy Address"
+msgstr "复制地址"
+
+#: src/widgets/mcp_servers.py
+msgid "The Browser Did Not Open"
+msgstr "浏览器未打开"
+
+#: src/widgets/mcp_servers.py
+msgid "Open this address in your browser to go on. It is for you alone."
+msgstr "请在浏览器中打开此地址以继续。它仅供您本人使用。"
+
+#: src/mcp/client.py
+msgid "Sign in to it in Preferences, under MCP Servers."
+msgstr "请在“首选项”的“MCP 服务器”中登录。"
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon signs in to MCP servers."
+msgstr "只有 Tureen 的后台服务会登录 MCP 服务器。"
+
 #: src/mcp/sign_in.py
 #, python-brace-format
 msgid "The server {name} now signs in at another site, so you must sign in to it again."

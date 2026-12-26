@@ -33,7 +33,7 @@ from typing import Any, Callable, Optional
 
 from ..keys import CredentialError
 from . import oauth
-from .client import ClientError, RequestTimedOut, SignInNeeded
+from .client import ClientError, RequestTimedOut, SignInNeeded, asks_you, where_to_sign_in
 from .oauth_http import ADDRESS_MOST, SignInFailed, Stop, Unreached, given_up, on_this_computer
 from .oauth_listener import DONE, FAILED, TAKEN, WRONG, Listener
 
@@ -63,15 +63,21 @@ def sets_authorization(server: dict) -> bool:
     return any(name.lower() == 'authorization' for name in server.get('headers') or {})
 
 
+def signable(server: dict) -> bool:
+    """Whether a server's row is one a person may sign in to: reached over HTTP, with no `Authorization` of its own."""
+    return server.get('transport', 'http') == 'http' and not sets_authorization(server)
+
+
 def needed(name: str, state: dict) -> SignInNeeded:
     """What a request fails with that needs a person to sign in."""
     if state.get('state') != AGAIN:
-        return SignInNeeded(_('The server {name} asks you to sign in.').format(name=name))
+        return SignInNeeded(asks_you(name))
     return SignInNeeded({
         MOVED: _('The server {name} now signs in at another site, so you must sign in to it again.'),
         RIGHTS: _('The server {name} asks for more rights than you gave when you signed in, so you must sign in to it '
                   'again.')}.get(str(state.get('why')), _('Your sign-in to the server {name} has ended, so you must sign '
-                                                         'in to it again.')).format(name=name))
+                                                         'in to it again.')).format(name=name)
+                        + ' ' + where_to_sign_in())
 
 
 # A visible ASCII character as JSON may escape it.
@@ -90,7 +96,9 @@ class _Renewal:
 
 class _Entry:
     """What is held in memory of one server's sign-in, at one address: `state` as its row keeps it, and the record of
-    `TOKENS` once read. All of it under `lock`; `gone` once the server is another or no more."""
+    `TOKENS` once read. All of it under `lock`; `gone` once the server is another or no more. `failed` is how the last
+    sign-in failed (its `code` and its `words`, for a person alone), in memory only: a stranger's words are not written
+    down, and it goes with the next start, a sign-in, a sign-out, another address and the daemon."""
 
     def __init__(self, server: dict):
         self.id, self.name, self.url = server['id'], server['name'], server['url']
@@ -100,6 +108,7 @@ class _Entry:
         self.record: Optional[dict] = None
         self.read = False
         self.gone = False
+        self.failed: Optional[dict] = None
         self.renewing: Optional[_Renewal] = None
 
     @property
@@ -253,22 +262,26 @@ class SignIns:
 
     def signer(self, server: dict) -> Optional[Signer]:
         """What signs a connection's requests to `server`, None for one that is never signed in to."""
-        if server.get('transport', 'http') != 'http' or sets_authorization(server):
+        if not signable(server):
             return None
         return Signer(self, self._entry(server))
 
-    def state(self, server: dict) -> dict:
+    def state(self, server: dict) -> Optional[dict]:
         """How a server's sign-in is, for a window, from memory and its row alone: `state` (one of `STATES`; None where
-        it never asked for one), `why` with `AGAIN`, `site` where it is known, and `waiting`, whether one is under
-        way."""
+        it never asked for one), `why` with `AGAIN`, `site` where it is known, `waiting`, whether one is under way, and
+        `failed` where the last one failed (`_Entry`). None for a server that is never signed in to. It waits for no
+        keyring, and a row read before its server changed changes nothing here."""
+        if not signable(server):
+            return None
         with self._lock:
             waiting = self._current is not None and self._current.server_id == server['id']
-        made = {'state': None, 'waiting': waiting}
-        if server.get('transport', 'http') == 'http' and not sets_authorization(server):
-            entry = self._entry(server)
-            with entry.lock:
-                made.update({key: entry.state[key] for key in ('state', 'why', 'site') if entry.state.get(key)})
-        return made
+            entry = self._entries.get(server['id'])
+        # Not under the entry's lock, which is held while the keyring is asked: both are replaced, never changed.
+        known = entry is not None and entry.url == server['url']
+        kept = entry.state if entry is not None and known else server.get('sign_in') or {}
+        failed = entry.failed if entry is not None and known else None
+        return {'state': None, 'waiting': waiting, **{key: kept[key] for key in ('state', 'why', 'site') if kept.get(key)},
+                **({'failed': dict(failed)} if failed is not None and not waiting else {})}
 
     def _set(self, entry: _Entry, **changes):
         """Change what is kept of an entry's sign-in (None takes a member away); told by `_told`, outside its lock."""
@@ -508,9 +521,15 @@ class SignIns:
                                    SignInFailed.BUSY)
             self._current = attempt
         listener: Optional[Listener] = None
+        entry: Optional[_Entry] = None
         try:
-            entry, work = self._prepared(server, attempt)
+            if signable(server):
+                entry = self._entry(server)
+                entry.failed = None
+            work = self._prepared(server, entry, attempt)
+            assert entry is not None
             asked, listener = work.asked, work.listener
+            assert asked is not None
             attempt._stop.check()
             attempt.address, attempt.site, attempt.scopes = asked.address, work.server.site, asked.scopes
             threading.Thread(target=self._finish, args=(entry, attempt, work), name='TureenMcpSignIn',
@@ -519,7 +538,11 @@ class SignIns:
             if listener is not None:
                 listener.close()
             attempt.error = error if isinstance(error, SignInFailed) else given_up()
+            if entry is not None and isinstance(error, SignInFailed):
+                self._failed(entry, error)
             self._over(attempt)
+            if self.moved is not None:
+                self.moved(server['id'])
             raise
         if self.moved is not None:
             self.moved(entry.id)
@@ -531,6 +554,10 @@ class SignIns:
                 raise
         return attempt
 
+    @staticmethod
+    def _failed(entry: _Entry, error: SignInFailed):
+        entry.failed = {'code': error.code, 'words': str(error)}
+
     def _over(self, attempt: SignIn):
         with self._lock:
             if self._current is attempt:
@@ -538,7 +565,7 @@ class SignIns:
         attempt._ended.set()
         attempt._closed.set()
 
-    def _prepared(self, server: dict, attempt: SignIn) -> tuple:
+    def _prepared(self, server: dict, entry: Optional[_Entry], attempt: SignIn) -> '_Work':
         stop, until = attempt._stop, time.monotonic() + FIND_SECONDS
         if server.get('transport', 'http') != 'http':
             raise SignInFailed(_('Only a server reached over HTTP can be signed in to.'), SignInFailed.HTTP_ONLY)
@@ -550,7 +577,7 @@ class SignIns:
             self.secrets.clear_server_secrets(server['id'], PART, CHECK)
         except CredentialError:
             raise self._keyring_fails() from None
-        entry = self._entry(server)
+        assert entry is not None
         with entry.lock:
             known = bool(entry.state.get('state'))
         if not known and self.asks is not None:
@@ -580,7 +607,7 @@ class SignIns:
         except BaseException:
             listener.close()
             raise
-        return entry, work
+        return work
 
     def _client(self, server: dict, found: oauth.Issuer, local: bool, until: float, stop: Stop) -> tuple:
         """Who Tureen is at a sign-in server, in the specification's order: the id the person gave for this server,
@@ -640,6 +667,8 @@ class SignIns:
         finally:
             attempt._ended.set()  # the browser's page says which
             work.listener.close()
+            if attempt.error is not None:
+                self._failed(entry, attempt.error)
             if kept:
                 self._keep_state(entry)
                 if self.end is not None:
@@ -689,7 +718,7 @@ class SignIns:
                 self.secrets.clear_server_secrets(entry.id, PART, TOKENS)
             except (ClientError, CredentialError):
                 raise self._keyring_fails() from None
-            entry.record, entry.read = None, True
+            entry.record, entry.read, entry.failed = None, True, None
             self._set(entry, state=SIGNED_OUT, why=None, scopes=None)
         if self.end is not None:
             self.end(entry.id)

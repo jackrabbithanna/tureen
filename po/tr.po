@@ -17521,6 +17521,140 @@ msgstr "Oturum açmanın yanıtı bu bilgisayarın {ports} bağlantı noktaları
 msgid "The server {name} asks you to sign in."
 msgstr "{name} sunucusu oturum açmanızı istiyor."
 
+#: src/widgets/mcp_servers.py
+msgid "Asks you to sign in"
+msgstr "Oturum açmanızı istiyor"
+
+#: src/widgets/mcp_servers.py
+msgid "Signing in…"
+msgstr "Oturum açılıyor…"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser, or give it up."
+msgstr "Tarayıcınızda tamamlayın veya vazgeçin."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in"
+msgstr "Oturum açıldı"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "At {site}."
+msgstr "{site} üzerinde."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed out"
+msgstr "Oturum kapalı"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks you to sign in."
+msgstr "Bu sunucu oturum açmanızı istiyor."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign in again"
+msgstr "Yeniden oturum açın"
+
+#: src/widgets/mcp_servers.py
+msgid "This server now signs in at another site."
+msgstr "Bu sunucuda artık başka bir site üzerinden oturum açılıyor."
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks for more rights than you gave."
+msgstr "Bu sunucu verdiğinizden daha fazla hak istiyor."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in has ended."
+msgstr "Oturumunuz sona erdi."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in"
+msgstr "Oturum açma"
+
+#: src/widgets/mcp_servers.py
+msgid "This server has not asked you to sign in."
+msgstr "Bu sunucu oturum açmanızı istemedi."
+
+#: src/widgets/mcp_servers.py
+msgid "A server given an Authorization header is not signed in to."
+msgstr "Authorization üst bilgisi verilen bir sunucuda oturum açılmaz."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign In…"
+msgstr "Oturum Aç…"
+
+#: src/widgets/mcp_servers.py
+msgid "Give Up"
+msgstr "Vazgeç"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign Out"
+msgstr "Oturumu Kapat"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in client"
+msgstr "Oturum açma istemcisi"
+
+#: src/widgets/mcp_servers.py
+msgid "Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no program it does not know, with the id that site gave you for Tureen."
+msgstr "Çoğu sunucuda ikisi de gerekmez: Tureen kendini tanıtır. Bunları yalnızca oturum açma sitesi tanımadığı programları kabul etmeyen bir sunucu için, o sitenin Tureen için size verdiği kimlikle girin."
+
+#: src/widgets/mcp_servers.py
+msgid "Client Secret (kept in the keyring)"
+msgstr "İstemci Gizli Anahtarı (anahtarlıkta saklanıyor)"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out. {site} confirmed that it took the sign-in back."
+msgstr "Oturum kapatıldı. {site} oturumu geri aldığını doğruladı."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out here. {site} did not confirm that it took the sign-in back: it may still count there until it ends."
+msgstr "Oturum burada kapatıldı. {site} oturumu geri aldığını doğrulamadı: süresi dolana kadar orada geçerli kalabilir."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Sign In to {0}"
+msgstr "{0} Sunucusunda Oturum Aç"
+
+#: src/widgets/mcp_servers.py
+msgid "Finding where to sign in…"
+msgstr "Nerede oturum açılacağı bulunuyor…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tureen will open {site} in your browser to sign in to {server}."
+msgstr "Tureen, {server} sunucusunda oturum açmak için tarayıcınızda {site} sitesini açacak."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{browser} signs in for {site}."
+msgstr "{browser}, {site} için oturum açma işlemini yapar."
+
+#: src/widgets/mcp_servers.py
+msgid "Open Browser"
+msgstr "Tarayıcıyı Aç"
+
+#: src/widgets/mcp_servers.py
+msgid "Copy Address"
+msgstr "Adresi Kopyala"
+
+#: src/widgets/mcp_servers.py
+msgid "The Browser Did Not Open"
+msgstr "Tarayıcı Açılmadı"
+
+#: src/widgets/mcp_servers.py
+msgid "Open this address in your browser to go on. It is for you alone."
+msgstr "Devam etmek için bu adresi tarayıcınızda açın. Yalnızca sizin içindir."
+
+#: src/mcp/client.py
+msgid "Sign in to it in Preferences, under MCP Servers."
+msgstr "Tercihler’de, MCP Sunucuları altında bu sunucuda oturum açın."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon signs in to MCP servers."
+msgstr "MCP sunucularında yalnızca Tureen’in arka plan hizmeti oturum açar."
+
 #: src/mcp/sign_in.py
 #, python-brace-format
 msgid "The server {name} now signs in at another site, so you must sign in to it again."

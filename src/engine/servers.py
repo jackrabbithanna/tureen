@@ -40,7 +40,11 @@ and the next call connects with the switch as it then is; its rules and accepted
 person gives for a server over HTTP (`clientId`, no secret) and its secret (`clientSecret`, given and shown as a secret
 header's value is, kept in the keyring with the id it is for; another id without its own secret loses it), and what a change
 takes away: another address the sign-in, its tokens with it, and a removal everything the keyring has of the server, whatever
-its row says. A test of a server at its own address is signed in as the server is.
+its row says. A test of a server at its own address is signed in as the server is. **Three calls, the window's alone**
+(WP-358): `servers/signIn` finds where to sign in, on the calling thread, and gives the sign-in server's `site` and the
+address the browser `opens`, which holds the sign-in's `state`: it goes to the window that asked and into no log, notice,
+record or error; `servers/giveUpSignIn` ends the one under way for a server, one still finding included; `servers/signOut`
+forgets it. How a sign-in ends is told as a change of the server: its record's `signIn` (`SignIns.state`).
 
 **In the Flatpak** (CF4, `flatpak.in_flatpak`) no server is started over stdio: a server over stdio is not added
 or changed so as to be on, nor tested, and one that is on all the same is `failed`, saying why.
@@ -75,7 +79,7 @@ from ..tools import contain
 from ..tools.paths import home_folder, own_folders
 from . import own
 from . import records as rec
-from .errors import CredentialRefusedError, ServerNotFoundError, invalid
+from .errors import CredentialRefusedError, ServerNotFoundError, SignInRefusedError, invalid
 
 log = logging.getLogger(__name__)
 
@@ -106,10 +110,11 @@ UNNAMED = 'server'
 
 
 def server(row: dict, state: tuple = (mcp_client.NOT_STARTED, None), counts: tuple = (0, 0),
-           suggested: Any = ()) -> dict:
+           suggested: Any = (), sign_in: Optional[dict] = None) -> dict:
     """A server's record from its row, how it is (`state`, as `Servers.state` gives it, unless the row is off), how
     many of its tools are accepted and how many new or changed (`counts`, `McpServerDatabase.tool_counts`), and the
-    folders `suggested` for its sandbox: a secret value is only `{"secret": true}`, as the row has it."""
+    folders `suggested` for its sandbox: a secret value is only `{"secret": true}`, as the row has it. `sign_in` is how
+    the sign-in to it is, None for a server that is never signed in to."""
     made = {name: row[column] for name, column in FIELDS.items()}
     made['suggestedFolders'] = list(suggested)
     made['toolCounts'] = {'accepted': counts[0], 'marked': counts[1]}
@@ -120,6 +125,8 @@ def server(row: dict, state: tuple = (mcp_client.NOT_STARTED, None), counts: tup
                  'protocolProbedAt': None if probed is None else rec.timestamp(probed),
                  'addedBy': row['added_by'], 'addedRef': row['added_ref'], 'addedAt': rec.timestamp(row['added_at']),
                  'updatedAt': rec.timestamp(row['updated_at'])})
+    if sign_in is not None:
+        made['signIn'] = sign_in
     return made
 
 
@@ -224,7 +231,9 @@ class ServerCalls(own.Part):
 
     def _record(self, row: dict, counts: Optional[dict] = None) -> dict:
         counts = self.server_store.tool_counts() if counts is None else counts
-        return server(row, self._state(row), counts.get(row['id'], (0, 0)), self._suggested(row))
+        holder = self._holder()
+        return server(row, self._state(row), counts.get(row['id'], (0, 0)), self._suggested(row),
+                      holder.sign_ins.state(row) if holder is not None else None)
 
     def _places(self) -> tuple:
         """(the home folder, Tureen's own folders), as the granted folders' store sees them."""
@@ -649,6 +658,47 @@ class ServerCalls(own.Part):
             except OSError as exc:
                 log.warning('The log of the MCP server %s could not be read: %s', params['id'], exc)
         return self._out({'text': text, 'cut': cut})
+
+    # Signing in and out (see the module), off the writer.
+
+    def _signing(self, server_id: str) -> tuple:
+        """(the server's row, the daemon's sign-ins)."""
+        row, holder = self._server_row(server_id), self._holder()
+        if holder is None:
+            raise SignInRefusedError(_('Only Tureen’s daemon signs in to MCP servers.'), {'id': server_id})
+        return row, holder.sign_ins
+
+    def sign_in_server(self, params: Any) -> dict:
+        """`servers/signIn`: begin a sign-in to the server, for the person who asked: the sign-in server's `site`, and
+        the address the browser `opens`, for that person's window alone."""
+        from ..mcp.oauth_http import SignInFailed
+        server_id = own.params('servers/signIn', self._in(params))['id']
+        row, sign_ins = self._signing(server_id)
+        try:
+            begun = sign_ins.start(row)
+        except SignInFailed as failed:
+            raise SignInRefusedError(str(failed), {'id': server_id, 'code': failed.code}) from None
+        return self._out({'site': begun.site, 'opens': begun.address})
+
+    def give_up_sign_in(self, params: Any) -> dict:
+        """`servers/giveUpSignIn`: end the sign-in under way for the server; nothing where there is none."""
+        server_id = own.params('servers/giveUpSignIn', self._in(params))['id']
+        holder = self._holder()
+        if holder is not None:
+            holder.sign_ins.give_up(server_id)
+        return self._out({})
+
+    def sign_out_server(self, params: Any) -> dict:
+        """`servers/signOut`: forget the sign-in to the server; `revoked`, whether its sign-in server confirmed that it
+        took the tokens back."""
+        from ..mcp.oauth_http import SignInFailed
+        server_id = own.params('servers/signOut', self._in(params))['id']
+        row, sign_ins = self._signing(server_id)
+        try:
+            revoked = sign_ins.sign_out(row)
+        except SignInFailed as failed:
+            raise SignInRefusedError(str(failed), {'id': server_id, 'code': failed.code}) from None
+        return self._out({'revoked': revoked})
 
 
 def _forget_log(folder: str, server_id: str) -> None:

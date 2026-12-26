@@ -858,12 +858,17 @@ SERVER = {'id': ID, 'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}
           'addedRef': NULL_TEXT, 'addedAt': TIME, 'updatedAt': TIME,
           'state': _object({'state': {'enum': list(SERVER_STATES)}}, {'message': TEXT}),
           'toolCounts': _object({'accepted': COUNT, 'marked': COUNT}), 'suggestedFolders': SERVER_FOLDERS}
+# How the sign-in to a server is (WP-358), for one a person may sign in to: `state` is null where it never asked for one,
+# `why` it must be done again, `site` the sign-in server's; `failed` is how the last one failed, `words` for a person alone.
+SERVER_SIGN_IN = {'signIn': _object({'state': {'enum': ['signedOut', 'signedIn', 'again', None]}, 'waiting': FLAG},
+                                    {'why': {'enum': ['ended', 'moved', 'rights']}, 'site': TEXT,
+                                     'failed': _object({'code': ID, 'words': TEXT})})}
 # What a window shows of a tool: its title and description, cleaned, and whether the server marks it read-only.
 SERVER_TOOL_WORDS = {'title': TEXT, 'description': TEXT, 'readOnly': FLAG}
 SERVER_GIVEN = {'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **SERVER_FIELDS,
                 'environment': SERVER_VALUES_IN, 'headers': SERVER_VALUES_IN, 'clientSecret': CLIENT_SECRET_IN}
 DEFS.update({
-    'Server': _object(SERVER),
+    'Server': _object(SERVER, SERVER_SIGN_IN),
     # `leftOut`: why the registry left the tool out, as `tools.mcp.LEFT_OUT` codes it, for the window to word.
     # `changes`: what of a changed tool differs from what was accepted, and `acceptedDescription` the description then.
     'ServerTool': _object({'name': NAME, 'mark': {'enum': ['new', 'changed', None]},
@@ -879,7 +884,7 @@ DEFS.update({
                                    {'sandbox': _object({'available': FLAG}, {'why': TEXT})}),
     'servers/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
     'servers/get#result': {'oneOf': [{'type': 'null'}, _object(
-        {**SERVER, 'tools': {'type': 'array', 'items': _ref('ServerTool')}})]},
+        {**SERVER, 'tools': {'type': 'array', 'items': _ref('ServerTool')}}, SERVER_SIGN_IN)]},
     # `importedFrom`: the name of the file a window imported the server from (WP-157), not a path; the server is
     # then kept off, added by `import`.
     'servers/add#params': _object({'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}},
@@ -907,6 +912,14 @@ DEFS.update({
     'servers/setTool#result': _object({}),
     'servers/log#params': _object({'id': ID}),
     'servers/log#result': _object({'text': TEXT, 'cut': FLAG}),
+    # `site`: the sign-in server's; `opens`: the address for the browser of the person who asked, and for nothing else.
+    'servers/signIn#params': _object({'id': ID}),
+    'servers/signIn#result': _object({'site': TEXT, 'opens': ID}),
+    'servers/giveUpSignIn#params': _object({'id': ID}),
+    'servers/giveUpSignIn#result': _object({}),
+    # `revoked`: whether the sign-in server confirmed that it took the tokens back.
+    'servers/signOut#params': _object({'id': ID}),
+    'servers/signOut#result': _object({'revoked': FLAG}),
     SERVERS_CHANGED: _object({'serverIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
     TOOLS_CHANGED: _object({'serverIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
@@ -1200,13 +1213,15 @@ CALLS = {
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
     'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
+    'servers/signIn': 'sign_in_server', 'servers/giveUpSignIn': 'give_up_sign_in', 'servers/signOut': 'sign_out_server',
     'folders/list': 'list_folders', 'folders/add': 'add_folder', 'folders/update': 'update_folder',
     'folders/remove': 'remove_folder', 'workspace/files': 'workspace_files', 'workspace/export': 'export_workspace',
     'changes/list': 'list_changes', 'changes/revert': 'revert_changes',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
-# The calls that carry a key or a secret value inwards: a refusal of their params never quotes what was sent.
-SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'folders/add',
-          'folders/update', 'skillsmp/setToken'}
+# The calls that carry a key or a secret value inwards, and those of a sign-in: a refusal of their params never quotes what
+# was sent.
+SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'servers/signIn',
+          'servers/giveUpSignIn', 'servers/signOut', 'folders/add', 'folders/update', 'skillsmp/setToken'}
 
 
 @lru_cache(maxsize=None)

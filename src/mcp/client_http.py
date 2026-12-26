@@ -872,7 +872,7 @@ class HttpConnection(client.BaseConnection):
                                  'follow redirects.').format(name=self.name, address=where, status=status))
         if status == 401:
             if signs_in(self._said(response.getheader('WWW-Authenticate'))):
-                return SignInNeeded(_('The server {name} asks you to sign in.').format(name=self.name))
+                return SignInNeeded(client.asks_you(self.name))
             return NotAuthorized(_('The server {name} refused the connection (HTTP 401): its token is missing or '
                                    'wrong.').format(name=self.name))
         if status == 403:

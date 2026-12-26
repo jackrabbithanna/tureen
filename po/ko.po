@@ -17276,6 +17276,140 @@ msgstr "로그인의 응답은 이 컴퓨터의 포트 {ports} 중 하나로 오
 msgid "The server {name} asks you to sign in."
 msgstr "서버 {name}이(가) 로그인을 요청합니다."
 
+#: src/widgets/mcp_servers.py
+msgid "Asks you to sign in"
+msgstr "로그인을 요청함"
+
+#: src/widgets/mcp_servers.py
+msgid "Signing in…"
+msgstr "로그인 중…"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser, or give it up."
+msgstr "브라우저에서 마치거나 그만두세요."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in"
+msgstr "로그인됨"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "At {site}."
+msgstr "사이트: {site}"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed out"
+msgstr "로그아웃됨"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks you to sign in."
+msgstr "이 서버가 로그인을 요청합니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign in again"
+msgstr "다시 로그인"
+
+#: src/widgets/mcp_servers.py
+msgid "This server now signs in at another site."
+msgstr "이 서버의 로그인이 이제 다른 사이트에서 이루어집니다."
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks for more rights than you gave."
+msgstr "이 서버가 허용한 것보다 많은 권한을 요청합니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in has ended."
+msgstr "로그인이 끝났습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in"
+msgstr "로그인"
+
+#: src/widgets/mcp_servers.py
+msgid "This server has not asked you to sign in."
+msgstr "이 서버는 로그인을 요청하지 않았습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "A server given an Authorization header is not signed in to."
+msgstr "Authorization 헤더가 설정된 서버에는 로그인하지 않습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign In…"
+msgstr "로그인…"
+
+#: src/widgets/mcp_servers.py
+msgid "Give Up"
+msgstr "그만두기"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign Out"
+msgstr "로그아웃"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in client"
+msgstr "로그인 클라이언트"
+
+#: src/widgets/mcp_servers.py
+msgid "Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no program it does not know, with the id that site gave you for Tureen."
+msgstr "대부분의 서버에는 둘 다 필요 없습니다: Tureen이 스스로를 소개합니다. 로그인 사이트가 모르는 프로그램을 받아들이지 않는 서버에만, 그 사이트에서 Tureen용으로 받은 ID를 입력하세요."
+
+#: src/widgets/mcp_servers.py
+msgid "Client Secret (kept in the keyring)"
+msgstr "클라이언트 시크릿(키링에 보관됨)"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out. {site} confirmed that it took the sign-in back."
+msgstr "로그아웃했습니다. {site}에서 로그인을 취소했다고 확인했습니다."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out here. {site} did not confirm that it took the sign-in back: it may still count there until it ends."
+msgstr "여기에서 로그아웃했습니다. {site}에서 로그인을 취소했다고 확인하지 않았습니다: 끝날 때까지 그곳에서는 유효할 수 있습니다."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Sign In to {0}"
+msgstr "{0}에 로그인"
+
+#: src/widgets/mcp_servers.py
+msgid "Finding where to sign in…"
+msgstr "로그인할 곳을 찾는 중…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tureen will open {site} in your browser to sign in to {server}."
+msgstr "Tureen이 {server}에 로그인하기 위해 브라우저에서 {site}을(를) 엽니다."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{browser} signs in for {site}."
+msgstr "{browser}에서 {site}의 로그인을 처리합니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Open Browser"
+msgstr "브라우저 열기"
+
+#: src/widgets/mcp_servers.py
+msgid "Copy Address"
+msgstr "주소 복사"
+
+#: src/widgets/mcp_servers.py
+msgid "The Browser Did Not Open"
+msgstr "브라우저가 열리지 않음"
+
+#: src/widgets/mcp_servers.py
+msgid "Open this address in your browser to go on. It is for you alone."
+msgstr "계속하려면 이 주소를 브라우저에서 여세요. 본인만 사용할 주소입니다."
+
+#: src/mcp/client.py
+msgid "Sign in to it in Preferences, under MCP Servers."
+msgstr "기본 설정의 MCP 서버에서 로그인하세요."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon signs in to MCP servers."
+msgstr "MCP 서버에는 Tureen의 백그라운드 서비스만 로그인합니다."
+
 #: src/mcp/sign_in.py
 #, python-brace-format
 msgid "The server {name} now signs in at another site, so you must sign in to it again."

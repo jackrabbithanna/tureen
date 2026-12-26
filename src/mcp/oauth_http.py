@@ -23,15 +23,15 @@ from gettext import gettext as _
 from typing import Any, Callable, Iterator, Optional
 from urllib.parse import urlencode, urlsplit
 
+from ..sites import site_of
 from .client import ClientError
 from .client_http import CONTROL, _bounded, _Held, _lookup, usable_port
 
 # One request, and the most read of its answer.
 REQUEST_SECONDS = 10.0
 ANSWER_BYTES = 256 * 1024
-# The longest address taken from a server, and the most of one's site named in words.
+# The longest address taken from a server.
 ADDRESS_MOST = 2048
-SITE_SAID = 100
 LOOK_SECONDS = 0.05
 # The names a server on this computer is reached by.
 THIS_COMPUTER = ('127.0.0.1', '::1', 'localhost')
@@ -127,12 +127,6 @@ class Answer:
         except (ValueError, RecursionError):
             return None
         return found if isinstance(found, dict) else None
-
-
-def site_of(host: str, port: Optional[int] = None) -> str:
-    """A site as it is named to a person: its host, and its port where the address gives one."""
-    host = f'[{host}]' if ':' in host else host
-    return CONTROL.sub('?', host)[:SITE_SAID] + (f':{port}' if port else '')
 
 
 def on_this_computer(url: str) -> bool:

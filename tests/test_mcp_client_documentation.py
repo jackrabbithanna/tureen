@@ -22,6 +22,7 @@ from unittest.mock import patch
 
 from src import mcp_import
 from src.cli import statuses
+from src.mcp import client, oauth, oauth_listener, sign_in
 from test_cli_commands import ROOT, WAIT, Case, setUpModule, tearDownModule  # noqa: F401
 from test_mcp_client_stdio import SCRIPT
 
@@ -124,6 +125,21 @@ class PageTests(Case):
         self.assertEqual(added['headers'], {'Authorization': {'secret': True}})
         exported, = blocks('json', 'exported')
         self.assertEqual(json.loads(mcp_import.export(client.list_servers()['servers'])), json.loads(exported))
+
+
+class SignInTests(unittest.TestCase):
+    """What the page says of signing in, held to the source: the ports and addresses of the way back, how long it waits,
+    how long the finding takes, and the words a run fails with."""
+
+    def test_the_figures_addresses_and_words_are_the_sources(self):
+        text = PAGE.read_text(encoding='utf-8')
+        part = text[text.index('\n## Signing in to a server\n'):text.index('\n## New and changed tools\n')]
+        self.assertEqual(re.findall(r'`(http://127\.0\.0\.1:\d+/\S+)`', part),
+                         [oauth_listener.way_back(port) for port in oauth.PORTS])
+        self.assertIn(' or '.join(', '.join(map(str, oauth.PORTS)).rsplit(', ', 1)), part)
+        self.assertIn(f'waits {sign_in.WAIT_SECONDS / 60:g} minutes', part)
+        self.assertIn(f'up to {sign_in.FIND_SECONDS:g} seconds', part)
+        self.assertIn(f'**{client.asks_you("example")}**', part)
 
 
 if __name__ == '__main__':

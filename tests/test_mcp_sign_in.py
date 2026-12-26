@@ -225,7 +225,8 @@ class FlowTests(Case):
     def test_a_server_that_asks_is_signed_in_to_and_its_tools_are_listed(self):
         with self.assertRaises(client.SignInNeeded) as raised:
             self.tools()
-        self.assertEqual(str(raised.exception), 'The server tracker asks you to sign in.')
+        self.assertEqual(str(raised.exception), 'The server tracker asks you to sign in. Sign in to it in '
+                                                'Preferences, under MCP Servers.')
         self.assertEqual(self.signing.seen, [])  # nothing but a person's word starts one
         self.assertEqual(self.state(), {'state': 'signedOut', 'waiting': False})
         pages = []
@@ -599,7 +600,7 @@ class RenewalTests(Case):
         with self.assertRaises(client.SignInNeeded) as raised:
             self.tools()
         self.assertEqual(str(raised.exception), 'Your sign-in to the server tracker has ended, so you must sign in to it '
-                                                'again.')
+                                                'again. Sign in to it in Preferences, under MCP Servers.')
         self.assertEqual(len(self.signing.of('/token')), 3)
         self.assertNotIn('access', self.record())
         self.assertNotIn('refresh', self.record())
