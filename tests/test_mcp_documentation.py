@@ -24,9 +24,11 @@ from unittest.mock import patch
 
 import mcp_schema
 import test_cli
+from src.artifact_ids import COLLECTION, DOCUMENT, library_url
 from src.cli import statuses
-from src.mcp import agent_runs, http, jsonrpc
+from src.mcp import agent_runs, http, jsonrpc, resources
 from src.settings_registry import DEFAULT_HTTP_PORT
+from src.tools.types import READ_DOCUMENT
 from engine_kind import until
 from test_chat_run import answering, call, done, piece
 from test_cli import CHILD, ROOT, VERSION, WAIT, Launcher
@@ -271,6 +273,18 @@ class AgentPageTests(Case):
         client.request(sent[1]['method'], params, request_id=sent[1]['id'])
         go_on.set()
         shown_in(self, shown[1], as_shown(client.answer(sent[1]['id'])))
+
+
+class ResourcePageTests(unittest.TestCase):
+    def test_the_addresses_and_the_figures_of_a_part_are_the_module_s(self):
+        said = section('### Collections and documents as resources')
+        for words in (f'documents\' titles and addresses, {resources.LISTED_MOST} at most',
+                      f'parts of up to {resources.DOCUMENT_MOST:,} characters',
+                      f"`{library_url(COLLECTION, '<id>')}`", f"`{library_url(DOCUMENT, '<id>')}`",
+                      f'`{library_url(DOCUMENT, "x", 1).removeprefix(library_url(DOCUMENT, "x")).rstrip("1")}`',
+                      f'`{READ_DOCUMENT}`'):
+            with self.subTest(words=words):
+                self.assertIn(words, said)
 
 
 class ConfigurationTests(unittest.TestCase):

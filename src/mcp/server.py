@@ -58,9 +58,16 @@ the specification has it, only a call that cannot be made is a protocol error: o
 registered, or from a marked connection (a process Tureen started may list the tools and call none:
 `MarkedConnectionError`). A tool's failure, a refusal, a limit, arguments that do not fit the tool's schema, and a run
 that ended any other way are results with `isError` and the words a model reads, which are English
-(`tools.executor`). A resource's URI is Tureen's artifact URL (`tureen:artifact/<id>`). `resources/list` and
-`resources/templates/list` are answered empty, since a client asks them of a server that declares resources: the
-links come only in results.
+(`tools.executor`). An artifact's URI is Tureen's URL of it (`tureen:artifact/<id>`), which comes only in results.
+
+The knowledge library's collections and documents are resources too (`mcp.resources`, WP-363), while `read_document` is
+on for outside clients, and never for a marked connection (`_library`): `resources/list` gives the collections the
+person shares, read at each request, `resources/templates/list` the two forms of address, and a result of
+`search_collection` or a list of `read_document` a `resource_link` to each document (`_links`). A `resources/read` of
+one is made as a `tools/call` of `read_document` is, a run in the client's session with its queue, policy, limits and
+record; the server alone marks that run's request (`resource`), so that its result is measured as a resource's part and
+not as what a model reads. What the client may not see, does not exist, or is not served now is not found, in one
+answer; a run that was refused or failed answers the read with an error in its words (`_unread`).
 
 `notifications/cancelled` stops a call of its own connection (`CancelTask`) and its answer is never sent; a call
 cancelled while it waits is never started; a cancel of an id unknown or answered is ignored. The next call of a session
@@ -115,9 +122,10 @@ from ..engine.errors import (ArtifactNotFoundError, EngineError, InvalidParamsEr
                              MethodNotFoundError, TaskNotCancelableError)
 from ..engine.names import MARKED
 from ..settings_registry import MCP_TOOLS
-from ..tools import policy
+from ..tools import policy, shared
 from ..tools.registry import AGENTS, HOST, OS
-from . import agent_runs, jsonrpc
+from ..tools.types import READ_DOCUMENT
+from . import agent_runs, jsonrpc, resources
 
 log = logging.getLogger(__name__)
 
@@ -136,8 +144,10 @@ COMPLETE = 'complete'
 # that must carry them. What the server is and offers does not change while the daemon runs: an hour, as the
 # specification's own example of `server/discover` has it. The tools are the same for every client, but a switch in
 # Preferences may take one away (WP-135): a minute. An artifact's bytes never change, but are the user's own: a day,
-# and kept to the client that asked.
-CACHE = {DISCOVER: (3_600_000, 'public'), LIST: (60_000, 'public'), RESOURCES: (3_600_000, 'public'),
+# and kept to the client that asked. A collection may be taken back, and a document change: the list of collections, and
+# a read of either (`LIBRARY_CACHE`), a minute, and private.
+LIBRARY_CACHE = (60_000, 'private')
+CACHE = {DISCOVER: (3_600_000, 'public'), LIST: (60_000, 'public'), RESOURCES: LIBRARY_CACHE,
          TEMPLATES: (3_600_000, 'public'), READ: (86_400_000, 'private')}
 # Calls of one session waiting behind the one running; one more is answered as a limit.
 MOST_CALLS = 32
@@ -150,6 +160,8 @@ LINE_MOST = wire.ANSWER_LIMIT
 CARRIED = '_tureen'
 # What an image linked is said to be, for the client's model.
 LINKED = 'An image the tool stored; read it with resources/read.'
+# The first form's revisions whose results have no `resource_link` (2025-06-18 brought it).
+WITHOUT_LINKS = ('2025-03-26', '2024-11-05')
 # The media types a resource is read back as text, when its bytes are UTF-8.
 TEXT_TYPES = ('text/', 'application/json')
 # Why the engine ended a stream once its run had ended and its last event was sent (`feed.FINISHED`; feed is not
@@ -471,12 +483,13 @@ class Sessions:
             self._states[state] = call
         return state
 
-    def take(self, state: str, name: str, tool: str, arguments) -> Optional['_Call']:
-        """The call `state` was given for, once: only for a call of the client `name` to `tool` with `arguments`, as
-        the first was made; None (and nothing taken) for any other, or a state unknown, used or dropped."""
+    def take(self, state: str, name: str, tool: str, arguments, reading=None) -> Optional['_Call']:
+        """The call `state` was given for, once: only for a call of the client `name` to `tool` with `arguments`, or its
+        read of the same address (`reading`), as the first was made; None (and nothing taken) for any other, or a state unknown, used or dropped."""
         with self._lock:
             call = self._states.get(state)
-            if call is None or (call.client, call.name, call.arguments) != (name, tool, arguments):
+            if call is None or (call.client, call.name, call.arguments, call.reading) != (
+                    name, tool, arguments, reading):
                 return None
             del self._states[state]
             return call
@@ -488,15 +501,17 @@ class Sessions:
 
 
 class _Call:
-    """One `tools/call` being answered: its request, the connection it came on and the session it runs in, whether it
+    """One `tools/call` being answered, or one read of the library as a resource (`reading`), which is a call of
+    `read_document`: its request, the connection it came on and the session it runs in, whether it
     is in the second form, its run once started, what it has seen of the run's events. In the second form a call whose
     run asks its client is answered by the request that retries it (`Connection._resume`), on whichever connection: its
     request, connection and progress token are then that retry's."""
 
     def __init__(self, request_id, name: str, arguments: dict, token, connection: 'Connection', lane: Lane,
-                 modern: bool, asks: bool = False, client: str = UNNAMED):
+                 modern: bool, asks: bool = False, client: str = UNNAMED,
+                 reading: Optional[resources.Reading] = None):
         self.request_id, self.name, self.arguments, self.token = request_id, name, arguments, token
-        self.connection, self.lane, self.modern = connection, lane, modern
+        self.connection, self.lane, self.modern, self.reading = connection, lane, modern, reading
         # Whether the client is asked the run's approval (WP-137), its name in the second form, and where a
         # `requestState` given for the call is held (the daemon's `Sessions`, shared by every connection).
         self.asks, self.client, self.states = asks, client, connection.sessions
@@ -581,7 +596,8 @@ class Connection:
                     self.send(jsonrpc.response(message.id, result))
 
     def _answer(self, message) -> Optional[dict]:
-        """The result of a first-form request answered at once; None for a call, answered when its run ends."""
+        """The result of a first-form request answered at once; None for a call, or a read of the library, answered when
+        its run ends."""
         method = message.method
         if method not in METHODS:
             raise MethodNotFoundError(f'No method {method}')
@@ -595,12 +611,13 @@ class Connection:
         if method == LIST:
             return {'tools': self._tools()}
         if method == RESOURCES:
-            return {'resources': []}
+            return {'resources': self._collections()}
         if method == TEMPLATES:
-            return {'resourceTemplates': []}
+            return {'resourceTemplates': self._templates()}
+        asks = elicits(self.client_capabilities)
         if method == READ:
-            return self._read(params, False)
-        return self._call(message.id, params, self.own, False, elicits(self.client_capabilities))
+            return self._read(message.id, params, self.own, False, asks)
+        return self._call(message.id, params, self.own, False, asks)
 
     def _initialize(self, params: dict) -> dict:
         if self.agreed is not None:
@@ -640,15 +657,16 @@ class Connection:
         elif method == LIST:
             result = {'tools': self._tools()}
         elif method == RESOURCES:
-            result = {'resources': []}
+            result = {'resources': self._collections()}
         elif method == TEMPLATES:
-            result = {'resourceTemplates': []}
+            result = {'resourceTemplates': self._templates()}
         elif method == READ:
-            result = self._read(params, True)
+            result = self._read(message.id, params, self.sessions.lane(name), True,
+                                elicits(params['_meta'][jsonrpc.META_CAPABILITIES]), name)
         elif method in agent_runs.TASK_METHODS:
             result = self.agents.task(method, params, self.sessions.lane(name))
         elif 'requestState' in params:
-            result = self._resume(message.id, params, name)
+            result = self._resume(message.id, params, name, *self._called(message.id, params))
         else:
             result = self._call(message.id, params, self.sessions.lane(name), True,
                                 elicits(params['_meta'][jsonrpc.META_CAPABILITIES]), name)
@@ -679,15 +697,71 @@ class Connection:
         """Whether the tool `name` declares an output schema, which its structured result must fit as it is."""
         return any(tool['name'] == name and 'outputSchema' in tool for tool in self.engine.list_tools({})['tools'])
 
-    def _complete(self, method: str, result: dict, kind: str = COMPLETE) -> dict:
+    def _complete(self, method: str, result: dict, kind: str = COMPLETE, hint: Optional[tuple] = None) -> dict:
         """A second-form result: `resultType` (`kind`), the server named in `_meta`, and the caching hints where they
-        are required."""
+        are required (`hint`, else the method's)."""
         made = {**result, 'resultType': kind, '_meta': {jsonrpc.META_SERVER: self.server_info()}}
-        if method in CACHE:
-            made['ttlMs'], made['cacheScope'] = CACHE[method]
+        hint = hint or CACHE.get(method)
+        if hint is not None:
+            made['ttlMs'], made['cacheScope'] = hint
         return made
 
     # A resource.
+
+    def _library(self) -> bool:
+        """Whether the library's collections and documents are served as resources now: to an unmarked connection, while
+        `read_document`, which reads them, is on for outside clients."""
+        registry = self.engine.context.tools if self.engine.context is not None else None
+        return (not self.caller.marked and registry is not None and READ_DOCUMENT in registry.names()
+                and READ_DOCUMENT not in self._switched_off())
+
+    def _collections(self) -> list:
+        """`resources/list`: the collections the person shares, as the setting says now."""
+        if not self._library():
+            return []
+        return resources.listed(shared.collections(self.engine.context, self.engine.settings_store, self.caller.profile))
+
+    def _templates(self) -> list:
+        return resources.TEMPLATES if self._library() else []
+
+    def _served(self, asked: resources.Reading) -> bool:
+        """Whether what `asked` names is there for this connection to read, now."""
+        return self._library() and resources.may_read(self.engine.context, self.engine.settings_store,
+                                                      self.caller.profile, asked)
+
+    def _read_library(self, request_id, params: dict, asked: resources.Reading, lane: Lane, modern: bool, asks: bool,
+                      client: str) -> Optional[dict]:
+        """`resources/read` of a collection or a document: a run of `read_document`, as a `tools/call` of it is, whose
+        end answers the read; what is not served is not found, and starts no run."""
+        if not self._served(asked):
+            raise self._not_found(asked.uri, modern)
+        token = self._token(request_id, params)
+        if modern and 'requestState' in params:
+            return self._resume(request_id, params, client, READ_DOCUMENT, asked.arguments, token, asked)
+        refused = self._queue(_Call(request_id, READ_DOCUMENT, asked.arguments, token, self, lane, modern, asks, client,
+                                    asked))
+        if refused is not None:
+            raise self._unread(asked, modern, refused)
+        return None
+
+    def _unread(self, asked: resources.Reading, modern: bool, words: str) -> EngineError:
+        """What answers a read whose run was refused or failed, in its `words`; not found where what it names is no
+        longer served, as a collection taken back meanwhile."""
+        if not self._served(asked):
+            return self._not_found(asked.uri, modern)
+        return EngineError(f'The resource could not be read: {words}', {'uri': asked.uri})
+
+    def _contents(self, call: _Call, asked: resources.Reading, found: dict):
+        """Answer a read of the library from its run's result."""
+        try:
+            made = resources.contents(asked, found, lambda url: read_whole(self.engine, parse_artifact_url(url)))
+        except EngineError as error:
+            self._finish(call, error=self._unread(asked, call.modern, error.message))
+            return
+        if made is None:
+            self._finish(call, error=self._not_found(asked.uri, call.modern))
+        else:
+            self._finish(call, {'contents': made})
 
     def _readable(self, held: dict, modern: bool) -> bool:
         """Whether an artifact may be read back: in the first form one of the connection's own session, in the
@@ -696,12 +770,17 @@ class Connection:
             return held['sessionId'] is not None and held.get('origin') == ORIGIN
         return self.context_id is not None and held['sessionId'] == self.context_id
 
-    def _read(self, params: dict, modern: bool) -> dict:
-        """`resources/read`: an artifact the form lets the client read (`_readable`), whole. Any other is not found,
-        as each form says it (`_not_found`)."""
+    def _read(self, request_id, params: dict, lane: Lane, modern: bool, asks: bool = False,
+              client: str = UNNAMED) -> Optional[dict]:
+        """`resources/read`: a collection or a document of the library (`_read_library`: None, answered when its run
+        ends), or an artifact the form lets the client read (`_readable`), whole. Any other is not found, as each form
+        says it (`_not_found`)."""
         uri = params.get('uri')
         if not isinstance(uri, str) or not uri:
             raise InvalidParamsError('uri is a string')
+        asked = resources.reading(uri)
+        if asked is not None:
+            return self._read_library(request_id, params, asked, lane, modern, asks, client)
         try:
             artifact_id = parse_artifact_url(uri)
         except ValueError:
@@ -729,19 +808,23 @@ class Connection:
 
     # A call.
 
-    def _called(self, request_id, params: dict) -> tuple:
-        """A `tools/call`'s tool, arguments and progress token, once it is found to be one this connection may make."""
+    def _token(self, request_id, params: dict):
+        """The progress token of a request answered when its run ends, or None, once its id is found to be free."""
         if request_id in self.calls:
             raise InvalidRequestError('The id is already in use on this connection')
+        try:
+            return jsonrpc.progress_token(params)
+        except ValueError as malformed:
+            raise InvalidParamsError(str(malformed)) from None
+
+    def _called(self, request_id, params: dict) -> tuple:
+        """A `tools/call`'s tool, arguments and progress token, once it is found to be one this connection may make."""
+        token = self._token(request_id, params)
         if not isinstance(params.get('name'), str) or not params['name']:
             raise InvalidParamsError('tools/call names its tool: name is a string')
         name, arguments = params['name'], params.get('arguments', {})
         if not isinstance(arguments, dict):
             raise InvalidParamsError('arguments is an object')
-        try:
-            token = jsonrpc.progress_token(params)
-        except ValueError as malformed:
-            raise InvalidParamsError(str(malformed)) from None
         if self.caller.marked:
             raise MarkedConnectionError(MARKED_WORDS, {'reason': MARKED})
         return name, arguments, token
@@ -759,10 +842,15 @@ class Connection:
         _arguments, misfit = registry.tool_set([name]).check_arguments(name, arguments)
         if misfit is not None:
             return failed(f'The arguments do not fit {name}: {misfit}')
-        call = _Call(request_id, name, arguments, token, self, lane, modern, asks, client)
+        refused = self._queue(_Call(request_id, name, arguments, token, self, lane, modern, asks, client))
+        return None if refused is None else failed(refused)
+
+    def _queue(self, call: _Call) -> Optional[str]:
+        """Put a call behind its session's others, which its run follows; why not, in words, where too many wait."""
+        request_id, lane = call.request_id, call.lane
         with lane.lock:
             if len(lane.waiting) >= MOST_CALLS:
-                return failed(lane.too_many.format(MOST_CALLS))
+                return lane.too_many.format(MOST_CALLS)
             if not self.calls.begin(request_id, lambda: self._stop(call)):
                 raise InvalidRequestError('The id is already in use on this connection')
             if self._closed.is_set():  # after `begin`: a close before it is seen here, one after it cancels the call
@@ -793,7 +881,8 @@ class Connection:
         except EngineError as error:
             self._finish(call, error=error)
             return
-        params = tool_run.send_params(call.name, call.arguments, context_id=context_id, ask_client=call.asks)
+        params = tool_run.send_params(call.name, call.arguments, context_id=context_id, ask_client=call.asks,
+                                      resource=call.reading is not None)
         if call.connection._closed.is_set():
             return  # closed while its session was found: nothing would stop the run, nor see its end
         try:
@@ -808,7 +897,7 @@ class Connection:
             self._cancel_run(task['id'])
             return
         if task['status']['state'] == rec.REJECTED:
-            self._finish(call, failed(_said(task) or 'The call was refused.'))
+            self._failed(call, _said(task) or 'The call was refused.')
             return
         try:
             self.engine.subscribe_events({'taskId': task['id']}, lambda item: self._event(call, item),
@@ -825,12 +914,20 @@ class Connection:
             # does not have it run on, and spend, after all, and the next call does not start beside it.
             self._cancel_run(task['id'])
             self._finish(call, error=EngineError(f'The call could not be followed to its end ({call.reason})'))
+        elif call.result is not None and call.reading is not None:
+            self._contents(call, call.reading, call.result)
         elif call.result is not None:
             self._finish(call, self._result(call, call.result))
-        elif call.error is not None:
-            self._finish(call, failed(call.error))
         else:
-            self._finish(call, failed(STOPPED))
+            self._failed(call, STOPPED if call.error is None else call.error)
+
+    def _failed(self, call: _Call, words: str):
+        """Answer a call whose run was refused, or did not complete, with why: a `tools/call` with a result that says so,
+        a read of the library with an error (`_unread`)."""
+        if call.reading is None:
+            self._finish(call, failed(words))
+        else:
+            self._finish(call, error=self._unread(call.reading, call.modern, words))
 
     def _event(self, call: _Call, item: dict):
         """A run's event, on the engine's thread for this stream, in order: kept when it ends the run, told as
@@ -898,16 +995,18 @@ class Connection:
         if error is not None:
             connection.answer_error(request_id, error, call.modern)
         else:
-            connection.answer_call(request_id, result, call.modern, kind)
+            connection.answer_call(request_id, result, call.modern, kind,
+                                   LIBRARY_CACHE if call.reading is not None and kind == COMPLETE else None)
 
     def answer_error(self, request_id, error: EngineError, modern: bool):
         """Send an error answering a call, in its form."""
         self.send(jsonrpc.error_response(request_id, modern_error(error) if modern else error))
 
-    def answer_call(self, request_id, result: Optional[dict], modern: bool, kind: str = COMPLETE):
-        """Send a call's result, in its form."""
+    def answer_call(self, request_id, result: Optional[dict], modern: bool, kind: str = COMPLETE,
+                    hint: Optional[tuple] = None):
+        """Send a call's result, in its form; `hint`, the second form's caching hint of a read of the library."""
         assert result is not None
-        self.send(jsonrpc.response(request_id, self._complete(CALL, result, kind) if modern else result))
+        self.send(jsonrpc.response(request_id, self._complete(CALL, result, kind, hint) if modern else result))
 
     # Asking the client (WP-137).
 
@@ -958,12 +1057,13 @@ class Connection:
         self._finish(call, {'inputRequests': {item['id']: {'method': ELICIT, 'params': self._elicitation(call, item)}},
                             'requestState': state}, kind=INPUT_REQUIRED)
 
-    def _resume(self, request_id, params: dict, name: str) -> Optional[dict]:
-        """A second-form `tools/call` that gives back a `requestState`: the call it was given for, of this client,
-        to the same tool with the same arguments, is now answered by this request, and its run by the client's answer
-        in `inputResponses`. A state unknown, used, dropped, or another client's or call's is invalid params; a retry
-        with no answer to the question is asked it again, under a new state."""
-        tool, arguments, token = self._called(request_id, params)
+    def _resume(self, request_id, params: dict, name: str, tool: str, arguments: dict, token,
+                reading: Optional[resources.Reading] = None) -> Optional[dict]:
+        """A second-form `tools/call`, or read of the library, that gives back a `requestState`: the call it was given
+        for, of this client, to the same tool with the same arguments or of the same address, is now answered by this
+        request, and its run by the client's answer in `inputResponses`. A state unknown, used, dropped, or another
+        client's or call's is invalid params; a retry with no answer to the question is asked it again, under a new
+        state."""
         state = params['requestState']
         if not isinstance(state, str) or not state:
             raise InvalidParamsError('requestState is a string')
@@ -977,7 +1077,7 @@ class Connection:
         if self._closed.is_set():  # after `begin`, as `_call`: the state is not taken
             self.calls.end(request_id)
             raise InvalidRequestError(CLOSED_WORDS)
-        call = self.sessions.take(state, name, tool, arguments)
+        call = self.sessions.take(state, name, tool, arguments, reading)
         if call is None:
             self.calls.end(request_id)
             raise InvalidParamsError(STATE_WORDS)
@@ -1040,8 +1140,24 @@ class Connection:
             made['structuredContent'] = found['structured'] if self._schema_of(found.get('tool')) else \
                 _structured(found, [part['text'] for part in content])
         answered = self._complete(CALL, made) if call.modern else made
-        self._images(found, made, len(_line(jsonrpc.response(call.request_id, answered))))
+        size = len(_line(jsonrpc.response(call.request_id, answered)))
+        if call.modern or self.agreed not in WITHOUT_LINKS:
+            size = self._links(found, made, size)
+        self._images(found, made, size)
         return made
+
+    def _links(self, found: dict, made: dict, size: int) -> int:
+        """A link to each document a search found passages in, or a list names, put in `made`'s content while the
+        library is served to this client and the answer's line, `size` bytes so far, stays within `LINE_MOST`; the
+        line's size with them."""
+        links = resources.links(found)
+        for link in links if links and self._library() else ():
+            more = len(_line(link))
+            if size + more > LINE_MOST:
+                break
+            made['content'].append(link)
+            size += more
+        return size
 
     def _images(self, found: dict, made: dict, size: int):
         """Each image the tool stored, put in `made`'s content: inline when it holds at most `INLINE_MOST` bytes and

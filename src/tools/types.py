@@ -157,6 +157,9 @@ ARTIFACT_KINDS = ('text', 'decision', 'image', 'passages')
 # a run with no calling model (a `tool` run, an outside client of Tureen's MCP server), some four thousand tokens.
 # model-updates: tool-result-bytes
 RESULT_BYTES = 16 * 1024
+# The same for a read of the library as a resource (WP-363), whose run Tureen's own MCP server marks (its request's
+# `resource`): no model reads its result, and it holds the 100,000 characters of a part whatever they are, with its head.
+RESOURCE_BYTES = 512 * 1024
 # The tool of Tureen's own that reads a stored result by its handle (`tools.tureen.ReadResult`, WP-277).
 READ_RESULT = 'read_result'
 # The one that reads a document of the library (`tools.documents`, WP-362).
@@ -358,7 +361,7 @@ class ToolContext:
     `result_bytes` is the most the calling model reads of one result, in bytes as UTF-8, set by the executor for every
     call of a round from the caller's context and the run's `agent.result_share` and `agent.max_result_tokens`
     (`agent.context.result_tokens`, WP-278); None where the run has no calling model: `RESULT_BYTES` then
-    (`result_bytes`). `context_known` says that the figure was worked out from a context the calling model is known to
+    (`result_bytes`), but for a read of the library as a resource, which has `RESOURCE_BYTES`. `context_known` says that the figure was worked out from a context the calling model is known to
     be loaded with, not the fixed figure for a context not known: the file tools follow the one, and keep their own caps
     for the other (`reading_bytes`, WP-279).
 

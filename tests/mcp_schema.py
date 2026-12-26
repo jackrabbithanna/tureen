@@ -44,6 +44,8 @@ TASK_FIELDS = {
         'lastUpdatedAt': {'type': 'string', 'pattern': '^[0-9]{4}-[0-9]{2}-[0-9]{2}T.*Z$'}}}
 REQUESTS = {'elicitation/create': 'ElicitRequest'}
 INPUT_REQUIRED = 'input_required'
+# The requests of the second form that may be answered with a result that needs input, by their responses' names.
+NEEDS_INPUT = {'tools/call': 'CallToolResultResponse', 'resources/read': 'ReadResourceResultResponse'}
 NOTIFICATIONS = {'notifications/progress': 'ProgressNotification',
                  'notifications/tools/list_changed': 'ToolListChangedNotification',
                  'notifications/cancelled': 'CancelledNotification'}
@@ -110,10 +112,10 @@ def check_answer(message: dict, method=None, revision: str = LATEST):
                 raise jsonschema.ValidationError(f'{revision} does not let a server send the code {code}')
     elif revision == MODERN and message.get('result', {}).get('resultType') == INPUT_REQUIRED:
         check(message, 'JSONRPCResultResponse', revision)
-        check(message, 'CallToolResultResponse', revision)
-        check(message['result'], 'InputRequiredResult', revision)
-        if method != 'tools/call':
+        if method not in NEEDS_INPUT:
             raise jsonschema.ValidationError(f'{method} is not answered with a result that needs input')
+        check(message, NEEDS_INPUT[method], revision)
+        check(message['result'], 'InputRequiredResult', revision)
         for asked in message['result'].get('inputRequests', {}).values():
             check(asked, 'InputRequest', revision)
             check(asked, REQUESTS[asked['method']], revision)

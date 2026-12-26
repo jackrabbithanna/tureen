@@ -460,6 +460,7 @@ tureen_mcp_sources = [
   'mcp/oauth.py',
   'mcp/oauth_http.py',
   'mcp/oauth_listener.py',
+  'mcp/resources.py',
   'mcp/server.py',
   'mcp/sign_in.py',
 ]

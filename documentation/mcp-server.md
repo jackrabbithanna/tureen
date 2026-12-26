@@ -35,9 +35,13 @@ A call's result is text the client's model can read, with a JSON object beside i
 
 **Images** come inline in the result up to 1 MiB. A larger one comes as a link, `tureen:artifact/<id>`, which the client reads with `resources/read`. Tureen gives no file path.
 
+### Collections and documents as resources
+
+A client that shows *resources* finds the collections you share in `resources/list`, each as `tureen:collection/<id>`; reading one gives its documents' titles and addresses, 500 at most at a time, and `tureen:document/<id>` gives a document's text, or its image and caption. A long document comes in parts of up to 100,000 characters, and each part that is not the last gives the address of the next, which ends in `?offset=` and a number. Each read is a call of `read_document` in the **Activity** window, is asked about where reading is set to ask, and counts toward **Maximum tool calls**. Switching `read_document` off takes the collections and documents away as resources too; a collection you stop sharing is gone from the next request. The answers of `search_collection` and `read_document` link to the documents they name, unless the client speaks a revision of the protocol from before 2025-06-18, which has no such links. Of the clients whose pages were read on 2026-12-26, the models of Claude Code and Gemini CLI can open a resource themselves, and in VS Code and Cursor a person attaches one.
+
 ### What is not offered
 
-- **Prompts, logging, completions and resource subscriptions** are not served. `resources/list` answers with an empty list: the only resources are the links to a session's own images and files.
+- **Prompts, logging, completions and resource subscriptions** are not served. The only resources are the collections you share with their documents, and the links to a session's own images and files.
 - **None of the nine tools changes your files or runs a command.** The tools that read and change files, run commands and use git (see [Files, commands and git](os-agent.md)) are never listed to an outside client, and a call of one is refused as a call to a tool that does not exist. They are an agent's, in a working folder you granted it, with its sandbox and its questions in Tureen's window. **So nothing a client does through Tureen changes a file or runs a command until you allow an agent that has those tools.** From then on a client can have that agent do it, in the folders you chose for it: see [Starting an agent](#starting-an-agent).
 - **Tureen does not pass on the tools of other MCP servers** it uses (see [Outside MCP servers](mcp-client.md)). An agent you allow that has such tools uses them in its own runs; the client never calls them itself.
 - **Tools declare no output schema.** The tools that only look things up are marked read-only.
@@ -324,7 +328,7 @@ Tureen answers each request, and not the notification. The version is your Turee
 
 ## Not built yet
 
-- Resources for collections and their documents, and prompts for recipes.
+- Prompts for recipes.
 - A switch, a list of models or a list of agents for each client: every outside client gets the same.
 - An output schema for each tool.
 - A token kept anywhere but the keyring, for HTTP without one.

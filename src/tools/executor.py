@@ -13,7 +13,8 @@ A kind that knows the model whose calls these are passes it to both as `caller=`
 must know who looks (`view_image`), and for what it may read of a result: the round's figure is worked out once from
 the caller's context and the run's `agent.result_share` and `agent.max_result_tokens` (`agent.context.result_tokens`,
 WP-278) and handed to every call (`ToolContext.result_bytes`); a run with no caller (a `tool` run, an outside client
-of Tureen's MCP server) reads neither setting, and has the fixed figure (`types.RESULT_BYTES`). Whether the caller's
+of Tureen's MCP server) reads neither setting, and has the fixed figure (`types.RESULT_BYTES`), but where the
+client reads the library as a resource (its request's `resource`: `types.RESOURCE_BYTES`). Whether the caller's
 context is known goes with the figure (`ToolContext.context_known`), for the file tools' caps (`types.reading_bytes`,
 WP-279). Each interrupt the round asks with keeps its figure and that (`RESULT_KEY`, `CONTEXT_KEY`), and `resume`
 measures the calls it takes up by them, whatever caller it is given: a later stretch needs no host to know the model's context. A kind makes at most one `run_calls` that asks in a stretch: the stretch ends with that round's `ask`. `resume`
@@ -303,8 +304,8 @@ from ..model_summary import amount as _amount
 from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, NAMED, NETWORK, READ, READ_RESULT, RISKS, SENT, WRITE, Asking, Caller, Preview,
-                    Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted, how_to_read,
+from .types import (ARTIFACT_KINDS, NAMED, NETWORK, READ, READ_RESULT, RESOURCE_BYTES, RISKS, SENT, WRITE, Asking,
+                    Caller, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted, how_to_read,
                     only_waited, result_bytes, uncounted)
 from .types import notes as note_list
 
@@ -3071,9 +3072,10 @@ class Executor:
     @staticmethod
     def _result_bytes(context, caller: Optional[Caller]) -> Optional[int]:
         """The most the calling model reads of one result of this round, in bytes: from its context and the run's two
-        settings (`agent.context.result_tokens`); None for a run with no caller, which has the fixed figure."""
+        settings (`agent.context.result_tokens`); for a run with no caller None, which has the fixed figure, but a
+        resource's for an outside client's read of one (the request's `resource`, which Tureen's MCP server alone writes)."""
         if caller is None:
-            return None
+            return RESOURCE_BYTES if context.request.get('resource') is True else None
         settings = context.settings or {}
         tokens = contexts.result_tokens(settings.get(RESULT_SHARE), settings.get(MAX_RESULT), caller.context)
         return contexts.RESULT_BYTES_PER_TOKEN * tokens

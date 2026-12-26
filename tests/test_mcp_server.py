@@ -37,7 +37,7 @@ from src.engine.client import EngineClient
 from src.engine.errors import (ClientNotPermittedError, EngineError, InvalidParamsError, SessionNotFoundError,
                                UnsupportedOperationError)
 from src.engine.server import Caller, Server
-from src.mcp import jsonrpc, server as mcp_server
+from src.mcp import jsonrpc, resources, server as mcp_server
 from src.settings_registry import MCP_TOOLS
 from src.tools import ToolResult
 from test_tool_run import NETWORK_CALL, PRIVATE_CALL, PRODUCT, ToolCase
@@ -1385,10 +1385,11 @@ class ResourceTests(McpCase):
         client.tool('kit_store', {'kind': 'text', 'text': 'kept'})
         return artifact_url(self.db.artifacts.find(self.newest()['session_id'], 'text#1')['id'])
 
-    def test_the_lists_are_empty_and_a_text_artifact_reads_back_as_text(self):
+    def test_with_nothing_shared_the_list_is_empty_and_a_text_artifact_reads_back_as_text(self):
         client = self.client()
         self.assertEqual(client.result('resources/list'), {'resources': []})
-        self.assertEqual(client.result('resources/templates/list', {'cursor': 'x'}), {'resourceTemplates': []})
+        self.assertEqual(client.result('resources/templates/list', {'cursor': 'x'}),
+                         {'resourceTemplates': resources.TEMPLATES})
         uri = self.stored(client)
         self.assertEqual(client.result('resources/read', {'uri': uri}),
                          {'contents': [{'uri': uri, 'mimeType': 'text/plain', 'text': 'kept'}]})
@@ -1606,7 +1607,7 @@ class ModernTests(SecondForm, McpCase):
     def test_each_result_carries_the_fields_this_form_requires(self):
         client = self.client()
         for method, params, ttl, scope in (('tools/list', None, 60_000, 'public'),
-                                           ('resources/list', None, 3_600_000, 'public'),
+                                           ('resources/list', None, 60_000, 'private'),
                                            ('resources/templates/list', None, 3_600_000, 'public'),
                                            ('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}}, None, None),
                                            ('tools/call', {'name': 'kit_read', 'arguments': {}}, None, None)):

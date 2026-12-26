@@ -31,4 +31,10 @@ def may_see(app, settings, profile: Optional[str], collection_id: str) -> bool:
     return any(row['id'] == collection_id for row in collections(app, settings, profile))
 
 
-__all__ = ['NONE_SHARED', 'OUTSIDE', 'collections', 'may_see']
+def may_read(app, settings, profile: Optional[str], document_id: str) -> bool:
+    """Whether a run of `profile` may read the document `document_id`, by its id: one in a collection it may see."""
+    seen = {row['id'] for row in collections(app, settings, profile)}
+    return any(row['id'] in seen for row in app.storage.library.source_collections(document_id=document_id))
+
+
+__all__ = ['NONE_SHARED', 'OUTSIDE', 'collections', 'may_read', 'may_see']

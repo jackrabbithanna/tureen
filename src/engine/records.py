@@ -620,7 +620,7 @@ EDITOR_BYTES = 64 * 1024
 # risk classes `--yes` stops the asking for (`SKIPPABLE`), and `keep`, where the session is kept (`KEEPS`). And
 # `typed`, written by the daemon: the run's one call is the one the user typed (`with_settings`). And `askClient`, that
 # the outside client which started the run asks its own user the run's approvals (WP-137), which only the daemon's
-# own MCP server sends (`MCP_FIELDS`), as it does an agent's `startedFor`. And `quick`, that the run is a quick ask's: sent by a window on the chat that
+# own MCP server sends (`MCP_FIELDS`), as it does an agent's `startedFor` and a tool run's `resource`. And `quick`, that the run is a quick ask's: sent by a window on the chat that
 # makes the session, and written by the daemon into every later run of that session (`engine`, `is_quick`).
 COMMON: dict = {
     'kind': _is_text, 'supersedes': _strings,
@@ -640,7 +640,7 @@ DAEMON_FIELDS = ('settings', 'profile', 'typed', 'cacheHourHosts')
 # a folder (WP-230).
 COMMAND_FIELDS = ('canAnswer', 'askWindow', 'yes', 'keep', 'runGrants')
 # What only a run of the `mcp` profile may carry: the daemon's own MCP server, in process, alone starts one (`engine`).
-MCP_FIELDS = ('askClient', 'startedFor')
+MCP_FIELDS = ('askClient', 'startedFor', 'resource')
 # A model's reply as a chat asks for it. `keepAlive` is how long the host keeps the model loaded after (seconds,
 # or the host's own form such as "5m"); `logprobs` asks for each token's log probability, and `topLogprobs` for
 # that many alternatives to each.
@@ -736,8 +736,11 @@ KINDS: dict = {
                  'keepWords': lambda v: _is_text(v) and len(v) <= KEEP_WORDS, 'turn': _object,
                  'rebuild': lambda v: v is True}, ('target',)),
     # A tool run: one call of the tool `name` with its `arguments`; `folder` and `allowedFolders` as an agent's, the
-    # folders an OS tool's typed call works in (a typed `shell` runs in `folder`, step 7, decision 7).
-    'tool': ({'name': _is_text, 'arguments': _object, 'folder': _is_text, 'allowedFolders': _strings}, ('name',)),
+    # folders an OS tool's typed call works in (a typed `shell` runs in `folder`, step 7, decision 7). `resource`
+    # (WP-363): that the call is an outside client's read of a resource, which the daemon's MCP server alone writes, and
+    # no argument of a client's call sets: its result is measured as a resource's part (`tools.types.RESOURCE_BYTES`).
+    'tool': ({'name': _is_text, 'arguments': _object, 'folder': _is_text, 'allowedFolders': _strings,
+              'resource': lambda v: v is True}, ('name',)),
 }
 
 
