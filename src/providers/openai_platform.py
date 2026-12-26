@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass, replace
 from gettext import gettext as _
 
-from ..records import FAST
+from ..records import FAST, VERBOSITIES
 from ..sent_files import FILE_NAME, PDF
 from . import imaging, systemone
 from .base import (WEB_SEARCH, Capabilities, function_tools, host_search, keep_refused, named, refused_before,
@@ -125,6 +125,15 @@ FAST_MODELS = ('gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini', 'gpt-5.1', 'g
 # `fast`.
 FAST_TIERS = ('fast', 'priority')
 
+# The chat models that take how full a reply is to be, `text.verbosity`, by base name: each took `low` by the count call
+# on 2026-12-26. `gpt-4o`, `gpt-4.1`, their smaller ones and `chat-latest` refuse all but `medium`; `o3` could not be
+# asked. One not here is offered no Reply Detail.
+# model-updates: openai-verbosity
+VERBOSITY_MODELS = ('gpt-5', 'gpt-5-mini', 'gpt-5-nano', 'gpt-5-pro', 'gpt-5.1', 'gpt-5.2', 'gpt-5.2-pro', 'gpt-5.3-codex',
+                    'gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano', 'gpt-5.4-pro', 'gpt-5.5', 'gpt-5.5-pro', 'gpt-5.6-luna',
+                    'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6-astra', 'gpt-6.1-sol',
+                    'gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.3-astra')
+
 # A PDF sent with a message (`documents`), as an `input_file` part before the message's text and its images, to every
 # chat model. What one page is counted as in the context's measure: measured on 2026-12-25 (WP-317), a page is charged
 # as its text and about 13 tokens more (815 for a page of 45 full lines), and one that is a picture alone, as a scan is,
@@ -222,6 +231,8 @@ def describe(model):
         result['thinking_levels'] = thinking_levels(efforts)
     if has_fast(model['id']):
         result['speeds'] = [FAST]
+    if has_verbosity(model['id']):
+        result['verbosities'] = list(VERBOSITIES)
     result.update(limits(model['id']))
     result.update(shutdown(model))
     return result
@@ -230,6 +241,11 @@ def describe(model):
 def has_fast(name):
     """Whether a chat model has a fast tier (`FAST_MODELS`)."""
     return base_name(name) in FAST_MODELS
+
+
+def has_verbosity(name):
+    """Whether a chat model takes how full a reply is to be (`VERBOSITY_MODELS`)."""
+    return base_name(name) in VERBOSITY_MODELS
 
 
 def shutdown(model):
@@ -463,12 +479,14 @@ def flat_tools(tools):
 
 
 def responses_body(model, messages, options=None, thinking=None, logprobs=False, top_logprobs=None,
-                   images=None, format=None, keep_alive=None, tools=None, carry=True, speed=None):
+                   images=None, format=None, keep_alive=None, tools=None, carry=True, speed=None,
+                   verbosity=None):
     """A streamed Responses API request; nothing is kept on the server. A model that reasons is asked for its
     reasoning's encrypted content, and given back what its replies carried where `carry`. With the host's search among
     the `tools`, the most calls of the host's own tools (`max_tool_calls`, at least one) and the addresses each search
     found are asked for too. Fast is asked for with `speed`, of a model that has it; else no tier is named, so that one
-    set in the person's OpenAI project holds."""
+    set in the person's OpenAI project holds. How full the reply is to be is asked for with `verbosity`, of a model that
+    takes it, in the one `text` object that holds the output's format too; else nothing is said of it."""
     check_documents(messages)
     efforts, _sampling = model_settings(model)
     data: dict = {'model': model, 'input': input_items(messages, images, carry), 'stream': True, 'store': False}
@@ -487,6 +505,8 @@ def responses_body(model, messages, options=None, thinking=None, logprobs=False,
                                        'strict': False}}
         else:
             raise ProviderError(_('Invalid output format'))
+    if verbosity in VERBOSITIES and has_verbosity(model):
+        data.setdefault('text', {})['verbosity'] = verbosity
     if efforts:
         # Asked for whatever the effort, so that what the model thought is shown.
         data['reasoning'] = {'summary': 'auto'}
@@ -762,9 +782,9 @@ class OpenAIProvider(OpenAICompatibleProvider):
 
     def chat(self, model, messages, options=None, thinking=None, logprobs=False,
              top_logprobs=None, images=None, timeout=300, cancellable=None, format=None,
-             keep_alive=None, tools=None, speed=None):
+             keep_alive=None, tools=None, speed=None, verbosity=None):
         settings = (options, thinking, logprobs, top_logprobs, images, format, keep_alive, tools)
-        data = self.request_body(model, messages, *settings, speed=speed)
+        data = self.request_body(model, messages, *settings, speed=speed, verbosity=verbosity)
         resent = 0
         try:
             lines, first = self._stream(data, timeout, cancellable)
@@ -775,7 +795,7 @@ class OpenAIProvider(OpenAICompatibleProvider):
             # request refused for an item it carried is sent once more without any.
             if exc.kind != STATUS or exc.status != 400 or exc.code != NOT_VERIFIED or not holds_carried(data):
                 raise
-            data = self.request_body(model, messages, *settings, carry=False, speed=speed)
+            data = self.request_body(model, messages, *settings, carry=False, speed=speed, verbosity=verbosity)
             resent = 1
             lines, first = self._stream(data, timeout, cancellable)
             keep_refused(messages)  # Taken without them: from now on they are not sent, and nothing is sent twice.

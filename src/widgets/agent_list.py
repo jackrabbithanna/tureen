@@ -23,7 +23,7 @@ from gi.repository import Adw, Gio, GLib, Gtk, Pango
 from ..agent.presets import AGENT, FAST
 from ..agent.recipe import ORCHESTRATOR
 from ..engine.errors import EngineError
-from ..import_words import not_on_words, skills_words, value_words
+from ..import_words import not_on_words, skills_words, value_words, verbosity_words
 from ..settings_registry import default_registry
 from .recipe_dialogs import RecipeDialog, short
 from .recipe_form import Listed, PresetTitles, models_words, plain_row, tools_words
@@ -251,7 +251,7 @@ def _setting_words(key: str, value) -> str:
 
 def agent_rows(document: dict, directory, default: Optional[list]) -> list:
     """A saved agent's document in short, a row each: its name, description, model (the role orchestrator's where it
-    names none), Thinking, Speed, how many tools and which (the default's, `default`, where it names none), the
+    names none), Thinking, Speed, Reply Detail, how many tools and which (the default's, `default`, where it names none), the
     recipes its sub-agents may run, what it chooses of skills, its roles, allowed models and settings, and its
     instructions. Plain text."""
     rows = [plain_row(_('Name'), document.get('name'))]
@@ -262,6 +262,7 @@ def agent_rows(document: dict, directory, default: Optional[list]) -> list:
                           else _('The model bound to the role {0}').format(ORCHESTRATOR)))
     rows.append(plain_row(_('Thinking'), _('On') if document.get('thinking') is True else _('Off')))
     rows.append(plain_row(_('Speed'), _('Fast') if document.get('speed') == FAST else _('Standard')))
+    rows.append(plain_row(_('Reply Detail'), verbosity_words(document.get('verbosity'))))
     named = document.get('tools')
     names = list(named) if isinstance(named, list) else [tool['name'] for tool in default or ()]
     tools = _('{0}: {1}').format(ngettext('{0} tool', '{0} tools', len(names)).format(len(names)),

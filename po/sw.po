@@ -3556,6 +3556,22 @@ msgstr "Haraka"
 msgid "This model has no Fast speed. Speed is Standard again."
 msgstr "Modeli hii haina kasi ya Haraka. Kasi ni Kawaida tena."
 
+#: src/widgets/chat_input.ui
+msgid "Asks the model for shorter or fuller replies. Automatic leaves it to the model."
+msgstr "Huiomba modeli majibu mafupi zaidi au kamili zaidi. Kiotomatiki huiachia modeli iamue."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Reply Detail"
+msgstr "Undani wa Majibu"
+
+#: src/widgets/chat_input.py
+msgid "This model takes no Reply Detail. It is Automatic again."
+msgstr "Modeli hii haikubali Undani wa Majibu. Ni Kiotomatiki tena."
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is Automatic again."
+msgstr "Modeli hii haina kasi ya Haraka na haikubali Undani wa Majibu. Kasi ni Kawaida tena na Undani wa Majibu ni Kiotomatiki tena."
+
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
 msgstr "Kiwango cha ufikiri"
@@ -14941,6 +14957,11 @@ msgstr "{field}: faili hili lilitengenezwa na toleo jipya zaidi la Tureen (toleo
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field}: lazima iwe fast, au iachwe kwa Kawaida."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be low, medium or high, or left out for Automatic."
+msgstr "{field}: lazima iwe low, medium au high, au iachwe kwa Kiotomatiki."
 
 #: src/agent/saved.py
 #, python-brace-format

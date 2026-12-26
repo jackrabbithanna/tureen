@@ -9,7 +9,7 @@ from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
 from ..image_generation import image_parameters
-from ..records import FAST
+from ..records import FAST, VERBOSITIES
 from .transport import ProviderError, RequestCancelled, Transport
 
 
@@ -257,6 +257,19 @@ def takes_fast(details):
 def sent_speed(wish, details):
     """The speed a request is sent for `wish`: Fast for a model that has it (`takes_fast`), else None, Standard."""
     return FAST if wish == FAST and takes_fast(details) else None
+
+
+def takes_verbosity(details):
+    """Whether a model's details say it takes how full a reply is to be (`verbosities` lists all of
+    `records.VERBOSITIES`): one whose details do not say so, or are not known (None), does not."""
+    listed = details.get('verbosities') if isinstance(details, dict) else None
+    return isinstance(listed, list) and all(value in listed for value in VERBOSITIES)
+
+
+def sent_verbosity(wish, details):
+    """The Reply Detail a request is sent for `wish`: that, for a model that takes it (`takes_verbosity`), else None,
+    Automatic."""
+    return wish if wish in VERBOSITIES and takes_verbosity(details) else None
 
 
 def generates(details):

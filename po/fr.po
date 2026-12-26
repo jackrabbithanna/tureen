@@ -3582,6 +3582,22 @@ msgstr "Rapide"
 msgid "This model has no Fast speed. Speed is Standard again."
 msgstr "Ce modèle n’a pas de vitesse Rapide. La vitesse est de nouveau Standard."
 
+#: src/widgets/chat_input.ui
+msgid "Asks the model for shorter or fuller replies. Automatic leaves it to the model."
+msgstr "Demande au modèle des réponses plus courtes ou plus complètes. Automatique laisse le modèle décider."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Reply Detail"
+msgstr "Détail des réponses"
+
+#: src/widgets/chat_input.py
+msgid "This model takes no Reply Detail. It is Automatic again."
+msgstr "Ce modèle n’accepte pas le Détail des réponses. Il est de nouveau Automatique."
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is Automatic again."
+msgstr "Ce modèle n’a pas de vitesse Rapide et n’accepte pas le Détail des réponses. La vitesse est de nouveau Standard et le Détail des réponses de nouveau Automatique."
+
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
 msgstr "Niveau de réflexion"
@@ -14989,6 +15005,11 @@ msgstr "{field} : ce fichier a été créé par une version plus récente de Tur
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field} : doit être fast, ou être omis pour Standard."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be low, medium or high, or left out for Automatic."
+msgstr "{field} : doit être low, medium ou high, ou être omis pour Automatique."
 
 #: src/agent/saved.py
 #, python-brace-format

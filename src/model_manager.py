@@ -648,7 +648,7 @@ class ModelManagerDialog(Adw.Dialog):
         
         # We'll also handle the collapsible ones later
         collapsible_keys = ["template", "license", "modelfile", "model_info"]
-        already_added = set(tag_keys) | set(show_keys) | set(collapsible_keys) | {"details", "tensors", "advisory", "thinking_levels", "speeds"} | set(worded)
+        already_added = set(tag_keys) | set(show_keys) | set(collapsible_keys) | {"details", "tensors", "advisory", "thinking_levels", "speeds", "verbosities"} | set(worded)
         
         for k, v in merged.items():
             if k not in already_added:

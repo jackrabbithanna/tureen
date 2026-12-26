@@ -3515,6 +3515,22 @@ msgstr "तेज़"
 msgid "This model has no Fast speed. Speed is Standard again."
 msgstr "इस मॉडल में तेज़ गति नहीं है। गति फिर से मानक है।"
 
+#: src/widgets/chat_input.ui
+msgid "Asks the model for shorter or fuller replies. Automatic leaves it to the model."
+msgstr "मॉडल से छोटे या अधिक विस्तृत उत्तर माँगता है। स्वचालित इसे मॉडल पर छोड़ता है।"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Reply Detail"
+msgstr "उत्तर का विस्तार"
+
+#: src/widgets/chat_input.py
+msgid "This model takes no Reply Detail. It is Automatic again."
+msgstr "यह मॉडल उत्तर का विस्तार नहीं लेता। वह फिर से स्वचालित है।"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is Automatic again."
+msgstr "इस मॉडल में तेज़ गति नहीं है और यह उत्तर का विस्तार नहीं लेता। गति फिर से मानक है और उत्तर का विस्तार फिर से स्वचालित।"
+
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
 msgstr "विचार का स्तर"
@@ -14883,6 +14899,11 @@ msgstr "{field}: यह फ़ाइल Tureen के नए संस्कर�
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field}: fast होना चाहिए, या मानक के लिए छोड़ दिया जाना चाहिए।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be low, medium or high, or left out for Automatic."
+msgstr "{field}: low, medium या high होना चाहिए, या स्वचालित के लिए छोड़ दिया जाना चाहिए।"
 
 #: src/agent/saved.py
 #, python-brace-format

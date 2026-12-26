@@ -5,7 +5,7 @@ from gettext import gettext as _, ngettext
 import copy
 import json
 from typing import Any, Callable, Optional
-from gi.repository import Gtk
+from gi.repository import Adw, Gtk
 from .context import describe_context, reached_words
 from .records import WireOptions
 from .sending import ComposerInput, ModelLimits, unavailable
@@ -47,7 +47,7 @@ class ChatEditor(Gtk.Box):
         # A chat's turn takes a PDF, sent as its text to a model that reads none; a single response does not.
         self.chat_input.takes_documents = mode == 'chat'
         if mode == 'chat':
-            self.chat_input.offer_speed()
+            self.chat_input.offer_choices()
 
         self.knowledge_control = KnowledgeControl(context, self._settings_edited)
         self.knowledge_control.set_visible(mode == 'chat')
@@ -81,7 +81,7 @@ class ChatEditor(Gtk.Box):
         self._summarize_options()
         self.options_panel.watch_draft(self._settings_edited)
         self.chat_input.thinking_dropdown.connect('notify::selected', self._settings_edited)
-        self.chat_input.connect('speed-changed', self._settings_edited)
+        self.chat_input.connect('choice-changed', self._settings_edited)
         self.options_panel.host_dropdown.connect('notify::selected', self._settings_edited)
         self.chat_input.model_dropdown.connect('notify::selected', self._model_edited)
         self.context_expander.connect('notify::expanded', lambda *args: self.update_context())
@@ -102,12 +102,14 @@ class ChatEditor(Gtk.Box):
 
     def _summarize_options(self):
         # The composer is shared with other views, which keep thinking beside the model. Here it stands above
-        # the options, in sight without opening them, the speed at its right for a model that has Fast.
-        row = Gtk.Box(spacing=12, margin_start=12, margin_end=12, margin_bottom=6)
+        # the options, in sight without opening them, the speed and Reply Detail at its right for a model that has them.
+        # Below each other in a narrow window.
+        row = Adw.WrapBox(child_spacing=12, line_spacing=6, margin_start=12, margin_end=12, margin_bottom=6)
         thinking = self.chat_input.detach_thinking()
         thinking.set_hexpand(True)
         row.append(thinking)
-        row.append(self.chat_input.detach_speed())
+        for box in self.chat_input.detach_choices():
+            row.append(box)
         self.insert_child_after(row, self.chat_input)
         def summary(*args):
             active = []
@@ -177,7 +179,7 @@ class ChatEditor(Gtk.Box):
                     settings=dict(panel=self.options_panel.snapshot_draft(), host_id=host['id'] if host else None,
                                   model=self.chat_input.get_selected_model(),
                                   thinking=self.chat_input.get_thinking_value(),
-                                  **({'speed': self.chat_input.speed} if self.chat_input.speed else {}),
+                                  **self.chat_input.choices(),
                                   knowledge=copy.deepcopy(self.knowledge_control.options),
                                   query_override=self.knowledge_control.query.get_text(),
                                   _configured=self._configured))
@@ -193,7 +195,7 @@ class ChatEditor(Gtk.Box):
         self.chat_input.pending_model_selection = settings.get('model')
         self.chat_input.load_thinking_val(settings.get('thinking'))
         self.on_host_changed()
-        self.chat_input.load_speed(settings.get('speed'))
+        self.chat_input.load_choices(settings.get('speed'), settings.get('verbosity'))
         self.chat_input.entry.restore_draft(draft.get('text', ''))
         self.chat_input.restore_images(draft.get('images', []), draft.get('pages'))
 
@@ -208,7 +210,7 @@ class ChatEditor(Gtk.Box):
 
     def load_settings(self, settings):
         """Show a request's settings (a RequestSettings): its host and model, options, system prompt, thinking,
-        speed and sources, as a conversation reopened shows its last turn's."""
+        speed, Reply Detail and sources, as a conversation reopened shows its last turn's."""
         self.options_panel.load_options(settings.wire, settings.view)
         self.options_panel.system_prompt_entry.set_text(settings.wire.system or '')
         self.knowledge_control.load(settings.view.knowledge)
@@ -219,7 +221,7 @@ class ChatEditor(Gtk.Box):
             if target.model:
                 self.chat_input.pending_model_selection = target.model
                 self.chat_input.select_model(target.model)
-        self.chat_input.load_speed(settings.wire.speed)
+        self.chat_input.load_choices(settings.wire.speed, settings.wire.verbosity)
 
     def select_host(self, host_id):
         for index, host in enumerate(self.options_panel.host_list):
@@ -236,7 +238,7 @@ class ChatEditor(Gtk.Box):
         return ComposerInput(
             prompt=prompt, images=tuple(self.chat_input.get_images()), host=panel.get_selected_host(),
             model=self.chat_input.get_selected_model(), thinking=self.chat_input.get_thinking_value(),
-            speed=self.chat_input.speed, options=options, request=request,
+            speed=self.chat_input.speed, verbosity=self.chat_input.verbosity, options=options, request=request,
             system=panel.system_prompt_entry.get_text().strip() or None,
             logprobs=panel.logprobs_enabled(), top_logprobs=panel.get_logprobs(),
             show_stats=panel.stats_check.get_active(), knowledge=copy.deepcopy(self.knowledge_control.options),

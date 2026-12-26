@@ -9,13 +9,19 @@ import threading
 from .. import image_files, pdf_text, sent_files
 from ..context import estimate_tokens
 from ..model_summary import prices, summary_parts
-from ..providers import RequestCancelled, generates, supports, takes_fast, thinking_values
+from ..providers import RequestCancelled, generates, supports, takes_fast, takes_verbosity, thinking_values
 from ..providers.base import THINKING
-from ..records import FAST
+from ..records import FAST, VERBOSITIES
 from ..sending import is_document
 from .search import searchable
 from . import feedback
 from .composer import Composer  # noqa: F401 - registers the type chat_input.ui names
+
+# What a model may have and a request ask for besides its thinking, as the composer, a draft and a session name each, and
+# their values in the order they are offered, None first: Standard speed, and Automatic detail.
+CHOICES = ('speed', 'verbosity')
+SPEEDS = (None, FAST)
+DETAILS = (None, *VERBOSITIES)
 
 
 # One PDF's text is taken out at a time, whatever the composers hold.
@@ -38,8 +44,9 @@ class ChatInput(Gtk.Box):
                     'attachments-ready': (GObject.SignalFlags.RUN_FIRST, None, ()),
                     # Images began to be read (`pending_imports` raised); `attachments-ready` once they are in.
                     'attachments-pending': (GObject.SignalFlags.RUN_FIRST, None, ()),
-                    # The speed was chosen, or went back to Standard with a model that has no Fast; not one loaded.
-                    'speed-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
+                    # The speed or Reply Detail was chosen, or went back with a model that does not have it; not one
+                    # loaded.
+                    'choice-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
 
     connection_box = Gtk.Template.Child()
     model_dropdown: Gtk.DropDown = Gtk.Template.Child()
@@ -47,6 +54,9 @@ class ChatInput(Gtk.Box):
     speed_cell: Gtk.FlowBoxChild = Gtk.Template.Child()
     speed_box: Gtk.Box = Gtk.Template.Child()
     speed_dropdown: Gtk.DropDown = Gtk.Template.Child()
+    verbosity_cell: Gtk.FlowBoxChild = Gtk.Template.Child()
+    verbosity_box: Gtk.Box = Gtk.Template.Child()
+    verbosity_dropdown: Gtk.DropDown = Gtk.Template.Child()
     model_summary: Gtk.Label = Gtk.Template.Child()
     model_summary_cell = Gtk.Template.Child()
     entry: Gtk.Entry = Gtk.Template.Child()
@@ -90,11 +100,13 @@ class ChatInput(Gtk.Box):
         self._running = False
         self._desired_thinking = None
         self._thinking_values: List[Any] = []
-        # The speed chosen, `FAST` or None for Standard (`load_speed`); where it is offered (`offer_speed`), it is shown
-        # for a model that has Fast alone. `_fast_on` is the host and model Fast was last shown for.
+        # The speed chosen, `FAST` or None for Standard, and the Reply Detail, one of `VERBOSITIES` or None for Automatic
+        # (`load_choices`); where they are offered (`offer_choices`), each is shown for a model that has it alone.
+        # `_chosen_on` holds, by name, the host and model a choice made was last shown for.
         self.speed: Optional[str] = None
-        self._offers_speed = self._showing_speed = False
-        self._fast_on: Optional[tuple] = None
+        self.verbosity: Optional[str] = None
+        self._offers_choices = self._showing_choices = False
+        self._chosen_on: Dict[str, tuple] = {}
         self.image_support = None
         # Set where another widget chooses the model: why images cannot be attached, or '' where they can.
         self.image_refusal = None
@@ -137,7 +149,9 @@ class ChatInput(Gtk.Box):
         self.model_dropdown.connect('notify::selected-item', self._model_changed)
         self.thinking_dropdown.connect('notify::selected-item', self._thinking_changed)
         self.speed_dropdown.set_model(Gtk.StringList.new([_('Standard'), _('Fast')]))
-        self.speed_dropdown.connect('notify::selected', self._speed_chosen)
+        self.verbosity_dropdown.set_model(Gtk.StringList.new([_('Automatic'), _('Low'), _('Medium'), _('High')]))
+        for dropdown in (self.speed_dropdown, self.verbosity_dropdown):
+            dropdown.connect('notify::selected', self._choice_made)
 
     def _thinking_changed(self, *args):
         self._desired_thinking = self.get_thinking_value()
@@ -176,52 +190,76 @@ class ChatInput(Gtk.Box):
         if value in self._thinking_values:
             self.thinking_dropdown.set_selected(self._thinking_values.index(value))
 
-    def offer_speed(self):
-        """Offer the choice of a speed here, for a model that has Fast: a chat's and an agent's composer, no other."""
-        self._offers_speed = True
-        self._show_speed()
+    def offer_choices(self):
+        """Offer the choice of a speed and of Reply Detail here, each for a model that has it: a chat's and an agent's
+        composer, no other."""
+        self._offers_choices = True
+        self._show_choices()
 
-    def detach_speed(self):
-        """Hand the speed control to a view that places it elsewhere."""
-        self.speed_cell.set_child(None)
-        self.connection_box.remove(self.speed_cell)
-        return self.speed_box
+    def detach_choices(self):
+        """Hand the controls of the speed and of Reply Detail to a view that places them elsewhere."""
+        for cell in (self.speed_cell, self.verbosity_cell):
+            cell.set_child(None)
+            self.connection_box.remove(cell)
+        return self.speed_box, self.verbosity_box
 
-    def load_speed(self, value):
-        """Show the speed something kept holds: Fast, or for anything else Standard."""
-        self.speed, self._fast_on = FAST if value == FAST else None, None
-        self._show_speed()
+    def choices(self):
+        """`{'speed': …, 'verbosity': …}`, each only where one is chosen, as a draft and a session keep them."""
+        return {name: getattr(self, name) for name in CHOICES if getattr(self, name)}
 
-    def _speed_chosen(self, *args):
-        if self._showing_speed:
+    def load_choices(self, speed, verbosity):
+        """Show what something kept holds: Fast, or for anything else Standard; a Reply Detail, or for anything else
+        Automatic."""
+        self.speed = speed if speed in SPEEDS else None
+        self.verbosity = verbosity if verbosity in DETAILS else None
+        self._chosen_on.clear()
+        self._show_choices()
+
+    def _choice_made(self, *args):
+        if self._showing_choices:
             return
-        self.speed = FAST if self.speed_dropdown.get_selected() == 1 else None
-        self._show_speed()
-        self.emit('speed-changed')
+        self.speed = SPEEDS[self.speed_dropdown.get_selected()]
+        self.verbosity = DETAILS[self.verbosity_dropdown.get_selected()]
+        self._show_choices()
+        self.emit('choice-changed')
 
-    def _show_speed(self):
-        """The choice shown for a model that has Fast, else hidden. Fast goes back to Standard, which is said, once the
-        model is known to have none, or is another than the one it was shown for and its host does not say; while a list
-        or a model's details are on their way, it waits for them."""
+    def _show_choices(self):
+        """Each choice shown for a model that has it, else hidden. One made goes back to Standard, or to Automatic,
+        which is said, once the model is known not to have it, or is another than the one it was shown for and its host
+        does not say; while a list or a model's details are on their way, it waits for them."""
         model = self.get_selected_model()
-        offered = self._offers_speed and takes_fast(self.model_details)
-        lost = False
-        if self.speed and offered:
-            self._fast_on = (self._host_identity, model)
-        elif self.speed and model and not self.capabilities_loading and not self.pending_model_selection:
-            lost = self.model_details is not None or self._fast_on not in (None, (self._host_identity, model))
+        here = (self._host_identity, model)
+        ready = model and not self.capabilities_loading and not self.pending_model_selection
+        lost = []
+        for name, has, values, dropdown, parts in (
+                ('speed', takes_fast, SPEEDS, self.speed_dropdown, (self.speed_box, self.speed_cell)),
+                ('verbosity', takes_verbosity, DETAILS, self.verbosity_dropdown,
+                 (self.verbosity_box, self.verbosity_cell))):
+            offered = self._offers_choices and has(self.model_details)
+            if getattr(self, name) and offered:
+                self._chosen_on[name] = here
+            elif getattr(self, name) and ready and (self.model_details is not None
+                                                    or self._chosen_on.get(name, here) != here):
+                lost.append(name)
+                setattr(self, name, None)
+                self._chosen_on.pop(name, None)
+            for part in parts:
+                part.set_visible(offered)
+            self._showing_choices = True
+            dropdown.set_selected(values.index(getattr(self, name)))
+            self._showing_choices = False
         if lost:
-            self.speed = self._fast_on = None
-        for part in (self.speed_box, self.speed_cell):
-            part.set_visible(offered)
-        self._showing_speed = True
-        self.speed_dropdown.set_selected(1 if self.speed else 0)
-        self._showing_speed = False
-        if lost:
-            # From the choice itself, which stands in the window where the composer may not (`detach_speed`,
-            # `ModelTarget`).
-            feedback.toast(self.speed_box, _('This model has no Fast speed. Speed is Standard again.'))
-            self.emit('speed-changed')
+            # In one telling, a toast waiting for the one before it; from a choice itself, which stands in the window
+            # where the composer may not (`detach_choices`, `ModelTarget`).
+            if len(lost) == 2:
+                words = _('This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is '
+                          'Automatic again.')
+            elif lost == ['speed']:
+                words = _('This model has no Fast speed. Speed is Standard again.')
+            else:
+                words = _('This model takes no Reply Detail. It is Automatic again.')
+            feedback.toast(self.speed_box, words)
+            self.emit('choice-changed')
 
     def set_running(self, running):
         self._running = running
@@ -249,7 +287,7 @@ class ChatInput(Gtk.Box):
             self._attached.clear()  # taken whole: a change of the model does not take one off
         self.tool_support = supports(details, 'tools')
         self._set_thinking_options(details)
-        self._show_speed()
+        self._show_choices()
         self._show_summary('' if loading else ' · '.join(summary_parts(details)), bool(prices(details)))
         if before != (self.document_support, self._sends_text()) and self.has_draft_documents():
             self.update_image_preview()  # what goes of each PDF, on its chip

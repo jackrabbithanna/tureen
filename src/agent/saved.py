@@ -9,6 +9,7 @@ A document is a JSON object; each field may be left out but `format` and `name`:
 - `target`, `{hostId, model}`, the orchestrator's model; absent, the role orchestrator's, as a run that names none;
 - `thinking`, true or false;
 - `speed`, `fast`; absent, Standard. One from elsewhere may not ask for it;
+- `verbosity`, how full its replies are to be, `low`, `medium` or `high`; absent, Automatic;
 - `system`, the agent's instructions, the editable part of the system prompt (a request's `system`, text, never null);
   absent, the setting's (`agent.system_prompt`);
 - `tools`, the names switched on, the plan and the tools of sub-agents among them, as a session's request names them;
@@ -45,8 +46,8 @@ from .recipe import MOST_BYTES, MOST_DEPTH, MOST_ITEMS, PROMPT, _Check, _child, 
 
 FAST = presets.FAST
 FORMAT = 1
-FIELDS = ('format', 'name', 'description', 'target', 'thinking', 'speed', 'system', 'tools', 'agentRecipes', 'skills',
-          'roles', 'allowedModels', 'settings')
+FIELDS = ('format', 'name', 'description', 'target', 'thinking', 'speed', 'verbosity', 'system', 'tools',
+          'agentRecipes', 'skills', 'roles', 'allowedModels', 'settings')
 # The field a finding of the whole document names.
 AGENT = 'agent'
 # The profiles a run of a saved agent may have: the window's tab's, whose agents' runs are an agent's, and a command's.
@@ -140,6 +141,8 @@ class _AgentCheck(_Check):
         if 'thinking' in document and not isinstance(document['thinking'], bool):
             self.add('thinking', _('{field}: must be true or false.'))
         self._speed()
+        if 'verbosity' in document and document['verbosity'] not in presets.VERBOSITIES:
+            self.add('verbosity', _('{field}: must be low, medium or high, or left out for Automatic.'))
         self._words('system')
         self._tools()
         self._recipes()

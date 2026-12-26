@@ -8859,6 +8859,11 @@ msgstr ""
 
 #: src/agent/saved.py
 #, python-brace-format
+msgid "{field}: must be low, medium or high, or left out for Automatic."
+msgstr ""
+
+#: src/agent/saved.py
+#, python-brace-format
 msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
 msgstr ""
 
@@ -11505,6 +11510,22 @@ msgstr ""
 
 #: src/widgets/chat_input.py
 msgid "This model has no Fast speed. Speed is Standard again."
+msgstr ""
+
+#: src/widgets/chat_input.ui
+msgid "Asks the model for shorter or fuller replies. Automatic leaves it to the model."
+msgstr ""
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Reply Detail"
+msgstr ""
+
+#: src/widgets/chat_input.py
+msgid "This model takes no Reply Detail. It is Automatic again."
+msgstr ""
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is Automatic again."
 msgstr ""
 
 #: src/widgets/chat_input.ui:54

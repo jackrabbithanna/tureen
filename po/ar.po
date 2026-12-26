@@ -3546,6 +3546,22 @@ msgstr "سريعة"
 msgid "This model has no Fast speed. Speed is Standard again."
 msgstr "ليس لهذا النموذج سرعة «سريعة». عادت السرعة إلى «قياسية»."
 
+#: src/widgets/chat_input.ui
+msgid "Asks the model for shorter or fuller replies. Automatic leaves it to the model."
+msgstr "يطلب من النموذج ردودًا أقصر أو أوفى. «تلقائي» يترك ذلك للنموذج."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Reply Detail"
+msgstr "تفصيل الرد"
+
+#: src/widgets/chat_input.py
+msgid "This model takes no Reply Detail. It is Automatic again."
+msgstr "لا يقبل هذا النموذج تفصيل الرد. عاد إلى «تلقائي»."
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is Automatic again."
+msgstr "ليس لهذا النموذج سرعة «سريعة» ولا يقبل تفصيل الرد. عادت السرعة إلى «قياسية» وتفصيل الرد إلى «تلقائي»."
+
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
 msgstr "مستوى التفكير"
@@ -15107,6 +15123,11 @@ msgstr "{field}: صُنع هذا الملف بإصدار أحدث من Tureen (�
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field}: يجب أن تكون fast، أو تُحذف للسرعة القياسية."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be low, medium or high, or left out for Automatic."
+msgstr "{field}: يجب أن تكون low أو medium أو high، أو تُحذف للوضع التلقائي."
 
 #: src/agent/saved.py
 #, python-brace-format

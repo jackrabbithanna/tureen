@@ -94,6 +94,13 @@ These rules hold for the whole task:
 - **Check:** one small request to `POST /v1/responses` for each new chat model, with `"service_tier": "fast"` and a small `max_output_tokens`, and the reply's own `service_tier` read: `fast` or `priority` has it, `default` has not. Paid, a fraction of a cent each on most models.
 - **Held by:** `tests/test_speed.py`; the user's page [Hosts and providers](hosts-and-providers.md#speed).
 
+**`openai-verbosity`: the chat models that take Reply Detail.** `src/providers/openai_platform.py`: `VERBOSITY_MODELS`, `has_verbosity`
+- **Holds:** twenty-five models by base name, from `gpt-5` to `gpt-6.3-astra`, each measured on 2026-12-26 to take `text.verbosity` `low`. Refused all but `medium`, so not offered: `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-4.1-nano` and `chat-latest`. Not asked, being gone for the account that asked, and not offered: `o3`.
+- **When stale:** a new model that takes it is offered no **Reply Detail**; one that no longer does refuses a request that names it: **Unsupported value**.
+- **Truth:** OpenAI's count call, which checks the value and generates nothing.
+- **Check:** `POST /v1/responses/input_tokens` for each new chat model, with `model`, a short `input` and `"text": {"verbosity": "low"}`: a count means it is taken, a 400 names the values that are. Free.
+- **Held by:** `tests/test_verbosity.py`; the user's page [Hosts and providers](hosts-and-providers.md#reply-detail).
+
 **`openai-documents`: a PDF's measure and limit.** `src/providers/openai_platform.py`: `PAGE_TOKENS`, `MOST_FILES`
 - **Holds:** 1,000 tokens a page: a full page of text with room. Measured on 2026-12-25: a page is charged as its text and about 13 tokens more (815 for a page of 45 full lines), and a page that is a picture alone as an image, 956 tokens before GPT-5.6 and 2,878 from it on, about three times the figure. 50 MB for the files of one request together, by OpenAI's guide, which states no limit of pages; the images beside the PDFs are counted too.
 - **When stale:** the context's estimate is wrong for a chat with a PDF; a PDF is refused before it is sent that OpenAI would take, or the reverse.
@@ -460,6 +467,7 @@ These state a figure, a price or a model's name, and change with the rows they f
 | [Hosts and providers](hosts-and-providers.md#openai), OpenAI | OpenAI's contexts and the default | `openai-limits` |
 | [Hosts and providers](hosts-and-providers.md#openai), OpenAI | the model that cannot search, what offering the search adds to a request, a search's price "read on 24 December 2026", and the 50 MB of files a request | `openai-search`, `openai-documents`, the page it links |
 | [Hosts and providers](hosts-and-providers.md#speed) | the models with a fast speed, and "about twice the price" (also in [Chats and responses](chats.md#speed) and [Agent runs](agents.md#speed)) | `openai-fast`, `anthropic-fast` |
+| [Hosts and providers](hosts-and-providers.md#reply-detail) | the models that take Reply Detail | `openai-verbosity` |
 | [Hosts and providers](hosts-and-providers.md#what-each-company-keeps-and-sees) | prices of a search, and what each company keeps, each "read on 17 December 2026" | the pages it links |
 | [Hosts and providers](hosts-and-providers.md#prompt-caching) | markers sent to Anthropic's models alone | `openrouter-cache`, `vercel-cache` |
 | [Agent runs](agents.md#limits) | the reply cap and the result table, 4,096 where a context is not known | `output-cap`, `result-limit`, `openai-limits` |

@@ -3573,6 +3573,22 @@ msgstr "Γρήγορη"
 msgid "This model has no Fast speed. Speed is Standard again."
 msgstr "Αυτό το μοντέλο δεν έχει Γρήγορη ταχύτητα. Η ταχύτητα είναι πάλι Κανονική."
 
+#: src/widgets/chat_input.ui
+msgid "Asks the model for shorter or fuller replies. Automatic leaves it to the model."
+msgstr "Ζητά από το μοντέλο συντομότερες ή πληρέστερες απαντήσεις. Το Αυτόματα το αφήνει στο μοντέλο."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Reply Detail"
+msgstr "Λεπτομέρεια απάντησης"
+
+#: src/widgets/chat_input.py
+msgid "This model takes no Reply Detail. It is Automatic again."
+msgstr "Αυτό το μοντέλο δεν δέχεται Λεπτομέρεια απάντησης. Είναι πάλι Αυτόματα."
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is Automatic again."
+msgstr "Αυτό το μοντέλο δεν έχει Γρήγορη ταχύτητα και δεν δέχεται Λεπτομέρεια απάντησης. Η ταχύτητα είναι πάλι Κανονική και η Λεπτομέρεια απάντησης πάλι Αυτόματα."
+
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
 msgstr "Επίπεδο συλλογισμού"
@@ -14981,6 +14997,11 @@ msgstr "{field}: αυτό το αρχείο φτιάχτηκε από νεότε
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field}: πρέπει να είναι fast ή να παραλείπεται για Κανονική."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be low, medium or high, or left out for Automatic."
+msgstr "{field}: πρέπει να είναι low, medium ή high ή να παραλείπεται για Αυτόματα."
 
 #: src/agent/saved.py
 #, python-brace-format

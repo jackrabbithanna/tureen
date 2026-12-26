@@ -343,24 +343,25 @@ def run_agent(arguments, service) -> int:
             return status
     system = arguments.system if arguments.system is not None or lay is None else lay.system
     recipes = lay.recipes if lay is not None and sends_recipes else None
-    thinking, speed = (lay.thinking, lay.speed) if lay is not None else (None, None)
+    thinking, speed, verbosity = (lay.thinking, lay.speed, lay.verbosity) if lay is not None else (None, None, None)
     skills = lay.skills if lay is not None else None
     if getattr(arguments, 'no_skills', False):
         skills = {**(skills or {}), 'on': False}
     session = None
     if lay is not None:
-        part = agents.request_part(tools, system, thinking, recipes, skills, speed)
+        part = agents.request_part(tools, system, thinking, recipes, skills, speed, verbosity)
         session = {**lay.session, **({'request': part} if part is not None else {})}
     return start(service, chosen, prompt, target=target, system=system, tools=tools, overrides=layer or None,
                  titles=titles, where=where, grants=grants, thinking=thinking, agent_recipes=recipes,
-                 session_settings=session, skills=skills, load_skills=loads, speed=speed)
+                 session_settings=session, skills=skills, load_skills=loads, speed=speed, verbosity=verbosity)
 
 
 def start(service, chosen, prompt: str, target: Optional[dict] = None, system: Optional[str] = None,
           tools: Optional[list] = None, overrides: Optional[dict] = None, titles: Optional[dict] = None,
           where: Optional[folders.Chosen] = None, grants: Optional[list] = None, thinking: Optional[bool] = None,
           agent_recipes: Optional[list] = None, session_settings: Optional[dict] = None,
-          skills: Optional[dict] = None, load_skills: Optional[list] = None, speed: Optional[str] = None) -> int:
+          skills: Optional[dict] = None, load_skills: Optional[list] = None, speed: Optional[str] = None,
+          verbosity: Optional[str] = None) -> int:
     """Run an agent on `prompt` and print it (`follow`); the exit status. `chosen` are the run options
     (`options.read`); `target` the orchestrator (`{hostId, model}`), or None for the role's; `system` the editable
     part of the system prompt, or None for the setting's; `tools` the names switched on, or None for the default;
@@ -369,8 +370,7 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
     for files and commands, `grants` the folders granted on the terminal for this run alone (the request's
     `runGrants`); a refusal of one as the home folder asks the second question (`folders.confirm_home`) and sends the
     run again. A saved agent's run (`--agent`) gives its Thinking (`thinking`, None for the run's default), its speed
-    (`speed`, `fast` or None for Standard), the ids of
-    the recipes its sub-agents may run (`agent_recipes`), and the new session's own settings (`session_settings`, the
+    (`speed`, `fast` or None for Standard), its Reply Detail (`verbosity`, None for Automatic), the ids of the recipes its sub-agents may run (`agent_recipes`), and the new session's own settings (`session_settings`, the
     starting message's `sessionSettings`). `skills`, what is chosen of skills, None for nothing; `load_skills`,
     the names of those loaded for this run alone."""
     from ..engine import records as rec
@@ -382,7 +382,7 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
                                     allowed_folders=list(where.allowed) if where is not None and where.allowed
                                     else None,
                                     run_grants=grants or None, thinking=thinking, agent_recipes=agent_recipes,
-                                    skills=skills, load_skills=load_skills or None, speed=speed)
+                                    skills=skills, load_skills=load_skills or None, speed=speed, verbosity=verbosity)
     except rec.InvalidRecord as error:
         output = service.output
         output.say(_('The run cannot be asked: {0}').format(error))

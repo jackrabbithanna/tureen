@@ -46,7 +46,7 @@ An agent's run also has tools of its own, which work on the run itself rather th
 
 The tab is split in two by a handle you can drag: the run above, and below it what the run is given, each with half of the height to begin with. The lower half holds, from the top:
 
-1. **The agent's row:** the button that folds the lower half, **Toggle Bottom Panel** (see [Folding the lower half](#folding-the-lower-half)); the agent the tab took its settings from, **Agent** unless you chose **Small Model** or a [saved agent](#saved-agents); the orchestrator's **Server** and **Model**, which must be a model that can call tools, unless every tool is switched off; **Thinking**, at their right, for a model whose thinking can be switched off, off unless you switch it on; **Speed**, after it, for a model that has a fast one (see [Speed](#speed)); the model's prices and context; and **More Actions**, a menu of **Save as Agent…**, **Discard Draft**, **Compact…** (see [Compact](#compact)), **Save Run as Recipe…**, **Save Task as Recipe…** and, while the newest run has changes of files to put back, **Revert All…**.
+1. **The agent's row:** the button that folds the lower half, **Toggle Bottom Panel** (see [Folding the lower half](#folding-the-lower-half)); the agent the tab took its settings from, **Agent** unless you chose **Small Model** or a [saved agent](#saved-agents); the orchestrator's **Server** and **Model**, which must be a model that can call tools, unless every tool is switched off; **Thinking**, at their right, for a model whose thinking can be switched off, off unless you switch it on; **Speed**, after it, for a model that has a fast one (see [Speed](#speed)); **Reply Detail**, after that, for a model that takes it (see [Reply detail](#reply-detail)); the model's prices and context; and **More Actions**, a menu of **Save as Agent…**, **Discard Draft**, **Compact…** (see [Compact](#compact)), **Save Run as Recipe…**, **Save Task as Recipe…** and, while the newest run has changes of files to put back, **Revert All…**.
 2. **The task,** **Describe the task for the orchestrator.**, with **Run** at its right. Click **Run**, or press Enter in the task. While a run is sent or works, **Stop** is in its place. While **Run** is off, a line under the task says why and how to go on.
 3. **The pages** of what the run is given, under a switcher. Each fills what is left of the lower half and scrolls alone, and nothing on them opens or closes.
 
@@ -329,6 +329,15 @@ Where the orchestrator's model has a fast speed, on some models of **OpenAI** an
 - **A [recipe](recipes.md) runs at standard speed** and may not ask for Fast, and neither may an agent imported from a file.
 - **A change to a model without a fast speed** sets the choice back to **Standard**, and says so.
 
+## Reply detail
+
+Where the orchestrator's model takes it, on most models of **OpenAI** hosts, the agent's row shows **Reply Detail**: **Automatic**, which a new session begins with and which leaves it to the model, or **Low**, **Medium** or **High**, which ask the model for shorter or fuller replies. The session keeps the choice, and a [saved agent](#saved-agents) may hold it, one imported from a file too.
+
+- **A run keeps the detail it began with.** A change reaches the next run.
+- **Sub-agents have the run's,** each where its own model takes it.
+- **The summaries [Compact](#compact) writes and a [recipe](recipes.md)'s run are at Automatic,** whatever the session's.
+- **A change to a model that does not take it** sets the choice back to **Automatic**, and says so.
+
 ## Sub-agents
 
 A *sub-agent* is another agent of the same run, which the orchestrator starts itself, to work on a part of the task while it goes on with the rest. It has a task of its own, its own turns, and the orchestrator's tools or fewer. Its work is kept in the run, under the call that started it, and the run has one entry in the history.
@@ -400,7 +409,7 @@ Refusals, **Never Allow** rules, the allowed models and the limits always hold.
 A *saved agent* is a name, a few words of description, and what a tab is set to, kept to be chosen again in a new tab. It holds:
 
 - the orchestrator's **Model**, or none, where the tab used the model bound to the role `orchestrator`;
-- **Thinking**, where it was switched, and **Speed**, where it is **Fast**;
+- **Thinking**, where it was switched, **Speed**, where it is **Fast**, and **Reply Detail**, where it is not **Automatic**;
 - the **Instructions**, where the tab has its own;
 - the tools on the **Tools** page, and **Plan tool** and **Sub-agents**, where they differ from a new tab's;
 - the recipes sub-agents may run, by their names;
@@ -443,7 +452,7 @@ The tab bar's **+** becomes a split button while there are saved agents: its arr
 
 ### Export and import
 
-**Export…** saves the agent's document as a `.json` file, offered under its name. **Import…**, at the top of the Agents sidebar, is a menu of **Import Recipe…** and **Import Agent…**. An agent's file is read as a recipe's is: one that is not text in UTF-8, not JSON, not a JSON object, or larger than 1024 KiB is refused in words. **Import Agent** shows what the file holds before anything is kept, its name, description, model, Thinking, Speed, tools, the recipes its sub-agents may run, roles, allowed models, settings and instructions, then **Import** keeps it: **Agent imported**. A file that fails the checks shows each finding by its field, and cannot be imported. The same file is read and checked the same way by [`tureen agents import`](command-line.md#agents), and `tureen agents export` writes the same bytes the window does.
+**Export…** saves the agent's document as a `.json` file, offered under its name. **Import…**, at the top of the Agents sidebar, is a menu of **Import Recipe…** and **Import Agent…**. An agent's file is read as a recipe's is: one that is not text in UTF-8, not JSON, not a JSON object, or larger than 1024 KiB is refused in words. **Import Agent** shows what the file holds before anything is kept, its name, description, model, Thinking, Speed, Reply Detail, tools, the recipes its sub-agents may run, roles, allowed models, settings and instructions, then **Import** keeps it: **Agent imported**. A file that fails the checks shows each finding by its field, and cannot be imported. The same file is read and checked the same way by [`tureen agents import`](command-line.md#agents), and `tureen agents export` writes the same bytes the window does.
 
 **An agent's file may only narrow and tighten.** Imported, its tools, models and roles must be ones a run may have, and its settings may only make asking more frequent and limits lower than Preferences gives an agent's run from the window and from a command, both. The checks refuse:
 

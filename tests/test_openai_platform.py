@@ -123,7 +123,7 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
         self.assertEqual(show(SOL), {
             'capabilities': ['completion', 'vision', 'documents', 'tools', 'thinking', 'web_search'],
             'supported_parameters': ['max_tokens', 'response_format', 'tools', 'reasoning'],
-            'thinking_levels': ['low', 'medium', 'high', 'max'], 'speeds': ['fast'],
+            'thinking_levels': ['low', 'medium', 'high', 'max'], 'speeds': ['fast'], 'verbosities': ['low', 'medium', 'high'],
             'context_length': 1050000, 'max_completion_tokens': 128000})
         # A model with a shutdown date says so.
         self.assertEqual(show('o3-2025-04-16')['shutdown_date'], '2026-12-11')

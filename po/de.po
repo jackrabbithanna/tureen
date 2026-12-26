@@ -3589,6 +3589,22 @@ msgstr "Schnell"
 msgid "This model has no Fast speed. Speed is Standard again."
 msgstr "Dieses Modell hat keine schnelle Geschwindigkeit. Die Geschwindigkeit ist wieder Standard."
 
+#: src/widgets/chat_input.ui
+msgid "Asks the model for shorter or fuller replies. Automatic leaves it to the model."
+msgstr "Bittet das Modell um kürzere oder ausführlichere Antworten. Automatisch überlässt es dem Modell."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Reply Detail"
+msgstr "Ausführlichkeit"
+
+#: src/widgets/chat_input.py
+msgid "This model takes no Reply Detail. It is Automatic again."
+msgstr "Dieses Modell kennt keine Ausführlichkeit. Sie ist wieder Automatisch."
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is Automatic again."
+msgstr "Dieses Modell hat keine schnelle Geschwindigkeit und kennt keine Ausführlichkeit. Die Geschwindigkeit ist wieder Standard und die Ausführlichkeit wieder Automatisch."
+
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
 msgstr "Denktiefe"
@@ -14988,6 +15004,11 @@ msgstr "{field}: Diese Datei wurde mit einer neueren Version von Tureen erstellt
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field}: Muss fast sein oder für Standard weggelassen werden."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be low, medium or high, or left out for Automatic."
+msgstr "{field}: Muss low, medium oder high sein oder für Automatisch weggelassen werden."
 
 #: src/agent/saved.py
 #, python-brace-format

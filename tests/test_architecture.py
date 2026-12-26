@@ -86,7 +86,7 @@ CAIRO = {'get_source', 'paint', 'rectangle', 'scale', 'set_line_width', 'set_sou
 # The names a view may import from `providers`: plain functions and records that ask no host and hold no key.
 PURE_PROVIDER_NAMES = {'Capabilities', 'LOCAL_SERVER', 'ProviderError', 'RequestCancelled', 'decision_capabilities',
                        'generates', 'keeps_key', 'on_this_machine', 'same_address', 'supports', 'validate_url', 'bare',
-                       'THINKING', 'thinking_values'}
+                       'THINKING', 'takes_fast', 'takes_verbosity', 'thinking_values'}
 
 
 def view_modules():

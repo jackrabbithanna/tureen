@@ -3425,6 +3425,22 @@ msgstr "快速"
 msgid "This model has no Fast speed. Speed is Standard again."
 msgstr "此模型没有“快速”速度。速度已恢复为“标准”。"
 
+#: src/widgets/chat_input.ui
+msgid "Asks the model for shorter or fuller replies. Automatic leaves it to the model."
+msgstr "要求模型给出更短或更完整的回复。“自动”则由模型决定。"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Reply Detail"
+msgstr "回复详细程度"
+
+#: src/widgets/chat_input.py
+msgid "This model takes no Reply Detail. It is Automatic again."
+msgstr "此模型不支持“回复详细程度”。已恢复为“自动”。"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is Automatic again."
+msgstr "此模型没有“快速”速度，也不支持“回复详细程度”。速度已恢复为“标准”，回复详细程度已恢复为“自动”。"
+
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
 msgstr "思考级别"
@@ -14660,6 +14676,11 @@ msgstr "{field}：此文件由更新版本的 Tureen 制作（版本 {version}�
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field}：必须是 fast，或省略以使用“标准”。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be low, medium or high, or left out for Automatic."
+msgstr "{field}：必须是 low、medium 或 high，或省略以使用“自动”。"
 
 #: src/agent/saved.py
 #, python-brace-format

@@ -831,7 +831,7 @@ class SavedAgentsTests(AgentCase):
         self.assertEqual(self.titles(dialog.summary), [
             (_('Name'), 'Reviewer'), (_('Description'), 'Reads a change.'),
             (_('Model'), model.format('test', self.host['name'])), (_('Thinking'), _('On')),
-            (_('Speed'), _('Standard')),
+            (_('Speed'), _('Standard')), (_('Reply Detail'), _('Automatic')),
             (_('Tools'), _('{0}: {1}').format(ngettext('{0} tool', '{0} tools', 1).format(1), title)),
             (_('Recipes sub-agents may run'), 'Sum'),
             (_('Skills'), 'On · sums: Always Loaded, tidy: Off'),

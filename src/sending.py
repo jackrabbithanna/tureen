@@ -41,6 +41,7 @@ class ComposerInput:
     model: str | None = None
     thinking: bool | str | None = None
     speed: str | None = None
+    verbosity: str | None = None
     options: dict = field(default_factory=dict)
     # Output format, tools, and keep-alive, with the text they were parsed from.
     request: dict = field(default_factory=dict)
@@ -67,7 +68,7 @@ class ComposerInput:
         wire = WireOptions(options=self.options, system=self.system, thinking=self.thinking,
                            format=request.get('format'), keep_alive=request.get('keep_alive'),
                            tools=request.get('tools'), logprobs=self.logprobs,
-                           top_logprobs=self.top_logprobs, speed=self.speed)
+                           top_logprobs=self.top_logprobs, speed=self.speed, verbosity=self.verbosity)
         view = ViewState(show_stats=self.show_stats, output_mode=request.get('output_mode', 'text'),
                          schema_text=request.get('schema_text', ''),
                          tools_enabled=request.get('tools_enabled', False),

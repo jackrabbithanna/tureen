@@ -7,7 +7,7 @@ The **Chats** section is where you talk to models. It holds multi-turn chats and
 - **New Chat** starts a multi-turn conversation. Each turn is sent with the conversation so far, so the model keeps the context.
 - **New Response** sends a single prompt with no history, which is useful for prompt engineering and testing. It uses Ollama's `/api/generate` and is available on Ollama servers and Ollama Cloud.
 
-The host and model selectors stay visible at the top of every tab. **Thinking** stands below the prompt, with [**Speed**](#speed) at its right where the model has a fast one. Expand **Options** for tools, output formatting, and **Chat Settings…**; its label summarizes which controls are active.
+The host and model selectors stay visible at the top of every tab. **Thinking** stands below the prompt, with [**Speed**](#speed) and [**Reply Detail**](#reply-detail) at its right where the model has them. Expand **Options** for tools, output formatting, and **Chat Settings…**; its label summarizes which controls are active.
 
 ## Speed
 
@@ -20,6 +20,16 @@ Some models of **OpenAI** and **Anthropic** hosts have a fast speed. For such a 
 - **On Anthropic, each speed has a prompt cache of its own:** the first request after a change of speed writes the cache once more.
 
 [Hosts and providers](hosts-and-providers.md#speed) lists the models. An [agent](agents.md#speed) has the same choice.
+
+## Reply detail
+
+Most models of **OpenAI** hosts can be asked for shorter or fuller replies. For such a model, **Reply Detail** stands beside **Thinking**: **Automatic**, which every new chat begins with and which leaves it to the model, **Low**, **Medium** or **High**. For any other model, and on every other type of host, the choice is not shown, and nothing is added to your prompt in its place.
+
+- **Changing the model** to one that does not take it sets the choice back to **Automatic**, and says so: **This model takes no Reply Detail. It is Automatic again.**
+- **It is the chat's own replies alone.** A summary that [Compact](#compact) writes, a single response, a comparison and a model-to-model conversation are at Automatic.
+- **With [structured output](structured-output.md)** both are asked for.
+
+[Hosts and providers](hosts-and-providers.md#reply-detail) lists the models. An [agent](agents.md#reply-detail) has the same choice.
 
 ## Writing prompts
 

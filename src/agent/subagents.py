@@ -297,6 +297,7 @@ RECIPES = ('Recipes: in place of a task, spawn_agent can start a sub-agent that 
            'JSON that fits it. The recipes you may start:')
 # What a child's record never has of its parent's as it stands: a preset a run of before kept, what the run chooses of
 # skills, the skills loaded for the run's first agent by name (WP-304), and its speed: a sub-agent runs at Standard.
+# Its Reply Detail a child has, as it has its thinking.
 OWN = ('preset', 'skills', 'loadSkills', 'speed')
 # What a run's record keeps of its folders: a recipe that works in no folder, run as a sub-agent, is given none
 # (`agent.player`).
@@ -1023,11 +1024,11 @@ class Agents:
     def _recipe_record(self, made: dict, document: dict, ours: dict) -> dict:
         """A recipe's sub-agent's record, as a recipe's run alone has it (`agent.player.RecipeKind.begin`), from what
         its spawn kept (`ours`): the recipe's document as it was then and its values; its `system` filled, else none
-        (the setting's); thinking off; its layer of roles and allowed models (`recipeLayer`), which the executor
-        narrows the run's with; the run's settings as it tightens them (`_tightened`); a recipe that works in no folder
-        no folder. Never the recipes the run offers."""
+        (the setting's); thinking off and Reply Detail Automatic; its layer of roles and allowed models (`recipeLayer`),
+        which the executor narrows the run's with; the run's settings as it tightens them (`_tightened`); a recipe that
+        works in no folder no folder. Never the recipes the run offers."""
         values = dict(ours.get('values') or {})
-        dropped = ('system', 'agentRecipes', *(() if recipes.works_in_folder(document) else FOLDERS))
+        dropped = ('system', 'agentRecipes', 'verbosity', *(() if recipes.works_in_folder(document) else FOLDERS))
         made = {key: value for key, value in made.items() if key not in dropped}
         made.update(document=document, values=values, thinking=False, settings=self._tightened(document))
         if isinstance(ours.get('recipe'), dict):

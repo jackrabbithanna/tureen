@@ -82,6 +82,7 @@ A provider's server sizes the model's context to the memory that is free, so a m
 - **What offering the search costs.** While the search is on, every request holds OpenAI's description of it, whether the model searches or not: about 4,400 tokens on a model that reasons, and about 300 on `gpt-4.1` and `gpt-4o` (measured on 25 December 2026). After the first request it can be read from the [cache](#prompt-caching). Switch the search off where you do not need it.
 - **PDFs.** Every chat model is sent a chat's [PDFs](chats.md#attaching-a-pdf) as the files they are, again with each later turn, under the name `document.pdf`. The PDFs and images of one request may hold 50 MB together. None is uploaded to be kept: each goes inside its request, and every chat request asks OpenAI to store nothing (`store: false`).
 - **Speed.** Most chat models have a fast speed: see [Speed](#speed).
+- **Reply detail.** Most chat models can be asked for shorter or fuller replies: see [Reply detail](#reply-detail).
 
 ### Anthropic
 
@@ -128,6 +129,10 @@ Model lists appear before capability checks, and only the selected model is chec
 - **Anthropic:** Claude Fable 5.2, Claude Mythos 5.2 and Claude Opus 5.5.
 
 A host may answer a Fast request at standard speed, and then charges the standard price; a reply's statistics say what served it. On Anthropic, Fast has limits of its own: a request refused over them, or because the host is overloaded, before anything was answered is sent once more at standard speed. Each speed also has its own [prompt cache](#prompt-caching) there, so the first request after a change of speed writes the cache once more; no thinking is lost by it.
+
+### Reply detail
+
+**Reply Detail**, chosen in a [chat](chats.md#reply-detail) or for an [agent](agents.md#reply-detail), asks the model for shorter or fuller replies. It is offered for the **OpenAI** models known to take it, and for no other type of host: `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro`, `gpt-5.1`, `gpt-5.2`, `gpt-5.2-pro`, `gpt-5.3-codex`, `gpt-5.4`, `gpt-5.4-mini`, `gpt-5.4-nano`, `gpt-5.4-pro`, `gpt-5.5`, `gpt-5.5-pro`, GPT-5.6 luna, sol and terra, GPT-6 luna, sol and astra, GPT-6.1 sol and terra, GPT-6.2 sol and astra, and GPT-6.3 astra, with their dated snapshots and healthcare variants. At **Automatic**, Tureen asks for nothing and the model decides.
 
 ## Prompt caching
 

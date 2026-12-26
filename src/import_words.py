@@ -53,6 +53,12 @@ def folder_trust_titles() -> list:
     return [_('Read Only'), _('Ask Before Writing'), _('Write Without Asking')]
 
 
+def verbosity_words(value: Any) -> str:
+    """A saved agent's Reply Detail (`verbosity`) in words; Automatic where it names none."""
+    return {'low': _('Low'), 'medium': _('Medium'), 'high': _('High')}.get(value if isinstance(value, str) else '',
+                                                                           _('Automatic'))
+
+
 def kind_title(kind: str) -> str:
     """A kind of change, as the confirmation's group of them is titled."""
     return {'host': lambda: _('Hosts'), 'server': lambda: _('Servers'), 'folder': lambda: _('Granted Folders'),
