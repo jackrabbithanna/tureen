@@ -16077,6 +16077,31 @@ msgid "This session is being compacted already."
 msgstr "يجري ضغط هذه الجلسة بالفعل."
 
 #: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "توجد عملية تشغيل أو ضغط جارية في هذه الجلسة. انتظرها أو أوقفها، ثم تراجع."
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "لا يوجد ضغط للتراجع عنه."
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "أُرسلت رسالة أو بدأت عملية تشغيل منذ الضغط، لذا لم يعد بالإمكان التراجع عنه."
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "تم التراجع عن هذا الضغط: يُرسل العمل السابق إلى النموذج من جديد."
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "لم يتم التراجع عن الضغط: {0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "تراجع"
+
+#: src/engine/engine.py
 msgid "The run was just ending. Try again."
 msgstr "كانت عملية التشغيل على وشك الانتهاء. حاول مرة أخرى."
 

@@ -1234,11 +1234,14 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
     the session's runs as `read_session` gives them. A turn another took the place of (`reader.replaced_runs`) is
     written too, each of its messages marked `replacedBy` with the id of the run that replaced it, and so is a summary
     that tells of such a turn, which no request is sent any more (`summary_holds`); the Markdown file leaves such
-    messages out (`export.export_markdown`)."""
+    messages out (`export.export_markdown`). The summary of a compact that was undone (WP-342) is marked `undoneBy` with the
+    id of the run that undid it, and the Markdown file says so under it."""
+    from .run_words import undone as undone_among
     encoded = encoder(read_artifact)
     messages, record = [], {}
     readers = rd.SessionReader.fold(runs)
     replaced = rd.replaced_runs(readers)
+    undone = undone_among(reader.root for reader in readers)
     for tree in _asked_trees(readers):
         own = tree['fields'].get('request') or {}
         if own.get('kind') != rec.COMPACT:  # which has no system prompt and no options of the chat's
@@ -1263,6 +1266,8 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
                             None)
                 if gone is not None:
                     message['replacedBy'] = gone
+                if tree['fields'].get('taskId') in undone:
+                    message['undoneBy'] = undone[tree['fields']['taskId']]
         messages += made
     settings = settings_from_record(record)
     return dict(id=session['id'], title=session['title'], kind='chat', created_at=session['created_at'],

@@ -15575,6 +15575,31 @@ msgid "This session is being compacted already."
 msgstr "此会话已在压缩中。"
 
 #: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "此会话的运行或压缩正在进行。请等待其完成或将其停止，然后再撤销。"
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "没有可撤销的压缩。"
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "压缩之后已发送消息或开始运行，因此无法再撤销。"
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "此压缩已撤销：之前的工作会重新发送给模型。"
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "压缩未撤销：{0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "撤销"
+
+#: src/engine/engine.py
 msgid "The run was just ending. Try again."
 msgstr "运行刚好即将结束。请重试。"
 

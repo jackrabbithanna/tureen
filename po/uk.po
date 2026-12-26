@@ -15934,6 +15934,31 @@ msgid "This session is being compacted already."
 msgstr "Цей сеанс уже стискається."
 
 #: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "Триває запуск або стискання цього сеансу. Зачекайте на завершення або зупиніть, а потім скасуйте."
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "Немає стискання, яке можна скасувати."
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "Після стискання було надіслано повідомлення або почався запуск, тому його вже не можна скасувати."
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "Це стискання скасовано: моделі знову надсилається попередня робота."
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "Стискання не скасовано: {0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "Скасувати"
+
+#: src/engine/engine.py
 msgid "The run was just ending. Try again."
 msgstr "Запуск саме завершувався. Спробуйте ще раз."
 

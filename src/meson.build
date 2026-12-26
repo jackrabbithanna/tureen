@@ -192,6 +192,7 @@ tureen_widget_sources = [
   'widgets/mcp_servers.py',
   'widgets/agent_folders.py',
   'widgets/compact_dialog.py',
+  'widgets/compact_undo.py',
   'widgets/recipe_dialogs.py',
   'widgets/recipe_form.py',
   'widgets/recipe_list.py',

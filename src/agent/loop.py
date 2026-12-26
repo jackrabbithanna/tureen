@@ -835,14 +835,17 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
     """What export writes of an agent's session: its title; the tools switched on and the editable part of the system
     prompt its last run used, a compact between runs passed over; and each run whose host was asked as its messages: the task and every
     message sent while it worked, each reply with its calls and its model (where a stretch's model is written,
-    WP-289, that one), each call's result, each summary of earlier work where it was made (role `summary`), the messages it summarised still there, and each agent's plan as it last stood
+    WP-289, that one), each call's result, each summary of earlier work where it was made (role `summary`), the messages it summarised still there, one of a
+    compact that was undone (WP-342) marked `undoneBy` with the id of the run that undid it, and each agent's plan as it last stood
     (role `plan`, `_with_plans`). `runs` are the session's runs as
     `read_session` gives them."""
     encoded = encoder(read_artifact)
     messages: list = []
     record: dict = {}
-    from ..run_words import stretch_model
-    for tree in exported_runs(runs):
+    from ..run_words import stretch_model, undone
+    trees = list(exported_runs(runs))
+    gone = undone(trees)
+    for tree in trees:
         own = tree['fields'].get('request') or {}
         if own.get('kind') != rec.COMPACT:  # which has no tools and no system prompt of the session's
             record = own
@@ -855,9 +858,14 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
             if taken is not None:
                 model['model'] = taken['model']
             return summary_message(fields)
-        messages += _with_plans(tree, transcript(tree, encoded, lambda text, thinking, metadata, model=model: dict(
+        made = _with_plans(tree, transcript(tree, encoded, lambda text, thinking, metadata, model=model: dict(
             role='assistant', **model, content=text, thinking_content=thinking, response_metadata=metadata),
             custom))
+        if tree['fields'].get('taskId') in gone:
+            for message in made:
+                if message['role'] == 'summary':
+                    message['undoneBy'] = gone[tree['fields']['taskId']]
+        messages += made
     system = record.get('system')
     if system is None:
         resolved = (record.get('settings') or {}).get(presets.stored(record.get('preset')).prompt)

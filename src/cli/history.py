@@ -265,9 +265,14 @@ class Shown:
                                                                  when(session.get('updatedAt')))]
         if not trees:
             made += ['', _('No run is kept in this session.')]
+        # What undid a compact is no entry of its own: it is said under the compact (WP-342).
+        undone = run_words.undone(tree for _run, tree in trees)
+        trees = [(run, tree) for run, tree in trees if tree['fields'].get('taskId') not in undone.values()]
         for number, (run, tree) in enumerate(trees, 1):
             made.append('')
             made += self.run(number, run, tree)
+            if tree['fields'].get('taskId') in undone:
+                made.append(INDENT + run_words.undone_words())
         return made
 
     # A run.

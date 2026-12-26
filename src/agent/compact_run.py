@@ -36,6 +36,13 @@ the tokens of the message and of what goes with every request. Whether it is due
 (`CompactKind._due`): one switched off, a message below the share, one too little after the last, or too soon after one that
 failed or was stopped, has nothing to win.
 
+**Undone** (WP-342), by `Engine.undo_compact`, while it is the session's latest summary and no message was sent and no run
+began since (`CompactKind.undoable`). A run that is over takes no event more, so what undoes it is a run of this kind of its own,
+written whole and completed at once, whose log names the compact (`events.COMPACT_UNDONE`); no model is asked by it.
+`RunStore.context_details` then leaves the undone summary out, and what is built from it is what it would be had the compact
+never been made: the next request byte for byte, the next compact's, and whether a chat's Autocompact is due. The earlier
+summary, where there is one, is the latest again, and may be undone by the same rule.
+
 A recipe's run is an agent's (`names.AGENT_KINDS`): its record names its tools, its settings and its profile as an
 agent's does, and its model by its recipe's roles (`recipeLayer`); its messages and its check's are the session's."""
 from dataclasses import dataclass, replace
@@ -240,6 +247,16 @@ class CompactKind(RunKind):
             return own, False
         host = self.app.storage.get_host(choice.target['hostId']) or {}
         return rec.target(choice.target['hostId'], choice.target['model'], host.get('name')), True
+
+    @staticmethod
+    def undoable(details: dict, runs: Any) -> tuple:
+        """(The latest summary of the session's `details` (`agent.summary.latest`) where a compact between runs made it, else
+        None; whether it can be undone still: no run came after it but compacts, by the run store `runs`)."""
+        found = summaries.latest(details)
+        row = runs.get_run(found.task_id) if found is not None else None
+        if found is None or row is None or row['kind'] != rec.COMPACT:
+            return None, False
+        return found, not runs.followed(found.task_id)
 
     def look(self, record: dict, details: dict, runs: Any) -> Look:
         """What the compact of `record` would do (`Look`), from the session's `details` (`RunStore.context_details`) and
@@ -488,18 +505,30 @@ def _turn_options(turn: dict) -> WireOptions:
 
 def _failed_since(session_id: str, runs: Any) -> tuple:
     """(whether the chat's newest compact failed or was stopped, the tokens of the first turn sent since, None for none),
-    by its newest `LOOKED` runs."""
+    by its newest `LOOKED` runs; one undone (WP-342), and what undid it, are passed over, as never made."""
     since: list = []
+    undone: set = set()
     for row in runs.list_runs(session_id, limit=LOOKED)[0]:
         if row['kind'] == CHAT:
             since.append(row)
         elif row['kind'] == rec.COMPACT and row['state'] in rec.TERMINAL:
             if row['state'] == rec.COMPLETED:
-                break
+                gone = undone_by(kept['event'] for kept in runs.read_events(row['id']))
+                if gone is not None:
+                    undone.add(gone)
+                elif row['id'] not in undone:
+                    break
+                continue
             sent = next((found for found in (_chat_measured([turn], runs) for turn in reversed(since)) if found), None)
             return True, max(sent[0]['contextEstimate']['text_tokens'], (sent[0].get('metrics') or {}).get(
                 'prompt_eval_count') or 0) if sent is not None else None
     return False, None
+
+
+def undone_by(events: Any) -> Optional[str]:
+    """The run of the compact the run of `events` undid (`events.COMPACT_UNDONE`); None for any other run."""
+    return next((event['value']['taskId'] for event in events
+                 if event['type'] == ev.CUSTOM and event.get('name') == ev.COMPACT_UNDONE), None)
 
 
 def _own(record: dict, look: Look) -> Optional[dict]:
@@ -540,4 +569,4 @@ def _before(details: dict, run_id: str, sequence: int) -> dict:
     return dict(details, messages=messages, events=events)
 
 
-__all__ = ['KEEP', 'CompactKind', 'Look']
+__all__ = ['KEEP', 'CompactKind', 'Look', 'undone_by']

@@ -77,6 +77,7 @@ from ..engine.reader import Added, Changed, Follower, SessionReader
 from ..markdown_view import MarkdownView
 from ..notifications import UNSAFE_CODES, plain
 from .. import run_words, too_long
+from .compact_undo import UndoButton
 from .feedback import copy_text
 from .json_view import code_view
 
@@ -1103,8 +1104,9 @@ class NoteRow(RowWidget):
     uncommitted changes (C10) says its words, and so does the note that the run read its project's instructions file
     (WP-264), never the file's text, and the note that the orchestrator's model takes over at a plan's approval
     (WP-289), what came of a compact asked for that wrote no summary (WP-337), and how many old tool results were trimmed
-    (WP-341). A version of the plan document (WP-330) is one line, its number and its title, with Open, which asks the
-    owner for the plan's window at that version (`open-plan`, WP-332)."""
+    (WP-341). Under a compact made between runs that was undone (WP-342) a line says so (`said['undone']`), and under one
+    that can be, Undo (`said['undo']`). A version of the plan document (WP-330) is one line, its number and its title, with
+    Open, which asks the owner for the plan's window at that version (`open-plan`, WP-332)."""
     KIND = NOTE
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -1131,6 +1133,10 @@ class NoteRow(RowWidget):
         self.append(line)
         self.append(self.content)
         self.append(self.expander)
+        self.undone = _label(visible=False)
+        self.undo = UndoButton(self)
+        self.append(self.undone)
+        self.append(self.undo)
 
     def _open(self, _button: Gtk.Button) -> None:
         timeline = self.timeline
@@ -1208,6 +1214,10 @@ class NoteRow(RowWidget):
 
     def draw(self, fields):
         value = fields.get('value')
+        said = self.said() if fields.get('name') == ev.SUMMARY else {}
+        self.undone.set_text(said.get('undone') or '')
+        self.undone.set_visible(bool(said.get('undone')))
+        self.undo.offer(said.get('undo'))
         self.version = run_words.plan_version_written(fields)
         self.open.set_visible(self.version is not None)
         output = progress_output(fields)

@@ -227,6 +227,7 @@ src/widgets/mcp_clients.py
 src/widgets/mcp_servers.py
 src/widgets/agent_folders.py
 src/widgets/compact_dialog.py
+src/widgets/compact_undo.py
 src/widgets/recipe_dialogs.py
 src/widgets/recipe_form.py
 src/widgets/recipe_list.py

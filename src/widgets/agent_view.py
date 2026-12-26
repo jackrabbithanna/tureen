@@ -71,7 +71,8 @@ Compact… (step 15, WP-337), in the menu, asks the engine for a look (`sessions
 (`compact_dialog`). While a run works the asking waits for its next request, which a toast and a line under the timeline
 say (`_compact_waits`); with none under way it is a run of its own (`answering.compacting`), which the tab follows, says
 is at work and stops as it does a run of the agent's, and which is no "newest run" of the session's: how the last run
-ended, its plan and its spending are still the agent's (`answering.newest`).
+ended, its plan and its spending are still the agent's (`answering.newest`). Its note has Undo until a message is sent or a
+run begins (WP-342, `compact_undo`); undone, the note says so and stays.
 """
 from collections import Counter
 from decimal import Decimal
@@ -109,6 +110,7 @@ from .answering import Answering, compacting, newest, paused
 from .agent_folders import FolderPicker, failed_words
 from .agent_list import SaveAgentDialog, refused_words
 from .compact_dialog import CompactDialog
+from .compact_undo import CompactUndo
 from .plan_comment_list import HELD, NEXT, RUN, PlanComments
 from .plan_page import PlanPage
 from .skill_completion import SkillCompletion
@@ -756,6 +758,10 @@ class AgentRows:
         # The window of the session's plan document (WP-332), while it is open.
         self.plan_window: Any = None
         self.comments: Optional[PlanComments] = None
+        # The session's compacts that were undone, each with the run that undid it (WP-342), and the agent tab's Undo of the
+        # latest; None on the Activity window's page, where a compact is not made either.
+        self.undone: dict = {}
+        self.compact_undo: Optional[CompactUndo] = None
 
     def call(self, call, then=None) -> None:
         """An engine call on a worker; `then(result, error)` on the main loop after it."""
@@ -854,7 +860,8 @@ class AgentRows:
             agent = self.agents_of(reader).get(row.fields.get('subagentRunId')) if reader is not None else None
             return agent is not None and agent.items[0].id != row.id
         if row.kind == tl.NOTE:
-            return row.id in self.outputs or self._output_done(row)
+            return (row.id in self.outputs or self._output_done(row)
+                    or row.fields.get('name') == ev.COMPACT_UNDONE)  # said on the note of the compact it undid
         if row.kind == tl.STEP:
             # A turn the engine opened again in a later stretch (after a question was answered) is the same turn:
             # no second heading, its rows simply follow; after a summary it has its heading again.
@@ -880,6 +887,11 @@ class AgentRows:
             if self.timeline is not None:
                 self.timeline.refilter()
         self.reverting.runs_changed(session.runs.values() if session is not None else ())
+        undone = run_words.undone(reader.root for reader in (session.ordered() if session is not None else ()))
+        if undone != self.undone:
+            self.undone = undone
+            if self.timeline is not None:
+                self.timeline.relabel()
 
     def note_of(self, row):
         reader = self.reader_of(row)
@@ -995,6 +1007,9 @@ class AgentRows:
             if row.id == f'end:{last}':
                 said['plan'] = run_words.plan_ended_words(reader.root)
             return said
+        if row.kind == tl.NOTE and row.fields.get('name') == ev.SUMMARY and run_words.is_compact(reader.root.fields):
+            return {'undone': run_words.undone_words() if row.task_id in self.undone else None,
+                    'undo': self.compact_undo.offered(row.task_id) if self.compact_undo is not None else None}
         if row.kind != tl.ASSISTANT:
             return None
         target = (reader.root.fields.get('request') or {}).get('target') or {}
@@ -1120,6 +1135,7 @@ class AgentTab(Gtk.Box):
         # The calls being opened as tabs while what their handles name is read (`_Opening`), by their rows' ids.
         self._openings: dict = {}
         self.timeline = self.rows.make_timeline(vexpand=True)
+        self.compact_undo = self.rows.compact_undo = CompactUndo(self, self._may_undo)
         self.timeline.connect('run-changed', lambda *args: self._run_changed())
         self.timeline.connect('plan-changed', lambda *args: self._plan_moved())
         self.timeline.connect('loaded', lambda *args: self._loaded())
@@ -2922,6 +2938,7 @@ class AgentTab(Gtk.Box):
     def _run_changed(self):
         if self._disposed:
             return
+        self.compact_undo.read()
         self.rows.runs_changed()
         reader = self._newest()
         live = self._live()
@@ -3167,6 +3184,19 @@ class AgentTab(Gtk.Box):
             self._changed()
         params = {'contextId': session, **({'keepWords': words} if words else {})}
         self._call(lambda: engine.compact_session(params), done)
+
+    def _may_undo(self):
+        """Whether the engine could be asked now to undo the session's last compact: when Compact… could be pressed."""
+        reader = None if self.loading else self._newest()
+        status = self._status(reader) if reader is not None else None
+        return (self.recipe is None and self._compact_refused(
+                    reader, status in ('waiting', 'paused'), compacting(self.timeline) is not None) is None
+                and self.sending is None and self._unanswered is None and not self.loading and not self.closing
+                and not self._shutting_down and not self._disposed and not self.engine.stopped)
+
+    def run_noticed(self, task_id):
+        """The engine said a run of the tab's session moved (`WindowLink`)."""
+        self.compact_undo.noticed(task_id)
 
     def _not_compacted(self, error):
         log.warning('The session %s was not compacted: %s', self.strategy.chat_id, error)
@@ -3695,6 +3725,7 @@ class AgentTab(Gtk.Box):
         self.spending.set_visible(bool(said))
         self._show_thinking()
         self._show_agent()
+        self.compact_undo.redraw()
         self.emit('request-changed')
         self._finish_close()
 

@@ -7,8 +7,8 @@ title its session now has, and an agent's tab reads its session's plan document 
 last run, and is handed to the window's notifications (`window_notices`).
 Both are gathered for `NOTICE_MS`, since one change of the window's own brings several. A session deleted
 elsewhere leaves its open tab open, showing what it showed, and a run another client starts in a session open here
-is not followed into its tab: the tab shows it when opened again. Hosts, models, collections, jobs, settings and a
-write the store could not make are the directory's (`Directory`).
+is not followed into its tab, which is only told of it, for the Undo of a compact it takes away (`run_noticed`): the
+tab shows it when opened again. Hosts, models, collections, jobs, settings and a write the store could not make are the directory's (`Directory`).
 
 A lost connection (the daemon ended, or was ended, or only the connection went) is said in a banner over the
 window, which stays as it was and readable; a run that was followed ends interrupted. The window attaches again on
@@ -81,6 +81,10 @@ class WindowLink:
     def _task_noticed(self, item):
         self._noticed([])
         self.window.notices.noticed(item)
+        if not self.closed and not self.window._shutting_down:
+            for tab in self.window.tabs():
+                if hasattr(tab, 'run_noticed') and getattr(tab.strategy, 'chat_id', None) == item.get('contextId'):
+                    tab.run_noticed(item.get('taskId'))
         return False
 
     def _noticed(self, sessions):

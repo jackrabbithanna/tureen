@@ -25,7 +25,8 @@ A chat is compacted (step 15, WP-338) by Compact… under the composer, which as
 newest turn, refused as too long, which asks that turn again once the summary is written (`compact_and_try_again`), and
 never otherwise. The compact is a run of its own and no turn: at work it is what Stop stops, and its one line is shown;
 done, its rows are not, and the first turn still sent word for word has a marker above it, which opens to the summary
-(`_marked`), while it is the summary in force: a turn it tells of that is replaced takes it away.
+(`_marked`), while it is the summary in force: a turn it tells of that is replaced takes it away. Until a message is sent
+the marker has Undo (WP-342, `compact_undo`), which takes the compact back for every later request, and the marker with it.
 
 With Autocompact on (`chat.autocompact`, WP-339) Send asks the engine first whether the chat is to be compacted for the
 new message, with what it alone knows of it (`_compact_first`), and what the composer held at that press is sent once that
@@ -71,6 +72,7 @@ from . import timeline as tl
 from .answering import Answering, compacting, newest
 from .approval_card import ApprovalCard, CompactToolRow, chosen, executors, owners_picker, role_chosen, role_question
 from .compact_dialog import CompactDialog, nothing_words
+from .compact_undo import CompactUndo, UndoButton
 from .decision_images import load
 from .earlier_versions import EarlierVersions, line_words
 from .server_question import ServerQuestionCard, server_chosen, server_question
@@ -202,7 +204,8 @@ def pressed(row_widget, name):
 class ChatUserRow(tl.RowWidget):
     """What was asked: its text, and its images as the chat showed them, read from their artifacts. In a chat's
     own timeline, Edit under it (`said['edit']`); above the first turn kept word for word after a compact, the marker
-    that says so and opens to the summary (`said['marker']`, its record)."""
+    that says so and opens to the summary (`said['marker']`, its record), with Undo while the compact can be undone
+    (`said['undo']`)."""
     KIND = tl.USER
 
     def __init__(self, timeline):
@@ -222,9 +225,10 @@ class ChatUserRow(tl.RowWidget):
         self.append(self.edit_button)
         self._shown = None
         self.marker = self.marker_words = self.marker_summary = self.marker_expander = None  # made when first needed
+        self.marker_undo = None
 
-    def _mark(self, value):
-        """The marker of the summary's record `value` above the question, or none."""
+    def _mark(self, value, undo):
+        """The marker of the summary's record `value` above the question, or none, and what its Undo does (`undo`)."""
         if self.marker is None:
             if value is None:
                 return
@@ -236,8 +240,9 @@ class ChatUserRow(tl.RowWidget):
             self.marker_summary = tl._label()
             self.marker_expander = Gtk.Expander(label=_('Show the summary'), child=self.marker_summary)
             self.marker_expander.connect('notify::expanded', self._marker_toggled)
+            self.marker_undo = UndoButton(self)
             for child in (Gtk.Separator(), tl._caption(title, 'caption-heading'), self.marker_words, self.marker_expander,
-                          Gtk.Separator()):
+                          self.marker_undo, Gtk.Separator()):
                 self.marker.append(child)
             self.prepend(self.marker)
         self.marker.set_visible(value is not None)
@@ -246,6 +251,7 @@ class ChatUserRow(tl.RowWidget):
             self.marker_words.set_text(run_words.marker_words(value))
             self.marker_summary.set_text(tl.plain(value.get('text')))
             self.marker_expander.set_expanded(bool(self.row.ui.get('summary')))
+            self.marker_undo.offer(undo)
 
     def _marker_toggled(self, expander, _spec):
         if self.row is not None:
@@ -256,7 +262,7 @@ class ChatUserRow(tl.RowWidget):
         self.label.set_visible(bool(fields.get('text')))
         said = self.said()
         offer(self.edit_button, said.get('edit'))
-        self._mark(said.get('marker'))
+        self._mark(said.get('marker'), said.get('undo'))
         earlier_line(self, said)
         artifacts = (self.row.id, tuple(fields.get('artifacts') or ()))
         if artifacts == self._shown:
@@ -661,11 +667,13 @@ class ChatTab(Gtk.Box):
         # The compact (WP-338): whether the engine is asked for a look or to compact; the dialog; the compact followed
         # and the refused turn asked again after it (`compact_and_try_again`), its id, or the message it was made for
         # (`_compact_first`), and that one once the compact has ended, until a turn may be asked (`_send_again`). As `_read_turns` last read the session: its last turn
-        # whose host was asked, and (the first turn kept, the summary's record) of the one in force.
+        # whose host was asked, and (the first turn kept, the summary's record, its compact) of the one in force; and what can be
+        # undone (WP-342).
         self._compact_asking = False
         self.compact_dialog = None
         self._again_after = self._again = None
         self._turn, self._marked = None, None
+        self.compact_undo = CompactUndo(self, self._may_replace)
         # Run Again and Edit (`run_again`, `edit_message`): the edit in the composer, with the draft held aside
         # while it is there (`_edit`); the question asked before turns are replaced; whether a turn may be replaced
         # now, as the rows were last drawn.
@@ -1416,16 +1424,17 @@ class ChatTab(Gtk.Box):
 
     def _read_turns(self, session):
         """Read the session's last turn whose host was asked, as the engine takes it (`compact_run`), and the summary in
-        force with the first turn drawn after the last one it tells of (`_marked`): the newest compact's that wrote one
-        and whose turns are all current still, as the engine chooses it (`chat_run.summary_holds`)."""
+        force with the first turn drawn after the last one it tells of (`_marked`): the newest compact's that wrote one, was
+        not undone (`compact_undo`) and whose turns are all current still, as the engine chooses it (`chat_run.summary_holds`)."""
         readers = session.ordered()
         turns = [reader for reader in readers if not run_words.is_compact(reader.root.fields)
                  and reader.task_id not in self._replaced]
         self._turn = next((reader.task_id for reader in reversed(turns) if not not_asked(reader)), None)
         marked = None
+        self.compact_undo.read()
         for reader in reversed(readers) if len(readers) > len(turns) else ():
             value = run_words.summary_of(reader.root)
-            if value is None or not run_words.is_compact(reader.root.fields) \
+            if value is None or not run_words.is_compact(reader.root.fields) or reader.task_id in self.compact_undo.undone \
                     or reader.root.fields.get('state') != rd.FINISHED_STATE:
                 continue
             told = {*(value.get('runs') or ()), value.get('taskId')}
@@ -1433,11 +1442,12 @@ class ChatTab(Gtk.Box):
                 continue
             last = max((index for index, turn in enumerate(turns) if turn.task_id in told), default=-1)
             kept = next((turn.task_id for turn in turns[last + 1:] if not self._left_out(turn)), None)
-            marked = (kept, value) if kept is not None else None
+            marked = (kept, value, reader.task_id) if kept is not None else None
             break
         if marked != self._marked:
             self._marked = marked
             self.timeline.relabel()
+        self.compact_undo.redraw()
 
     def _compact_changed(self, reader):
         """A compact's run changed: at work it is the tab's; ended, the newest turn is again, what is shown is judged anew
@@ -1455,6 +1465,8 @@ class ChatTab(Gtk.Box):
             self.state = last.root.fields.get('state') if last is not None else None
             self._stopping = False
             self.editor.update_context()  # the next turn is sent less
+        elif not self.loading and task_id not in self._live:
+            self.editor.update_context()  # over as it was learned of: what undid a compact, and the next turn is sent more
         self.timeline.refilter()
         self.timeline.relabel()
         self._changed()
@@ -1953,11 +1965,17 @@ class ChatTab(Gtk.Box):
             GLib.idle_add(lambda: [dialog.asked(each, at) for each, at in found.items()] and False)
         self._submit(read)
 
+    def run_noticed(self, task_id):
+        """The engine said a run of the tab's session moved (`WindowLink`)."""
+        self.compact_undo.noticed(task_id)
+
     def _labels(self, row):
         if row.kind == tl.USER:
+            marked = self._marked if self._marked is not None and self._marked[0] == row.task_id else None
             return {'read': lambda artifact_id: read_image(self.engine, artifact_id), 'submit': self._submit,
                     'earlier': self._earlier_of(row), 'edit': self._offered(row, self.edit_message),
-                    'marker': self._marked[1] if self._marked is not None and self._marked[0] == row.task_id else None}
+                    'marker': marked[1] if marked is not None else None,
+                    'undo': self.compact_undo.offered(marked[2]) if marked is not None else None}
         if row.kind == tl.STEP:
             return {'heading': _('Compacting earlier work')}  # a chat's only step
         if row.kind == tl.TOOL:
@@ -2485,6 +2503,7 @@ class ChatTab(Gtk.Box):
             # Run Again and Edit may be pressed now, or no longer: the rows say so.
             self._replace_drawn = replace
             self.timeline.relabel()
+        self.compact_undo.redraw()
         self._offer_changed()
         self.emit('request-changed')
         self._finish_close()

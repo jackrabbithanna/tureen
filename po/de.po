@@ -15914,6 +15914,31 @@ msgid "This session is being compacted already."
 msgstr "Diese Sitzung wird bereits komprimiert."
 
 #: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "In dieser Sitzung ist ein Lauf oder eine Komprimierung im Gange. Warten Sie, bis sie beendet ist, oder stoppen Sie sie, und machen Sie dann rückgängig."
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "Es gibt keine Komprimierung, die rückgängig gemacht werden kann."
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "Seit der Komprimierung wurde eine Nachricht gesendet oder ein Lauf begonnen, daher kann sie nicht mehr rückgängig gemacht werden."
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "Diese Komprimierung wurde rückgängig gemacht: Dem Modell wird die frühere Arbeit wieder gesendet."
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "Die Komprimierung wurde nicht rückgängig gemacht: {0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "Rückgängig machen"
+
+#: src/engine/engine.py
 msgid "The run was just ending. Try again."
 msgstr "Der Lauf war gerade dabei zu enden. Versuchen Sie es erneut."
 

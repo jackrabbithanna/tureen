@@ -280,6 +280,50 @@ def summary_of(root: Any) -> Optional[dict]:
     return found
 
 
+def undone_by(root: Any) -> Optional[str]:
+    """The run of the compact a run undid (`events.COMPACT_UNDONE`, WP-342), from its item as the reader has it, or as the
+    plain tree gives it; None for any run but a compact's undo."""
+    from .engine import events as ev
+    if not is_compact(_parts(root)[1]):
+        return None
+    for item in _all(root):
+        fields = _parts(item)[1]
+        if fields.get('name') == ev.COMPACT_UNDONE:
+            return (fields.get('value') or {}).get('taskId')
+    return None
+
+
+def undone(roots: Any) -> dict:
+    """{the id of each compact undone among a session's runs: the id of the run that undid it}, from the runs' items or
+    plain trees."""
+    found = {}
+    for root in roots:
+        gone = undone_by(root)
+        if gone is not None:
+            found[gone] = _parts(root)[1].get('taskId')
+    return found
+
+
+def undoable(roots: Any) -> Optional[str]:
+    """The id of the compact between runs that can be undone now, from the items of a session's runs, oldest first: the
+    latest that wrote a summary and was not undone, while nothing but compacts came after it, as the engine has it
+    (`agent.compact_run.CompactKind.undoable`); None for none, and while a compact works."""
+    roots = list(roots)
+    gone = undone(roots)
+    for root in reversed(roots):
+        fields = root.fields
+        if not is_compact(fields) or fields.get('state') in (None, 'new', 'working'):
+            return None
+        if fields.get('taskId') not in gone and fields.get('state') == 'finished' and summary_of(root) is not None:
+            return fields.get('taskId')
+    return None
+
+
+def undone_words() -> str:
+    """What is said beside a compact that was undone."""
+    return _('This compact was undone: the model is sent the earlier work again.')
+
+
 def marker_words(value: dict) -> str:
     """What the marker of a chat's summary (its record) says above the first turn still sent word for word."""
     tokens = value.get('tokens') or {}

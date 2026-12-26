@@ -15592,6 +15592,31 @@ msgid "This session is being compacted already."
 msgstr "このセッションはすでに圧縮中です。"
 
 #: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "このセッションの実行または圧縮が進行中です。完了を待つか停止してから、取り消してください。"
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "取り消せる圧縮はありません。"
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "圧縮の後にメッセージが送信されたか実行が始まったため、もう取り消せません。"
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "この圧縮は取り消されました。モデルには以前の作業が再び送信されます。"
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "圧縮は取り消されませんでした: {0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "元に戻す"
+
+#: src/engine/engine.py
 msgid "The run was just ending. Try again."
 msgstr "実行はちょうど終了するところでした。もう一度お試しください。"
 

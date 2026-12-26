@@ -15867,6 +15867,31 @@ msgid "This session is being compacted already."
 msgstr "Kipindi hiki tayari kinabanwa."
 
 #: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "Uendeshaji au ubanaji wa kipindi hiki unaendelea. Usubiri au uusimamishe, kisha utendue."
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "Hakuna ubanaji wa kutendua."
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "Ujumbe ulitumwa au uendeshaji ulianza tangu ubanaji, kwa hivyo hauwezi tena kutenduliwa."
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "Ubanaji huu ulitenduliwa: modeli inatumiwa tena kazi ya awali."
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "Ubanaji haukutenduliwa: {0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "Tendua"
+
+#: src/engine/engine.py
 msgid "The run was just ending. Try again."
 msgstr "Uendeshaji ulikuwa unaisha tu. Jaribu tena."
 

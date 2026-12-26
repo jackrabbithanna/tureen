@@ -17304,6 +17304,31 @@ msgid "This session is being compacted already."
 msgstr ""
 
 #: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr ""
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr ""
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr ""
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr ""
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr ""
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr ""
+
+#: src/engine/engine.py
 msgid "The run was just ending. Try again."
 msgstr ""
 

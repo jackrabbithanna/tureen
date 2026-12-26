@@ -15827,6 +15827,31 @@ msgid "This session is being compacted already."
 msgstr "Bu oturum zaten sıkıştırılıyor."
 
 #: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "Bu oturumun bir çalıştırması veya sıkıştırması sürüyor. Bitmesini bekleyin veya durdurun, sonra geri alın."
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "Geri alınacak bir sıkıştırma yok."
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "Sıkıştırmadan sonra bir ileti gönderildi veya bir çalıştırma başladı; bu yüzden artık geri alınamaz."
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "Bu sıkıştırma geri alındı: önceki çalışma modele yeniden gönderiliyor."
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "Sıkıştırma geri alınmadı: {0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "Geri al"
+
+#: src/engine/engine.py
 msgid "The run was just ending. Try again."
 msgstr "Çalıştırma tam bitmek üzereydi. Yeniden deneyin."
 

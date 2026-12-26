@@ -513,6 +513,13 @@ class RunDatabase(Repository):
             return conn.execute(f'SELECT 1 FROM runs WHERE session_id=? AND state IN {OPEN}',
                                 (session_id,)).fetchone() is not None
 
+    def followed(self, run_id):
+        """Whether a run of its session's that is no compact (`records.COMPACT`), whatever came of it, came after a run:
+        a message was sent since, or a run began."""
+        with self._get_conn() as conn:
+            return conn.execute('''SELECT 1 FROM runs r JOIN runs one ON one.session_id=r.session_id
+                WHERE one.id=? AND r.ordinal>one.ordinal AND r.kind<>?''', (run_id, records.COMPACT)).fetchone() is not None
+
     def move_to_history(self, session_id, origin='cli'):
         """A command's session (origin `cli`), or with `origin` `quick` a quick ask's, becomes one of the history's
         (`window`); any other is left. Returns whether it moved."""
@@ -716,7 +723,7 @@ class RunDatabase(Repository):
     # Writing a run.
 
     def start_run(self, session_id, run_id, kind, request, change, at=None, changes=(), artifacts=(), session=None,
-                  taken=(), draft=None, new_only=False):
+                  taken=(), draft=None, new_only=False, events=()):
         """Accept a request, in one transaction: the session's next run, submitted, at generation 1 with its
         first change, stamped 1.
 
@@ -728,7 +735,8 @@ class RunDatabase(Repository):
         draft's images, an upload), that the run takes. `draft` is the (id, revision) of the draft the message was
         written in: the artifacts the run takes leave it, and it is deleted when it is still at that revision (a
         newer one stays, as edits made since); an id there is none of is ignored. With `new_only` the run must make
-        its session: one of that id already there is refused (`SessionTaken`). A refusal (`SessionBusy`,
+        its session: one of that id already there is refused (`SessionTaken`). `events`, (stretch id, event) each, are its whole
+        log, for a run that is over as it is written (a compact's undo), which `changes` then end. A refusal (`SessionBusy`,
         `SessionTaken`) or any other failure leaves nothing: no session, no run, no change, no artifact row, the
         draft as it was.
         """
@@ -763,10 +771,15 @@ class RunDatabase(Repository):
                 self.artifacts.take(artifact_id, run_id, conn=conn)
             removed = self._consume_draft(conn, draft, taken) if draft else []
             run = self._read_run(conn, run_id)
+            for stretch_id, event in events:
+                self._append(conn, run, stretch_id, event, at)
             for item in changes:
                 self._change(conn, run, item, at)
+            held = run
             run = self._read_run(conn, run_id)
+            held['state'] = run['state']  # one over as it is written is let go of, not held
             conn.commit()
+            self._keep(held)
         self.artifacts.remove_files(removed)
         return run
 
@@ -927,7 +940,8 @@ class RunDatabase(Repository):
 
         The events of each compact made between runs (`records.COMPACT`) that completed are among them, in its place,
         though it holds no message and is not among `runs`: its summary is read as a run's own. One that is not
-        completed, stopped or failed is not read.
+        completed, stopped or failed is not read. One that was undone (`events.COMPACT_UNDONE`, WP-342) is left out whole,
+        and what undid it: what is read is what it would be had the compact never been made.
 
         `events` are, in order, each such run's starts of text, reasoning and tool calls, its message ends, the
         parts its replies carried (`REASONING_ENCRYPTED_VALUE`), its tool results and the events that close its
@@ -990,11 +1004,11 @@ class RunDatabase(Repository):
                       AND (e.type IN ('TEXT_MESSAGE_START', 'TEXT_MESSAGE_END', 'REASONING_MESSAGE_START',
                                       'REASONING_MESSAGE_END', 'REASONING_ENCRYPTED_VALUE', 'TOOL_CALL_START', 'TOOL_CALL_RESULT',
                                       'RUN_FINISHED', 'RUN_ERROR')
-                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name') IN (?, ?, ?, ?, ?, ?)))
+                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name') IN (?, ?, ?, ?, ?, ?, ?)))
                     ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id, *after, events.SUMMARY,
                                                        events.PLAN_GIVEN, events.SKILLS_GIVEN,
                                                        events.PLAN_ANSWERED, events.STRETCH_MODEL,
-                                                       events.TRIMMED)).fetchall()
+                                                       events.TRIMMED, events.COMPACT_UNDONE)).fetchall()
                 for row in conn.execute(f"""SELECT r.ordinal, e.sequence, json_extract(e.event, '$.input.messages') AS given
                         FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
                         WHERE r.session_id=? AND r.id IN ({held}) AND e.type='RUN_STARTED'
@@ -1026,7 +1040,10 @@ class RunDatabase(Repository):
         kept.runs = holding
         end = (holding[-1][0], holding[-1][2]) if holding else (-1, 0)
         kept.whole, kept.at = min(opened.values(), default=(len(kept.events), end))
-        return {'messages': messages, 'runs': runs, 'events': [dict(item) for item in kept.events],
+        passed = {run_id for item in kept.events if item['name'] == events.COMPACT_UNDONE
+                  for run_id in (item['ours']['taskId'], item['run_id'])}
+        return {'messages': messages, 'runs': runs,
+                'events': [dict(item) for item in kept.events if item['run_id'] not in passed],
                 'given': {uid: place[1] for uid, place in kept.given.items()}}
 
     def newest_activity(self, session_id, activity_type, runs=None):

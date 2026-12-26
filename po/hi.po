@@ -15809,6 +15809,31 @@ msgid "This session is being compacted already."
 msgstr "यह सत्र पहले से कॉम्पैक्ट किया जा रहा है।"
 
 #: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "इस सत्र का कोई रन या कॉम्पैक्ट चल रहा है। उसकी प्रतीक्षा करें या उसे रोकें, फिर पूर्ववत करें।"
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "पूर्ववत करने के लिए कोई कॉम्पैक्ट नहीं है।"
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "कॉम्पैक्ट के बाद कोई संदेश भेजा गया या कोई रन शुरू हुआ, इसलिए उसे अब पूर्ववत नहीं किया जा सकता।"
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "यह कॉम्पैक्ट पूर्ववत किया गया: मॉडल को पहले का काम फिर से भेजा जाता है।"
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "कॉम्पैक्ट पूर्ववत नहीं किया गया: {0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "पूर्ववत करें"
+
+#: src/engine/engine.py
 msgid "The run was just ending. Try again."
 msgstr "रन बस समाप्त हो रहा था। फिर से प्रयास करें।"
 

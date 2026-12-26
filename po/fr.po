@@ -15915,6 +15915,31 @@ msgid "This session is being compacted already."
 msgstr "Cette session est déjà en cours de compactage."
 
 #: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "Une exécution ou un compactage de cette session est en cours. Attendez la fin ou arrêtez l’opération, puis annulez."
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "Il n’y a aucun compactage à annuler."
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "Un message a été envoyé ou une exécution a commencé depuis le compactage, qui ne peut donc plus être annulé."
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "Ce compactage a été annulé : le travail précédent est de nouveau envoyé au modèle."
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "Le compactage n’a pas été annulé : {0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "Annuler"
+
+#: src/engine/engine.py
 msgid "The run was just ending. Try again."
 msgstr "L’exécution était en train de se terminer. Réessayez."
 

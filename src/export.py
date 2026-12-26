@@ -204,6 +204,8 @@ def export_markdown(snapshot):
             parts += [('Compacted: about {} tokens became about {}.' if early else
                        'Compacted to fit the model’s context: about {} tokens became about {}.').format(
                 tokens.get('summarised'), tokens.get('summary')), '']
+        if 'undoneBy' in message:  # made between runs, and undone before the next message (WP-342)
+            parts += ['This compact was undone: the model is sent the earlier work again.', '']
         for index, encoded in enumerate(message.get('images', [])):
             parts += [_image(index, encoded), '']
         # A PDF as a link of its own type, never as an image; numbered after the message's images.

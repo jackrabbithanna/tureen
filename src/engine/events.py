@@ -59,6 +59,10 @@ COMPACT_NOTHING, COMPACT_FAILED, COMPACT_LEFT, COMPACT_FIXED = 'nothing', 'faile
 # a summary would be made (`agent.trimming`, step 15, WP-341): its `value` holds each call trimmed with the words every
 # later request sends in its place, and the figures. No `text`, which would make it a summary to a reader of the log.
 TRIMMED = TUREEN + ':trimmed'
+# The name of the `CUSTOM` event by which a compact made between runs is undone (step 15, WP-342): the one event of a run
+# of the kind `compact` of its own, its `value` the undone compact's run (`taskId`) and the `sequence` of its summary's
+# event there, which no request is built from any more. No `text`, as above.
+COMPACT_UNDONE = TUREEN + ':compactUndone'
 # The name of the `CUSTOM` event by which an agent's run suggests the other edit format for its model, once a run, after
 # edits that did not match (`agent.blocks`, step 7, WP-181): its `value` names the model, its host, the form the run
 # uses and the one suggested, and holds the words a person reads (`text`).

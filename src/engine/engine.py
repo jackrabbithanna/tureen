@@ -2076,6 +2076,64 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             return self._out({'state': 'nothing', 'figures': made['nothing']})
         return self._out({'state': 'started', 'taskId': made['task']['id']})
 
+    def undo_compact(self, params: Any) -> dict:
+        """`sessions/undoCompact` (step 15, WP-342): the session's latest compact between runs is undone, so that every later
+        request is built as if it had never been made (`agent.compact_run.CompactKind.undoable`). Nothing is removed: a run of the kind
+        `compact` of its own (`taskId`), written completed in one transaction, names it, and no model is asked. What the
+        compact cost stays spent, and the old tool results it trimmed first stay trimmed (`agent.trimming`). `figures` are
+        what the next request is reckoned to hold now, as `sessions/compact` says them.
+
+        `taskId`, given, is the compact's own run, for a client that shows one to undo no other. Refused, in words: a session
+        that is neither a chat's nor an agent's, a quick ask's, one with a run or a compact under way, one with no compact
+        between runs in force, and one where a message was sent or a run began since."""
+        given = own.params('sessions/undoCompact', self._in(params))
+        self._check_open()
+        context_id = given['contextId']
+        session = self.run_store.get_session(context_id)
+        if session is None:
+            raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
+        if session['kind'] not in COMPACTED:
+            raise UnsupportedOperationError(_('Only a chat or an agent’s session can be compacted.'))
+        if session['origin'] == QUICK:
+            raise UnsupportedOperationError("A quick ask's session is not compacted")
+        kind: Any = self.kind(rec.COMPACT)
+        if kind is None:
+            raise UnsupportedOperationError('No run of kind compact can be started here')
+        busy = UnsupportedOperationError(
+            _('A run or a compact of this session is under way. Wait for it or stop it, then undo.'),
+            {'reason': names.SESSION_BUSY})
+        task_id, stretch = str(uuid.uuid4()), str(uuid.uuid4())
+
+        def job():
+            # On the writer thread, which writes every run's start: what is checked still stands as it is written.
+            if self.deleted(context_id):
+                raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
+            if self.run_store.has_open_run(context_id):
+                raise busy
+            found, still = kind.undoable(self.run_store.context_details(context_id), self.run_store)
+            if found is None or given.get('taskId', found.task_id) != found.task_id:
+                raise UnsupportedOperationError(_('There is no compact to undo.'))
+            if not still:
+                raise UnsupportedOperationError(
+                    _('A message was sent or a run began since the compact, so it can no longer be undone.'))
+            made = self.run_store.get_run(found.task_id)['request']
+            record = dict(rec.request_record(rec.COMPACT, target=made['target']),
+                          **{key: made[key] for key in ('profile',) if key in made})
+            self.run_store.start_run(
+                context_id, task_id, rec.COMPACT, record,
+                rec.task_item(rec.task(task_id, context_id, rec.status(rec.SUBMITTED), 1)),
+                changes=[_status(task_id, context_id, rec.COMPLETED)], events=[(stretch, event) for event in (
+                    ev.run_started(context_id, stretch, ev.run_input(context_id, stretch, task_id, record)),
+                    ev.custom(ev.COMPACT_UNDONE, {'taskId': found.task_id, 'sequence': found.sequence}),
+                    ev.run_finished(context_id, stretch, ev.success()))])
+        try:
+            self.write(job)
+        except SessionBusy:
+            raise busy from None
+        self._notice(context_id, task_id)
+        look = kind.look({}, self.run_store.context_details(context_id), self.run_store)
+        return self._out({'taskId': task_id, 'figures': look.figures()})
+
     def _compact_writer(self, kind: Any, record: dict, look: Any, session: dict, waits: bool = False) -> tuple:
         """`CompactKind.writer` for the compact of `record` in `session`, by the settings it is made with: the session's as
         they are now, or, where a run under way makes it (`waits`), that run's."""

@@ -260,7 +260,7 @@ class AgentCase(ToolCase):
         for row_id, kind in tab.timeline.rows():
             row = next(each for each in tab.timeline.store if each.id == row_id)
             said = tab.rows.labels(row) or {}
-            said = {key: (value[0] if key == 'open' else value) for key, value in said.items()
+            said = {key: (value[0] if key in ('open', 'undo') and value else value) for key, value in said.items()
                     if key not in ('read', 'submit', 'revert')}
             shown.append((kind, row_id, row.fields.get('text'), row.fields.get('state'), json.dumps(said,
                                                                                                     sort_keys=True)))
