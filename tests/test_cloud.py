@@ -1108,8 +1108,8 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         self.assertEqual(dialog.routing, {'keepNothing': False, 'noTraining': False, 'maxInputPrice': None,
                                           'maxOutputPrice': None})
         self.select(dialog, 'vercel')
-        self.assertIn('a paid plan or bought credits', rows[0].get_subtitle())
-        self.assertIn('at the place nearest you, whatever the region', rows[2].get_subtitle())
+        self.assertIn('a paid plan, bought credits or a Token Pass', rows[0].get_subtitle())
+        self.assertIn('in any of its regions before passing it on', rows[2].get_subtitle())
         choices = rows[2].get_model()
         self.assertEqual([choices.get_string(place) for place in range(choices.get_n_items())],
                          ['Any', 'United States', 'European Union', 'Australia', 'Japan'])

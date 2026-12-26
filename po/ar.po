@@ -942,16 +942,16 @@ msgid "Requests go only to providers that do not collect them or train on them. 
 msgstr "لا تذهب الطلبات إلا إلى المزوّدين الذين لا يجمعونها ولا يدرّبون عليها. ويُرفض عندئذ النموذج المجاني الذي يدرّب على الطلبات."
 
 #: src/host_manager.py:41
-msgid "Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching."
-msgstr "لا تذهب الطلبات إلا إلى المزوّدين الذين لا يحتفظون بأي بيانات. يتطلب هذا خطة مدفوعة أو رصيدًا مشترى: وبدونهما يرفض Vercel كل طلب ويذكر ذلك. ولا يشمل الأدوات التي تشغّلها البوابة، مثل البحث في الويب، ولا التخزين المؤقت للمطالبات."
+msgid "Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request."
+msgstr "لا تذهب الطلبات إلا إلى المزوّدين الذين يلتزمون بعدم الاحتفاظ بأي بيانات. يتطلب هذا خطة مدفوعة أو رصيدًا مشترى أو Token Pass: وبدونها يرفض Vercel كل طلب ويذكر ذلك. ولا يشمل الأدوات التي يشغّلها مزوّد، ولا تُعدّ ذاكرة المطالبات المؤقتة القصيرة الأمد لدى المزوّد احتفاظًا بالطلب."
 
 #: src/host_manager.py:44
 msgid "Requests go only to providers that do not train on them."
 msgstr "لا تذهب الطلبات إلا إلى المزوّدين الذين لا يدرّبون عليها."
 
 #: src/host_manager.py:45
-msgid "Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none."
-msgstr "المكان الذي يعمل فيه النموذج. يظل Vercel يستقبل الطلب في أقرب مكان إليك أيًا كانت المنطقة. ويُرفض النموذج الذي ليست له نقطة نهاية هناك، وليس لنماذج الصور أي منها."
+msgid "Where a provider runs the model. Vercel itself may still receive and process the request in any of its regions before passing it on. A model with no endpoint there is refused, and picture models have none."
+msgstr "المكان الذي يشغّل فيه المزوّد النموذج. قد يظل Vercel نفسه يستقبل الطلب ويعالجه في أي من مناطقه قبل تمريره. ويُرفض النموذج الذي ليست له نقطة نهاية هناك، وليس لنماذج الصور أي منها."
 
 #: src/model_summary.py:83
 #, python-brace-format

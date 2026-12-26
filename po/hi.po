@@ -944,16 +944,16 @@ msgid "Requests go only to providers that do not collect them or train on them. 
 msgstr "अनुरोध केवल उन प्रदाताओं को जाते हैं जो उन्हें एकत्र नहीं करते और न उन पर प्रशिक्षण देते हैं। तब अनुरोधों पर प्रशिक्षण देने वाला मुफ़्त मॉडल अस्वीकार किया जाता है।"
 
 #: src/host_manager.py:41
-msgid "Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching."
-msgstr "अनुरोध केवल शून्य डेटा प्रतिधारण वाले प्रदाताओं को जाते हैं। इसके लिए सशुल्क योजना या खरीदे गए क्रेडिट चाहिए: इनके बिना Vercel हर अनुरोध अस्वीकार करता है और यह बताता है। इसमें गेटवे द्वारा चलाए गए टूल, जैसे वेब खोज, या प्रॉम्प्ट कैशिंग शामिल नहीं हैं।"
+msgid "Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request."
+msgstr "अनुरोध केवल उन प्रदाताओं को जाते हैं जो शून्य डेटा प्रतिधारण का वचन देते हैं। इसके लिए सशुल्क योजना, खरीदे गए क्रेडिट या Token Pass चाहिए: इनके बिना Vercel हर अनुरोध अस्वीकार करता है और यह बताता है। इसमें प्रदाता द्वारा चलाए गए टूल शामिल नहीं हैं, और प्रदाता का अल्पकालिक प्रॉम्प्ट कैश अनुरोध रखना नहीं माना जाता।"
 
 #: src/host_manager.py:44
 msgid "Requests go only to providers that do not train on them."
 msgstr "अनुरोध केवल उन प्रदाताओं को जाते हैं जो उन पर प्रशिक्षण नहीं देते।"
 
 #: src/host_manager.py:45
-msgid "Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none."
-msgstr "मॉडल कहाँ चलता है। क्षेत्र कोई भी हो, Vercel अनुरोध को आपके सबसे नज़दीकी स्थान पर ही प्राप्त करता है। जिस मॉडल का वहाँ कोई एंडपॉइंट नहीं है वह अस्वीकार किया जाता है, और चित्र मॉडलों का कोई एंडपॉइंट नहीं है।"
+msgid "Where a provider runs the model. Vercel itself may still receive and process the request in any of its regions before passing it on. A model with no endpoint there is refused, and picture models have none."
+msgstr "प्रदाता मॉडल को कहाँ चलाता है। Vercel स्वयं फिर भी अनुरोध को आगे भेजने से पहले अपने किसी भी क्षेत्र में प्राप्त और संसाधित कर सकता है। जिस मॉडल का वहाँ कोई एंडपॉइंट नहीं है वह अस्वीकार किया जाता है, और चित्र मॉडलों का कोई एंडपॉइंट नहीं है।"
 
 #: src/model_summary.py:83
 #, python-brace-format

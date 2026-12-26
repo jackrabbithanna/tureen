@@ -64,12 +64,12 @@ def routing_words(provider):
               'requests is then refused.'),
             ''),
         'vercel': (
-            _('Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without '
-              'them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web '
-              'search, or prompt caching.'),
+            _('Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits '
+              'or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a '
+              'provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request.'),
             _('Requests go only to providers that do not train on them.'),
-            _('Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A '
-              'model with no endpoint there is refused, and picture models have none.')),
+            _('Where a provider runs the model. Vercel itself may still receive and process the request in any of its '
+              'regions before passing it on. A model with no endpoint there is refused, and picture models have none.')),
     }.get(provider, ('', '', ''))
 
 

@@ -955,16 +955,16 @@ msgid "Requests go only to providers that do not collect them or train on them. 
 msgstr "Anfragen gehen nur an Anbieter, die sie weder sammeln noch mit ihnen trainieren. Ein kostenloses Modell, das mit Anfragen trainiert, wird dann abgelehnt."
 
 #: src/host_manager.py:41
-msgid "Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching."
-msgstr "Anfragen gehen nur an Anbieter, die keine Daten aufbewahren. Das erfordert einen bezahlten Tarif oder gekauftes Guthaben: Ohne sie lehnt Vercel jede Anfrage ab und sagt es. Werkzeuge, die das Gateway ausführt, etwa die Websuche, und das Zwischenspeichern von Prompts sind nicht abgedeckt."
+msgid "Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request."
+msgstr "Anfragen gehen nur an Anbieter, die sich verpflichten, keine Daten aufzubewahren. Das erfordert einen bezahlten Tarif, gekauftes Guthaben oder einen Token Pass: Ohne sie lehnt Vercel jede Anfrage ab und sagt es. Werkzeuge, die ein Anbieter ausführt, sind nicht abgedeckt, und der kurzlebige Prompt-Cache eines Anbieters gilt nicht als Aufbewahren einer Anfrage."
 
 #: src/host_manager.py:44
 msgid "Requests go only to providers that do not train on them."
 msgstr "Anfragen gehen nur an Anbieter, die nicht mit ihnen trainieren."
 
 #: src/host_manager.py:45
-msgid "Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none."
-msgstr "Wo das Modell läuft. Vercel nimmt die Anfrage weiterhin an dem Ort entgegen, der Ihnen am nächsten ist, gleich welche Region gewählt ist. Ein Modell ohne Endpunkt dort wird abgelehnt, und Bildmodelle haben keinen."
+msgid "Where a provider runs the model. Vercel itself may still receive and process the request in any of its regions before passing it on. A model with no endpoint there is refused, and picture models have none."
+msgstr "Wo ein Anbieter das Modell ausführt. Vercel selbst kann die Anfrage weiterhin in jeder seiner Regionen entgegennehmen und verarbeiten, bevor es sie weitergibt. Ein Modell ohne Endpunkt dort wird abgelehnt, und Bildmodelle haben keinen."
 
 #: src/model_summary.py:83
 #, python-brace-format

@@ -948,16 +948,16 @@ msgid "Requests go only to providers that do not collect them or train on them. 
 msgstr "İstekler yalnızca onları toplamayan ve onlarla eğitim yapmayan sağlayıcılara gider. İsteklerle eğitim yapan ücretsiz bir model bu durumda reddedilir."
 
 #: src/host_manager.py:41
-msgid "Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching."
-msgstr "İstekler yalnızca hiç veri saklamayan sağlayıcılara gider. Bunun için ücretli bir plan veya satın alınmış kredi gerekir: bunlar olmadan Vercel her isteği reddeder ve bunu söyler. Ağ geçidinin çalıştırdığı web araması gibi araçları ve istem önbelleğini kapsamaz."
+msgid "Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request."
+msgstr "İstekler yalnızca hiç veri saklamamayı taahhüt eden sağlayıcılara gider. Bunun için ücretli bir plan, satın alınmış kredi veya Token Pass gerekir: bunlar olmadan Vercel her isteği reddeder ve bunu söyler. Bir sağlayıcının çalıştırdığı araçları kapsamaz ve bir sağlayıcının kısa ömürlü istem önbelleği, isteği saklamak sayılmaz."
 
 #: src/host_manager.py:44
 msgid "Requests go only to providers that do not train on them."
 msgstr "İstekler yalnızca onlarla eğitim yapmayan sağlayıcılara gider."
 
 #: src/host_manager.py:45
-msgid "Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none."
-msgstr "Modelin çalıştığı yer. Bölge ne olursa olsun Vercel isteği yine size en yakın yerde alır. Orada uç noktası olmayan bir model reddedilir; görüntü modellerinin ise hiç yoktur."
+msgid "Where a provider runs the model. Vercel itself may still receive and process the request in any of its regions before passing it on. A model with no endpoint there is refused, and picture models have none."
+msgstr "Bir sağlayıcının modeli çalıştırdığı yer. Vercel’in kendisi, isteği iletmeden önce yine de herhangi bir bölgesinde alıp işleyebilir. Orada uç noktası olmayan bir model reddedilir; görüntü modellerinin ise hiç yoktur."
 
 #: src/model_summary.py:83
 #, python-brace-format

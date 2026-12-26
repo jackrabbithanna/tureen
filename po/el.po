@@ -955,16 +955,16 @@ msgid "Requests go only to providers that do not collect them or train on them. 
 msgstr "Τα αιτήματα πηγαίνουν μόνο σε παρόχους που δεν τα συλλέγουν ούτε εκπαιδεύουν με αυτά. Ένα δωρεάν μοντέλο που εκπαιδεύεται με τα αιτήματα τότε απορρίπτεται."
 
 #: src/host_manager.py:41
-msgid "Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching."
-msgstr "Τα αιτήματα πηγαίνουν μόνο σε παρόχους με μηδενική διατήρηση δεδομένων. Αυτό απαιτεί πρόγραμμα επί πληρωμή ή αγορασμένες μονάδες: χωρίς αυτά το Vercel απορρίπτει κάθε αίτημα και το λέει. Δεν καλύπτει εργαλεία που εκτελεί η πύλη, όπως η αναζήτηση στον ιστό, ούτε την προσωρινή αποθήκευση προτροπών."
+msgid "Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request."
+msgstr "Τα αιτήματα πηγαίνουν μόνο σε παρόχους που δεσμεύονται για μηδενική διατήρηση δεδομένων. Αυτό απαιτεί πρόγραμμα επί πληρωμή, αγορασμένες μονάδες ή Token Pass: χωρίς αυτά το Vercel απορρίπτει κάθε αίτημα και το λέει. Δεν καλύπτει εργαλεία που εκτελεί ένας πάροχος, και η βραχύβια κρυφή μνήμη προτροπών ενός παρόχου δεν θεωρείται διατήρηση αιτήματος."
 
 #: src/host_manager.py:44
 msgid "Requests go only to providers that do not train on them."
 msgstr "Τα αιτήματα πηγαίνουν μόνο σε παρόχους που δεν εκπαιδεύουν με αυτά."
 
 #: src/host_manager.py:45
-msgid "Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none."
-msgstr "Πού εκτελείται το μοντέλο. Το Vercel εξακολουθεί να λαμβάνει το αίτημα στο πλησιέστερο σε εσάς σημείο, όποια κι αν είναι η περιοχή. Ένα μοντέλο χωρίς τελικό σημείο εκεί απορρίπτεται, και τα μοντέλα εικόνων δεν έχουν κανένα."
+msgid "Where a provider runs the model. Vercel itself may still receive and process the request in any of its regions before passing it on. A model with no endpoint there is refused, and picture models have none."
+msgstr "Πού εκτελεί ένας πάροχος το μοντέλο. Το ίδιο το Vercel μπορεί και πάλι να λάβει και να επεξεργαστεί το αίτημα σε οποιαδήποτε από τις περιοχές του πριν το προωθήσει. Ένα μοντέλο χωρίς τελικό σημείο εκεί απορρίπτεται, και τα μοντέλα εικόνων δεν έχουν κανένα."
 
 #: src/model_summary.py:83
 #, python-brace-format

@@ -894,16 +894,16 @@ msgid "Requests go only to providers that do not collect them or train on them. 
 msgstr "リクエストは、それを収集せず学習にも使わないプロバイダーにのみ送られます。リクエストで学習する無料モデルはその場合拒否されます。"
 
 #: src/host_manager.py:41
-msgid "Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching."
-msgstr "リクエストはデータをまったく保持しないプロバイダーにのみ送られます。有料プランまたは購入済みクレジットが必要で、ない場合は Vercel が各リクエストを拒否し、その旨を伝えます。ウェブ検索などゲートウェイが実行するツールとプロンプトのキャッシュは対象外です。"
+msgid "Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request."
+msgstr "リクエストはデータをまったく保持しないと約束するプロバイダーにのみ送られます。有料プラン、購入済みクレジット、または Token Pass が必要で、ない場合は Vercel が各リクエストを拒否し、その旨を伝えます。プロバイダーが実行するツールは対象外で、プロバイダーの短時間のプロンプトキャッシュはリクエストの保持とは見なされません。"
 
 #: src/host_manager.py:44
 msgid "Requests go only to providers that do not train on them."
 msgstr "リクエストは、それで学習しないプロバイダーにのみ送られます。"
 
 #: src/host_manager.py:45
-msgid "Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none."
-msgstr "モデルが実行される場所です。地域にかかわらず、Vercel はリクエストをあなたに最も近い場所で受け取ります。そこにエンドポイントがないモデルは拒否され、画像モデルにはエンドポイントがありません。"
+msgid "Where a provider runs the model. Vercel itself may still receive and process the request in any of its regions before passing it on. A model with no endpoint there is refused, and picture models have none."
+msgstr "プロバイダーがモデルを実行する場所です。Vercel 自体は、リクエストを渡す前に、自社のどの地域でもリクエストを受け取って処理することがあります。そこにエンドポイントがないモデルは拒否され、画像モデルにはエンドポイントがありません。"
 
 #: src/model_summary.py:83
 #, python-brace-format

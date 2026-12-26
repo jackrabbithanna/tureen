@@ -950,16 +950,16 @@ msgid "Requests go only to providers that do not collect them or train on them. 
 msgstr "Запити надходять лише провайдерам, які їх не збирають і не навчають на них моделі. Безкоштовна модель, яку навчають на запитах, тоді відхиляється."
 
 #: src/host_manager.py:41
-msgid "Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching."
-msgstr "Запити надходять лише провайдерам, які не зберігають жодних даних. Для цього потрібен платний план або придбані кредити: без них Vercel відхиляє кожен запит і повідомляє про це. Це не поширюється на інструменти, які запускає шлюз, як-от вебпошук, і на кешування запитів."
+msgid "Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request."
+msgstr "Запити надходять лише провайдерам, які зобов’язуються не зберігати жодних даних. Для цього потрібен платний план, придбані кредити або Token Pass: без них Vercel відхиляє кожен запит і повідомляє про це. Це не поширюється на інструменти, які запускає провайдер, а короткочасний кеш запитів провайдера не вважається зберіганням запиту."
 
 #: src/host_manager.py:44
 msgid "Requests go only to providers that do not train on them."
 msgstr "Запити надходять лише провайдерам, які не навчають на них моделі."
 
 #: src/host_manager.py:45
-msgid "Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none."
-msgstr "Де працює модель. Vercel усе одно отримує запит у найближчому до вас місці, хоч який би був регіон. Модель без кінцевої точки там відхиляється, а моделі зображень не мають жодної."
+msgid "Where a provider runs the model. Vercel itself may still receive and process the request in any of its regions before passing it on. A model with no endpoint there is refused, and picture models have none."
+msgstr "Де провайдер запускає модель. Сам Vercel усе одно може отримувати й обробляти запит у будь-якому зі своїх регіонів, перш ніж передати його далі. Модель без кінцевої точки там відхиляється, а моделі зображень не мають жодної."
 
 #: src/model_summary.py:83
 #, python-brace-format
