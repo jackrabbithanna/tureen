@@ -2016,8 +2016,9 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
     def compact_session(self, params: Any) -> dict:
         """`sessions/compact` (step 15, WP-337): the person's Compact of an agent's session or of a chat (WP-338), with their
         words on what to keep (`keepWords`). With no run of the session under way a run of the kind `compact` is `started` (`compact`),
-        written by `target` or, without one, the session's own model. While an agent's run works it `waits`: that run
-        makes it before its next request, by its own model, or says in its log that it was not made; one that waits
+        written by `target` or, without one, the model the settings name or the session's own
+        (`agent.compact_run.CompactKind.writer`). While an agent's run works it `waits`: that run makes it before its next
+        request, by the same rule with its own settings, or says in its log that it was not made; one that waits
         already has its words replaced. `nothing` where there is too little to win: no run is started and no model asked.
         `figures` are what the session's next request is reckoned to hold (`tokens`), its older part (`older`), the least
         that is worth it (`least`), and the model's context where known (`limit`).
@@ -2025,10 +2026,11 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         `dryRun` writes nothing, starts nothing, hands a run nothing and asks no model: it answers what the call would,
         `ready` in place of `started`, with the figures always, also while a run is under way (`waits`: reckoned from the
         run's last measured request and what its log holds since); and `attached` where the part to be summarised holds
-        pictures or PDFs, which are no longer sent once it is.
+        pictures or PDFs, which are no longer sent once it is; and `writer`, the model that is to write the summary, where that
+        is one the settings name and not the session's own.
 
         `turn` is a chat's Autocompact (WP-339): the new message a client is about to send, of which the engine cannot
-        know, by its model (which writes), its context and its tokens. It is `started` only where the chat's setting is on
+        know, by its model (the session's own, for this), its context and its tokens. It is `started` only where the chat's setting is on
         and the message would nearly fill that context (`agent.compact_run.CompactKind._due`), else `nothing`; with
         `dryRun`, `ready` in its place. Refused for an agent's session, whose run does it itself, and beside `keepWords` or
         `target`.
@@ -2060,17 +2062,39 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         if waits:
             self._ask_compact(context_id, words, 'target' in given, dry, session['kind'] == 'chat')
         if dry:
-            look = kind.look({'reason': kind.automatic, 'turn': turn} if turn is not None else {},
-                             self.run_store.context_details(context_id), self.run_store)
+            asked = {'reason': kind.automatic, 'turn': turn} if turn is not None else {}
+            look = kind.look(asked, self.run_store.context_details(context_id), self.run_store)
+            writer, named = self._compact_writer(kind, asked, look, session, waits)
             return self._out({'state': 'waits' if waits else 'ready' if look.worth else 'nothing',
-                              'figures': look.figures(), **({'attached': True} if look.attached else {})})
+                              'figures': look.figures(), **({'attached': True} if look.attached else {}),
+                              **({'writer': writer} if named and 'target' not in given else {})})
         if waits:
             return self._out({'state': 'waits'})
         made = self.compact(context_id, given.get('target'), keep_words=words) if turn is None else \
-            self.compact(context_id, turn['target'], reason=kind.automatic, turn=turn)
+            self.compact(context_id, reason=kind.automatic, turn=turn)
         if made['task'] is None:
             return self._out({'state': 'nothing', 'figures': made['nothing']})
         return self._out({'state': 'started', 'taskId': made['task']['id']})
+
+    def _compact_writer(self, kind: Any, record: dict, look: Any, session: dict, waits: bool = False) -> tuple:
+        """`CompactKind.writer` for the compact of `record` in `session`, by the settings it is made with: the session's as
+        they are now, or, where a run under way makes it (`waits`), that run's."""
+        if look.last is None:
+            return look.target, False
+        request, settings = look.last['request'], session['settings']
+        profile, recipe = rec.profile_of(request), request.get('recipeLayer')
+        if waits:
+            values = {key: item['value'] for key, item in (request.get('settings') or {}).items()}
+        else:
+            values = {key: item['value'] for key, item in self._compact_settings(profile, settings).items()}
+        return kind.writer(record, look, values, lambda host_id, model: self.settings_store.is_allowed(
+            profile, host_id, model, session=settings, recipe=recipe if waits else None))
+
+    def _compact_settings(self, profile: str, settings: dict) -> dict:
+        try:
+            return self.settings_store.resolve_all(profile, session=settings)
+        except (MalformedSettings, SettingRefused) as exc:
+            raise UnsupportedOperationError(str(exc)) from None
 
     def _ask_compact(self, context_id: str, words: Optional[str], targeted: bool, dry: bool, chat: bool):
         """Hand a compact asked for to the session's run under way; with `dry`, only refuse as that would. A `chat`'s run is
@@ -2139,7 +2163,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             raise busy
         given = {key: value for key, value in (('share', share), ('reason', reason), ('turn', turn)) if value is not None}
         look = kind.look(given, self.run_store.context_details(context_id), self.run_store)
-        target = target or kind.writer(look)
+        target = target or self._compact_writer(kind, given, look, session)[0]
         if look.last is None or target is None:
             return {'task': None, 'nothing': look.figures()}
         try:
@@ -2148,10 +2172,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         except rec.InvalidRecord as exc:
             raise invalid(str(exc), exc.path) from None
         profile, settings = rec.profile_of(look.last['request']), session['settings']
-        try:
-            resolved = self.settings_store.resolve_all(profile, session=settings)
-        except (MalformedSettings, SettingRefused) as exc:
-            raise UnsupportedOperationError(str(exc)) from None
+        resolved = self._compact_settings(profile, settings)
         if not self.settings_store.is_allowed(profile, target['hostId'], target['model'], session=settings):
             raise UnsupportedOperationError(_('This model is not allowed.'), {'reason': names.REFUSED})
         if not look.worth:

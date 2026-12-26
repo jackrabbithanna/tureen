@@ -220,7 +220,7 @@ class SettingRowTests(unittest.TestCase):
         self.assertEqual(choice.get_selected(), 2)
         self.assertEqual(self.settings.rows(), [])
 
-    def test_a_model_setting_has_no_row_yet(self):
+    def test_a_model_setting_has_no_row_without_its_picker(self):
         with self.assertRaisesRegex(ValueError, 'no row for a model'):
             SettingRow(self.context.engine, self.context.services.control.submit, self.settings.registry.get('t.model'))
 
@@ -539,7 +539,7 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'Reading tools’ result (times a tool result)',
                                           'Skill list share of the context (%)', 'Project instructions at most (KiB)',
                                           'Autocompact in agents’ runs', 'Autocompact in chats',
-                                          'Recent work kept word for word (%)',
+                                          'Model for Compact', 'Recent work kept word for word (%)',
                                           *[tool['title'] for tool in self.context.directory.tools],
                                           *[host['name'] for host in self.context.directory.hosts],
                                           *asking, 'Maximum tool calls', '', 'Cost budget', 'MCP over HTTP',
@@ -804,7 +804,7 @@ class ToolsPageTests(PageCase):
             'Skill and Instruction Limits': [('Skill list share of the context (%)', '2'),
                                              ('Project instructions at most (KiB)', 'The default is 32;')],
             'Compact Limits': [('Autocompact in agents’ runs', 'On'), ('Autocompact in chats', 'Off'),
-                               ('Recent work kept word for word (%)', 'The default is 50;')]}
+                               ('Model for Compact', 'The session’s own'), ('Recent work kept word for word (%)', 'The default is 50;')]}
         groups_of = [self.dialog._groups[group.id] for group, _keys in settings_registry.LIMIT_ROWS]
         self.assertEqual([(group.get_title(), [title for title in titles(group) if title]) for group in groups_of],
                          [(name, [title for title, _said in rows]) for name, rows in table.items()])
@@ -823,6 +823,7 @@ class ToolsPageTests(PageCase):
                 self.assertFalse(setting.reset.get_visible())
                 descriptor = setting.descriptor
                 self.storage.submit(self.settings.set, key, 300 if key == settings_registry.MAX_RESULT
+                                    else {'hostId': 'gone', 'model': 'small'} if descriptor.kind == 'model'
                                     else not descriptor.default if descriptor.kind == 'switch' else descriptor.minimum, set_by='command').result(5)
                 pump_until(lambda: setting.reset.get_visible())
                 setting.reset.emit('clicked')

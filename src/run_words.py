@@ -208,7 +208,7 @@ def asked_for(fields: dict) -> bool:
 def summary_words(value: Any) -> str:
     """What a summary of an agent's earlier work (a custom event named `events.SUMMARY`) says of itself: how much was
     compacted, by estimate, with the next request's size before and after for one the person asked for or Autocompact
-    made, and whether the summary was cut off at its length."""
+    made, who wrote it (`writer_words`), and whether the summary was cut off at its length."""
     tokens = value.get('tokens') if isinstance(value, dict) else None
     tokens = tokens if isinstance(tokens, dict) else {}
     taken, made, before, after = (found if type(found) is int else None for found in (
@@ -224,9 +224,33 @@ def summary_words(value: Any) -> str:
     else:
         said = _('Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}.').format(
             taken, made)
+    if isinstance(value, dict):
+        said += ''.join('\n' + line for line in writer_words(value))
     if isinstance(value, dict) and value.get('truncated') is True:
         said += '\n' + _('The summary was cut off at its length limit.')
     return said
+
+
+def model_words(target: dict) -> str:
+    """A model and its host in words, from a target as a record keeps it, each on one line."""
+    from .hidden_text import visible_line
+    model = visible_line(target.get('model'))
+    return _('{0} on {1}').format(model, visible_line(target['hostName'])) if target.get('hostName') else model
+
+
+def writer_words(value: dict) -> list:
+    """Who wrote a summary (its record `value`), a line each: nothing where the session's own model did, as it is unless the
+    settings name another (WP-340); the model they name, and that the older part was shortened to its context where it was;
+    or that the model named could not, and why, and the session's own did."""
+    from .hidden_text import visible_line
+    writer, instead = value.get('writer'), value.get('insteadOf')
+    if isinstance(writer, dict):
+        return [_('The summary was written by {0}.').format(model_words(writer)),
+                *([_('The older part was shortened to fit that model’s context.')] if value.get('fitted') else [])]
+    if isinstance(instead, dict):
+        return [_('{0} could not write the summary, so the session’s own model wrote it: {1}').format(
+            model_words(instead), visible_line(instead.get('error')))]
+    return []
 
 
 def summary_of(root: Any) -> Optional[dict]:
@@ -247,6 +271,7 @@ def marker_words(value: dict) -> str:
         f"{tokens.get('summarised') or 0:,}", f"{tokens.get('summary') or 0:,}")
     if value.get('reason') == AUTO:
         said += '\n' + _('It was made by Autocompact, before the model’s context was full.')
+    said += ''.join('\n' + line for line in writer_words(value))
     return said + '\n' + _('The summary was cut off at its length limit.') if value.get('truncated') is True else said
 
 

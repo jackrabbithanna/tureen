@@ -168,6 +168,8 @@ class Descriptor:
     most: Optional[int] = None
     # A word for a nullable setting left empty, called when shown, which Preferences draws on its empty row.
     empty: Optional[Callable[[], str]] = None
+    # Whether a recipe, or a saved agent from elsewhere, may bring it; one that may not is the person's alone to set.
+    brought: bool = True
     # Named by keyword, and never left out: a setting declared without it is refused as it is made.
     imports: str = field(kw_only=True)
 

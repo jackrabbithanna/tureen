@@ -10,7 +10,8 @@ outside clients, the models they may use and the rules made for them), except HT
 with how the listener is and its token (`McpHttp`). The MCP servers page lists the outside servers Tureen may use
 (`McpServers`, step 6) and the time limits for every server (`SERVER_KEYS`). The Folders page (step 7) says where the
 agent's commands run and why (`FolderMode`), with the settings of commands; lists the granted folders (`AgentFolders`),
-the command prefixes allowed (`CommandRulesList`) and the files that hold secrets. The General page ends with the
+the command prefixes allowed (`CommandRulesList`) and the files that hold secrets. A limit that names a model is a descriptor's row
+(`ModelSettingRow`), told the models a tab may use (`_load_allowed`). The General page ends with the
 settings file (`SettingsFileRows`, step 9): its export, its import and the imports that wait. A switch's row that
 follows another (`FOLLOWS`: the desktop search's message text) cannot be changed while that one is off. Everything is read and
 written through the engine's calls (`settings/...`, `hosts/update`, `rules/...`) on a worker, and a change made
@@ -43,7 +44,7 @@ from .widgets.mcp_clients import McpHttp, McpModels, McpTools
 from .widgets.mcp_servers import McpServers
 from .widgets.role_picker import RolePicker, entries_of
 from .widgets.session_guards import ASKING, role_words
-from .widgets.setting_rows import SettingRow, UnstoppedNotes
+from .widgets.setting_rows import ModelSettingRow, SettingRow, UnstoppedNotes
 from .widgets.timeline import plain, visible_line
 
 log = logging.getLogger(__name__)
@@ -907,7 +908,8 @@ class PreferencesDialog(Adw.PreferencesDialog):
                                  profile=MCP_PROFILE)
                 self.profile_rows[descriptor.key] = row
             else:
-                row = SettingRow(self.engine, self.lane.submit, what, question=setting_question)
+                row = (ModelSettingRow(context.directory, self.engine, self.lane.submit, what) if what.kind == 'model' else
+                       SettingRow(self.engine, self.lane.submit, what, question=setting_question))
                 self.setting_rows[what.key] = row
             self._group(group).add(row.row)
             if isinstance(row, SettingRow) and row.key in UNLIMITED:
@@ -918,9 +920,11 @@ class PreferencesDialog(Adw.PreferencesDialog):
                 self._follow(self.setting_rows[key], self.setting_rows[leader].row)
         self.closed = False
         self._unsubscribe = context.directory.connect('settings', self._changed)
+        self._unfollow = context.directory.connect('roles', lambda *args: self._load_allowed())
         self.connect('closed', self._closed)
         self._load(list(self.setting_rows))
         self._load(list(self.profile_rows), MCP_PROFILE)
+        self._load_allowed()
 
     @staticmethod
     def _follow(row, switch):
@@ -970,6 +974,26 @@ class PreferencesDialog(Adw.PreferencesDialog):
             GLib.idle_add(self._refresh, values, profile)
         self.lane.submit(work)  # after the writes asked before it, so it never shows an older value
 
+    def _load_allowed(self):
+        """The models a tab may use, read for the rows that name one: they offer no other. Not had, they offer every one."""
+        rows = [row for row in self.setting_rows.values() if isinstance(row, ModelSettingRow)]
+
+        def work():
+            try:
+                allowed = entries_of(self.engine.list_allowed_models({'profile': 'tab'})['applies'])
+            except Exception:
+                log.exception('The allowed models could not be read')
+                return
+            GLib.idle_add(show, allowed)
+
+        def show(allowed):
+            if not self.closed:
+                for row in rows:
+                    row.set_allowed(allowed)
+            return False
+        if rows and not self.closed:
+            self.lane.submit(work)
+
     def _failed(self, keys, message, profile=None):
         if not self.closed:
             for key in keys:
@@ -995,6 +1019,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
             return
         self.closed = True
         self._unsubscribe()
+        self._unfollow()
         for row in [*self.setting_rows.values(), *self.profile_rows.values(), *self.column_rows]:
             row.close()
         if self._own_imports:

@@ -186,6 +186,7 @@ KEYS = {
     'agent.auto_output_most': (32768, {}, True, True),
     'agent.autocompact': (True, {}, True, True),
     'chat.autocompact': (False, {}, True, True),
+    'agent.summary_model': (None, {}, True, True),
     'agent.summary_kept_share': (50, {}, True, True),
     'agent.reading_factor': (2, {}, True, True),
     'agent.instructions_kib': (32, {}, True, True),
@@ -222,7 +223,7 @@ IMPORTS = {
     'agent.max_output_tokens': 'confirm', 'agent.result_share': 'confirm', 'agent.max_result_tokens': 'confirm',
     'agent.assumed_context': 'confirm', 'agent.near_full_share': 'confirm', 'agent.auto_output_share': 'confirm',
     'agent.auto_output_most': 'confirm', 'agent.autocompact': 'confirm', 'chat.autocompact': 'confirm',
-    'agent.summary_kept_share': 'confirm', 'agent.reading_factor': 'confirm',
+    'agent.summary_model': 'confirm', 'agent.summary_kept_share': 'confirm', 'agent.reading_factor': 'confirm',
     'agent.instructions_kib': 'confirm',
     'mcp_server.tools': 'confirm', 'mcp_server.http': 'confirm', 'mcp_server.http_port': 'confirm',
     'mcp_client.start_seconds': 'confirm', 'mcp_client.call_seconds': 'confirm',
@@ -500,7 +501,9 @@ class DescriptorTests(unittest.TestCase):
             Descriptor('a', 'number', 1, empty=lambda: 'Automatic', imports='confirm')
         automatic = ['agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens']
         unlimited = ['limits.max_tool_calls', 'limits.max_turns', 'limits.chat_tool_rounds']
-        self.assertEqual({d.key for d in default_registry() if d.empty is not None}, {*automatic, *unlimited})
+        self.assertEqual({d.key for d in default_registry() if d.empty is not None}, {*automatic, *unlimited,
+                                                                                          'agent.summary_model'})
+        self.assertEqual(default_registry().get('agent.summary_model').empty(), 'The session’s own')  # WP-340
         for key in unlimited:
             self.assertEqual(default_registry().get(key).empty(), 'Unlimited')
         for key in automatic:
@@ -527,8 +530,8 @@ class DescriptorTests(unittest.TestCase):
                           'activity.record_commands', 'activity.keep_days',
                           'agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens',
                           'agent.assumed_context', 'agent.near_full_share', 'agent.auto_output_share',
-                          'agent.auto_output_most', 'agent.autocompact', 'chat.autocompact', 'agent.summary_kept_share',
-                          'agent.reading_factor',
+                          'agent.auto_output_most', 'agent.autocompact', 'chat.autocompact', 'agent.summary_model',
+                          'agent.summary_kept_share', 'agent.reading_factor',
                           'agent.instructions_kib', 'skills.list_share', 'agent.contain', 'agent.hide_home', 'agent.network_ports',
                           'agent.guarded_files',
                           'agent.command_seconds', 'agent.command_seconds_max'])

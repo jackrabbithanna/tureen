@@ -2166,6 +2166,11 @@ msgstr "As configurações não têm nenhuma parte chamada {part}."
 msgid "{key} can only be set in Preferences."
 msgstr "{key} só pode ser definido nas Preferências."
 
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is yours alone to set: a recipe or an imported agent may not bring it."
+msgstr "Só você pode definir {key}: uma receita ou um agente importado não o pode trazer."
+
 #: src/engine/engine.py
 msgid "This model is not allowed."
 msgstr "Este modelo não é permitido."
@@ -10866,6 +10871,18 @@ msgid "Autocompact in chats"
 msgstr "Compactação automática nos chats"
 
 #: src/settings_registry.py
+msgid "Model for Compact"
+msgstr "Modelo para compactar"
+
+#: src/settings_registry.py
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
+msgstr "O modelo que escreve o resumo quando a sessão de um agente ou um chat é compactado. A conversa é enviada ao host desse modelo sem perguntar, mesmo que o host seja pago. Quando o modelo não o consegue escrever, escreve-o o próprio da sessão."
+
+#: src/settings_registry.py
+msgid "The session’s own"
+msgstr "O próprio da sessão"
+
+#: src/settings_registry.py
 msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
 msgstr "Antes de enviar uma mensagem que quase encheria o contexto do modelo, substituir as mensagens mais antigas, no que é enviado ao modelo, por um resumo que o modelo escreve. Desativada, um chat oferece compactar nesse ponto."
 
@@ -10937,6 +10954,18 @@ msgid "Earlier work was compacted, and the next request still does not fit."
 msgstr "O trabalho anterior foi compactado, e a próxima solicitação ainda não cabe."
 
 #: src/agent/summary.py
+msgid "It gave no summary."
+msgstr "Não deu nenhum resumo."
+
+#: src/agent/summary.py
+msgid "Even shortened, the earlier work is too large for its context."
+msgstr "Mesmo encurtado, o trabalho anterior é demasiado grande para o seu contexto."
+
+#: src/agent/loop.py
+msgid "Its context is not known: give the model its Context Size in Manage Models."
+msgstr "O seu contexto não é conhecido: dê ao modelo o seu tamanho do contexto em Gerir modelos."
+
+#: src/agent/summary.py
 #, python-brace-format
 msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
 msgstr "O host recusou a solicitação por ser longa demais para o contexto do modelo, mesmo depois de o trabalho anterior ser compactado: {0}"
@@ -10983,6 +11012,20 @@ msgstr "Não foi possível compactar o trabalho anterior para caber no contexto 
 #: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "O resumo foi cortado no limite de tamanho."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The summary was written by {0}."
+msgstr "O resumo foi escrito por {0}."
+
+#: src/run_words.py
+msgid "The older part was shortened to fit that model’s context."
+msgstr "A parte mais antiga foi encurtada para caber no contexto desse modelo."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} could not write the summary, so the session’s own model wrote it: {1}"
+msgstr "{0} não conseguiu escrever o resumo, por isso escreveu-o o modelo da própria sessão: {1}"
 
 #: src/activity_window.py
 #: src/activity_window.ui
@@ -15673,6 +15716,11 @@ msgstr "Compactar…"
 #: src/widgets/compact_dialog.py
 msgid "Compact This Session?"
 msgstr "Compactar esta sessão?"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} writes the summary: the conversation is sent to that model’s host."
+msgstr "{0} escreve o resumo: a conversa é enviada ao host desse modelo."
 
 #: src/widgets/compact_dialog.py src/widgets/timeline.py
 msgid "Compact"

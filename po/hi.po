@@ -2124,6 +2124,11 @@ msgstr "सेटिंग में {part} नाम का कोई भाग
 msgid "{key} can only be set in Preferences."
 msgstr "{key} केवल प्राथमिकताओं में सेट किया जा सकता है।"
 
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is yours alone to set: a recipe or an imported agent may not bring it."
+msgstr "{key} केवल आप सेट कर सकते हैं: कोई रेसिपी या आयात किया गया एजेंट इसे नहीं ला सकता।"
+
 #: src/engine/engine.py
 msgid "This model is not allowed."
 msgstr "इस मॉडल की अनुमति नहीं है।"
@@ -10803,6 +10808,18 @@ msgid "Autocompact in chats"
 msgstr "चैट में अपने-आप कॉम्पैक्ट"
 
 #: src/settings_registry.py
+msgid "Model for Compact"
+msgstr "कॉम्पैक्ट करने का मॉडल"
+
+#: src/settings_registry.py
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
+msgstr "वह मॉडल जो किसी एजेंट का सत्र या चैट कॉम्पैक्ट करते समय सारांश लिखता है। बातचीत उस मॉडल के होस्ट को बिना पूछे भेजी जाती है, होस्ट सशुल्क हो तब भी। जहाँ वह मॉडल इसे नहीं लिख सकता, सत्र का अपना मॉडल लिखता है।"
+
+#: src/settings_registry.py
+msgid "The session’s own"
+msgstr "सत्र का अपना"
+
+#: src/settings_registry.py
 msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
 msgstr "ऐसा संदेश भेजने से पहले जो मॉडल का संदर्भ लगभग भर देगा, मॉडल को जो भेजा जाता है उसमें पुराने संदेशों की जगह मॉडल का लिखा सारांश रखें। बंद होने पर चैट वहाँ कॉम्पैक्ट करने का विकल्प देती है।"
 
@@ -10874,6 +10891,18 @@ msgid "Earlier work was compacted, and the next request still does not fit."
 msgstr "पहले का काम कॉम्पैक्ट किया गया, और अगला अनुरोध फिर भी नहीं समाता।"
 
 #: src/agent/summary.py
+msgid "It gave no summary."
+msgstr "उसने कोई सारांश नहीं दिया।"
+
+#: src/agent/summary.py
+msgid "Even shortened, the earlier work is too large for its context."
+msgstr "छोटा करने पर भी पहले का काम उसके संदर्भ के लिए बहुत बड़ा है।"
+
+#: src/agent/loop.py
+msgid "Its context is not known: give the model its Context Size in Manage Models."
+msgstr "उसका संदर्भ ज्ञात नहीं है: “मॉडल प्रबंधित करें” में मॉडल को उसका कॉन्टेक्स्ट का आकार दें।"
+
+#: src/agent/summary.py
 #, python-brace-format
 msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
 msgstr "होस्ट ने अनुरोध को मॉडल के संदर्भ के लिए बहुत लंबा मानकर अस्वीकार कर दिया, पहले का काम कॉम्पैक्ट करने के बाद भी: {0}"
@@ -10920,6 +10949,20 @@ msgstr "पहले के काम को मॉडल के संदर्
 #: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "सारांश अपनी लंबाई सीमा पर कट गया।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The summary was written by {0}."
+msgstr "सारांश {0} ने लिखा।"
+
+#: src/run_words.py
+msgid "The older part was shortened to fit that model’s context."
+msgstr "पुराने भाग को उस मॉडल के संदर्भ में समाने के लिए छोटा किया गया।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} could not write the summary, so the session’s own model wrote it: {1}"
+msgstr "{0} सारांश नहीं लिख सका, इसलिए सत्र के अपने मॉडल ने लिखा: {1}"
 
 #: src/activity_window.py
 #: src/activity_window.ui
@@ -15610,6 +15653,11 @@ msgstr "कॉम्पैक्ट करें…"
 #: src/widgets/compact_dialog.py
 msgid "Compact This Session?"
 msgstr "यह सत्र कॉम्पैक्ट करें?"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} writes the summary: the conversation is sent to that model’s host."
+msgstr "{0} सारांश लिखता है: बातचीत उस मॉडल के होस्ट को भेजी जाती है।"
 
 #: src/widgets/compact_dialog.py src/widgets/timeline.py
 msgid "Compact"

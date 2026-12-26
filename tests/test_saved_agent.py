@@ -204,6 +204,12 @@ class CheckTests(Fixture):
                     self.assertFalse(self.found(changed(AGENT, settings={key: value})))
             self.refused(changed(AGENT, settings={key: 'on'}), f'settings.{key}', '')
 
+    def test_the_model_that_writes_summaries_is_the_person_s_own_agent_s_and_not_an_imported_one_s(self):
+        for value in ({'hostId': 'a41d', 'model': 'one'}, None):
+            document = changed(AGENT, settings={'agent.summary_model': value})
+            self.assertEqual(self.found(document), [])
+            self.refused(document, 'settings.agent.summary_model', 'yours alone to set', imported=True)
+
     def test_a_setting_is_one_a_session_may_hold(self):
         self.refused(changed(AGENT, settings={'approval.wait_seconds': 10}), 'settings.approval.wait_seconds',
                      'only be set in Preferences')

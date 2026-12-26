@@ -2061,6 +2061,11 @@ msgstr "设置中没有名为 {part} 的部分。"
 msgid "{key} can only be set in Preferences."
 msgstr "{key} 只能在首选项中设置。"
 
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is yours alone to set: a recipe or an imported agent may not bring it."
+msgstr "{key} 只能由您自己设置：配方或导入的智能体不得带入。"
+
 #: src/engine/engine.py
 msgid "This model is not allowed."
 msgstr "不允许使用此模型。"
@@ -10612,6 +10617,18 @@ msgid "Autocompact in chats"
 msgstr "聊天中的自动压缩"
 
 #: src/settings_registry.py
+msgid "Model for Compact"
+msgstr "用于压缩的模型"
+
+#: src/settings_registry.py
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
+msgstr "压缩智能体的会话或聊天时撰写总结的模型。对话会不经询问发送到该模型的主机，付费主机也是如此。如果该模型无法撰写，则由会话自己的模型撰写。"
+
+#: src/settings_registry.py
+msgid "The session’s own"
+msgstr "会话自己的模型"
+
+#: src/settings_registry.py
 msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
 msgstr "在发送即将几乎填满模型上下文的消息之前，将发送给模型的内容中较早的消息替换为模型撰写的总结。关闭后，聊天会在此时提供压缩。"
 
@@ -10683,6 +10700,18 @@ msgid "Earlier work was compacted, and the next request still does not fit."
 msgstr "已压缩之前的工作，但下一个请求仍然放不下。"
 
 #: src/agent/summary.py
+msgid "It gave no summary."
+msgstr "它没有给出总结。"
+
+#: src/agent/summary.py
+msgid "Even shortened, the earlier work is too large for its context."
+msgstr "即使缩短，之前的工作对它的上下文来说仍然太大。"
+
+#: src/agent/loop.py
+msgid "Its context is not known: give the model its Context Size in Manage Models."
+msgstr "它的上下文未知：请在“管理模型”中为此模型指定上下文大小。"
+
+#: src/agent/summary.py
 #, python-brace-format
 msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
 msgstr "即使在压缩之前的工作之后，主机仍以对模型的上下文来说过长为由拒绝了请求：{0}"
@@ -10729,6 +10758,20 @@ msgstr "无法将之前的工作压缩到模型的上下文能容纳的大小：
 #: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "总结在长度上限处被截断。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The summary was written by {0}."
+msgstr "总结由 {0} 撰写。"
+
+#: src/run_words.py
+msgid "The older part was shortened to fit that model’s context."
+msgstr "较早的部分已缩短，以便放入该模型的上下文。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} could not write the summary, so the session’s own model wrote it: {1}"
+msgstr "{0} 无法撰写总结，因此由会话自己的模型撰写：{1}"
 
 #: src/activity_window.py
 #: src/activity_window.ui
@@ -15377,6 +15420,11 @@ msgstr "压缩…"
 #: src/widgets/compact_dialog.py
 msgid "Compact This Session?"
 msgstr "压缩此会话？"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} writes the summary: the conversation is sent to that model’s host."
+msgstr "{0} 撰写总结：对话会发送到该模型的主机。"
 
 #: src/widgets/compact_dialog.py src/widgets/timeline.py
 msgid "Compact"

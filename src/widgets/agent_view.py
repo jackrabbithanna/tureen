@@ -3137,7 +3137,8 @@ class AgentTab(Gtk.Box):
             if error is not None:
                 self._not_compacted(error)
             else:
-                self._present(CompactDialog(result['state'], result.get('figures') or {}, self._compact_with))
+                self._present(CompactDialog(result['state'], result.get('figures') or {}, self._compact_with,
+                                            writer=result.get('writer')))
             self._changed()
         self._call(lambda: engine.compact_session({'contextId': session, 'dryRun': True}), looked)
 

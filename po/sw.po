@@ -2155,6 +2155,11 @@ msgstr "Mipangilio haina sehemu inayoitwa {part}."
 msgid "{key} can only be set in Preferences."
 msgstr "{key} inaweza kuwekwa tu katika Mapendeleo."
 
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is yours alone to set: a recipe or an imported agent may not bring it."
+msgstr "Ni wewe tu unayeweza kuweka {key}: mapishi au wakala aliyeletwa hawezi kuileta."
+
 #: src/engine/engine.py
 msgid "This model is not allowed."
 msgstr "Modeli hii hairuhusiwi."
@@ -10861,6 +10866,18 @@ msgid "Autocompact in chats"
 msgstr "Ubanaji wa kiotomatiki katika magumzo"
 
 #: src/settings_registry.py
+msgid "Model for Compact"
+msgstr "Modeli ya ubanaji"
+
+#: src/settings_registry.py
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
+msgstr "Modeli inayoandika muhtasari kipindi cha wakala au gumzo linapobanwa. Mazungumzo hutumwa kwa seva mwenyeji ya modeli hiyo bila kuuliza, hata kama seva mwenyeji ni ya kulipia. Modeli hiyo isipoweza kuuandika, modeli ya kipindi chenyewe huuandika."
+
+#: src/settings_registry.py
+msgid "The session’s own"
+msgstr "Ya kipindi chenyewe"
+
+#: src/settings_registry.py
 msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
 msgstr "Kabla ya kutuma ujumbe ambao ungekaribia kujaza muktadha wa modeli, ujumbe wa zamani, katika kinachotumwa kwa modeli, hubadilishwa na muhtasari ambao modeli huandika. Ukizimwa, gumzo hupendekeza kubana hapo."
 
@@ -10932,6 +10949,18 @@ msgid "Earlier work was compacted, and the next request still does not fit."
 msgstr "Kazi ya awali ilibanwa, na ombi linalofuata bado halitoshi."
 
 #: src/agent/summary.py
+msgid "It gave no summary."
+msgstr "Haikutoa muhtasari."
+
+#: src/agent/summary.py
+msgid "Even shortened, the earlier work is too large for its context."
+msgstr "Hata ikifupishwa, kazi ya awali ni kubwa mno kwa muktadha wake."
+
+#: src/agent/loop.py
+msgid "Its context is not known: give the model its Context Size in Manage Models."
+msgstr "Muktadha wake haujulikani: ipe modeli ukubwa wake wa muktadha katika Dhibiti modeli."
+
+#: src/agent/summary.py
 #, python-brace-format
 msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
 msgstr "Mwenyeji alikataa ombi kwa kuwa ni refu mno kwa muktadha wa modeli, hata baada ya kazi ya awali kubanwa: {0}"
@@ -10978,6 +11007,20 @@ msgstr "Kazi ya awali haikuweza kubanwa ili itoshee muktadha wa modeli: hata iki
 #: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "Muhtasari ulikatika kwenye kikomo chake cha urefu."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The summary was written by {0}."
+msgstr "Muhtasari uliandikwa na {0}."
+
+#: src/run_words.py
+msgid "The older part was shortened to fit that model’s context."
+msgstr "Sehemu ya zamani ilifupishwa ili itoshee muktadha wa modeli hiyo."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} could not write the summary, so the session’s own model wrote it: {1}"
+msgstr "{0} haikuweza kuandika muhtasari, kwa hiyo modeli ya kipindi chenyewe iliuandika: {1}"
 
 #: src/activity_window.py
 #: src/activity_window.ui
@@ -15668,6 +15711,11 @@ msgstr "Bana…"
 #: src/widgets/compact_dialog.py
 msgid "Compact This Session?"
 msgstr "Ungependa kubana kipindi hiki?"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} writes the summary: the conversation is sent to that model’s host."
+msgstr "{0} huandika muhtasari: mazungumzo hutumwa kwa seva mwenyeji ya modeli hiyo."
 
 #: src/widgets/compact_dialog.py src/widgets/timeline.py
 msgid "Compact"

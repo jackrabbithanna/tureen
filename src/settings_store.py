@@ -215,8 +215,8 @@ def _named(value):
 def check_settings(registry, values, layer='session'):
     """Check a session's settings, or a recipe's or a request's values, and return them.
 
-    Refuses an unknown part, an override that is unknown, that only the global layers may set, or that fails
-    its descriptor, a malformed allowed-models entry or role binding, and a session's `agent` that is not its id, name
+    Refuses an unknown part, an override that is unknown, that only the global layers may set, that a recipe may not
+    bring (an imported agent's settings are checked as a recipe's), or that fails its descriptor, a malformed allowed-models entry or role binding, and a session's `agent` that is not its id, name
     and `updatedAt`, each text. A session's `request` is not checked here.
     """
     if not isinstance(values, dict):
@@ -231,6 +231,9 @@ def check_settings(registry, values, layer='session'):
         descriptor = registry.get(key, layer)
         if not descriptor.session:
             raise NotOverridable(_('{key} can only be set in Preferences.').format(key=key), key, layer)
+        if layer == 'recipe' and not descriptor.brought:
+            raise NotOverridable(_('{key} is yours alone to set: a recipe or an imported agent may not bring it.')
+                                 .format(key=key), key, layer)
         validate(descriptor, value, layer)
     if 'allowedModels' in values:
         entries = values['allowedModels']

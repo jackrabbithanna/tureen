@@ -2126,6 +2126,11 @@ msgstr "لا تحتوي الإعدادات على جزء باسم {part}."
 msgid "{key} can only be set in Preferences."
 msgstr "لا يمكن ضبط {key} إلا في التفضيلات."
 
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is yours alone to set: a recipe or an imported agent may not bring it."
+msgstr "ضبط {key} لك وحدك: لا يجوز لوصفة أو لوكيل مستورد أن يأتي به."
+
 #: src/engine/engine.py
 msgid "This model is not allowed."
 msgstr "هذا النموذج غير مسموح به."
@@ -10899,6 +10904,18 @@ msgid "Autocompact in chats"
 msgstr "الضغط التلقائي في الدردشات"
 
 #: src/settings_registry.py
+msgid "Model for Compact"
+msgstr "نموذج الضغط"
+
+#: src/settings_registry.py
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
+msgstr "النموذج الذي يكتب الملخص عند ضغط جلسة وكيل أو محادثة. تُرسل المحادثة إلى مضيف ذلك النموذج دون سؤال، حتى إن كان المضيف مدفوعًا. وحيث يتعذر على النموذج كتابته، يكتبه نموذج الجلسة نفسها."
+
+#: src/settings_registry.py
+msgid "The session’s own"
+msgstr "نموذج الجلسة نفسها"
+
+#: src/settings_registry.py
 msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
 msgstr "قبل إرسال رسالة تكاد تملأ سياق النموذج، تُستبدل الرسائل الأقدم، فيما يُرسل إلى النموذج، بملخص يكتبه النموذج. عند الإيقاف تعرض الدردشة الضغط عندئذ."
 
@@ -10970,6 +10987,18 @@ msgid "Earlier work was compacted, and the next request still does not fit."
 msgstr "ضُغط العمل السابق، ولا يزال الطلب التالي لا يتسع."
 
 #: src/agent/summary.py
+msgid "It gave no summary."
+msgstr "لم يقدّم أي ملخص."
+
+#: src/agent/summary.py
+msgid "Even shortened, the earlier work is too large for its context."
+msgstr "العمل السابق أكبر من أن يتسع في سياقه، حتى بعد اختصاره."
+
+#: src/agent/loop.py
+msgid "Its context is not known: give the model its Context Size in Manage Models."
+msgstr "سياقه غير معروف: أعطِ النموذج حجم سياقه في «إدارة النماذج»."
+
+#: src/agent/summary.py
 #, python-brace-format
 msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
 msgstr "رفض المضيف الطلب لأنه أطول من سياق النموذج، حتى بعد ضغط العمل السابق: {0}"
@@ -11016,6 +11045,20 @@ msgstr "تعذّر ضغط العمل السابق ليتسع في سياق ال�
 #: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "انقطع الملخص عند حد طوله."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The summary was written by {0}."
+msgstr "كتب الملخصَ {0}."
+
+#: src/run_words.py
+msgid "The older part was shortened to fit that model’s context."
+msgstr "اختُصر الجزء الأقدم ليتسع في سياق ذلك النموذج."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} could not write the summary, so the session’s own model wrote it: {1}"
+msgstr "تعذّر على {0} كتابة الملخص، فكتبه نموذج الجلسة نفسها: {1}"
 
 #: src/activity_window.py
 #: src/activity_window.ui
@@ -15874,6 +15917,11 @@ msgstr "ضغط…"
 #: src/widgets/compact_dialog.py
 msgid "Compact This Session?"
 msgstr "هل تريد ضغط هذه الجلسة؟"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} writes the summary: the conversation is sent to that model’s host."
+msgstr "يكتب {0} الملخص: تُرسل المحادثة إلى مضيف ذلك النموذج."
 
 #: src/widgets/compact_dialog.py src/widgets/timeline.py
 msgid "Compact"

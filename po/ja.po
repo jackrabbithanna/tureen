@@ -2066,6 +2066,11 @@ msgstr "設定に {part} という部分はありません。"
 msgid "{key} can only be set in Preferences."
 msgstr "{key} は設定画面でのみ設定できます。"
 
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is yours alone to set: a recipe or an imported agent may not bring it."
+msgstr "{key} を設定できるのはあなただけです。レシピやインポートしたエージェントが持ち込むことはできません。"
+
 #: src/engine/engine.py
 msgid "This model is not allowed."
 msgstr "このモデルは許可されていません。"
@@ -10629,6 +10634,18 @@ msgid "Autocompact in chats"
 msgstr "チャットでの自動圧縮"
 
 #: src/settings_registry.py
+msgid "Model for Compact"
+msgstr "圧縮に使うモデル"
+
+#: src/settings_registry.py
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
+msgstr "エージェントのセッションやチャットを圧縮するときに要約を書くモデルです。会話は確認なしにそのモデルのホストへ送られます。有料のホストでも同じです。そのモデルが書けない場合は、セッション自身のモデルが書きます。"
+
+#: src/settings_registry.py
+msgid "The session’s own"
+msgstr "セッション自身のモデル"
+
+#: src/settings_registry.py
 msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
 msgstr "モデルのコンテキストをほぼ埋めるメッセージを送る前に、モデルに送る内容のうち古いメッセージを、モデルの書く要約に置き換えます。オフの場合、チャットはその時点で圧縮を提案します。"
 
@@ -10700,6 +10717,18 @@ msgid "Earlier work was compacted, and the next request still does not fit."
 msgstr "これまでの作業を圧縮しましたが、次のリクエストはまだ収まりません。"
 
 #: src/agent/summary.py
+msgid "It gave no summary."
+msgstr "要約が返されませんでした。"
+
+#: src/agent/summary.py
+msgid "Even shortened, the earlier work is too large for its context."
+msgstr "短くしても、これまでの作業はこのモデルのコンテキストには大きすぎます。"
+
+#: src/agent/loop.py
+msgid "Its context is not known: give the model its Context Size in Manage Models."
+msgstr "コンテキストが不明です。「モデルを管理」でこのモデルのコンテキストサイズを指定してください。"
+
+#: src/agent/summary.py
 #, python-brace-format
 msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
 msgstr "これまでの作業を圧縮した後も、ホストはリクエストがモデルのコンテキストには長すぎるとして拒否しました: {0}"
@@ -10746,6 +10775,20 @@ msgstr "これまでの作業をモデルのコンテキストに収まるよう
 #: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "要約は長さの上限で切れました。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The summary was written by {0}."
+msgstr "要約を書いたモデル: {0}。"
+
+#: src/run_words.py
+msgid "The older part was shortened to fit that model’s context."
+msgstr "古い部分は、そのモデルのコンテキストに収まるよう短くされました。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} could not write the summary, so the session’s own model wrote it: {1}"
+msgstr "{0} は要約を書けなかったため、セッション自身のモデルが書きました: {1}"
 
 #: src/activity_window.py
 #: src/activity_window.ui
@@ -15394,6 +15437,11 @@ msgstr "圧縮…"
 #: src/widgets/compact_dialog.py
 msgid "Compact This Session?"
 msgstr "このセッションを圧縮しますか?"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} writes the summary: the conversation is sent to that model’s host."
+msgstr "{0} が要約を書きます。会話はそのモデルのホストへ送られます。"
 
 #: src/widgets/compact_dialog.py src/widgets/timeline.py
 msgid "Compact"

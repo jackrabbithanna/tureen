@@ -2065,6 +2065,11 @@ msgstr "설정에 {part}(이)라는 부분이 없습니다."
 msgid "{key} can only be set in Preferences."
 msgstr "{key}은(는) 기본 설정에서만 설정할 수 있습니다."
 
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is yours alone to set: a recipe or an imported agent may not bring it."
+msgstr "{key}은(는) 사용자만 설정할 수 있습니다. 레시피나 가져온 에이전트가 가져올 수 없습니다."
+
 #: src/engine/engine.py
 msgid "This model is not allowed."
 msgstr "이 모델은 허용되지 않습니다."
@@ -10633,6 +10638,18 @@ msgid "Autocompact in chats"
 msgstr "채팅의 자동 압축"
 
 #: src/settings_registry.py
+msgid "Model for Compact"
+msgstr "압축에 쓸 모델"
+
+#: src/settings_registry.py
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
+msgstr "에이전트의 세션이나 채팅을 압축할 때 요약을 작성하는 모델입니다. 대화는 묻지 않고 그 모델의 호스트로 전송되며, 유료 호스트인 경우에도 그렇습니다. 그 모델이 작성할 수 없으면 세션 자체의 모델이 작성합니다."
+
+#: src/settings_registry.py
+msgid "The session’s own"
+msgstr "세션 자체의 모델"
+
+#: src/settings_registry.py
 msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
 msgstr "모델의 컨텍스트를 거의 채울 메시지를 보내기 전에, 모델에 보내는 내용에서 오래된 메시지를 모델이 작성한 요약으로 바꿉니다. 끄면 그 시점에 채팅이 압축을 제안합니다."
 
@@ -10704,6 +10721,18 @@ msgid "Earlier work was compacted, and the next request still does not fit."
 msgstr "이전 작업을 압축했지만 다음 요청이 여전히 들어가지 않습니다."
 
 #: src/agent/summary.py
+msgid "It gave no summary."
+msgstr "요약을 내놓지 않았습니다."
+
+#: src/agent/summary.py
+msgid "Even shortened, the earlier work is too large for its context."
+msgstr "줄여도 이전 작업이 이 모델의 컨텍스트에 비해 너무 큽니다."
+
+#: src/agent/loop.py
+msgid "Its context is not known: give the model its Context Size in Manage Models."
+msgstr "컨텍스트를 알 수 없습니다. 모델 관리에서 이 모델의 컨텍스트 크기를 지정하세요."
+
+#: src/agent/summary.py
 #, python-brace-format
 msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
 msgstr "이전 작업을 압축한 뒤에도 호스트가 요청이 모델의 컨텍스트에 비해 너무 길다며 거부했습니다: {0}"
@@ -10750,6 +10779,20 @@ msgstr "이전 작업을 모델의 컨텍스트에 맞게 압축하지 못했습
 #: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "요약이 길이 제한에서 잘렸습니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The summary was written by {0}."
+msgstr "요약을 작성한 모델: {0}."
+
+#: src/run_words.py
+msgid "The older part was shortened to fit that model’s context."
+msgstr "오래된 부분을 그 모델의 컨텍스트에 맞게 줄였습니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} could not write the summary, so the session’s own model wrote it: {1}"
+msgstr "{0}이(가) 요약을 작성하지 못해 세션 자체의 모델이 작성했습니다: {1}"
 
 #: src/activity_window.py
 #: src/activity_window.ui
@@ -15398,6 +15441,11 @@ msgstr "압축…"
 #: src/widgets/compact_dialog.py
 msgid "Compact This Session?"
 msgstr "이 세션을 압축할까요?"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} writes the summary: the conversation is sent to that model’s host."
+msgstr "{0}이(가) 요약을 작성합니다. 대화는 그 모델의 호스트로 전송됩니다."
 
 #: src/widgets/compact_dialog.py src/widgets/timeline.py
 msgid "Compact"

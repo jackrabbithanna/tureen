@@ -612,6 +612,20 @@ def sent_thinking(wish: Any, details: Any) -> Any:
                        for value in thinking_values(details)) else None
 
 
+def ready_writer(app, context, target, asked: WireOptions, spent, cancel) -> Any:
+    """The model of `target` ready to write a summary (`agent.summary.Writer`), its request sent with `asked` and the
+    settings' size of context for it; `agent.summary.Unmade` where it cannot be asked (`chat_run.check_target`)."""
+    try:
+        _host, connection, _sees, details = check_target(app, target, asked, cancellable=cancel)
+        wire, sizes = with_sizes(app, connection, target['model'], details, asked, context.settings)
+    except RequestCancelled:
+        raise
+    except (ValueError, ProviderError) as exc:
+        return summaries.Unmade(str(exc) or _('Error occurred.'))
+    return summaries.Writer(connection, target['model'], details, wire, sent_thinking(False, details), spent,
+                            window_of(connection, details, wire.options, sizes).limit)
+
+
 def fullness(context, messages: list, tools: Optional[list], limit: Optional[int],
              output: int = 0, most: Optional[int] = None, page_tokens: int = 0, owner=None,
              source: Optional[str] = None) -> contexts.Fullness:
@@ -904,6 +918,7 @@ class _Stretch:
         self.output = (wire.options or {}).get('num_predict') or 0
         self.first = context.first
         self.asked_loaded = False
+        self.own_asked = False  # the stretch's own model was asked by this agent: a summary may ask another (WP-340)
         self.asked_at: Optional[float] = None
         self.form = blocks.TOOL  # the model's edit format (`AgentKind.edit_form`)
         self.folder_skills: dict = {}  # what the run's folder keeps of skills by name (`AgentKind._folder_skills`)
@@ -1553,6 +1568,7 @@ class AgentKind(RunKind):
         # (its `context.first` is False, as it has none of the run's first-stretch duties), so that what the host has
         # loaded is asked after its first request, not before it (WP-257).
         stretch.first = fresh or (owner is not None and turn == 0)
+        stretch.own_asked = not stretch.first
         stretch.form = form
         if hub is not None and not fresh and _since_answer(context) == NOTHING:
             hub.wait_for_any()  # the stretch before ended as the parent waited for its agents: it waits on first
@@ -1940,7 +1956,7 @@ class AgentKind(RunKind):
         if found is not None:
             said.insert(0, summaries.note(found.text, found.truncated, stretch.connection.kind in summaries.JOINED,
                                           found.plan, found.plan_text, found.skills, found.document))
-        if stretch.window.limit is None and stretch.lists_running and not stretch.first and not stretch.asked_loaded:
+        if stretch.window.limit is None and stretch.lists_running and stretch.own_asked and not stretch.asked_loaded:
             # The context learned after the run's first request: the cap is worked out again for it, and the wire
             # and the measure follow, before the request is estimated.
             stretch.asked_loaded = True
@@ -2066,22 +2082,57 @@ class AgentKind(RunKind):
         """Summarise the older part of what `request` would send, for a context of `limit` tokens
         (`agent.summary.make`): None once the summary is written; `helpless()` where there is too little to win;
         `ended(words)` where it could not be made; or the run's stop. One made early (`agent.summary.EARLY`) is worked
-        out for less (`early_limit`); the outline of one asked for has the person's `words`."""
+        out for less (`early_limit`); the outline of one asked for has the person's `words`. The stretch's own model
+        writes it, or the one the run's settings name (`agent.summary.chosen`), counted in use while it does."""
         owner = owners.of(context)
         details, found = self._details(context, state(context, owner=owner)[2])
         way = summaries.Way(summaries.outline_with(summaries.OUTLINE, words), summaries.ASK,
                             summaries.share_kept(reason, context.settings), reason)
         by = summaries.Writer(stretch.connection, stretch.model, stretch.details, stretch.wire,
                               sent_thinking(False, stretch.details), stretch.spent, limit, stretch.asked_at)
-        made = summaries.make(self.app, context, details, found, context.task_id,
-                              self._whole(stretch, request, limit if reason not in summaries.EARLY else
-                                          summaries.early_limit(request.size)), way, by, cancel,
-                              lambda cut, fits: self._beside(context, stretch, details, cut, found, fits), owner=owner)
-        if by.asked_at is not None:
-            stretch.asked_at, stretch.first = by.asked_at, False
+        choice = summaries.chosen(context.settings, stretch.target, lambda *model: self.app.executor.allows(context, *model))
+        claims: list = []
+        others: list = []
+        named = self.named_writer(context, choice, stretch.spent, cancel, claims, others) if choice is not None else None
+        try:
+            made = summaries.make(self.app, context, details, found, context.task_id,
+                                  self._whole(stretch, request, limit if reason not in summaries.EARLY else
+                                              summaries.early_limit(request.size)), way, by, cancel,
+                                  lambda cut, fits: self._beside(context, stretch, details, cut, found, fits), owner=owner,
+                                  named=named)
+        finally:
+            for claim in claims:
+                claim.release()
+        stretch.own_asked = stretch.own_asked or by.asked_at is not None
+        asked_at = next((each.asked_at for each in (*others, by) if each.asked_at is not None), None)
+        if asked_at is not None:
+            stretch.asked_at, stretch.first = stretch.asked_at or asked_at, False
         if made is summaries.NOTHING:
             return helpless()
         return ended(made.words) if isinstance(made, summaries.Unmade) else made
+
+    def named_writer(self, context, choice, spent, cancel, claims: list, others: list) -> summaries.Named:
+        """The model the setting names to write a summary (`agent.summary.chosen`), as `agent.summary.make` asks it: loaded
+        as its own settings say, its request within its own context. One the session may not use, whose host or model is
+        not there, or whose context is not known, is not asked. Its claim is added to `claims`, its writer to `others`."""
+        host = self.app.storage.get_host(choice.target['hostId']) or {}
+        target = rec.target(choice.target['hostId'], choice.target['model'], host.get('name'))
+
+        def ready():
+            if host and not choice.allowed:  # a host deleted has no model allowed: `check_target` says it is gone
+                return summaries.Unmade(_('This model is not allowed.'))
+            self._claim(target, claims)
+            by = ready_writer(self.app, context, target, WireOptions(), spent, cancel)
+            if not isinstance(by, summaries.Writer):
+                return by
+            if by.limit is None:
+                # Sent with no size of its own, a host that sets it per request would cut the older part and not say so.
+                return summaries.Unmade(_('Its context is not known: give the model its Context Size in Manage Models.'))
+            most = by.details.get('max_completion_tokens') if isinstance(by.details, dict) else None
+            by.most = most if type(most) is int and most > 0 else None
+            others.append(by)
+            return by
+        return summaries.Named(target, ready)
 
     @staticmethod
     def _whole(stretch, request, limit) -> summaries.Whole:
@@ -2181,7 +2232,7 @@ class AgentKind(RunKind):
         failed, again, base = request.failed, request.again, request.base
         stretch.asked_at = stretch.asked_at or time.monotonic()
         asking(context, stretch.spent, stretch.asked_at, base)
-        stretch.first = False
+        stretch.first, stretch.own_asked = False, True
         given = ask_model(app, context, stretch.connection, stretch.model, request.messages, stretch.wire, cancel, base)
         if isinstance(given, Fail):
             # A refusal as too long is summarised for, not asked again as it was (`_refused`).

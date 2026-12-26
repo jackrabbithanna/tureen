@@ -1,4 +1,5 @@
-"""Preferences rows built from settings descriptors: one builder for every kind but `model`.
+"""Preferences rows built from settings descriptors: one builder for every kind; a setting that names a model has a
+role's picker (`ModelSettingRow`), which needs the window's `Directory` too.
 
 A row shows what the `tab` profile gets from the global layer (`settings/get`, which its dialog makes for every
 row at once) and has a reset button while that layer holds a value. Given `profile`, it shows and writes that
@@ -48,6 +49,7 @@ from ..engine.errors import EngineError
 from ..settings_descriptors import SettingRefused, validate
 from ..settings_policy import unstopped, unstopped_words
 from ..settings_registry import LIMIT_KEYS
+from .role_picker import RolePicker
 
 # How long a spin row waits after its last change before it writes.
 SETTLE_MS = 500
@@ -73,8 +75,8 @@ class SettingRow:
 
     def __init__(self, engine, submit, descriptor, write=None, clear=None, layer=None, profile=None, question=None,
                  check=None):
-        if descriptor.kind == 'model':
-            raise ValueError(f'{descriptor.key}: Preferences has no row for a {descriptor.kind} setting yet')
+        if descriptor.kind == 'model' and not isinstance(self, ModelSettingRow):
+            raise ValueError(f'{descriptor.key}: no row for a {descriptor.kind} setting but ModelSettingRow')
         self.engine, self.submit, self.descriptor, self.profile = engine, submit, descriptor, profile
         self._write_value, self._clear_value = write, clear
         self.layer = layer or ('profile' if profile else 'global')
@@ -373,6 +375,42 @@ class SettingRow:
                 row.set_text('' if value is None else str(value))
         finally:
             row.handler_unblock(self._handler)
+
+
+class ModelSettingRow(SettingRow):
+    """The row of a setting that names a model (step 15, WP-340): a role's picker (`picker`, `RolePicker`) of the chat
+    models its owner says may be used (`set_allowed`), the descriptor's word for an empty value first. A choice is written
+    at once; the empty one chosen in a session is written there as its own, so that it holds over what lies below it, and
+    elsewhere it takes the value away."""
+
+    def __init__(self, directory, engine, submit, descriptor, **given):
+        self.directory = directory
+        super().__init__(engine, submit, descriptor, **given)
+
+    def _build(self):
+        row = Adw.ActionRow(use_markup=False)
+        label = self.descriptor.label()
+        self.picker = RolePicker(self.directory, 'chat', label, self.descriptor.empty() if self.descriptor.empty else _('None'))
+        self.picker.connect('changed', lambda picker: self._picked(picker.selection()))
+        row.add_suffix(self.picker)
+        return row
+
+    def set_allowed(self, entries):
+        """Offer only what `entries` allow (`role_picker.allows`)."""
+        self.picker.set_allowed(entries)
+
+    def _picked(self, chosen):
+        if chosen is None and self.layer != 'session':
+            self._reset()
+        else:
+            self._write({'hostId': chosen[0], 'model': chosen[1]} if chosen is not None else None)
+
+    def _show_value(self, value):
+        self.picker.select((value['hostId'], value['model']) if isinstance(value, dict) else None)
+
+    def close(self):
+        super().close()
+        self.picker.dispose_picker()
 
 
 class UnstoppedNotes:

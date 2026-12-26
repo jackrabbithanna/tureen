@@ -8,6 +8,10 @@ run's end. `RunStore.context_details` reads a compact's events once it has compl
 session is built from its summary (`agent.summary.latest`), after a restart too; one stopped, failed or cut off by a
 restart is never read. What its model used is the run's, by the prices of the model that wrote.
 
+**Its target** is the model that is to write (`CompactKind.writer`): the one asked for, else the one the settings name
+(`agent.summary.chosen`), else the session's own. Where the one the settings name cannot write, the session's own does, and
+the record says so.
+
 **What is summarised** is measured from the log alone, with only the writing model's host asked: the size of the
 session's next request is what the last request of an agent's run there was measured at (`context` on its reply's end),
 less what its messages were and with what they are now (`CompactKind._whole`). The context it is worked out for is the
@@ -40,12 +44,12 @@ from typing import Any, Optional
 
 from gi.repository import Gio
 
-from ..chat_run import Spent, check_target, not_asked_runs, page_figure, window_of, with_sizes
+from ..chat_run import Spent, not_asked_runs, page_figure
 from ..engine import events as ev
 from ..engine import records as rec
 from ..engine.names import AGENT_KINDS
 from ..engine.run import RunKind
-from ..providers import ProviderError, RequestCancelled, carried_for
+from ..providers import RequestCancelled, carried_for
 from ..providers.base import Capabilities
 from ..records import WireOptions
 from ..settings_registry import CHAT_AUTOCOMPACT, switched
@@ -57,7 +61,7 @@ from . import context as contexts
 from . import owner as owners
 from . import summary as summaries
 from .summary import KEEP
-from .loop import CONTEXT, HELD, KIND, AgentKind, kept_caller, sent_thinking, told
+from .loop import CONTEXT, HELD, KIND, AgentKind, kept_caller, ready_writer, told
 
 # The kind of a chat's turns, and how many of its newest runs are read for a compact that failed.
 CHAT, LOOKED = 'chat', 50
@@ -145,48 +149,72 @@ class CompactKind(RunKind):
         claims: list = []
         try:
             self.agent._claim(target, claims)
-            return self._compact(context, look, target)
+            return self._compact(context, look, target, claims)
         finally:
             for claim in claims:
                 claim.release()
 
-    def _compact(self, context, look: Look, target: dict):
+    def _compact(self, context, look: Look, target: dict, claims: list):
         assert look.last is not None and look.whole is not None  # it is worth it (`Look.worth`)
         last = look.last
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
         not_asked = ev.tureen_metadata(asked=False)
         context.spent(None, not_asked)  # a stop before the host is asked says so
-        own = look.target is not None and all(look.target[key] == target[key] for key in ('hostId', 'model'))
-        turn = context.request.get('turn')
-        # Another model is loaded as its own settings say.
-        asked = (_turn_options(turn) if turn is not None else
-                 _load_options(last['request']) if own else WireOptions())
-        try:
-            _host, connection, _sees, details = check_target(self.app, target, asked, cancellable=cancel)
-            wire, sizes = with_sizes(self.app, connection, target['model'], details, asked, context.settings)
-        except RequestCancelled:
-            context.check()
-            return context.cancelled(None, not_asked)
-        except (ValueError, ProviderError) as exc:
-            return context.fail(str(exc), metadata=not_asked)
-        limit = window_of(connection, details, wire.options, sizes).limit
-        if own:
-            # The session's own model, whose host said its context as the last run asked it; or refused as much.
-            if look.refused:
-                limit = look.whole.limit if limit is None else min(limit, look.whole.limit)
-            elif limit is None:
-                limit = look.limit
-        spent = Spent()
-        by = summaries.Writer(connection, target['model'], details, wire, sent_thinking(False, details), spent, limit)
+        turn, spent = context.request.get('turn'), Spent()
+        writers: list = []
+        own = _own(context.request, look)
+        choice = summaries.chosen(context.settings, own, lambda *model: self.app.executor.allows(context, *model))
+        writes: Optional[dict] = target
+        named = None
+        if choice is not None and (summaries.same_model(choice.target, target) or
+                                   not choice.allowed and summaries.same_model(own, target)):
+            named = self.agent.named_writer(context, choice, spent, cancel, claims, writers)
+            writes = own  # where the one named cannot
+
+        def ready():
+            if writes is None:
+                return summaries.Unmade(summaries.failed(None))  # no model of its own to ask
+            if named is not None:
+                self.agent._claim(writes, claims)
+            by = self._writer(context, look, writes, turn, spent, cancel)
+            if isinstance(by, summaries.Writer):
+                writers.append(by)
+            return by
+        by: Any = ready
+        if named is None:
+            try:
+                by = ready()
+            except RequestCancelled:
+                context.check()
+                return context.cancelled(None, not_asked)
+            if isinstance(by, summaries.Unmade):
+                return context.fail(by.words, metadata=not_asked)
         made = summaries.make(self.app, context, look.details, look.found, None, _early(look.whole),
                               self.way(context.request, look),
-                              by, cancel, lambda cut, fits: self._beside(context, look, last, cut, fits), hold=context.keeping)
+                              by, cancel, lambda cut, fits: self._beside(context, look, last, cut, fits), hold=context.keeping,
+                              named=named)
         if made is None or made is summaries.NOTHING:
             return context.finish(usage=spent.usage(), metadata=spent.metadata())
         if isinstance(made, summaries.Unmade):
-            return context.fail(made.words, usage=spent.usage(), metadata=spent.metadata())
+            asked = named is None or any(each.asked_at is not None for each in writers)
+            return context.fail(made.words, usage=spent.usage(), metadata=spent.metadata() if asked else not_asked)
         return made
+
+    def _writer(self, context, look: Look, target: dict, turn: Optional[dict], spent: Spent, cancel) -> Any:
+        """The model of `target` ready to write (`agent.loop.ready_writer`): the session's own loaded as the session loads it,
+        or the message `turn` will; another as its own settings say."""
+        assert look.last is not None and look.whole is not None
+        own = summaries.same_model(look.target, target)
+        by = ready_writer(self.app, context, target, _turn_options(turn) if turn is not None else
+                          _load_options(look.last['request']) if own else WireOptions(), spent, cancel)
+        if own and isinstance(by, summaries.Writer):
+            # The session's own model, whose host said its context as the last run asked it; or refused as much.
+            if look.refused:
+                by.limit = look.whole.limit if by.limit is None else min(by.limit, look.whole.limit)
+            elif by.limit is None:
+                by.limit = look.limit
+        return by
 
     @staticmethod
     def way(record: dict, look: Look) -> summaries.Way:
@@ -202,11 +230,16 @@ class CompactKind(RunKind):
             reason, {key: item['value'] for key, item in settings.items()})
         return summaries.Way(outline, ask, share, reason)
 
-    @staticmethod
-    def writer(look: Look) -> Optional[dict]:
-        """The model a compact the person asked for is written by: the one the session's last agent's run, or the chat's last turn, asked; None
-        where none did. The one place it is chosen."""
-        return look.target
+    def writer(self, record: dict, look: Look, values: Any, allowed: Any) -> tuple:
+        """(the model a compact of `record` is to be written by, None for none; whether it is the one the settings `values`
+        name): that one where the session may use it (`allowed(host id, model)`, `agent.summary.chosen`), else the session's
+        own: the one its last agent's run, or the chat's last turn, asked, or the message it is made for is to ask."""
+        own = _own(record, look)
+        choice = summaries.chosen(values, own, allowed)
+        if choice is None or not choice.allowed:
+            return own, False
+        host = self.app.storage.get_host(choice.target['hostId']) or {}
+        return rec.target(choice.target['hostId'], choice.target['model'], host.get('name')), True
 
     def look(self, record: dict, details: dict, runs: Any) -> Look:
         """What the compact of `record` would do (`Look`), from the session's `details` (`RunStore.context_details`) and
@@ -467,6 +500,12 @@ def _failed_since(session_id: str, runs: Any) -> tuple:
             return True, max(sent[0]['contextEstimate']['text_tokens'], (sent[0].get('metrics') or {}).get(
                 'prompt_eval_count') or 0) if sent is not None else None
     return False, None
+
+
+def _own(record: dict, look: Look) -> Optional[dict]:
+    """The session's own model for the compact of `record`: its message's (`turn`), else the last one asked (`Look.target`)."""
+    turn = record.get('turn')
+    return turn['target'] if turn is not None else look.target
 
 
 def _attached(cut) -> bool:

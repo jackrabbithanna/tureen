@@ -1303,7 +1303,8 @@ class ChatTab(Gtk.Box):
 
         def looked(result):
             dialog = self.compact_dialog = CompactDialog(result['state'], result.get('figures') or {}, self._compact_with,
-                                                         chat=True, attached=result.get('attached') is True)
+                                                         chat=True, attached=result.get('attached') is True,
+                                                         writer=result.get('writer'))
 
             def closed(*_args):
                 if self.compact_dialog is dialog:

@@ -9,6 +9,12 @@ kept word for word and the reason (`Way`), the model that writes and what its re
 request to be shortened (`Whole`), and what else goes with the summary (`Beside`: the agent's plan, its plan document,
 its skills).
 
+**Who writes it** (WP-340): the session's own model, or the one the setting **Model for Compact** names (`SUMMARY_MODEL`),
+chosen for every summary by `chosen` alone. The older part is put to the model that writes within that model's own
+context, each message and then their number shortened where it is smaller (`request`), and the summary is no longer than
+the session's model can hold (`cap`). Where the model named cannot write it (its host or the model gone, one not allowed,
+its context not known, a request that fails), the session's own does, once.
+
 **The record.** A summary is a `CUSTOM` event named `events.SUMMARY`, written by the run that made it inside a step of
 its own (`STEP`, no turn). Its `value`:
 
@@ -26,6 +32,8 @@ its own (`STEP`, no turn). Its `value`:
   was cut to; `leftOut`, how many messages between the first and the newest were left out;
   `earlierSummaryClippedTo`, the characters an earlier summary was cut to, which is shortened last;
 - `usage`, `cost` and `doneReason` of the summary's own request;
+- `writer`, `{hostId, model, hostName}`, the model that wrote it, where that is not the session's own; or `insteadOf`, the
+  same of the model named to write it, with `error`, why it could not, where the session's own wrote it in its place;
 - `plan`, where the part it took in held the agent's plan (`agent.plan`, WP-265): the newest plan at or before its
   range, as written (`agent.plan.written`), read from the log as it is made: the newest of the run's own plans up to
   `through`, else, where it takes in the note of the session's plan the run was given (`agent.plan.given`, WP-282),
@@ -87,7 +95,7 @@ from ..chat_run import (GIVEN, NOTE, SKILLS_GIVEN, asking, context_of, message_o
                         summary_holds, usage_of)
 from ..engine import events as ev
 from ..providers import RequestCancelled, too_long
-from ..settings_registry import DEFAULT_SUMMARY_KEPT, SUMMARY_KEPT, figure
+from ..settings_registry import DEFAULT_SUMMARY_KEPT, SUMMARY_KEPT, SUMMARY_MODEL, figure
 from . import context as contexts
 from . import owner as owners
 from . import plan as plans
@@ -637,6 +645,30 @@ class Way:
     reason: str
 
 
+@dataclass(frozen=True)
+class Choice:
+    """The model the setting names to write a summary (`chosen`), another than the session's own: its `target`
+    (`hostId`, `model`), and whether the session `allowed` it."""
+    target: dict
+    allowed: bool
+
+
+def chosen(values: Any, own: Optional[dict], allowed: Callable[[str, str], bool]) -> Optional[Choice]:
+    """Who writes a summary, for every summary there is: the model the settings `values` name (`SUMMARY_MODEL`), or None
+    for the session's own, `own`, where they name none or that one. `allowed(host id, model)` says whether the session
+    may use it; one it may not is not asked, and its own writes."""
+    named = (values or {}).get(SUMMARY_MODEL)
+    if not isinstance(named, dict) or same_model(named, own):
+        return None
+    target = {key: named[key] for key in ('hostId', 'model')}
+    return Choice(target, allowed(target['hostId'], target['model']))
+
+
+def same_model(one: Optional[dict], other: Optional[dict]) -> bool:
+    """Whether two targets name the same model on the same host."""
+    return one is not None and other is not None and all(one.get(key) == other.get(key) for key in ('hostId', 'model'))
+
+
 @dataclass
 class Writer:
     """The model that writes a summary: its `connection`, its name, its `details` (whose prices the cost is by), the
@@ -644,7 +676,8 @@ class Writer:
     (`agent.loop.sent_thinking`), `spent`, what the stretch has used, which the summary's request is added to, and
     `limit`, the context its request is to fit, None where not known: a run's own model writes for itself, a compact's
     may be another than the one that reads it.
-    `asked_at` is when the stretch first asked its host, None before; the summary's request sets it."""
+    `asked_at` is when the stretch first asked its host, None before; the summary's request sets it. `most` is the most
+    tokens its model may write, where that is not what the run's cap was worked out by."""
     connection: Any
     model: str
     details: Any
@@ -653,6 +686,7 @@ class Writer:
     spent: Any
     limit: Optional[int]
     asked_at: Optional[float] = None
+    most: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -690,8 +724,18 @@ class Beside:
 
 @dataclass(frozen=True)
 class Unmade:
-    """No summary was made though there was enough to summarise: `words` say why, to a person."""
+    """No summary was made though there was enough to summarise: `words` say why, to a person; `why` the bare reason, where
+    `words` say more."""
     words: str
+    why: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class Named:
+    """The model named to write in place of the session's own: its `target`, as the record names it, and `ready`, which
+    makes it ready to be asked: its `Writer`, or `Unmade` where it cannot be."""
+    target: dict
+    ready: Callable[[], Any]
 
 
 # What `make` gives where there is too little to win: no model was asked.
@@ -742,13 +786,59 @@ def older_part(details, found: Optional[Summary], task_id: Optional[str], whole:
             least_worth(whole.output, whole.limit))
 
 
-def make(app, context, details, found: Optional[Summary], task_id: Optional[str], whole: Whole, way: Way, by: Writer,
+def _put(by: Writer, found: Optional[Summary], made: Cut, whole: Whole, way: Way) -> Any:
+    """(the request the model `by` is asked with, how the older part was fitted to its context, the most tokens out); or
+    `Unmade` where it holds too little for even the shortest."""
+    size = cap(whole.output, min(whole.limit, by.limit) if by.limit is not None else whole.limit)
+    if by.most is not None:
+        size = min(size, by.most)
+    messages, fitted = request(found, made.older, by.limit - size if by.limit is not None else None, whole.scale,
+                               way.outline, way.ask)
+    if messages is None:
+        return Unmade(unsendable(), _('Even shortened, the earlier work is too large for its context.'))
+    return messages, fitted, size
+
+
+def _written(app, context, by: Writer, asked: tuple, cancel) -> Any:
+    """(the summary's text, what it spent, how the older part was fitted) from the model `by`, asked with what `_put`
+    gave; `Unmade` where it failed `TRIES` times running, was refused as too long or said nothing; or the run's stop."""
+    messages, fitted, size = asked
+    error = None
+    for _try in range(TRIES):
+        answer = ask(app, context, by, messages, size, cancel)
+        if not isinstance(answer, tuple):
+            return answer
+        text, spent, error, refused = answer
+        if error is None or refused:
+            break
+    if error is not None or not text.strip():
+        return Unmade(failed(error), error or _('It gave no summary.'))
+    return text.strip(), spent, fitted
+
+
+def _by(app, context, ready: Callable[[], Any], found, made: Cut, whole: Whole, way: Way, cancel) -> Any:
+    """`_written` by the model `ready()` makes ready to be asked."""
+    try:
+        by = ready()
+    except RequestCancelled:
+        context.check()
+        return context.cancelled()
+    if not isinstance(by, Writer):
+        return by
+    asked = _put(by, found, made, whole, way)
+    return asked if isinstance(asked, Unmade) else _written(app, context, by, asked, cancel)
+
+
+def make(app, context, details, found: Optional[Summary], task_id: Optional[str], whole: Whole, way: Way, by: Any,
          cancel, beside: Callable[[Cut, Callable[[Beside], bool]], Beside],
-         hold: Optional[Callable[[], AbstractContextManager]] = None, owner=None) -> Any:
+         hold: Optional[Callable[[], AbstractContextManager]] = None, owner=None, named: Optional[Named] = None) -> Any:
     """Summarise the older part of the request `whole`, for its context, in a step of its own, and write the record:
     None once it is written. `NOTHING` where there is nothing older worth summarising (`older_part`) or the run's task alone
     does not fit; `Unmade` where the summary's request would not fit however shortened, failed twice running, was
     refused as too long, or gave no summary; or the run's stop.
+
+    `by` is the session's own model (`Writer`). With `named` that one is asked first, and only where it cannot write is the
+    session's own, once, which may then be given as what makes it ready (as `Named.ready`).
 
     `details` are the session's (`RunContext.context_details`) as the request was built from them, `found` the latest
     summary among them (`latest`), and `task_id` the run whose task is kept, None between runs (`cut`).
@@ -759,23 +849,20 @@ def make(app, context, details, found: Optional[Summary], task_id: Optional[str]
     made, older, least = older_part(details, found, task_id, whole, way.share, owner)
     if made is None or older < least:
         return NOTHING
-    size = cap(whole.output, min(limit, by.limit) if by.limit is not None else limit)
-    messages, fitted = request(found, made.older, by.limit - size if by.limit is not None else None, scale, way.outline,
-                               way.ask)
-    if messages is None:
-        return Unmade(unsendable())
-    error = None
+    asked: Any = _put(by, found, made, whole, way) if named is None else None
+    if isinstance(asked, Unmade):
+        return asked
     with context.step(STEP):
-        for _try in range(TRIES):
-            answer = ask(app, context, by, messages, size, cancel)
-            if not isinstance(answer, tuple):
-                return answer
-            text, spent, error, refused = answer
-            if error is None or refused:
-                break
-        if error is not None or not text.strip():
-            return Unmade(failed(error))
-        text = text.strip()
+        if named is None:
+            answer, wrote = _written(app, context, by, asked, cancel), {}
+        else:
+            answer, wrote = _by(app, context, named.ready, found, made, whole, way, cancel), {'writer': named.target}
+            if isinstance(answer, Unmade):
+                wrote = {'insteadOf': dict(named.target, error=answer.why or answer.words)}
+                answer = _by(app, context, by if callable(by) else lambda: by, found, made, whole, way, cancel)
+        if not isinstance(answer, tuple):
+            return answer
+        text, spent, fitted = answer
         truncated = spent.get('doneReason') == 'length'
 
         def noted(kept: Beside) -> int:
@@ -788,6 +875,7 @@ def make(app, context, details, found: Optional[Summary], task_id: Optional[str]
         figures = {'summarised': older, 'summary': shown, 'before': whole.size.used,
                    'after': max(0, whole.size.used - older + shown)}
         record = value(text, truncated, way.reason, made, figures, fitted, spent, kept.plan, kept.document, kept.skills)
+        record.update(wrote)
         record.update(kept.more)
         with (hold or context.holding)():
             context.emit(ev.custom(ev.SUMMARY, record))
@@ -826,10 +914,10 @@ def unsendable() -> str:
 
 
 __all__ = ['ASK', 'ASKED', 'AUTO', 'BEGINS', 'Beside', 'CAP', 'CHAT_ASK', 'CHAT_KEEP', 'CHAT_OUTLINE',
-           'CHAT_PREFIX', 'CLOSING', 'Cut', 'EARLY', 'ENDS', 'FULL', 'JOINED', 'LENGTHS', 'KEEP', 'NOTHING',
+           'CHAT_PREFIX', 'CLOSING', 'Choice', 'Cut', 'EARLY', 'ENDS', 'FULL', 'JOINED', 'LENGTHS', 'KEEP', 'NOTHING', 'Named',
            'OUTLINE', 'PLAN', 'PREFIX', 'REFUSED', 'STEP', 'Sent', 'Summary', 'TRIES', 'TRUNCATED',
-           'Unmade', 'WORTH', 'Way', 'Whole', 'Writer', 'ask', 'cap', 'covers', 'cut', 'early_limit',
+           'Unmade', 'WORTH', 'Way', 'Whole', 'Writer', 'ask', 'cap', 'chosen', 'covers', 'cut', 'early_limit',
            'failed', 'fixed_alone', 'gives_skills', 'grown_to', 'keep', 'kept_share', 'latest', 'least_worth', 'left', 'make', 'older_part', 'not_made',
-           'note', 'older_size', 'outline_with', 'refused_again', 'refused_alone', 'request', 'sent',
+           'note', 'older_size', 'outline_with', 'refused_again', 'refused_alone', 'request', 'same_model', 'sent',
            'sequences', 'share_kept', 'standing', 'still_too_large', 'unsendable', 'value', 'without',
            'worth']

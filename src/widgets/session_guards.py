@@ -36,7 +36,7 @@ from ..allowed_entries import merged
 from ..settings_policy import CHAT_TOOL_ROUNDS, PLAN_FIRST, UNLIMITED
 from ..settings_registry import CHAT_AUTOCOMPACT, LIMIT_ROWS, default_registry
 from .role_picker import RolePicker, entries_of
-from .setting_rows import SettingRow, UnstoppedNotes
+from .setting_rows import ModelSettingRow, SettingRow, UnstoppedNotes
 from .timeline import plain
 from .tool_switches import boxed
 
@@ -167,9 +167,13 @@ class GuardPanel(GObject.Object):
 
     def _setting_row(self, key: str) -> SettingRow:
         """The row of `key`, which writes the session's own value."""
-        return SettingRow(self.engine, lambda work: None, self._registry.get(key),
-                          write=lambda value: self._override(key, value),
-                          clear=lambda: self._override(key, None, clear=True), layer='session')
+        descriptor = self._registry.get(key)
+
+        def made(*given, **more):
+            return ModelSettingRow(self.directory, *given, **more) if descriptor.kind == 'model' else \
+                SettingRow(*given, **more)
+        return made(self.engine, lambda work: None, descriptor, write=lambda value: self._override(key, value),
+                    clear=lambda: self._override(key, None, clear=True), layer='session')
 
     def place_ask(self, row: Gtk.Widget) -> None:
         """The switch of the agent's question to the person (`ask_user`, WP-290), the owner's, at the head of the
@@ -180,8 +184,11 @@ class GuardPanel(GObject.Object):
         self.closed = True
         for disconnect in self._heard:
             disconnect()
-        for picker in [*self.pickers.values(), self.adding]:
+        for picker in [*self.pickers.values(), self.adding, *(row.picker for row in self._model_rows())]:
             picker.dispose_picker()
+
+    def _model_rows(self) -> list:
+        return [row for row in self.limits.values() if isinstance(row, ModelSettingRow)]
 
     # The draft's values, before a session.
 
@@ -408,6 +415,8 @@ class GuardPanel(GObject.Object):
 
     def _draw_settings(self) -> None:
         """The asking rows and the limits, each with the session's own value, or the one it would have without."""
+        for row in self._model_rows():
+            row.set_allowed(self.applies)
         for key, row in {**self.asking, **self.limits}.items():
             if key in self.own_overrides:
                 row.refresh(self.own_overrides[key], 'session')

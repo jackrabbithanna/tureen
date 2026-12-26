@@ -284,6 +284,11 @@ class CheckTests(Fixture):
                     self.assertFalse(self.found(changed(STEPS, settings={key: value})))
             self.refused(changed(STEPS, settings={key: 'on'}), f'settings.{key}', '')
 
+    def test_the_model_that_writes_summaries_is_never_a_recipe_s(self):
+        for document in (STEPS, PROMPT):
+            self.refused(changed(document, settings={'agent.summary_model': {'hostId': 'a41d', 'model': 'one'}}),
+                         'settings.agent.summary_model', 'yours alone to set')
+
     def test_a_looser_setting_is_refused_naming_it(self):
         self.settings.set('limits.max_turns', 8, 'agent')
         self.refused(changed(STEPS, settings={'limits.max_turns': 9}), 'settings.limits.max_turns',

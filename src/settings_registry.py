@@ -74,6 +74,10 @@ DEFAULT_SUMMARY_KEPT = 50
 # (`widgets.chat_view`, and `Engine.compact_session` by the session's settings). Each read through `switched`.
 AUTOCOMPACT = 'agent.autocompact'
 CHAT_AUTOCOMPACT = 'chat.autocompact'
+# The model that writes a summary (step 15, WP-340), `{hostId, model}`, of an agent's session and of a chat; empty, the
+# session's own. Read through `agent.summary.chosen` alone. It sends the conversation to its host, so only the person sets
+# it (`Descriptor.brought`).
+SUMMARY_MODEL = 'agent.summary_model'
 # - how many times a tool's result the tools whose whole purpose is reading give (`tools.types.reading_factor`);
 READING_FACTOR = 'agent.reading_factor'
 DEFAULT_READING_FACTOR = 2
@@ -267,6 +271,13 @@ DESCRIPTORS = (
                               'messages, in what the model is sent, by a summary the model writes. Switched off, a '
                               'chat offers Compact there.'),
                per_profile=True, session=True, group=SUMMARY_LIMITS, shown=True, imports='confirm'),
+    Descriptor(SUMMARY_MODEL, 'model', None, nullable=True,
+               label=lambda: _('Model for Compact'),
+               help=lambda: _('The model that writes the summary when an agent’s session or a chat is compacted. The '
+                              'conversation is sent to that model’s host, without asking, also where the host is paid. '
+                              'Where the model cannot write it, the session’s own does.'),
+               empty=lambda: _('The session’s own'), brought=False,
+               per_profile=True, session=True, group=SUMMARY_LIMITS, shown=True, imports='confirm'),
     Descriptor(SUMMARY_KEPT, 'number', DEFAULT_SUMMARY_KEPT, integer=True, minimum=10, maximum=80,
                label=lambda: _('Recent work kept word for word (%)'),
                help=lambda: _('When earlier work is compacted because a request does not fit, how much of the room in the '
@@ -377,7 +388,7 @@ LIMIT_ROWS = (
     (REPLY_LIMITS, (MAX_OUTPUT, AUTO_OUTPUT_SHARE, AUTO_OUTPUT_MOST, ASSUMED_CONTEXT, NEAR_FULL)),
     (RESULT_LIMITS, (RESULT_SHARE, MAX_RESULT, READING_FACTOR)),
     (SKILL_LIMITS, (LIST_SHARE, INSTRUCTIONS_KIB)),
-    (SUMMARY_LIMITS, (AUTOCOMPACT, CHAT_AUTOCOMPACT, SUMMARY_KEPT)),
+    (SUMMARY_LIMITS, (AUTOCOMPACT, CHAT_AUTOCOMPACT, SUMMARY_MODEL, SUMMARY_KEPT)),
 )
 LIMIT_KEYS = tuple(key for _group, keys in LIMIT_ROWS for key in keys)
 

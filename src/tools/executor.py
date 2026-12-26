@@ -1616,6 +1616,10 @@ class Executor:
         return self.settings.allowed(context.profile, session=self._session(context), recipe=recipe_layer(context),
                                      request={'allowedModels': layer} if layer is not None else None)
 
+    def allows(self, context, host_id: str, model: str) -> bool:
+        """Whether the run may use `model` on `host_id`, by the same lists as its calls (`allowed`)."""
+        return self._allowed(context, self._session(context), host_id, model)
+
     def binding(self, context, name: str) -> Optional[tuple]:
         """The (host id, model) the role `name` is bound to by the same layers as `role`, whether or not the run may
         use that model; None for no binding."""

@@ -2178,6 +2178,11 @@ msgstr "Einstellungen haben keinen Teil namens {part}."
 msgid "{key} can only be set in Preferences."
 msgstr "{key} kann nur in den Einstellungen festgelegt werden."
 
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is yours alone to set: a recipe or an imported agent may not bring it."
+msgstr "{key} können nur Sie selbst festlegen: Ein Rezept oder ein importierter Agent darf es nicht mitbringen."
+
 #: src/engine/engine.py
 msgid "This model is not allowed."
 msgstr "Dieses Modell ist nicht erlaubt."
@@ -10908,6 +10913,18 @@ msgid "Autocompact in chats"
 msgstr "Automatisches Komprimieren in Chats"
 
 #: src/settings_registry.py
+msgid "Model for Compact"
+msgstr "Modell zum Komprimieren"
+
+#: src/settings_registry.py
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
+msgstr "Das Modell, das die Zusammenfassung schreibt, wenn die Sitzung eines Agenten oder ein Chat komprimiert wird. Die Unterhaltung wird ohne Nachfrage an den Host dieses Modells gesendet, auch wenn der Host kostenpflichtig ist. Kann das Modell sie nicht schreiben, tut es das eigene Modell der Sitzung."
+
+#: src/settings_registry.py
+msgid "The session’s own"
+msgstr "Das eigene der Sitzung"
+
+#: src/settings_registry.py
 msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
 msgstr "Bevor eine Nachricht gesendet wird, die den Kontext des Modells fast füllen würde, die älteren Nachrichten in dem, was das Modell erhält, durch eine Zusammenfassung ersetzen, die das Modell schreibt. Ausgeschaltet bietet ein Chat dort das Komprimieren an."
 
@@ -10979,6 +10996,18 @@ msgid "Earlier work was compacted, and the next request still does not fit."
 msgstr "Die bisherige Arbeit wurde komprimiert, und die nächste Anfrage passt trotzdem nicht."
 
 #: src/agent/summary.py
+msgid "It gave no summary."
+msgstr "Es lieferte keine Zusammenfassung."
+
+#: src/agent/summary.py
+msgid "Even shortened, the earlier work is too large for its context."
+msgstr "Selbst gekürzt ist die bisherige Arbeit zu groß für seinen Kontext."
+
+#: src/agent/loop.py
+msgid "Its context is not known: give the model its Context Size in Manage Models."
+msgstr "Sein Kontext ist nicht bekannt: Geben Sie dem Modell seine Kontextgröße unter „Modelle verwalten“."
+
+#: src/agent/summary.py
 #, python-brace-format
 msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
 msgstr "Der Host hat die Anfrage als zu lang für den Kontext des Modells abgelehnt, auch nachdem die bisherige Arbeit komprimiert wurde: {0}"
@@ -11025,6 +11054,20 @@ msgstr "Die bisherige Arbeit konnte nicht passend für den Kontext des Modells k
 #: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "Die Zusammenfassung wurde an ihrer Längengrenze abgeschnitten."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The summary was written by {0}."
+msgstr "Die Zusammenfassung wurde von {0} geschrieben."
+
+#: src/run_words.py
+msgid "The older part was shortened to fit that model’s context."
+msgstr "Der ältere Teil wurde gekürzt, damit er in den Kontext dieses Modells passt."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} could not write the summary, so the session’s own model wrote it: {1}"
+msgstr "{0} konnte die Zusammenfassung nicht schreiben, daher schrieb sie das eigene Modell der Sitzung: {1}"
 
 #: src/activity_window.py
 #: src/activity_window.ui
@@ -15715,6 +15758,11 @@ msgstr "Komprimieren…"
 #: src/widgets/compact_dialog.py
 msgid "Compact This Session?"
 msgstr "Diese Sitzung komprimieren?"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} writes the summary: the conversation is sent to that model’s host."
+msgstr "{0} schreibt die Zusammenfassung: Die Unterhaltung wird an den Host dieses Modells gesendet."
 
 #: src/widgets/compact_dialog.py src/widgets/timeline.py
 msgid "Compact"
