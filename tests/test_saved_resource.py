@@ -37,16 +37,11 @@ LINE = 'From the MCP server birds: doc://page/1'
 
 
 def _reads_images() -> bool:
-    """Whether an image can be read here, as the library's import reads one."""
+    """Whether an image can be read here, as the library's import reads one (`knowledge.extract_image`)."""
     try:
-        import gi
-        gi.require_version('GdkPixbuf', '2.0')
-        from gi.repository import GdkPixbuf
-        loader = GdkPixbuf.PixbufLoader()
-        loader.write(PIXEL)
-        loader.close()
-        return loader.get_pixbuf() is not None
-    except Exception:  # no library, no loader for a PNG
+        from src.knowledge import IMAGE_SIDE, reduced_png
+        return bool(reduced_png(PIXEL, IMAGE_SIDE)[0])
+    except Exception:  # no library, or no loader for a PNG
         return False
 
 
