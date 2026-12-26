@@ -60,12 +60,6 @@ _COLUMNS = '''f.id, f.run_id, r.session_id, f.tool_call_id, f.path, f.before_art
 _JOINED = 'file_changes f JOIN runs r ON r.id=f.run_id LEFT JOIN artifacts a ON a.id=f.before_artifact'
 
 
-def migrate_file_changes(conn, progress=None):
-    """Version 26: the changes the file tools made, kept with their runs."""
-    for statement in SCHEMA:
-        conn.execute(statement)
-
-
 def state(path: str) -> Optional[str]:
     """What the resolved `path` holds now: the sha256 of its content, None for no file, or a mark no hash equals
     (its path now goes through a link; not a file, or not readable; larger than `files.FILE_BYTES`, not read)."""
@@ -278,4 +272,4 @@ def _named(row: dict, reason: Optional[str] = None) -> dict:
 
 
 __all__ = ['BEFORE_MEDIA', 'FAILED', 'FileChangeDatabase', 'KEPT', 'LOST', 'MOVED', 'PROTECTED', 'REASONS',
-           'REVERTED', 'SCHEMA', 'migrate_file_changes', 'protected', 'state']
+           'REVERTED', 'SCHEMA', 'protected', 'state']

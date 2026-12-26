@@ -1,6 +1,6 @@
 """The settings store: single values, allowed models, roles, values on hosts and models, and the layering rule.
 
-Version 18 creates the settings tables. A value is found from the bottom of the seven layers up
+A value is found from the bottom of the seven layers up
 (`settings_descriptors.LAYERS`); above the global layers only some keys may be set (Rule 1), and above the
 session a policy value may only be tightened (Rule 2). Rules and lists are read live: nothing here is cached.
 
@@ -25,12 +25,12 @@ from .settings_registry import default_registry
 from .store_common import Repository
 
 SET_BY = ('preferences', 'approval', 'command', 'import', 'default')
-# The built-in roles version 18 made; version 21 added the orchestrator, the model an agent's loop asks (`agent`), and
-# version 40 the planner, the model it asks while a run plans first (`agent.plan_first`, WP-289).
-ROLES_V18 = (('writer', 'chat'), ('judge', 'decision'), ('illustrator', 'image'), ('researcher', 'embedding'))
+# The built-in roles: among them the orchestrator, the model an agent's loop asks (`agent`), and the planner, the model it
+# asks while a run plans first (`agent.plan_first`, WP-289).
 ORCHESTRATOR = 'orchestrator'
 PLANNER = 'planner'
-BUILTIN_ROLES = (*ROLES_V18, (ORCHESTRATOR, 'chat'), (PLANNER, 'chat'))
+BUILTIN_ROLES = (('writer', 'chat'), ('judge', 'decision'), ('illustrator', 'image'), ('researcher', 'embedding'),
+                 (ORCHESTRATOR, 'chat'), (PLANNER, 'chat'))
 ROLE_KINDS = ('chat', 'decision', 'image', 'embedding')
 # The profiles given "any configured host" when the database is made; `mcp` allows nothing until the user adds some.
 ANY_HOST_PROFILES = ('tab', 'cli', 'agent')
@@ -44,6 +44,8 @@ PARTS = {'session': ('request', 'overrides', 'allowedModels', 'roles', 'agent'),
 SHORT_NAME = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
 SHORT_NAME_LENGTH = 32
 
+# `hosts.refusal_fallback`: whether a host lets another of its models answer a request its model declines, where its type can
+# (`Capabilities.refusal_fallback`). The approval rules' table is `rule_store`'s.
 SCHEMA = '''
 CREATE TABLE settings(
     key TEXT NOT NULL,
@@ -55,6 +57,7 @@ CREATE TABLE settings(
     PRIMARY KEY(key, profile)) WITHOUT ROWID;
 ALTER TABLE hosts ADD COLUMN is_paid INTEGER;
 ALTER TABLE hosts ADD COLUMN short_name TEXT;
+ALTER TABLE hosts ADD COLUMN refusal_fallback INTEGER NOT NULL DEFAULT 1;
 CREATE UNIQUE INDEX hosts_short_name ON hosts(short_name);
 CREATE TABLE allowed_models(
     id INTEGER PRIMARY KEY,
@@ -93,6 +96,12 @@ CREATE TABLE mcp_servers(
     added_ref TEXT,
     added_at REAL NOT NULL,
     updated_at REAL NOT NULL,
+    is_required INTEGER NOT NULL DEFAULT 0,
+    model_answers INTEGER NOT NULL DEFAULT 0,
+    contained INTEGER NOT NULL DEFAULT 0,
+    contained_folders TEXT NOT NULL DEFAULT '[]',
+    contained_network INTEGER NOT NULL DEFAULT 1,
+    roots INTEGER NOT NULL DEFAULT 0,
     CHECK((transport = 'stdio' AND command IS NOT NULL AND url IS NULL)
        OR (transport = 'http' AND url IS NOT NULL AND command IS NULL)));
 CREATE TABLE mcp_server_tools(
@@ -101,29 +110,6 @@ CREATE TABLE mcp_server_tools(
     is_enabled INTEGER NOT NULL DEFAULT 1,
     trust TEXT CHECK(trust IN ('ask', 'ask_writes', 'never_ask')),
     PRIMARY KEY(server_id, tool)) WITHOUT ROWID;
-CREATE TABLE approval_rules(
-    id INTEGER PRIMARY KEY,
-    kind TEXT NOT NULL CHECK(kind IN ('tool', 'mcp_tool', 'command')),
-    effect TEXT NOT NULL DEFAULT 'allow' CHECK(effect IN ('allow', 'deny')),
-    profile TEXT NOT NULL DEFAULT '' CHECK(profile IN ('', 'mcp')),
-    tool TEXT,
-    host_id TEXT REFERENCES hosts(id) ON DELETE CASCADE,
-    model TEXT,
-    server_id TEXT REFERENCES mcp_servers(id) ON DELETE CASCADE,
-    prefix TEXT,
-    added_by TEXT NOT NULL CHECK(added_by IN ('preferences', 'approval', 'command', 'import', 'default')),
-    added_ref TEXT,
-    added_profile TEXT,
-    added_at REAL NOT NULL,
-    last_used_at REAL,
-    CHECK((kind = 'tool' AND tool IS NOT NULL AND host_id IS NOT NULL AND model IS NOT NULL
-           AND server_id IS NULL AND prefix IS NULL)
-       OR (kind = 'mcp_tool' AND tool IS NOT NULL AND server_id IS NOT NULL
-           AND host_id IS NULL AND model IS NULL AND prefix IS NULL)
-       OR (kind = 'command' AND prefix IS NOT NULL
-           AND tool IS NULL AND host_id IS NULL AND model IS NULL AND server_id IS NULL)));
-CREATE UNIQUE INDEX approval_rules_key ON approval_rules(
-    profile, kind, ifnull(tool, ''), ifnull(host_id, ''), ifnull(model, ''), ifnull(server_id, ''), ifnull(prefix, ''));
 CREATE TABLE agent_folders(
     id INTEGER PRIMARY KEY,
     path TEXT NOT NULL UNIQUE,
@@ -132,7 +118,14 @@ CREATE TABLE agent_folders(
     environment TEXT NOT NULL DEFAULT '{}',
     added_by TEXT NOT NULL CHECK(added_by IN ('preferences', 'approval', 'command', 'import', 'default')),
     added_ref TEXT,
-    added_at REAL NOT NULL);
+    added_at REAL NOT NULL,
+    repositories TEXT,
+    git_held TEXT NOT NULL DEFAULT '[]',
+    show_secrets INTEGER NOT NULL DEFAULT 0,
+    seen TEXT,
+    instructions TEXT NOT NULL DEFAULT 'ask' CHECK(instructions IN ('ask', 'yes', 'no')),
+    skills TEXT NOT NULL DEFAULT 'ask' CHECK(skills IN ('ask', 'yes', 'no')),
+    skill_choices TEXT NOT NULL DEFAULT '{}');
 CREATE TABLE agent_folder_binds(
     folder_id INTEGER NOT NULL REFERENCES agent_folders(id) ON DELETE CASCADE,
     path TEXT NOT NULL,
@@ -164,11 +157,9 @@ def short_name_for(name, taken=()):
     return candidate
 
 
-def migrate_settings(conn, progress=None):
-    """Version 18: the settings tables, the hosts' short names, the default rows, and the indexes WP-12 found missing."""
-    for statement in SCHEMA.split(';'):
-        if statement.strip():
-            conn.execute(statement)
+def first_rows(conn):
+    """What the new tables begin with (`database.migrate_engine`): each host's short name, any configured host allowed to
+    the profiles that have it, and the built-in roles, unbound."""
     taken: list = []
     for row in conn.execute('SELECT id, name FROM hosts ORDER BY rowid').fetchall():
         taken.append(short_name_for(row[1], taken))
@@ -177,38 +168,7 @@ def migrate_settings(conn, progress=None):
     conn.executemany("INSERT INTO allowed_models(profile, host_id, model, added_by, added_at) VALUES (?, NULL, NULL, 'default', ?)",
                      [(profile, at) for profile in ANY_HOST_PROFILES])
     conn.executemany('INSERT INTO roles(name, kind, is_builtin, updated_at) VALUES (?, ?, 1, ?)',
-                     [(name, kind, at) for name, kind in ROLES_V18])
-
-
-# Version 34: whether a host lets another of its models answer a request its model declines, where its type can
-# (`Capabilities.refusal_fallback`): on for a new host and for every host kept before.
-REFUSAL_FALLBACK = 'ALTER TABLE hosts ADD COLUMN refusal_fallback INTEGER NOT NULL DEFAULT 1'
-
-
-def migrate_refusal_fallback(conn, progress=None):
-    """Version 34: each host's switch for another model answering a declined request, on for every host."""
-    conn.execute(REFUSAL_FALLBACK)
-
-
-def _builtin_role(conn, name: str) -> None:
-    """`name` made a built-in role of kind chat. A role of that name a person made becomes it: of kind chat, its
-    binding kept when it was a chat role's."""
-    at = time.time()
-    conn.execute("INSERT INTO roles(name, kind, is_builtin, updated_at) VALUES (?, 'chat', 1, ?) "
-                 "ON CONFLICT(name) DO UPDATE SET is_builtin=1, kind='chat', "
-                 "host_id=CASE WHEN roles.kind='chat' THEN roles.host_id END, "
-                 "model=CASE WHEN roles.kind='chat' THEN roles.model END, updated_at=excluded.updated_at",
-                 (name, at))
-
-
-def migrate_roles(conn, progress=None):
-    """Version 21: the orchestrator, a built-in role of kind chat (`_builtin_role`)."""
-    _builtin_role(conn, ORCHESTRATOR)
-
-
-def migrate_planner(conn, progress=None):
-    """Version 40: the planner, a built-in role of kind chat (`_builtin_role`), unbound."""
-    _builtin_role(conn, PLANNER)
+                     [(name, kind, at) for name, kind in BUILTIN_ROLES])
 
 
 class Resolved(NamedTuple):

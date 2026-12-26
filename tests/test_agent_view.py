@@ -152,7 +152,7 @@ class AgentCase(ToolCase):
 
     def old_conductor(self, window):
         """A Conductor's session from before one kind of agent (WP-268): run once, its settings then naming no
-        tools and Conductor's preset, as the upgrade to version 37 marks one that named neither (WP-270); opened
+        tools and Conductor's preset, as one that named neither is kept (WP-270); opened
         again."""
         tab = self.conductor(window)
         self.begin(tab, 'Look around.', answer('Looked.'))

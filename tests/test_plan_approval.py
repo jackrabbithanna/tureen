@@ -3,11 +3,9 @@ agent wrote the document, where its checklist has a step left, or where its answ
 the document; a short plain answer ends the run, which says that nothing was changed. The question names the version and
 holds none of the document's text; an answer for an older version is refused in words and the question stands; the
 approval names the version, which is never removed; a revision after the approval asks nothing; sent back, the next
-question is for the next version; the instructions with `write_plan` and without; and version 47's migration."""
-import contextlib
+question is for the next version; the instructions with `write_plan` and without."""
 import json
 import shutil
-import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -15,11 +13,9 @@ from unittest.mock import patch
 
 import engine_modes
 import test_engine
-from legacy_schema import database_at
 from src import run_store, run_words
 from src.agent import ask_user, loop, plan_document as documents, plan_first
 from src.agent import plan as plans
-from src.database import DatabaseManager
 from src.engine import events as ev
 from src.engine import names
 from src.engine import records as rec
@@ -291,50 +287,6 @@ class ReadsAsPlanTests(unittest.TestCase):
         self.assertTrue(plan_first.asks_on({'plan': [{'step': 'a', 'status': plans.PENDING}]}, False, ''))
         self.assertFalse(plan_first.asks_on({'plan': [{'step': 'a', 'status': plans.COMPLETED}]}, False, 'Done.'))
         self.assertFalse(plan_first.asks_on(None, False, 'Done.'))
-
-
-class MigrationTests(unittest.TestCase):
-    LONG = '€' * 30000
-
-    def test_an_approval_s_text_is_version_1_of_its_session_s_document(self):
-        """A store of version 46 with a session of each kind: approved with a text, with an empty one, with one over the
-        bound and not clean, not approved, and approved by a run that is not there."""
-        texts = {'text': 'The plan.', 'empty': '', 'long': '\x1b' + self.LONG, 'none': None, 'lost': 'The plan.'}
-        with tempfile.TemporaryDirectory() as folder:
-            path = str(Path(folder) / 'tureen.db')
-            with contextlib.closing(database_at(path, 46)) as older, older._get_conn() as conn:
-                for name, text in texts.items():
-                    approval = None if text is None else json.dumps({'at': 5.5, 'taskId': f'r-{name}', 'text': text})
-                    conn.execute('INSERT INTO sessions(id,kind,title,created_at,updated_at,plan_approval) '
-                                 "VALUES (?,'agent','T',1,1,?)", (name, approval))
-                    if name != 'lost':
-                        conn.execute('INSERT INTO runs(id,session_id,ordinal,kind,state,request,created_at,updated_at) '
-                                     "VALUES (?,?,0,'agent',?,'{}',1,1)", (f'r-{name}', name, rec.COMPLETED))
-                        conn.execute('INSERT INTO messages(uid,session_id,run_id,position,is_current,role) '
-                                     "VALUES (?,?,?,0,1,'user')", (f'm-{name}', name, f'r-{name}'))
-                conn.commit()
-            with contextlib.closing(sqlite3.connect(path)) as conn:
-                before = dict(conn.execute('SELECT id, plan_approval FROM sessions').fetchall())
-            with contextlib.closing(DatabaseManager(path)) as db:
-                self.assertEqual(db.upgraded_from, 46)
-                runs = db.runs
-                self.assertEqual(runs.plan_document('text'), {
-                    'version': 1, 'run_id': 'r-text', 'at': 5.5, 'size': 9, 'text': 'The plan.', 'superseded': False})
-                self.assertEqual(runs.get_session('text')['plan_approval'],
-                                 {'at': 5.5, 'taskId': 'r-text', 'text': 'The plan.', 'version': 1})
-                cut = runs.plan_document('long')
-                self.assertLessEqual(cut['size'], run_store.MOST_DOCUMENT_BYTES)
-                self.assertGreater(cut['size'], run_store.MOST_DOCUMENT_BYTES - 6)
-                self.assertTrue(cut['text'].startswith('\ufffd€') and cut['text'].endswith('€…'))
-                approval = runs.get_session('long')['plan_approval']
-                self.assertEqual((approval['version'], approval['text']), (1, '\x1b' + self.LONG))
-                for name in ('empty', 'none', 'lost'):
-                    with self.subTest(session=name):
-                        self.assertIsNone(runs.plan_document(name))
-                with db._get_conn() as conn:
-                    after = {row[0]: row[1] for row in conn.execute('SELECT id, plan_approval FROM sessions')}
-                for name in ('empty', 'none', 'lost'):
-                    self.assertEqual(after[name], before[name])
 
 
 if __name__ == '__main__':

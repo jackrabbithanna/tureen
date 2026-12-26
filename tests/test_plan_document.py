@@ -1,12 +1,10 @@
 """The plan document and `write_plan` (step 14, WP-330), without widgets: the store's versions, numbered and never reused,
-the oldest removed past 50 but one in `keep`, their bound, gone with the session; version 46's migration; the tool whole and
+the oldest removed past 50 but one in `keep`, their bound, gone with the session; the tool whole and
 by one passage, in words where it does not fit, over a restart; a version whose turn was made again, kept and marked but
 no longer the session's document; a sub-agent, a recipe, a chat and an outside client without it; the plan's one switch;
 never asked about, not counted, run while planning, refused by a deny rule; an activity without the text; the definition's
 size; `sessions/planDocument` and the export; and the person's own clearing, `sessions/clearPlanDocument` (WP-322b)."""
-import contextlib
 import json
-import sqlite3
 import tempfile
 import threading
 import unittest
@@ -14,7 +12,6 @@ from pathlib import Path
 
 import engine_modes
 from engine_kind import WAIT, until
-from legacy_schema import database_at
 from src import run_store, run_words, tool_run
 from src.agent import plan as plans
 from src.agent import plan_document as documents
@@ -39,7 +36,6 @@ from test_agent_subagents import SubagentCase, spawn, wait
 from test_chat_run import LoopCase, answering, call, done, piece
 from test_recipe_run import RecipeCase, prompted
 from test_tool_policy import PROFILES, call as policy_call, rule, settings
-from test_upgrade import kept, kept_after
 
 WHOLE = '# Tidy the notes\n\nGoal: one list.\n\n## Open\n\nNothing.\n'
 SECOND = WHOLE.replace('one list', 'two lists')
@@ -175,24 +171,6 @@ class StoreTests(unittest.TestCase):
         self.runs.delete_session('s')
         with self.db._get_conn() as conn:
             self.assertEqual(conn.execute('SELECT count(*) FROM plan_documents').fetchone()[0], 0)
-
-
-class MigrationTests(unittest.TestCase):
-    def test_a_version_45_store_keeps_every_row_and_gains_an_empty_table(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = str(Path(folder) / 'tureen.db')
-            with contextlib.closing(database_at(path, 45)) as older, older._get_conn() as conn:
-                for name in ('a', 'b'):
-                    conn.execute('INSERT INTO sessions(id,kind,title,created_at,updated_at) '
-                                 "VALUES (?,'agent','T',1,1)", (name,))
-                conn.commit()
-            with contextlib.closing(sqlite3.connect(path)) as conn:
-                before = kept(conn)
-            self.assertNotIn('plan_documents', before)
-            with contextlib.closing(DatabaseManager(path)) as db, db._get_conn() as conn:
-                self.assertEqual(db.upgraded_from, 45)
-                self.assertEqual(kept_after(conn, before), before)
-                self.assertEqual(conn.execute('SELECT count(*) FROM plan_documents').fetchone()[0], 0)
 
 
 class WordsTests(unittest.TestCase):

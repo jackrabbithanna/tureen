@@ -1471,7 +1471,7 @@ class DocumentTests(ChatCase):
 
     def test_a_pdf_stored_with_no_pages_is_counted_when_first_sent_and_the_count_kept(self):
         first = self.made('Look', settings=self.reading(), images=[encoded()])
-        with self.db._get_conn() as conn:  # as a session kept before version 35 holds it
+        with self.db._get_conn() as conn:  # as one the daemon could not count is kept
             conn.execute("UPDATE artifacts SET pages=NULL WHERE media_type='application/pdf'")
             conn.commit()
         self.assertEqual(self.pdfs(), [None])

@@ -1586,7 +1586,7 @@ def _this_turns(context, artifact_id):
 
 def _document(context, document):
     """A PDF of the context as it is sent, `{data, pages}`; None for an earlier turn's that is gone or cannot be read.
-    One stored with no pages (kept before version 35, or one the daemon could not read as it was stored) is counted
+    One stored with no pages (one the daemon could not read as it was stored) is counted
     here, where its bytes are read anyway, and the count kept on its row, so it is counted once; one of this turn's
     that cannot be read fails the run in words (`Unreadable`), one of this turn's that is gone too (KeyError)."""
     try:

@@ -404,7 +404,7 @@ class ChatViewTests(ViewCase):
                                         {'role': 'user', 'content': 'How bright?'}])
         self.assertIsNone(store_reads.get_draft(self.storage, draft_id))
         self.assertEqual(tab.chat_input.entry.read_draft(), '')
-        # The session is the sidebar's chat, titled by its first prompt; the old tables are gone (version 19).
+        # The session is the sidebar's chat, titled by its first prompt; the old tables are gone (version 47).
         self.assertEqual(tab.strategy.chat_id, tab.session_id)
         self.assertEqual(tab.title, 'How bright?')
         pump_until(lambda: tab.session_id in window.sections['chats'].history.chat_rows, timeout=WAIT)

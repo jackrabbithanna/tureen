@@ -1,8 +1,8 @@
 """The remembered answers to approvals (`approval_rules`): adding one, finding those that match a call, listing,
 removing and marking one used.
 
-Version 20 rebuilds the table that version 18 made, since SQLite cannot change a CHECK: a fourth kind, `site`, for
-a tool's calls to one host name, and a `tool` rule that names no host and no model, for a tool that uses none.
+Four kinds: `tool`, which names a host and a model, or neither for a tool that uses none; `mcp_tool`, an outside
+server's tool; `command`, by its first words; and `site`, a tool's calls to one host name.
 
 A rule with the profile '' covers the user's own work (tabs, commands, agent runs), and never an outside MCP
 client; one with `mcp` covers only those (S19). A `deny` wins over an `allow`. Rules are read live: nothing here is
@@ -53,19 +53,6 @@ TABLE = '''CREATE TABLE approval_rules(
 INDEX = '''CREATE UNIQUE INDEX approval_rules_key ON approval_rules(
     profile, kind, ifnull(tool, ''), ifnull(host_id, ''), ifnull(model, ''), ifnull(server_id, ''), ifnull(prefix, ''),
     ifnull(site, ''))'''
-# The columns version 18 made, copied whole into version 20's table.
-KEPT = ', '.join(name for name in COLUMNS if name != 'site')
-
-
-def migrate_rules(conn, progress=None):
-    """Version 20: `approval_rules` made again with the `site` kind and a tool rule with no model, every row kept
-    with its id. The old table is renamed first, so the new one's SQL is written as `TABLE` is."""
-    conn.execute('DROP INDEX approval_rules_key')
-    conn.execute('ALTER TABLE approval_rules RENAME TO approval_rules_v18')
-    conn.execute(TABLE)
-    conn.execute(f'INSERT INTO approval_rules({KEPT}) SELECT {KEPT} FROM approval_rules_v18')
-    conn.execute('DROP TABLE approval_rules_v18')
-    conn.execute(INDEX)
 
 
 def verdict(rules: Iterable[dict]) -> Optional[str]:

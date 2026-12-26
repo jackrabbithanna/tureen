@@ -21,7 +21,6 @@ import test_daemon
 import test_engine
 from engine_kind import WAIT, until
 from host_kit import MemoryKeys
-from legacy_schema import database_at
 from src import mcp_servers
 from src.database import DatabaseManager
 from src.engine import own
@@ -344,7 +343,7 @@ class ServerStoreTests(StoreCase):
         self.assertEqual(self.registered(server['id']), {})
 
 
-class MigrationTests(StoreCase):
+class SchemaTests(StoreCase):
     def version(self, path):
         with sqlite3.connect(path) as conn:
             return conn.execute('PRAGMA user_version').fetchone()[0]
@@ -355,9 +354,7 @@ class MigrationTests(StoreCase):
             table, = conn.execute("SELECT sql FROM sqlite_master WHERE name='mcp_server_tool_list'").fetchone()
             columns = {row['name']: (row['type'], row['notnull'], row['dflt_value'])
                        for row in conn.execute('PRAGMA table_info(mcp_servers)')}
-        # Versions 24's and 25's columns where SQLite's ALTER TABLE puts them, and 24's index.
-        self.assertEqual(table, mcp_servers.TOOL_LIST.replace(
-            'accepted_at REAL,', 'accepted_at REAL, registered TEXT, accepted_definition TEXT,'))
+        self.assertEqual(table, mcp_servers.TOOL_LIST)
         with self.db._get_conn() as conn:
             self.assertIsNotNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='mcp_server_tool_list_registered'")
                                  .fetchone())
@@ -366,88 +363,6 @@ class MigrationTests(StoreCase):
         self.assertEqual((columns['contained'], columns['contained_folders'], columns['contained_network']),
                          (('INTEGER', 1, '0'), ('TEXT', 1, "'[]'"), ('INTEGER', 1, '1')))
         self.assertEqual(columns['roots'], ('INTEGER', 1, '0'))
-
-    @staticmethod
-    def kept_at(old) -> dict:
-        """A stdio server written into an older store as its own columns stood (the store's code writes today's)."""
-        with old._get_conn() as conn:
-            conn.execute("INSERT INTO mcp_servers(id, name, transport, command, added_by, added_at, updated_at) "
-                         "VALUES ('fs1', 'fs', 'stdio', 'fs-server', 'preferences', 1, 2)")
-            conn.commit()
-        return {'id': 'fs1'}
-
-    def test_a_store_at_version_23_gives_each_kept_tool_its_name(self):
-        self.db.close()
-        for path in self.folder.glob('tureen.db*'):
-            path.unlink()
-        old = database_at(self.path, 23)
-        server = self.kept_at(old)
-        with old._get_conn() as conn:
-            for tool in ('read.file', 'read_file', 'write'):
-                conn.execute("INSERT INTO mcp_server_tool_list(server_id, tool, definition, fingerprint, accepted, "
-                             "read_at) VALUES (?, ?, '{}', 'a', 'a', 1)", (server['id'], tool))
-            conn.commit()
-        old.close()
-        upgraded = self.open()
-        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (SCHEMA_VERSION, 23))
-        self.assertEqual({row['tool']: (row['registered'], row['mark']) for row in upgraded.servers.tool_list(server['id'])},
-                         {'read.file': ('read_file_2', None), 'read_file': ('read_file', None), 'write': ('write', None)})
-        upgraded.close()
-
-    def test_a_store_at_version_24_keeps_each_accepted_definition_where_it_is_still_what_was_accepted(self):
-        self.db.close()
-        for path in self.folder.glob('tureen.db*'):
-            path.unlink()
-        old = database_at(self.path, 24)
-        server = self.kept_at(old)
-        with old._get_conn() as conn:
-            for tool, fingerprint, accepted in (('same', 'a', 'a'), ('changed', 'b2', 'b'), ('new', 'c', None)):
-                conn.execute("INSERT INTO mcp_server_tool_list(server_id, tool, definition, fingerprint, accepted, "
-                             "read_at, registered) VALUES (?, ?, ?, ?, ?, 1, ?)",
-                             (server['id'], tool, json.dumps({'name': tool, 'description': 'Said.'}), fingerprint,
-                              accepted, tool))
-            conn.commit()
-        old.close()
-        upgraded = self.open()
-        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (SCHEMA_VERSION, 24))
-        self.assertEqual({row['tool']: (row['mark'], row['accepted_definition'])
-                          for row in upgraded.servers.tool_list(server['id'])},
-                         {'same': (None, {'name': 'same', 'description': 'Said.'}), 'changed': ('changed', None),
-                          'new': ('new', None)})
-        upgraded.close()
-
-    def test_a_store_at_version_22_upgrades_and_keeps_its_rows(self):
-        self.db.close()
-        for path in self.folder.glob('tureen.db*'):
-            path.unlink()
-        old = database_at(self.path, 22)
-        with old._get_conn() as conn:
-            conn.execute("INSERT INTO mcp_servers(id, name, transport, command, environment, added_by, added_at, "
-                         "updated_at) VALUES ('s1', 'kept', 'stdio', 'kept-server', '{\"A\": \"b\"}', 'preferences', "
-                         "1, 2)")
-            conn.execute("INSERT INTO mcp_server_tools(server_id, tool, is_enabled) VALUES ('s1', 'search', 0)")
-            conn.commit()
-        old.rules.add('mcp_tool', tool='search', server_id='s1')
-        with old._get_conn() as conn:
-            self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='mcp_server_tool_list'").fetchone())
-        old.close()
-        self.assertEqual(self.version(self.path), 22)
-        upgraded = self.open()
-        self.assertIn(f'.pre-v{SCHEMA_VERSION}-', upgraded.backup_path)
-        self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (SCHEMA_VERSION, 22, 22))
-        kept = upgraded.servers.get('s1')
-        self.assertEqual((kept['name'], kept['command'], kept['environment'], kept['is_required'],
-                          kept['model_answers'], kept['added_at']), ('kept', 'kept-server', {'A': 'b'}, False, False, 1.0))
-        self.assertEqual(len(upgraded.servers.tool_switches('s1')), 1)
-        self.assertEqual(len(upgraded.rules.rules(kind='mcp_tool')), 1)
-        self.assertEqual(upgraded.servers.tool_list('s1'), [])
-        # The row keeps its place in the schema: the cascade from the server still runs.
-        self.assertTrue(upgraded.servers.remove('s1'))
-        self.assertEqual(upgraded.rules.rules(kind='mcp_tool'), [])
-        upgraded.close()
-        again = self.open()
-        self.assertIsNone(again.backup_path)
 
 
 class Logged(logging.Handler):

@@ -1,4 +1,4 @@
-"""The warning on the first start after version 19 removed the old sessions, through the application's own start."""
+"""The warning on the first start after version 47 removed the old sessions, through the application's own start."""
 import contextlib
 import sqlite3
 import unittest
@@ -9,7 +9,6 @@ from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gio, Gtk
 
-from legacy_schema import database_at
 from provider_fixture import provider_patch
 from src import database
 from src.database import DatabaseManager
@@ -173,14 +172,14 @@ class UpgradeWarningTests(UpgradeCase):
         self.assertIsNone(self.storage.owed_notice())
 
     def test_an_upgrade_that_removes_no_sessions_shows_the_upgrade_notice(self):
-        database_at(self.path, 20).close()
+        DatabaseManager(str(self.path)).close()
         window, presented = self.start(LATER)
         self.assertEqual([dialog.get_heading() for dialog in presented], [UPGRADED])
         self.assertIn(self.storage.backup_path, presented[0].get_body())
         self.assertIsNone(self.storage.owed_notice())
 
     def test_the_upgrade_notice_is_given_until_a_window_has_shown_it(self):
-        database_at(self.path, 20).close()
+        DatabaseManager(str(self.path)).close()
         window, presented = self.start(LATER)
         engine = window.context.engine
         # Asked again before it was read (an answer lost, a window closed first): given again.

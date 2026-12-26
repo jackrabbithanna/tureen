@@ -2,21 +2,18 @@
 for each of its tools (`mcp_server_tools`), and its tool list as last read, with the fingerprint the user accepted
 for each tool (`mcp_server_tool_list`).
 
-Version 23 adds to the server's row whether it is required (a run fails when it does not start) and whether the
-agent's model may answer its questions (off), and makes the tool list's table. Nothing wrote the server tables before
-it, so a row there before is taken as it is, with both off. Version 24 gives each tool in the list the part of the name
-it is registered under (`registered`, see below). Version 25 keeps the definition the user accepted beside its
-fingerprint (`accepted_definition`), so that what changed since can be shown; a tool accepted before has the one kept
-as its own when it is still what was accepted. Version 29 gives a server started over stdio a sandbox (step 7,
-WP-188): whether it runs contained (`contained`, off) and the further folders its sandbox shows (`contained_folders`, a
+A server's row says whether it is required (a run fails when it does not start) and whether the agent's model may
+answer its questions (off). Each tool in the list has the part of the name it is registered under (`registered`, see
+below), and the definition the user accepted beside its fingerprint (`accepted_definition`), so that what changed since
+can be shown. A server started over stdio may have a sandbox (step 7, WP-188): whether it runs contained (`contained`, off) and the further folders its sandbox shows (`contained_folders`, a
 list of `{"path", "write"}`, read-only unless `write`); a server reached over HTTP has neither. Each folder is a full
 path, given once, at most `MOST_CONTAINED`; whether it exists and may be given (`tools.contain.server_folder_fault`)
-is the engine's to ask as it is given, since that reads the file system. Version 32 gives that sandbox a switch for
-the network (step 9, WP-224): `contained_network`, on, for every server kept before as for a new one; off, a contained
+is the engine's to ask as it is given, since that reads the file system. That sandbox has a switch for the network
+(step 9, WP-224): `contained_network`, on for a new server; off, a contained
 server's sandbox has no network. A server over HTTP keeps the switch but nothing reads it, so that one moved from stdio
-to HTTP is not refused for a switch the window no longer shows. Version 33 gives every server a switch for telling it
-the folders of an agent's run that asks while one of its calls waits (step 9, WP-232): `roots`, off, for every
-server kept before as for a new one; read as a connection opens, where the client declares it (`mcp.client`). It is
+to HTTP is not refused for a switch the window no longer shows. Every server has a switch for telling it
+the folders of an agent's run that asks while one of its calls waits (step 9, WP-232): `roots`, off for a new
+server; read as a connection opens, where the client declares it (`mcp.client`). It is
 not part of what makes a server another program.
 
 **Registered names.** A tool is registered as `server__part` (`tools.mcp`). Its part is given when the tool is first
@@ -100,6 +97,8 @@ MOST_CONTAINED = 16
 # A change of these makes the server another program (S21).
 PROGRAM = ('command', 'arguments', 'url')
 
+# `registered` is the part of its registered name each tool keeps, unique within its server; `accepted_definition` the
+# definition the user accepted, beside its fingerprint.
 TOOL_LIST = '''CREATE TABLE mcp_server_tool_list(
     server_id TEXT NOT NULL REFERENCES mcp_servers(id) ON DELETE CASCADE,
     tool TEXT NOT NULL,
@@ -109,73 +108,15 @@ TOOL_LIST = '''CREATE TABLE mcp_server_tool_list(
     left_out TEXT,
     read_at REAL NOT NULL,
     accepted_at REAL,
+    registered TEXT,
+    accepted_definition TEXT,
     PRIMARY KEY(server_id, tool)) WITHOUT ROWID'''
-MIGRATION = ('ALTER TABLE mcp_servers ADD COLUMN is_required INTEGER NOT NULL DEFAULT 0',
-             'ALTER TABLE mcp_servers ADD COLUMN model_answers INTEGER NOT NULL DEFAULT 0',
-             TOOL_LIST)
-
-
-def migrate_mcp_servers(conn, progress=None):
-    """Version 23: whether a server is required and whether the model may answer it, and each server's tool list."""
-    for statement in MIGRATION:
-        conn.execute(statement)
-
-
-# Version 24: the part of its registered name each tool keeps, unique within its server.
-REGISTERED = ('ALTER TABLE mcp_server_tool_list ADD COLUMN registered TEXT',
-              'CREATE UNIQUE INDEX mcp_server_tool_list_registered ON mcp_server_tool_list(server_id, registered)')
+TOOL_LIST_INDEX = ('CREATE UNIQUE INDEX mcp_server_tool_list_registered '
+                   'ON mcp_server_tool_list(server_id, registered)')
 # A registered name's length at most, and the join of its server's name and its part.
 REGISTERED_LENGTH = 64
 JOIN = '__'
 _OUTSIDE_CHARACTER = re.compile(r'[^A-Za-z0-9_-]')
-
-
-def migrate_tool_names(conn, progress=None):
-    """Version 24: each kept tool's registered name, given as to a list kept for the first time."""
-    for statement in REGISTERED:
-        conn.execute(statement)
-    for server_id, name in conn.execute('SELECT id, name FROM mcp_servers').fetchall():
-        _fit_names(conn, server_id, name)
-
-
-# Version 25: the definition the user accepted, beside its fingerprint.
-ACCEPTED_DEFINITION = ('ALTER TABLE mcp_server_tool_list ADD COLUMN accepted_definition TEXT',
-                       'UPDATE mcp_server_tool_list SET accepted_definition=definition WHERE accepted=fingerprint')
-
-
-def migrate_accepted_definitions(conn, progress=None):
-    """Version 25: the definition each tool was accepted as, where what is kept is still it."""
-    for statement in ACCEPTED_DEFINITION:
-        conn.execute(statement)
-
-
-# Version 29: a stdio server's sandbox (WP-188).
-SANDBOX = ('ALTER TABLE mcp_servers ADD COLUMN contained INTEGER NOT NULL DEFAULT 0',
-           "ALTER TABLE mcp_servers ADD COLUMN contained_folders TEXT NOT NULL DEFAULT '[]'")
-
-
-def migrate_server_sandbox(conn, progress=None):
-    """Version 29: whether each server runs in a sandbox, off for every one kept before, and its further folders."""
-    for statement in SANDBOX:
-        conn.execute(statement)
-
-
-# Version 32: whether a contained server's sandbox has the network (WP-224); every server kept before keeps it.
-SANDBOX_NETWORK = 'ALTER TABLE mcp_servers ADD COLUMN contained_network INTEGER NOT NULL DEFAULT 1'
-
-
-def migrate_server_network(conn, progress=None):
-    """Version 32: whether each server's sandbox has the network, on for every one kept before."""
-    conn.execute(SANDBOX_NETWORK)
-
-
-# Version 33: whether a server is told the folders of an agent's run (WP-232); off for every server kept before.
-ROOTS = 'ALTER TABLE mcp_servers ADD COLUMN roots INTEGER NOT NULL DEFAULT 0'
-
-
-def migrate_server_roots(conn, progress=None):
-    """Version 33: whether each server is told the folders of an agent's run, off for every one kept before."""
-    conn.execute(ROOTS)
 
 
 def outside_part(tool: str) -> str:

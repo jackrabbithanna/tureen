@@ -8,8 +8,8 @@ Its run is an agent's with a working folder: the OS tools, the folder's rules in
 `system` after them, its folders the request's alone, refused in an agent's run's own words without one a grant
 holds; the recipe's `tools` narrow the OS tools as any; nothing it says loosens what an agent's run asks about. A
 command's folder granted for the run alone (`runGrants`) is checked as an agent's is. A recipe that works in no folder
-is given none and runs as before. No run's record keeps a preset. A database of version 36 opens at 47 with its
-sessions, drafts and recipes running with the tools they had. A recipe's check (WP-231) runs after the answer through
+is given none and runs as before. No run's record keeps a preset. Sessions, drafts
+and recipes kept with either preset run with the tools they had. A recipe's check (WP-231) runs after the answer through
 the executor as the model's call would, is given back to the model while it fails within its tries, and fails the run
 with the code `check` past them or where it did not run."""
 import json
@@ -19,13 +19,12 @@ import unittest
 
 import test_tool_run
 from src.agent import loop, presets, recipe, request
+from src.database import DatabaseManager
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.errors import ClientNotPermittedError, FolderRefusedError, InvalidParamsError
 from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE
-from src.search_reader import SCHEMA_VERSION
 from test_chat_run import answering, call, done, piece
-from legacy_schema import database_at
 from test_new_agent import BY_RULE, NOTES, OS_TOOLS, NewAgentCase
 from test_recipe_run import RecipeCase, prompted, steps
 
@@ -635,21 +634,20 @@ class CheckLimitTests(CheckCase):
         self.assertEqual(seen, {(False, rec.FAILED), (True, rec.COMPLETED), (True, rec.FAILED)})
 
 
-class UpgradedTests(Case):
-    """WP-270's upgrade: a database of version 36 holding an agent session of before with no request, one that names
-    Conductor's preset and tools, one with the New Agent's preset and a folder, a draft of each, and a stored recipe of
-    each preset, opened at version 47 as the runtime opens it: each session and recipe runs with the tools it had, and
-    each draft names what it named, the one that named nothing marked with Conductor's preset (`test_upgrade` has the
-    migration's own test; `test_agent_view`, the window's reading of the marks)."""
+class KeptPresetTests(Case):
+    """WP-270: a store holding agent sessions kept with Conductor's preset, bare and with tools named, and with the New
+    Agent's and a folder, a draft of each, and a stored recipe of each preset, opened as the runtime opens it: each
+    session and recipe runs with the tools it had, and each draft names what it named (`test_agent_view` has the
+    window's reading of them)."""
 
     def open(self):
         if not getattr(self, 'kept', False):
             self.kept = True
-            older = database_at(os.path.join(self.folder, 'tureen.db'), 36)
+            older = DatabaseManager(os.path.join(self.folder, 'tureen.db'))
             try:
                 with older._get_conn() as conn:
                     for name, settings in (
-                            ('bare', {}),
+                            ('bare', {'request': {'kind': 'agent', 'preset': presets.CONDUCTOR}}),
                             ('named', {'request': {'kind': 'agent', 'preset': presets.CONDUCTOR,
                                                    'tools': ['kit_read']}}),
                             ('foldered', {'request': {'kind': 'agent', 'preset': presets.AGENT, 'folder': self.work}})):
@@ -657,7 +655,7 @@ class UpgradedTests(Case):
                                      "updated_at) VALUES (?, 'agent', ?, 0, 'window', ?, 1, 1)",
                                      (name, name, json.dumps(settings)))
                     for name, settings in (
-                            ('bare', {'target': None, 'tools': None}),
+                            ('bare', {'target': None, 'tools': None, 'preset': presets.CONDUCTOR}),
                             ('named', {'preset': presets.CONDUCTOR, 'tools': ['kit_read']}),
                             ('foldered', {'preset': presets.AGENT, 'folder': self.work, 'tools': None})):
                         conn.execute("INSERT INTO drafts(id, mode, session_id, text, settings, targets, revision, "
@@ -678,7 +676,6 @@ class UpgradedTests(Case):
         self.assertIn(presets.PLAN, conductor)
         self.assertLessEqual({'read', 'edit', 'shell'}, set(foldered))
         with self.db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
             sessions = {row[0]: json.loads(row[1]) for row in conn.execute('SELECT id, settings FROM sessions')}
             drafts = {row[0]: json.loads(row[1]) for row in conn.execute('SELECT id, settings FROM drafts')}
         self.assertEqual(sessions, {

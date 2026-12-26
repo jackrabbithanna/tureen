@@ -1,4 +1,4 @@
-"""The settings store: version 18's tables (`approval_rules` as version 20 made it again), the descriptors, the layering
+"""The settings store: its tables, the descriptors, the layering
 rule, and the change notice."""
 import gettext
 import json
@@ -13,21 +13,20 @@ from pathlib import Path
 from unittest.mock import patch
 
 from legacy_schema import database_at, old_host
-from src import database, settings_policy, settings_registry
+from src import settings_policy, settings_registry
 from src.agent import blocks
-from src.database import DatabaseManager, DatabaseUpgradeError
+from src.database import DatabaseManager
 from src.providers.registry import PROVIDERS
 from src.settings_descriptors import (GENERAL, LAYERS, Descriptor, Group, InvalidValue, LooserValue, MalformedSettings, NotOverridable,
                                       NotPerProfile, Registry, SettingRefused, UnknownSetting, validate)
 from src.settings_registry import default_registry
 from src.allowed_entries import merged
-from src.settings_store import SHORT_NAME, Resolved, SettingsChange, SkipRefused, migrate_settings, short_name_for
+from src.settings_store import SHORT_NAME, Resolved, SettingsChange, SkipRefused, short_name_for
 from src.search_reader import SCHEMA_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# The SQL of the storage schema's "Settings" section, as the page writes it, `approval_rules` as of version 20 and
-# `mcp_servers` as of version 23, its two columns where SQLite's ALTER TABLE puts them.
+# The SQL of the storage schema's "Settings" section, as the page writes it.
 PAGE_SQL = '''
 CREATE TABLE settings(
     key TEXT NOT NULL,
@@ -280,18 +279,18 @@ class Fixture(unittest.TestCase):
 
 
 class MigrationTests(Fixture):
-    def version_17(self, names):
-        """A database as version 17 stored it, with hosts of these names, in place of the one `setUp` made."""
+    def version_16(self, names):
+        """A database as version 16 stored it, with hosts of these names, in place of the one `setUp` made."""
         self.db.close()
         for path in Path(self.temp.name).glob('tureen.db*'):
             path.unlink()
-        old = database_at(self.path, 17)
+        old = database_at(self.path, 16)
         with old._get_conn() as conn:
             for index, name in enumerate(names):
                 old_host(conn, f'h{index}', name)
             conn.commit()
         old.close()
-        self.assertEqual(self.version(self.path), 17)
+        self.assertEqual(self.version(self.path), 16)
 
     def test_a_new_database_has_the_tables_and_indexes_as_the_page_writes_them(self):
         self.assertEqual(self.version(self.path), SCHEMA_VERSION)
@@ -325,11 +324,11 @@ class MigrationTests(Fixture):
         with again._get_conn() as conn:
             self.assertEqual(defaults(conn), made)
 
-    def test_an_upgrade_from_version_17_names_every_host_and_writes_the_defaults(self):
-        self.version_17(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
+    def test_an_upgrade_from_version_16_names_every_host_and_writes_the_defaults(self):
+        self.version_16(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
         db = self.open()
         self.assertIn(f'.pre-v{SCHEMA_VERSION}-', db.backup_path)
-        self.assertEqual(self.version(db.backup_path), 17)
+        self.assertEqual(self.version(db.backup_path), 16)
         self.assertEqual(self.version(self.path), SCHEMA_VERSION)
         names = [db.settings.short_name(f'h{index}') for index in range(6)]
         self.assertEqual(names, ['local-ollama', 'local-ollama-2', 'lm-studio-10-0-0-136', 'host', 'host-2', 'local-ollama-3'])
@@ -342,95 +341,14 @@ class MigrationTests(Fixture):
         self.assertIsNone(again.backup_path)
         self.assertEqual([again.settings.short_name(f'h{index}') for index in range(6)], names)
 
-    def version_20(self, rows=()):
-        """A database as version 20 left it, with `rows` (name, kind, host id, model) among its roles."""
-        self.db.close()
-        for path in Path(self.temp.name).glob('tureen.db*'):
-            path.unlink()
-        old = database_at(self.path, 20)
-        old.hosts.add_host('h', 'Local', 'http://localhost:11434', False, 'ollama')
-        with old._get_conn() as conn:
-            conn.executemany('INSERT INTO roles(name, kind, host_id, model, updated_at) VALUES (?, ?, ?, ?, 1)', rows)
-            conn.commit()
-        old.close()
-        self.assertEqual(self.version(self.path), 20)
-
-    def roles_of(self, db):
-        return [(r['name'], r['kind'], r['host_id'], r['model'], r['is_builtin']) for r in db.settings.roles()]
-
-    def test_version_21_adds_the_orchestrator_once_whatever_path_the_database_took(self):
-        self.version_20()
-        upgraded = self.open()
-        self.assertIn(f'.pre-v{SCHEMA_VERSION}-', upgraded.backup_path)
-        self.assertEqual(self.version(self.path), SCHEMA_VERSION)
-        roles = self.roles_of(upgraded)
-        self.assertEqual([role for role in roles if role[0] == 'orchestrator'], [('orchestrator', 'chat', None, None, 1)])
-        fresh = DatabaseManager(str(Path(self.temp.name) / 'fresh.db'))
-        self.addCleanup(fresh.close)
-        self.assertEqual(self.roles_of(fresh), roles)
-        upgraded.close()
-        self.assertEqual(self.roles_of(self.open()), roles)  # a second start adds nothing
-
-    def test_a_role_a_person_named_orchestrator_becomes_the_built_in_one(self):
-        for kind, bound in (('chat', ('h', 'm')), ('image', (None, None))):
-            with self.subTest(kind=kind):
-                self.version_20([('orchestrator', kind, 'h', 'm')])
-                db = self.open()
-                self.assertEqual([role for role in self.roles_of(db) if role[0] == 'orchestrator'],
-                                 [('orchestrator', 'chat', *bound, 1)])
-                db.close()
-
-    def test_version_40_adds_the_planner_unbound_and_a_person_s_planner_becomes_it(self):
-        for rows, bound in (((), (None, None)), ((('planner', 'chat', 'h', 'm'),), ('h', 'm')),
-                            ((('planner', 'image', 'h', 'm'),), (None, None))):
-            with self.subTest(rows=rows):
-                self.db.close()
-                for path in Path(self.temp.name).glob('tureen.db*'):
-                    path.unlink()
-                old = database_at(self.path, 39)
-                old.hosts.add_host('h', 'Local', 'http://localhost:11434', False, 'ollama')
-                with old._get_conn() as conn:
-                    conn.executemany('INSERT INTO roles(name, kind, host_id, model, updated_at) VALUES (?, ?, ?, ?, 1)',
-                                     rows)
-                    conn.commit()
-                old.close()
-                self.assertEqual(self.version(self.path), 39)
-                db = self.open()
-                self.assertIn(f'.pre-v{SCHEMA_VERSION}-', db.backup_path)
-                self.assertEqual(self.version(self.path), SCHEMA_VERSION)
-                self.assertEqual([role for role in self.roles_of(db) if role[0] == 'planner'],
-                                 [('planner', 'chat', *bound, 1)])
-                self.assertEqual(len([role for role in self.roles_of(db) if role[4]]), 6)
-                db.close()
-                again = self.open()
-                self.assertIsNone(again.backup_path)
-                again.close()
-
     def test_a_second_start_changes_nothing(self):
-        self.version_17(['First'])
+        self.version_16(['First'])
         with self.open()._get_conn() as conn:
             before = schema(conn), [tuple(r) for r in conn.execute('SELECT * FROM allowed_models')]
         again = self.open()
         self.assertIsNone(again.backup_path)
         with again._get_conn() as conn:
             self.assertEqual((schema(conn), [tuple(r) for r in conn.execute('SELECT * FROM allowed_models')]), before)
-
-    def test_a_failed_upgrade_leaves_version_17_and_a_backup(self):
-        self.version_17(['Kept'])
-
-        def fail(conn, progress=None):
-            migrate_settings(conn)
-            raise ValueError('injected failure')
-        with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:16] + [fail]):
-            with self.assertRaises(DatabaseUpgradeError) as caught:
-                DatabaseManager(self.path)
-        self.assertTrue(Path(caught.exception.backup_path).exists())
-        self.assertEqual(self.version(self.path), 17)
-        with sqlite3.connect(self.path) as conn:
-            self.assertFalse({row[0] for row in conn.execute('SELECT name FROM sqlite_master')} & {'settings', 'roles', 'hosts_short_name'})
-            self.assertNotIn('short_name', [row[1] for row in conn.execute('PRAGMA table_info(hosts)')])
-        db = self.open()
-        self.assertEqual(db.settings.short_name('h0'), 'kept')
 
 
 class GuaranteeTests(Fixture):

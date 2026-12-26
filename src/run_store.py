@@ -1,7 +1,7 @@
 """The run store: sessions, their runs' event logs, artifacts, and the rows derived from them.
 
-Version 17 creates its tables. Four of today's tables had the names the new ones take, so they are
-renamed first and kept under `legacy_` names while the types moved; version 19 drops them.
+Version 47 makes its tables (`database.migrate_engine`). Four of them take the names of the old sessions' tables, which it
+drops first.
 
 A run's log holds the AG-UI events it stored, numbered by `sequence`; `run_changes` holds what A2A saw,
 numbered by `generation`, which the store writes into each change it keeps. An event, the change it brings and
@@ -23,19 +23,21 @@ from .history import QUICK
 from .run_derived import DERIVING, READ, SEARCHED, Fold, fold_run
 from .store_common import Repository
 
-# Today's tables that the new schema takes the names of.
-LEGACY = ('messages', 'drafts', 'title_search', 'message_search')
-
+# A session's origin: the history's (`window`), a command's (`cli`), an outside client's (`mcp`), and a quick ask's
+# (`history.QUICK`), which no list shows. `plan_approval` is the approval of its plan, `{at, taskId, text, version}` as
+# JSON, which the engine alone writes (`approve_plan`, `clear_plan_approval`); null for a session with none. An artifact's
+# `pages` are a PDF's, kept as it is stored; null for every other.
 SCHEMA = '''
 CREATE TABLE sessions(
     id TEXT PRIMARY KEY,
     kind TEXT NOT NULL,
     title TEXT NOT NULL,
     is_pinned INTEGER NOT NULL DEFAULT 0,
-    origin TEXT NOT NULL DEFAULT 'window' CHECK(origin IN ('window', 'cli', 'mcp')),
+    origin TEXT NOT NULL DEFAULT 'window' CHECK(origin IN ('window', 'cli', 'mcp', 'quick')),
     settings TEXT NOT NULL DEFAULT '{}',
     created_at REAL NOT NULL,
-    updated_at REAL NOT NULL);
+    updated_at REAL NOT NULL,
+    plan_approval TEXT);
 CREATE INDEX sessions_recent ON sessions(is_pinned DESC, updated_at DESC, id);
 CREATE TABLE runs(
     id TEXT PRIMARY KEY,
@@ -82,7 +84,8 @@ CREATE TABLE artifacts(
     media_type TEXT NOT NULL,
     size INTEGER NOT NULL,
     sha256 TEXT NOT NULL,
-    created_at REAL NOT NULL);
+    created_at REAL NOT NULL,
+    pages INTEGER);
 CREATE INDEX artifacts_by_run ON artifacts(run_id);
 CREATE INDEX artifacts_by_session ON artifacts(session_id);
 CREATE TABLE messages(
@@ -122,63 +125,6 @@ CREATE TABLE draft_artifacts(
 '''
 
 
-def migrate_runs(conn, progress=None):
-    """Version 17: move the four old tables aside, then create the new schema beside the rest."""
-    # Renaming also rewrites the triggers, foreign keys and indexes that name them.
-    for name in LEGACY:
-        conn.execute(f'ALTER TABLE {name} RENAME TO legacy_{name}')
-    for statement in SCHEMA.split(';'):
-        if statement.strip():
-            conn.execute(statement)
-
-
-# A session's origin: the history's (`window`), a command's (`cli`), an outside client's (`mcp`), and, from version
-# 31, a quick ask's (`history.QUICK`), which no list shows. Version 17's `sessions` (`SCHEMA`) knew the first three.
-SESSIONS_V31 = '''CREATE TABLE sessions_v31(
-    id TEXT PRIMARY KEY,
-    kind TEXT NOT NULL,
-    title TEXT NOT NULL,
-    is_pinned INTEGER NOT NULL DEFAULT 0,
-    origin TEXT NOT NULL DEFAULT 'window' CHECK(origin IN ('window', 'cli', 'mcp', 'quick')),
-    settings TEXT NOT NULL DEFAULT '{}',
-    created_at REAL NOT NULL,
-    updated_at REAL NOT NULL)'''
-SESSION_COLUMNS = 'id, kind, title, is_pinned, origin, settings, created_at, updated_at'
-# The tables whose foreign keys name `sessions`.
-SESSION_CHILDREN = ('runs', 'artifacts', 'messages', 'drafts')
-
-
-def migrate_quick_origin(conn, progress=None):
-    """Version 31: `sessions` made again with the origin `quick`, every row kept with its rowid, and its index. SQLite
-    cannot change a CHECK, and the run store's other tables name this one: the runner turns foreign keys off for it
-    (`database.REBUILDS`), so that dropping the old table deletes nothing that names it, and the new one is made
-    under another name and renamed, which leaves their keys naming `sessions` as they did. With the keys still on,
-    the drop would take every run with it: it is refused then, before anything is changed."""
-    if conn.execute('PRAGMA foreign_keys').fetchone()[0]:
-        raise ValueError('The sessions table is not made again with foreign keys on')
-    conn.execute(SESSIONS_V31)
-    conn.execute(f'INSERT INTO sessions_v31(rowid, {SESSION_COLUMNS}) SELECT rowid, {SESSION_COLUMNS} FROM sessions')
-    conn.execute('DROP TABLE sessions')
-    conn.execute('ALTER TABLE sessions_v31 RENAME TO sessions')
-    conn.execute('CREATE INDEX sessions_recent ON sessions(is_pinned DESC, updated_at DESC, id)')
-    for table in SESSION_CHILDREN:
-        if conn.execute(f'PRAGMA foreign_key_check({table})').fetchone():
-            raise ValueError(f'A row of {table} names a session that is not there')
-
-
-def migrate_artifact_pages(conn, progress=None):
-    """Version 35: a PDF's pages, kept with its artifact as it is stored (`artifact_store.ArtifactWriter.finish`);
-    null for every other artifact and for every one kept before."""
-    conn.execute('ALTER TABLE artifacts ADD COLUMN pages INTEGER')
-
-
-def migrate_plan_approval(conn, progress=None):
-    """Version 39 (step 12, WP-285): a session's approval of its plan, `{at, taskId, text}` as JSON, which the engine
-    alone writes as the person approves a plan (`RunStore.approve_plan`) and the person clears to plan again
-    (`clear_plan_approval`); null for every session kept before, none approved."""
-    conn.execute('ALTER TABLE sessions ADD COLUMN plan_approval TEXT')
-
-
 # A session's plan document (step 14, WP-330, `agent.plan_document`): the most bytes of UTF-8 one version may have, and
 # how many versions a session keeps, the oldest removed as a newer is written.
 MOST_DOCUMENT_BYTES = 65536
@@ -193,12 +139,6 @@ PLAN_DOCUMENTS = """CREATE TABLE plan_documents(
     PRIMARY KEY(session_id, version))"""
 
 
-def migrate_plan_documents(conn, progress=None):
-    """Version 46 (step 14, WP-330): the versions of each session's plan document, numbered from 1 in the session, each
-    with the run that wrote it, when, its size in bytes and its text; none for every session kept before."""
-    conn.execute(PLAN_DOCUMENTS)
-
-
 def fitted_document(text: str) -> str:
     """A text the model did not write with `write_plan`, as a version of the plan document keeps it: cleaned as outside
     text (`agent.plan.cleaned`), and cut to `MOST_DOCUMENT_BYTES`, saying so with an ellipsis, never refused."""
@@ -208,48 +148,6 @@ def fitted_document(text: str) -> str:
     if len(data) <= MOST_DOCUMENT_BYTES:
         return text
     return data[:MOST_DOCUMENT_BYTES - len('…'.encode('utf-8'))].decode('utf-8', 'ignore') + '…'
-
-
-def migrate_approved_documents(conn, progress=None):
-    """Version 47 (step 14, WP-331): each session with an approval of its plan and no plan document has the approved text
-    (`fitted_document`) as version 1, written at the approval's time by its run, which the approval then names
-    (`version`). An approval with no text, or whose run is not there, stays as it was, with no version."""
-    for session_id, value in conn.execute(
-            'SELECT id, plan_approval FROM sessions WHERE plan_approval IS NOT NULL AND id NOT IN '
-            '(SELECT session_id FROM plan_documents)').fetchall():
-        approval = plan_approval(value)
-        if approval is None or not approval['text'].strip() or not isinstance(approval.get('taskId'), str):
-            continue
-        if conn.execute('SELECT 1 FROM runs WHERE id=? AND session_id=?',
-                        (approval['taskId'], session_id)).fetchone() is None:
-            continue
-        text = fitted_document(approval['text'])
-        conn.execute('INSERT INTO plan_documents(session_id, version, run_id, at, size, text) VALUES (?,1,?,?,?,?)',
-                     (session_id, approval['taskId'], approval['at'], len(text.encode('utf-8')), text))
-        conn.execute('UPDATE sessions SET plan_approval=? WHERE id=?', (_dump({**approval, 'version': 1}), session_id))
-
-
-# Version 37 (step 11, WP-270): an agent session or draft that named no preset and no tools had Conductor's default,
-# where now it would have the one default (`agent.presets`). Each is marked with Conductor's preset, which keeps its
-# meaning: a session's `request` (made, with its kind, where there was none), a draft of an agent's tab its settings.
-# A preset other than the two was read as Conductor's too, and tools that are not a list of names, as `presets.names`
-# reads them (the window's drafts and the sessions' settings alike), as none. Nothing else changes.
-CONDUCTOR_MARKS = '''
-UPDATE sessions SET settings = json_set(settings, '$.request', json('{"kind":"agent","preset":"conductor"}'))
-WHERE kind = 'agent' AND json_valid(settings) AND json_type(settings) = 'object'
-    AND json_type(settings, '$.request') IS NOT 'object';
-UPDATE sessions SET settings = json_set(settings, '$.request.preset', 'conductor')
-WHERE kind = 'agent' AND json_valid(settings) AND json_type(settings) = 'object'
-    AND json_type(settings, '$.request') = 'object'
-    AND coalesce(json_extract(settings, '$.request.preset'), '') NOT IN ('conductor', 'agent')
-    AND (json_type(settings, '$.request.tools') IS NOT 'array'
-         OR EXISTS (SELECT 1 FROM json_each(sessions.settings, '$.request.tools') WHERE type != 'text' OR value = ''));
-UPDATE drafts SET settings = json_set(settings, '$.preset', 'conductor')
-WHERE mode = 'agent' AND json_valid(settings) AND json_type(settings) = 'object'
-    AND coalesce(json_extract(settings, '$.preset'), '') NOT IN ('conductor', 'agent')
-    AND (json_type(settings, '$.tools') IS NOT 'array'
-         OR EXISTS (SELECT 1 FROM json_each(drafts.settings, '$.tools') WHERE type != 'text' OR value = ''));
-'''
 
 
 # What a restart closes; the two waiting states are left to be answered.

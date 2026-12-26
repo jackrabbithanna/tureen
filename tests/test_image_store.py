@@ -60,11 +60,11 @@ class ImageStoreTests(unittest.TestCase):
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 14)
             self.assertEqual(backup.execute("SELECT content FROM messages WHERE uid='question'").fetchone()[0], 'kept words')
             self.assertEqual(backup.execute("SELECT status FROM decision_runs WHERE id='decision'").fetchone()[0], 'running')
-        # Version 15 made the table, on the way; version 19 dropped it with the old sessions.
+        # Version 15 made the table, on the way; version 47 dropped it with the old sessions.
         self.assertIn('Upgrading the database to version 15…', progress)
         with upgraded._get_conn() as conn:
             self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
-            for name in ('image_runs', 'decision_runs', 'chats', 'legacy_messages'):
+            for name in ('image_runs', 'decision_runs', 'chats', 'message_images'):
                 self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (name,)).fetchone(), name)
         reopened = DatabaseManager(path)
         self.addCleanup(reopened.close)

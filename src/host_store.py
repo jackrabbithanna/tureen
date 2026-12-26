@@ -19,9 +19,6 @@ def _host(row) -> Dict[str, Any]:
 
 
 class HostDatabase(Repository):
-    # Hosts are read with `SELECT *`, not by their columns, only because tests that start the runtime on a store pinned
-    # at version 18 or 30 on purpose (test_upgrade's DevelopmentUpgradeTests and QuickOriginUpgradeTests) list its
-    # hosts, none, at that version; the application runs every migration before any store is read.
     def get_all_hosts(self) -> List[Dict[str, Any]]:
         """Returns all configured hosts from database."""
         with self._get_conn() as conn:

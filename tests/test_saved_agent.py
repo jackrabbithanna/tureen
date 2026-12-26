@@ -1,6 +1,6 @@
 """A saved agent's document, format 1 (step 11, WP-271, `agent.saved`): each check it passes when it is put or imported,
 each refusal naming its field; and the store (`agent_store`): put, read, renamed, listed and deleted, a name one
-whatever its case. The engine's calls on it are `test_agent_calls`'s; the upgrade to version 38, `test_upgrade`'s."""
+whatever its case. The engine's calls on it are `test_agent_calls`'s."""
 import copy
 import sqlite3
 import tempfile
@@ -185,7 +185,7 @@ class CheckTests(Fixture):
 
     def test_roles_and_allowed_models_are_formed_as_a_session_s(self):
         self.refused(changed(AGENT, roles={'poet': None}), 'roles.poet', 'no role named poet')
-        # The planner is a built-in role from version 40 (WP-289): an agent may bind it.
+        # The planner is a built-in role (WP-289): an agent may bind it.
         self.assertEqual(self.found(changed(AGENT, roles={'planner': {'hostId': 'a41d', 'model': 'one'}})), [])
         self.refused(changed(AGENT, roles={'writer': {'hostId': 'a41d'}}), 'roles.writer', 'hostId and model')
         self.refused(changed(AGENT, roles={'writer': {'hostId': 'gone', 'model': 'one'}}), 'roles.writer',

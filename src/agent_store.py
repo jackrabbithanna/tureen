@@ -1,6 +1,5 @@
 """The agents a person saves (step 11, WP-271): each one JSON document (`agent.saved`) under a name no other agent
-has, case set aside, as a recipe is kept (`recipe_store`, `store_common.NamedDocuments`). Version 38 makes the table
-and its index on the folded name. A document is checked before it is put; the store keeps it as it is given, and
+has, case set aside, as a recipe is kept (`recipe_store`, `store_common.NamedDocuments`). A document is checked before it is put; the store keeps it as it is given, and
 refuses a name another agent holds. Callers write on the writer thread."""
 from typing import Optional
 
@@ -14,12 +13,6 @@ TABLE = '''CREATE TABLE agents(
     created_at REAL NOT NULL,
     updated_at REAL NOT NULL)'''
 INDEX = 'CREATE UNIQUE INDEX agents_folded_name ON agents(casefold(name))'
-
-
-def migrate_agents(conn, progress=None):
-    """Version 38: the saved agents' table, and its index on the folded name."""
-    conn.execute(TABLE)
-    conn.execute(INDEX)
 
 
 class AgentDatabase(NamedDocuments):

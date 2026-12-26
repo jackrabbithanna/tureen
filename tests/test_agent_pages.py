@@ -524,7 +524,7 @@ class AgentPagesTests(AgentCase):
         self.assertEqual(self.request(tab), {'kind': 'agent', 'preset': presets.CONDUCTOR})
 
     def test_old_drafts_of_each_preset_open_with_the_tools_they_had_and_are_kept_with_none(self):
-        """WP-270: a draft of before as the upgrade to version 37 leaves it: one that named no tools marked with
+        """WP-270: a draft of before as it is kept: one that named no tools marked with
         Conductor's preset, and one of the New Agent's with its folder. Each opens with the tools it had; the
         Conductor's is sent and kept as their names, with no preset."""
         self.storage.db.folders.add(self.work, trust='ask')

@@ -1,6 +1,6 @@
 """The recipes a person keeps (step 4): each one JSON document under a name no other recipe has, case set aside
-(`casefold`: "Daily" and "daily" are one name). Version 22 makes the table and its index on the folded name, which
-needs the connections' `casefold` function to write the table. A document is checked before it is put
+(`casefold`: "Daily" and "daily" are one name). The table's index on the folded name needs the connections'
+`casefold` function to write the table. A document is checked before it is put
 (`agent.recipe`); the store keeps it as it is given, with the format it was written in, and refuses a name another
 recipe holds (`store_common.NamedDocuments`). Callers write on the writer thread."""
 from typing import Optional
@@ -16,12 +16,6 @@ TABLE = '''CREATE TABLE recipes(
     updated_at REAL NOT NULL)'''
 # One name, case set aside: the house's `casefold` is registered deterministic, so an index may use it.
 INDEX = 'CREATE UNIQUE INDEX recipes_folded_name ON recipes(casefold(name))'
-
-
-def migrate_recipes(conn, progress=None):
-    """Version 22: the recipes' table, and its index on the folded name."""
-    conn.execute(TABLE)
-    conn.execute(INDEX)
 
 
 class RecipeDatabase(NamedDocuments):
