@@ -517,6 +517,14 @@ msgstr "التكلفة الإضافية للصور وقالب المحادثة �
 msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "يبلغ الإدخال المقدر والمساحة المحجوزة للإخراج {percent} من هذا السياق."
 
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "ستبلغ الرسالة التالية {0}% من سياق النموذج."
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "عند {percent} من هذا السياق تُضغط الرسائل السابقة قبل إرسال الرسالة التالية، إذا كان هناك ما يكفي لضغطه."
+
 #: src/credentials.py:27
 msgid "Enter a valid API key."
 msgstr "أدخل مفتاح API صالحًا."
@@ -10859,8 +10867,8 @@ msgid "Nearly full at this share of the context (%)"
 msgstr "شبه ممتلئ عند هذه الحصة من السياق (%)"
 
 #: src/settings_registry.py
-msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
-msgstr "إلى أي حد قد يمتلئ سياق النموذج قبل أن ينبّه إليه التشغيل أو تقدير المحادثة، كنسبة مئوية. الافتراضي 80؛ والقيمة الأصغر تنبّه أبكر."
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "إلى أي حد يمكن أن يمتلئ سياق النموذج، كنسبة مئوية، قبل أن يعمل الضغط التلقائي أو أن تنبّه إلى ذلك عملية تشغيل أو تقدير دردشة. القيمة الافتراضية 80؛ والقيمة الأصغر تجعل ذلك أبكر."
 
 #: src/settings_registry.py
 msgid "Automatic reply share of the context (%)"
@@ -10877,6 +10885,22 @@ msgstr "أقصى رد تلقائي (رموز)"
 #: src/settings_registry.py
 msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
 msgstr "حين يكون أقصى طول للرد تلقائيًا، أكبر عدد من الرموز قد يحويه الرد، أيًا كان سياق النموذج. الافتراضي 32,768؛ والقيمة الأكبر تسمح بردود أطول من نموذج ذي سياق كبير."
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "الضغط التلقائي في عمليات تشغيل الوكلاء"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "قبل طلب يكاد يملأ سياق النموذج، يُستبدل الجزء الأقدم من العمل، فيما يُرسل إلى النموذج، بملخص يكتبه النموذج. عند الإيقاف لا تفعل عملية التشغيل ذلك إلا حين لا يتسع السياق للطلب."
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "الضغط التلقائي في الدردشات"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "قبل إرسال رسالة تكاد تملأ سياق النموذج، تُستبدل الرسائل الأقدم، فيما يُرسل إلى النموذج، بملخص يكتبه النموذج. عند الإيقاف تعرض الدردشة الضغط عندئذ."
 
 #: src/settings_registry.py
 msgid "Recent work kept word for word (%)"
@@ -15908,6 +15932,14 @@ msgstr "لم تُضغط الجلسة: {0}"
 msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "ضُغط العمل السابق كما طلبت: صار نحو {0} رمزًا نحو {1}. يحتوي الطلب التالي على نحو {2}، وكان يحتوي على {3}."
 
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "ضُغط العمل السابق قبل أن يمتلئ سياق النموذج: صار نحو {0} رمزًا نحو {1}. يحتوي الطلب التالي على نحو {2}، وكان يحتوي على {3}."
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "أجراه الضغط التلقائي قبل أن يمتلئ سياق النموذج."
+
 #: src/agent/summary.py
 msgid "There was too little earlier work to compact."
 msgstr "كان العمل السابق أقل من أن يستحق الضغط."
@@ -15915,6 +15947,10 @@ msgstr "كان العمل السابق أقل من أن يستحق الضغط."
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "تابعت عملية التشغيل من دون الضغط."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "الضغط التلقائي لا يفعل شيئًا هنا: موجّه النظام والأدوات والمساحة المحجوزة للرد تشغل وحدها {0}% من سياق النموذج."
 
 #: src/engine/engine.py
 msgid "Compact was not made: the run waits for an answer."

@@ -278,6 +278,13 @@ class CheckTests(Fixture):
     def test_when_unattended_is_refuse_or_fail_and_never_allow(self):
         self.refused(changed(PROMPT, whenUnattended='allow'), 'whenUnattended', 'refuse or fail')
 
+    def test_autocompact_is_carried_for_a_run_s_agents_and_for_chats(self):
+        for key in ('agent.autocompact', 'chat.autocompact'):
+            for value in (True, False):
+                with self.subTest(key=key, value=value):
+                    self.assertFalse(self.found(changed(STEPS, settings={key: value})))
+            self.refused(changed(STEPS, settings={key: 'on'}), f'settings.{key}', '')
+
     def test_a_looser_setting_is_refused_naming_it(self):
         self.settings.set('limits.max_turns', 8, 'agent')
         self.refused(changed(STEPS, settings={'limits.max_turns': 9}), 'settings.limits.max_turns',

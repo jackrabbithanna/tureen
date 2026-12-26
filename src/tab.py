@@ -6,7 +6,7 @@ import copy
 import json
 from typing import Any, Callable, Optional
 from gi.repository import Gtk
-from .context import describe_context
+from .context import describe_context, reached_words
 from .records import WireOptions
 from .sending import ComposerInput, ModelLimits, unavailable
 from .widgets.source_views import KnowledgeControl
@@ -26,6 +26,7 @@ class ChatEditor(Gtk.Box):
     options_box: Gtk.Box = Gtk.Template.Child()
     context_expander: Gtk.Expander = Gtk.Template.Child()
     context_label: Gtk.Label = Gtk.Template.Child()
+    offer_label: Gtk.Label = Gtk.Template.Child()
     compact_button: Gtk.Button = Gtk.Template.Child()
     discard_button: Gtk.Button = Gtk.Template.Child()
 
@@ -124,8 +125,11 @@ class ChatEditor(Gtk.Box):
 
     def update_context(self):
         """Estimate the context the draft would use, while the estimate is shown."""
-        if not self.context_expander.get_expanded() or self.estimate is None:
-            return
+        if self.context_expander.get_expanded() and self.estimate is not None:
+            self.estimate(self.chat_input.entry.read_draft(), self.draft_wire())
+
+    def draft_wire(self):
+        """What the draft would be sent with, as the estimate measures it (a WireOptions)."""
         panel = self.options_panel
         options = {}
         for name in ('num_ctx', 'num_predict'):
@@ -135,10 +139,14 @@ class ChatEditor(Gtk.Box):
                 pass
         # A draft is measured by the text of its tools and schema, valid or not, and Tureen's tools switched on.
         tureens = panel.tool_definitions()
-        wire = WireOptions(options=options, system=panel.system_prompt_entry.get_text(),
+        return WireOptions(options=options, system=panel.system_prompt_entry.get_text(),
                            tools=panel.tools_text + (json.dumps(tureens, ensure_ascii=False) if tureens else ''),
                            format=panel.schema_text)
-        self.estimate(self.chat_input.entry.read_draft(), wire)
+
+    def show_offer(self, estimate):
+        """A chat's line above Compact…: the next message would nearly fill the context, by `estimate`; None hides it."""
+        self.offer_label.set_text(reached_words(estimate) if estimate is not None else '')
+        self.offer_label.set_visible(estimate is not None)
 
     def show_estimate(self, estimate, expand):
         self.context_label.set_text(describe_context(estimate))

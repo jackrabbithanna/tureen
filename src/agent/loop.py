@@ -71,7 +71,8 @@ reply that said something its answer, with `contextFull` and words saying why. W
 request a summary cannot help is sent as it is, and the host decides (`GOES`). A request the host refuses as too long
 (`providers.too_long`, marked on the failed reply's end) is summarised for once and tried again in the same turn; refused
 so again, the run ends the same way. A summary is no turn: its request is made in a step of its own (`summary`), and
-what it cost is the run's, counted against the budget. The first request that reaches the last part of the context
+what it cost is the run's, counted against the budget. With Autocompact on (`agent.autocompact`, WP-339) one is made
+before a request that reaches the last part of the context is sent (`AgentKind._early`), and the request built again. The first request that reaches the last part of the context
 is marked on its reply's end (`nearFull`), which the timeline shows on its turn. Each request asks for at most the
 output cap worked out from `agent.max_output_tokens` for the model and its context (`capped`), worked out again where
 the context is learned after the run's first request, and for the thinking the record asks for, off unless the
@@ -190,7 +191,8 @@ from ..engine.run import Ask, Fail, Paused, RunKind
 from ..providers import REFUSAL, ProviderError, RequestCancelled, carried_for, supports, thinking_values
 from ..records import WireOptions
 from ..settings_policy import MAX_MINUTES
-from ..settings_registry import DEFAULT_AGENT_PROMPT, LIST_SHARE, MAX_OUTPUT, MAX_RESULT, RESULT_SHARE
+from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, LIST_SHARE, MAX_OUTPUT, MAX_RESULT, RESULT_SHARE,
+                                 switched)
 from ..settings_store import ORCHESTRATOR, PLANNER
 from ..skills import offered
 from ..tools import contain, finding, paths, starting
@@ -706,7 +708,7 @@ def _since_summary(context, owner=None) -> list:
 
 
 def summarised(context, owner=None) -> Optional[str]:
-    """Why the latest summary of the agent `owner` was made (`agent.summary.FULL` or `REFUSED`), when it was made
+    """Why the latest summary of the agent `owner` was made (its `reason`), when it was made
     since its last turn began; None when a turn began since, or it made none. A request that does not fit right after
     a summary is not summarised again; one after a refusal's summary is that turn's request tried again."""
     found = None
@@ -717,6 +719,36 @@ def summarised(context, owner=None) -> Optional[str]:
             value = event.get('value')
             found = value.get('reason') if isinstance(value, dict) else summaries.FULL
     return found
+
+
+def _since_compact(context, found, owner=None) -> tuple:
+    """What Autocompact goes by of the compact before it of the agent `owner`, read from the log (WP-339): (whether one
+    failed and no request was sent since, the tokens the request must have grown from, or None). After one that failed,
+    asked for or not, those of the first request sent since; else those the latest summary `found` says the request came
+    down to (`tokens.after`), whichever run of the session made it."""
+    failed, sent = False, None
+    for _s, event in context.history():
+        if _is_summary(event, owner=owner):
+            failed, sent = False, None
+        elif _compact_state(event, owner) == ev.COMPACT_FAILED:
+            failed, sent = True, None
+        elif failed and sent is None and event['type'] == ev.TEXT_MESSAGE_END and owners.mine(event, owner):
+            sent = (_ours(event).get(CONTEXT) or {}).get('tokens')
+    if failed:
+        return sent is None, sent
+    return False, summaries.left(found)
+
+
+def _compact_state(event: dict, owner=None) -> Optional[str]:
+    """The state an event of the agent `owner` says a compact came to (`events.COMPACT`); None for any other event."""
+    if event['type'] != ev.CUSTOM or event.get('name') != ev.COMPACT or not owners.mine(event, owner):
+        return None
+    return (event.get('value') or {}).get('state')
+
+
+def _said_fixed(context, owner=None) -> bool:
+    """Whether the run's log says already that Autocompact does nothing for the agent `owner`."""
+    return any(_compact_state(event, owner) == ev.COMPACT_FIXED for _s, event in context.history())
 
 
 def _summarised_in(context, number: int, owner=None) -> bool:
@@ -840,8 +872,8 @@ class _Answer:
         self.message_id = message_id
 
 
-# What `AgentKind._full` gives for a request that would not fit a context only assumed, where a summary cannot help: it is
-# sent as it is.
+# What `AgentKind._full` gives for a request that would not fit a context only assumed, where a summary cannot help, and
+# `_early` where none is made early: it is sent as it is.
 GOES = object()
 
 
@@ -875,6 +907,9 @@ class _Stretch:
         self.asked_at: Optional[float] = None
         self.form = blocks.TOOL  # the model's edit format (`AgentKind.edit_form`)
         self.folder_skills: dict = {}  # what the run's folder keeps of skills by name (`AgentKind._folder_skills`)
+        # Autocompact: the size below which a request is not measured for it again, after the summary it was built from
+        # (`AgentKind._early`), so that a run past the share with too little to win does not read its history each turn.
+        self.early: tuple = (None, 0)
         self.telling = False  # the request only tells the parent, after its answer, that a sub-agent ended
 
     @property
@@ -894,6 +929,7 @@ class _Request:
     again: Any
     notes: Any  # what the model is told after its replies (`told`), for a summary's cut to read the same messages
     given: Any  # what the host is given of what the replies carried (`carried_for`), for the cut to measure the same
+    found: Any  # the latest summary it is built from (`agent.summary.Summary`), or None
 
 
 def _calls_tools(connection, details) -> bool:
@@ -1578,6 +1614,13 @@ class AgentKind(RunKind):
                     continue
                 if outcome is not GOES:
                     return outcome
+            elif not again:
+                # Autocompact (WP-339): a request that would nearly fill the context is built again after a compact.
+                outcome = self._early(context, stretch, cancel, request)
+                if outcome is None:
+                    continue
+                if outcome is not GOES:
+                    return outcome
             if not again:
                 turn += 1
             # A request made only to tell the parent, after its answer, that a sub-agent ended: an empty reply to it
@@ -1920,7 +1963,7 @@ class AgentKind(RunKind):
         def given(messages):
             return carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model)
         return _Request(messages, dict(base, **{CONTEXT: size.figures(), NEAR_FULL: True if near else None}), size,
-                        failed, again, notes, given)
+                        failed, again, notes, given, found)
 
     @staticmethod
     def _details(context, dropped):
@@ -1943,16 +1986,56 @@ class AgentKind(RunKind):
 
     def _full(self, context, stretch, cancel, request):
         """A request that would not fit: the earlier work summarised (None, and the request is built again), or the
-        run's end: where one summary was made for it already, or a summary cannot help. A context only assumed ends no
+        run's end: where one summary was made for it already (Autocompact's was made for one that fit, before a message
+        came), or a summary cannot help. A context only assumed ends no
         run: there it is `GOES`, and the request is sent as it is."""
         figures = request.size.figures()
 
         def ended(words):
             return GOES if request.size.source == contexts.ASSUMED else self._ended(context, stretch, words, figures)
-        if summarised(context, owner=owners.of(context)) is not None:
+        if summarised(context, owner=owners.of(context)) not in (None, summaries.AUTO):
             return ended(summaries.still_too_large(too_large(request.size)))
         return self._summarise(context, stretch, cancel, request, summaries.FULL, stretch.window.limit,
                                lambda: ended(too_large(request.size)), ended)
+
+    def _early(self, context, stretch, cancel, request):
+        """Autocompact (WP-339), before a request that would nearly fill the context is sent: None once the summary is
+        written; `GOES`, the request sent as it is, where the run has it off, the request is below the share or its
+        context not known, too little was added since the last one (`_since_compact`), there is too little to win, or it
+        could not be made, which is said in the log and ends no run; or the run's stop. Where what every request holds
+        reaches the share alone (`agent.summary.fixed_alone`) nothing is made, which is said once in a run.
+
+        Nothing is measured below the share. Past it, the log is read for the last compact and the older part measured
+        once, and not again in the stretch before the request holds what it must (`grown_to`), or, with too little to
+        win, an eighth of the least worth it more (`_Stretch.early`)."""
+        size, owner = request.size, owners.of(context)
+        if not size.near or not switched(context.settings, AUTOCOMPACT):
+            return GOES
+        made = (request.found.task_id, request.found.sequence) if request.found is not None else None
+        if stretch.early[0] == made and size.used < stretch.early[1]:
+            return GOES
+        fixed = _fixed(stretch)
+        if summaries.fixed_alone(size, fixed):
+            if not _said_fixed(context, owner):
+                context.emit(summaries.not_made(ev.COMPACT_FIXED, auto=True, percent=replace(size, used=fixed).percent))
+            stretch.early = (made, stretch.window.limit)
+            return GOES
+        tried, since = _since_compact(context, request.found, owner)
+        if tried:
+            return GOES
+        least = summaries.grown_to(size, since)
+        if size.used < least:
+            stretch.early = (made, least)
+            return GOES
+
+        def nothing():
+            stretch.early = (made, size.used + summaries.least_worth(size.output, summaries.early_limit(size)) // 8)
+            return GOES
+
+        def failed(error):
+            context.emit(summaries.not_made(ev.COMPACT_FAILED, error, auto=True))
+            return GOES
+        return self._summarise(context, stretch, cancel, request, summaries.AUTO, stretch.window.limit, nothing, failed)
 
     def _refused(self, context, stretch, cancel, request, number, error):
         """A request of the turn `number` the host refused as too long (`error`, its words): the earlier work
@@ -1982,8 +2065,8 @@ class AgentKind(RunKind):
     def _summarise(self, context, stretch, cancel, request, reason, limit, helpless, ended, words=None):
         """Summarise the older part of what `request` would send, for a context of `limit` tokens
         (`agent.summary.make`): None once the summary is written; `helpless()` where there is too little to win;
-        `ended(words)` where it could not be made; or the run's stop. One `ASKED` for is worked out for less
-        (`agent.summary.early_limit`), and its outline has the person's `words`."""
+        `ended(words)` where it could not be made; or the run's stop. One made early (`agent.summary.EARLY`) is worked
+        out for less (`early_limit`); the outline of one asked for has the person's `words`."""
         owner = owners.of(context)
         details, found = self._details(context, state(context, owner=owner)[2])
         way = summaries.Way(summaries.outline_with(summaries.OUTLINE, words), summaries.ASK,
@@ -1991,7 +2074,7 @@ class AgentKind(RunKind):
         by = summaries.Writer(stretch.connection, stretch.model, stretch.details, stretch.wire,
                               sent_thinking(False, stretch.details), stretch.spent, limit, stretch.asked_at)
         made = summaries.make(self.app, context, details, found, context.task_id,
-                              self._whole(stretch, request, limit if reason != summaries.ASKED else
+                              self._whole(stretch, request, limit if reason not in summaries.EARLY else
                                           summaries.early_limit(request.size)), way, by, cancel,
                               lambda cut, fits: self._beside(context, stretch, details, cut, found, fits), owner=owner)
         if by.asked_at is not None:

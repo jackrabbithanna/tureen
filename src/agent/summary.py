@@ -14,7 +14,8 @@ its own (`STEP`, no turn). Its `value`:
 
 - `text`: the summary, as the model wrote it; `truncated`: true where its request ended at its length limit;
 - `reason`: `full`, made before a request the estimate said would not fit; `refused`, after the host refused one as
-  too long; or `asked`, a compact the person asked for, between runs or while one worked (WP-337);
+  too long; `asked`, a compact the person asked for, between runs or while one worked (WP-337); or `auto`, made before a
+  request that would nearly fill the context (Autocompact, WP-339, below);
 - what the model no longer sees, from here on: `runs`, the earlier runs of the session whose messages are summarised
   whole, and, where the cut falls inside a run, `taskId` with `from` and `through`, the range of that run's `sequence`
   numbers no longer shown (an earlier summary's range in the same run among it); and `covered`, `{from, through}`,
@@ -63,6 +64,13 @@ kept, and always the last, so that a turn is told of whole or sent whole, and th
 still hold. An older part smaller than twice the summary's cap (`worth`) is not summarised: there is
 nothing to win.
 
+**Autocompact** (WP-339) makes a summary before a request that reaches the share of the context a request is warned of from
+(`agent.context.near_share`) is sent, worked out as one asked for is (`early_limit`, `share_kept`). It does not go round and
+round: what every request holds and the reply's room reaching the share alone (`fixed_alone`), nothing is made early; after a
+summary the request must first have grown, from what that summary's record says it came down to, by the least an older
+part must hold (`grown_to`); and one that failed is not tried again before as much was added to the request sent after it
+(`agent.loop.AgentKind._early`, which reads both from the log; a chat's, `agent.compact_run`).
+
 **The request** (`request`): no tools, thinking off, the outline (`OUTLINE`, a run's) as its system prompt and the older part as
 one message, oldest first, each message cut to its head and tail with a marker when the whole would not fit, then the
 messages between the first and the newest left out with a marker, and only then an earlier summary cut. Its reply is
@@ -86,9 +94,12 @@ from . import plan as plans
 
 # The step a summary's request is made in.
 STEP = 'summary'
-# Why a summary was made: a request that would not fit, one the host refused as too long, or a compact asked for.
-FULL, REFUSED, ASKED = 'full', 'refused', 'asked'
-# The most of the room, a percent, that a compact asked for keeps word for word (`share_kept`): less than the one made
+# Why a summary was made: a request that would not fit, one the host refused as too long, a compact asked for, or
+# Autocompact.
+FULL, REFUSED, ASKED, AUTO = 'full', 'refused', 'asked', 'auto'
+# Those made before a request does not fit, worked out for what there is (`early_limit`).
+EARLY = frozenset({ASKED, AUTO})
+# The most of the room, a percent, that one of `EARLY` keeps word for word (`share_kept`): less than the one made
 # because a request does not fit, whose share is the setting's, so that there is something to win before that.
 ASKED_SHARE = 25
 # How the person's words on what to keep follow the outline: for the model, in English.
@@ -339,9 +350,9 @@ def kept_share(values: Any) -> int:
 
 def share_kept(reason: str, values: Any) -> int:
     """The percent of what a request may hold that a summary made for `reason` keeps word for word: the setting's
-    (`kept_share`), and of a compact asked for at most `ASKED_SHARE`. The one place that holds both."""
+    (`kept_share`), and of one made early (`EARLY`) at most `ASKED_SHARE`. The one place that holds both."""
     share = kept_share(values)
-    return min(share, ASKED_SHARE) if reason == ASKED else share
+    return min(share, ASKED_SHARE) if reason in EARLY else share
 
 
 def early_limit(size: contexts.Fullness) -> int:
@@ -351,6 +362,29 @@ def early_limit(size: contexts.Fullness) -> int:
     follows. A summary made because a request does not fit, or was refused, goes by the model's context alone."""
     now = size.used + size.output
     return now if size.limit is None else min(size.limit, now)
+
+
+def least_worth(output: int, limit: Optional[int]) -> int:
+    """The tokens an older part must hold to be worth summarising: `WORTH` times the summary's cap."""
+    return WORTH * cap(output, limit)
+
+
+def fixed_alone(size: contexts.Fullness, fixed: int) -> bool:
+    """Whether what every request holds (`fixed`: the system prompt and the tools) and the reply's room alone reach the
+    share of the context at which a request of `size` is nearly full: no summary brings one below it."""
+    return replace(size, used=fixed).near
+
+
+def left(found: Optional[Summary]) -> Optional[int]:
+    """The tokens the request came down to with the summary `found`, by its record; None for none, or one not told."""
+    after = (found.value.get('tokens') or {}).get('after') if found is not None else None
+    return after if type(after) is int else None
+
+
+def grown_to(size: contexts.Fullness, since: Optional[int]) -> int:
+    """The tokens a request must hold before a summary is made early again, after one that left `since` (None: there was
+    none): as much more as an older part of the request of `size` must hold (`least_worth`)."""
+    return 0 if since is None else since + least_worth(size.output, early_limit(size))
 
 
 def outline_with(outline: str, words: Optional[str], keep: str = KEEP) -> str:
@@ -367,12 +401,15 @@ def standing(found: Optional[Summary], cleared: Callable[[], bool]) -> Optional[
     return replace(found, value={key: value for key, value in found.value.items() if key != 'document'})
 
 
-def not_made(state: str, error: Optional[str] = None) -> dict:
-    """The event that says a compact asked for wrote no summary (`events.COMPACT`): too little to win
-    (`COMPACT_NOTHING`), or it could not be made (`COMPACT_FAILED`, `error` why)."""
-    words = (_('There was too little earlier work to compact.') if state == ev.COMPACT_NOTHING else
+def not_made(state: str, error: Optional[str] = None, auto: bool = False, percent: Optional[int] = None) -> dict:
+    """The event that says a compact asked for, or Autocompact's (`auto`), wrote no summary (`events.COMPACT`): too little
+    to win (`COMPACT_NOTHING`); it could not be made (`COMPACT_FAILED`, `error` why); or none is made early
+    (`COMPACT_FIXED`), what every request holds taking `percent` of the context (`fixed_alone`)."""
+    words = (_('Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take '
+               '{0}% of the model’s context.').format(percent) if state == ev.COMPACT_FIXED else
+             _('There was too little earlier work to compact.') if state == ev.COMPACT_NOTHING else
              _('The run went on without the compact.') + (f'\n{error}' if error else ''))
-    return ev.custom(ev.COMPACT, {'state': state, 'text': words})
+    return ev.custom(ev.COMPACT, {'state': state, 'text': words, **({'auto': True} if auto else {})})
 
 
 def keep(limit: int, output: int, fixed: int, share: int = DEFAULT_SUMMARY_KEPT) -> int:
@@ -702,7 +739,7 @@ def older_part(details, found: Optional[Summary], task_id: Optional[str], whole:
     made = cut(without(details, found, owner=owner), found, task_id, keep(whole.limit, whole.output, whole.fixed, share),
                whole.scale, whole.notes, whole.given, whole.pages, owner=owner, turns=whole.turns)
     return (made, older_size(made, found, whole.scale, whole.pages) if made is not None else 0,
-            WORTH * cap(whole.output, whole.limit))
+            least_worth(whole.output, whole.limit))
 
 
 def make(app, context, details, found: Optional[Summary], task_id: Optional[str], whole: Whole, way: Way, by: Writer,
@@ -788,11 +825,11 @@ def unsendable() -> str:
              'send.')
 
 
-__all__ = ['ASK', 'ASKED', 'BEGINS', 'Beside', 'CAP', 'CHAT_ASK', 'CHAT_KEEP', 'CHAT_OUTLINE',
-           'CHAT_PREFIX', 'CLOSING', 'Cut', 'ENDS', 'FULL', 'JOINED', 'LENGTHS', 'KEEP', 'NOTHING',
+__all__ = ['ASK', 'ASKED', 'AUTO', 'BEGINS', 'Beside', 'CAP', 'CHAT_ASK', 'CHAT_KEEP', 'CHAT_OUTLINE',
+           'CHAT_PREFIX', 'CLOSING', 'Cut', 'EARLY', 'ENDS', 'FULL', 'JOINED', 'LENGTHS', 'KEEP', 'NOTHING',
            'OUTLINE', 'PLAN', 'PREFIX', 'REFUSED', 'STEP', 'Sent', 'Summary', 'TRIES', 'TRUNCATED',
            'Unmade', 'WORTH', 'Way', 'Whole', 'Writer', 'ask', 'cap', 'covers', 'cut', 'early_limit',
-           'failed', 'gives_skills', 'keep', 'kept_share', 'latest', 'make', 'older_part', 'not_made',
+           'failed', 'fixed_alone', 'gives_skills', 'grown_to', 'keep', 'kept_share', 'latest', 'least_worth', 'left', 'make', 'older_part', 'not_made',
            'note', 'older_size', 'outline_with', 'refused_again', 'refused_alone', 'request', 'sent',
            'sequences', 'share_kept', 'standing', 'still_too_large', 'unsendable', 'value', 'without',
            'worth']

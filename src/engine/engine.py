@@ -2027,6 +2027,12 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         run's last measured request and what its log holds since); and `attached` where the part to be summarised holds
         pictures or PDFs, which are no longer sent once it is.
 
+        `turn` is a chat's Autocompact (WP-339): the new message a client is about to send, of which the engine cannot
+        know, by its model (which writes), its context and its tokens. It is `started` only where the chat's setting is on
+        and the message would nearly fill that context (`agent.compact_run.CompactKind._due`), else `nothing`; with
+        `dryRun`, `ready` in its place. Refused for an agent's session, whose run does it itself, and beside `keepWords` or
+        `target`.
+
         Refused, in words: a session that is neither, a quick ask's, a run that waits for an answer or asks no model of its
         own, any run of a chat (its turns are compacted between them only), and a compact under way."""
         given = own.params('sessions/compact', self._in(params))
@@ -2040,6 +2046,13 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             raise UnsupportedOperationError(_('Only a chat or an agent’s session can be compacted.'))
         if session['origin'] == QUICK:
             raise UnsupportedOperationError("A quick ask's session is not compacted")
+        turn = given.get('turn')
+        if turn is not None:
+            if session['kind'] != 'chat':
+                raise invalid("turn: an agent's run compacts by itself", ('turn',))
+            for key in ('keepWords', 'target'):
+                if key in given:
+                    raise invalid(f'{key}: not given with a turn', (key,))
         kind: Any = self.kind(rec.COMPACT)
         if kind is None:
             raise UnsupportedOperationError('No run of kind compact can be started here')
@@ -2047,12 +2060,14 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         if waits:
             self._ask_compact(context_id, words, 'target' in given, dry, session['kind'] == 'chat')
         if dry:
-            look = kind.look({}, self.run_store.context_details(context_id), self.run_store)
+            look = kind.look({'reason': kind.automatic, 'turn': turn} if turn is not None else {},
+                             self.run_store.context_details(context_id), self.run_store)
             return self._out({'state': 'waits' if waits else 'ready' if look.worth else 'nothing',
                               'figures': look.figures(), **({'attached': True} if look.attached else {})})
         if waits:
             return self._out({'state': 'waits'})
-        made = self.compact(context_id, given.get('target'), keep_words=words)
+        made = self.compact(context_id, given.get('target'), keep_words=words) if turn is None else \
+            self.compact(context_id, turn['target'], reason=kind.automatic, turn=turn)
         if made['task'] is None:
             return self._out({'state': 'nothing', 'figures': made['nothing']})
         return self._out({'state': 'started', 'taskId': made['task']['id']})
@@ -2091,7 +2106,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             run.ask_compact(words)
 
     def compact(self, context_id: str, target: Optional[dict] = None, outline: Optional[str] = None, share: Optional[int] = None,
-                reason: Optional[str] = None, keep_words: Optional[str] = None) -> dict:
+                reason: Optional[str] = None, keep_words: Optional[str] = None, turn: Optional[dict] = None) -> dict:
         """Compact the agent's session or chat `context_id` with no run of it under way (step 15, WP-336): a run of the kind
         `compact` (`agent.compact_run`) is started, given no message, in which the model `target` (`records.target`; None,
         the one `CompactKind.writer` chooses) summarises the session's earlier work for every later request. In process
@@ -2100,6 +2115,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         `outline` is what the model is told to write, `share` the percent of the room kept word for word, `reason` what
         the summary's record says of why; each left out is an agent's run's own or a chat's, the reason that it was asked for.
         `keep_words` are the person's on what to keep, at most `records.KEEP_WORDS` characters, added to the outline.
+        `turn` is the message a chat's Autocompact is made for (`compact_session`).
 
         Returns `{'task': the task}`, or, where there is too little to win, `{'task': None, 'nothing': figures}` with no
         run started and no model asked (`agent.compact_run.Look.figures`). Refused: a session there is none of, one that
@@ -2121,14 +2137,14 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                                          {'reason': names.SESSION_BUSY})
         if self.run_store.has_open_run(context_id):
             raise busy
-        given = {key: value for key, value in (('share', share), ('reason', reason)) if value is not None}
+        given = {key: value for key, value in (('share', share), ('reason', reason), ('turn', turn)) if value is not None}
         look = kind.look(given, self.run_store.context_details(context_id), self.run_store)
         target = target or kind.writer(look)
         if look.last is None or target is None:
             return {'task': None, 'nothing': look.figures()}
         try:
             record = rec.request_record(rec.COMPACT, target=target, outline=outline, share=share, reason=reason,
-                                        keep_words=keep_words)
+                                        keep_words=keep_words, turn=turn)
         except rec.InvalidRecord as exc:
             raise invalid(str(exc), exc.path) from None
         profile, settings = rec.profile_of(look.last['request']), session['settings']

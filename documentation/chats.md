@@ -111,13 +111,13 @@ On an **Anthropic** host, Temperature, Top P and the seed are not sent, and the 
 | **Assumed context: …** | **Assumed Context Size (tokens)** in Preferences, 128,000 unless you change it, where nobody says |
 | **Context size uses the server default; model capacity may differ.** | Not known: a model on Ollama with none of the first three, where nothing is assumed |
 
-At 80% of that size, the default of **Nearly full at this share of the context (%)** in Preferences, what a reply may take counted in, the estimate warns, and opens as you send. It is advisory: a chat is never held back, shortened or compacted by itself, and the server may still refuse a request that is too long. You can [compact the chat](#compact) yourself.
+At 80% of that size, the default of **Nearly full at this share of the context (%)** in Preferences, what a reply may take counted in, the estimate warns, and opens as you send. It is advisory: a chat is never held back, and the server may still refuse a request that is too long. At the same share a line above **Compact…** says **The next message would reach 82% of the model’s context.**, whether the estimate is open or not, where there is enough to compact: press **Compact…** to [compact the chat](#compact). With **Autocompact in chats** on there is no such line, and the estimate says, in place of its warning, that the earlier messages are compacted first.
 
 A turn the server refuses that way fails with the server's words, and under them **The server refused this request as too long for the model’s context.**, with the size Tureen went by and where it came from. **Set Context Size…** opens the model's **Context Size (tokens)** in **Manage Models**, with the limit the server named filled in where it named one. Apply it, or change it first; nothing is set before that. The estimate then goes by it, but the chat is no shorter: **Run Again** asks the same again, and on Ollama asks for the model at the new size. Where the server cannot take that much, press **Compact and Try Again** beside it, or start a new chat.
 
 ## Compact
 
-To compact a chat is to replace its older messages, in what the model is sent, by a summary the model writes. Nothing is removed: the chat shows every message as before, and an export and `tureen history show` hold them all, with the summary where it was made. A chat is compacted only when you ask.
+To compact a chat is to replace its older messages, in what the model is sent, by a summary the model writes. Nothing is removed: the chat shows every message as before, and an export and `tureen history show` hold them all, with the summary where it was made. A chat is compacted when you ask, and by itself only with [Autocompact](#autocompact) on, which it is not by default.
 
 **Compact…**, beside **Discard Draft** under the context estimate, first says how much the next request would hold, and what share of the model's context that is where Tureen knows it. Under **What to keep (optional)** you can write, in up to 2,000 characters, what the summary must not lose. The model the last turn asked writes the summary, loaded with that turn's context size and keep-alive; the chat then says **Compacting earlier work**, and **Stop** stops it, which leaves the chat as it was. The request for the summary is one more request to the host, at the host's price.
 
@@ -133,6 +133,15 @@ To compact a chat is to replace its older messages, in what the model is sent, b
 **Run Again and Edit** on a turn the summary does not tell of are sent the summary, as any new turn is. On a turn above the marker they take the summary away, since it tells of turns that are replaced: the model is sent the original messages before that turn again, or an earlier summary where one covers only those. That request may again be too long.
 
 **Compact and Try Again** stands under the newest turn where the server refused it as too long. It compacts the chat, to fit the smallest of the size Tureen knows, the limit the server named and three quarters of what was sent, and once the summary is written asks that turn again, as **Run Again** does, with the model and options the composer has. Nothing is sent again where the summary fails or is stopped, or where there is too little to win, as when the refused message is too large by itself. Where the server refuses the shorter request too, the turn shows its notice again, and nothing more is sent until you press it.
+
+### Autocompact
+
+Switch on **Autocompact in chats** under **Compact Limits** on the **Tools** page of Preferences to have a chat compacted without being asked. When you press **Send** and the new message would reach **Nearly full at this share of the context (%)**, 80% by default, the chat is compacted first, and your message is sent by itself once the summary is written. The model you are sending to writes the summary. That is one more request to its host, at the host's price, and pictures and PDFs in the older part are no longer sent, as after any compact. The line at the first turn kept says **It was made by Autocompact, before the model’s context was full.**
+
+- **While the summary is written** your message stays in the composer, and **Send** is **Stop**. Stop sends nothing, and leaves the text and the attachments as they were. What you type meanwhile stays in the composer; what is sent is what was there when you pressed **Send**.
+- **Where the summary fails,** the message is sent as it is, and so it is where there is too little to compact.
+- **It is not made again at once:** the chat must first have grown by at least twice what a summary may hold, also after a compact that failed or that you stopped.
+- **Only a new message** does this. **Run Again**, **Edit** and `tureen chat --continue` compact nothing by themselves, nor does a chat whose model's context is not known.
 
 ## Reading responses
 

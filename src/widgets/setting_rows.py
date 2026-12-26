@@ -61,6 +61,8 @@ def default_words(descriptor, profile=None) -> str:
     value = descriptor.profile_defaults.get(profile, descriptor.default)
     if value is None:
         return _('Default: {value}.').format(value=descriptor.empty() if descriptor.empty else _('None'))
+    if descriptor.kind == 'switch':
+        return _('Default: {value}.').format(value=_('On') if value else _('Off'))
     figures = re.findall(r'\d+', re.sub(r'(?<=\d)[.,\s](?=\d{3}(?!\d))', '', descriptor.help()))
     return '' if str(value) in figures else _('Default: {value}.').format(value=value)
 

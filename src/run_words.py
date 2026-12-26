@@ -49,8 +49,8 @@ PLAN_DOCUMENT = 'planDocument'
 # What such a version says it is `from` where Tureen kept a planning run's answer as one (WP-331).
 PLAN_FROM_ANSWER = 'answer'
 # The kind of a compact between runs (`engine.records.COMPACT`), and the reason of a summary the person asked for
-# (`agent.summary.ASKED`), WP-337.
-COMPACT, ASKED = 'compact', 'asked'
+# (`agent.summary.ASKED`), WP-337, and of one Autocompact made (`agent.summary.AUTO`), WP-339.
+COMPACT, ASKED, AUTO = 'compact', 'asked', 'auto'
 # The most characters of its title, and the line that is a heading of it (`plan_title`).
 TITLE_CHARS = 120
 _HEADING = re.compile(r' {0,3}#{1,6}[ \t]')
@@ -207,8 +207,8 @@ def asked_for(fields: dict) -> bool:
 
 def summary_words(value: Any) -> str:
     """What a summary of an agent's earlier work (a custom event named `events.SUMMARY`) says of itself: how much was
-    compacted, by estimate, with the next request's size before and after for one the person asked for, and whether the
-    summary was cut off at its length."""
+    compacted, by estimate, with the next request's size before and after for one the person asked for or Autocompact
+    made, and whether the summary was cut off at its length."""
     tokens = value.get('tokens') if isinstance(value, dict) else None
     tokens = tokens if isinstance(tokens, dict) else {}
     taken, made, before, after = (found if type(found) is int else None for found in (
@@ -218,6 +218,9 @@ def summary_words(value: Any) -> str:
     elif value.get('reason') == ASKED and before is not None and after is not None:
         said = _('Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds '
                  'about {2}, where it held {3}.').format(taken, made, after, before)
+    elif value.get('reason') == AUTO and before is not None and after is not None:
+        said = _('Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The '
+                 'next request holds about {2}, where it held {3}.').format(taken, made, after, before)
     else:
         said = _('Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}.').format(
             taken, made)
@@ -242,6 +245,8 @@ def marker_words(value: dict) -> str:
     tokens = value.get('tokens') or {}
     said = _('The model is sent this summary in place of the messages above: about {0} tokens became about {1}.').format(
         f"{tokens.get('summarised') or 0:,}", f"{tokens.get('summary') or 0:,}")
+    if value.get('reason') == AUTO:
+        said += '\n' + _('It was made by Autocompact, before the model’s context was full.')
     return said + '\n' + _('The summary was cut off at its length limit.') if value.get('truncated') is True else said
 
 

@@ -193,8 +193,9 @@ def export_markdown(snapshot):
         parts += ['## ' + heading, '', content, '']
         tokens = (message.get('summary') or {}).get('tokens') if message['role'] == 'summary' else None
         if isinstance(tokens, dict):
-            asked = message['summary'].get('reason') == 'asked'  # a compact the person asked for (`agent.summary.ASKED`)
-            parts += [('Compacted: about {} tokens became about {}.' if asked else
+            # One made before the context was full: asked for, or Autocompact's (`agent.summary.EARLY`).
+            early = message['summary'].get('reason') in ('asked', 'auto')
+            parts += [('Compacted: about {} tokens became about {}.' if early else
                        'Compacted to fit the model’s context: about {} tokens became about {}.').format(
                 tokens.get('summarised'), tokens.get('summary')), '']
         for index, encoded in enumerate(message.get('images', [])):

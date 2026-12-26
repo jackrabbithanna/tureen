@@ -45,6 +45,13 @@
       </object>
     </child>
     <child>
+      <object class="GtkLabel" id="offer_label">
+        <property name="wrap">True</property>
+        <property name="xalign">1</property>
+        <property name="visible">False</property>
+      </object>
+    </child>
+    <child>
       <object class="GtkBox">
         <property name="spacing">6</property>
         <property name="halign">end</property>

@@ -528,6 +528,14 @@ msgstr ""
 msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "Ingizo lililokadiriwa na nafasi ya matokeo vinafikia {percent} ya muktadha huu."
 
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "Ujumbe unaofuata ungefikia {0}% ya muktadha wa modeli."
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "Katika {percent} ya muktadha huu, ujumbe wa awali hubanwa kabla ya ujumbe unaofuata kutumwa, pale ambapo kuna cha kutosha kubanwa."
+
 #: src/credentials.py:27
 msgid "Enter a valid API key."
 msgstr "Weka ufunguo halali wa API."
@@ -10821,8 +10829,8 @@ msgid "Nearly full at this share of the context (%)"
 msgstr "Karibu kujaa kwenye sehemu hii ya muktadha (%)"
 
 #: src/settings_registry.py
-msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
-msgstr "Kiasi ambacho muktadha wa modeli unaweza kujaa kabla uendeshaji, au makadirio ya gumzo, hayajaonya, kwa asilimia. Chaguo-msingi ni 80; thamani ndogo huonya mapema."
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "Kiasi ambacho muktadha wa modeli unaweza kujaa, kwa asilimia, kabla ya ubanaji wa kiotomatiki kufanyika au kabla ya uendeshaji au makadirio ya gumzo kuonya kuhusu hilo. Chaguo-msingi ni 80; thamani ndogo hufanya hivyo mapema."
 
 #: src/settings_registry.py
 msgid "Automatic reply share of the context (%)"
@@ -10839,6 +10847,22 @@ msgstr "Jibu la kiotomatiki kwa wingi (tokeni)"
 #: src/settings_registry.py
 msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
 msgstr "Pale urefu wa juu wa jibu ni wa kiotomatiki, tokeni nyingi zaidi ambazo jibu linaweza kuwa nazo, bila kujali muktadha wa modeli. Chaguo-msingi ni 32,768; thamani kubwa huruhusu majibu marefu zaidi kutoka kwa modeli yenye muktadha mkubwa."
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "Ubanaji wa kiotomatiki katika uendeshaji wa mawakala"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "Kabla ya ombi ambalo lingekaribia kujaza muktadha wa modeli, sehemu ya zamani ya kazi, katika kinachotumwa kwa modeli, hubadilishwa na muhtasari ambao modeli huandika. Ukizimwa, uendeshaji hufanya hivyo tu wakati ombi halitoshei."
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "Ubanaji wa kiotomatiki katika magumzo"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "Kabla ya kutuma ujumbe ambao ungekaribia kujaza muktadha wa modeli, ujumbe wa zamani, katika kinachotumwa kwa modeli, hubadilishwa na muhtasari ambao modeli huandika. Ukizimwa, gumzo hupendekeza kubana hapo."
 
 #: src/settings_registry.py
 msgid "Recent work kept word for word (%)"
@@ -15702,6 +15726,14 @@ msgstr "Kipindi hakikubanwa: {0}"
 msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "Kazi ya awali ilibanwa, kama ulivyoomba: takriban tokeni {0} zilikuwa takriban {1}. Ombi linalofuata lina takriban {2}, ambapo lilikuwa na {3}."
 
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "Kazi ya awali ilibanwa kabla ya muktadha wa modeli kujaa: takriban tokeni {0} zilikuwa takriban {1}. Ombi linalofuata lina takriban {2}, ambapo lilikuwa na {3}."
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "Ulifanywa na ubanaji wa kiotomatiki, kabla ya muktadha wa modeli kujaa."
+
 #: src/agent/summary.py
 msgid "There was too little earlier work to compact."
 msgstr "Kazi ya awali ilikuwa ndogo mno kubanwa."
@@ -15709,6 +15741,10 @@ msgstr "Kazi ya awali ilikuwa ndogo mno kubanwa."
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "Uendeshaji uliendelea bila ubanaji."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "Ubanaji wa kiotomatiki haufanyi chochote hapa: maagizo ya mfumo, zana na nafasi iliyotengwa kwa jibu pekee huchukua {0}% ya muktadha wa modeli."
 
 #: src/engine/engine.py
 msgid "Compact was not made: the run waits for an answer."

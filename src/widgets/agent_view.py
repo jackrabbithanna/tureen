@@ -3107,7 +3107,8 @@ class AgentTab(Gtk.Box):
     def _compacts_told(reader):
         """How many compacts asked for the run's log has told of: made, or not made and why."""
         return sum(1 for item in _walk(reader.root) if item.kind == rd.CUSTOM and (
-            item.fields.get('name') == ev.COMPACT or run_words.asked_for(item.fields)))
+            item.fields.get('name') == ev.COMPACT and not (item.fields.get('value') or {}).get('auto')
+            or run_words.asked_for(item.fields)))
 
     def _compact_refused(self, reader, waiting, between):
         """Why the session cannot be compacted now, in words, '' where there is nothing to say; None where it can. A

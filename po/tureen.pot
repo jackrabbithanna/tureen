@@ -5799,6 +5799,14 @@ msgstr ""
 msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr ""
 
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr ""
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr ""
+
 #: src/credentials.py:80
 msgid ""
 "Could not access the keyring. Edit this host to retry or enter a session-"
@@ -9577,7 +9585,7 @@ msgid "Nearly full at this share of the context (%)"
 msgstr ""
 
 #: src/settings_registry.py
-msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
 msgstr ""
 
 #: src/settings_registry.py
@@ -9594,6 +9602,22 @@ msgstr ""
 
 #: src/settings_registry.py
 msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
 msgstr ""
 
 #: src/settings_registry.py
@@ -17139,12 +17163,24 @@ msgstr ""
 msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr ""
 
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr ""
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr ""
+
 #: src/agent/summary.py
 msgid "There was too little earlier work to compact."
 msgstr ""
 
 #: src/agent/summary.py
 msgid "The run went on without the compact."
+msgstr ""
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
 msgstr ""
 
 #: src/engine/engine.py

@@ -26,6 +26,12 @@ that never reached its host is no part of the conversation. Where that turn was 
 context it is worked out for is the least of the one known, the one the host named and three quarters of what was sent;
 and where that turn alone is more, there is nothing to win: it would be refused again.
 
+**A chat's Autocompact** (WP-339) is one made for a new message the window is about to send, which the session does not hold
+and the record's `turn` tells of: its model, which writes, loaded as the message's request will load it, its context, and
+the tokens of the message and of what goes with every request. Whether it is due is read from the settings and the log
+(`CompactKind._due`): one switched off, a message below the share, one too little after the last, or too soon after one that
+failed or was stopped, has nothing to win.
+
 A recipe's run is an agent's (`names.AGENT_KINDS`): its record names its tools, its settings and its profile as an
 agent's does, and its model by its recipe's roles (`recipeLayer`); its messages and its check's are the session's."""
 from dataclasses import dataclass, replace
@@ -42,6 +48,7 @@ from ..engine.run import RunKind
 from ..providers import ProviderError, RequestCancelled, carried_for
 from ..providers.base import Capabilities
 from ..records import WireOptions
+from ..settings_registry import CHAT_AUTOCOMPACT, switched
 from ..settings_store import ORCHESTRATOR
 from ..pdf_text import PAGE_TOKENS
 from ..too_long import named_limit
@@ -52,8 +59,8 @@ from . import summary as summaries
 from .summary import KEEP
 from .loop import CONTEXT, HELD, KIND, AgentKind, kept_caller, sent_thinking, told
 
-# The kind of a chat's turns.
-CHAT = 'chat'
+# The kind of a chat's turns, and how many of its newest runs are read for a compact that failed.
+CHAT, LOOKED = 'chat', 50
 
 
 class _Earlier:
@@ -123,6 +130,7 @@ class CompactKind(RunKind):
     session_kind = KIND
     steerable = False
     pausable = False
+    automatic = summaries.AUTO  # the reason of one made for a new message (`Engine.compact_session`'s `turn`)
 
     def __init__(self, context):
         self.app = context
@@ -150,7 +158,10 @@ class CompactKind(RunKind):
         not_asked = ev.tureen_metadata(asked=False)
         context.spent(None, not_asked)  # a stop before the host is asked says so
         own = look.target is not None and all(look.target[key] == target[key] for key in ('hostId', 'model'))
-        asked = _load_options(last['request']) if own else WireOptions()  # another model is loaded as its own settings say
+        turn = context.request.get('turn')
+        # Another model is loaded as its own settings say.
+        asked = (_turn_options(turn) if turn is not None else
+                 _load_options(last['request']) if own else WireOptions())
         try:
             _host, connection, _sees, details = check_target(self.app, target, asked, cancellable=cancel)
             wire, sizes = with_sizes(self.app, connection, target['model'], details, asked, context.settings)
@@ -218,8 +229,11 @@ class CompactKind(RunKind):
 
     def _look_chat(self, record: dict, details: dict, found, rows: list, runs: Any) -> Look:
         """`look` of a chat, whose turns that asked their host are `rows`."""
-        whole, limit, target, refused = self._chat_whole(details, found, rows, runs)
+        turn = record.get('turn')
+        whole, limit, target, refused = self._chat_whole(details, found, rows, runs, turn)
         made = Look(details, found, rows[-1], whole, limit, target, refused=refused)
+        if turn is not None and not self._due(turn, whole, found, rows[-1], runs):
+            return replace(made, least=summaries.least_worth(whole.output, whole.limit))
         cut, older, least = summaries.older_part(details, found, None, _early(whole), self.way(record, made).share)
         if refused and cut is not None:
             messages = [item.message for item in cut.kept if item.run_id == rows[-1]['id']]
@@ -227,11 +241,28 @@ class CompactKind(RunKind):
                 older = 0  # the refused turn alone is too large
         return replace(made, older=older, least=least, attached=_attached(cut))
 
-    def _chat_whole(self, details, found, rows, runs) -> tuple:
+    def _due(self, turn: dict, whole: summaries.Whole, found, last: dict, runs: Any) -> bool:
+        """Whether a chat's Autocompact is to be made for the new message `turn`, with which its next request is `whole`: the
+        chat has it on, the request reaches the share a request is warned of from, not by what every request holds alone,
+        and it has grown enough since the last one (`agent.summary.grown_to`)."""
+        db = self.app.storage.db
+        session = runs.get_session(last['session_id'])
+        # As a message from a window's tab gets them, whoever sent the last one.
+        values = {key: item['value'] for key, item in db.settings.resolve_all('tab', session=session['settings']).items()}
+        size = replace(whole.size, share=contexts.near_share(values))
+        if not switched(values, CHAT_AUTOCOMPACT) or not size.near or summaries.fixed_alone(size, turn['fixed']):
+            return False
+        failed, since = _failed_since(last['session_id'], runs)
+        if failed and since is None:
+            return False
+        return size.used >= summaries.grown_to(size, since if failed else summaries.left(found))
+
+    def _chat_whole(self, details, found, rows, runs, turn=None) -> tuple:
         """(a chat's next request as a summary shortens it, the context of the model its last turn asked, None where not
         known, that model, whether that turn was refused as too long). A turn's own passages are no other's: they are
-        counted only where it was refused, and may be sent again."""
-        target = {key: rows[-1]['request']['target'][key] for key in ('hostId', 'model')}
+        counted only where it was refused, and may be sent again. With `turn` its next request is that new message's: the
+        chat's messages, that message and what goes with it, for its model and its context."""
+        target = {key: (turn or rows[-1]['request'])['target'][key] for key in ('hostId', 'model')}
         pages, given = self._sent_to(target, None)
         pages = pages or PAGE_TOKENS  # a model that reads no PDF is sent its text
 
@@ -242,7 +273,7 @@ class CompactKind(RunKind):
             return contexts.estimate(messages, page_tokens=pages)
         now = size(details, found)
         measured = _chat_measured(rows, runs)
-        fixed, scale, output, limit, refused = 0, 1.0, 0, None, False
+        fixed, scale, output, limit, refused, named, asked = 0, 1.0, 0, None, False, None, None
         if measured is not None:
             ours, at = measured
             estimate = ours['contextEstimate']
@@ -250,7 +281,8 @@ class CompactKind(RunKind):
             refused = ours.get('tooLong') is True and at[0] == rows[-1]['id']
             loads = _load_options(rows[-1]['request']).options
             before_last = next(row['request'] for row in rows if row['id'] == at[0])
-            same = all(before_last['target'][key] == target[key] for key in target) \
+            asked = {key: before_last['target'][key] for key in target}
+            same = asked == target \
                 and _load_options(before_last).options == loads
             limit = estimate.get('explicit_context') if same else loads.get('num_ctx')
             passages = parts.get('retrieval') or 0
@@ -264,6 +296,11 @@ class CompactKind(RunKind):
             before = _before(details, *at)
             then = size(before, summaries.latest(before))
             scale = max(1.0, (used - fixed) / then) if then > 0 else 1.0
+        if turn is not None:
+            # Counted as the model counted its last request; the limit an earlier refusal named holds for it too.
+            scale, refused = scale if asked == target else 1.0, False
+            limit = min(turn['limit'], named or turn['limit']) if asked == target else turn['limit']
+            fixed, output = turn['fixed'] + turn['tokens'], turn['output']
         used = fixed + int(now * scale)
         most = limit if limit is not None else used + output
         if refused:
@@ -408,6 +445,28 @@ def _load_options(request: dict) -> WireOptions:
     options = request.get('options') or {}
     return WireOptions(options={'num_ctx': options['num_ctx']} if options.get('num_ctx') else {},
                        keep_alive=request.get('keepAlive'))
+
+
+def _turn_options(turn: dict) -> WireOptions:
+    """How the model of a new message (`turn`) is to be loaded, as `_load_options` says it of a run's."""
+    return WireOptions(options={'num_ctx': turn['contextSize']} if turn.get('contextSize') else {},
+                       keep_alive=turn.get('keepAlive'))
+
+
+def _failed_since(session_id: str, runs: Any) -> tuple:
+    """(whether the chat's newest compact failed or was stopped, the tokens of the first turn sent since, None for none),
+    by its newest `LOOKED` runs."""
+    since: list = []
+    for row in runs.list_runs(session_id, limit=LOOKED)[0]:
+        if row['kind'] == CHAT:
+            since.append(row)
+        elif row['kind'] == rec.COMPACT and row['state'] in rec.TERMINAL:
+            if row['state'] == rec.COMPLETED:
+                break
+            sent = next((found for found in (_chat_measured([turn], runs) for turn in reversed(since)) if found), None)
+            return True, max(sent[0]['contextEstimate']['text_tokens'], (sent[0].get('metrics') or {}).get(
+                'prompt_eval_count') or 0) if sent is not None else None
+    return False, None
 
 
 def _attached(cut) -> bool:

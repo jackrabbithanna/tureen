@@ -528,6 +528,14 @@ msgstr ""
 msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "Geschätzte Eingabe und Ausgaberahmen erreichen {percent} dieses Kontexts."
 
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "Die nächste Nachricht würde {0} % des Kontexts des Modells erreichen."
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "Bei {percent} dieses Kontexts werden die früheren Nachrichten komprimiert, bevor die nächste Nachricht gesendet wird, sofern es genug zu komprimieren gibt."
+
 #: src/credentials.py:27
 msgid "Enter a valid API key."
 msgstr "Geben Sie einen gültigen API-Schlüssel ein."
@@ -10868,8 +10876,8 @@ msgid "Nearly full at this share of the context (%)"
 msgstr "Fast voll ab diesem Anteil des Kontexts (%)"
 
 #: src/settings_registry.py
-msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
-msgstr "Wie voll der Kontext eines Modells werden darf, bevor ein Lauf oder die Schätzung eines Chats davor warnt, in Prozent. Der Standard ist 80; ein kleinerer Wert warnt früher."
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "Wie voll der Kontext eines Modells werden darf, in Prozent, bevor automatisch komprimiert wird oder ein Lauf oder die Schätzung eines Chats davor warnt. Der Standard ist 80; bei einem kleineren Wert geschieht das früher."
 
 #: src/settings_registry.py
 msgid "Automatic reply share of the context (%)"
@@ -10886,6 +10894,22 @@ msgstr "Automatische Antwort höchstens (Tokens)"
 #: src/settings_registry.py
 msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
 msgstr "Wie viele Tokens eine Antwort höchstens enthalten darf, wenn „Maximale Antwortlänge“ automatisch ist, unabhängig vom Kontext des Modells. Der Standard ist 32.768; ein größerer Wert erlaubt einem Modell mit großem Kontext längere Antworten."
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "Automatisches Komprimieren in Läufen von Agenten"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "Vor einer Anfrage, die den Kontext des Modells fast füllen würde, den älteren Teil der Arbeit in dem, was das Modell erhält, durch eine Zusammenfassung ersetzen, die das Modell schreibt. Ausgeschaltet tut ein Lauf das nur, wenn eine Anfrage nicht passt."
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "Automatisches Komprimieren in Chats"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "Bevor eine Nachricht gesendet wird, die den Kontext des Modells fast füllen würde, die älteren Nachrichten in dem, was das Modell erhält, durch eine Zusammenfassung ersetzen, die das Modell schreibt. Ausgeschaltet bietet ein Chat dort das Komprimieren an."
 
 #: src/settings_registry.py
 msgid "Recent work kept word for word (%)"
@@ -15749,6 +15773,14 @@ msgstr "Die Sitzung wurde nicht komprimiert: {0}"
 msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "Die bisherige Arbeit wurde wie gewünscht komprimiert: Aus etwa {0} Tokens wurden etwa {1}. Die nächste Anfrage enthält etwa {2}, zuvor waren es {3}."
 
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "Die bisherige Arbeit wurde komprimiert, bevor der Kontext des Modells voll war: Aus etwa {0} Tokens wurden etwa {1}. Die nächste Anfrage enthält etwa {2}, zuvor waren es {3}."
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "Sie entstand durch automatisches Komprimieren, bevor der Kontext des Modells voll war."
+
 #: src/agent/summary.py
 msgid "There was too little earlier work to compact."
 msgstr "Es gab zu wenig bisherige Arbeit zum Komprimieren."
@@ -15756,6 +15788,10 @@ msgstr "Es gab zu wenig bisherige Arbeit zum Komprimieren."
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "Der Lauf ging ohne das Komprimieren weiter."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "Das automatische Komprimieren bewirkt hier nichts: Der System-Prompt, die Werkzeuge und der für eine Antwort freigehaltene Platz belegen allein {0} % des Kontexts des Modells."
 
 #: src/engine/engine.py
 msgid "Compact was not made: the run waits for an answer."

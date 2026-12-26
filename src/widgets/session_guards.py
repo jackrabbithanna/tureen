@@ -15,7 +15,7 @@ the profile its runs start from; its owner places `models_page`, `asking_page`, 
   The owner places the switch of the agent's question to the person at the head of the page's list (`place_ask`,
   WP-290): a tool's switch, stored in the session's tools and not here.
 - **Limits** (step 14, WP-328): Preferences' five groups of limits with their rows (`LIMITS`), all but a chat's rounds
-  of tool calls, which an agent's run never reads; among the `overrides` and written as the asking rows are. A limit
+  of tool calls and its Autocompact, which an agent's run never reads; among the `overrides` and written as the asking rows are. A limit
   that may be unlimited has its warning under it (`UnstoppedNotes`), by the values the session's runs would have.
 
 Before there is a session the choices are the draft's (`values`, `restore`, and `changed` when one is made), sent
@@ -34,7 +34,7 @@ from gi.repository import Adw, GObject, Gtk
 
 from ..allowed_entries import merged
 from ..settings_policy import CHAT_TOOL_ROUNDS, PLAN_FIRST, UNLIMITED
-from ..settings_registry import LIMIT_ROWS, default_registry
+from ..settings_registry import CHAT_AUTOCOMPACT, LIMIT_ROWS, default_registry
 from .role_picker import RolePicker, entries_of
 from .setting_rows import SettingRow, UnstoppedNotes
 from .timeline import plain
@@ -45,8 +45,10 @@ ASKING = tuple(f'approval.{name}' for name in ('paid', 'read', 'write', 'execute
 # The built-in role whose row says what the change of model at a plan's approval costs (`settings_store.PLANNER`, named
 # here so that the window loads no store).
 PLANNER = 'planner'
+# The limits a chat alone goes by, which an agent's run never reads.
+CHAT_LIMITS = (CHAT_AUTOCOMPACT, CHAT_TOOL_ROUNDS)
 # The limits a session may have of its own: each group with its keys, in Preferences' order.
-LIMITS = tuple((group, tuple(key for key in keys if key != CHAT_TOOL_ROUNDS)) for group, keys in LIMIT_ROWS)
+LIMITS = tuple((group, tuple(key for key in keys if key not in CHAT_LIMITS)) for group, keys in LIMIT_ROWS)
 # The settings the panel writes to the session's layer: the asking rows, the limits, and Plan first, whose row is on the
 # Plan page.
 OVERRIDES = (*ASKING, *(key for _group, keys in LIMITS for key in keys), PLAN_FIRST)

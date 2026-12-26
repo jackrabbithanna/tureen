@@ -523,6 +523,14 @@ msgstr "Görüntü ve sohbet şablonu ek yükü bilinmiyor. Bu tahmin yalnızca 
 msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "Tahmini girdi ve çıktı payı, bu bağlamın {percent} düzeyine ulaşıyor."
 
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "Sonraki ileti modelin bağlamının %{0} kadarına ulaşır."
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "Bu bağlamın {percent} kadarına ulaşıldığında, sıkıştırılacak yeterince içerik varsa önceki iletiler sonraki ileti gönderilmeden sıkıştırılır."
+
 #: src/credentials.py:27
 msgid "Enter a valid API key."
 msgstr "Geçerli bir API anahtarı girin."
@@ -10781,8 +10789,8 @@ msgid "Nearly full at this share of the context (%)"
 msgstr "Bağlamın bu payında neredeyse dolu (%)"
 
 #: src/settings_registry.py
-msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
-msgstr "Bir çalıştırmanın veya bir sohbet tahmininin uyarmasından önce bir modelin bağlamının ne kadar dolabileceği, yüzde olarak. Varsayılan 80’dir; daha küçük bir değer daha erken uyarır."
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "Otomatik sıkıştırma yapılmadan ya da bir çalıştırma veya bir sohbetin tahmini bu konuda uyarmadan önce modelin bağlamının yüzde kaç dolabileceği. Varsayılan değer 80’dir; daha küçük bir değerde bu daha erken olur."
 
 #: src/settings_registry.py
 msgid "Automatic reply share of the context (%)"
@@ -10799,6 +10807,22 @@ msgstr "Otomatik yanıt en fazla (belirteç)"
 #: src/settings_registry.py
 msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
 msgstr "En uzun yanıt otomatik olduğunda, modelin bağlamı ne olursa olsun bir yanıtın en fazla kaç belirteç içerebileceği. Varsayılan 32.768’dir; daha büyük bir değer, bağlamı büyük bir modelin daha uzun yanıtlar vermesine izin verir."
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "Aracı çalıştırmalarında otomatik sıkıştırma"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "Modelin bağlamını neredeyse dolduracak bir istekten önce, modele gönderilenlerde çalışmanın eski bölümünün yerine modelin yazdığı bir özet koyar. Kapalıyken bir çalıştırma bunu yalnızca bir istek sığmadığında yapar."
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "Sohbetlerde otomatik sıkıştırma"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "Modelin bağlamını neredeyse dolduracak bir ileti gönderilmeden önce, modele gönderilenlerde eski iletilerin yerine modelin yazdığı bir özet koyar. Kapalıyken sohbet o noktada sıkıştırmayı önerir."
 
 #: src/settings_registry.py
 msgid "Recent work kept word for word (%)"
@@ -15662,6 +15686,14 @@ msgstr "Oturum sıkıştırılmadı: {0}"
 msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "Önceki çalışma istediğiniz gibi sıkıştırıldı: yaklaşık {0} belirteç yaklaşık {1} oldu. Sonraki istek yaklaşık {2} içeriyor, önceden {3} içeriyordu."
 
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "Önceki çalışma, modelin bağlamı dolmadan sıkıştırıldı: yaklaşık {0} belirteç yaklaşık {1} oldu. Sonraki istek yaklaşık {2} içeriyor, önceden {3} içeriyordu."
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "Modelin bağlamı dolmadan önce otomatik sıkıştırma ile yapıldı."
+
 #: src/agent/summary.py
 msgid "There was too little earlier work to compact."
 msgstr "Sıkıştırılamayacak kadar az önceki çalışma vardı."
@@ -15669,6 +15701,10 @@ msgstr "Sıkıştırılamayacak kadar az önceki çalışma vardı."
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "Çalıştırma, sıkıştırma olmadan sürdü."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "Otomatik sıkıştırma burada bir şey yapmaz: sistem istemi, araçlar ve yanıt için ayrılan yer tek başına modelin bağlamının %{0} kadarını kaplıyor."
 
 #: src/engine/engine.py
 msgid "Compact was not made: the run waits for an answer."

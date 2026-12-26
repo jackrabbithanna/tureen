@@ -536,6 +536,7 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'Tool result share of the context (%)', 'Maximum tool result (tokens)',
                                           'Reading tools’ result (times a tool result)',
                                           'Skill list share of the context (%)', 'Project instructions at most (KiB)',
+                                          'Autocompact in agents’ runs', 'Autocompact in chats',
                                           'Recent work kept word for word (%)',
                                           *[tool['title'] for tool in self.context.directory.tools],
                                           *[host['name'] for host in self.context.directory.hosts],
@@ -799,7 +800,8 @@ class ToolsPageTests(PageCase):
                                    ('Reading tools’ result (times a tool result)', 'The default is 2;')],
             'Skill and Instruction Limits': [('Skill list share of the context (%)', '2'),
                                              ('Project instructions at most (KiB)', 'The default is 32;')],
-            'Compact Limits': [('Recent work kept word for word (%)', 'The default is 50;')]}
+            'Compact Limits': [('Autocompact in agents’ runs', 'On'), ('Autocompact in chats', 'Off'),
+                               ('Recent work kept word for word (%)', 'The default is 50;')]}
         groups_of = [self.dialog._groups[group.id] for group, _keys in settings_registry.LIMIT_ROWS]
         self.assertEqual([(group.get_title(), [title for title in titles(group) if title]) for group in groups_of],
                          [(name, [title for title, _said in rows]) for name, rows in table.items()])
@@ -818,7 +820,7 @@ class ToolsPageTests(PageCase):
                 self.assertFalse(setting.reset.get_visible())
                 descriptor = setting.descriptor
                 self.storage.submit(self.settings.set, key, 300 if key == settings_registry.MAX_RESULT
-                                    else descriptor.minimum, set_by='command').result(5)
+                                    else not descriptor.default if descriptor.kind == 'switch' else descriptor.minimum, set_by='command').result(5)
                 pump_until(lambda: setting.reset.get_visible())
                 setting.reset.emit('clicked')
                 pump_until(lambda: self.stored(key) == {} and not setting.reset.get_visible())

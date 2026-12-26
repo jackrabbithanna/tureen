@@ -69,6 +69,11 @@ DEFAULT_AUTO_OUTPUT_MOST = 32768
 # - the share, a percent, of what a request may hold that a summary keeps word for word (`agent.summary.kept_share`);
 SUMMARY_KEPT = 'agent.summary_kept_share'
 DEFAULT_SUMMARY_KEPT = 50
+# Autocompact (step 15, WP-339): whether earlier work is compacted before a request that reaches `NEAR_FULL` of the
+# context is sent, in an agent's run (`agent.loop`, read from the run's settings) and in a chat, before a new message is
+# (`widgets.chat_view`, and `Engine.compact_session` by the session's settings). Each read through `switched`.
+AUTOCOMPACT = 'agent.autocompact'
+CHAT_AUTOCOMPACT = 'chat.autocompact'
 # - how many times a tool's result the tools whose whole purpose is reading give (`tools.types.reading_factor`);
 READING_FACTOR = 'agent.reading_factor'
 DEFAULT_READING_FACTOR = 2
@@ -235,8 +240,8 @@ DESCRIPTORS = (
                per_profile=True, session=True, group=REPLY_LIMITS, shown=True, imports='confirm'),
     Descriptor(NEAR_FULL, 'number', DEFAULT_NEAR_FULL, integer=True, minimum=50, maximum=95,
                label=lambda: _('Nearly full at this share of the context (%)'),
-               help=lambda: _('How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a '
-                              'percent. The default is 80; a smaller value warns sooner.'),
+               help=lambda: _('How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or '
+                              'a chat’s estimate warns of it. The default is 80; a smaller value does so sooner.'),
                per_profile=True, session=True, group=REPLY_LIMITS, shown=True, imports='confirm'),
     Descriptor(AUTO_OUTPUT_SHARE, 'number', DEFAULT_AUTO_OUTPUT_SHARE, integer=True, minimum=5, maximum=50,
                label=lambda: _('Automatic reply share of the context (%)'),
@@ -250,6 +255,18 @@ DESCRIPTORS = (
                               'model’s context. The default is 32,768; a larger value allows longer replies from a '
                               'model with a large context.'),
                per_profile=True, session=True, group=REPLY_LIMITS, shown=True, imports='confirm'),
+    Descriptor(AUTOCOMPACT, 'switch', True,
+               label=lambda: _('Autocompact in agents’ runs'),
+               help=lambda: _('Before a request that would nearly fill the model’s context, replace the older part of the '
+                              'work, in what the model is sent, by a summary the model writes. Switched off, a run does '
+                              'so only when a request does not fit.'),
+               per_profile=True, session=True, group=SUMMARY_LIMITS, shown=True, imports='confirm'),
+    Descriptor(CHAT_AUTOCOMPACT, 'switch', False,
+               label=lambda: _('Autocompact in chats'),
+               help=lambda: _('Before a message that would nearly fill the model’s context is sent, replace the older '
+                              'messages, in what the model is sent, by a summary the model writes. Switched off, a '
+                              'chat offers Compact there.'),
+               per_profile=True, session=True, group=SUMMARY_LIMITS, shown=True, imports='confirm'),
     Descriptor(SUMMARY_KEPT, 'number', DEFAULT_SUMMARY_KEPT, integer=True, minimum=10, maximum=80,
                label=lambda: _('Recent work kept word for word (%)'),
                help=lambda: _('When earlier work is compacted because a request does not fit, how much of the room in the '
@@ -352,7 +369,7 @@ DESCRIPTORS = (
 
 
 # The limits' groups (step 14, WP-328), in the order they stand on Preferences' Tools page and on the agent tab's Limits
-# page (which leaves out a chat's rounds, `widgets.session_guards`), and each one's rows in theirs.
+# page (which leaves out a chat's own, `widgets.session_guards`), and each one's rows in theirs.
 LIMIT_ROWS = (
     (RUN_LIMITS, (settings_policy.MAX_TURNS, settings_policy.MAX_TOOL_CALLS, settings_policy.PARALLEL_CALLS,
                   settings_policy.AGENTS_AT_ONCE, settings_policy.CHAT_TOOL_ROUNDS, settings_policy.COST_BUDGET,
@@ -360,7 +377,7 @@ LIMIT_ROWS = (
     (REPLY_LIMITS, (MAX_OUTPUT, AUTO_OUTPUT_SHARE, AUTO_OUTPUT_MOST, ASSUMED_CONTEXT, NEAR_FULL)),
     (RESULT_LIMITS, (RESULT_SHARE, MAX_RESULT, READING_FACTOR)),
     (SKILL_LIMITS, (LIST_SHARE, INSTRUCTIONS_KIB)),
-    (SUMMARY_LIMITS, (SUMMARY_KEPT,)),
+    (SUMMARY_LIMITS, (AUTOCOMPACT, CHAT_AUTOCOMPACT, SUMMARY_KEPT)),
 )
 LIMIT_KEYS = tuple(key for _group, keys in LIMIT_ROWS for key in keys)
 
@@ -377,6 +394,15 @@ def figure(values: Optional[Mapping[str, Any]], key: str) -> int:
             and (descriptor.maximum is None or value <= descriptor.maximum):
         return value
     return descriptor.default
+
+
+_SWITCHES = {descriptor.key: descriptor for descriptor in DESCRIPTORS if descriptor.kind == 'switch'}
+
+
+def switched(values: Optional[Mapping[str, Any]], key: str) -> bool:
+    """Whether a run's settings (`values`, by key) have the switch `key` on; its default where they hold none."""
+    value = (values or {}).get(key)
+    return value if isinstance(value, bool) else _SWITCHES[key].default
 
 
 def default_registry():

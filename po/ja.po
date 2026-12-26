@@ -476,6 +476,14 @@ msgstr "画像とチャットテンプレートの追加コストは不明です
 msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "推定入力と出力用の予約がこのコンテキストの{percent}に達しています。"
 
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "次のメッセージはモデルのコンテキストの {0}% に達します。"
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "このコンテキストの {percent} に達すると、圧縮できる分が十分にあれば、次のメッセージを送る前にこれまでのメッセージを圧縮します。"
+
 #: src/credentials.py:27
 msgid "Enter a valid API key."
 msgstr "有効な API キーを入力してください。"
@@ -10589,8 +10597,8 @@ msgid "Nearly full at this share of the context (%)"
 msgstr "ほぼ満杯とみなすコンテキストの割合 (%)"
 
 #: src/settings_registry.py
-msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
-msgstr "モデルのコンテキストがどこまで埋まったら、実行やチャットの見積もりが警告するか (パーセント)。既定は 80 です。小さい値ほど早く警告します。"
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "モデルのコンテキストが何パーセントまで埋まったら、自動圧縮を行い、実行やチャットの見積もりが警告するかを指定します。既定値は 80 です。小さい値にすると早まります。"
 
 #: src/settings_registry.py
 msgid "Automatic reply share of the context (%)"
@@ -10607,6 +10615,22 @@ msgstr "自動の返信の最大 (トークン)"
 #: src/settings_registry.py
 msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
 msgstr "返信の最大長が自動のとき、モデルのコンテキストにかかわらず 1 つの返信に入る最大のトークン数。既定は 32,768 です。大きい値では、コンテキストの大きいモデルがより長い返信をできます。"
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "エージェントの実行での自動圧縮"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "モデルのコンテキストをほぼ埋めるリクエストの前に、モデルに送る内容のうち作業の古い部分を、モデルの書く要約に置き換えます。オフの場合、リクエストが収まらないときにだけ実行がこれを行います。"
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "チャットでの自動圧縮"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "モデルのコンテキストをほぼ埋めるメッセージを送る前に、モデルに送る内容のうち古いメッセージを、モデルの書く要約に置き換えます。オフの場合、チャットはその時点で圧縮を提案します。"
 
 #: src/settings_registry.py
 msgid "Recent work kept word for word (%)"
@@ -15428,6 +15452,14 @@ msgstr "セッションは圧縮されませんでした: {0}"
 msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "ご要望どおり、これまでの作業を圧縮しました: 約 {0} トークンが約 {1} トークンになりました。次のリクエストは約 {2} トークンです (以前は {3})。"
 
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "モデルのコンテキストがいっぱいになる前に、これまでの作業を圧縮しました: 約 {0} トークンが約 {1} トークンになりました。次のリクエストは約 {2} トークンです (以前は {3})。"
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "モデルのコンテキストがいっぱいになる前に、自動圧縮で作成されました。"
+
 #: src/agent/summary.py
 msgid "There was too little earlier work to compact."
 msgstr "圧縮するには、これまでの作業が少なすぎました。"
@@ -15435,6 +15467,10 @@ msgstr "圧縮するには、これまでの作業が少なすぎました。"
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "圧縮せずに実行を続けました。"
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "自動圧縮はここでは何もしません: システムプロンプト、ツール、返信用に確保する分だけで、モデルのコンテキストの {0}% を占めます。"
 
 #: src/engine/engine.py
 msgid "Compact was not made: the run waits for an answer."

@@ -68,13 +68,24 @@ def _size_words(estimate):
     return _('Explicit context: {0}').format(size)
 
 
+def reached_words(estimate):
+    """What a chat whose next message nearly fills the model's context says, by its estimate, to offer Compact."""
+    return _('The next message would reach {0}% of the model’s context.').format(
+        100 * (estimate['text_tokens'] + estimate['output_allowance']) // estimate['explicit_context'])
+
+
 def describe_context(estimate):
     lines = [_('Estimated text tokens: {0} (UTF-8 bytes ÷ 4)').format(estimate['text_tokens']),
         _('History: {history}; prompt: {prompt}; system: {system}; tools/schema: {tools_schema}; sources: {retrieval}').format(**estimate['parts']),
         _('Output allowance: {0}').format(estimate['output_allowance'])]
     lines.append(_size_words(estimate))
     lines.append(_('Image and chat-template overhead are unknown. This is an advisory estimate.'))
-    if estimate['warning']:
+    if estimate['warning'] and estimate.get('compacts'):
+        # A chat's draft, with Autocompact on (`widgets.chat_view`): what it does there, in the warning's place.
+        lines.append(_('At {percent} of this context the earlier messages are compacted before the next message is sent, '
+                       'where there is enough to compact.').format(
+            percent=f"{estimate.get('near_share', DEFAULT_NEAR_FULL)}%"))
+    elif estimate['warning']:
         # One that holds no share was made with the default, or before the share was a setting.
         lines.append(_('Estimated input and output allowance reach {percent} of this context.').format(
             percent=f"{estimate.get('near_share', DEFAULT_NEAR_FULL)}%"))

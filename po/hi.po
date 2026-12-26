@@ -521,6 +521,14 @@ msgstr ""
 msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "अनुमानित इनपुट और आउटपुट की आरक्षित सीमा इस संदर्भ के {percent} तक पहुँचती है।"
 
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "अगला संदेश मॉडल के संदर्भ के {0}% तक पहुँच जाएगा।"
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "इस संदर्भ के {percent} पर, अगला संदेश भेजने से पहले पहले के संदेश कॉम्पैक्ट किए जाते हैं, जब कॉम्पैक्ट करने के लिए पर्याप्त हो।"
+
 #: src/credentials.py:27
 msgid "Enter a valid API key."
 msgstr "एक मान्य API कुंजी दर्ज करें।"
@@ -10763,8 +10771,8 @@ msgid "Nearly full at this share of the context (%)"
 msgstr "संदर्भ के इस हिस्से पर लगभग भरा (%)"
 
 #: src/settings_registry.py
-msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
-msgstr "किसी मॉडल का संदर्भ कितना भर सकता है, इससे पहले कि कोई रन या चैट का अनुमान इसकी चेतावनी दे, प्रतिशत में। डिफ़ॉल्ट 80 है; छोटा मान पहले चेतावनी देता है।"
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "मॉडल का संदर्भ कितने प्रतिशत तक भर सकता है, इससे पहले कि अपने-आप कॉम्पैक्ट किया जाए या कोई रन या चैट का अनुमान इसकी चेतावनी दे। डिफ़ॉल्ट 80 है; छोटे मान पर यह जल्दी होता है।"
 
 #: src/settings_registry.py
 msgid "Automatic reply share of the context (%)"
@@ -10781,6 +10789,22 @@ msgstr "स्वचालित उत्तर अधिक से अधि�
 #: src/settings_registry.py
 msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
 msgstr "जब अधिकतम उत्तर लंबाई स्वचालित हो, तब एक उत्तर में अधिक से अधिक कितने टोकन हो सकते हैं, मॉडल का संदर्भ चाहे जितना हो। डिफ़ॉल्ट 32,768 है; बड़ा मान बड़े संदर्भ वाले मॉडल को लंबे उत्तर देने देता है।"
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "एजेंट के रन में अपने-आप कॉम्पैक्ट"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "ऐसे अनुरोध से पहले जो मॉडल का संदर्भ लगभग भर देगा, मॉडल को जो भेजा जाता है उसमें काम के पुराने भाग की जगह मॉडल का लिखा सारांश रखें। बंद होने पर रन ऐसा तभी करता है जब अनुरोध संदर्भ में नहीं समाता।"
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "चैट में अपने-आप कॉम्पैक्ट"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "ऐसा संदेश भेजने से पहले जो मॉडल का संदर्भ लगभग भर देगा, मॉडल को जो भेजा जाता है उसमें पुराने संदेशों की जगह मॉडल का लिखा सारांश रखें। बंद होने पर चैट वहाँ कॉम्पैक्ट करने का विकल्प देती है।"
 
 #: src/settings_registry.py
 msgid "Recent work kept word for word (%)"
@@ -15644,6 +15668,14 @@ msgstr "सत्र कॉम्पैक्ट नहीं किया ग�
 msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "आपके कहने पर पहले का काम कॉम्पैक्ट किया गया: लगभग {0} टोकन लगभग {1} बन गए। अगले अनुरोध में लगभग {2} हैं, जहाँ पहले {3} थे।"
 
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "मॉडल का संदर्भ भरने से पहले ही पहले का काम कॉम्पैक्ट किया गया: लगभग {0} टोकन लगभग {1} बन गए। अगले अनुरोध में लगभग {2} हैं, जहाँ पहले {3} थे।"
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "इसे अपने-आप कॉम्पैक्ट ने मॉडल का संदर्भ भरने से पहले बनाया।"
+
 #: src/agent/summary.py
 msgid "There was too little earlier work to compact."
 msgstr "कॉम्पैक्ट करने के लिए पहले का काम बहुत कम था।"
@@ -15651,6 +15683,10 @@ msgstr "कॉम्पैक्ट करने के लिए पहले �
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "रन कॉम्पैक्ट किए बिना आगे बढ़ा।"
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "अपने-आप कॉम्पैक्ट यहाँ कुछ नहीं करता: सिस्टम प्रॉम्प्ट, टूल और उत्तर के लिए रखी गई जगह ही मॉडल के संदर्भ का {0}% ले लेते हैं।"
 
 #: src/engine/engine.py
 msgid "Compact was not made: the run waits for an answer."

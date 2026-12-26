@@ -644,6 +644,8 @@ CHAT: dict = {
     'logprobs': lambda v: isinstance(v, bool), 'topLogprobs': _between(0, 20),
 }
 PARTICIPANT = {**CHAT, 'name': _is_text}
+# The most tokens a size a client gives of a turn it is to send may be.
+TOKENS_MOST = 1_000_000_000
 # The kind of a compact made between runs, and the most characters its words on what to keep hold.
 COMPACT = 'compact'
 KEEP_WORDS = 2000
@@ -711,9 +713,10 @@ KINDS: dict = {
     # A compact made between an agent's session's runs (`agent.compact_run`, WP-336), which the engine alone starts
     # (`Engine.compact`; refused from a client): `target`, the model that writes the summary; `outline`, what it is told
     # to write, `share`, the percent of the room kept word for word, each the kind's own where left out; `reason`, as the
-    # summary's record says why; `keep_words` (`keepWords`), the person's words on what to keep, added to the outline.
+    # summary's record says why; `keep_words` (`keepWords`), the person's words on what to keep, added to the outline;
+    # `turn`, of a chat's Autocompact (WP-339), the message it is made for, as `sessions/compact` was told of it.
     'compact': ({'target': _is_target, 'outline': _is_text, 'share': _between(0, 100), 'reason': _is_text,
-                 'keepWords': lambda v: _is_text(v) and len(v) <= KEEP_WORDS}, ('target',)),
+                 'keepWords': lambda v: _is_text(v) and len(v) <= KEEP_WORDS, 'turn': _object}, ('target',)),
     # A tool run: one call of the tool `name` with its `arguments`; `folder` and `allowedFolders` as an agent's, the
     # folders an OS tool's typed call works in (a typed `shell` runs in `folder`, step 7, decision 7).
     'tool': ({'name': _is_text, 'arguments': _object, 'folder': _is_text, 'allowedFolders': _strings}, ('name',)),

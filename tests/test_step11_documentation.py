@@ -26,7 +26,8 @@ from src.cli import main as cli
 from src.cli import run as cli_run
 from src.providers import openai_platform
 from src.settings_policy import CHAT_TOOL_ROUNDS, MAX_TOOL_CALLS, MAX_TURNS
-from src.settings_registry import DEFAULT_ASSUMED_CONTEXT, LIMIT_KEYS, MAX_RESULT, RESULT_SHARE, default_registry
+from src.settings_registry import (CHAT_AUTOCOMPACT, DEFAULT_ASSUMED_CONTEXT, LIMIT_KEYS, MAX_RESULT, RESULT_SHARE,
+                                   default_registry)
 from src.tools import tureen
 from src.tools.types import READ_RESULT
 from test_step9_documentation import (BLOCK, DOCS, ROOT, SPAN, Words, anchors, command_lines, options, page, prose,
@@ -293,12 +294,12 @@ class ResultTests(unittest.TestCase):
             default = descriptor.default
             with self.subTest(key=key):
                 self.assertEqual(label, descriptor.label())
-                self.assertEqual(row[1], (descriptor.empty() if descriptor.empty else 'None') if default is None
+                self.assertEqual(row[1], 'On' if default is True else (descriptor.empty() if descriptor.empty else 'None') if default is None
                                  else f'{default:,}')
             keys.append(key)
         self.assertLessEqual({RESULT_SHARE, MAX_RESULT}, set(keys))
-        # Every limit an agent's run has; a chat's rounds are a chat's.
-        self.assertEqual(set(keys), set(LIMIT_KEYS) - {CHAT_TOOL_ROUNDS})
+        # Every limit an agent's run has; a chat's rounds and its Autocompact are a chat's.
+        self.assertEqual(set(keys), set(LIMIT_KEYS) - {CHAT_TOOL_ROUNDS, CHAT_AUTOCOMPACT})
         said = section('agents.md', 'Limits')
         self.assertIn(f'Empty is automatic: {contexts.AUTO_SHARE:g}, an eighth', said)
         self.assertEqual(contexts.AUTO_SHARE, 100 / 8)

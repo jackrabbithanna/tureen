@@ -528,6 +528,14 @@ msgstr ""
 msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "Η εκτιμώμενη είσοδος και η πρόβλεψη εξόδου φτάνουν το {percent} αυτού του πλαισίου."
 
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "Το επόμενο μήνυμα θα έφτανε το {0}% του πλαισίου του μοντέλου."
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "Στο {percent} αυτού του πλαισίου τα προηγούμενα μηνύματα συμπυκνώνονται πριν σταλεί το επόμενο μήνυμα, όπου υπάρχουν αρκετά για συμπύκνωση."
+
 #: src/credentials.py:27
 msgid "Enter a valid API key."
 msgstr "Εισαγάγετε ένα έγκυρο κλειδί API."
@@ -10861,8 +10869,8 @@ msgid "Nearly full at this share of the context (%)"
 msgstr "Σχεδόν γεμάτο σε αυτό το μερίδιο του πλαισίου (%)"
 
 #: src/settings_registry.py
-msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
-msgstr "Πόσο μπορεί να γεμίσει το πλαίσιο ενός μοντέλου πριν προειδοποιήσει γι’ αυτό μια εκτέλεση ή η εκτίμηση μιας συνομιλίας, ως ποσοστό. Η προεπιλογή είναι 80· μια μικρότερη τιμή προειδοποιεί νωρίτερα."
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "Πόσο μπορεί να γεμίσει το πλαίσιο ενός μοντέλου, ως ποσοστό, πριν γίνει αυτόματη συμπύκνωση ή πριν προειδοποιήσει γι’ αυτό μια εκτέλεση ή η εκτίμηση μιας συνομιλίας. Η προεπιλογή είναι 80· με μικρότερη τιμή αυτό γίνεται νωρίτερα."
 
 #: src/settings_registry.py
 msgid "Automatic reply share of the context (%)"
@@ -10879,6 +10887,22 @@ msgstr "Μέγιστη αυτόματη απάντηση (διακριτικά)"
 #: src/settings_registry.py
 msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
 msgstr "Όταν το μέγιστο μήκος απάντησης είναι αυτόματο, τα περισσότερα διακριτικά που μπορεί να έχει μια απάντηση, όποιο κι αν είναι το πλαίσιο του μοντέλου. Η προεπιλογή είναι 32.768· μια μεγαλύτερη τιμή επιτρέπει μεγαλύτερες απαντήσεις από ένα μοντέλο με μεγάλο πλαίσιο."
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "Αυτόματη συμπύκνωση στις εκτελέσεις πρακτόρων"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "Πριν από ένα αίτημα που θα γέμιζε σχεδόν το πλαίσιο του μοντέλου, το παλαιότερο μέρος της εργασίας αντικαθίσταται, σε ό,τι στέλνεται στο μοντέλο, από μια σύνοψη που γράφει το μοντέλο. Όταν είναι ανενεργό, μια εκτέλεση το κάνει μόνο όταν ένα αίτημα δεν χωράει."
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "Αυτόματη συμπύκνωση στις συνομιλίες"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "Πριν σταλεί ένα μήνυμα που θα γέμιζε σχεδόν το πλαίσιο του μοντέλου, τα παλαιότερα μηνύματα αντικαθίστανται, σε ό,τι στέλνεται στο μοντέλο, από μια σύνοψη που γράφει το μοντέλο. Όταν είναι ανενεργό, η συνομιλία προτείνει εκεί τη συμπύκνωση."
 
 #: src/settings_registry.py
 msgid "Recent work kept word for word (%)"
@@ -15742,6 +15766,14 @@ msgstr "Η συνεδρία δεν συμπυκνώθηκε: {0}"
 msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "Η προηγούμενη εργασία συμπυκνώθηκε, όπως ζητήσατε: περίπου {0} διακριτικά έγιναν περίπου {1}. Το επόμενο αίτημα έχει περίπου {2}, ενώ είχε {3}."
 
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "Η προηγούμενη εργασία συμπυκνώθηκε πριν γεμίσει το πλαίσιο του μοντέλου: περίπου {0} διακριτικά έγιναν περίπου {1}. Το επόμενο αίτημα έχει περίπου {2}, ενώ είχε {3}."
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "Έγινε από την αυτόματη συμπύκνωση, πριν γεμίσει το πλαίσιο του μοντέλου."
+
 #: src/agent/summary.py
 msgid "There was too little earlier work to compact."
 msgstr "Η προηγούμενη εργασία ήταν πολύ λίγη για συμπύκνωση."
@@ -15749,6 +15781,10 @@ msgstr "Η προηγούμενη εργασία ήταν πολύ λίγη γι
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "Η εκτέλεση συνεχίστηκε χωρίς τη συμπύκνωση."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "Η αυτόματη συμπύκνωση δεν κάνει τίποτα εδώ: η προτροπή συστήματος, τα εργαλεία και ο χώρος που κρατιέται για μια απάντηση καταλαμβάνουν από μόνα τους το {0}% του πλαισίου του μοντέλου."
 
 #: src/engine/engine.py
 msgid "Compact was not made: the run waits for an answer."

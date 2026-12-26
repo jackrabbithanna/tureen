@@ -2015,6 +2015,7 @@ class CostViewTests(AgentCase):
         """WP-107: replies of about 8000 tokens each, and a context of three of them: the fourth request and the
         sixth would not fit, so each is summarised for. The host counts each request as its estimate."""
         self.storage.db.settings.set('agent.max_output_tokens', 100)
+        self.storage.db.settings.set('agent.autocompact', False)  # the compact of a request that does not fit
         size = 8000
         self.sized(3 * size + 100, stored=True)
 
@@ -2100,6 +2101,7 @@ class CostViewTests(AgentCase):
         the notice in the run says so, its button opens the model's own setting with that limit typed in, and once it is
         applied the session's next run is summarised before anything is refused."""
         self.storage.db.settings.set('agent.max_output_tokens', 100)
+        self.storage.db.settings.set('agent.autocompact', False)  # the compact of a request that does not fit
         self.enterContext(patch.object(OllamaProvider, 'capabilities', replace(
             OllamaProvider.capabilities, context_size=False, running_models=False)))
         refusal = "This model's maximum context length is 8192 tokens. However, you requested 9000 tokens"
@@ -2196,6 +2198,7 @@ class CostViewTests(AgentCase):
 
     def test_a_summary_cut_off_at_its_length_says_so(self):
         self.storage.db.settings.set('agent.max_output_tokens', 100)
+        self.storage.db.settings.set('agent.autocompact', False)  # the compact of a request that does not fit
         size = 8000
         self.sized(3 * size + 100, stored=True)
 

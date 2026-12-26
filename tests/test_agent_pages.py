@@ -20,8 +20,8 @@ import test_ui
 from src.agent import presets
 from src.engine import records as rec
 from src.settings_policy import CHAT_TOOL_ROUNDS, COST_BUDGET, MAX_MINUTES, MAX_TOOL_CALLS, MAX_TURNS, unstopped_words
-from src.settings_registry import (ASSUMED_CONTEXT, LIMIT_KEYS, LIMIT_ROWS, MAX_OUTPUT, MAX_RESULT, READING_FACTOR,
-                                   RESULT_SHARE)
+from src.settings_registry import (ASSUMED_CONTEXT, CHAT_AUTOCOMPACT, LIMIT_KEYS, LIMIT_ROWS, MAX_OUTPUT, MAX_RESULT,
+                                   READING_FACTOR, RESULT_SHARE)
 from src.widgets.session_guards import ASKING
 from src.window import TureenWindow
 from test_agent_view import WAIT, AgentCase, made, strings
@@ -400,9 +400,10 @@ class AgentPagesTests(AgentCase):
 
         def titled(page):
             return [row.get_title() for row in find(page, Adw.PreferencesRow) if row.get_title()]
-        # A chat's rounds of tool calls are a chat's: an agent's run never reads them.
-        shown = [(group, [key for key in keys if key != CHAT_TOOL_ROUNDS]) for group, keys in LIMIT_ROWS]
-        self.assertEqual(list(guards.limits), [key for key in LIMIT_KEYS if key != CHAT_TOOL_ROUNDS])
+        # A chat's rounds of tool calls and its Autocompact are a chat's: an agent's run never reads them.
+        chat = (CHAT_TOOL_ROUNDS, CHAT_AUTOCOMPACT)
+        shown = [(group, [key for key in keys if key not in chat]) for group, keys in LIMIT_ROWS]
+        self.assertEqual(list(guards.limits), [key for key in LIMIT_KEYS if key not in chat])
         self.assertEqual([label.get_text() for label in find(guards.limits_page, Gtk.Label)
                           if label.has_css_class('heading')], [group.title() for group, _keys in shown])
         for group, keys in shown:

@@ -61,6 +61,7 @@ MODES = {'type': 'array', 'items': {'enum': list(DRAFT_MODES)}, 'uniqueItems': T
 TEXT = {'type': 'string'}
 FLAG = {'type': 'boolean'}
 COUNT = {'type': 'integer', 'minimum': 0}
+TOKENS = dict(COUNT, maximum=rec.TOKENS_MOST)
 # Where a model's list is read from: a chat's, a decision's, an image's or an embedding's.
 MODEL_KINDS = ('chat', 'decision', 'image', 'embedding')
 # The kinds of model a role is bound to.
@@ -179,7 +180,14 @@ DEFS: dict = {
     'sessions/clearPlanDocument#result': _object({'cleared': FLAG}),
     'sessions/compact#params': _object({'contextId': ID}, {
         'keepWords': {'type': 'string', 'maxLength': rec.KEEP_WORDS}, 'dryRun': FLAG,
-        'target': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT})}),
+        'target': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT}),
+        # The message a chat is to be sent after its Autocompact (WP-339): the model it is for and how that is loaded, the
+        # context it has, and the tokens of the message, of what goes with every request and of the reply's room.
+        'turn': _object({'target': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT}), 'tokens': TOKENS,
+                         'fixed': TOKENS, 'output': TOKENS, 'limit': dict(TOKENS, minimum=1)},
+                        {'contextSize': dict(TOKENS, minimum=1), 'keepAlive': {'oneOf': [
+                            {'type': 'string', 'minLength': 1, 'maxLength': 40},
+                            {'type': 'integer', 'minimum': -1, 'maximum': 10 ** 9}]}})}),
     'sessions/compact#result': _object({'state': {'enum': ['ready', 'started', 'waits', 'nothing']}}, {
         'taskId': ID, 'attached': FLAG, 'figures': _object({'tokens': COUNT, 'older': COUNT, 'least': COUNT}, {'limit': COUNT})}),
     'drafts/list#params': _object({}, {'modes': MODES, 'query': {'type': 'string'}, 'cursor': ID, 'limit': LIMIT}),

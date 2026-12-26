@@ -476,6 +476,14 @@ msgstr "이미지와 채팅 템플릿의 추가 비용은 알 수 없습니다. 
 msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "예상 입력과 출력 예약량이 이 컨텍스트의 {percent}에 도달했습니다."
 
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "다음 메시지는 모델 컨텍스트의 {0}%에 이르게 됩니다."
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "이 컨텍스트의 {percent}에 이르면, 압축할 내용이 충분한 경우 다음 메시지를 보내기 전에 이전 메시지를 압축합니다."
+
 #: src/credentials.py:27
 msgid "Enter a valid API key."
 msgstr "유효한 API 키를 입력하세요."
@@ -10593,8 +10601,8 @@ msgid "Nearly full at this share of the context (%)"
 msgstr "거의 찼다고 보는 컨텍스트 비율(%)"
 
 #: src/settings_registry.py
-msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
-msgstr "모델의 컨텍스트가 얼마나 차면 실행이나 채팅의 추정이 경고하는지를 백분율로 나타냅니다. 기본값은 80이며, 값이 작을수록 더 일찍 경고합니다."
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "모델의 컨텍스트가 몇 퍼센트까지 찼을 때 자동 압축을 하고, 실행이나 채팅의 추정치가 이를 경고할지 정합니다. 기본값은 80이며, 값이 작을수록 더 일찍 이루어집니다."
 
 #: src/settings_registry.py
 msgid "Automatic reply share of the context (%)"
@@ -10611,6 +10619,22 @@ msgstr "자동 응답의 최대 길이(토큰)"
 #: src/settings_registry.py
 msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
 msgstr "최대 응답 길이가 자동일 때 모델의 컨텍스트와 관계없이 응답 하나에 들어갈 수 있는 최대 토큰 수입니다. 기본값은 32,768이며, 값이 크면 컨텍스트가 큰 모델이 더 길게 응답할 수 있습니다."
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "에이전트 실행의 자동 압축"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "모델의 컨텍스트를 거의 채울 요청 전에, 모델에 보내는 내용에서 작업의 오래된 부분을 모델이 작성한 요약으로 바꿉니다. 끄면 요청이 들어가지 않을 때만 실행이 이렇게 합니다."
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "채팅의 자동 압축"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "모델의 컨텍스트를 거의 채울 메시지를 보내기 전에, 모델에 보내는 내용에서 오래된 메시지를 모델이 작성한 요약으로 바꿉니다. 끄면 그 시점에 채팅이 압축을 제안합니다."
 
 #: src/settings_registry.py
 msgid "Recent work kept word for word (%)"
@@ -15432,6 +15456,14 @@ msgstr "세션을 압축하지 못했습니다: {0}"
 msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "요청하신 대로 이전 작업을 압축했습니다: 약 {0}개 토큰이 약 {1}개가 되었습니다. 다음 요청에는 약 {2}개가 들어가며, 이전에는 {3}개였습니다."
 
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "모델의 컨텍스트가 가득 차기 전에 이전 작업을 압축했습니다: 약 {0}개 토큰이 약 {1}개가 되었습니다. 다음 요청에는 약 {2}개가 들어가며, 이전에는 {3}개였습니다."
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "모델의 컨텍스트가 가득 차기 전에 자동 압축으로 만들어졌습니다."
+
 #: src/agent/summary.py
 msgid "There was too little earlier work to compact."
 msgstr "압축할 이전 작업이 너무 적었습니다."
@@ -15439,6 +15471,10 @@ msgstr "압축할 이전 작업이 너무 적었습니다."
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "압축 없이 실행을 계속했습니다."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "자동 압축은 여기서 아무것도 하지 않습니다: 시스템 프롬프트, 도구, 답변을 위해 남겨 둔 공간만으로 모델 컨텍스트의 {0}%를 차지합니다."
 
 #: src/engine/engine.py
 msgid "Compact was not made: the run waits for an answer."

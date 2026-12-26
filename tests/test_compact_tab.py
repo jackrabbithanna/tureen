@@ -50,7 +50,7 @@ class DialogTests(unittest.TestCase):
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
-class ChatCompactTests(ViewCase):
+class ChatCompactCase(ViewCase):
     def talk(self, count=4, images=()):
         """(the window, a tab whose chat holds `count` long turns)."""
         window, tab = self.window()
@@ -119,6 +119,12 @@ class ChatCompactTests(ViewCase):
         found = re.search(r'\d+', tab.editor.context_label.get_text().partition('\n')[0])
         return int(found.group()) if found else None
 
+    def read(self, tab):
+        tab.chat_input.pending_imports -= 1
+        tab.chat_input.emit('attachments-ready')
+
+
+class ChatCompactTests(ChatCompactCase):
     def test_it_is_followed_and_the_marker_opens_to_the_summary_and_the_estimate_falls(self):
         window, tab = self.talk()
         tab.context_expander.set_expanded(True)
@@ -323,10 +329,6 @@ class ChatCompactTests(ViewCase):
         self.compacted(tab, 6)
         self.pump(0.3)
         self.assertEqual((self.chat.call_count, len(self.tasks(tab))), (6, 6))
-
-    def read(self, tab):
-        tab.chat_input.pending_imports -= 1
-        tab.chat_input.emit('attachments-ready')
 
     def test_the_refused_turn_is_asked_again_once_a_picture_is_read_into_the_composer(self):
         _window, tab = self.talk()

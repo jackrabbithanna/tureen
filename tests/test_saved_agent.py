@@ -196,6 +196,13 @@ class CheckTests(Fixture):
         self.refused(changed(AGENT, allowedModels=[{'hostId': 'gone', 'model': None}]), 'allowedModels[1]',
                      'names a host that does not exist')
 
+    def test_autocompact_is_carried_for_a_run_s_agents_and_for_chats(self):
+        for key in ('agent.autocompact', 'chat.autocompact'):
+            for value in (True, False):
+                with self.subTest(key=key, value=value):
+                    self.assertFalse(self.found(changed(AGENT, settings={key: value})))
+            self.refused(changed(AGENT, settings={key: 'on'}), f'settings.{key}', '')
+
     def test_a_setting_is_one_a_session_may_hold(self):
         self.refused(changed(AGENT, settings={'approval.wait_seconds': 10}), 'settings.approval.wait_seconds',
                      'only be set in Preferences')

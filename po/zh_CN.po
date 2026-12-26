@@ -475,6 +475,14 @@ msgstr "图片和聊天模板的额外开销未知。此估计仅供参考。"
 msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "估计输入和输出预留量已达到此上下文的 {percent}。"
 
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "下一条消息将达到模型上下文的 {0}%。"
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "达到此上下文的 {percent} 时，如果有足够的内容可压缩，将在发送下一条消息之前压缩之前的消息。"
+
 #: src/credentials.py:27
 msgid "Enter a valid API key."
 msgstr "请输入有效的 API 密钥。"
@@ -10572,8 +10580,8 @@ msgid "Nearly full at this share of the context (%)"
 msgstr "上下文达到此比例即视为快满（%）"
 
 #: src/settings_registry.py
-msgid "How full a model’s context may get before a run, or a chat’s estimate, warns of it, as a percent. The default is 80; a smaller value warns sooner."
-msgstr "模型的上下文填到多满时，运行或聊天的估计会发出警告，以百分比表示。默认为 80；值越小，警告越早。"
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "模型的上下文最多可以填到百分之多少，之后便会进行自动压缩，或由运行或聊天的估算发出警告。默认值为 80；值越小，越早发生。"
 
 #: src/settings_registry.py
 msgid "Automatic reply share of the context (%)"
@@ -10590,6 +10598,22 @@ msgstr "自动回复的上限（令牌）"
 #: src/settings_registry.py
 msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
 msgstr "当最大回复长度为自动时，无论模型的上下文多大，一次回复最多可包含的令牌数。默认为 32,768；值越大，上下文大的模型可以给出越长的回复。"
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "智能体运行中的自动压缩"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "在即将几乎填满模型上下文的请求之前，将发送给模型的内容中较早的工作替换为模型撰写的总结。关闭后，仅当请求放不下时，运行才会这样做。"
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "聊天中的自动压缩"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "在发送即将几乎填满模型上下文的消息之前，将发送给模型的内容中较早的消息替换为模型撰写的总结。关闭后，聊天会在此时提供压缩。"
 
 #: src/settings_registry.py
 msgid "Recent work kept word for word (%)"
@@ -15411,6 +15435,14 @@ msgstr "会话未压缩：{0}"
 msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "已按您的要求压缩之前的工作：约 {0} 个令牌变为约 {1} 个。下一个请求包含约 {2} 个，之前为 {3} 个。"
 
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "已在模型上下文填满之前压缩之前的工作：约 {0} 个令牌变为约 {1} 个。下一个请求包含约 {2} 个，之前为 {3} 个。"
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "由自动压缩在模型上下文填满之前生成。"
+
 #: src/agent/summary.py
 msgid "There was too little earlier work to compact."
 msgstr "之前的工作太少，未压缩。"
@@ -15418,6 +15450,10 @@ msgstr "之前的工作太少，未压缩。"
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "运行已在未压缩的情况下继续。"
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "自动压缩在此不起作用：仅系统提示、工具和为回复预留的空间就占用了模型上下文的 {0}%。"
 
 #: src/engine/engine.py
 msgid "Compact was not made: the run waits for an answer."

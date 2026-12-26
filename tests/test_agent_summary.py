@@ -25,7 +25,7 @@ from src.engine import records as rec
 from src.engine.artifacts import read_whole
 from src.providers import ProviderError, too_long
 from src.providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
-from src.settings_registry import MAX_OUTPUT
+from src.settings_registry import AUTOCOMPACT, MAX_OUTPUT
 from test_agent_cost import CAPABLE, MOST, CostCase
 from test_agent_stuck import gated
 from test_chat_run import answering, broken, call, done, piece, waiting
@@ -65,8 +65,11 @@ def counting(chunks, times=2):
 
 
 class SummaryCase(CostCase):
+    """Runs whose requests come not to fit, with Autocompact off: it would compact before that (`test_autocompact`)."""
+
     def setUp(self):
         super().setUp()
+        self.db.settings.set(AUTOCOMPACT, False)
         self.db.settings.set(MAX_OUTPUT, OUT)
 
     def kept(self, length):

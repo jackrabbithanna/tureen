@@ -20,8 +20,8 @@ from src.engine import records as rec
 from src.records import WireOptions
 from src.settings_descriptors import SettingRefused, validate
 from src.settings_policy import HOST_SEARCHES, MAX_TOOL_CALLS, RUNNING_COMMANDS
-from src.settings_registry import (AUTO_OUTPUT_MOST, AUTO_OUTPUT_SHARE, INSTRUCTIONS_KIB, LIMIT_KEYS, LIMIT_ROWS, LIST_SHARE,
-                                   MAX_OUTPUT, NEAR_FULL, READING_FACTOR, SUMMARY_KEPT, default_registry)
+from src.settings_registry import (AUTO_OUTPUT_MOST, AUTO_OUTPUT_SHARE, AUTOCOMPACT, CHAT_AUTOCOMPACT, INSTRUCTIONS_KIB,
+                                   LIMIT_KEYS, LIMIT_ROWS, LIST_SHARE, MAX_OUTPUT, NEAR_FULL, READING_FACTOR, SUMMARY_KEPT, default_registry)
 from src.settings_store import LooserValue
 from src.tools import host_search, paths, running, types, web
 from src.tools import os as os_tools
@@ -173,6 +173,10 @@ class FigureTests(unittest.TestCase):
                 self.assertIn(f'this run already keeps {words}', str(refused.exception))
 
 
+# The limits that are switches (WP-339).
+SWITCHES = (AUTOCOMPACT, CHAT_AUTOCOMPACT)
+
+
 class GroupTests(unittest.TestCase):
     """The limits as Preferences and the agent's tab show them (WP-328)."""
 
@@ -186,7 +190,7 @@ class GroupTests(unittest.TestCase):
                 entry = registry.get(key)
                 with self.subTest(key=key):
                     self.assertEqual((entry.kind, entry.shown, entry.per_profile, entry.session),
-                                     ('number', True, True, True))
+                                     ('switch' if key in SWITCHES else 'number', True, True, True))
         self.assertLessEqual({entry.key for entry in registry if entry.key.startswith('limits.')}, set(LIMIT_KEYS))
 
 
