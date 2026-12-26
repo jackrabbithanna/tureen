@@ -6,6 +6,7 @@ import time
 from gettext import gettext as _
 from .vectors import create_vector_table, table_exists, vector_blob, vector_table, vector_values, validate_dimensions, validate_search_metric, distance_candidates
 from .collections_store import CollectionDatabase, index_values
+from .origin_store import OriginDatabase
 from .web_store import WebSourceDatabase
 
 
@@ -64,9 +65,10 @@ def insert_document(conn, document, verb='INSERT'):
     return bool(cursor.rowcount)
 
 
-class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
-    def import_collection_document(self, document, collection_id):
-        """Save source and membership together, reusing an identical library source."""
+class KnowledgeDatabase(WebSourceDatabase, OriginDatabase, CollectionDatabase):
+    def import_collection_document(self, document, collection_id, origin=None):
+        """Save source and membership together, reusing an identical library source; the document's id. `origin`, where a new
+        document came from (`origin_store.FIELDS`), is kept with it; one the library has already keeps its own, or none."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             if not conn.execute('SELECT 1 FROM knowledge_collections WHERE id=?', (collection_id,)).fetchone():
@@ -76,6 +78,8 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
             id = existing['id'] if existing else document['id']
             if existing is None:
                 insert_document(conn, document)
+                if origin is not None:
+                    self._keep_origin(conn, id, origin)
             conn.execute('INSERT OR IGNORE INTO knowledge_collection_documents (collection_id, document_id) VALUES (?, ?)',
                          (collection_id, id))
             conn.commit()
@@ -120,8 +124,8 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
 
     def document_piece(self, id, count, start=0, page=None):
         """A piece of a document's text, at most `count` characters from the character `start`, or from where the page
-        numbered `page` begins, with what is known of the whole: its id, title, media type, `characters`, `pages` and web
-        source. None for no document. SQLite cuts the piece: the rest of the text never reaches Python.
+        numbered `page` begins, with what is known of the whole: its id, title, media type, `characters`, `pages`, web
+        source and `origin`. None for no document. SQLite cuts the piece: the rest of the text never reaches Python.
 
         SQLite counts a text's characters as Python does, by code point, but only up to a NUL, which a PDF's text may
         hold: a document with one is cut here instead."""
@@ -131,7 +135,8 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
                 instr(text, char(0)) AS broken FROM knowledge_documents WHERE id=?''', (id,)).fetchone()
             if row is None:
                 return None
-            made = dict(row, pages=json.loads(row['pages']), web_source=self._web_source(conn, id))
+            made = dict(row, pages=json.loads(row['pages']), web_source=self._web_source(conn, id),
+                        origin=self._origin(conn, id))
             whole = None
             if made.pop('broken'):
                 whole = conn.execute('SELECT text FROM knowledge_documents WHERE id=?', (id,)).fetchone()[0]
@@ -156,6 +161,7 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
                 result = dict(row)
                 result['pages'] = json.loads(result['pages'])
                 result['web_source'] = self._web_source(conn, id)
+                result['origin'] = self._origin(conn, id)
                 return result
 
     def add_knowledge_document(self, document):
@@ -442,6 +448,9 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
                     source = self._web_source(conn, index['document_id'])
                     if source:
                         hits[-1]['web_source'] = source
+                    origin = self._origin(conn, index['document_id'])
+                    if origin:
+                        hits[-1]['origin'] = origin
                     budget -= length
                 check_cancel()
                 if source_snapshot is not None:

@@ -9,6 +9,8 @@ from gi.repository import GLib, Gtk
 from ..directory import view_media
 from ..image_files import texture as decoded
 from ..knowledge import (DEFAULT_RAG, validate_rag)
+from ..notifications import plain
+from ..run_words import origin_words
 from ..vectors import SEARCH_METRICS
 from .json_view import TextEditor
 
@@ -81,6 +83,8 @@ class SourcesView(Gtk.Expander):
                 content.append(Gtk.LinkButton(uri=source['final_url'], label=_('Open Source URL'), halign=Gtk.Align.START))
                 content.append(label(source['final_url']))
                 content.append(label(_('Fetched: {0}').format(time.strftime('%Y-%m-%d %H:%M', time.localtime(source['fetched_at'])))))
+            elif origin_words(hit.get('origin')):
+                content.append(label(plain(origin_words(hit['origin']))))
             if hit.get('media') and context is not None:
                 content.append(hit_picture(context, hit))
             text = hit['text'] or (_('Image without a description.') if hit.get('media') else '')

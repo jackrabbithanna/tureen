@@ -25,6 +25,7 @@ from .engine import records as rec
 from .engine.names import ERROR, INVALID, LIMIT, NOBODY, REFUSED, REJECTED, UNANSWERED
 from .engine.run import RunKind
 from .tools.executor import released, spent_by
+from .tools.types import ORIGINS
 
 # The executor's own codes of a refusal that are not the policy's plain refusal (`executor`, `policy`).
 _REFUSALS = {'nobody': NOBODY, 'rejected': REJECTED, 'unanswered': UNANSWERED, 'limit': LIMIT}
@@ -60,7 +61,8 @@ def result_of(settled) -> dict:
     rule), else absent; `structured`, the tool's structured result, when it gave one; and, where the tool said them,
     `artifact` (the handle of what it stored) with `artifactUrl`, `artifactUrls` (the URL of every artifact it stored,
     in order: several images; `artifactUrl` is the first's), `host`, `model`, `cost` (`{amount, currency}`),
-    `usage` (the tokens a model the tool asked used) and `elapsedSeconds`."""
+    `usage` (the tokens a model the tool asked used), `elapsedSeconds`, and `origins` (where the documents of a search's
+    passages came from, by their ids, `types.ORIGINS`)."""
     ours = settled.metadata
     made: dict = {'tool': settled.name, 'text': settled.content}
     structured = settled.result.structured if settled.result is not None else ours.get('structured')
@@ -70,6 +72,8 @@ def result_of(settled) -> dict:
     for key in ('artifact', 'artifactUrl', 'artifactUrls', 'host', 'model', 'cost', 'usage', 'elapsedSeconds'):
         if ours.get(key) is not None:
             made[key] = copy.deepcopy(ours[key])
+    if (ours.get('facts') or {}).get(ORIGINS):
+        made[ORIGINS] = copy.deepcopy(ours['facts'][ORIGINS])
     return made
 
 

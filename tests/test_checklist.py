@@ -66,7 +66,7 @@ OTHER_TABLES = frozenset({
     'settings', 'allowed_models', 'roles', 'approval_rules', 'agent_folders', 'agent_folder_binds', 'mcp_servers',
     'mcp_server_tools', 'model_settings', 'recipes', 'agents', 'skills', 'mcp_server_tool_list',
     'hosts', 'knowledge_documents', 'embedding_configs', 'knowledge_indexes', 'knowledge_chunks', 'knowledge_media',
-    'knowledge_collections', 'knowledge_collection_documents', 'knowledge_web_sources',
+    'knowledge_collections', 'knowledge_collection_documents', 'knowledge_web_sources', 'knowledge_origins',
     'removed_sessions_notice'})
 # What SQLite makes for itself and for the full-text tables.
 INTERNAL = re.compile(r'^(sqlite_.*|(title_search|message_search)_(data|idx|content|docsize|config))$')

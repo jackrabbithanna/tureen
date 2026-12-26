@@ -34,9 +34,12 @@ from typing import Any, Optional
 
 from ..artifact_ids import ArtifactDamaged, ArtifactMissing
 from ..knowledge import MAX_FILE, check_cancel, check_caption, extract_document, make_document
+from ..mcp import addresses
+from ..notifications import plain
+from ..origin_store import SERVER
 from ..web_import import MAX_CACHE, MAX_DOWNLOAD, extract_download, fetch_url, normalize_url
 from . import own
-from .errors import ArtifactNotFoundError, KnowledgeNotFoundError, KnowledgeRefusedError
+from .errors import ArtifactNotFoundError, ClientNotPermittedError, KnowledgeNotFoundError, KnowledgeRefusedError
 from .library import REFUSALS, _refused
 
 MOST_PREVIEWS = 64
@@ -49,6 +52,9 @@ PREVIEW_SECONDS = 6 * 60 * 60
 SWEEP_SECONDS = 10 * 60
 # The folder of the downloads held, beside the database: the engine's own.
 DOWNLOADS = 'page-downloads'
+# The most characters kept of the server's name and of the address a document came from.
+SERVER_MOST = 300
+ADDRESS_MOST = 2000
 
 
 def _window(owner) -> bool:
@@ -62,6 +68,13 @@ def _held_bytes(document) -> int:
         return 0
     media = document.get('media') or {}
     return len(document.get('text', '').encode('utf-8', 'surrogatepass')) + len(media.get('data') or b'')
+
+
+def _from_server(given: dict) -> dict:
+    """The record of a document an outside MCP server gave (`origin_store`), of `documents/import`'s `origin`: the server's
+    name and the address on one line each, within their bounds, and no sign-in in the address."""
+    server, address = (' '.join(plain(given[key]).split()) for key in ('server', 'address'))
+    return {'kind': SERVER, 'server': server[:SERVER_MOST], 'address': addresses.split(address).shown[:ADDRESS_MOST]}
 
 
 class Preview:
@@ -446,12 +459,17 @@ class ImportCalls(own.Part):
         """`documents/import`: add a preview's document (`previewId`, with a new `title`, and an image's
         `caption`), or a text (`text`, or `textArtifactId`, with `title`), to a collection, and prepare it, by a job
         ending with the document's `id` and a `warning` if it could not be prepared; the preview is let go once the
-        document is kept."""
+        document is kept. `origin` names the outside MCP server a preview's file was a resource of, and its address as
+        shown, kept with a document the library did not have: only the window, where the person saved it, may give one."""
         return self._import(params, None)
 
     def _import(self, params: Any, owner) -> dict:
         params = own.params('documents/import', self._in(params))
-        collection_id = params['collectionId']
+        collection_id, origin = params['collectionId'], None
+        if 'origin' in params:
+            if not _window(owner):
+                raise ClientNotPermittedError('Only the window saves what an MCP server offers to read.')
+            origin = _from_server(params['origin'])
         preview = None
         try:
             if 'previewId' in params:
@@ -468,7 +486,7 @@ class ImportCalls(own.Part):
                 document = make_document(params['title'], self._text(params))
             if self.storage.library.knowledge_collection(collection_id) is None:
                 raise KnowledgeNotFoundError(_('The collection was deleted.'), {'collectionId': collection_id})
-            job = self._knowledge().import_document(document, collection_id)
+            job = self._knowledge().import_document(document, collection_id, origin)
         except REFUSALS as exc:
             raise _refused(exc) from None
         if preview is not None:

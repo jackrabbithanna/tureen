@@ -288,11 +288,13 @@ class KnowledgeService:
                            outcome=lambda result: {'id': result},
                            metadata=dict(digest=config['digest'], collection_id=collection['id'], document_ids=list(document_ids)))
 
-    def import_document(self, document, collection_id):
-        document = copy.deepcopy(document)
+    def import_document(self, document, collection_id, origin=None):
+        """Add a document to a collection and prepare it, by a job that ends with its `id` and a `warning`. `origin`:
+        where it came from (`origin_store.FIELDS`), for one that is no file of the person's."""
+        document, origin = copy.deepcopy(document), copy.deepcopy(origin)
         def run(cancel, progress):
             check_cancel(cancel)
-            id = self._write(self.library.import_collection_document, document, collection_id)
+            id = self._write(self.library.import_collection_document, document, collection_id, origin)
             warning = None
             try:
                 self.build_collection(collection_id, [id])

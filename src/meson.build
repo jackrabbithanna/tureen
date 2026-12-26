@@ -114,6 +114,7 @@ tureen_sources = [
   'knowledge_store.py',
   'collections_store.py',
   'web_store.py',
+  'origin_store.py',
   'web_import.py',
   'credentials.py',
   'keys.py',

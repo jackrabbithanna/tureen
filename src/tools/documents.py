@@ -19,7 +19,7 @@ import time
 from gettext import gettext as _
 from typing import Any, Optional
 
-from ..knowledge import passage
+from ..knowledge import origin_line, passage
 from . import shared
 from .os import _Failed, page_range
 from .tureen import (LIMIT_MOST, NAMED, PAGE_LEAST, _fits_reading, _most, _plural, collection_named, list_bytes,
@@ -222,7 +222,7 @@ class ReadDocument(Tool):
         elif start >= total and total:
             raise _Failed(f'{title} has {_plural(total, "character")}; offset {start} is past its end.')
         url = (piece['web_source'] or {}).get('final_url')
-        given = {'title': title, 'web_source': {'final_url': url} if url else None}
+        given = {'title': title, 'web_source': {'final_url': url} if url else None, 'origin': piece['origin']}
 
         def covered(end: int) -> list:
             return [page['page'] for page in pages if page['end'] > start and page['start'] < end]
@@ -295,8 +295,12 @@ class ReadDocument(Tool):
                         + ('only its caption is given.' if piece['characters'] else 'it has no caption either.'))
         elif not piece['characters']:
             summary += ' It has no caption.'
+        origin = origin_line(piece['origin'])
+        if origin and not caption:
+            summary += '\n\n' + origin.rstrip()
         if caption:
-            summary += '\n\n' + passage(1, {'title': title, 'text': caption, 'media': {'type': media['mime']}})
+            summary += '\n\n' + passage(1, {'title': title, 'text': caption, 'media': {'type': media['mime']},
+                                                   'origin': piece['origin']})
         if end < piece['characters']:
             summary += (f'\n\n[More of its caption follows: {READ_DOCUMENT} '
                         f'{json.dumps({"document": piece["id"], "offset": end})} goes on from there.]')

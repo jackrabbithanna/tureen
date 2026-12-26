@@ -10,7 +10,10 @@ from ..agent.presets import SKILL_TOOLS
 from ..artifact_ids import parse_artifact_url
 from ..engine import events as ev
 from ..model_summary import amount
+from ..notifications import plain
 from ..rule_words import skill_file_words
+from ..run_words import origin_words
+from ..tools.types import ORIGINS
 from . import timeline as tl
 from .decision_images import Bounded, load
 from .json_view import TextEditor, code_view, diff_view
@@ -219,7 +222,7 @@ def image_result(fields, read, submit, host_name=lambda host_id: None):
 
 
 def passages_result(fields, host_name=lambda host_id: None):
-    """Passages a search found, as a list: each its title, score and pages, an address it came from as text, and
+    """Passages a search found, as a list: each its title, score and pages, where it came from as text, and
     its text. A result too large to keep its passages in the log shows its words."""
     structured = _ours(fields).get('structured')
     hits = structured.get('hits') if isinstance(structured, dict) else None
@@ -227,6 +230,7 @@ def passages_result(fields, host_name=lambda host_id: None):
         return text_result(fields, host_name)
     if not hits:
         return text_result(fields, host_name)
+    origins = (_ours(fields).get('facts') or {}).get(ORIGINS) or {}
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
     for number, hit in enumerate(hits, 1):
         if not isinstance(hit, dict):
@@ -241,6 +245,9 @@ def passages_result(fields, host_name=lambda host_id: None):
         source = hit.get('web_source')
         if isinstance(source, dict) and isinstance(source.get('final_url'), str):
             item.append(tl._label(label=source['final_url'], css_classes=['dim-label', 'caption']))
+        origin = origin_words(origins.get(hit.get('document_id')))
+        if origin:
+            item.append(tl._label(label=plain(origin), css_classes=['dim-label', 'caption']))
         text = hit.get('text') if isinstance(hit.get('text'), str) else ''
         if text:
             item.append(tl._text(text))

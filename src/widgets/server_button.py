@@ -9,10 +9,13 @@ class ServerButton:
     """The button of `composer` (`ChatInput.server_button`): the servers are asked for as the composer is shown and each
     time a server changes (`servers/resources`, which asks none of them). What is chosen is attached to the message, or,
     with `inserts`, written into it as a line of its own. `dialog` is the one open. `heard` is called each time the servers
-    were read (`server_prompts`)."""
+    were read (`server_prompts`). `save(found)`, where the tab gives it, puts a resource read into a collection of the
+    library, which the dialog then offers beside Attach."""
 
-    def __init__(self, composer: Any, directory: Any, engine: Any, inserts: bool = False) -> None:
+    def __init__(self, composer: Any, directory: Any, engine: Any, inserts: bool = False,
+                 save: Optional[Callable[[Any], None]] = None) -> None:
         self.composer, self.directory, self.engine, self.inserts = composer, directory, engine, inserts
+        self.save = save
         self.servers: list = []
         self.dialog: Any = None
         self.heard: Optional[Callable[[], None]] = None
@@ -49,9 +52,14 @@ class ServerButton:
             dialog.offer_insert(self._insert)
         else:
             dialog.offer_attach(self._attach, self._refusal)
+        chosen: list = []
+        if self.save is not None:
+            dialog.add_action(_('Save to Collection…'), chosen.append)
 
         def closed(*_args) -> None:
             self.dialog = None
+            if chosen and self.save is not None and not self._closed:  # the import opens in this dialog's place
+                self.save(chosen[0])
         dialog.connect('closed', closed)
         dialog.present(self.composer)
 

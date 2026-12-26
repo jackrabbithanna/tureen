@@ -10,6 +10,8 @@ from gi.repository import Adw, Gtk, Gio, GLib
 from ..directory import ENDED, read_document, view_collection, view_index, view_member
 from ..image_files import texture
 from ..knowledge import DEFAULT_RAG, LIMITS, check_caption
+from ..notifications import plain
+from ..run_words import origin_words
 from .json_view import TextEditor
 
 
@@ -463,6 +465,10 @@ class KnowledgeView(Gtk.Box):
             self.detail.append(label(_('Fetched: {0}').format(time.strftime('%Y-%m-%d %H:%M', time.localtime(source['fetched_at'])))))
             self.detail.append(button(_('Fetch Again…'), lambda *args: self.add_urls(
                 url=source['source_url'], collections=memberships)))
+        origin = document.get('origin')
+        if origin_words(origin):  # plain text: Tureen opens no such address, and does not ask the server again
+            self.detail.append(label(plain(origin_words(origin))))
+            self.detail.append(label(_('Saved: {0}').format(time.strftime('%Y-%m-%d %H:%M', time.localtime(origin['saved_at'])))))
         if memberships:
             self.detail.append(label(_('Collections: {0}').format(', '.join(c['name'] for c in memberships))))
         if self.collection_id:

@@ -18283,3 +18283,23 @@ msgstr "{0} erlauben, {1} vom externen Server {2} zu öffnen?"
 #, python-brace-format
 msgid "Server: {0}"
 msgstr "Server: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "From the MCP server {server}: {address}"
+msgstr "Vom MCP-Server {server}: {address}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "Saved: {0}"
+msgstr "Gespeichert: {0}"
+
+#: src/widgets/server_button.py
+#: src/widgets/chat_input.py
+#: src/widgets/chat_view.py
+msgid "Save to Collection…"
+msgstr "In Sammlung speichern …"
+
+#: src/widgets/knowledge_import.py
+msgid "Save to Collection"
+msgstr "In Sammlung speichern"

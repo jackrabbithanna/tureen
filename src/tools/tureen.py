@@ -59,8 +59,8 @@ from ..providers import ProviderError, RequestCancelled, supports
 from ..providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
 from . import handles as found_handles, shared, target as targets
 from .policy import OUTSIDE_COLLECTIONS, OUTSIDE_MODELS
-from .types import (CARRIED, CARRIED_SCHEMA, PAID, READ, READ_RESULT, ROLE, Risk, RoleUnbound, Tool, ToolContext,
-                    ToolError, ToolResult, how_to_read, object_schema, result_bytes)
+from .types import (CARRIED, CARRIED_SCHEMA, ORIGINS, ORIGINS_MOST, PAID, READ, READ_RESULT, ROLE, Risk,
+                    RoleUnbound, Tool, ToolContext, ToolError, ToolResult, how_to_read, object_schema, result_bytes)
 
 log = logging.getLogger(__name__)
 
@@ -232,6 +232,24 @@ def _hit(found: dict) -> dict:
     return hit
 
 
+def _origins(hits: list) -> Optional[dict]:
+    """Where the documents of `hits` came from, by their ids, for those an outside MCP server gave: kept in the result's
+    facts, which the person's views read and no model does, since the hits' object is closed. None for none; what would pass
+    `ORIGINS_MOST` bytes is left out."""
+    made: dict = {}
+    size = 0
+    for hit in hits:
+        origin = hit.get('origin')
+        if not origin or hit['document_id'] in made:
+            continue
+        origin = {key: value for key, value in origin.items() if value is not None}
+        size += len(json.dumps(origin, ensure_ascii=False).encode('utf-8'))
+        if size > ORIGINS_MOST:
+            break
+        made[hit['document_id']] = origin
+    return {ORIGINS: made} if made else None
+
+
 def collection_named(app, settings, named: str, profile: Optional[str]) -> tuple:
     """(The collection, None), or (None, the error a model reads): by its id, else by its name, case aside, among those a
     run of `profile` may see alone (`tools.shared`)."""
@@ -305,7 +323,8 @@ class SearchCollection(Tool):
             return ToolResult(error=f'The search of the collection {name} failed: {said}')
         structured = {'hits': [_hit(hit) for hit in found['hits']]}
         handle = ctx.store_artifact('passages', structured=structured) if ctx.store_artifact is not None else None
-        texts = [passage(number, hit) for number, hit in enumerate(found['hits'], 1)]
+        # Of the hits as they are stored, so that {{passages#n}} gives the same.
+        texts = [passage(number, hit) for number, hit in enumerate(structured['hits'], 1)]
         count = len(structured['hits'])
         stored = f', stored as {handle}' if handle else ''
         summary = f'{count} passage{"s" if count != 1 else ""} found in the collection {name}{stored}.'
@@ -314,7 +333,7 @@ class SearchCollection(Tool):
             summary = _passages_shown(summary, texts, handle, ctx)
         return ToolResult(artifact=handle, content=[{'type': 'text', 'text': '\n\n'.join(texts)}],
                           structured=structured, summary=summary, told=told, model=collection['model'],
-                          elapsed_seconds=time.monotonic() - began)
+                          facts=_origins(found['hits']), elapsed_seconds=time.monotonic() - began)
 
 
 def _fits_reading(structured: dict, ctx: ToolContext) -> bool:

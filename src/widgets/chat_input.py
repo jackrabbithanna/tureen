@@ -131,6 +131,9 @@ class ChatInput(Gtk.Box):
         self._serving = 0
         # Set where Attach from a Server writes into the message what was chosen (an agent's), which no model's sight limits.
         self.inserts_resources = False
+        # Set by the tab that can: `save_text(data, served)` puts an attached text of a server into a collection of the
+        # library, for which its chip then has a button.
+        self.save_text = None
         # What is known of each PDF's text, by its base64, for a model that is sent it: `_Text`.
         self._texts: Dict[str, _Text] = {}
         # The PDFs attached and not yet known to have a text: one that has none is taken off again, and said.
@@ -1005,15 +1008,24 @@ class ChatInput(Gtk.Box):
         return self._removable(index, chip, _('Remove PDF'))
 
     def _text_chip(self, index, encoded):
-        """A text a server gave, as its preview: its name, its server and its size, and a button that removes it."""
-        words = plain(attached_text.words(attached_text.origin(encoded)))
+        """A text a server gave, as its preview: its name, its server and its size, a button that removes it, and, where the tab
+        can, one that saves it to a collection."""
+        served = attached_text.origin(encoded)
+        words = plain(attached_text.words(served))
         chip = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER, css_classes=['card'],
                        tooltip_text=words)
         chip.set_size_request(80, 80)
         chip.append(Gtk.Image(icon_name='text-x-generic-symbolic', pixel_size=32, margin_top=6))
         chip.append(Gtk.Label(label=words, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, lines=3, max_width_chars=24,
                               ellipsize=Pango.EllipsizeMode.END, margin_start=6, margin_end=6, margin_bottom=6))
-        return self._removable(index, chip, _('Remove Text'))
+        overlay = self._removable(index, chip, _('Remove Text'))
+        if self.save_text is not None and served.server:
+            save = Gtk.Button(icon_name='folder-download-symbolic', halign=Gtk.Align.START, valign=Gtk.Align.START,
+                              tooltip_text=_('Save to Collection…'))
+            save.update_property([Gtk.AccessibleProperty.LABEL], [_('Save to Collection…')])
+            save.connect('clicked', lambda button: self.save_text(attached_text.data_of(encoded), served))
+            overlay.add_overlay(save)
+        return overlay
 
     def _removable(self, index, chip, words):
         """`chip` under the button that removes the attachment `index`, which says so in `words`."""

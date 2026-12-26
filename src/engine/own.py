@@ -417,8 +417,13 @@ DEFS.update({
     'DocumentRow': _object(DOCUMENT_ROW),
     'WebSource': _object({'sourceUrl': TEXT, 'finalUrl': TEXT, 'fetchedAt': TIME, 'contentType': TEXT,
                           'selector': TEXT, 'extractor': TEXT, 'edited': FLAG}),
+    # Where a document came from that is no file and no web page of the person's (`origin_store`).
+    'Origin': _object({'kind': {'enum': ['server', 'agent']}, 'server': NULL_TEXT, 'address': NULL_TEXT,
+                       'contextId': NULL_TEXT, 'taskId': NULL_TEXT, 'agent': NULL_TEXT, 'path': NULL_TEXT,
+                       'savedAt': TIME}),
     'Document': _object({**DOCUMENT_ROW, 'pages': PAGES,
         'webSource': {'oneOf': [{'type': 'null'}, _ref('WebSource')]},
+        'origin': {'oneOf': [{'type': 'null'}, _ref('Origin')]},
         'collections': {'type': 'array', 'items': _object({'id': ID, 'name': TEXT})},
         'text': TEXT, 'offset': COUNT}),
     'Index': _object({'id': ID, 'documentId': ID, 'configId': ID, 'host': TEXT, 'hostKind': ID, 'model': TEXT,
@@ -480,7 +485,9 @@ DEFS.update({
     'documents/preview#params': _object({'previewId': ID}, {'offset': OFFSET, 'length': PIECE_LENGTH}),
     'documents/preview#result': _object({'text': TEXT, 'offset': COUNT, 'characters': COUNT}),
     'documents/import#params': {'oneOf': [
-        _object({'previewId': ID, 'collectionId': ID}, {'title': TEXT, 'caption': TEXT}),
+        # `origin`, the window's alone to give: the outside MCP server a resource came from, and its address as shown.
+        _object({'previewId': ID, 'collectionId': ID},
+                {'title': TEXT, 'caption': TEXT, 'origin': _object({'server': NAME, 'address': TEXT})}),
         _object({'text': {'type': 'string', 'maxLength': TEXT_PIECE}, 'title': TEXT, 'collectionId': ID}),
         _object({'textArtifactId': ID, 'title': TEXT, 'collectionId': ID})]},
     'documents/import#result': _object({'jobId': ID}),

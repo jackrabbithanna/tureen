@@ -19,6 +19,7 @@ from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION
 from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase, migrate_model_conversations,
                             migrate_workspace)
 from .mcp_servers import McpServerDatabase
+from .origin_store import MIGRATION as ORIGIN_MIGRATION
 from .recipe_store import RecipeDatabase
 from .rule_store import RuleDatabase
 from .run_store import RunDatabase
@@ -112,11 +113,13 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     ALTER TABLE mcp_servers ADD COLUMN client_secret INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE mcp_servers ADD COLUMN sign_in TEXT;
     """,
-    # Version 52: an outside MCP server's switch for its resources and prompts (`mcp_servers`), off for every server. The
-    # next is version 53.
+    # Version 52: an outside MCP server's switch for its resources and prompts (`mcp_servers`), off for every server.
     """
     ALTER TABLE mcp_servers ADD COLUMN resources INTEGER NOT NULL DEFAULT 0;
     """,
+    # Version 53: where a document of the library came from (`origin_store`), nothing for those there are. The next is
+    # version 54.
+    ORIGIN_MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.

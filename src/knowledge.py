@@ -327,13 +327,20 @@ def validate_rag(options):
     validate_search_metric(options.get('metric', 'cosine'), options.get('minimum'), options.get('maximum'))
 
 
+def origin_line(origin):
+    """The line a model reads of where a document came from (`origin_store`), for one an outside MCP server gave; else ''."""
+    if not origin or origin.get('kind') != 'server':
+        return ''
+    return f"From the MCP server {origin['server']}: {origin['address']}\n"
+
+
 def passage(number, hit):
     """One retrieved hit as the prompt quotes it."""
     if hit.get('media'):
-        return '[S{0}] Image: {1}\n{2}'.format(number, hit['title'], hit['text']).rstrip()
+        return '[S{0}] Image: {1}\n{2}{3}'.format(number, hit['title'], origin_line(hit.get('origin')), hit['text']).rstrip()
     return '[S{0}] {1}\n{2}{3}'.format(number, hit['title'],
-                                       ('URL: ' + hit['web_source']['final_url'] + '\n') if hit.get('web_source') else '',
-                                       hit['text'])
+                                       ('URL: ' + hit['web_source']['final_url'] + '\n') if hit.get('web_source')
+                                       else origin_line(hit.get('origin')), hit['text'])
 
 
 def passages_apart(snapshot):

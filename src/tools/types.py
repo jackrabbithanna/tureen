@@ -242,6 +242,13 @@ def only_waited(ours: Any) -> bool:
     return isinstance(facts, dict) and facts.get(WAITING) is True
 
 
+# Where the documents of a search's passages came from, by their ids, in the result's `facts` (`search_collection`, WP-369):
+# those an outside MCP server gave. For the person's views: the hits' own object is closed, and no model reads this.
+ORIGINS = 'origins'
+# The most such a record takes, in bytes: well within what a result's facts may hold (`executor.LOG_BYTES`).
+ORIGINS_MOST = 8 * 1024
+
+
 # The mark a result keeps in its `facts` when its call kept the agent's plan (`update_plan`, WP-265, `agent.plan`, or its
 # document, `write_plan`, WP-330): not
 # counted toward Maximum tool calls (`Executor._fold`); for the stuck check a call as any.

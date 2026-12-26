@@ -18179,3 +18179,23 @@ msgstr "{0} को बाहरी सर्वर {2} से {1} खोलन�
 #, python-brace-format
 msgid "Server: {0}"
 msgstr "सर्वर: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "From the MCP server {server}: {address}"
+msgstr "MCP सर्वर {server} से: {address}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "Saved: {0}"
+msgstr "सहेजने का समय: {0}"
+
+#: src/widgets/server_button.py
+#: src/widgets/chat_input.py
+#: src/widgets/chat_view.py
+msgid "Save to Collection…"
+msgstr "संग्रह में सहेजें…"
+
+#: src/widgets/knowledge_import.py
+msgid "Save to Collection"
+msgstr "संग्रह में सहेजें"

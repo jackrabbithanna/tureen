@@ -58,6 +58,7 @@ from ..drafts import DraftController, as_held, attach, read_draft, read_image
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
+from ..engine.artifacts import read_whole
 from ..engine.connection import ConnectionClosed
 from ..engine.errors import SessionNotFoundError
 from ..history import display_chat_title
@@ -113,12 +114,18 @@ def _ids_of(fields, is_type) -> set:
             and str(source.get('value')).startswith(URL_PREFIX)}
 
 
-def file_chip(words, icon='x-office-document-symbolic'):
-    """An attachment shown by its kind and `words`: it is not drawn."""
+def file_chip(words, icon='x-office-document-symbolic', save=None):
+    """An attachment shown by its kind and `words`: it is not drawn. `save()`, where given, saves it to a collection."""
     chip = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER, css_classes=['card'])
     chip.append(Gtk.Image(icon_name=icon, margin_start=6, margin_top=6, margin_bottom=6))
     chip.append(Gtk.Label(label=words, margin_end=6, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=40,
                           lines=3, ellipsize=Pango.EllipsizeMode.END, tooltip_text=words))
+    if save is not None:
+        button = Gtk.Button(icon_name='folder-download-symbolic', tooltip_text=_('Save to Collection…'),
+                            css_classes=['flat'], valign=Gtk.Align.CENTER)
+        button.update_property([Gtk.AccessibleProperty.LABEL], [_('Save to Collection…')])
+        button.connect('clicked', lambda _button: save())
+        chip.append(button)
     return chip
 
 
@@ -306,7 +313,11 @@ class ChatUserRow(tl.RowWidget):
                 self.images.append(file_chip(_('PDF')))
                 continue
             if artifact_id in texts:
-                self.images.append(file_chip(plain(text_words(texts[artifact_id])), 'text-x-generic-symbolic'))
+                served, save = texts[artifact_id], said.get('save_text')
+                self.images.append(file_chip(
+                    plain(text_words(served)), 'text-x-generic-symbolic',
+                    (lambda artifact_id=artifact_id, served=served: save(artifact_id, served))
+                    if save is not None and served.server else None))
                 continue
             picture = Gtk.Picture(content_fit=Gtk.ContentFit.SCALE_DOWN, can_shrink=True)
             picture.set_size_request(IMAGE_SIDE, IMAGE_SIDE)
@@ -765,7 +776,13 @@ class ChatTab(Gtk.Box):
         self.editor.draft = self.draft
         self.editor.estimate = self._estimate
         # Attach from a Server (WP-367): a chat's message takes attachments.
-        self.from_server = ServerButton(self.chat_input, context.directory, engine) if chat else None
+        self.from_server = ServerButton(
+            self.chat_input, context.directory, engine,
+            save=lambda found: self._save_resource(found.kind, found.data, found.served)) if chat else None
+        if chat:
+            self.chat_input.save_text = lambda data, served: self._save_resource('text', data, served)
+        # Whether a message’s text is being read for Save to Collection…
+        self._reading_text = False
         # The prompts of those servers, offered as `/` begins the message (WP-368).
         self.completion = SkillCompletion(self.chat_input.entry, prompts=ServerPrompts(
             self.chat_input, self.from_server, context.directory, engine, attaches=True)) if chat else None
@@ -2036,6 +2053,27 @@ class ChatTab(Gtk.Box):
             GLib.idle_add(lambda: [dialog.asked(each, at) for each, at in found.items()] and False)
         self._submit(read)
 
+    def _save_resource(self, kind, data, served):
+        """Save to Collection…, for what an outside MCP server gave: the library's own import opens on it (WP-369)."""
+        from .knowledge_import import save_resource
+        save_resource(self.context, self, kind, data, served)
+
+    def _save_text(self, artifact_id, served):
+        """The same for a text a message of the chat holds, from the copy kept with it."""
+        if self._reading_text:
+            return
+        self._reading_text = True
+
+        def read(found, error):
+            self._reading_text = False
+            if self.closing or self._shutting_down:
+                return
+            if error is not None:
+                feedback.toast(self, str(error) or _('Error occurred.'))
+            else:
+                self._save_resource('text', found[0], served)
+        self.context.directory.call(read_whole, read, self.engine, artifact_id)
+
     def run_noticed(self, task_id):
         """The engine said a run of the tab's session moved (`WindowLink`)."""
         self.compact_undo.noticed(task_id)
@@ -2044,6 +2082,7 @@ class ChatTab(Gtk.Box):
         if row.kind == tl.USER:
             marked = self._marked if self._marked is not None and self._marked[0] == row.task_id else None
             return {'read': lambda artifact_id: read_image(self.engine, artifact_id), 'submit': self._submit,
+                    'save_text': self._save_text,
                     'earlier': self._earlier_of(row), 'edit': self._offered(row, self.edit_message),
                     'marker': marked[1] if marked is not None else None,
                     'undo': self.compact_undo.offered(marked[2]) if marked is not None else None}

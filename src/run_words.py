@@ -844,3 +844,13 @@ def answer_lines(questions: list, payload: Any) -> list:
             # Translators: an answer to a question the agent asked: the option the person picked.
             made.append(_('{question} — {answer}').format(question=text, answer=answer['label']))
     return made
+
+
+def origin_words(origin: Any) -> str:
+    """Where a document of the library came from (its `origin`, `origin_store`), as every place that shows a document or a
+    passage of it says it: one that an outside MCP server gave; '' for any other. A server's words are in it, which the
+    caller draws as plain text."""
+    if not isinstance(origin, dict) or origin.get('kind') != 'server':
+        return ''
+    return _('From the MCP server {server}: {address}').format(server=origin.get('server') or '',
+                                                               address=origin.get('address') or '')

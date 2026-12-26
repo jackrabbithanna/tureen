@@ -162,7 +162,7 @@ def text_params(engine, text: str) -> dict:
 
 
 def read_document(engine, document_id) -> Optional[tuple]:
-    """A document as the views read one (its text whole, its pages, its `web_source` and its image as `media`),
+    """A document as the views read one (its text whole, its pages, its `web_source` or `origin` and its image as `media`),
     and the collections that hold it; or None. On a worker."""
     found = engine.get_document({'id': document_id})
     if found is None:
@@ -170,7 +170,7 @@ def read_document(engine, document_id) -> Optional[tuple]:
     text = found['text']
     if len(text) < found['characters']:
         text += read_text(engine.get_document, {'id': document_id}, len(text))
-    source = found['webSource']
+    source, origin = found['webSource'], found['origin']
     document = {'id': found['id'], 'title': found['title'], 'filename': found['filename'],
                 'content_hash': found['contentHash'], 'created_at': own.seconds(found['createdAt']),
                 'characters': found['characters'], 'media_type': found['mediaType'], 'text': text,
@@ -178,7 +178,11 @@ def read_document(engine, document_id) -> Optional[tuple]:
                 'web_source': None if source is None else {
                     'source_url': source['sourceUrl'], 'final_url': source['finalUrl'],
                     'fetched_at': own.seconds(source['fetchedAt']), 'content_type': source['contentType'],
-                    'selector': source['selector'], 'extractor': source['extractor'], 'edited': source['edited']}}
+                    'selector': source['selector'], 'extractor': source['extractor'], 'edited': source['edited']},
+                'origin': None if origin is None else {
+                    'kind': origin['kind'], 'server': origin['server'], 'address': origin['address'],
+                    'session_id': origin['contextId'], 'run_id': origin['taskId'], 'agent': origin['agent'],
+                    'path': origin['path'], 'saved_at': own.seconds(origin['savedAt'])}}
     if document['media_type']:
         document['media'] = view_media(engine.document_media({'documentId': document_id}))
     return document, found['collections']

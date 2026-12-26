@@ -18275,3 +18275,23 @@ msgstr "Να επιτραπεί στο {0} να ανοίξει το {1} από �
 #, python-brace-format
 msgid "Server: {0}"
 msgstr "Διακομιστής: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "From the MCP server {server}: {address}"
+msgstr "Από τον διακομιστή MCP {server}: {address}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "Saved: {0}"
+msgstr "Αποθηκεύτηκε: {0}"
+
+#: src/widgets/server_button.py
+#: src/widgets/chat_input.py
+#: src/widgets/chat_view.py
+msgid "Save to Collection…"
+msgstr "Αποθήκευση σε συλλογή…"
+
+#: src/widgets/knowledge_import.py
+msgid "Save to Collection"
+msgstr "Αποθήκευση σε συλλογή"

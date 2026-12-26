@@ -17946,3 +17946,23 @@ msgstr "{0}이(가) 외부 서버 {2}의 {1}을(를) 열도록 허용할까요?"
 #, python-brace-format
 msgid "Server: {0}"
 msgstr "서버: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "From the MCP server {server}: {address}"
+msgstr "MCP 서버 {server}에서: {address}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "Saved: {0}"
+msgstr "저장한 시각: {0}"
+
+#: src/widgets/server_button.py
+#: src/widgets/chat_input.py
+#: src/widgets/chat_view.py
+msgid "Save to Collection…"
+msgstr "컬렉션에 저장…"
+
+#: src/widgets/knowledge_import.py
+msgid "Save to Collection"
+msgstr "컬렉션에 저장"

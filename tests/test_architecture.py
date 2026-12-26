@@ -216,7 +216,7 @@ class ArchitectureTests(unittest.TestCase):
         from src.database import DatabaseManager
         self.assertEqual(DatabaseManager.__bases__, (object,))
         for name in ('database.py', 'host_store.py', 'knowledge_store.py', 'collections_store.py',
-                     'web_store.py', 'run_store.py', 'artifact_store.py', 'settings_store.py', 'rule_store.py', 'recipe_store.py', 'agent_store.py', 'skill_store.py', 'mcp_servers.py', 'agent_folders.py', 'file_changes.py',
+                     'web_store.py', 'origin_store.py', 'run_store.py', 'artifact_store.py', 'settings_store.py', 'rule_store.py', 'recipe_store.py', 'agent_store.py', 'skill_store.py', 'mcp_servers.py', 'agent_folders.py', 'file_changes.py',
                      'legacy_tables.py', 'history.py'):
             with self.subTest(module=name):
                 # Connections come from the shared provider, never from a repository.

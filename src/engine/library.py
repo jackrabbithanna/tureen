@@ -83,6 +83,14 @@ def web_source_record(source: Optional[dict]) -> Optional[dict]:
             'selector': source['selector'], 'extractor': source['extractor'], 'edited': bool(source['edited'])}
 
 
+def origin_record(origin: Optional[dict]) -> Optional[dict]:
+    if not origin:
+        return None
+    return {'kind': origin['kind'], 'server': origin['server'], 'address': origin['address'],
+            'contextId': origin['session_id'], 'taskId': origin['run_id'], 'agent': origin['agent'],
+            'path': origin['path'], 'savedAt': rec.timestamp(origin['saved_at'])}
+
+
 def index_record(row: dict) -> dict:
     return {'id': row['id'], 'documentId': row['document_id'], 'configId': row['config_id'],
             'host': public_url(row['host']), 'hostKind': row.get('host_kind') or 'ollama', 'model': row['model'],
@@ -340,7 +348,7 @@ class LibraryCalls(own.Part):
         return self._out(made)
 
     def get_document(self, params: Any) -> Optional[dict]:
-        """`documents/get`: the document, its pages, its web source, the collections that hold it, and `length`
+        """`documents/get`: the document, its pages, its web source or `origin`, the collections that hold it, and `length`
         characters of its text from `offset` (`own.TEXT_PIECE` at most); or None."""
         params = own.params('documents/get', self._in(params))
         document = self._library.knowledge_document(params['id'])
@@ -352,6 +360,7 @@ class LibraryCalls(own.Part):
         made.update({'pages': [{'page': page['page'], 'start': page['start'], 'end': page['end']}
                                for page in document['pages']],
                      'webSource': web_source_record(document.get('web_source')),
+                     'origin': origin_record(document.get('origin')),
                      'collections': [{'id': row['id'], 'name': row['name']}
                                      for row in self._library.source_collections(document_id=document['id'])],
                      'text': text[offset:offset + params.get('length', own.TEXT_PIECE)], 'offset': offset})

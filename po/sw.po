@@ -18237,3 +18237,23 @@ msgstr "Ruhusu {0} ifungue {1} kutoka seva ya nje {2}?"
 #, python-brace-format
 msgid "Server: {0}"
 msgstr "Seva: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "From the MCP server {server}: {address}"
+msgstr "Kutoka seva ya MCP {server}: {address}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "Saved: {0}"
+msgstr "Imehifadhiwa: {0}"
+
+#: src/widgets/server_button.py
+#: src/widgets/chat_input.py
+#: src/widgets/chat_view.py
+msgid "Save to Collection…"
+msgstr "Hifadhi kwenye mkusanyiko…"
+
+#: src/widgets/knowledge_import.py
+msgid "Save to Collection"
+msgstr "Hifadhi kwenye mkusanyiko"
