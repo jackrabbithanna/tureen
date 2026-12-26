@@ -388,7 +388,7 @@ class AddToCollection(_Keeping):
             return ''
         read = ctx.read_artifact
         if read is None:
-            raise ToolError(f'{ref["ref"]} cannot be read here.')
+            raise ToolError(f'There is no stored result {ref["ref"]} in this session.')
         try:
             return handles.text_of(handles.Artifact(ref['ref'], ref['artifactId'], media, ref.get('size') or 0,
                                                     lambda: read(ref['artifactId'])[0]))
