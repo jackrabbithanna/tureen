@@ -84,7 +84,9 @@ def ended(charged=...):
 
 
 class Handler(BaseHTTPRequestHandler):
-    """Lists the models, and answers a request for a response with the next of the server's `replies`."""
+    """Lists the models, and answers a request for a response with the next of the server's `replies`. A request to have
+    one counted (WP-349) is not found here, as on a host that knows no such call, and is none of what was `received`: the
+    engine asks for a count unasked where a first request holds a picture or a PDF, and goes on without one."""
 
     def log_message(self, *args):
         pass
@@ -96,6 +98,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))))
+        if self.path.endswith('/input_tokens'):
+            self.send_response(404)
+            self.end_headers()
+            self.wfile.write(b'{"error": {"message": "Not found"}}')
+            return
         self.server.received.append((self.path, body))
         self.send_response(200)
         self.end_headers()
