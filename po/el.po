@@ -348,6 +348,14 @@ msgstr "Token/δευτ.: {0}"
 msgid "Finish: {0}"
 msgstr "Αιτία τερματισμού: {0}"
 
+#: src/bubbles.py
+msgid "Speed: Fast"
+msgstr "Ταχύτητα: Γρήγορη"
+
+#: src/bubbles.py
+msgid "Speed: Standard (Fast was asked for and not given)"
+msgstr "Ταχύτητα: Κανονική (ζητήθηκε Γρήγορη και δεν δόθηκε)"
+
 #: src/bubbles.py:225
 #, python-brace-format
 msgid "Answered by: {0}"
@@ -3544,6 +3552,26 @@ msgstr "Έλεγχος μοντέλων εικόνας…"
 #: src/widgets/chat_input.ui:35
 msgid "Select Model"
 msgstr "Επιλογή μοντέλου"
+
+#: src/widgets/chat_input.ui
+msgid "Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it."
+msgstr "Η Γρήγορη απαντά νωρίτερα, σε περίπου διπλάσια τιμή. Αυτός ο διακομιστής δεν δίνει τιμή, οπότε ο προϋπολογισμός κόστους δεν μετράει τίποτα σε αυτόν."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Speed"
+msgstr "Ταχύτητα"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Standard"
+msgstr "Κανονική"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Fast"
+msgstr "Γρήγορη"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed. Speed is Standard again."
+msgstr "Αυτό το μοντέλο δεν έχει Γρήγορη ταχύτητα. Η ταχύτητα είναι πάλι Κανονική."
 
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
@@ -11274,6 +11302,11 @@ msgstr "{field}: πρέπει να είναι όνομα δεξιότητας: 1
 
 #: src/agent/recipe.py
 #, python-brace-format
+msgid "{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: a recipe runs at Standard speed."
+msgstr "{field}: μια συνταγή δεν μπορεί να ζητά τη Γρήγορη, που κοστίζει περίπου τα διπλάσια. Παραλείψτε το: μια συνταγή εκτελείται με Κανονική ταχύτητα."
+
+#: src/agent/recipe.py
+#, python-brace-format
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: μια συνταγή δεν έχει τέτοιο πεδίο."
 
@@ -14943,6 +14976,16 @@ msgstr "{field}: αυτό δεν είναι αρχείο ρυθμίσεων το
 #, python-brace-format
 msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
 msgstr "{field}: αυτό το αρχείο φτιάχτηκε από νεότερη έκδοση του Tureen (έκδοση {version}). Ενημερώστε το Tureen για να το εισαγάγετε."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be fast, or left out for Standard."
+msgstr "{field}: πρέπει να είναι fast ή να παραλείπεται για Κανονική."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
+msgstr "{field}: ένας εισαγόμενος πράκτορας δεν μπορεί να ζητά τη Γρήγορη, που κοστίζει περίπου τα διπλάσια. Παραλείψτε το και επιλέξτε Γρήγορη στον πράκτορα μετά την εισαγωγή του."
 
 #: src/settings_file.py
 #, python-brace-format

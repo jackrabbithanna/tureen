@@ -9,10 +9,12 @@ import threading
 from .. import image_files, pdf_text, sent_files
 from ..context import estimate_tokens
 from ..model_summary import prices, summary_parts
-from ..providers import RequestCancelled, generates, supports, thinking_values
+from ..providers import RequestCancelled, generates, supports, takes_fast, thinking_values
 from ..providers.base import THINKING
+from ..records import FAST
 from ..sending import is_document
 from .search import searchable
+from . import feedback
 from .composer import Composer  # noqa: F401 - registers the type chat_input.ui names
 
 
@@ -35,11 +37,16 @@ class ChatInput(Gtk.Box):
     __gsignals__ = {'capabilities-changed': (GObject.SignalFlags.RUN_FIRST, None, ()),
                     'attachments-ready': (GObject.SignalFlags.RUN_FIRST, None, ()),
                     # Images began to be read (`pending_imports` raised); `attachments-ready` once they are in.
-                    'attachments-pending': (GObject.SignalFlags.RUN_FIRST, None, ())}
+                    'attachments-pending': (GObject.SignalFlags.RUN_FIRST, None, ()),
+                    # The speed was chosen, or went back to Standard with a model that has no Fast; not one loaded.
+                    'speed-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
 
     connection_box = Gtk.Template.Child()
     model_dropdown: Gtk.DropDown = Gtk.Template.Child()
     thinking_dropdown: Gtk.DropDown = Gtk.Template.Child()
+    speed_cell: Gtk.FlowBoxChild = Gtk.Template.Child()
+    speed_box: Gtk.Box = Gtk.Template.Child()
+    speed_dropdown: Gtk.DropDown = Gtk.Template.Child()
     model_summary: Gtk.Label = Gtk.Template.Child()
     model_summary_cell = Gtk.Template.Child()
     entry: Gtk.Entry = Gtk.Template.Child()
@@ -83,6 +90,11 @@ class ChatInput(Gtk.Box):
         self._running = False
         self._desired_thinking = None
         self._thinking_values: List[Any] = []
+        # The speed chosen, `FAST` or None for Standard (`load_speed`); where it is offered (`offer_speed`), it is shown
+        # for a model that has Fast alone. `_fast_on` is the host and model Fast was last shown for.
+        self.speed: Optional[str] = None
+        self._offers_speed = self._showing_speed = False
+        self._fast_on: Optional[tuple] = None
         self.image_support = None
         # Set where another widget chooses the model: why images cannot be attached, or '' where they can.
         self.image_refusal = None
@@ -124,6 +136,8 @@ class ChatInput(Gtk.Box):
         self.entry.connect('paste-attachment', self.on_paste_attachment)
         self.model_dropdown.connect('notify::selected-item', self._model_changed)
         self.thinking_dropdown.connect('notify::selected-item', self._thinking_changed)
+        self.speed_dropdown.set_model(Gtk.StringList.new([_('Standard'), _('Fast')]))
+        self.speed_dropdown.connect('notify::selected', self._speed_chosen)
 
     def _thinking_changed(self, *args):
         self._desired_thinking = self.get_thinking_value()
@@ -162,6 +176,53 @@ class ChatInput(Gtk.Box):
         if value in self._thinking_values:
             self.thinking_dropdown.set_selected(self._thinking_values.index(value))
 
+    def offer_speed(self):
+        """Offer the choice of a speed here, for a model that has Fast: a chat's and an agent's composer, no other."""
+        self._offers_speed = True
+        self._show_speed()
+
+    def detach_speed(self):
+        """Hand the speed control to a view that places it elsewhere."""
+        self.speed_cell.set_child(None)
+        self.connection_box.remove(self.speed_cell)
+        return self.speed_box
+
+    def load_speed(self, value):
+        """Show the speed something kept holds: Fast, or for anything else Standard."""
+        self.speed, self._fast_on = FAST if value == FAST else None, None
+        self._show_speed()
+
+    def _speed_chosen(self, *args):
+        if self._showing_speed:
+            return
+        self.speed = FAST if self.speed_dropdown.get_selected() == 1 else None
+        self._show_speed()
+        self.emit('speed-changed')
+
+    def _show_speed(self):
+        """The choice shown for a model that has Fast, else hidden. Fast goes back to Standard, which is said, once the
+        model is known to have none, or is another than the one it was shown for and its host does not say; while a list
+        or a model's details are on their way, it waits for them."""
+        model = self.get_selected_model()
+        offered = self._offers_speed and takes_fast(self.model_details)
+        lost = False
+        if self.speed and offered:
+            self._fast_on = (self._host_identity, model)
+        elif self.speed and model and not self.capabilities_loading and not self.pending_model_selection:
+            lost = self.model_details is not None or self._fast_on not in (None, (self._host_identity, model))
+        if lost:
+            self.speed = self._fast_on = None
+        for part in (self.speed_box, self.speed_cell):
+            part.set_visible(offered)
+        self._showing_speed = True
+        self.speed_dropdown.set_selected(1 if self.speed else 0)
+        self._showing_speed = False
+        if lost:
+            # From the choice itself, which stands in the window where the composer may not (`detach_speed`,
+            # `ModelTarget`).
+            feedback.toast(self.speed_box, _('This model has no Fast speed. Speed is Standard again.'))
+            self.emit('speed-changed')
+
     def set_running(self, running):
         self._running = running
         self.send_button.set_icon_name('media-playback-stop-symbolic' if running else 'system-search-symbolic')
@@ -188,6 +249,7 @@ class ChatInput(Gtk.Box):
             self._attached.clear()  # taken whole: a change of the model does not take one off
         self.tool_support = supports(details, 'tools')
         self._set_thinking_options(details)
+        self._show_speed()
         self._show_summary('' if loading else ' · '.join(summary_parts(details)), bool(prices(details)))
         if before != (self.document_support, self._sends_text()) and self.has_draft_documents():
             self.update_image_preview()  # what goes of each PDF, on its chip

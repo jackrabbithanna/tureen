@@ -141,7 +141,7 @@ class StoredSettingsTests(unittest.TestCase):
     def test_details_are_the_destination_and_wire_options_only(self):
         details = RequestSettings.from_stored(COMPARISON_TARGET).api_details()
         self.assertEqual(set(details), {'host', 'host_id', 'host_name', 'model', 'endpoint'}
-                         | {f for f in WireOptions.__dataclass_fields__})
+                         | {f for f in WireOptions.__dataclass_fields__} - {'speed'})
         self.assertEqual(details['format'], SCHEMA)
         self.assertEqual(details['host'], 'http://localhost:11434')
         self.assertEqual((details['host_id'], details['host_name']), ('host-id', None))

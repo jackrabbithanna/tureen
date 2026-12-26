@@ -15,10 +15,10 @@ a draft that names it and no tools, and for a run kept before its tools were rec
 default.
 
 What a session records for its next run is in its settings' `request`, in the request record's fields for kind `agent`:
-`tools` (the names switched on), `system`, `thinking`, its folders: `folder`, the working folder, and `allowedFolders`,
-the further ones, `agentRecipes`, the ids of the saved prompt recipes its runs' sub-agents may run, and `skills`, what
-is chosen of skills (`skill_choice`). A run records what it uses in its own record, fixed as it starts
-(`loop.AgentKind.fill`). Pure and light."""
+`tools` (the names switched on), `system`, `thinking`, `speed` (Fast, where it is asked for), its folders: `folder`, the
+working folder, and `allowedFolders`, the further ones, `agentRecipes`, the ids of the saved prompt recipes its runs'
+sub-agents may run, and `skills`, what is chosen of skills (`skill_choice`). A run records what it uses in its own
+record, fixed as it starts (`loop.AgentKind.fill`). Pure and light."""
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -28,6 +28,8 @@ from ..skill_choice import reads as reads_skills
 
 CONDUCTOR = 'conductor'
 AGENT = 'agent'
+# The speed a request may ask for (`records.FAST`), named here so that this module stays light.
+FAST = 'fast'
 # The sources of Tureen's own tools and of the OS tools (`tools.tureen.SOURCE`, `tools.os.SOURCE`), the tool that runs
 # commands (`tools.os_shell.Shell`) and the mode in which none can (`tools.contain.NO_SHELL`), named here so that this
 # module stays light.
@@ -200,9 +202,10 @@ def with_document(tools: list) -> list:
 
 def requested(settings: Any) -> dict:
     """What an agent session's settings (`sessions.settings`) name for its next run: `tools`, `system`, `thinking`,
-    `folder`, `allowedFolders`, `agentRecipes` and `skills` from their `request`, and `preset` where old data
-    holds it, each when it reads as the request record takes it; a session's request is not checked when it is written
-    (`settings_store.check_session`), so one that does not read is left out."""
+    `speed` (`fast` alone: any other is Standard), `folder`, `allowedFolders`, `agentRecipes` and `skills` from their
+    `request`, and `preset` where old data holds it, each when it reads as the request record takes it; a session's
+    request is not checked when it is written (`settings_store.check_session`), so one that does not read is left
+    out."""
     request = settings.get('request') if isinstance(settings, dict) else None
     if not isinstance(request, dict):
         return {}
@@ -216,6 +219,8 @@ def requested(settings: Any) -> dict:
         found['system'] = request['system']
     if isinstance(request.get('thinking'), (bool, str)):
         found['thinking'] = request['thinking']
+    if request.get('speed') == FAST:
+        found['speed'] = FAST
     if isinstance(request.get('folder'), str) and request['folder']:
         found['folder'] = request['folder']
     folders = names(request.get('allowedFolders'))

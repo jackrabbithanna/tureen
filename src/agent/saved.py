@@ -8,6 +8,7 @@ A document is a JSON object; each field may be left out but `format` and `name`:
   case set aside, in English or the running language), which the tab offers first, and the description is not null;
 - `target`, `{hostId, model}`, the orchestrator's model; absent, the role orchestrator's, as a run that names none;
 - `thinking`, true or false;
+- `speed`, `fast`; absent, Standard. One from elsewhere may not ask for it;
 - `system`, the agent's instructions, the editable part of the system prompt (a request's `system`, text, never null);
   absent, the setting's (`agent.system_prompt`);
 - `tools`, the names switched on, the plan and the tools of sub-agents among them, as a session's request names them;
@@ -42,9 +43,10 @@ from ..settings_registry import ASSUMED_CONTEXT, INSTRUCTIONS_KIB
 from . import presets
 from .recipe import MOST_BYTES, MOST_DEPTH, MOST_ITEMS, PROMPT, _Check, _child, _fault, form, shown
 
+FAST = presets.FAST
 FORMAT = 1
-FIELDS = ('format', 'name', 'description', 'target', 'thinking', 'system', 'tools', 'agentRecipes', 'skills', 'roles',
-          'allowedModels', 'settings')
+FIELDS = ('format', 'name', 'description', 'target', 'thinking', 'speed', 'system', 'tools', 'agentRecipes', 'skills',
+          'roles', 'allowedModels', 'settings')
 # The field a finding of the whole document names.
 AGENT = 'agent'
 # The profiles a run of a saved agent may have: the window's tab's, whose agents' runs are an agent's, and a command's.
@@ -59,8 +61,8 @@ SMALL_ID = 'builtin:small-model'
 # When its document last changed, as an agent's row says it. Change it with `SMALL`.
 SMALL_AT = '2026-12-25T00:00:00.000Z'
 # What Small Model holds (step 14, WP-329), as measured on a model of 4.6 billion parameters: few tools, short
-# instructions, no skills, thinking where the model has it, and limits for a context of 8,192 tokens. The instructions
-# are a model's to read: English. `documentation/small-models.md` says why each.
+# instructions, no skills, thinking where the model has it, Standard speed, and limits for a context of 8,192 tokens.
+# The instructions are a model's to read: English. `documentation/small-models.md` says why each.
 SMALL = {
     'thinking': True,
     'system': '\n'.join((
@@ -137,6 +139,7 @@ class _AgentCheck(_Check):
         self._target(entries)
         if 'thinking' in document and not isinstance(document['thinking'], bool):
             self.add('thinking', _('{field}: must be true or false.'))
+        self._speed()
         self._words('system')
         self._tools()
         self._recipes()
@@ -161,6 +164,16 @@ class _AgentCheck(_Check):
             self.add(field, _('{field}: must be text.'))
         else:
             self._text(field, self.document.get(field), lines=True, needed=False)
+
+    def _speed(self) -> None:
+        """Fast or, left out, Standard; an agent from elsewhere may not bring Fast, which costs more."""
+        if 'speed' not in self.document:
+            return
+        if self.document['speed'] != FAST:
+            self.add('speed', _('{field}: must be fast, or left out for Standard.'))
+        elif self.narrows:
+            self.add('speed', _('{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave '
+                                'it out, and choose Fast in the agent after importing it.'))
 
     def _newer_words(self) -> str:
         return _('{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use '

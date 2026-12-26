@@ -303,6 +303,14 @@ msgstr "词元/秒：{0}"
 msgid "Finish: {0}"
 msgstr "结束原因：{0}"
 
+#: src/bubbles.py
+msgid "Speed: Fast"
+msgstr "速度：快速"
+
+#: src/bubbles.py
+msgid "Speed: Standard (Fast was asked for and not given)"
+msgstr "速度：标准（请求了“快速”，但未提供）"
+
 #: src/bubbles.py:225
 #, python-brace-format
 msgid "Answered by: {0}"
@@ -3396,6 +3404,26 @@ msgstr "正在检查图像模型…"
 #: src/widgets/chat_input.ui:35
 msgid "Select Model"
 msgstr "选择模型"
+
+#: src/widgets/chat_input.ui
+msgid "Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it."
+msgstr "“快速”以约两倍的价格更快作答。此服务器不提供价格，因此费用预算在其上不计任何费用。"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Speed"
+msgstr "速度"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Standard"
+msgstr "标准"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Fast"
+msgstr "快速"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed. Speed is Standard again."
+msgstr "此模型没有“快速”速度。速度已恢复为“标准”。"
 
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
@@ -10983,6 +11011,11 @@ msgstr "{field}：必须是技能名称：1 到 64 个字母、数字、连字�
 
 #: src/agent/recipe.py
 #, python-brace-format
+msgid "{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: a recipe runs at Standard speed."
+msgstr "{field}：配方不能请求“快速”，其费用约为两倍。请省略此项：配方以“标准”速度运行。"
+
+#: src/agent/recipe.py
+#, python-brace-format
 msgid "{field}: a recipe has no such field."
 msgstr "{field}：配方没有这样的字段。"
 
@@ -14622,6 +14655,16 @@ msgstr "{field}：这不是 Tureen 的设置文件。"
 #, python-brace-format
 msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
 msgstr "{field}：此文件由更新版本的 Tureen 制作（版本 {version}）。请更新 Tureen 以导入它。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be fast, or left out for Standard."
+msgstr "{field}：必须是 fast，或省略以使用“标准”。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
+msgstr "{field}：导入的代理不能请求“快速”，其费用约为两倍。请省略此项，并在导入后于代理中选择“快速”。"
 
 #: src/settings_file.py
 #, python-brace-format

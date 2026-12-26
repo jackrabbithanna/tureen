@@ -296,8 +296,8 @@ RECIPES = ('Recipes: in place of a task, spawn_agent can start a sub-agent that 
            'such as text#1. A recipe has its own instructions, tools and model, and where it has a schema its answer is '
            'JSON that fits it. The recipes you may start:')
 # What a child's record never has of its parent's as it stands: a preset a run of before kept, what the run chooses of
-# skills, and the skills loaded for the run's first agent by name (WP-304).
-OWN = ('preset', 'skills', 'loadSkills')
+# skills, the skills loaded for the run's first agent by name (WP-304), and its speed: a sub-agent runs at Standard.
+OWN = ('preset', 'skills', 'loadSkills', 'speed')
 # What a run's record keeps of its folders: a recipe that works in no folder, run as a sub-agent, is given none
 # (`agent.player`).
 FOLDERS = ('folder', 'allowedFolders', 'runGrants')

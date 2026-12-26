@@ -304,6 +304,14 @@ msgstr "トークン/秒: {0}"
 msgid "Finish: {0}"
 msgstr "終了理由: {0}"
 
+#: src/bubbles.py
+msgid "Speed: Fast"
+msgstr "速度: 高速"
+
+#: src/bubbles.py
+msgid "Speed: Standard (Fast was asked for and not given)"
+msgstr "速度: 標準（「高速」を求めましたが、適用されませんでした）"
+
 #: src/bubbles.py:225
 #, python-brace-format
 msgid "Answered by: {0}"
@@ -3401,6 +3409,26 @@ msgstr "画像モデルを確認中…"
 #: src/widgets/chat_input.ui:35
 msgid "Select Model"
 msgstr "モデルを選択"
+
+#: src/widgets/chat_input.ui
+msgid "Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it."
+msgstr "「高速」は約2倍の価格で、より早く回答します。このサーバーは価格を示さないため、費用の予算は何も数えません。"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Speed"
+msgstr "速度"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Standard"
+msgstr "標準"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Fast"
+msgstr "高速"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed. Speed is Standard again."
+msgstr "このモデルに「高速」はありません。速度は「標準」に戻りました。"
 
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
@@ -11000,6 +11028,11 @@ msgstr "{field}: スキルの名前である必要があります。文字、数
 
 #: src/agent/recipe.py
 #, python-brace-format
+msgid "{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: a recipe runs at Standard speed."
+msgstr "{field}: レシピは、費用が約2倍になる「高速」を求めることができません。省略してください。レシピは「標準」の速度で実行されます。"
+
+#: src/agent/recipe.py
+#, python-brace-format
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: レシピにそのようなフィールドはありません。"
 
@@ -14639,6 +14672,16 @@ msgstr "{field}: これは Tureen の設定ファイルではありません。"
 #, python-brace-format
 msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
 msgstr "{field}: このファイルは新しいバージョンの Tureen で作られました (バージョン {version})。インポートするには Tureen を更新してください。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be fast, or left out for Standard."
+msgstr "{field}: fast とするか、「標準」の場合は省略する必要があります。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
+msgstr "{field}: インポートするエージェントは、費用が約2倍になる「高速」を求めることができません。省略し、インポート後にエージェントで「高速」を選んでください。"
 
 #: src/settings_file.py
 #, python-brace-format

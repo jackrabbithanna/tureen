@@ -81,6 +81,7 @@ A provider's server sizes the model's context to the memory that is free, so a m
 - **The web search.** Every chat model can [search the web](chats.md#web-search-by-the-host) as it answers but `gpt-4.1-nano`. OpenAI charges for each search: $10 per 1,000, by [its price page](https://developers.openai.com/api/docs/pricing) as read on 24 December 2026, and what a search finds is charged as tokens the model reads. A page the model opens is not charged as a search.
 - **What offering the search costs.** While the search is on, every request holds OpenAI's description of it, whether the model searches or not: about 4,400 tokens on a model that reasons, and about 300 on `gpt-4.1` and `gpt-4o` (measured on 25 December 2026). After the first request it can be read from the [cache](#prompt-caching). Switch the search off where you do not need it.
 - **PDFs.** Every chat model is sent a chat's [PDFs](chats.md#attaching-a-pdf) as the files they are, again with each later turn, under the name `document.pdf`. The PDFs and images of one request may hold 50 MB together. None is uploaded to be kept: each goes inside its request, and every chat request asks OpenAI to store nothing (`store: false`).
+- **Speed.** Most chat models have a fast speed: see [Speed](#speed).
 
 ### Anthropic
 
@@ -91,6 +92,7 @@ A provider's server sizes the model's context to the memory that is free, so a m
 - **A cap is always sent,** since the host refuses a request without one: **Maximum output tokens** where it is set, else the model's own most.
 - **Thinking** is offered by model. **Off** is missing on models whose thinking cannot be turned off. **Model default** asks for the host's adaptive thinking, with a summary, on every model that has it, so such a model thinks also where its own default is not to; choose **Off** for none. A model the list does not describe offers **Model default** alone.
 - **Structured output** takes a JSON Schema only: see [Structured output](structured-output.md#on-anthropic-and-google-gemini-hosts).
+- **Speed.** Three models have a fast speed: see [Speed](#speed).
 - **A declined request.** A model may decline to answer, and the host may then let another of its models answer: see [A request the model declines](chats.md#a-request-the-model-declines). The host editor's switch **Let another model answer a declined request** is shown for this type alone, and is on for a new host.
 - **Cost.** The host reports no cost and its model list gives no prices, so a reply's cost is not known, and an agent's **Cost budget** does not count it (see [Cost and context](agents.md#cost-and-context)).
 
@@ -117,6 +119,15 @@ A provider's server sizes the model's context to the memory that is free, so a m
 ### Model lists
 
 Model lists appear before capability checks, and only the selected model is checked. Models known to be embedding-only are left out of every generation mode, but stay available in **Knowledge** and **Manage Models**. Decision and image models are listed only in their own tabs. Opening an empty model selector retries discovery. Unknown capabilities remain supported for older servers.
+
+### Speed
+
+**Fast**, chosen in a [chat](chats.md#speed) or for an [agent](agents.md#speed), answers sooner at about twice the price. It is offered for the models known to have it, and for no other type of host:
+
+- **OpenAI:** `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-5.1`, `gpt-5.2`, `gpt-5.3-codex`, `gpt-5.4`, `gpt-5.4-mini`, `gpt-5.5`, GPT-5.6 luna, sol and terra, GPT-6 luna, sol and astra, GPT-6.1 sol and terra, GPT-6.2 sol and astra, and GPT-6.3 astra, with their dated snapshots and healthcare variants. At **Standard**, Tureen names no speed, so one set in your OpenAI project holds.
+- **Anthropic:** Claude Fable 5.2, Claude Mythos 5.2 and Claude Opus 5.5.
+
+A host may answer a Fast request at standard speed, and then charges the standard price; a reply's statistics say what served it. On Anthropic, Fast has limits of its own: a request refused over them, or because the host is overloaded, before anything was answered is sent once more at standard speed. Each speed also has its own [prompt cache](#prompt-caching) there, so the first request after a change of speed writes the cache once more; no thinking is lost by it.
 
 ## Prompt caching
 

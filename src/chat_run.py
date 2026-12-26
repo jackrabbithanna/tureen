@@ -51,8 +51,8 @@ from .engine import records as rec
 from .engine.run import RunKind
 from .knowledge import augmented_messages, validate_rag
 from .providers.base import THOUGHT_BY
-from .providers import (ProviderError, RequestCancelled, carried_for, failure_code, supports, too_long,
-                        validate_url)
+from .providers import (ProviderError, RequestCancelled, carried_for, failure_code, sent_speed, supports,
+                        too_long, validate_url)
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .run_derived import call_uid
 from .sent_files import is_pdf_type, pdf_pages, remove_documents
@@ -225,7 +225,7 @@ def request_record(settings, supersedes=None, tool_names=None):
         thinking=wire.thinking, options=copy.deepcopy(wire.options) or None, format=copy.deepcopy(wire.format),
         tools=agui_tools(wire.tools) or None, knowledge=knowledge, keep_alive=wire.keep_alive,
         logprobs=True if wire.logprobs else None, top_logprobs=wire.top_logprobs if wire.logprobs else None,
-        editor=_editor_of(view, wire), supersedes=list(supersedes) if supersedes else None,
+        speed=wire.speed, editor=_editor_of(view, wire), supersedes=list(supersedes) if supersedes else None,
         tool_names=list(tool_names) if tool_names else None)
 
 
@@ -257,7 +257,7 @@ def settings_from_record(record):
     wire = WireOptions(options=copy.deepcopy(record.get('options') or {}), system=record.get('system'),
                        thinking=record.get('thinking'), format=copy.deepcopy(record.get('format')),
                        keep_alive=record.get('keepAlive'), tools=tools, logprobs=bool(record.get('logprobs')),
-                       top_logprobs=record.get('topLogprobs'))
+                       top_logprobs=record.get('topLogprobs'), speed=record.get('speed'))
     kept = {name: copy.deepcopy(editor[key]) for key, name in EDITOR.items() if key in editor}
     kept.setdefault('tools_enabled', bool(tools))
     # Texts left out because they were what is sent, written again from it: their own spacing is not kept.
@@ -2074,7 +2074,8 @@ class ChatKind(RunKind):
         # the one a person gave where the host takes it, and measured by the same.
         wire, sizes = with_sizes(app, connection, model, details, wire, context.settings)
         window = window_of(connection, details, wire.options, sizes)
-        sending = dataclasses.replace(sending, options=wire.options)
+        # Fast only for a model that has it.
+        sending = dataclasses.replace(sending, options=wire.options, speed=sent_speed(wire.speed, details))
         caller = Caller(record['target']['hostId'], model, sees, window.limit)
         # Of a chat that was compacted, from its summary on.
         joined = connection.kind in summaries.JOINED

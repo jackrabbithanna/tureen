@@ -20,7 +20,7 @@ from typing import Callable, Optional
 
 from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
-from ..agent.presets import AGENT
+from ..agent.presets import AGENT, FAST
 from ..agent.recipe import ORCHESTRATOR
 from ..engine.errors import EngineError
 from ..import_words import not_on_words, skills_words, value_words
@@ -251,9 +251,9 @@ def _setting_words(key: str, value) -> str:
 
 def agent_rows(document: dict, directory, default: Optional[list]) -> list:
     """A saved agent's document in short, a row each: its name, description, model (the role orchestrator's where it
-    names none), Thinking, how many tools and which (the default's, `default`, where it names none), the recipes its
-    sub-agents may run, what it chooses of skills, its roles, allowed models and settings, and its instructions. Plain
-    text."""
+    names none), Thinking, Speed, how many tools and which (the default's, `default`, where it names none), the
+    recipes its sub-agents may run, what it chooses of skills, its roles, allowed models and settings, and its
+    instructions. Plain text."""
     rows = [plain_row(_('Name'), document.get('name'))]
     if document.get('description'):
         rows.append(plain_row(_('Description'), short(document['description'], 600)))
@@ -261,6 +261,7 @@ def agent_rows(document: dict, directory, default: Optional[list]) -> list:
     rows.append(plain_row(_('Model'), models_words([target], directory) if isinstance(target, dict)
                           else _('The model bound to the role {0}').format(ORCHESTRATOR)))
     rows.append(plain_row(_('Thinking'), _('On') if document.get('thinking') is True else _('Off')))
+    rows.append(plain_row(_('Speed'), _('Fast') if document.get('speed') == FAST else _('Standard')))
     named = document.get('tools')
     names = list(named) if isinstance(named, list) else [tool['name'] for tool in default or ()]
     tools = _('{0}: {1}').format(ngettext('{0} tool', '{0} tools', len(names)).format(len(names)),

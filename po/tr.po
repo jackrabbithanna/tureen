@@ -347,6 +347,14 @@ msgstr "Token/sn: {0}"
 msgid "Finish: {0}"
 msgstr "Bitiş nedeni: {0}"
 
+#: src/bubbles.py
+msgid "Speed: Fast"
+msgstr "Hız: Hızlı"
+
+#: src/bubbles.py
+msgid "Speed: Standard (Fast was asked for and not given)"
+msgstr "Hız: Standart (Hızlı istendi ve verilmedi)"
+
 #: src/bubbles.py:225
 #, python-brace-format
 msgid "Answered by: {0}"
@@ -3502,6 +3510,26 @@ msgstr "Görsel modelleri denetleniyor…"
 #: src/widgets/chat_input.ui:35
 msgid "Select Model"
 msgstr "Model seç"
+
+#: src/widgets/chat_input.ui
+msgid "Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it."
+msgstr "Hızlı, yaklaşık iki kat fiyata daha erken yanıt verir. Bu sunucu fiyat vermediği için maliyet bütçesi burada hiçbir şey saymaz."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Speed"
+msgstr "Hız"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Standard"
+msgstr "Standart"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Fast"
+msgstr "Hızlı"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed. Speed is Standard again."
+msgstr "Bu modelin Hızlı seçeneği yok. Hız yeniden Standart."
 
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
@@ -11194,6 +11222,11 @@ msgstr "{field}: bir beceri adı olmalı: 1-64 harf, rakam, kısa çizgi, alt ç
 
 #: src/agent/recipe.py
 #, python-brace-format
+msgid "{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: a recipe runs at Standard speed."
+msgstr "{field}: bir tarif, yaklaşık iki kat pahalı olan Hızlı seçeneğini isteyemez. Bunu çıkarın: tarif Standart hızda çalışır."
+
+#: src/agent/recipe.py
+#, python-brace-format
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: bir tarifte böyle bir alan yok."
 
@@ -14863,6 +14896,16 @@ msgstr "{field}: bu bir Tureen ayar dosyası değil."
 #, python-brace-format
 msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
 msgstr "{field}: bu dosya Tureen’in daha yeni bir sürümüyle yapılmış (sürüm {version}). İçe aktarmak için Tureen’i güncelleyin."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be fast, or left out for Standard."
+msgstr "{field}: fast olmalı ya da Standart için boş bırakılmalıdır."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
+msgstr "{field}: içe aktarılan bir ajan, yaklaşık iki kat pahalı olan Hızlı seçeneğini isteyemez. Bunu çıkarın ve içe aktardıktan sonra ajanda Hızlı’yı seçin."
 
 #: src/settings_file.py
 #, python-brace-format

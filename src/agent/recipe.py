@@ -624,7 +624,10 @@ class _Check:
         if not self._format():
             return
         for name in document:
-            if name not in FIELDS:
+            if name == 'speed':
+                self.add(name, _('{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: '
+                                 'a recipe runs at Standard speed.'))
+            elif name not in FIELDS:
                 self.add(shown(name), _('{field}: a recipe has no such field.'))
         self._name()
         self._text('description', document.get('description'), lines=True, needed=False)

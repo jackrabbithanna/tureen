@@ -420,10 +420,12 @@ def _bound(roles):
 def _compared(fields, default):
     """A saved agent's fields (its document, or a tab's as `AgentTab.agent_fields` gives them) as they are compared
     for the mark: what each means, not how it is written. `default`, the names of the one default's tools, which no
-    `tools` means; Thinking off and none alike, a recipe's name whatever its case, a role left unbound as none."""
+    `tools` means; Thinking off and none alike, Standard speed as none, a recipe's name whatever its case, a role left
+    unbound as none."""
     tools = fields.get('tools')
     allowed = fields.get('allowedModels')
-    return (fields.get('target'), bool(fields.get('thinking')), _system_of(fields.get('system')),
+    return (fields.get('target'), bool(fields.get('thinking')), fields.get('speed') == presets.FAST,
+            _system_of(fields.get('system')),
             frozenset(tools if isinstance(tools, list) else default),
             frozenset(name.casefold() for name in fields.get('agentRecipes') or () if isinstance(name, str)),
             (skill_choice.is_on(fields.get('skills')), skill_choice.choices(fields.get('skills'))),
@@ -1125,6 +1127,10 @@ class AgentTab(Gtk.Box):
         # Thinking switched on or off for the session's runs; None until switched, when a run has it off.
         self._thinking = None
         self._showing_thinking = False
+        # The speed the session's settings may hold, as last read or being written: a request at Standard names none, so
+        # a run waits for the write that takes Fast out of them (`_run_waits`).
+        self._speed_held = None
+        self._run_waits = False
         self.draft = DraftController(engine, self.mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
         self.draft.restoring = True
@@ -1274,6 +1280,14 @@ class AgentTab(Gtk.Box):
         chosen.model_summary.set_valign(Gtk.Align.CENTER)
         chosen.model_summary.set_margin_bottom(0)
         chosen.thinking_dropdown.get_parent().get_parent().set_visible(False)
+        # The speed after Thinking, for a model that has Fast; a recipe's run is at Standard.
+        chosen.speed_box.set_orientation(Gtk.Orientation.HORIZONTAL)
+        chosen.speed_box.set_spacing(6)
+        chosen.speed_box.get_first_child().set_valign(Gtk.Align.CENTER)
+        chosen.connection_box.set_max_children_per_line(5)
+        if self.recipe is None:
+            chosen.offer_speed()
+        chosen.connect('speed-changed', self._speed_changed)
         self.agent_row = Gtk.Box(spacing=12)
         # The agent chosen (WP-272): the built-in ones, then each saved agent by name; after it the mark, shown
         # while the tab's settings differ from the agent's as it is now.
@@ -1499,6 +1513,8 @@ class AgentTab(Gtk.Box):
             settings['preset'] = presets.CONDUCTOR
         if self._thinking is not None:
             settings['thinking'] = self._thinking
+        if self.speed:
+            settings['speed'] = self.speed
         if self._agent_recipes is not None:
             settings['agentRecipes'] = list(self._agent_recipes)
         if self._skill_choice is not None:
@@ -1547,6 +1563,8 @@ class AgentTab(Gtk.Box):
             self._set_system(_system_of(settings.get('system')))
         if self.strategy.chat_id is None and self.recipe is None and 'agent' in settings:
             self._agent = _agent_part(settings.get('agent'))
+        if self.strategy.chat_id is None and 'speed' in settings:
+            self.picker.input.load_speed(settings['speed'])
         self._restore_comments(settings)
         self.draft.restored(draft)
 
@@ -1682,6 +1700,7 @@ class AgentTab(Gtk.Box):
                 made = self.engine.get_session({'contextId': session})
                 given = presets.requested(made['settings'] if made else {})
                 tools = SimpleNamespace(names=given.get('tools'), thinking=given.get('thinking'),
+                                        speed=given.get('speed'),
                                         system=given.get('system'), preset=given.get('preset'),
                                         folder=given.get('folder'), allowed=given.get('allowedFolders'),
                                         recipes=given.get('agentRecipes'), skills=given.get('skills'),
@@ -1715,6 +1734,10 @@ class AgentTab(Gtk.Box):
                     self._show_folders()
             if found and not self.draft.dirty:
                 self.restore_draft(found)
+            if tools is not None:
+                # After all the above and before a write held for this read: each writes the session's request whole.
+                self._speed_held = tools.speed
+                self.picker.input.load_speed(tools.speed)
             self._tools_listed()
             self._read_agents()
             self._changed()
@@ -2010,14 +2033,29 @@ class AgentTab(Gtk.Box):
             self._write_request()
         self._changed()
 
+    @property
+    def speed(self):
+        """The speed chosen for the session's runs: Fast, or None for Standard."""
+        return self.picker.input.speed
+
+    def _speed_changed(self, *args):
+        """The person chose a speed, or the model chosen has no Fast: kept as every choice of the tab is."""
+        if not hasattr(self, 'split'):
+            return
+        self.draft.changed()
+        if self.strategy.chat_id:
+            self._write_request()
+        self._changed()
+
     def _request_part(self):
         """What the session's settings keep for its next run (`request`): the tools switched on and thinking, each
-        once chosen, the instructions given, the folders chosen and what is chosen of skills; None when there is none of
-        these. No preset is kept: Conductor's default of a session from before is kept as its names (`tool_names`)."""
+        once chosen, Fast where it is chosen, the instructions given, the folders chosen and what is chosen of skills;
+        None when there is none of these. No preset is kept: Conductor's default of a session from before is kept as its
+        names (`tool_names`)."""
         tools = self.tool_names()
         recipes = self.agent_recipes(stored=True)
-        if (tools is None and self._thinking is None and not self._folder and not self._allowed and not recipes
-                and self._system is None and self._skill_choice is None):
+        if (tools is None and self._thinking is None and not self.speed and not self._folder
+                and not self._allowed and not recipes and self._system is None and self._skill_choice is None):
             return None
         part = {'kind': 'agent'}
         if tools is not None:
@@ -2028,6 +2066,8 @@ class AgentTab(Gtk.Box):
             part['skills'] = self._skill_choice
         if self._thinking is not None:
             part['thinking'] = self._thinking
+        if self.speed:
+            part['speed'] = self.speed
         if self._system is not None:
             part['system'] = self._system
         if self._folder:
@@ -2037,10 +2077,10 @@ class AgentTab(Gtk.Box):
         return part
 
     def _write_request(self):
-        """Keep the tools switched on, thinking and the instructions in the session's settings (`request`), the other
-        settings as they are; one write at a time, the last switched written last. A part that came to hold nothing
-        (the tools the default again, nothing else chosen) removes what the session kept. Held while the tools are
-        being read or could not be (`tools_unread`), and written once a read, or one asked again
+        """Keep the tools switched on, thinking, the speed and the instructions in the session's settings (`request`),
+        the other settings as they are; one write at a time, the last switched written last. A part that came to hold
+        nothing (the tools the default again, nothing else chosen) removes what the session kept. Held while the tools
+        are being read or could not be (`tools_unread`), and written once a read, or one asked again
         (`_read_tools_again`), succeeds (`_tools_listed`): written before, it would drop the session's stored tools or
         the Conductor's mark it keeps, which is worse than a write held."""
         session = self.strategy.chat_id
@@ -2053,17 +2093,23 @@ class AgentTab(Gtk.Box):
             self._write_again = True
             return
         self._writing, part = True, self._request_part()
+        self._speed_held = (part or {}).get('speed') or self._speed_held
 
         def written(_result, error):
             self._writing = False
             if self._disposed:
                 return
+            waits, self._run_waits = self._run_waits, False
             if error is not None:
                 self.error = str(error)
                 self._changed()
+            else:
+                self._speed_held = (part or {}).get('speed')
             if self._write_again:
-                self._write_again = False
+                self._write_again, self._run_waits = False, waits
                 self._write_request()
+            elif waits and error is None:
+                self.start()
         # In the guardrails' queue: one write of the session's settings at a time, none lost between two.
         self.guards.change_parts({'request': part}, written)
 
@@ -2319,6 +2365,7 @@ class AgentTab(Gtk.Box):
         self.guards.replace({'roles': _bound(document.get('roles')), 'allowedModels': document.get('allowedModels'),
                              'overrides': document.get('settings')},
                             {'agent': self._agent} if session else None, replaced if session else None)
+        self.picker.input.load_speed(document.get('speed'))
         self.draft.changed()
         self._show_agents()
         self._read_agents()  # the agent as stored now: another client may have put it since it was read
@@ -2331,9 +2378,10 @@ class AgentTab(Gtk.Box):
 
     def agent_fields(self):
         """The tab as a saved agent's document holds it (answer 12), each field only where the tab holds one: the
-        model a run would be sent, Thinking once chosen, the instructions given, the tools named, the recipes chosen
-        for its sub-agents by name, what is chosen of skills, the session's own roles, allowed models and overrides. Not
-        the folders, not the task. None while the tools, or a chosen recipe's name, are not known."""
+        model a run would be sent, Thinking once chosen, Fast where it is chosen, the instructions given, the tools
+        named, the recipes chosen for its sub-agents by name, what is chosen of skills, the session's own roles, allowed
+        models and overrides. Not the folders, not the task. None while the tools, or a chosen recipe's name, are not
+        known."""
         if self.recipe is not None or self.tools_unread():
             return None
         fields = {}
@@ -2342,6 +2390,8 @@ class AgentTab(Gtk.Box):
             fields['target'] = {'hostId': value['host_id'], 'model': value['model']}
         if self._thinking is not None:
             fields['thinking'] = self._thinking
+        if self.speed:
+            fields['speed'] = self.speed
         if self._system is not None:
             fields['system'] = self._system
         tools = self.tool_names()
@@ -2614,6 +2664,12 @@ class AgentTab(Gtk.Box):
             self._read_tools_again()
             self._changed()
             return
+        if self.strategy.chat_id is not None and self._speed_held and not self.speed:
+            # The session still holds Fast, which the run would take from it: started once Standard is written.
+            self._run_waits = True
+            if not self._writing:
+                self._write_request()
+            return
         prompt = self.chat_input.entry.read_draft()
         value = self.picker.value()
         host = self.picker.panel.get_selected_host()
@@ -2639,7 +2695,7 @@ class AgentTab(Gtk.Box):
         # took them from as its settings: its first run's session layer, as every later run's.
         carried = None
         if self.strategy.chat_id is None:
-            carried = self.guards.values()
+            carried, self._speed_held = self.guards.values(), self.speed
             if self._request_part() is not None:
                 carried['request'] = self._request_part()
             if self._agent is not None:
@@ -2647,7 +2703,7 @@ class AgentTab(Gtk.Box):
         # Thinking as switched, for a model that can think; else the run's default (off) or the session's. The
         # instructions as given, none leaving them to the session's and then to the setting.
         thinking = self.thinking_switch.get_active() if self.thinking_row.get_visible() else None
-        system = self._system
+        speed, system = self.speed, self._system
         # What is chosen of skills as the page shows it, nothing too: a session keeps its choice by a write of its own,
         # which may be on its way as the run is sent. A new one is made with it (`carried`).
         skills = (self._skill_choice or {}) if self.strategy.chat_id is not None else None
@@ -2679,7 +2735,7 @@ class AgentTab(Gtk.Box):
                 sent.params = send_params(prompt, target, system=system, thinking=thinking, context_id=context,
                                           tools=tools, draft=(draft_id, revision),
                                           session_settings=carried or None, folder=folder,
-                                          allowed_folders=allowed, agent_recipes=chosen, skills=skills)
+                                          allowed_folders=allowed, agent_recipes=chosen, skills=skills, speed=speed)
                 sent.task = self.engine.send(sent.params)
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
@@ -3803,6 +3859,7 @@ class AgentTab(Gtk.Box):
         self.thinking_switch.set_active(bool(self._thinking))
         self._showing_thinking = showing
         self.thinking_switch.set_sensitive(self.sending is None)
+        self.picker.input.speed_dropdown.set_sensitive(self.sending is None)
 
     def show_message(self, uid):
         """Bring a search hit, by its message's id, into view, once the page holding it is in."""

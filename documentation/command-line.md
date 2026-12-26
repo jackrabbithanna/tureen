@@ -138,11 +138,11 @@ tureen run --agent reviewer --folder ~/projects/site "Review the last change."
 ```
 
 - **Its model** is the run's, unless `--host`, `--model` or `--role` names one; a role the agent binds is its own binding. An agent that names no model uses the role `orchestrator`, its own binding first.
-- **Its instructions,** unless `--system` gives others, and its Thinking.
+- **Its instructions,** unless `--system` gives others, its Thinking, and its [speed](agents.md#speed), used where the model has a fast one. No option of `run` sets a speed.
 - **Its tools.** `--tools` only narrows them, `all` giving its own and `none` none: a name the agent does not have is bad arguments, **… is not one of the agent’s tools: with --agent, --tools can only narrow them.** Without `--folder`, the tools for files and commands it names are left out of the run, and standard error says so: **Without --folder, the agent’s tools for files and commands are left out: …** A tool it names that Tureen does not list here, one of a server since removed say, is left out too: **Left out, as there is no tool by its name here: …**
 - **The recipes its sub-agents may run** are sent while the tools of sub-agents are on; one no saved prompt recipe here has the name of is left out, and said: **Left out, as no saved prompt recipe has its name: ….**
 - **What it chooses of skills** is the run's, unless `--no-skills` gives it none. It switches no skill on: one it names that is not on here is left out.
-- **Its roles, allowed models and settings** become the new session's own, as when it is chosen in a tab, and the session keeps what the run was sent, its tools, instructions, Thinking, recipes and choice of skills, but no folder, so that it shows in the window what it ran with. A run without `--agent` gives its session none of these.
+- **Its roles, allowed models and settings** become the new session's own, as when it is chosen in a tab, and the session keeps what the run was sent, its tools, instructions, Thinking, speed, recipes and choice of skills, but no folder, so that it shows in the window what it ran with. A run without `--agent` gives its session none of these.
 - **Limits only tighten.** `--max-turns` and `--max-minutes` lower the agent's own limit where it sets one, and a higher value is bad arguments: **--max-turns can only lower the limit of turns, which is … for this agent.**
 
 **Output.** Only the answer goes to standard output: the run's last reply that said something, printed whole once the run has completed, never as it comes, since the replies before it are the model's working. Each turn, each tool call that ended and a [compact](agents.md#compact) of earlier work are said on standard error as they come; on a terminal they share one line, rewritten in place, and a call that ended stays above it:
@@ -284,7 +284,7 @@ tureen recipe run "Make the tests pass" --var module=parser --folder ~/projects/
 
 ### agents
 
-A saved agent is a name and the settings a new agent's run starts from: its model, Thinking, instructions, tools, the recipes its sub-agents may run, and its session's roles, allowed models and settings. Agents are made and changed in the window (**Save as Agent…**), kept by Tureen, moved between computers as JSON files, and given to `run` with `--agent`. [Saved agents](agents.md#saved-agents) describes them and what an imported one may hold.
+A saved agent is a name and the settings a new agent's run starts from: its model, Thinking, speed, instructions, tools, the recipes its sub-agents may run, and its session's roles, allowed models and settings. Agents are made and changed in the window (**Save as Agent…**), kept by Tureen, moved between computers as JSON files, and given to `run` with `--agent`. [Saved agents](agents.md#saved-agents) describes them and what an imported one may hold.
 
 ```sh
 tureen agents list
@@ -295,7 +295,7 @@ tureen agents delete reviewer
 ```
 
 - `agents list` prints each agent's name and description; with none saved, **No agent is saved. tureen agents import FILE adds one.** `--json` prints the call's result.
-- `agents show NAME` prints an agent in words: its name, description, model, Thinking, tools, the recipes its sub-agents may run, roles, allowed models, settings and instructions. `--json` prints the agent as Tureen keeps it, its document whole.
+- `agents show NAME` prints an agent in words: its name, description, model, Thinking, Speed, tools, the recipes its sub-agents may run, roles, allowed models, settings and instructions. `--json` prints the agent as Tureen keeps it, its document whole.
 - `agents import FILE` reads the file as the window reads one and checks it as one from elsewhere: it may only narrow and tighten what a run may have, from the window and from a command, and names no folder. What the checks find is said, a line each naming its field, then **Nothing was imported.**, with status 2. Otherwise it says **Imported ….** `--dry-run` only checks it: **… can be imported. Nothing was kept.** `--json` prints the call's result.
 - `agents export NAME` writes the agent's document as JSON, the same bytes the window exports: to standard output, or with `-o` to a new file, or to a folder under the agent's name (`reviewer.json`). A file already there is never replaced: the next free number is added.
 - `agents delete NAME` deletes an agent; sessions made from it keep their settings. On a terminal it asks first, **Delete the agent “…”? This cannot be undone.**, and the agent's name must be typed again, in capitals or not: anything else, or Enter alone, deletes nothing, **Nothing was deleted.**, with status 1. Without a terminal it needs `--yes-delete`, which asks nothing (status 2 without it).

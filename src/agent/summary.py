@@ -814,15 +814,15 @@ NOTHING = object()
 
 def ask(app, context, by: Writer, messages: list, size: int, cancel) -> Any:
     """The summary's request: the model of `by` on its host, `messages` (`request`), no tools, thinking off where the
-    model can switch it off, at most `size` tokens out. (its text, what it spent, None, False); (its text so far, {},
-    the error, whether the host refused it as too long) when it failed; or the run's stop. Its thinking and any call are
-    not kept."""
+    model can switch it off, at Standard speed whatever the run's, at most `size` tokens out. (its text, what it spent,
+    None, False); (its text so far, {}, the error, whether the host refused it as too long) when it failed; or the run's
+    stop. Its thinking and any call are not kept."""
     connection, model = by.connection, by.model
     options = {key: value for key, value in (by.wire.options or {}).items() if key != 'num_predict'}
     if 'num_predict' not in connection.model_capabilities(by.details).left_out:
         options['num_predict'] = size
     wire = replace(by.wire, options=options, tools=None, format=None, logprobs=False, top_logprobs=None,
-                   thinking=by.thinking)
+                   thinking=by.thinking, speed=None)
     by.asked_at = by.asked_at or time.monotonic()
     asking(context, by.spent, by.asked_at, {'historyImagesOmitted': None})
     written: list = []

@@ -1,8 +1,8 @@
 """Anthropic's own API at one address: the Messages API, streamed, for chat; no embeddings, images or decisions.
 
 The model list gives each model's limits and a tree of what it takes, thinking and its efforts among them, so no
-table of models is kept here. A model the list does not describe is read with care: no thinking control, no
-images, no structured output.
+table of those is kept here; which models have a fast mode it does not say (`FAST_MODELS`). A model the list does not
+describe is read with care: no thinking control, no images, no structured output.
 """
 import copy
 import json
@@ -16,6 +16,7 @@ from urllib.parse import quote
 from gi.repository import Soup
 
 from ..keys import CredentialError
+from ..records import FAST
 from ..sent_files import PDF
 from .base import (SEARCHES_LEFT, WEB_SEARCH, Capabilities, Provider, forget_refused, function_tools, host_search, keep_refused,
                    refused_before, supports)
@@ -44,6 +45,16 @@ EFFORTS = ('low', 'medium', 'high', 'max')
 SUMMARISED = {'type': 'adaptive', 'display': 'summarized'}
 BUDGET_LEAST = 1024  # The least `budget_tokens` a model with `enabled` thinking takes.
 OUTPUT = 8192  # `max_tokens` for a model whose details give none.
+
+# The models with a fast mode, asked for with `speed: "fast"`, by name without a snapshot's date, as Anthropic's page on
+# fast mode named them for the Claude API on 2026-12-26; any other refuses the parameter. One not here is offered no
+# Fast.
+# model-updates: anthropic-fast
+FAST_MODELS = ('claude-fable-5-2', 'claude-mythos-5-2', 'claude-opus-5-5')
+SNAPSHOT = re.compile(r'-\d{8}$')
+# The statuses of a request over a limit of fast mode's own, or of its capacity. The error does not say which limit it
+# was.
+FAST_FULL = (429, 529)
 
 # Sampling options the Messages API takes, by the name the application uses. It refuses temperature, Top P and Top
 # K at this version, and has no seed.
@@ -145,9 +156,15 @@ def thinking_levels(model):
     return []
 
 
+def has_fast(name):
+    """Whether a model has a fast mode (`FAST_MODELS`)."""
+    return SNAPSHOT.sub('', name) in FAST_MODELS
+
+
 def describe(model):
     """Details of a listed model, in the shape the other hosted types give: `capabilities` complete, so what is not
-    said there is not taken, `supports` for structured output, the thinking levels and the limits the list gives."""
+    said there is not taken, `supports` for structured output, the thinking levels, Fast where the model has it
+    (`speeds`) and the limits the list gives."""
     tree = table(model.get('capabilities'))
     levels = thinking_levels(model)
     result: dict = {'capabilities': ['completion', 'tools'] + (['vision'] if _supported(tree, 'image_input') else [])
@@ -158,6 +175,8 @@ def describe(model):
         result['supports']['web_search'] = True
     if _supported(tree, 'pdf_input'):
         result['supports']['documents'] = True
+    if has_fast(text(model.get('id'))):
+        result['speeds'] = [FAST]
     for name, key in (('max_input_tokens', 'context_length'), ('max_tokens', 'max_completion_tokens')):
         if type(model.get(name)) is int and model[name] > 0:
             result[key] = model[name]
@@ -440,7 +459,8 @@ def json_refused(host):
 
 
 def messages_body(model, entry, messages, options=None, thinking=None, logprobs=False, top_logprobs=None,
-                  images=None, format=None, keep_alive=None, tools=None, *, carry=True, fallback=False):
+                  images=None, format=None, keep_alive=None, tools=None, *, carry=True, fallback=False,
+                  speed=None):
     """(a streamed Messages API request, its betas) for `model`, whose list entry is `entry`. Where thinking is on,
     `drop_block` is asked for and what a reply carried is sent; never beside thinking that is off, where the API
     refuses the binding and takes every block left out, nor where not `carry`, a request sent again without them. A
@@ -449,7 +469,8 @@ def messages_body(model, entry, messages, options=None, thinking=None, logprobs=
     function (never the host's search), and the history's end (`mark_history`); a marker that moves with each request
     drops no bound block (measured).
     Where `fallback` (the host's switch) and the entry names a model that may answer for it, the host is asked to
-    let that model answer a request this one declines (`fallbacks: "default"`, by its beta)."""
+    let that model answer a request this one declines (`fallbacks: "default"`, by its beta). Fast is asked for with
+    `speed`, of a model that has it; at Standard nothing is said of it."""
     refused = sorted(set(options or {}) - set(OPTION_NAMES)) + (['keep_alive'] if keep_alive is not None else [])
     refused += ['logprobs'] if logprobs or top_logprobs is not None else []
     if refused:
@@ -492,6 +513,8 @@ def messages_body(model, entry, messages, options=None, thinking=None, logprobs=
     if fallback and fallback_models(entry):
         data['fallbacks'] = 'default'
         betas.append(FALLBACK_BETA)
+    if speed == FAST and has_fast(model):
+        data['speed'] = FAST
     return data, betas
 
 
@@ -500,6 +523,11 @@ def holds_carried(data):
     return any(isinstance(block, dict) and block.get('type') in CARRIED
                for message in data['messages'] if message['role'] == 'assistant'
                and isinstance(message['content'], list) for block in message['content'])
+
+
+def speed_refused():
+    """The words of a request refused because its model has no fast mode, which `FAST_MODELS` said it has."""
+    return _('This server does not accept: {0}.').format('speed')
 
 
 def explain(status, detail):
@@ -513,7 +541,8 @@ def explain(status, detail):
         return _('The host is busy or could not answer. Try again later.')
     if kind == 'not_found_error':
         return _('The host has no such model, or this key may not use it: {0}').format(error_text(detail))
-    return error_text(detail)
+    said = error_text(detail)
+    return speed_refused() if said and 'does not support the `speed` parameter' in said else said
 
 
 def decode_event(line):
@@ -676,6 +705,7 @@ class _Turn:
         self.cited: list = []  # (address, title) of each citation, in order.
         self.blocks: list = []  # The last response's blocks whole, in order: what a pause sends back.
         self.paused = False
+        self.speeds: list = []  # Each response's speed, as its first event says it.
 
 
 @dataclass(frozen=True)
@@ -827,23 +857,32 @@ class AnthropicProvider(Provider):
 
     def chat(self, model, messages, options=None, thinking=None, logprobs=False,
              top_logprobs=None, images=None, timeout=300, cancellable=None, format=None,
-             keep_alive=None, tools=None):
+             keep_alive=None, tools=None, speed=None):
         entry = self._entry(model, min(timeout, 30), cancellable)
         settings = (options, thinking, logprobs, top_logprobs, images, format, keep_alive, tools)
-        data, betas = self.request_body(model, messages, *settings, entry=entry)
-        resent = 0
-        try:
-            lines, first = self._stream(data, betas, timeout, cancellable)
-        except RequestCancelled:
-            raise
-        except ProviderError as exc:
-            # A block works only in the account that made it, and a host's key may change in place: a request
-            # refused for what it carried is sent once more without any.
-            if exc.kind != STATUS or exc.status != 400 or not holds_carried(data) or too_long(exc, self.kind):
+        data, betas = self.request_body(model, messages, *settings, entry=entry, speed=speed)
+        asked, carry = 'speed' in data, True
+        while True:
+            try:
+                lines, first = self._stream(data, betas, timeout, cancellable)
+                break
+            except RequestCancelled:
                 raise
-            data, betas = self.request_body(model, messages, *settings, entry=entry, carry=False)
-            resent = 1
-            lines, first = self._stream(data, betas, timeout, cancellable)
+            except ProviderError as exc:
+                # Sent once more for each of two refusals, in either order.
+                # Each at most once, whatever the body sent again still holds: `carry` and `speed` say what was dropped.
+                if (carry and exc.kind == STATUS and exc.status == 400 and holds_carried(data)
+                        and not too_long(exc, self.kind)
+                        and not ('speed' in data and str(exc) == speed_refused())):
+                    # A block works only in the account that made it, and a host's key may change in place: a request
+                    # refused for what it carried is sent without any.
+                    carry = False
+                elif speed is not None and exc.kind == STATUS and exc.status in FAST_FULL and 'speed' in data:
+                    speed = None  # Fast mode has limits of its own: the request goes at standard speed.
+                else:
+                    raise
+            data, betas = self.request_body(model, messages, *settings, entry=entry, carry=carry, speed=speed)
+        if not carry:
             keep_refused(messages)  # Taken without them: from now on they are not sent, and nothing is sent twice.
         turn = _Turn()
         yield from self._read(lines, first, turn)
@@ -863,13 +902,13 @@ class AnthropicProvider(Provider):
             turn.paused, turn.finish = False, None
             lines, first = self._stream(data, betas, timeout, cancellable)
             yield from self._read(lines, first, turn)
-        yield from self._last(turn, resent, model)
+        yield from self._last(turn, 0 if carry else 1, model, asked)
 
     @staticmethod
     def _going_on(data, turn):
         """The request that goes on with a paused turn: the one before with the response so far as the assistant's
         message after it, its tools unchanged (measured: a changed `max_uses` is a changed tool list, which drops the
-        thinking carried)."""
+        thinking carried), and its speed: one sent again at standard speed goes on so."""
         made = copy.deepcopy(data)
         made['messages'].append({'role': 'assistant', 'content': [whole_block(block) for block in turn.blocks]})
         return made
@@ -890,6 +929,7 @@ class AnthropicProvider(Provider):
                 if kind == 'message_start':
                     message = table(event.get('message'))
                     usage.update(table(message.get('usage')))
+                    turn.speeds.append(usage.get('speed'))
                     turn.answered = text(message.get('model')) or turn.answered
                     turn.dropped += sum(1 for change in message.get('input_transformations') or []
                                         if table(change).get('type') == 'thinking_dropped')
@@ -980,10 +1020,11 @@ class AnthropicProvider(Provider):
             if usage:
                 turn.usages.append(usage)
 
-    def _last(self, turn, resent, asked):
+    def _last(self, turn, resent, asked, fast=False):
         """The last chunk of a reply to the model `asked`: the stop reason, the figures, the calls, what the reply
         carried, the searches the host made and the sources its text cites. A reply another model answered carries
-        nothing, and names that model (`answered_by`)."""
+        nothing, and names that model (`answered_by`). Its speed is said where it was `fast` throughout, and as
+        standard where Fast was asked for (`fast`) and any response of it was not."""
         if turn.refused is not None:
             raise Declined(turn.refused, kind=ANSWER)
         last: dict = {'message': {'content': '', 'thinking': ''}}
@@ -1019,6 +1060,10 @@ class AnthropicProvider(Provider):
             last['answered_by'] = turn.answered
         last.update(done=True, done_reason=turn.finish)
         last.update(counts(usage, turn.dropped, resent))
+        if turn.speeds and all(speed == FAST for speed in turn.speeds):
+            last['speed'] = FAST
+        elif fast:
+            last['speed'] = 'standard'
         yield last
 
 

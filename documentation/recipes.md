@@ -132,6 +132,7 @@ The checks refuse:
 - a placeholder inside a handle's braces, in a `{"ref": …}`, or in an object's key;
 - steps and a prompt together, or neither; empty steps; a system prompt with steps;
 - a step's tool that does not exist or is not among the recipe's `tools`; a step's arguments that do not fit its tool (checked at load when they hold no placeholder or handle, and at run time otherwise); a handle no earlier step can have made;
+- a speed: a recipe runs at standard [speed](agents.md#speed), and may not ask for Fast, which costs about twice as much;
 - a setting looser than the settings below it, an allowed model the settings do not allow, a role that does not exist or is bound to a model the recipe may not use, and a host that does not exist;
 - a `result` that is not a JSON Schema, and a `whenUnattended` other than `refuse` or `fail`;
 - a `preset` other than `conductor` or `agent`; steps in a recipe that works in a folder;

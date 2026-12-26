@@ -87,6 +87,13 @@ These rules hold for the whole task:
 - **Check:** OpenAI's count call, `POST /v1/responses/input_tokens`, for each new chat model, with `model`, a short `input` and `"tools": [{"type": "web_search"}]`: it generates nothing, and refuses what a real request refuses, in the same words. Add `reasoning.effort` to try an effort. Free; a search itself is paid.
 - **Held by:** `tests/test_openai_search.py`, `tests/fixtures/openai_search.json`.
 
+**`openai-fast`: the chat models with a fast speed.** `src/providers/openai_platform.py`: `FAST_MODELS`, `FAST_TIERS`
+- **Holds:** twenty-one models by base name, from `gpt-4o` to `gpt-6.3-astra`, each measured on 2026-12-26 to answer at a fast tier; the two names a reply gives such a tier, `priority` to `gpt-5.6` and `fast` after. Asked and answered at the standard tier: `gpt-5.4-nano`, `chat-latest`, `gpt-5.2-pro`, `gpt-5.4-pro` and `gpt-5.5-pro`. Not asked, or gone for the account that asked: `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro`, `gpt-4.1-nano` and `o3`.
+- **When stale:** a new model with a fast tier is offered no **Fast**; one that lost it answers at standard speed, which the reply says. A new name for the tier is taken for standard.
+- **Truth:** the `service_tier` of a reply. OpenAI refuses the word for no model, so its count call does not tell.
+- **Check:** one small request to `POST /v1/responses` for each new chat model, with `"service_tier": "fast"` and a small `max_output_tokens`, and the reply's own `service_tier` read: `fast` or `priority` has it, `default` has not. Paid, a fraction of a cent each on most models.
+- **Held by:** `tests/test_speed.py`; the user's page [Hosts and providers](hosts-and-providers.md#speed).
+
 **`openai-documents`: a PDF's measure and limit.** `src/providers/openai_platform.py`: `PAGE_TOKENS`, `MOST_FILES`
 - **Holds:** 1,000 tokens a page: a full page of text with room. Measured on 2026-12-25: a page is charged as its text and about 13 tokens more (815 for a page of 45 full lines), and a page that is a picture alone as an image, 956 tokens before GPT-5.6 and 2,878 from it on, about three times the figure. 50 MB for the files of one request together, by OpenAI's guide, which states no limit of pages; the images beside the PDFs are counted too.
 - **When stale:** the context's estimate is wrong for a chat with a PDF; a PDF is refused before it is sent that OpenAI would take, or the reverse.
@@ -123,6 +130,13 @@ These rules hold for the whole task:
 - **Truth:** [Anthropic's page on the web search tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool).
 - **Check:** the page. Free; a search to try a new version is paid.
 - **Held by:** `tests/test_anthropic.py`, `tests/fixtures/anthropic_search.json`.
+
+**`anthropic-fast`: the models with a fast mode.** `src/providers/anthropic.py`: `FAST_MODELS`, `has_fast`
+- **Holds:** `claude-fable-5-2`, `claude-mythos-5-2` and `claude-opus-5-5`, by name without a snapshot's date, as Anthropic's page on fast mode gave them for the Claude API on 2026-12-26. The model list does not say it.
+- **When stale:** a new model with fast mode is offered no **Fast**; one that lost it refuses a Fast request, in words that name `speed`.
+- **Truth:** Anthropic's page on fast mode, its list of supported models.
+- **Check:** the page. Free; a request with `"speed": "fast"` is paid where the model takes it.
+- **Held by:** `tests/test_speed.py`; the user's page [Hosts and providers](hosts-and-providers.md#speed).
 
 **`anthropic-schema`: the schema words the API refuses.** `src/providers/anthropic.py`: `UNFIT`
 - **Holds:** `minimum`, `maximum` and `maxItems` (measured), taken out of a schema before it is sent.
@@ -445,6 +459,7 @@ These state a figure, a price or a model's name, and change with the rows they f
 | --- | --- | --- |
 | [Hosts and providers](hosts-and-providers.md#openai), OpenAI | OpenAI's contexts and the default | `openai-limits` |
 | [Hosts and providers](hosts-and-providers.md#openai), OpenAI | the model that cannot search, what offering the search adds to a request, a search's price "read on 24 December 2026", and the 50 MB of files a request | `openai-search`, `openai-documents`, the page it links |
+| [Hosts and providers](hosts-and-providers.md#speed) | the models with a fast speed, and "about twice the price" (also in [Chats and responses](chats.md#speed) and [Agent runs](agents.md#speed)) | `openai-fast`, `anthropic-fast` |
 | [Hosts and providers](hosts-and-providers.md#what-each-company-keeps-and-sees) | prices of a search, and what each company keeps, each "read on 17 December 2026" | the pages it links |
 | [Hosts and providers](hosts-and-providers.md#prompt-caching) | markers sent to Anthropic's models alone | `openrouter-cache`, `vercel-cache` |
 | [Agent runs](agents.md#limits) | the reply cap and the result table, 4,096 where a context is not known | `output-cap`, `result-limit`, `openai-limits` |

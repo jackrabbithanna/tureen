@@ -190,7 +190,7 @@ from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.names import LIMIT as LIMIT_CODE
 from ..engine.run import Ask, Fail, Paused, RunKind
-from ..providers import REFUSAL, ProviderError, RequestCancelled, carried_for, supports, thinking_values
+from ..providers import REFUSAL, ProviderError, RequestCancelled, carried_for, sent_speed, supports, thinking_values
 from ..records import WireOptions
 from ..settings_policy import MAX_MINUTES
 from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, LIST_SHARE, MAX_OUTPUT, MAX_RESULT, RESULT_SHARE,
@@ -1031,15 +1031,15 @@ class AgentKind(RunKind):
                                      ('loadSkills',))
 
     def fill(self, record, session):
-        """The run's tools, system prompt, thinking, folders, the recipes its sub-agents may run (`agentRecipes`) and
-        what is chosen of skills (`skills`), fixed as it starts: the request's; else, in an agent's session, the
-        session's settings' (`presets.requested`); else the default (`presets.default_tools`, with the loop's own tools
-        it has on: the plan and the tools of sub-agents) of the preset the request or the session names (old data,
-        `presets.stored`), or the one default; the system prompt then left out (its setting is read from the run's
-        settings), thinking off, no folder, no recipe and nothing chosen of skills. The folders are taken together: a
-        request that names one names the run's. Where the run has no working folder, the file tools are left out of what
-        came from the session or a default; one the request itself names is refused (`refuse`). The record keeps no
-        preset."""
+        """The run's tools, system prompt, thinking, speed, folders, the recipes its sub-agents may run
+        (`agentRecipes`) and what is chosen of skills (`skills`), fixed as it starts: the request's; else, in an agent's
+        session, the session's settings' (`presets.requested`); else the default (`presets.default_tools`, with the
+        loop's own tools it has on: the plan and the tools of sub-agents) of the preset the request or the session names
+        (old data, `presets.stored`), or the one default; the system prompt then left out (its setting is read from the
+        run's settings), thinking off, Standard speed, no folder, no recipe and nothing chosen of skills. The folders
+        are taken together: a request that names one names the run's. Where the run has no working folder, the file
+        tools are left out of what came from the session or a default; one the request itself names is refused
+        (`refuse`). The record keeps no preset."""
         given = presets.requested(session['settings']) if session is not None and session['kind'] == KIND else {}
         filled = {key: value for key, value in record.items() if key != 'preset'}
         if 'folder' not in filled and 'allowedFolders' not in filled:  # the folders go together
@@ -1053,6 +1053,8 @@ class AgentKind(RunKind):
             filled['system'] = given['system']
         if 'thinking' not in filled:
             filled['thinking'] = given.get('thinking', False)  # off unless the request or the session says
+        if 'speed' not in filled and 'speed' in given:
+            filled['speed'] = given['speed']
         if 'agentRecipes' not in filled and 'agentRecipes' in given:
             # The session's: one deleted or made a list of steps since it was chosen is left out, the run starting
             # with those that remain (the request's own are refused instead, `refuse`).
@@ -1430,11 +1432,13 @@ class AgentKind(RunKind):
     @staticmethod
     def _sending(context, connection, wire, details, sizes):
         """The wire every request of the stretch is sent with, once the model's details are known: the output cap
-        (`capped`) as the request's maximum output tokens, and the thinking the record asks for (`sent_thinking`).
+        (`capped`) as the request's maximum output tokens, and the thinking (`sent_thinking`) and the speed
+        (`providers.sent_speed`) the record asks for, each where the model has it.
         `wire` holds the context size the person gave the model already, one of `sizes` (`chat_run.with_sizes`)."""
         window = window_of(connection, details, wire.options, sizes)
         return replace(capped(context, connection, wire, details, window),
-                       thinking=sent_thinking(context.request.get('thinking'), details))
+                       thinking=sent_thinking(context.request.get('thinking'), details),
+                       speed=sent_speed(context.request.get('speed'), details))
 
     def _host_names(self):
         return {host['id']: host.get('name') or host['id'] for host in self.app.storage.get_all_hosts()}

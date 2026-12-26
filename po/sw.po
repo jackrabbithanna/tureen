@@ -348,6 +348,14 @@ msgstr "Tokeni/s: {0}"
 msgid "Finish: {0}"
 msgstr "Mwisho: {0}"
 
+#: src/bubbles.py
+msgid "Speed: Fast"
+msgstr "Kasi: Haraka"
+
+#: src/bubbles.py
+msgid "Speed: Standard (Fast was asked for and not given)"
+msgstr "Kasi: Kawaida (Haraka iliombwa na haikutolewa)"
+
 #: src/bubbles.py:225
 #, python-brace-format
 msgid "Answered by: {0}"
@@ -3527,6 +3535,26 @@ msgstr "Inakagua modeli za picha…"
 #: src/widgets/chat_input.ui:35
 msgid "Select Model"
 msgstr "Chagua modeli"
+
+#: src/widgets/chat_input.ui
+msgid "Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it."
+msgstr "Haraka hujibu mapema zaidi, kwa takriban mara mbili ya bei. Seva hii haitoi bei, kwa hiyo bajeti ya gharama haihesabu chochote juu yake."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Speed"
+msgstr "Kasi"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Standard"
+msgstr "Kawaida"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Fast"
+msgstr "Haraka"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed. Speed is Standard again."
+msgstr "Modeli hii haina kasi ya Haraka. Kasi ni Kawaida tena."
 
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
@@ -11234,6 +11262,11 @@ msgstr "{field}: lazima liwe jina la ujuzi: herufi, tarakimu, vistari, mistari y
 
 #: src/agent/recipe.py
 #, python-brace-format
+msgid "{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: a recipe runs at Standard speed."
+msgstr "{field}: mapishi hayawezi kuomba Haraka, ambayo hugharimu takriban mara mbili. Iache: mapishi huendeshwa kwa kasi ya Kawaida."
+
+#: src/agent/recipe.py
+#, python-brace-format
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: mapishi hayana sehemu kama hiyo."
 
@@ -14903,6 +14936,16 @@ msgstr "{field}: hili si faili la mipangilio la Tureen."
 #, python-brace-format
 msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
 msgstr "{field}: faili hili lilitengenezwa na toleo jipya zaidi la Tureen (toleo {version}). Sasisha Tureen ili kuliingiza."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be fast, or left out for Standard."
+msgstr "{field}: lazima iwe fast, au iachwe kwa Kawaida."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
+msgstr "{field}: wakala aliyeingizwa hawezi kuomba Haraka, ambayo hugharimu takriban mara mbili. Iache, na uchague Haraka katika wakala baada ya kumwingiza."
 
 #: src/settings_file.py
 #, python-brace-format

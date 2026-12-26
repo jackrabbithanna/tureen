@@ -248,7 +248,7 @@ class ModelTests(Loopback):
                                        'supports': {'structured_output': True, 'web_search': True,
                                                     'documents': True},
                                        'thinking_levels': [True, 'low', 'medium', 'high', 'max'],
-                                       'context_length': 1000000, 'max_completion_tokens': 128000})
+                                       'speeds': ['fast'], 'context_length': 1000000, 'max_completion_tokens': 128000})
         self.assertEqual(self.server.received[-1][1], '/v1/models/' + FABLE)
         levels = {FABLE: [None, True, 'low', 'medium', 'high', 'max'],  # Off is not offered: it cannot be.
                   SONNET: [None, False, True, 'low', 'medium', 'high', 'max'],  # Off is its between_tools.

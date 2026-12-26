@@ -8,11 +8,15 @@ from dataclasses import dataclass, field, fields
 # reasoned with (`eval_reasoning_count`); of what a reply carried, the blocks the host dropped
 # (`reasoning_dropped_count`) and a request sent again without them (`reasoning_resent_count`); the model that
 # answered where another than the one asked did, as the host names it (`answered_by`); the searches the host made as
-# the model answered (`web_search_count`, `tools.host_search`).
+# the model answered (`web_search_count`, `tools.host_search`); the speed that served it, `fast` or `standard`, on a
+# reply Fast was asked for and one the host says it made fast (`speed`).
 METRIC_KEYS = ('total_duration', 'load_duration', 'prompt_eval_count',
                'prompt_eval_cached_count', 'prompt_eval_cache_write_count', 'prompt_eval_duration', 'eval_count',
                'eval_duration', 'done_reason', 'eval_reasoning_count', 'reasoning_dropped_count',
-               'reasoning_resent_count', 'answered_by', 'web_search_count')
+               'reasoning_resent_count', 'answered_by', 'web_search_count', 'speed')
+
+# The one speed a request may ask for (`WireOptions.speed`); none is Standard.
+FAST = 'fast'
 
 
 def _values(record):
@@ -51,11 +55,19 @@ class WireOptions:
     tools: list | None = None
     logprobs: bool = False
     top_logprobs: int | None = None
+    # `FAST`, or None for Standard. Said nowhere where it is None, so that a request at Standard is what it always was.
+    speed: str | None = None
 
     def provider_args(self):
-        """Keyword arguments shared by Provider.chat and Provider.generate."""
+        """Keyword arguments shared by Provider.chat and Provider.generate; `speed` only where Fast is asked for, which
+        only the types whose models have it take (`providers.sent_speed`)."""
         return dict(options=self.options, thinking=self.thinking, logprobs=self.logprobs,
-                    top_logprobs=self.top_logprobs, format=self.format, keep_alive=self.keep_alive)
+                    top_logprobs=self.top_logprobs, format=self.format, keep_alive=self.keep_alive,
+                    **self.asked_speed())
+
+    def asked_speed(self):
+        """`{'speed': …}` where a speed is asked for, else nothing."""
+        return {'speed': self.speed} if self.speed else {}
 
 
 @dataclass(frozen=True)
@@ -93,7 +105,7 @@ class RequestSettings:
                     model=target.model, options=wire['options'],
                     thinking=wire['thinking'], system=wire['system'], logprobs=wire['logprobs'],
                     top_logprobs=wire['top_logprobs'], endpoint=self.endpoint, format=wire['format'],
-                    keep_alive=wire['keep_alive'], tools=wire['tools'])
+                    keep_alive=wire['keep_alive'], tools=wire['tools'], **self.wire.asked_speed())
 
     # Comparison targets and model-conversation participants are stored flat.
 
@@ -106,6 +118,8 @@ class RequestSettings:
             if self.target.host_name is not None:
                 data['host_name'] = self.target.host_name
         data.update(_values(self.wire))
+        if not self.wire.speed:
+            del data['speed']
         view = _values(self.view)
         del view['extra']
         if not view['unsent']:
@@ -142,7 +156,8 @@ class RequestSettings:
                     top_logprobs=self.wire.top_logprobs, show_stats=self.view.show_stats,
                     output_mode=self.view.output_mode, schema_text=self.view.schema_text,
                     keep_alive=self.wire.keep_alive, tools_enabled=self.view.tools_enabled,
-                    tools_text=self.view.tools_text, knowledge=copy.deepcopy(self.view.knowledge))
+                    tools_text=self.view.tools_text, knowledge=copy.deepcopy(self.view.knowledge),
+                    **self.wire.asked_speed())
         if self.view.unsent:
             data['unsent'] = copy.deepcopy(self.view.unsent)
         return data

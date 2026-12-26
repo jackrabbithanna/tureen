@@ -8,6 +8,7 @@ import re
 from dataclasses import dataclass, replace
 from gettext import gettext as _
 
+from ..records import FAST
 from ..sent_files import FILE_NAME, PDF
 from . import imaging, systemone
 from .base import (WEB_SEARCH, Capabilities, function_tools, host_search, keep_refused, named, refused_before,
@@ -113,6 +114,17 @@ SEARCH_SOURCES = 'web_search_call.action.sources'
 SEARCH_CALL = 'web_search_call'
 OPENED = ('open_page', 'find_in_page')
 
+# The chat models with a fast tier, by base name: each answered a request with `service_tier: "fast"` at a fast tier on
+# 2026-12-26. OpenAI refuses the word for no model, and one without the tier answers at its standard one: so did
+# `gpt-5.4-nano`, `chat-latest`, `gpt-5.2-pro`, `gpt-5.4-pro` and `gpt-5.5-pro`. One not here is offered no Fast.
+# model-updates: openai-fast
+FAST_MODELS = ('gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini', 'gpt-5.1', 'gpt-5.2', 'gpt-5.3-codex', 'gpt-5.4',
+               'gpt-5.4-mini', 'gpt-5.5', 'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-luna', 'gpt-6-sol',
+               'gpt-6-astra', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.3-astra')
+# The reply's own `service_tier` where it was made at a fast tier: models to `gpt-5.6` say `priority`, later ones
+# `fast`.
+FAST_TIERS = ('fast', 'priority')
+
 # A PDF sent with a message (`documents`), as an `input_file` part before the message's text and its images, to every
 # chat model. What one page is counted as in the context's measure: measured on 2026-12-25 (WP-317), a page is charged
 # as its text and about 13 tokens more (815 for a page of 45 full lines), and one that is a picture alone, as a scan is,
@@ -208,9 +220,16 @@ def describe(model):
         result['capabilities'].append(WEB_SEARCH)
     if efforts:
         result['thinking_levels'] = thinking_levels(efforts)
+    if has_fast(model['id']):
+        result['speeds'] = [FAST]
     result.update(limits(model['id']))
     result.update(shutdown(model))
     return result
+
+
+def has_fast(name):
+    """Whether a chat model has a fast tier (`FAST_MODELS`)."""
+    return base_name(name) in FAST_MODELS
 
 
 def shutdown(model):
@@ -444,11 +463,12 @@ def flat_tools(tools):
 
 
 def responses_body(model, messages, options=None, thinking=None, logprobs=False, top_logprobs=None,
-                   images=None, format=None, keep_alive=None, tools=None, carry=True):
+                   images=None, format=None, keep_alive=None, tools=None, carry=True, speed=None):
     """A streamed Responses API request; nothing is kept on the server. A model that reasons is asked for its
     reasoning's encrypted content, and given back what its replies carried where `carry`. With the host's search among
     the `tools`, the most calls of the host's own tools (`max_tool_calls`, at least one) and the addresses each search
-    found are asked for too."""
+    found are asked for too. Fast is asked for with `speed`, of a model that has it; else no tier is named, so that one
+    set in the person's OpenAI project holds."""
     check_documents(messages)
     efforts, _sampling = model_settings(model)
     data: dict = {'model': model, 'input': input_items(messages, images, carry), 'stream': True, 'store': False}
@@ -493,6 +513,8 @@ def responses_body(model, messages, options=None, thinking=None, logprobs=False,
     if found is not None:
         most = found.get('max_uses')
         data['max_tool_calls'] = most if type(most) is int and most >= 1 else 1
+    if speed == FAST and has_fast(model):
+        data['service_tier'] = FAST
     return data
 
 
@@ -538,6 +560,12 @@ def counts(usage, resent, searched=0):
     if resent:
         found['reasoning_resent_count'] = resent
     return found
+
+
+def served(tier, asked):
+    """The speed a reply was made at, as its figures say it (`speed`), by its own `service_tier`: `fast`; `standard`
+    where Fast was `asked` for and not given, which OpenAI may do and charges as such; else nothing."""
+    return {'speed': FAST} if tier in FAST_TIERS else {'speed': 'standard'} if asked else {}
 
 
 def entries(value):
@@ -734,9 +762,9 @@ class OpenAIProvider(OpenAICompatibleProvider):
 
     def chat(self, model, messages, options=None, thinking=None, logprobs=False,
              top_logprobs=None, images=None, timeout=300, cancellable=None, format=None,
-             keep_alive=None, tools=None):
+             keep_alive=None, tools=None, speed=None):
         settings = (options, thinking, logprobs, top_logprobs, images, format, keep_alive, tools)
-        data = self.request_body(model, messages, *settings)
+        data = self.request_body(model, messages, *settings, speed=speed)
         resent = 0
         try:
             lines, first = self._stream(data, timeout, cancellable)
@@ -747,16 +775,16 @@ class OpenAIProvider(OpenAICompatibleProvider):
             # request refused for an item it carried is sent once more without any.
             if exc.kind != STATUS or exc.status != 400 or exc.code != NOT_VERIFIED or not holds_carried(data):
                 raise
-            data = self.request_body(model, messages, *settings, carry=False)
+            data = self.request_body(model, messages, *settings, carry=False, speed=speed)
             resent = 1
             lines, first = self._stream(data, timeout, cancellable)
             keep_refused(messages)  # Taken without them: from now on they are not sent, and nothing is sent twice.
-        yield from self._read(lines, first, resent)
+        yield from self._read(lines, first, resent, 'service_tier' in data)
 
-    def _read(self, lines, first, resent):
+    def _read(self, lines, first, resent, asked=False):
         """Tureen's chunks from the events of a reply: text, the reasoning's summary, calls, and a last chunk with
         the finish reason, the figures, the calls, what the reply carried, the searches the host made and the sources
-        its text cites."""
+        its text cites; `asked`, whether Fast was asked for (`served`)."""
         parts: dict = {}   # Calls by their place in the output.
         summaries: set = set()  # (item, index) of each summary part begun.
         carried: list = []  # (a reasoning item's encrypted content, the output index of the call it came before).
@@ -767,6 +795,7 @@ class OpenAIProvider(OpenAICompatibleProvider):
         charged = None  # How many searches OpenAI says it charged.
         finish: str | None = None
         usage: dict = {}
+        tier = None
         try:
             for event in _chain(first, lines):
                 if event is None:
@@ -818,6 +847,7 @@ class OpenAIProvider(OpenAICompatibleProvider):
                 elif kind in ('response.completed', 'response.incomplete'):
                     response = table(event.get('response'))
                     usage = table(response.get('usage'))
+                    tier = response.get('service_tier')
                     charged = table(table(response.get('tool_usage')).get('web_search')).get('num_requests')
                     if kind == 'response.incomplete':
                         reason = text(table(response.get('incomplete_details')).get('reason'))
@@ -854,4 +884,5 @@ class OpenAIProvider(OpenAICompatibleProvider):
             last['message']['sources'] = sources
         last.update(done=True, done_reason=finish)
         last.update(counts(usage, resent, charged if type(charged) is int else len(searches)))
+        last.update(served(tier, asked))
         yield last

@@ -7,7 +7,19 @@ The **Chats** section is where you talk to models. It holds multi-turn chats and
 - **New Chat** starts a multi-turn conversation. Each turn is sent with the conversation so far, so the model keeps the context.
 - **New Response** sends a single prompt with no history, which is useful for prompt engineering and testing. It uses Ollama's `/api/generate` and is available on Ollama servers and Ollama Cloud.
 
-The host and model selectors stay visible at the top of every tab. Expand **Options** for thinking, tools, output formatting, and **Chat Settings…**; its label summarizes which controls are active.
+The host and model selectors stay visible at the top of every tab. **Thinking** stands below the prompt, with [**Speed**](#speed) at its right where the model has a fast one. Expand **Options** for tools, output formatting, and **Chat Settings…**; its label summarizes which controls are active.
+
+## Speed
+
+Some models of **OpenAI** and **Anthropic** hosts have a fast speed. For such a model, **Speed** stands beside **Thinking**: **Standard**, which every new chat begins with, or **Fast**, which answers sooner at about twice the price. For any other model, and on every other type of host, the choice is not shown.
+
+- **What served the reply** is in its statistics: **Speed: Fast**, or **Speed: Standard (Fast was asked for and not given)**. A host may answer a Fast request at standard speed, and then charges the standard price. On Anthropic, a Fast request the host has no room for at once is sent again at standard speed by itself.
+- **The cost is not known here.** Neither host gives Tureen a price, so nothing warns of what Fast costs.
+- **Changing the model** to one without a fast speed sets the choice back to **Standard**, and says so: **This model has no Fast speed. Speed is Standard again.** Choosing the first model again does not bring Fast back.
+- **It is the chat's own replies alone.** A summary that [Compact](#compact) writes, a single response, a comparison and a model-to-model conversation are at standard speed.
+- **On Anthropic, each speed has a prompt cache of its own:** the first request after a change of speed writes the cache once more.
+
+[Hosts and providers](hosts-and-providers.md#speed) lists the models. An [agent](agents.md#speed) has the same choice.
 
 ## Writing prompts
 
@@ -165,7 +177,7 @@ Switch on **Autocompact in chats** under **Compact Limits** on the **Tools** pag
 - **Markdown and code**: responses render Markdown, with code syntax highlighting from GTKSourceView 5. Copy actions keep literal code, including fenced Markdown. **Preview Markdown** is an optional rendering of that source.
 - **Links**: in a reply from any host, only an address that begins `http://` or `https://` is a link. Any other, such as a file's, a mail address or a path, is shown as its words alone.
 - **Thinking**: models that think show their reasoning separately from the answer, with thinking controls that depend on the model. On **Anthropic** and **Google Gemini** hosts, **Off** is not offered on a model whose thinking cannot be turned off, and **Model default** means what the host makes of it: on Anthropic the host's adaptive thinking, also on a model whose own default is none; on Google Gemini the model's own default. See [Anthropic](hosts-and-providers.md#anthropic) and [Google Gemini](hosts-and-providers.md#google-gemini).
-- **Statistics**: expand the details below an answer for generation statistics, including cached prompt tokens, the finish reason, tokens per second, and logprobs when requested. On a host that caches, **Cached: … tokens** is the part of the prompt read from the cache and **Written to cache: … tokens** the part written to it (see [Prompt caching](hosts-and-providers.md#prompt-caching)); **Web searches: …** counts the host's searches, and **Answered by: …** names the model that answered in place of the one asked.
+- **Statistics**: expand the details below an answer for generation statistics, including cached prompt tokens, the finish reason, tokens per second, and logprobs when requested. On a host that caches, **Cached: … tokens** is the part of the prompt read from the cache and **Written to cache: … tokens** the part written to it (see [Prompt caching](hosts-and-providers.md#prompt-caching)); **Web searches: …** counts the host's searches, **Speed: …** says what speed served a reply that **Fast** was asked for (see [Speed](#speed)); and **Answered by: …** names the model that answered in place of the one asked.
 - **Stop**: stop a response at any time. The partial answer is kept in the chat history. Pending history writes finish before the application quits.
 - **A reply cut off as the model reasoned**: a reply that is only reasoning, cut off at its length limit before the model said anything, fails the turn at once and says why: **The reply was cut off at its length limit of 300 tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off.** The number is the chat's **Maximum output tokens**; where the chat set none, the words say the host cut it off. Where the reasoning held tool calls written as text, the words add that Tureen does not run them. The model is not asked again by itself. A single response ends the same way, quick ask says it with **Retry**, and `tureen chat` prints it and ends with status 1. A reply cut off after it said something is kept as an answer cut short, its finish reason `length`.
 - **Long answers**: chat bubbles resize with the window. API details wrap, while code keeps its formatting and scrolls horizontally only when a line is wider than the window.

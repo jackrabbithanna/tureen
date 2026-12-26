@@ -348,6 +348,14 @@ msgstr "Токенів/с: {0}"
 msgid "Finish: {0}"
 msgstr "Завершення: {0}"
 
+#: src/bubbles.py
+msgid "Speed: Fast"
+msgstr "Швидкість: швидка"
+
+#: src/bubbles.py
+msgid "Speed: Standard (Fast was asked for and not given)"
+msgstr "Швидкість: стандартна (запитано швидку, але її не надано)"
+
 #: src/bubbles.py:225
 #, python-brace-format
 msgid "Answered by: {0}"
@@ -3534,6 +3542,26 @@ msgstr "Перевірка моделей зображень…"
 #: src/widgets/chat_input.ui:35
 msgid "Select Model"
 msgstr "Обрати модель"
+
+#: src/widgets/chat_input.ui
+msgid "Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it."
+msgstr "«Швидка» відповідає раніше приблизно за подвійну ціну. Цей сервер не повідомляє ціни, тож бюджет витрат нічого на ньому не рахує."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Speed"
+msgstr "Швидкість"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Standard"
+msgstr "Стандартна"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Fast"
+msgstr "Швидка"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed. Speed is Standard again."
+msgstr "Ця модель не має швидкості «Швидка». Швидкість знову «Стандартна»."
 
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
@@ -11260,6 +11288,11 @@ msgstr "{field}: має бути назвою навички: від 1 до 64 �
 
 #: src/agent/recipe.py
 #, python-brace-format
+msgid "{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: a recipe runs at Standard speed."
+msgstr "{field}: рецепт не може запитувати швидку швидкість, яка коштує приблизно вдвічі більше. Пропустіть це поле: рецепт виконується зі стандартною швидкістю."
+
+#: src/agent/recipe.py
+#, python-brace-format
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: рецепт не має такого поля."
 
@@ -14959,6 +14992,16 @@ msgstr "{field}: це не файл налаштувань Tureen."
 #, python-brace-format
 msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
 msgstr "{field}: цей файл створено новішою версією Tureen (версія {version}). Оновіть Tureen, щоб його імпортувати."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be fast, or left out for Standard."
+msgstr "{field}: має бути fast або бути пропущеним для стандартної швидкості."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
+msgstr "{field}: імпортований агент не може запитувати швидку швидкість, яка коштує приблизно вдвічі більше. Пропустіть це поле й виберіть «Швидка» в агенті після імпорту."
 
 #: src/settings_file.py
 #, python-brace-format

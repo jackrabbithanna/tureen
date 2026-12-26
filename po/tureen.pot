@@ -1070,6 +1070,11 @@ msgstr ""
 msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
 msgstr ""
 
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: a recipe runs at Standard speed."
+msgstr ""
+
 #: src/agent/recipe.py:559
 #, python-brace-format
 msgid "{field}: a recipe has no such field."
@@ -1829,6 +1834,14 @@ msgstr ""
 #: src/bubbles.py:222
 #, python-brace-format
 msgid "Finish: {0}"
+msgstr ""
+
+#: src/bubbles.py
+msgid "Speed: Fast"
+msgstr ""
+
+#: src/bubbles.py
+msgid "Speed: Standard (Fast was asked for and not given)"
 msgstr ""
 
 #: src/bubbles.py:225
@@ -8839,6 +8852,16 @@ msgid ""
 "{version}). Update Tureen to import it."
 msgstr ""
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be fast, or left out for Standard."
+msgstr ""
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
+msgstr ""
+
 #: src/settings_file.py:278
 #, python-brace-format
 msgid "{field}: must be true or false."
@@ -11462,6 +11485,26 @@ msgstr ""
 #: src/widgets/agent_view.py:686 src/widgets/agent_view.py:688
 #: src/model_summary.py:62
 msgid "Thinking"
+msgstr ""
+
+#: src/widgets/chat_input.ui
+msgid "Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it."
+msgstr ""
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Speed"
+msgstr ""
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Standard"
+msgstr ""
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Fast"
+msgstr ""
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed. Speed is Standard again."
 msgstr ""
 
 #: src/widgets/chat_input.ui:54

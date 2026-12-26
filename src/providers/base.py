@@ -9,6 +9,7 @@ from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
 from ..image_generation import image_parameters
+from ..records import FAST
 from .transport import ProviderError, RequestCancelled, Transport
 
 
@@ -244,6 +245,18 @@ def thinking_values(details):
     if supports(details, 'thinking') is False:
         return [None]
     return list(THINKING)
+
+
+def takes_fast(details):
+    """Whether a model's details say it has a fast tier (`speeds` lists `records.FAST`): one whose details do not say
+    so, or are not known (None), has none."""
+    listed = details.get('speeds') if isinstance(details, dict) else None
+    return isinstance(listed, list) and FAST in listed
+
+
+def sent_speed(wish, details):
+    """The speed a request is sent for `wish`: Fast for a model that has it (`takes_fast`), else None, Standard."""
+    return FAST if wish == FAST and takes_fast(details) else None
 
 
 def generates(details):

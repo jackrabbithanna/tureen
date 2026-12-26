@@ -644,6 +644,9 @@ CHAT: dict = {
     'logprobs': lambda v: isinstance(v, bool), 'topLogprobs': _between(0, 20),
 }
 PARTICIPANT = {**CHAT, 'name': _is_text}
+# The speed a chat's or an agent's request asks for: Fast (`records.FAST`), Standard being the field left out. No other
+# kind has it: every other request is at Standard.
+SPEED: dict = {'speed': lambda v: v == 'fast'}
 # The most tokens a size a client gives of a turn it is to send may be.
 TOKENS_MOST = 1_000_000_000
 # The kind of a compact made between runs, and the most characters its words on what to keep hold.
@@ -653,7 +656,7 @@ KEEP_WORDS = 2000
 KINDS: dict = {
     # `toolNames`: the registered tools (Tureen's own, `tools.tureen`) switched on for the turn, by name; `tools`
     # stays the playground's, the definitions whose calls the user answers by hand.
-    'chat': ({**CHAT, 'editor': _object, 'toolNames': _strings}, ('target',)),
+    'chat': ({**CHAT, **SPEED, 'editor': _object, 'toolNames': _strings}, ('target',)),
     # `editor` (a chat's, a comparison's, a conversation's) is client state: what the tab's editor held that is not sent (its panel as a draft keeps it, and
     # what the panel holds for options a target lacks), for Run Again. Nothing is sent from it and a reader
     # other than the client ignores it. At most `EDITOR_BYTES` as JSON.
@@ -690,8 +693,8 @@ KINDS: dict = {
     # and what is chosen for each by name (`skill_choice`), filled from the session too. `loadSkills` (WP-304): the
     # skills loaded for this run alone, by name, the one `/name` at the message's head names among them, which the engine
     # adds; no session keeps it and none fills it, and no sub-agent's record has it.
-    'agent': ({'target': _is_target, 'system': CHAT['system'], 'thinking': CHAT['thinking'], 'tools': _strings,
-               'preset': _is_text, 'folder': _is_text, 'allowedFolders': _strings, 'runGrants': _is_run_grants,
+    'agent': ({'target': _is_target, 'system': CHAT['system'], 'thinking': CHAT['thinking'], **SPEED,
+               'tools': _strings, 'preset': _is_text, 'folder': _is_text, 'allowedFolders': _strings, 'runGrants': _is_run_grants,
                'agentRecipes': _strings, 'skills': reads_skills, 'loadSkills': reads_loads,
                'environment': lambda v: isinstance(v, dict) and all(isinstance(i, str) for i in v.values())}, ()),
     # A recipe's run (`agent.player`): a stored recipe by its `recipeId` or its `recipeName`, or a `document` carried

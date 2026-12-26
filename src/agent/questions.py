@@ -55,7 +55,7 @@ def answerer(app, target: dict, wire: WireOptions, cancel, reached: Optional[tup
             _host, held['connection'], _sees, held['details'] = check_target(app, target, wire, False, cancel)
             held['wire'], _sizes = with_sizes(app, held['connection'], target['model'], held['details'], wire)
         sending = replace(held['wire'], system=None, tools=None, format=None, logprobs=False, top_logprobs=None,
-                          thinking=None)
+                          thinking=None, speed=None)
         written: list = []
         piece, _done = stream_model(app, held['connection'], target['model'], prompt(question), sending, cancel,
                                     lambda content, *_rest: written.append(content))

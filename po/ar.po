@@ -341,6 +341,14 @@ msgstr "وحدات النص/ثانية: {0}"
 msgid "Finish: {0}"
 msgstr "سبب الانتهاء: {0}"
 
+#: src/bubbles.py
+msgid "Speed: Fast"
+msgstr "السرعة: سريعة"
+
+#: src/bubbles.py
+msgid "Speed: Standard (Fast was asked for and not given)"
+msgstr "السرعة: قياسية (طُلبت السريعة ولم تُمنح)"
+
 #: src/bubbles.py:225
 #, python-brace-format
 msgid "Answered by: {0}"
@@ -3517,6 +3525,26 @@ msgstr "جارٍ التحقق من نماذج الصور…"
 #: src/widgets/chat_input.ui:35
 msgid "Select Model"
 msgstr "اختيار نموذج"
+
+#: src/widgets/chat_input.ui
+msgid "Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it."
+msgstr "الوضع السريع يجيب أسرع بنحو ضعف السعر. لا يذكر هذا الخادم سعرًا، فلا تحسب ميزانية التكلفة شيئًا عليه."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Speed"
+msgstr "السرعة"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Standard"
+msgstr "قياسية"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Fast"
+msgstr "سريعة"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed. Speed is Standard again."
+msgstr "ليس لهذا النموذج سرعة «سريعة». عادت السرعة إلى «قياسية»."
 
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
@@ -11280,6 +11308,11 @@ msgstr "{field}: يجب أن يكون اسم مهارة: من 1 إلى 64 من �
 
 #: src/agent/recipe.py
 #, python-brace-format
+msgid "{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: a recipe runs at Standard speed."
+msgstr "{field}: لا يجوز لوصفة أن تطلب السرعة السريعة، فهي تكلّف نحو الضعف. احذف الحقل: تعمل الوصفة بالسرعة القياسية."
+
+#: src/agent/recipe.py
+#, python-brace-format
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: لا يوجد في الوصفة حقل كهذا."
 
@@ -15069,6 +15102,16 @@ msgstr "{field}: هذا ليس ملف إعدادات لـ Tureen."
 #, python-brace-format
 msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
 msgstr "{field}: صُنع هذا الملف بإصدار أحدث من Tureen (الإصدار {version}). حدّث Tureen لاستيراده."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be fast, or left out for Standard."
+msgstr "{field}: يجب أن تكون fast، أو تُحذف للسرعة القياسية."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
+msgstr "{field}: لا يجوز لوكيل مستورد أن يطلب السرعة السريعة، فهي تكلّف نحو الضعف. احذف الحقل، واختر «سريعة» في الوكيل بعد استيراده."
 
 #: src/settings_file.py
 #, python-brace-format
