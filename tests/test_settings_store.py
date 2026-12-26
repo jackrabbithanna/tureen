@@ -541,7 +541,11 @@ class DescriptorTests(unittest.TestCase):
 
     def test_each_type_is_validated(self):
         def entry(agent, **fields):
-            return {'agent': agent, 'folder': '/x', 'folders': [], 'updatedAt': '2026-12-26T00:00:00Z', **fields}
+            return {'agent': agent, 'folder': '/x', 'folders': [], 'allowed': allowed(), **fields}
+
+        def allowed(**fields):
+            return {'tools': ['read', 'write'], 'runs': ['h/m'], 'models': ['*'], 'skills': [], 'recipes': [],
+                    'subagents': False, **fields}
         cases = [
             (Descriptor('switch', 'switch', False, imports='confirm'), ([True, False], [1, 0, 'on', None])),
             (Descriptor('count', 'number', 2, integer=True, minimum=1, maximum=4, imports='confirm'), ([1, 4], [0, 5, 2.5, True, '3', None])),
@@ -555,10 +559,20 @@ class DescriptorTests(unittest.TestCase):
             (Descriptor('ports', 'numbers', [], integer=True, minimum=1, maximum=9, most=2, imports='confirm'),
              ([[], [1], [9, 1]], [None, 1, [0], [10], [1, 1], [1, 2, 3], ['1'], [1.0], [True], (1,)])),
             (Descriptor('agents', 'agents', [], most=2, imports='confirm'), (
-                [[], [entry('a')], [entry('a'), entry('b', folders=['/x', '/y'])]],
+                [[], [entry('a')], [entry('a'), entry('b', folders=['/x', '/y'])],
+                 [entry('a', allowed=allowed(tools=[f'{number:03}' + 'x' * 197 for number in range(512)]))]],
                 [None, 'a', {}, ['a'], [entry('a'), entry('a')], [entry('a'), entry('b'), entry('c')], [entry('')],
                  [entry('a', folder='x')], [entry('a', folder='/x\0')], [entry('a', folders='/x')],
-                 [entry('a', folders=['x'])], [entry('a', folders=['/x', '/x'])], [entry('a', updatedAt=None)],
+                 [entry('a', folders=['x'])], [entry('a', folders=['/x', '/x'])], [entry('a', allowed=None)],
+                 [{**{key: value for key, value in entry('a').items() if key != 'allowed'}, 'updatedAt': 'x'}],
+                 [entry('a', updatedAt='x')], [entry('a', allowed=allowed(more=[]))], [entry('a', allowed={})],
+                 [entry('a', allowed={key: value for key, value in allowed().items() if key != 'runs'})],
+                 [entry('a', allowed=allowed(runs=['h/n', 'h/m']))],
+                 [entry('a', allowed=allowed(subagents=None))], [entry('a', allowed=allowed(tools='read'))],
+                 [entry('a', allowed=allowed(tools=['write', 'read']))], [entry('a', allowed=allowed(models=['m', 'm']))],
+                 [entry('a', allowed=allowed(skills=['']))], [entry('a', allowed=allowed(recipes=[1]))],
+                 [entry('a', allowed=allowed(tools=['x' * 201]))],
+                 [entry('a', allowed=allowed(tools=[f'{number:03}' for number in range(513)]))],
                  [entry('a', folders=[f'/{number}' for number in range(17)])], [entry('a', extra=1)]])),
         ]
         for descriptor, (good, bad) in cases:

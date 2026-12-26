@@ -283,6 +283,12 @@ class WordsTests(unittest.TestCase):
         self.assertTrue(made.button)
         self.assertEqual(notes.question_notice(self.question('')).body, 'Open Tureen to answer it.')
 
+    def test_a_question_of_an_agent_an_outside_client_started_is_titled_by_both_names(self):
+        # WP-360: the client's name is a stranger's text.
+        made = notes.question_notice(notes.Question('t', 's1', 7, 'Allow Note to run?', 'mcp', False,
+                                                    started_for=('An\u202e\nEditor', 'Reviewer')))
+        self.assertEqual((made.title, made.body), ('An\ufffd Editor: Reviewer asks', 'Allow Note to run?'))
+
     def test_who_is_told_of_a_question(self):
         self.assertTrue(notes.told_of(self.question(profile='tab')))
         self.assertTrue(notes.told_of(self.question(profile='agent')))

@@ -17505,3 +17505,194 @@ msgstr "MCP 客户端可以启动的智能体"
 #: src/settings_registry.py
 msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
 msgstr "通过 MCP 访问 Tureen 的程序可以启动的已保存智能体，每个都在为其选定的文件夹中工作。"
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "未命名的客户端"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}：{agent} 正在询问"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "MCP 客户端可以用自己的话给出任务，启动您在此处允许的智能体。智能体在您为它选择的文件夹中，用它自己的工具和模型工作，并像为您工作时一样在 Tureen 中询问。最初不允许任何智能体。"
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "{client} 启动了 {agent}，它询问："
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first}和{last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "读取文件（{tools}）"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "更改文件（{tools}）"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "运行命令（{tools}）"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "使用 git（{tools}）"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "客户端可以让它用其他工具工作，其中包括外部 MCP 服务器的工具。它没有 Tureen 用于文件或命令的工具。"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "客户端可以让它用其他工具工作。它不访问任何文件，也不运行命令。"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "客户端可以让它在 {folder} 和另外 {count} 个文件夹中{what}。"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "客户端可以让它在 {folder} 中{what}。"
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "在此文件夹中，它更改文件时不会询问您。"
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "对于在隔离环境中且网络关闭时运行的命令，不会询问。"
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "它的模型不在 MCP 客户端可以使用的模型之列，因此它的运行会被拒绝。请在“模型”下添加它，或为该智能体选择其他模型。"
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "所有模型"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "{0} 的所有模型"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{host} 上的 {model}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "子代理"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "工具 {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "模型 {names}"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "在 Tureen 中启用的技能"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "技能 {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "配方 {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "另外 {count} 项"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "自您允许后已更改：它现在还有{what}。在您再次允许之前，客户端无法启动它。"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "{folder} 不再授予智能体。在您重新授予该文件夹或选择其他文件夹之前，客户端无法启动它。"
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "它的工具调用没有上限，因此客户端无法启动它。请先为它或为 MCP 客户端设置上限。"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "允许智能体"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "编辑 {0}"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "允许"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "智能体和工作文件夹"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "客户端的运行始终有工具调用上限，最多工作 {minutes} 分钟，并且每个客户端一次只能有一个。"
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "请先向智能体授予一个文件夹。"
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "您保存的所有智能体都已被允许。"
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "请先在“智能体”标签页中保存一个智能体。"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "允许智能体…"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "再次允许"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "编辑…"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "移除 {0}"

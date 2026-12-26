@@ -20,7 +20,7 @@ Without `-o` the file is printed on standard output. With `-o`, a file already t
 
 | Member | What |
 | --- | --- |
-| `settings` | Each setting you set, for every profile or for one: `key`, `profile` (empty for every profile, or `tab`, `cli`, `mcp` or `agent`) and `value`. A limit you left empty has the value `null`: no limit. A setting at its default is not written |
+| `settings` | Each setting you set, for every profile or for one: `key`, `profile` (empty for every profile, or `tab`, `cli`, `mcp` or `agent`) and `value`. A limit you left empty has the value `null`: no limit. A setting at its default is not written. One value holds ids: `mcp_server.agents`, the saved agents outside clients may start, each with its folders and what you allowed it |
 | `rules` | The rules kept with **Always Allow** and **Never Allow**, each whole: a tool, an outside server's tool, a command's first words, or a tool's calls to one site |
 | `allowedModels` | The models each profile may use, `tab`, `cli`, `mcp` and `agent`, each list whole |
 | `roles` | Each role and the model bound to it for every session; a built-in role only when a model is bound to it |
@@ -30,7 +30,7 @@ Without `-o` the file is printed on standard output. With `-o`, a file already t
 
 Before the members, `format` is `tureen-settings`, `version` is `1`, `exported` is when it was made, in UTC, and `tureen` is the version of Tureen that made it.
 
-**Nothing of this computer's own.** A host is named by its name and its type, a server by its name and a folder by its path, never by an id of this computer's. Not in the file: a session's own settings, a model's own settings, a server's tool list and the tools you accepted, the switches and trust levels of each of its tools, a folder's repositories, and when anything was added or used. Of [skills](skills.md#what-is-kept-where) it holds the settings `skills.folders` and `skills.list_share` alone: no skill, no switch of one, nothing a folder keeps of them, and no SkillsMP token. A setting, a rule, an allowed model or a role's model that names a host or a server no longer there is left out.
+**Nothing of this computer's own.** A host is named by its name and its type, a server by its name and a folder by its path, never by an id of this computer's, but for the saved agents in `mcp_server.agents`. Not in the file: a session's own settings, a model's own settings, a server's tool list and the tools you accepted, the switches and trust levels of each of its tools, a folder's repositories, and when anything was added or used. Of [skills](skills.md#what-is-kept-where) it holds the settings `skills.folders` and `skills.list_share` alone: no skill, no switch of one, nothing a folder keeps of them, and no SkillsMP token. A setting, a rule, an allowed model or a role's model that names a host or a server no longer there is left out.
 
 **Secrets.** Where a secret would be, the file holds `{"secret": true}`: a host's API key, a server's header or environment value marked **Secret**, and a folder's variable marked **Secret**. An address that held a user and a password is written without them, with `"urlCredentials": {"secret": true}` beside it. No setting is a secret.
 
@@ -113,7 +113,7 @@ A change that names a host or a server that is not here, such as a rule for a se
 - **A host** is matched by its name and type. A new one is added; for one here, its address, short name, whether it is paid, its switches, its region and its price ceiling change, one the file does not name staying as it is, and it can be made the default but never made not the default. A host whose address moves to another server loses its saved key, as in the host manager (see [API keys](hosts-and-providers.md#api-keys)).
 - **A server** is matched by its name, whatever its case. **A new server arrives switched off, with no tool accepted**: test it and save it in Preferences to accept its tools, as after **Import Servers**. **A change to a server here switches it off** in the same change, and says so: **The import switches this server off; switch it on again in Preferences.** A change that makes it another program says what is removed with it: its approval rules, its tools' settings, and its tools are to be accepted again.
 - **A folder** is matched by its real path. A new one is granted, as a folder chosen in Preferences is; for one here, its trust level, network switch and the switch for secret files change. Where the file's path is a link, a note names it.
-- **A setting** is set to the file's value.
+- **A setting** is set to the file's value. The agents outside clients may start (`mcp_server.agents`) are kept by the ids of this computer's saved agents, which the file does not hold, so on another computer that change is refused: allow the agents there in Preferences.
 - **A rule** is added, or a rule here that allows is made one that refuses. A rule here that refuses is never made one that allows.
 - **Allowed models** are added to the list of that profile, never taken from it.
 - **A role** is added, or bound to the file's model. A role the file names with no model changes nothing.

@@ -18073,3 +18073,224 @@ msgstr "الوكلاء الذين يمكن لعملاء MCP تشغيلهم"
 #: src/settings_registry.py
 msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
 msgstr "الوكلاء المحفوظون الذين يمكن للبرامج التي تصل إلى Tureen عبر MCP تشغيلهم، كل منهم في المجلدات المختارة له."
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "عميل بلا اسم"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}: ‏{agent} يسأل"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "يمكن لعميل MCP تشغيل وكيل تسمح به هنا، بمهمة يصوغها بكلماته. يعمل الوكيل في المجلدات التي تختارها له، بأدواته ونماذجه، ويسأل في Tureen كما يفعل معك. لا يُسمح بأي وكيل في البداية."
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "شغّل {client} الوكيل {agent}، وهو يسأل:"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first} و{last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "قراءة الملفات ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "تغيير الملفات ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "تشغيل الأوامر ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "استخدام git ‏({tools})"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "يمكن لعميل أن يجعله يعمل بأدواته الأخرى، ومنها أدوات خوادم MCP الخارجية. ليست لديه أي أداة من Tureen للملفات أو الأوامر."
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "يمكن لعميل أن يجعله يعمل بأدواته الأخرى. لا يصل إلى أي ملفات ولا يشغّل أي أوامر."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "يمكن لعميل أن يكلّفه بما يلي في {folder} وفي {count} مجلد آخر: {what}."
+msgstr[1] "يمكن لعميل أن يكلّفه بما يلي في {folder} وفي {count} مجلد آخر: {what}."
+msgstr[2] "يمكن لعميل أن يكلّفه بما يلي في {folder} وفي {count} مجلدين آخرين: {what}."
+msgstr[3] "يمكن لعميل أن يكلّفه بما يلي في {folder} وفي {count} مجلدات أخرى: {what}."
+msgstr[4] "يمكن لعميل أن يكلّفه بما يلي في {folder} وفي {count} مجلدًا آخر: {what}."
+msgstr[5] "يمكن لعميل أن يكلّفه بما يلي في {folder} وفي {count} مجلد آخر: {what}."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "يمكن لعميل أن يكلّفه بما يلي في {folder}: {what}."
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "في هذا المجلد يغيّر الملفات دون أن يسألك."
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "لا يُسأل عن أمر يعمل معزولًا والشبكة متوقفة."
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "نموذجه ليس من النماذج التي يمكن لعملاء MCP استخدامها، لذا تُرفض عمليات تشغيله. أضفه ضمن النماذج، أو اختر غيره للوكيل."
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "كل النماذج"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "كل نماذج {0}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{model} على {host}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "الوكلاء الفرعيون"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "الأدوات {names}"
+msgstr[1] "الأداة {names}"
+msgstr[2] "الأداتان {names}"
+msgstr[3] "الأدوات {names}"
+msgstr[4] "الأدوات {names}"
+msgstr[5] "الأدوات {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "النماذج {names}"
+msgstr[1] "النموذج {names}"
+msgstr[2] "النموذجان {names}"
+msgstr[3] "النماذج {names}"
+msgstr[4] "النماذج {names}"
+msgstr[5] "النماذج {names}"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "المهارات المشغّلة في Tureen"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "المهارات {names}"
+msgstr[1] "المهارة {names}"
+msgstr[2] "المهارتان {names}"
+msgstr[3] "المهارات {names}"
+msgstr[4] "المهارات {names}"
+msgstr[5] "المهارات {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "الوصفات {names}"
+msgstr[1] "الوصفة {names}"
+msgstr[2] "الوصفتان {names}"
+msgstr[3] "الوصفات {names}"
+msgstr[4] "الوصفات {names}"
+msgstr[5] "الوصفات {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "{count} أخرى"
+msgstr[1] "{count} أخرى"
+msgstr[2] "{count} أخرى"
+msgstr[3] "{count} أخرى"
+msgstr[4] "{count} أخرى"
+msgstr[5] "{count} أخرى"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "تغيّر منذ أن سمحت به، ولديه الآن أيضًا: {what}. لا يمكن للعملاء تشغيله حتى تسمح به من جديد."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "لم يعد {folder} ممنوحًا للوكلاء. لا يمكن للعملاء تشغيله حتى تمنح المجلد من جديد أو تختار غيره."
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "استدعاءات أدواته بلا حد، لذا لا يمكن للعملاء تشغيله. عيّن أولًا حدًا له أو لعملاء MCP."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "السماح بوكيل"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "تحرير {0}"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "السماح"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "الوكيل ومجلد العمل"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "لا يكون تشغيل العميل أبدًا بلا حد لاستدعاءات الأدوات، ويعمل {minutes} دقيقة على الأكثر، ولكل عميل تشغيل واحد في كل مرة."
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "امنح الوكلاء مجلدًا أولًا."
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "كل وكيل حفظته مسموح به بالفعل."
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "احفظ وكيلًا في تبويب الوكلاء أولًا."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "السماح بوكيل…"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "السماح من جديد"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "تحرير…"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "إزالة {0}"

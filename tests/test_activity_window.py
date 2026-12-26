@@ -19,7 +19,7 @@ from unittest.mock import patch
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
 import store_reads
-from src import activity_window, run_words
+from src import activity_window, notifications, run_words
 from src.activity_window import ActivityWindow
 from src.agent.request import request_message, send_params as agent_params
 from src.chat_run import send_params as chat_params
@@ -33,7 +33,7 @@ from src.main import TureenApplication
 from src.model_manager import ModelDetailsView
 from src.providers import ProviderError
 from src.records import ModelTarget, RequestSettings
-from src.settings_registry import KEEP_DAYS
+from src.settings_registry import KEEP_DAYS, MCP_AGENTS
 from src.tool_run import send_params as tool_params
 from src.widgets import agent_view, timeline as tl
 from src.widgets.approval_card import ApprovalCard
@@ -592,6 +592,7 @@ class ActivityTests(AgentCase):
         page = self.page(activity, session)
         self.assertEqual(page.get_title(), 'MCP: Editor')
         self.assertFalse(page.keep_button.get_visible())
+        self.assertFalse(self.question(page).started.get_visible())  # the call is the client's own: no agent asks
         card = self.question(page).large
         self.assertEqual([button.get_label() for button in card.buttons],
                          [_('Allow Once'), _('Allow for This Session'), _('Always Allow'), _('No'), _('Never Allow'),
@@ -607,6 +608,37 @@ class ActivityTests(AgentCase):
                    and activity.row(session).state.get_text() == _('completed') and not activity._reading,
                    timeout=WAIT)
         self.assertIs(activity.page, page)
+
+    def test_a_question_of_an_agent_a_client_started_says_whose_run_asks(self):
+        """WP-360: on the card, by the names the run's record keeps, and in the notification's title."""
+        self.storage.db.settings.add_allowed_model('mcp', self.host['id'], 'test')
+        folder = os.path.realpath(self.enterContext(tempfile.TemporaryDirectory()))
+        engine = self.runtime.engine.inner
+        engine.add_folder({'path': folder})
+        made = engine.put_agent({'document': {'format': 1, 'name': 'Reviewer', 'tools': ['kit_network'],
+                                              'target': {'hostId': self.host['id'], 'model': 'test'}}})['agent']
+        found, = engine.agents_for_clients()['agents']
+        engine.set_setting({'key': MCP_AGENTS, 'value': [{'agent': made['id'], 'folder': folder, 'folders': [],
+                                                          'allowed': found['allowed']}]})
+        client = self.mcp_client('Edi\u202etor')
+        asks = [{'function': {'name': 'kit_network', 'arguments': {'url': 'https://example.org/'}}}]
+        replies = [{'message': {'content': '', 'tool_calls': asks}, 'done': True}, {'message': {'content': 'Done.'},
+                                                                                    'done': True}]
+        self.chat.side_effect = lambda **kwargs: iter([replies.pop(0)])
+        asked = client.request('tools/call', {'name': 'run_agent', 'arguments': {'agent': 'Reviewer', 'task': 'Look.'}})
+        session = self.waiting_session()
+        task_id = self.runtime.engine.list_tasks({'status': rec.AUTH_REQUIRED})['tasks'][0]['id']
+        self.assertEqual(notifications.question_notice(notifications.waiting_question(engine, task_id)).title,
+                         _('{client}: {agent} asks').format(client='Edi\ufffdtor', agent='Reviewer'))
+        window, _tab = self.window()
+        row = self.question(self.page(self.activity(window), session))
+        self.assertEqual((row.started.get_text(), row.started.get_visible()),
+                         (_('{client} started {agent}, which asks:').format(client='Edi\ufffdtor', agent='Reviewer'),
+                          True))
+        self.assertIs(row.get_first_child(), row.started)
+        self.press(row.large, _('Allow Once'))
+        self.assertEqual(client.answer(asked)['result']['structuredContent']['state'], 'completed')
+        pump_until(lambda: not row.started.get_visible(), timeout=WAIT)
 
     def test_a_call_its_client_asks_its_own_user_about_says_so_and_offers_no_answer(self):
         client = self.mcp_client('Asker', {'elicitation': {}})  # it may be asked by a form (WP-137)

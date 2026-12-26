@@ -79,6 +79,8 @@ SOME = {
     # Saved agents (`test_agent_calls` makes them work): a document no check passes, stored by none.
     'agents/list': {}, 'agents/get': {'id': 'x'}, 'agents/put': {'document': {}}, 'agents/delete': {'id': 'x'},
     'agents/import': {'document': {}},
+    # What outside clients may start (`test_agent_allowance` makes it work).
+    'agents/forClients': {},
     # Skills outside a project (`test_skill_calls` makes them work): none of this name in the run's own home folder.
     'skills/list': {'folder': '/nowhere'}, 'skills/get': {'place': 'agents', 'name': 'x'},
     'skills/update': {'place': 'agents', 'name': 'x', 'on': True},
@@ -142,6 +144,7 @@ WINDOW_CALLS = {'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', '
                 'servers/log', 'servers/signIn', 'servers/giveUpSignIn', 'servers/signOut',
                 'folders/add', 'folders/update', 'folders/remove', 'changes/revert',
                 'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
+                'agents/forClients',
                 'skillsmp/setToken'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
 WINDOW_UNLESS_OWN = {'roles/set', 'roles/clear', 'allowedModels/set'}

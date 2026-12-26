@@ -132,7 +132,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On recipes.
             'list_recipes', 'get_recipe', 'check_recipe', 'put_recipe', 'delete_recipe', 'import_recipe',
             # On saved agents.
-            'list_agents', 'get_agent', 'put_agent', 'delete_agent', 'import_agent',
+            'list_agents', 'get_agent', 'put_agent', 'delete_agent', 'import_agent', 'agents_for_clients',
             # On skills outside a project.
             'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'fetch_skills', 'check_skills',
             'preview_skill', 'install_skills', 'discard_skills',
@@ -526,6 +526,9 @@ class EngineClient:
 
     def import_agent(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('agents/import', params, timeout)
+
+    def agents_for_clients(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('agents/forClients', params or {}, timeout)
 
     # On skills outside a project (`engine.skills`).
 

@@ -237,6 +237,7 @@ src/widgets/server_question.py
 src/widgets/earlier_versions.py
 src/widgets/import_confirm.py
 src/widgets/session_guards.py
+src/widgets/mcp_agents.py
 src/widgets/mcp_clients.py
 src/widgets/mcp_servers.py
 src/widgets/agent_folders.py

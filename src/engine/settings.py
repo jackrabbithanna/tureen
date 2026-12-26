@@ -170,11 +170,13 @@ class SettingCalls(own.Part):
         return names
 
     def _set_checked(self, key: str, value: Any, profile: str = '', **by) -> bool:
-        """Set a value, looked at first for what its descriptor cannot know: each saved agent `mcp_server.agents` names
-        is one there is. On the writer's thread, so no agent goes between the look and the write."""
+        """Set a value, looked at first for what its descriptor cannot know: each saved agent `mcp_server.agents` comes to
+        name is one there is; one it names already may be gone since, and does not keep the others from being changed. On
+        the writer's thread, so no agent goes between the look and the write."""
         if key == MCP_AGENTS:
+            held = {entry['agent'] for entry in self.settings_store.resolve(key, SHOWN_PROFILE).value or ()}
             for entry in validate(self.settings_store.registry.get(key), value):
-                if self.agent_store.get(entry['agent']) is None:
+                if entry['agent'] not in held and self.agent_store.get(entry['agent']) is None:
                     raise SettingRefused(_('{key}: no saved agent here has the id {id}.').format(
                         key=key, id=entry['agent']), key)
         return self.settings_store.set(key, value, profile, **by)

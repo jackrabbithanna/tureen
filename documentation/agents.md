@@ -36,7 +36,7 @@ An agent's run also has tools of its own, which work on the run itself rather th
 - **Asked once for the run,** before the first request that offers it, as **Network access** says, since no one search can be stopped to ask: **Allow … to search the web as the model answers, in this run? The host charges for each search beside the tokens.**
 - **Counted.** Each search the host made is written to the run after the reply, as a call with its query and what it found, and counts against **Maximum tool calls**. A page an OpenAI model opened is not a search: it is not counted, and is listed with what the search before it found. One request may make at most five searches, the default of **Host web searches in one request** (`limits.host_searches`), or as many as **Maximum tool calls** where it is lower; once the count is spent the search is not offered again, and a reply that made more searches than were left has them all counted.
 - **Not counted:** a reply stopped, or one that failed before its end, has its searches neither counted nor written to the run, though the host may still charge for them; a request tried again may search again.
-- **Never** for an outside client of [Tureen's MCP server](mcp-server.md), nor from `tureen chat --tool`.
+- **Never** for an outside client's own calls to [Tureen's MCP server](mcp-server.md), nor from `tureen chat --tool`.
 - The host charges for each search beside the tokens: see [What each company keeps and sees](hosts-and-providers.md#what-each-company-keeps-and-sees) for Anthropic's and Google's prices and where the words of a search go, and [OpenAI](hosts-and-providers.md#openai) for OpenAI's.
 - **On OpenAI, the search costs tokens too,** in every request that offers it, searched or not. And a model that calls one of Tureen's tools after a search in the same reply is likely to search again in the next request, which is charged and counted as any search is.
 
@@ -420,6 +420,8 @@ A *saved agent* is a name, a few words of description, and what a tab is set to,
 
 **It holds no folder and no task.** The working folder and the further folders are chosen in the tab each time, and a task kept with its settings is a [recipe](recipes.md).
 
+**A program outside Tureen can start a saved agent** only once you allow that agent on the **MCP Clients** page of Preferences, where you choose its folders: see [Starting an agent](mcp-server.md#starting-an-agent).
+
 ### Saving one
 
 **Save as Agent…**, in a tab's **More Actions** menu, asks for a **Name** and a **Description**, and keeps the tab's settings as a new agent: **Agent saved**. A name another agent has, whatever its case, is refused, and so are **Agent** and **Small Model**, the built-in agents' names, in English or in the language Tureen runs in. An agent you had already named so keeps its name. The tab then names the new agent.
@@ -505,7 +507,7 @@ A run's question is answered by Tureen's window, or by the command that started 
 
 A row opens its session read-only, with the newest run's [sub-agents](#sub-agents) listed above its timeline, each with **Stop** while it works. **Keep in History** moves it into its section's history (not for a single tool call), and **Delete** removes it. A command's run that waits for the window, started with [`--ask-window`](command-line.md#approval), shows its question here on the same large card, and an answer here goes back to the command.
 
-The sessions of programs that use Tureen's tools over MCP are listed here too, **From an MCP client**, and a call of theirs that waits for an answer shows its question on the same card: see [MCP server](mcp-server.md#approval).
+The sessions of programs that use Tureen's tools over MCP are listed here too, **From an MCP client**, and a call of theirs that waits for an answer shows its question on the same card: see [MCP server](mcp-server.md#approval). An agent of yours that such a program started is listed as an **Agent Run** of its own, and its card says whose it is, such as "example-client started Reviewer, which asks:": see [Starting an agent](mcp-server.md#starting-an-agent).
 
 The foot says how long the activity is kept, from the setting **Keep activity for (days)** (see [The activity](command-line.md#the-activity)).
 
@@ -524,5 +526,5 @@ Right-clicking Tureen's icon offers **New Chat**, **New Decision**, **New Image*
 - Editing a call's arguments on its approval card.
 - An Approve button on a notification.
 - Editing the built-in agent's defaults, **Agent**'s, in the window: its instructions are the setting `agent.system_prompt`, which is not shown in Preferences.
-- A recipe that names a saved agent in place of its own settings, a saved agent offered to an outside MCP client, and a saved agent as a sub-agent's kind.
+- A recipe that names a saved agent in place of its own settings, and a saved agent as a sub-agent's kind.
 - A session that follows its saved agent: a session keeps a copy, and takes a later change only with **Use Its New Settings**.

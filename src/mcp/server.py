@@ -216,6 +216,12 @@ def session_title(name: str) -> str:
     return _('MCP: {0}').format(client_name(name)).strip()
 
 
+def shown_client(name: str) -> str:
+    """A client's name as a question of its agent's run says it."""
+    # Translators: an outside MCP client that gives no name, at the head of a sentence: "An unnamed client started …".
+    return client_name(name) or _('An unnamed client')
+
+
 def unnamed_title() -> str:
     # Translators: the title of the session kept for the calls of outside MCP clients that give no name.
     return _('MCP: an unnamed client')
@@ -389,10 +395,11 @@ class Lane:
     """One Tureen session and the calls waiting to run in it, one after another: a first-form connection's own, or
     a second-form client name's, which its connections share. `context_id` is picked at its first call, whose run
     makes the session titled `title`, and picked again when that session has left the activity (`session`);
-    `too_many` says, a model reading, that `MOST_CALLS` wait already."""
+    `too_many` says, a model reading, that `MOST_CALLS` wait already; `client` is the client's name as a person reads it
+    (`shown_client`)."""
 
-    def __init__(self, title: str, too_many: str):
-        self.title, self.too_many = title, too_many
+    def __init__(self, title: str, too_many: str, client: str = ''):
+        self.title, self.too_many, self.client = title, too_many, client or shown_client('')
         self.context_id: Optional[str] = None
         self.lock = threading.Lock()
         self.waiting: collections.deque = collections.deque()  # the calls not yet started, in order
@@ -453,7 +460,7 @@ class Sessions:
             found = self._lanes.get(name)
             if found is None:
                 found = self._lanes[name] = Lane(session_title(name) if name != UNNAMED else unnamed_title(),
-                                                 TOO_MANY_NAMED)
+                                                 TOO_MANY_NAMED, shown_client(name))
             return found
 
     def hold(self, call: '_Call') -> str:
@@ -607,7 +614,7 @@ class Connection:
             raise InvalidParamsError('clientInfo is an object with a name and a version')
         self.agreed = asked if asked in jsonrpc.FIRST_FORM else jsonrpc.LATEST
         self.client, self.client_capabilities = dict(info), dict(capabilities)
-        self.own = Lane(session_title(info['name']), TOO_MANY)
+        self.own = Lane(session_title(info['name']), TOO_MANY, shown_client(info['name']))
         log.info('MCP client %s %s, revision %s%s', info['name'], info['version'], self.agreed,
                  f' (it asked for {asked})' if asked != self.agreed else '')
         return {'protocolVersion': self.agreed, 'capabilities': CAPABILITIES, 'serverInfo': self.server_info()}

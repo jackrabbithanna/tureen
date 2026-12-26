@@ -17522,3 +17522,194 @@ msgstr "MCP 클라이언트가 시작할 수 있는 에이전트"
 #: src/settings_registry.py
 msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
 msgstr "MCP로 Tureen에 접근하는 프로그램이 시작할 수 있는 저장된 에이전트입니다. 각각 지정된 폴더에서 작업합니다."
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "이름 없는 클라이언트"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}: {agent}의 질문"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "MCP 클라이언트는 여기서 허용한 에이전트를 자신의 말로 쓴 작업과 함께 시작할 수 있습니다. 에이전트는 선택한 폴더에서 자신의 도구와 모델로 작업하고, 사용자를 위해 일할 때처럼 Tureen에서 묻습니다. 처음에는 아무것도 허용되어 있지 않습니다."
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "{client}에서 시작한 {agent}의 질문:"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first} 및 {last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "파일 읽기({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "파일 변경({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "명령 실행({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "git 사용({tools})"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "클라이언트는 외부 MCP 서버의 도구를 포함한 다른 도구로 작업하게 할 수 있습니다. 파일이나 명령을 위한 Tureen 도구는 없습니다."
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "클라이언트는 다른 도구로 작업하게 할 수 있습니다. 파일에 접근하지 않고 명령도 실행하지 않습니다."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "클라이언트는 {folder} 및 추가 폴더 {count}개에서 다음을 하게 할 수 있습니다: {what}."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "클라이언트는 {folder}에서 다음을 하게 할 수 있습니다: {what}."
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "이 폴더에서는 묻지 않고 파일을 변경합니다."
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "네트워크가 꺼진 채 격리되어 실행되는 명령은 묻지 않습니다."
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "이 에이전트의 모델은 MCP 클라이언트가 사용할 수 있는 모델에 없으므로 실행이 거부됩니다. 모델에서 추가하거나 에이전트에 다른 모델을 선택하세요."
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "모든 모델"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "{0}의 모든 모델"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{host}의 {model}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "하위 에이전트"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "도구 {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "모델 {names}"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "Tureen에서 켜진 스킬"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "스킬 {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "레시피 {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "{count}개 더"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "허용한 뒤에 변경되었습니다. 이제 다음도 있습니다: {what}. 다시 허용할 때까지 클라이언트가 시작할 수 없습니다."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "{folder}은(는) 더 이상 에이전트에게 허용되지 않습니다. 폴더를 다시 허용하거나 다른 폴더를 선택할 때까지 클라이언트가 시작할 수 없습니다."
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "도구 호출에 한도가 없어서 클라이언트가 시작할 수 없습니다. 먼저 이 에이전트나 MCP 클라이언트의 한도를 정하세요."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "에이전트 허용"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "{0} 편집"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "허용"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "에이전트와 작업 폴더"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "클라이언트의 실행에는 항상 도구 호출 한도가 있고, 최대 {minutes}분 동안 작업하며, 클라이언트마다 한 번에 하나만 있습니다."
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "먼저 에이전트에게 폴더를 허용하세요."
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "저장한 모든 에이전트가 이미 허용되어 있습니다."
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "먼저 에이전트 탭에서 에이전트를 저장하세요."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "에이전트 허용…"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "다시 허용"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "편집…"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "{0} 제거"

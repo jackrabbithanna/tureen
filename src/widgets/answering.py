@@ -16,7 +16,8 @@ document, whose text is read here once by its number (`document`, WP-331) and dr
 
 Who may answer is the engine's (WP-108): a window may answer any run, so the view only says when its buttons may be
 pressed (`may_answer`), and what the engine refuses is said in words. A run whose outside client asks its own user
-(WP-137, `asks_client`) is the client's alone to answer: its card offers no answer, and says so."""
+(WP-137, `asks_client`) is the client's alone to answer: its card offers no answer, and says so. A question of an agent
+an outside client started (WP-360) says above it whose run asks (`started_words`)."""
 from gettext import gettext as _
 import uuid
 from typing import Callable, Optional
@@ -33,6 +34,7 @@ from .role_picker import Pickers, session_picker
 from .ask_question import ask_question, is_answer as agent_answer
 from .plan_question import asked as plan_asked, is_answer as plan_answer, plan_question
 from .server_question import is_answer, server_chosen, server_question
+from .timeline import plain
 
 
 def newest(timeline):
@@ -67,6 +69,17 @@ def paused(reader):
 def asks_client(reader) -> bool:
     """Whether a run's outside client asks its own user what the run asks (WP-137): only that client answers it."""
     return rec.asks_client(reader.root.fields.get('request'))
+
+
+def started_words(reader) -> Optional[str]:
+    """Said above a question of an agent an outside client started: whose run asks; None for any other run. Both names
+    are as the run's record keeps them, the client's its own claim."""
+    found = rec.started_for(reader.root.fields.get('request'))
+    if found is None:
+        return None
+    client, agent = (' '.join(plain(name).split()) for name in found)
+    # Translators: above the question an agent asks; {client} is the MCP client that started it.
+    return _('{client} started {agent}, which asks:').format(client=client, agent=agent)
 
 
 def waits(reader) -> bool:
@@ -355,6 +368,8 @@ class Answering:
             said.update(self.asked(row, reader))
         if plan_question(row.fields):
             said.update(self.document(row.fields))
+        if row.fields.get('state') == rd.OPEN and not row.fields.get('ended'):
+            said['started'] = started_words(reader)
         if asks_client(reader) and row.fields.get('state') == rd.OPEN and not row.fields.get('ended'):
             # Not ours to answer: no answer is offered, and the card says who answers.
             said.update(offer=False, note='\n'.join(text for text in (

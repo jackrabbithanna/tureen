@@ -17767,3 +17767,200 @@ msgstr "MCP istemcilerinin başlatabileceği ajanlar"
 #: src/settings_registry.py
 msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
 msgstr "Tureen’e MCP üzerinden ulaşan programların başlatabileceği kayıtlı ajanlar; her biri kendisi için seçilen klasörlerde çalışır."
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "Adı olmayan bir istemci"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}: {agent} soruyor"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "Bir MCP istemcisi, burada izin verdiğiniz bir ajanı kendi sözleriyle bir görevle başlatabilir. Ajan, onun için seçtiğiniz klasörlerde kendi araçları ve modelleriyle çalışır ve sizin için yaptığı gibi Tureen’de sorar. Başlangıçta hiçbirine izin verilmez."
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "{client}, {agent} ajanını başlattı; ajan soruyor:"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first} ve {last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "dosya okuma ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "dosya değiştirme ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "komut çalıştırma ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "git kullanma ({tools})"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "Bir istemci onu, dış MCP sunucularınınkiler de içinde olmak üzere öteki araçlarıyla çalıştırabilir. Dosyalar veya komutlar için Tureen’in hiçbir aracına sahip değildir."
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "Bir istemci onu öteki araçlarıyla çalıştırabilir. Hiçbir dosyaya erişmez ve komut çalıştırmaz."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "Bir istemci ona {folder} klasöründe ve {count} klasörde daha şunları yaptırabilir: {what}."
+msgstr[1] "Bir istemci ona {folder} klasöründe ve {count} klasörde daha şunları yaptırabilir: {what}."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "Bir istemci ona {folder} klasöründe şunları yaptırabilir: {what}."
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "Bu klasörde dosyaları size sormadan değiştirir."
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "Yalıtılmış olarak ve ağ kapalıyken çalışan bir komut için soru sorulmaz."
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "Modeli, MCP istemcilerinin kullanabileceği modeller arasında değil, bu yüzden çalıştırmaları reddedilir. Onu Modeller altında ekleyin veya ajan için başka birini seçin."
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "her model"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "{0} sunucusunun her modeli"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{host} üzerinde {model}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "alt ajanlar"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "{names} aracı"
+msgstr[1] "{names} araçları"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "{names} modeli"
+msgstr[1] "{names} modelleri"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "Tureen’de açık olan beceriler"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "{names} becerisi"
+msgstr[1] "{names} becerileri"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "{names} tarifi"
+msgstr[1] "{names} tarifleri"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "{count} tane daha"
+msgstr[1] "{count} tane daha"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "İzin verdiğinizden beri değişti; artık şunlar da var: {what}. Siz yeniden izin verene kadar istemciler onu başlatamaz."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "{folder} artık ajanlara açık değil. Siz klasöre yeniden izin verene veya başka birini seçene kadar istemciler onu başlatamaz."
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "Araç çağrılarının sınırı yok, bu yüzden istemciler onu başlatamaz. Önce onun için veya MCP istemcileri için bir sınır belirleyin."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "Bir ajana izin ver"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "{0} ögesini düzenle"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "İzin ver"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "Ajan ve çalışma klasörü"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "Bir istemcinin çalıştırması hiçbir zaman araç çağrısı sınırı olmadan kalmaz, en çok {minutes} dakika çalışır ve her istemcinin aynı anda bir tane olur."
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "Önce ajanlara bir klasör için izin verin."
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "Kaydettiğiniz her ajana zaten izin verilmiş."
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "Önce Ajanlar sekmesinde bir ajan kaydedin."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "Bir ajana izin ver…"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "Yeniden izin ver"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "Düzenle…"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "{0} ögesini kaldır"

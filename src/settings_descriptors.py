@@ -21,6 +21,10 @@ LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe'
 KINDS = ('switch', 'number', 'text', 'choice', 'model', 'names', 'numbers', 'agents')
 # The most other folders an entry of `agents` may name.
 MOST_AGENT_FOLDERS = 16
+# What an entry of `agents` keeps as allowed (`agent.allowance`): its lists of names, the most names of each and the most
+# characters of one.
+ALLOWED_LISTS = ('tools', 'runs', 'models', 'skills', 'recipes')
+MOST_ALLOWED, ALLOWED_NAME = 512, 200
 # Which way a policy setting is tighter: a smaller number, a choice later in its order, or a switch on (a layer may
 # switch it on and not off, step 12, WP-285).
 DIRECTIONS = ('smaller', 'later', 'on')
@@ -234,12 +238,22 @@ def _path(value) -> bool:
     return isinstance(value, str) and os.path.isabs(value) and '\0' not in value
 
 
+def _allowance(value) -> bool:
+    """Whether `value` is what an agent was allowed with (`agent.allowance`): `{tools, runs, models, skills,
+    recipes, subagents}`, each list sorted and without doubles."""
+    return (isinstance(value, dict) and set(value) == {*ALLOWED_LISTS, 'subagents'}
+            and isinstance(value['subagents'], bool)
+            and all(isinstance(value[kind], list) and len(value[kind]) <= MOST_ALLOWED
+                    and all(isinstance(name, str) and 0 < len(name) <= ALLOWED_NAME for name in value[kind])
+                    and value[kind] == sorted(set(value[kind])) for kind in ALLOWED_LISTS))
+
+
 def _agent_entry(value) -> bool:
-    """Whether `value` is an entry of `agents`: `{agent, folder, folders, updatedAt}`, a saved agent's id, the folder its
-    runs work in, the others they may reach, and the agent's `updatedAt` as the person saw it when they allowed it.
+    """Whether `value` is an entry of `agents`: `{agent, folder, folders, allowed}`, a saved agent's id, the folder its
+    runs work in, the others they may reach, and what the agent had as the person allowed it (`_allowance`).
     That the id is a saved agent's is the engine's to look at, as it is set (`engine.settings`)."""
-    return (isinstance(value, dict) and set(value) == {'agent', 'folder', 'folders', 'updatedAt'}
-            and all(isinstance(value[name], str) and bool(value[name]) for name in ('agent', 'updatedAt'))
+    return (isinstance(value, dict) and set(value) == {'agent', 'folder', 'folders', 'allowed'}
+            and isinstance(value['agent'], str) and bool(value['agent']) and _allowance(value['allowed'])
             and _path(value['folder']) and isinstance(value['folders'], list)
             and len(value['folders']) <= MOST_AGENT_FOLDERS and all(_path(path) for path in value['folders'])
             and len(set(value['folders'])) == len(value['folders']))

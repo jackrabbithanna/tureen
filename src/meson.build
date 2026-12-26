@@ -196,6 +196,7 @@ tureen_widget_sources = [
   'widgets/earlier_versions.py',
   'widgets/import_confirm.py',
   'widgets/session_guards.py',
+  'widgets/mcp_agents.py',
   'widgets/mcp_clients.py',
   'widgets/mcp_servers.py',
   'widgets/agent_folders.py',
@@ -375,6 +376,7 @@ install_data(tureen_tools_sources, install_dir: moduledir / 'tools')
 
 tureen_agent_sources = [
   'agent/__init__.py',
+  'agent/allowance.py',
   'agent/ask_user.py',
   'agent/blocks.py',
   'agent/by_name.py',

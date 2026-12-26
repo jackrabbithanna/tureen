@@ -194,6 +194,8 @@ OWN_ACCESS = {
     # Saved agents (step 11) as recipes, but that only the window stores one as the person set it, not narrowed: an
     # import, which only narrows and tightens, is any writer's.
     'agents/list': READ, 'agents/get': READ, 'agents/put': WINDOW, 'agents/delete': WRITE, 'agents/import': WRITE,
+    # What outside clients may start, as the window that sets it shows it (WP-360).
+    'agents/forClients': WINDOW,
     # Skills outside a project (step 13): a command may switch one, as `tureen skills on` does, and a marked one not, so
     # that no agent's own command switches a skill on, lets its scripts run, removes one or brings one in.
     'skills/list': READ, 'skills/get': READ, 'skills/update': WRITE, 'skills/remove': WRITE,

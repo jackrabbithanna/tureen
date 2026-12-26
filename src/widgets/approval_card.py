@@ -717,10 +717,13 @@ class ApprovalRow(tl.InterruptRow):
     """A question in a timeline whose owner answers it (`answer` and `stop`): the executor's (`executors`) as the
     large card, any other (a pause) as the timeline's own row asks it, its answers pressable once the owner says it
     is `ready`, a choice marked. The owner's `labels` give `ready`, `choice`, `chosen`, `note` (a line under the
-    row), and for an approval `title`, `host` and `call` (`{name, arguments}`)."""
+    row), `started` (one above it: whose run asks, WP-360), and for an approval `title`, `host` and `call` (`{name, arguments}`)."""
 
     def __init__(self, timeline: tl.Timeline) -> None:
         super().__init__(timeline)
+        self.started = tl._label(css_classes=['heading'])
+        self.started.set_visible(False)
+        self.prepend(self.started)
         self.large = ApprovalCard(lambda option_id: self._send(self.large.payload(option_id)), self._stop, self._send,
                                   self._picker)
         self.append(self.large)
@@ -741,6 +744,8 @@ class ApprovalRow(tl.InterruptRow):
 
     def draw(self, fields):
         said = self.said()
+        self.started.set_text(said.get('started') or '')
+        self.started.set_visible(bool(said.get('started')))
         plan = plan_question(fields)
         if plan and self.planned is None:
             self.planned = PlanQuestionCard(self._send, self._open_plan)

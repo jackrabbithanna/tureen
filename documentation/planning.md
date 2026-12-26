@@ -245,7 +245,7 @@ When a choice is yours to make and reading cannot answer it, the orchestrator ma
 - **With nobody to ask,** no answer within **Approval wait (seconds)**, or the question closed without an answer, the model is told so, told to take the option it recommended for each question, or the first where it recommended none, and to say in its answer that it did. With no terminal and without `--ask-window`, `tureen run` asks nobody.
 - **Never asked about, and not counted** toward **Maximum tool calls**. It runs while the run [plans first](#while-the-run-plans): it changes nothing.
 
-**Who has it.** The orchestrator alone, in an agent's run. A sub-agent never has it: it says what it needs in its answer, and the orchestrator may ask you. A recipe's run, a chat and a program that uses [Tureen's MCP server](mcp-server.md) never have it, and `tureen tools call ask_user` ends in words.
+**Who has it.** The orchestrator alone, in an agent's run. A sub-agent never has it: it says what it needs in its answer, and the orchestrator may ask you. A recipe's run, a chat and a program that uses [Tureen's MCP server](mcp-server.md) never have it, and `tureen tools call ask_user` ends in words. An agent such a program started has it as in your own runs, and asks you.
 
 **The switch** is **Ask a Question** (**The agent may ask you a question with options to pick from, when a choice is yours to make.**), at the head of the tab's **Asking** page. It is on in a new session, and a saved agent holds it with its tools. A session or a saved agent that kept its own list of tools from before Tureen had it does not gain it: switch it on there.
 
@@ -280,7 +280,7 @@ The options and statuses of each are in [Command line](command-line.md#run) and 
 
 ## Not built yet
 
-- A form for a program that uses [Tureen's MCP server](mcp-server.md): such a program cannot start an agent's run, so it is never asked to approve a plan or answer a question with options.
+- A form for a program that uses [Tureen's MCP server](mcp-server.md): where it starts [an agent you allowed](mcp-server.md#starting-an-agent), a plan to approve and a question with options are asked in Tureen's window, never of the program.
 - Editing the plan yourself: comment on it, or tell the orchestrator what to change.
 - Approving a sub-agent's plan.
 - A planner for a sub-agent: a sub-agent runs on the model its start names, or, started while the run plans with no model named, on the planner's.

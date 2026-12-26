@@ -2,7 +2,7 @@
 
 A *skill* is a folder of instructions that an agent reads when a task calls for them: how your team writes a report, how to fill in a form, how to use a program. Tureen finds the skills other agent programs already keep on your computer, offers an agent's run the ones you switch on, and has a **Skill Manager** to add, look at, update and remove them.
 
-Skills belong to [an agent's run](agents.md). A chat, a decision and an image have none, and neither has a program that uses [Tureen's MCP server](mcp-server.md).
+Skills belong to [an agent's run](agents.md). A chat, a decision and an image have none, and neither has a program that uses [Tureen's MCP server](mcp-server.md): an agent of yours that such a program [starts](mcp-server.md#starting-an-agent) has its own skills, as in your runs.
 
 A skill is another person's text, and an agent may do what it says. What it says widens nothing of what the agent is allowed (see [A skill widens nothing](#a-skill-widens-nothing)), but read one before you switch it on.
 

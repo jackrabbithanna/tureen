@@ -17519,3 +17519,194 @@ msgstr "MCP クライアントが開始できるエージェント"
 #: src/settings_registry.py
 msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
 msgstr "MCP で Tureen に接続するプログラムが開始できる保存済みエージェント。それぞれ、選ばれたフォルダーで作業します。"
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "名前のないクライアント"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}: {agent} が質問しています"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "MCP クライアントは、ここで許可したエージェントを、自分の言葉で書いたタスクで開始できます。エージェントは、選ばれたフォルダーで自分のツールとモデルを使って作業し、あなたのために働くときと同じように Tureen で確認を求めます。最初は何も許可されていません。"
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "{client} が開始した {agent} からの質問:"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first}、{last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "ファイルの読み取り ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "ファイルの変更 ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "コマンドの実行 ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "git の使用 ({tools})"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "クライアントは、外部 MCP サーバーのツールを含むその他のツールで作業させることができます。ファイルやコマンドのための Tureen のツールはありません。"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "クライアントは、その他のツールで作業させることができます。ファイルには触れず、コマンドも実行しません。"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "クライアントは {folder} とほか {count} 個のフォルダーで次のことをさせることができます: {what}。"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "クライアントは {folder} で次のことをさせることができます: {what}。"
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "このフォルダーでは、確認を求めずにファイルを変更します。"
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "ネットワークをオフにして隔離された状態で実行されるコマンドについては、確認を求めません。"
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "このエージェントのモデルは MCP クライアントが使えるモデルに含まれていないため、実行は拒否されます。「モデル」で追加するか、エージェントに別のモデルを選んでください。"
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "すべてのモデル"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "{0} のすべてのモデル"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{host} の {model}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "サブエージェント"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "ツール {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "モデル {names}"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "Tureen でオンになっているスキル"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "スキル {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "レシピ {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "ほか {count} 件"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "許可した後に変更されました。現在は次のものも持っています: {what}。もう一度許可するまで、クライアントは開始できません。"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "{folder} はエージェントに許可されなくなりました。フォルダーをもう一度許可するか別のものを選ぶまで、クライアントは開始できません。"
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "ツールの呼び出しに上限がないため、クライアントは開始できません。まず、このエージェントか MCP クライアントに上限を設定してください。"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "エージェントを許可"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "{0} を編集"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "許可"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "エージェントと作業フォルダー"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "クライアントの実行には必ずツール呼び出しの上限があり、作業は最長 {minutes} 分で、各クライアントは一度に 1 つだけです。"
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "まずエージェントにフォルダーを許可してください。"
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "保存したエージェントはすべて許可済みです。"
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "まずエージェントタブでエージェントを保存してください。"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "エージェントを許可…"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "もう一度許可"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "編集…"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "{0} を削除"

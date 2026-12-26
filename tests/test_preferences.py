@@ -501,9 +501,9 @@ class PreferencesWindowTests(unittest.TestCase):
         self.assertEqual(self.window.get_dialogs().get_n_items(), 1)
         self.assertIs(self.window.preferences, dialog)
         # The dialog's, the two models' rows (WP-209), quick ask's key's (WP-211), the MCP clients page's tool
-        # switches' and HTTP's, and the Folders page's mode and folder list (which reads the folders again when
+        # switches', agents' (WP-360) and HTTP's, and the Folders page's mode and folder list (which reads the folders again when
         # `agent.network_ports` changes, WP-192).
-        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 8)
+        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 9)
         # What the app reads: the General page with the default host and the models, and the Tools page with the
         # built-in roles' models and the policy.
         roles = next(row for row in dialog.column_rows if isinstance(row, RolesList))
@@ -674,7 +674,7 @@ WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
 TOOLS_GROUPS = ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line', 'Settings File',
                 'Roles', 'When to Ask', 'Run Limits', 'Reply Limits', 'Tool Result Limits',
                 'Skill and Instruction Limits', 'Compact Limits', 'Rules']
-MCP_GROUPS = ['Tools', 'Models', 'When to Ask', 'Limits', 'Rules', 'HTTP']
+MCP_GROUPS = ['Tools', 'Models', 'Agents', 'When to Ask', 'Limits', 'Rules', 'HTTP']
 # The MCP servers page's (WP-156; its own tests are `test_mcp_servers_page`).
 SERVERS_GROUPS = ['Servers', 'Time Limits']
 # The Folders page's (WP-183; its own tests are `test_agent_folders_page`).

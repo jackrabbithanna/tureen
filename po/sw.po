@@ -17806,3 +17806,200 @@ msgstr "Mawakala ambao wateja wa MCP wanaweza kuanzisha"
 #: src/settings_registry.py
 msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
 msgstr "Mawakala waliohifadhiwa ambao programu zinazofikia Tureen kupitia MCP zinaweza kuanzisha, kila mmoja katika folda alizochaguliwa."
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "Mteja asiye na jina"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}: {agent} anauliza"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "Mteja wa MCP anaweza kuanzisha wakala unayemruhusu hapa, kwa kazi kwa maneno yake mwenyewe. Wakala hufanya kazi katika folda unazomchagulia, kwa zana na modeli zake mwenyewe, na huuliza katika Tureen kama anavyofanya kwako. Mwanzoni hakuna anayeruhusiwa."
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "{client} ameanzisha {agent}, anayeuliza:"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first} na {last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "kusoma faili ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "kubadilisha faili ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "kuendesha amri ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "kutumia git ({tools})"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "Mteja anaweza kumfanyisha kazi kwa zana zake nyingine, zikiwemo za seva za nje za MCP. Hana zana ya Tureen ya faili au amri."
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "Mteja anaweza kumfanyisha kazi kwa zana zake nyingine. Hafikii faili zozote wala haendeshi amri."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "Mteja anaweza kumfanya aweze {what} katika {folder}, na katika folda {count} zaidi."
+msgstr[1] "Mteja anaweza kumfanya aweze {what} katika {folder}, na katika folda {count} zaidi."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "Mteja anaweza kumfanya aweze {what} katika {folder}."
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "Katika folda hii hubadilisha faili bila kukuuliza."
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "Amri inayoendeshwa ikiwa imetengwa na mtandao umezimwa haiulizwi."
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "Modeli yake haimo kati ya modeli ambazo wateja wa MCP wanaweza kutumia, kwa hivyo uendeshaji wake hukataliwa. Iongeze chini ya Modeli, au mchagulie wakala nyingine."
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "kila modeli"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "kila modeli ya {0}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{model} kwenye {host}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "mawakala wasaidizi"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "zana {names}"
+msgstr[1] "zana {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "modeli {names}"
+msgstr[1] "modeli {names}"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "ujuzi uliowashwa katika Tureen"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "ujuzi {names}"
+msgstr[1] "ujuzi {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "pishi {names}"
+msgstr[1] "mapishi {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "{count} zaidi"
+msgstr[1] "{count} zaidi"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "Amebadilika tangu ulipomruhusu: sasa pia ana {what}. Wateja hawawezi kumwanzisha hadi umruhusu tena."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "{folder} hairuhusiwi tena kwa mawakala. Wateja hawawezi kumwanzisha hadi uruhusu folda tena au uchague nyingine."
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "Miito yake ya zana haina kikomo, kwa hivyo wateja hawawezi kumwanzisha. Kwanza weka kikomo kwake, au kwa wateja wa MCP."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "Ruhusu Wakala"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "Hariri {0}"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "Ruhusu"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "Wakala na folda ya kazi"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "Uendeshaji wa mteja kamwe hauko bila kikomo cha miito ya zana, hufanya kazi kwa dakika {minutes} zaidi, na kila mteja ana mmoja kwa wakati mmoja."
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "Kwanza ruhusu folda kwa mawakala."
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "Kila wakala uliyemhifadhi tayari ameruhusiwa."
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "Kwanza hifadhi wakala katika kichupo cha Mawakala."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "Ruhusu Wakala…"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "Ruhusu Tena"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "Hariri…"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "Ondoa {0}"

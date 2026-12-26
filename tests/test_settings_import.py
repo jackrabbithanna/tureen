@@ -494,7 +494,8 @@ class KindTests(ImportCase):
     def test_the_agents_outside_clients_may_start_wait_for_the_window_and_are_agents_there_are(self):
         # WP-359: the one value that names an agent, by its id; the file carries no agent.
         agent = self.engine.put_agent({'document': {'format': 1, 'name': 'Reviewer'}})['agent']
-        entry = {'agent': agent['id'], 'folder': self.work, 'folders': [], 'updatedAt': agent['updatedAt']}
+        found, = self.engine.agents_for_clients()['agents']
+        entry = {'agent': agent['id'], 'folder': self.work, 'folders': [], 'allowed': found['allowed']}
         for given, refused in ((entry, None), ({**entry, 'agent': 'elsewhere'}, 'no saved agent here has the id')):
             with self.subTest(refused=refused):
                 document = self.document(settings=[{'key': 'mcp_server.agents', 'profile': '', 'value': [given]}])

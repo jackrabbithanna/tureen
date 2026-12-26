@@ -17844,3 +17844,200 @@ msgstr "Πράκτορες που μπορούν να ξεκινούν οι πε
 #: src/settings_registry.py
 msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
 msgstr "Οι αποθηκευμένοι πράκτορες που μπορούν να ξεκινούν τα προγράμματα που φτάνουν στο Tureen μέσω MCP, καθένας στους φακέλους που επιλέχθηκαν για αυτόν."
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "Ένας πελάτης χωρίς όνομα"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}: ο {agent} ρωτά"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "Ένας πελάτης MCP μπορεί να ξεκινήσει έναν πράκτορα που επιτρέπετε εδώ, με μια εργασία με δικά του λόγια. Ο πράκτορας εργάζεται στους φακέλους που επιλέγετε γι’ αυτόν, με τα δικά του εργαλεία και μοντέλα, και ρωτά στο Tureen όπως κάνει και για εσάς. Στην αρχή δεν επιτρέπεται κανένας."
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "{client}: ξεκίνησε τον πράκτορα {agent}, ο οποίος ρωτά:"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first} και {last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "να διαβάσει αρχεία ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "να αλλάξει αρχεία ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "να εκτελέσει εντολές ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "να χρησιμοποιήσει το git ({tools})"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "Ένας πελάτης μπορεί να τον βάλει να εργαστεί με τα άλλα εργαλεία του, ανάμεσά τους και εκείνα εξωτερικών διακομιστών MCP. Δεν έχει κανένα εργαλείο του Tureen για αρχεία ή εντολές."
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "Ένας πελάτης μπορεί να τον βάλει να εργαστεί με τα άλλα εργαλεία του. Δεν έχει πρόσβαση σε αρχεία και δεν εκτελεί εντολές."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "Ένας πελάτης μπορεί να τον βάλει {what} στον φάκελο {folder} και σε {count} ακόμη φάκελο."
+msgstr[1] "Ένας πελάτης μπορεί να τον βάλει {what} στον φάκελο {folder} και σε {count} ακόμη φακέλους."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "Ένας πελάτης μπορεί να τον βάλει {what} στον φάκελο {folder}."
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "Σε αυτόν τον φάκελο αλλάζει αρχεία χωρίς να σας ρωτήσει."
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "Για μια εντολή που εκτελείται απομονωμένη και με το δίκτυο κλειστό δεν γίνεται ερώτηση."
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "Το μοντέλο του δεν είναι ανάμεσα στα μοντέλα που μπορούν να χρησιμοποιούν οι πελάτες MCP, γι’ αυτό οι εκτελέσεις του απορρίπτονται. Προσθέστε το στα Μοντέλα ή επιλέξτε άλλο για τον πράκτορα."
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "κάθε μοντέλο"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "κάθε μοντέλο του {0}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{model} στο {host}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "υποπράκτορες"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "το εργαλείο {names}"
+msgstr[1] "τα εργαλεία {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "το μοντέλο {names}"
+msgstr[1] "τα μοντέλα {names}"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "τις δεξιότητες που είναι ενεργές στο Tureen"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "τη δεξιότητα {names}"
+msgstr[1] "τις δεξιότητες {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "τη συνταγή {names}"
+msgstr[1] "τις συνταγές {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "{count} ακόμη"
+msgstr[1] "{count} ακόμη"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "Άλλαξε από τότε που τον επιτρέψατε: τώρα έχει επίσης {what}. Οι πελάτες δεν μπορούν να τον ξεκινήσουν μέχρι να τον επιτρέψετε ξανά."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "Ο φάκελος {folder} δεν είναι πια παραχωρημένος σε πράκτορες. Οι πελάτες δεν μπορούν να τον ξεκινήσουν μέχρι να παραχωρήσετε ξανά τον φάκελο ή να επιλέξετε άλλον."
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "Οι κλήσεις εργαλείων του δεν έχουν όριο, γι’ αυτό οι πελάτες δεν μπορούν να τον ξεκινήσουν. Ορίστε πρώτα ένα όριο γι’ αυτόν ή για τους πελάτες MCP."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "Να επιτραπεί ένας πράκτορας"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "Επεξεργασία: {0}"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "Να επιτραπεί"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "Πράκτορας και φάκελος εργασίας"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "Η εκτέλεση ενός πελάτη δεν είναι ποτέ χωρίς όριο κλήσεων εργαλείων, εργάζεται το πολύ {minutes} λεπτά, και κάθε πελάτης έχει μία τη φορά."
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "Παραχωρήστε πρώτα έναν φάκελο σε πράκτορες."
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "Κάθε πράκτορας που αποθηκεύσατε επιτρέπεται ήδη."
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "Αποθηκεύστε πρώτα έναν πράκτορα στην καρτέλα Πράκτορες."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "Να επιτραπεί ένας πράκτορας…"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "Να επιτραπεί ξανά"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "Επεξεργασία…"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "Αφαίρεση: {0}"

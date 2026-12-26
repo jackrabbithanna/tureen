@@ -39,7 +39,7 @@ def _label(*classes: str) -> Gtk.Label:
     return Gtk.Label(wrap=True, xalign=0, visible=False, css_classes=list(classes))
 
 
-class _Read:
+class PageRead:
     """What both rows share: the engine, the window's directory, a lane for their calls, a notice for a refusal, and
     one read at a time (another following when one is asked during it). A read asked before a write that was asked
     since is not shown: it may be older than what the row shows, and the read after the write follows."""
@@ -121,7 +121,7 @@ class _Read:
             disconnect()
 
 
-class McpTools(_Read):
+class McpTools(PageRead):
     """See the module."""
     setting = MCP_TOOLS
 
@@ -182,7 +182,7 @@ class McpTools(_Read):
         self._write(lambda: engine.set_setting({'key': MCP_TOOLS, 'value': off}))
 
 
-class McpModels(_Read):
+class McpModels(PageRead):
     """See the module."""
 
     def __init__(self, context) -> None:
@@ -363,7 +363,7 @@ def state_words(state: dict) -> str:
     return _('Off')
 
 
-class McpHttp(_Read):
+class McpHttp(PageRead):
     """See the module. Its rows go in the group after the switch's and the port's (`group_rows`)."""
     setting = MCP_HTTP
 

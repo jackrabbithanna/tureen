@@ -7,15 +7,15 @@ store and the saved recipes. One put is the person's own, saved in the window, a
 person set, as a session's settings do; only the window puts one. One imported comes from elsewhere, and may only
 narrow and tighten what every profile a run of it may have allows (`saved.RUN_PROFILES`), whoever imports it, as a
 recipe's may for its own. A refusal names the field. Listing and reading are the Read class; deleting and importing write. Nothing reads a
-saved agent when a run starts. The built-in agents are in no store and in none of these calls (`saved.small_model`,
+saved agent when a run starts but the MCP server, for a client's (`agents/forClients` says of which). The built-in agents are in no store and in none of these calls (`saved.small_model`,
 which the window and the command read there). Each change is told to every listener of `listen_changes` as
 `notifications/agents/list_changed` with the agent's id."""
 from gettext import gettext as _
 from typing import Any, Optional
 
 from .. import skill_choice
+from ..agent import allowance, saved
 from ..agent import recipe as recipes
-from ..agent import saved
 from ..agent_store import NameTaken
 from ..tools.registry import ToolRegistry
 from . import own
@@ -95,6 +95,28 @@ class AgentCalls(own.Part):
         if deleted:
             self._changed(own.AGENTS_CHANGED, {'agentIds': [params['id']]})
         return self._out({'deleted': deleted})
+
+    def agents_for_clients(self, params: Any = None) -> dict:
+        """`agents/forClients`: what Preferences shows of the agents outside MCP clients may start (WP-360,
+        `agent.allowance`): `agents`, each saved agent by name with what it would be allowed with now (`allowed`), its
+        tools for files and commands by what they do (`reaches`) and whether it has an outside server's (`outside`);
+        `entries`, those of `mcp_server.agents` in their order, each with how it stands (`state`), what is new of one
+        widened since it was allowed (`new`), and the folder no longer granted (`missing`)."""
+        own.params('agents/forClients', self._in(params or {}))
+        around = allowance.Around(self)
+        registry = self.context.tools if self.context is not None else None
+        agents, saved_now = [], {held['id']: whole(held) for held in self.agent_store.agents()}
+        for found in saved_now.values():
+            reaches, outside = allowance.reaches(allowance.tools_of(found, around), registry)
+            agents.append({'id': found['id'], 'name': found['name'], 'allowed': allowance.allowance(found, around),
+                           'reaches': reaches, 'outside': outside})
+        values, entries = allowance.profile_values(self), []
+        for one in allowance.standings(self, around, saved_now):
+            state, missing = allowance.state_of(self, one, values)
+            entries.append({'agent': one.entry['agent'], 'folder': one.entry['folder'], 'folders': one.entry['folders'],
+                            'state': state, **({'new': one.new} if state == allowance.WIDENED else {}),
+                            **({'missing': missing} if missing is not None else {})})
+        return self._out({'agents': agents, 'entries': entries})
 
     def import_agent(self, params: Any) -> dict:
         """`agents/import`: a document from elsewhere, checked as one that may only narrow and tighten for every

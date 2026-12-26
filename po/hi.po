@@ -17748,3 +17748,200 @@ msgstr "एजेंट जिन्हें MCP क्लाइंट शु�
 #: src/settings_registry.py
 msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
 msgstr "वे सहेजे गए एजेंट जिन्हें MCP से Tureen तक पहुँचने वाले प्रोग्राम शुरू कर सकते हैं, हर एक उसके लिए चुने गए फ़ोल्डरों में।"
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "बिना नाम का एक क्लाइंट"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}: {agent} पूछ रहा है"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "कोई MCP क्लाइंट उस एजेंट को अपने शब्दों में दिए गए कार्य के साथ शुरू कर सकता है जिसकी आप यहाँ अनुमति दें। एजेंट उन फ़ोल्डरों में काम करता है जो आप उसके लिए चुनते हैं, अपने टूल और मॉडलों के साथ, और Tureen में वैसे ही पूछता है जैसे आपके लिए। शुरू में किसी की अनुमति नहीं है।"
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "{client} ने {agent} शुरू किया, जो पूछ रहा है:"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first} और {last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "फ़ाइलें पढ़ना ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "फ़ाइलें बदलना ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "कमांड चलाना ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "git का उपयोग करना ({tools})"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "कोई क्लाइंट उससे उसके दूसरे टूल से काम करा सकता है, जिनमें बाहरी MCP सर्वरों के टूल भी हैं। उसके पास फ़ाइलों या कमांड के लिए Tureen का कोई टूल नहीं है।"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "कोई क्लाइंट उससे उसके दूसरे टूल से काम करा सकता है। वह किसी फ़ाइल तक नहीं पहुँचता और कोई कमांड नहीं चलाता।"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "कोई क्लाइंट उससे {folder} में और {count} और फ़ोल्डर में ये काम करा सकता है: {what}।"
+msgstr[1] "कोई क्लाइंट उससे {folder} में और {count} और फ़ोल्डरों में ये काम करा सकता है: {what}।"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "कोई क्लाइंट उससे {folder} में ये काम करा सकता है: {what}।"
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "इस फ़ोल्डर में वह आपसे पूछे बिना फ़ाइलें बदलता है।"
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "नेटवर्क बंद रखकर सीमित रूप से चलने वाली कमांड के बारे में नहीं पूछा जाता।"
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "इसका मॉडल उन मॉडलों में नहीं है जिनका उपयोग MCP क्लाइंट कर सकते हैं, इसलिए इसके रन अस्वीकार किए जाते हैं। इसे मॉडल के अंतर्गत जोड़ें या एजेंट के लिए दूसरा चुनें।"
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "हर मॉडल"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "{0} का हर मॉडल"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{host} पर {model}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "उप-एजेंट"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "टूल {names}"
+msgstr[1] "टूल {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "मॉडल {names}"
+msgstr[1] "मॉडल {names}"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "Tureen में चालू स्किल"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "स्किल {names}"
+msgstr[1] "स्किल {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "रेसिपी {names}"
+msgstr[1] "रेसिपी {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "{count} और"
+msgstr[1] "{count} और"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "आपकी अनुमति के बाद बदला गया: अब इसके पास ये भी हैं: {what}। जब तक आप फिर से अनुमति न दें, क्लाइंट इसे शुरू नहीं कर सकते।"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "{folder} अब एजेंटों को नहीं दिया गया है। जब तक आप फ़ोल्डर फिर से न दें या दूसरा न चुनें, क्लाइंट इसे शुरू नहीं कर सकते।"
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "इसकी टूल कॉल की कोई सीमा नहीं है, इसलिए क्लाइंट इसे शुरू नहीं कर सकते। पहले इसके लिए या MCP क्लाइंटों के लिए सीमा तय करें।"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "एजेंट की अनुमति दें"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "{0} संपादित करें"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "अनुमति दें"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "एजेंट और कार्य फ़ोल्डर"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "क्लाइंट का रन कभी टूल कॉल की सीमा के बिना नहीं होता, अधिकतम {minutes} मिनट काम करता है, और हर क्लाइंट का एक समय में एक ही रन होता है।"
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "पहले एजेंटों को कोई फ़ोल्डर दें।"
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "आपके सहेजे हर एजेंट की अनुमति पहले से है।"
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "पहले एजेंट टैब में कोई एजेंट सहेजें।"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "एजेंट की अनुमति दें…"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "फिर से अनुमति दें"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "संपादित करें…"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "{0} हटाएँ"

@@ -2,8 +2,8 @@
 `stop_agent_run`, by which an outside client gives a task to an agent the person allowed and gets its answer. No widgets.
 
 **What is offered.** Only the saved agents of the setting `mcp_server.agents`, each entry with the folders its runs work
-in, and only while the agent is there and as it was when the person allowed it (`updatedAt`; `allowed`). While none is,
-the three tools are neither listed nor called, and the server is as it was without them. One with a folder that no
+in, and only while the agent is there and would be laid with no more than when the person allowed it
+(`agent.allowance`; `allowed`). While none is, the three tools are neither listed nor called, and the server is as it was without them. One with a folder that no
 granted one holds now is not named in the list and cannot be started; a call by its name says so (`Entry.granted`). They
 are defined here alone, never in the registry, so that no other list of tools has them (a model's, a command's, the
 window's). A client learns nothing of an agent it is not allowed: the words for one are those for one there is not
@@ -30,6 +30,10 @@ under a lease: stopped once `LEASE_SECONDS` pass after the last `run_agent` or `
 one waiting for the person among them; one thread watches every lease (`AgentRuns._watch`). A run started as a task
 (below) has neither: it goes on to its end, its limits or `tasks/cancel`.
 
+**When the person takes the word back**, a run under way of an agent the setting no longer names is stopped, a task's
+too: the notice that the setting changed is heard here (`AgentRuns._listen`), from the first run on. Nothing else about
+the agent or its entry stops one: it runs as it was laid.
+
 **Tasks** (the extension `io.modelcontextprotocol/tasks` of revision 2026-07-28, second form alone): `run_agent` from a
 client that says it takes them is answered at once with a task, its id the run's, and `tasks/get` gives the tool's result
 once the run has ended. An ended run is remembered for `REMEMBERED_SECONDS`, in memory alone: a restart forgets every one.
@@ -44,13 +48,12 @@ import uuid
 from gettext import gettext as _
 from typing import Any, Callable, Iterator, Optional
 
-from ..agent import laying
+from ..agent import allowance, laying
 from ..cli.output import clean
 from ..engine import events as ev
 from ..engine import records as rec
 from ..engine.errors import EngineError, InvalidParamsError, InvalidRequestError, TaskNotCancelableError
-from ..engine.names import MARKED
-from ..settings_policy import MAX_MINUTES, MAX_TOOL_CALLS
+from ..engine.names import MARKED, SETTINGS_CHANGED
 from ..settings_registry import MCP_AGENTS
 from ..tools import paths
 from . import jsonrpc
@@ -65,13 +68,15 @@ TASK = 'task'
 # How many agent runs outside clients may have under way at once, every client's together.
 MOST_RUNS = 2
 # The longest such a run works, whatever the agent's settings and the profile's say.
-MOST_MINUTES = 30
+MOST_MINUTES = allowance.MOST_MINUTES
 # How long after the last answer about it a run started over HTTP goes on with nobody waiting for it.
 LEASE_SECONDS = 120
 # How long `run_agent` waits for the run's end, and `wait_agent_run` where it names no time; the longest it may name.
 WAIT_SECONDS, MOST_WAIT_SECONDS = 60, 600
 # How long `stop_agent_run` waits for the run to have stopped.
 STOP_SECONDS = 10.0
+# How soon a run whose agent clients may no longer start is looked at again, where its stop failed.
+WITHDRAWN_SECONDS = 20.0
 # How often a call with a progress token is told the run goes on, where nothing else is to be said.
 PROGRESS_SECONDS = 15.0
 # How long an ended run can be asked for, and what a task's `ttlMs` says.
@@ -92,6 +97,7 @@ WAITS_IN_WINDOW = 'waiting for an answer in Tureen\'s window'
 STOPPED_BY_CLIENT = 'It was stopped by this client.'
 STOPPED_IN_TUREEN = 'It was stopped in Tureen.'
 CLIENT_GONE = 'It was stopped as the connection of its client closed.'
+WITHDRAWN = 'It was stopped, as the user no longer lets clients start this agent.'
 UNFOLLOWED = 'It was stopped, as it could no longer be followed.'
 RECORD_GONE = 'The run\'s record is no longer in Tureen.'
 NOT_GRANTED = ('The folder this agent works in, or one it may reach, is no longer granted in Tureen, so it cannot be '
@@ -122,34 +128,23 @@ def failed(words: str) -> dict:
 # What is offered.
 
 class Entry:
-    """An entry of `mcp_server.agents` whose saved agent (`found`, as `agents/get` gives it) is there and unchanged since
-    the person allowed it, with the folder its runs work in and the others they may reach."""
+    """An entry of `mcp_server.agents` whose saved agent (`found`, as `agents/get` gives it) is there and has no more than
+    when the person allowed it, with the folder its runs work in and the others they may reach."""
 
     def __init__(self, found: dict, folder: str, others: list):
         self.found, self.folder, self.others = found, folder, others
         self.name: str = found['name']
 
     def granted(self, engine) -> bool:
-        """Whether each of its folders is held by one granted now: read each time, so a folder taken back in Preferences
-        is so for the next client that asks."""
-        store = engine.folder_store
-        held = paths.Folders(granted=tuple(store.grants()), own=store.own(), workspace=store.workspace())
-        try:
-            return all(held.where(path).grant is not None for path in (self.folder, *self.others))
-        except paths.PathError:
-            return False
+        """Whether each of its folders is held by one granted now."""
+        return allowance.not_granted(engine, (self.folder, *self.others)) is None
 
 
 def allowed(engine) -> list:
-    """The entries of the setting whose agent is there, and as it was when the person allowed it: one changed since is
-    not what they allowed, and is allowed again in Preferences."""
-    made = []
-    stored = engine.get_settings({'keys': [MCP_AGENTS]})['values'][MCP_AGENTS]['value']
-    for entry in stored or ():
-        found = engine.get_agent({'id': entry['agent']})
-        if found is not None and found['updatedAt'] == entry['updatedAt']:
-            made.append(Entry(found, entry['folder'], list(entry['folders'])))
-    return made
+    """The entries of the setting whose agent is there, and has no more than when the person allowed it: one widened since
+    is not what they allowed, and is allowed again in Preferences."""
+    return [Entry(one.found, one.entry['folder'], list(one.entry['folders']))
+            for one in allowance.standings(engine) if one.allowed and one.found is not None]
 
 
 def no_agent(name: str, entries: list) -> str:
@@ -230,27 +225,23 @@ def title(client: str, agent: str) -> str:
     return _('{0}: {1}').format(_shown(client, TITLE - len(named) - 2), named)
 
 
-def request_of(engine, entry: Entry, profile: str) -> dict:
-    """The request record of a run of the agent, as the module says. Refused where it would have no limit of calls."""
+def request_of(engine, entry: Entry, profile: str, client: str) -> dict:
+    """The request record of a run of the agent, as the module says, `client` the name of the client that starts it,
+    which the record keeps beside the agent's (`startedFor`). Refused where it would have no limit of calls."""
     found, document = entry.found, entry.found['document']
-    lay = laying.laid(found, lambda: engine.list_recipes()['recipes'])
-    default = [tool['name'] for tool in engine.list_tools({'preset': 'agent'})['tools']]
-    tools, _unlisted = laying.own_tools(document, [*(tool['name'] for tool in engine.list_tools({})['tools']), *default])
-    store = engine.settings_store
-    values = {key: held['value'] for key, held in store.resolve_all(profile).items()}
-    overrides = laying.tightened(lay.settings, store.registry, values)
-    calls = overrides.get(MAX_TOOL_CALLS, values[MAX_TOOL_CALLS])
-    if calls is None:
+    around = allowance.Around(engine)
+    lay = laying.laid(found, around.recipes)
+    tools, _unlisted = laying.own_tools(document, around.listed)
+    overrides = allowance.bounded(lay.settings, engine.settings_store.registry,
+                                  allowance.profile_values(engine, profile), MOST_MINUTES)
+    if overrides is None:
         raise Refused(NO_CALL_LIMIT)
-    # Both written whole, so that neither is looser should the profile's change before the run starts.
-    overrides[MAX_TOOL_CALLS] = calls
-    minutes = [given for given in (lay.settings.get(MAX_MINUTES), values[MAX_MINUTES]) if given is not None]
-    overrides[MAX_MINUTES] = min([*minutes, MOST_MINUTES])
     return rec.request_record(
         'agent', target=lay.target, system=lay.system, thinking=lay.thinking, tools=tools, overrides=overrides,
         allowed_models=document.get('allowedModels'), roles=lay.session.get('roles'), folder=entry.folder,
         allowed_folders=entry.others or None, skills=lay.skills, speed=lay.speed, verbosity=lay.verbosity,
-        agent_recipes=lay.recipes if laying.sub_agents_on(tools, lambda: default) else None)
+        agent_recipes=lay.recipes if laying.sub_agents_on(tools, lambda: around.default) else None,
+        started_for={'client': _shown(client, TITLE // 2), 'agent': _shown(entry.name, TITLE // 2)})
 
 
 # The runs.
@@ -259,10 +250,11 @@ class Run:
     """One agent's run a client started, from before the engine has it (`task_id` None) until it is forgotten. What it
     holds is read and changed under its `AgentRuns.cond`."""
 
-    def __init__(self, engine, lane, agent: str, folder: str, others: list, is_task: bool, leased: bool):
-        self.engine, self.lane, self.agent = engine, lane, agent
+    def __init__(self, engine, lane, entry: Entry, is_task: bool, leased: bool):
+        self.engine, self.lane, self.agent = engine, lane, entry.name
+        self.agent_id: str = entry.found['id']
         # Resolved as the engine resolves them for the run (`paths.run_folders`), since its changes name real paths.
-        self.folder, self.others = paths.resolve(folder), [paths.resolve(path) for path in others]
+        self.folder, self.others = paths.resolve(entry.folder), [paths.resolve(path) for path in entry.others]
         self.is_task = is_task
         self.leased = leased and not is_task
         self.task_id: Optional[str] = None
@@ -288,13 +280,15 @@ class Run:
 
 class AgentRuns:
     """Every agent's run outside clients started, the daemon's one record of them (`server.Sessions.agent_runs`): what
-    is under way, for the limits; what ended within `REMEMBERED_SECONDS`, to be asked for; and the leases."""
+    is under way, for the limits; what ended within `REMEMBERED_SECONDS`, to be asked for; the leases; and the word that
+    an agent is no longer allowed."""
 
     def __init__(self) -> None:
         self.cond = threading.Condition()
         self._under_way: list = []
         self._ended: list = []
         self._watching = False
+        self._listening = False
 
     def reserve(self, run: Run):
         """Count `run` as under way, before the engine is asked, so that two calls at once never pass a limit; Refused
@@ -389,9 +383,63 @@ class AgentRuns:
             if run.over:
                 return
             run.stopping = False
+            withdrawn = run.why == WITHDRAWN
+            if withdrawn:
+                run.why = None  # the next stop says why; the agent may be allowed again by then
             if run.leased and not run.waiters:
                 run.deadline = time.monotonic() + LEASE_SECONDS
             self.cond.notify_all()
+
+        if withdrawn:
+            again = threading.Timer(WITHDRAWN_SECONDS, self._withdrawn, (run.engine,))
+            again.daemon = True
+            try:
+                again.start()
+            except RuntimeError:  # no thread to be had: the next change of the setting looks again
+                log.warning('An outside client\'s agent run %s is not stopped', run.task_id)
+
+    # The person's word taken back.
+
+    def listen(self, engine):
+        """Hear from now on that the agents allowed changed, once for the daemon's engine; asked before each run starts.
+        A stream that ended while the engine goes on (a slow reader's) is begun again, and what it missed looked for."""
+        with self.cond:
+            if self._listening:
+                return
+            self._listening = True
+
+        def ended(record):
+            with self.cond:
+                self._listening = False
+            if not engine.stopped:
+                try:
+                    self.listen(engine)
+                except EngineError:  # it stopped meanwhile
+                    return
+                self._withdrawn(engine)
+        try:
+            engine.listen_changes(lambda item: self._changed(engine, item), ended)
+        except BaseException:
+            with self.cond:
+                self._listening = False
+            raise
+
+    def _changed(self, engine, item: dict):
+        if item['method'] == SETTINGS_CHANGED and MCP_AGENTS in (item['params'].get('keys') or ()):
+            self._withdrawn(engine)
+
+    def _withdrawn(self, engine):
+        """Stop each run under way of an agent the setting no longer names. Never raises: a stream's reader that did would
+        be closed."""
+        try:
+            named = {entry['agent'] for entry in allowance.entries(engine)}
+        except Exception:
+            log.warning('The agents outside clients may start could not be read', exc_info=True)
+            return
+        with self.cond:
+            gone = [run for run in self._under_way if run.agent_id not in named]
+        for run in gone:
+            self.stop(run, WITHDRAWN)
 
     # Following a run.
 
@@ -737,13 +785,17 @@ class Desk:
             raise Refused(no_agent(arguments['agent'], [entry for entry in entries if entry.granted(engine)]))
         if not entry.granted(engine):
             raise Refused(NOT_GRANTED)
-        record = request_of(engine, entry, profile)
+        record = request_of(engine, entry, profile, lane.client)
         try:
-            run = Run(engine, lane, entry.name, entry.folder, entry.others, as_task, self.leased)
+            run = Run(engine, lane, entry, as_task, self.leased)
         except paths.PathError:
             raise Refused(NOT_GRANTED) from None
+        runs.listen(engine)
         runs.reserve(run)
         try:
+            if not any(held['agent'] == run.agent_id for held in allowance.entries(engine)):
+                # Taken back since it was looked for; from here on the notice finds the run.
+                raise Refused(no_agent(arguments['agent'], [one for one in allowed(engine) if one.granted(engine)]))
             with runs.cond:
                 if asked.gone or connection._closed.is_set():
                     return  # nothing started: `finally` gives its place back

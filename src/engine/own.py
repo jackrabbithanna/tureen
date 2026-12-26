@@ -603,6 +603,7 @@ DEFS.update({
     RECIPES_CHANGED: _object({'recipeIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
+WORDS = {'type': 'array', 'items': TEXT}
 # Saved agents (`engine.agents`, step 11): an agent as a list shows it and whole; what an import's checks found, each
 # `{field, message}`, as a recipe's.
 DEFS.update({
@@ -620,6 +621,18 @@ DEFS.update({
     'agents/import#params': _object({'document': DOCUMENT}, {'dryRun': FLAG}),
     'agents/import#result': _object({'findings': FINDINGS}, {'agent': _ref('AgentRow'), 'created': FLAG,
                                                              'skillsNotOn': SKILLS_NOT_ON}),
+    # What outside MCP clients may start (WP-360, `agent.allowance`): each saved agent with what it would be allowed with
+    # now and its tools for files and commands by what they do; each entry of `mcp_server.agents`, how it stands, what is
+    # new of an agent widened since, and the folder no longer granted.
+    'Allowance': _object({**{kind: WORDS for kind in ('tools', 'runs', 'models', 'skills', 'recipes')}, 'subagents': FLAG}),
+    'ClientAgent': _object({'id': ID, 'name': NAME, 'allowed': _ref('Allowance'), 'outside': FLAG,
+                            'reaches': _object({kind: WORDS for kind in ('read', 'change', 'run', 'git')})}),
+    'ClientEntry': _object({'agent': ID, 'folder': TEXT, 'folders': WORDS,
+                            'state': {'enum': ['offered', 'gone', 'widened', 'notGranted', 'noLimit', 'modelNotAllowed']}},
+                           {'new': _ref('Allowance'), 'missing': TEXT}),
+    'agents/forClients#params': _object({}),
+    'agents/forClients#result': _object({'agents': {'type': 'array', 'items': _ref('ClientAgent')},
+                                         'entries': {'type': 'array', 'items': _ref('ClientEntry')}}),
     AGENTS_CHANGED: _object({'agentIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
@@ -1205,6 +1218,7 @@ CALLS = {
     'recipes/put': 'put_recipe', 'recipes/delete': 'delete_recipe', 'recipes/import': 'import_recipe',
     'agents/list': 'list_agents', 'agents/get': 'get_agent', 'agents/put': 'put_agent',
     'agents/delete': 'delete_agent', 'agents/import': 'import_agent',
+    'agents/forClients': 'agents_for_clients',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
     'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
     'skills/check': 'check_skills', 'skills/preview': 'preview_skill',

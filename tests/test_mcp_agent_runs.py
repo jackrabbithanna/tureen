@@ -21,7 +21,7 @@ from src.engine.calls import EngineService
 from src.engine.client import EngineClient
 from src.engine.connection import Connection, hello
 from src.engine.server import Server
-from src.mcp import agent_runs, http as mcp_http, jsonrpc
+from src.mcp import agent_runs, http as mcp_http, jsonrpc, server as mcp_server
 from src.settings_registry import MCP_AGENTS, MCP_TOOLS
 from src.tools import contain
 from test_agent_folders import Places
@@ -95,10 +95,19 @@ class Case(Places, AgentCase):
             'agent']
 
     def allow(self, *agents, folders=()):
-        """The person's word: these agents, in the work folder."""
-        self.engine.set_setting({'key': MCP_AGENTS, 'value': [
-            {'agent': made['id'], 'folder': self.work, 'folders': list(folders), 'updatedAt': made['updatedAt']}
-            for made in agents]})
+        """The person's word: these agents as they are now, in the work folder."""
+        self.engine.set_setting({'key': MCP_AGENTS, 'value': [self.entry(made, folders=list(folders)) for made in agents]})
+
+    def entry(self, made, **fields) -> dict:
+        """An entry of the setting for a saved agent as it is now, as Preferences writes it."""
+        allowed, = [found['allowed'] for found in self.engine.agents_for_clients()['agents'] if found['id'] == made['id']]
+        return {'agent': made['id'], 'folder': self.work, 'folders': [], 'allowed': allowed, **fields}
+
+    def change(self, made, **document):
+        """The saved agent `made` with these fields of its document changed, one given as None left out."""
+        held = {**self.engine.get_agent({'id': made['id']})['document'], **document}
+        self.engine.put_agent({'id': made['id'], 'document': {key: value for key, value in held.items()
+                                                              if value is not None}})
 
     def names(self, client) -> list:
         return [tool['name'] for tool in client.result('tools/list')['tools']]
@@ -191,17 +200,72 @@ class Shared:
         said = [self.said(self.run_it(client, agent=name)) for name in ('Secret', 'Nobody')]
         self.assertEqual(said[0].replace('Secret', '*'), said[1].replace('Nobody', '*'))
         self.assertEqual(said[0], 'No agent named Secret can be started here. The agents that can: Reviewer.')
-        # One changed since the person allowed it is one of them; allowed again, it is offered.
+        # One that has more since the person allowed it is one of them; allowed again, it is offered.
+        self.change(other, tools=['read'])
         self.allow(allowed, other)
-        document = self.engine.get_agent({'id': other['id']})['document']
-        time.sleep(0.01)
-        changed = self.engine.put_agent({'id': other['id'], 'document': {**document, 'system': 'Anything.'}})['agent']
+        self.change(other, tools=['read', 'write'])
         self.assertEqual(self.said(self.run_it(client, agent='Secret')), said[0])
-        self.allow(allowed, changed)
+        self.allow(allowed, other)
         self.assertIn('Secret', client.result('tools/list')['tools'][-3]['description'])
         self.engine.delete_agent({'id': other['id']})
         self.assertEqual(self.said(self.run_it(client, agent='Secret')), said[0])
         self.assertEqual(self.agents_runs(), [])
+
+    def test_a_change_of_what_is_offered_is_met_at_the_next_call_and_seen_by_listing_again(self):
+        made = self.agent(tools=['read'])
+        client, other = self.client(), self.client('another')
+        self.assertNotIn('run_agent', self.names(client))
+        self.allow(made)
+        for each in (client, other):
+            self.assertIn('- Reviewer', each.result('tools/list')['tools'][-3]['description'])
+        # No more than it had: the client meets it as it is now.
+        self.change(made, name='Editor', system='Be brief.', settings={CALLS: 3})
+        self.script.append(answers('Done.'))
+        self.assertFalse(self.run_it(client, agent='Editor')['isError'])
+        self.assertIn('- Editor', client.result('tools/list')['tools'][-3]['description'])
+        # Widened, it is gone at once, and with it the tools of a client that has no run.
+        self.change(made, tools=['read', 'write'])
+        self.assertEqual(other.tool('run_agent', {'agent': 'Editor', 'task': 'x'})['error']['message'],
+                         'Unknown tool: run_agent')
+        self.assertNotIn('run_agent', self.names(client))
+        self.allow(made)
+        self.assertIn('run_agent', self.names(client))
+        # So is one that another model would run, though it has no list of models and may use any.
+        self.change(made, target={**TARGET, 'model': 'two'})
+        self.assertNotIn('run_agent', self.names(client))
+        self.allow(made)
+        self.assertIn('run_agent', self.names(client))
+        self.allow()
+        self.assertNotIn('run_agent', self.names(client))
+        # Neither form tells a client that its list changed; the newer one says how long a list may be kept.
+        self.assertEqual((mcp_server.CAPABILITIES['tools'], mcp_server.MODERN_CAPABILITIES['tools']),
+                         ({'listChanged': False}, {'listChanged': False}))
+        self.assertEqual([notice for notice in client.notices if 'list_changed' in notice['method']], [])
+        if self.modern:
+            asked = client.request('tools/list')
+            client.answer(asked)
+            self.assertLessEqual(client.envelopes[asked]['ttlMs'], 60_000)
+
+    def test_a_run_whose_agent_is_no_longer_allowed_is_stopped_and_no_other(self):
+        made, other = self.agent(), self.agent('Writer')
+        self.allow(made, other)
+        client, second = self.client(), self.client('another')
+        run_id, kept = self.working(client), self.working(second, agent='Writer')
+        # An edit of the folders, a change of the agent and HTTP's switch leave it be.
+        self.engine.set_setting({'key': MCP_AGENTS, 'value': [self.entry(made, folder=self.docs), self.entry(other)]})
+        self.change(made, system='Another.', tools=None)
+        self.engine.set_setting({'key': 'mcp_server.http', 'value': True})
+        self.engine.set_setting({'key': 'mcp_server.http', 'value': False})
+        time.sleep(0.2)
+        self.assertEqual((self.state(run_id), self.state(kept)), (rec.WORKING, rec.WORKING))
+        self.allow(other)
+        self.reach(run_id, rec.CANCELED)
+        found = client.tool('wait_agent_run', {'runId': run_id})['result']['structuredContent']
+        self.assertEqual((found['state'], found['why']),
+                         ('cancelled', 'It was stopped, as the user no longer lets clients start this agent.'))
+        self.assertEqual(self.state(kept), rec.WORKING)
+        self.engine.clear_setting({'key': MCP_AGENTS})
+        self.reach(kept, rec.CANCELED)
 
     def test_an_agent_whose_folder_is_no_longer_granted_is_not_named_and_its_call_says_so(self):
         # The tools are listed as they can be called: while an agent is allowed, one that cannot be started too.
@@ -498,16 +562,57 @@ class LineTests(Shared, QuestionTests, Case):
 
     def test_the_setting_is_checked_whole(self):
         made = self.agent()
-        entry = {'agent': made['id'], 'folder': self.work, 'folders': [], 'updatedAt': made['updatedAt']}
+        entry = self.entry(made)
+        allowed = entry['allowed']
         for value in ('x', [entry, entry], [{**entry, 'folder': 'relative'}], [{**entry, 'folders': ['x']}],
                       [{**entry, 'folders': [f'/{number}' for number in range(17)]}], [{**entry, 'more': 1}],
                       [{**entry, 'agent': f'{number}'} for number in range(33)], [{**entry, 'agent': 'nobody'}],
-                      [{**entry, 'agent': 'small'}]):
+                      [{**entry, 'agent': 'small'}],
+                      [{**{key: value for key, value in entry.items() if key != 'allowed'}, 'updatedAt': 'x'}],
+                      [{**entry, 'allowed': {**allowed, 'tools': ['b', 'a']}}],
+                      [{**entry, 'allowed': {**allowed, 'tools': [f'{number:03}' for number in range(513)]}}]):
             with self.subTest(value=str(value)[:80]), self.assertRaises(Exception) as raised:
                 self.engine.set_setting({'key': MCP_AGENTS, 'value': value})
             self.assertIn(MCP_AGENTS, str(raised.exception))
         self.engine.set_setting({'key': MCP_AGENTS, 'value': [entry]})
+        # One whose agent is gone since keeps nobody from changing the others.
+        self.engine.delete_agent({'id': made['id']})
+        self.engine.set_setting({'key': MCP_AGENTS, 'value': [entry, self.entry(self.agent('Later'))]})
 
+    def test_the_record_says_whom_the_run_was_started_for_and_no_other_run_may(self):
+        self.allow(self.agent('Reviewer ' + 'r' * 60))
+        client = self.client('An\u202eEditor\n' + 'x' * 60)
+        self.script.append(answers('Done.'))
+        self.run_it(client, agent='Reviewer ' + 'r' * 60)
+        record = self.agents_runs()[0]['request']
+        client_name, agent = rec.started_for(record)
+        self.assertEqual((client_name[:10], len(client_name), len(agent)), ('An\ufffdEditor ', 40, 40))
+        self.assertIsNone(rec.started_for({**record, 'profile': 'tab'}))
+        for profile in ('tab', 'cli'):
+            with self.subTest(profile=profile), self.assertRaisesRegex(Exception, 'startedFor'):
+                self.engine.send(rec.send_params(rec.message('m1', rec.ROLE_USER, [
+                    rec.text_part('x')]), rec.request_record('agent', target=TARGET, started_for={'client': 'a', 'agent': 'b'})), profile)
+
+    def test_a_removed_agent_s_run_whose_stop_failed_is_stopped_soon_after(self):
+        self.allow(self.agent())
+        run_id = self.working(self.client())
+        with patch.object(agent_runs, 'WITHDRAWN_SECONDS', 0.1), failing_cancel(self.engine, 2) as cancel:
+            self.allow()
+            self.reach(run_id, rec.CANCELED)
+            self.assertEqual(cancel.left, [])
+        self.assertLess(agent_runs.WITHDRAWN_SECONDS, 60)
+
+    def test_an_agent_removed_as_its_run_is_being_started_is_not_run(self):
+        self.allow(self.agent())
+        made = agent_runs.request_of
+
+        def slowly(*args):
+            self.allow()
+            return made(*args)
+        with patch.object(agent_runs, 'request_of', slowly):
+            self.refused(self.run_it(self.client()), 'No agent named Reviewer can be started here.')
+        self.assertEqual(self.agents_runs(), [])
+        self.assertTrue(self.engine_idle())
 
     def results(self, run_id) -> list:
         return [event['content'] for event in self.stored_of(run_id, ev.TOOL_CALL_RESULT)]
@@ -566,8 +671,7 @@ class LineTests(Shared, QuestionTests, Case):
         self.db.folders.update(self.granted['id'], {'trust': 'trusted'})
         self.db.folders.add(further, trust='trusted')
         made = self.agent()
-        self.engine.set_setting({'key': MCP_AGENTS, 'value': [
-            {'agent': made['id'], 'folder': link, 'folders': [further], 'updatedAt': made['updatedAt']}]})
+        self.engine.set_setting({'key': MCP_AGENTS, 'value': [self.entry(made, folder=link, folders=[further])]})
         client, window = self.client(), self.window()
         outside = os.path.join(self.other, 'far.txt')
         self.script += [answering(piece('Now.', calls=[
@@ -690,6 +794,19 @@ class TaskTests(Case):
         found = until(lambda: next((made for made in [client.result('tasks/get', {'taskId': task_id})]
                                     if made['status'] == 'cancelled'), None))
         self.assertEqual(found['statusMessage'], 'It was stopped by this client.')
+
+    def test_a_task_of_an_agent_no_longer_allowed_is_stopped(self):
+        self.allow(self.agent())
+        client, entered = self.tasking(), threading.Event()
+        self.script.append(waiting(entered))
+        task_id = self.started(client)['taskId']
+        self.assertTrue(entered.wait(WAIT))
+        client.close()
+        self.allow()
+        self.reach(task_id, rec.CANCELED)
+        found = until(lambda: next((made for made in [self.tasking().result('tasks/get', {'taskId': task_id})]
+                                    if made['status'] == 'cancelled'), None))
+        self.assertEqual(found['statusMessage'], agent_runs.WITHDRAWN)
 
     def test_a_task_goes_on_once_its_connection_has_closed(self):
         self.allow(self.agent())

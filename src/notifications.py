@@ -92,7 +92,8 @@ class Question:
     """A run's open question that a person may be told of: one with an expiry (an approval, a limit, a role's
     model), not a pause. `closing` is the sequence of the event that asked it, which a later question of the run
     does not share. `ask_client`: the outside client that started the run asks its own user (WP-137). `quick`: a run
-    of a quick ask's session, which the quick ask's window shows and nothing else tells of."""
+    of a quick ask's session, which the quick ask's window shows and nothing else tells of. `started_for`: of an agent an
+    outside client started, the client's name and the agent's (WP-360)."""
     task_id: str
     session_id: str
     closing: int
@@ -101,6 +102,7 @@ class Question:
     ask_window: bool
     ask_client: bool = False
     quick: bool = False
+    started_for: Optional[tuple] = None
 
 
 def question_id(task_id: str, closing: int) -> str:
@@ -126,7 +128,8 @@ def waiting_question(engine, task_id: str) -> Optional[Question]:
     request = row['request'] if isinstance(row['request'], dict) else {}
     words = next((item['message'] for item in asked if item.get('message')), '')
     return Question(task_id, row['session_id'], row['last_sequence'], words, rec.profile_of(request),
-                    request.get('askWindow') is True, rec.asks_client(request), rec.is_quick(request))
+                    request.get('askWindow') is True, rec.asks_client(request), rec.is_quick(request),
+                    rec.started_for(request))
 
 
 def told_of(question: Question) -> bool:
@@ -138,7 +141,12 @@ def told_of(question: Question) -> bool:
 
 
 def question_notice(question: Question) -> Notice:
-    return Notice(question_id(question.task_id, question.closing), _('A Run Waits for an Answer'),
+    title = _('A Run Waits for an Answer')
+    if question.started_for is not None:
+        client, agent = (_short(name) for name in question.started_for)
+        # Translators: a notification's title; {client} is the MCP client that started the agent {agent}.
+        title = _('{client}: {agent} asks').format(client=client, agent=agent)
+    return Notice(question_id(question.task_id, question.closing), title,
                   _short(question.words) or _('Open Tureen to answer it.'), question.session_id, button=True)
 
 

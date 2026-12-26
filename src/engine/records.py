@@ -605,6 +605,11 @@ def _is_run_grants(value) -> bool:
         and isinstance(item.get('homeConfirmed', False), bool) for item in value)
 
 
+def _is_started_for(value) -> bool:
+    """`startedFor`: `{client, agent}`, each text."""
+    return isinstance(value, dict) and set(value) == {'client', 'agent'} and all(map(_is_text, value.values()))
+
+
 _object = SCALARS['object']
 # The most a chat's, a comparison's or a conversation's `editor` takes, as UTF-8 JSON.
 EDITOR_BYTES = 64 * 1024
@@ -615,7 +620,7 @@ EDITOR_BYTES = 64 * 1024
 # risk classes `--yes` stops the asking for (`SKIPPABLE`), and `keep`, where the session is kept (`KEEPS`). And
 # `typed`, written by the daemon: the run's one call is the one the user typed (`with_settings`). And `askClient`, that
 # the outside client which started the run asks its own user the run's approvals (WP-137), which only the daemon's
-# own MCP server sends (`MCP_FIELDS`). And `quick`, that the run is a quick ask's: sent by a window on the chat that
+# own MCP server sends (`MCP_FIELDS`), as it does an agent's `startedFor`. And `quick`, that the run is a quick ask's: sent by a window on the chat that
 # makes the session, and written by the daemon into every later run of that session (`engine`, `is_quick`).
 COMMON: dict = {
     'kind': _is_text, 'supersedes': _strings,
@@ -635,7 +640,7 @@ DAEMON_FIELDS = ('settings', 'profile', 'typed', 'cacheHourHosts')
 # a folder (WP-230).
 COMMAND_FIELDS = ('canAnswer', 'askWindow', 'yes', 'keep', 'runGrants')
 # What only a run of the `mcp` profile may carry: the daemon's own MCP server, in process, alone starts one (`engine`).
-MCP_FIELDS = ('askClient',)
+MCP_FIELDS = ('askClient', 'startedFor')
 # A model's reply as a chat asks for it. `keepAlive` is how long the host keeps the model loaded after (seconds,
 # or the host's own form such as "5m"); `logprobs` asks for each token's log probability, and `topLogprobs` for
 # that many alternatives to each.
@@ -698,10 +703,12 @@ KINDS: dict = {
     # are, each checked as the run starts (`agent.loop.AgentKind.refuse`). `skills` (WP-303): whether the run has skills
     # and what is chosen for each by name (`skill_choice`), filled from the session too. `loadSkills` (WP-304): the
     # skills loaded for this run alone, by name, the one `/name` at the message's head names among them, which the engine
-    # adds; no session keeps it and none fills it, and no sub-agent's record has it.
+    # adds; no session keeps it and none fills it, and no sub-agent's record has it. `startedFor` (WP-360): of a run an
+    # outside MCP client started, that client's name and the agent's, each on one line, which the daemon's MCP server
+    # writes from the connection and the person's setting, and never from what the client asks (`started_for`).
     'agent': ({'target': _is_target, 'system': CHAT['system'], 'thinking': CHAT['thinking'], **SPEED, **VERBOSITY,
                'tools': _strings, 'preset': _is_text, 'folder': _is_text, 'allowedFolders': _strings, 'runGrants': _is_run_grants,
-               'agentRecipes': _strings, 'skills': reads_skills, 'loadSkills': reads_loads,
+               'agentRecipes': _strings, 'skills': reads_skills, 'loadSkills': reads_loads, 'startedFor': _is_started_for,
                'environment': lambda v: isinstance(v, dict) and all(isinstance(i, str) for i in v.values())}, ()),
     # A recipe's run (`agent.player`): a stored recipe by its `recipeId` or its `recipeName`, or a `document` carried
     # whole, exactly one of the three, and its variables' `values` (a file variable's, `attachment#k`: the k-th file
@@ -808,6 +815,15 @@ def asks_client(record: Any) -> bool:
     """Whether a run's kept record says its outside client asks its own user the run's approvals (`askClient`, on a
     run of the `mcp` profile): no window or notification is asked, and only that client answers."""
     return isinstance(record, dict) and profile_of(record) == 'mcp' and record.get('askClient') is True
+
+
+def started_for(record: Any) -> Optional[tuple]:
+    """(the outside client's name, the agent's) of a run's kept record, for an agent's run a client started
+    (`startedFor`, on a run of kind `agent` and the `mcp` profile); None for any other."""
+    if not isinstance(record, dict) or record.get('kind') != 'agent' or profile_of(record) != 'mcp':
+        return None
+    found = record.get('startedFor')
+    return (found['client'], found['agent']) if isinstance(found, dict) and _is_started_for(found) else None
 
 
 def is_quick(record: Any) -> bool:

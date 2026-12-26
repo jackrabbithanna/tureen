@@ -1,5 +1,6 @@
 {
  "test_activity_window": 17.9,
+ "test_agent_allowance": 6.0,
  "test_agent_calls": 5.4,
  "test_agent_cost": 8.6,
  "test_agent_folders": 6.5,
@@ -76,7 +77,8 @@
  "test_library_calls": 18.7,
  "test_lmstudio": 11.3,
  "test_markdown": 9.7,
- "test_mcp_agent_runs": 110.0,
+ "test_mcp_agent_runs": 125.0,
+ "test_mcp_agents_page": 25.0,
  "test_mcp_bridge": 13.5,
  "test_mcp_client_conformance": 17.2,
  "test_mcp_client_documentation": 5.9,

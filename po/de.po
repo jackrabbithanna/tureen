@@ -17852,3 +17852,200 @@ msgstr "Agenten, die MCP-Clients starten dürfen"
 #: src/settings_registry.py
 msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
 msgstr "Die gespeicherten Agenten, die Programme starten dürfen, die Tureen über MCP erreichen, jeder in den für ihn gewählten Ordnern."
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "Ein Client ohne Namen"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}: {agent} fragt"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "Ein MCP-Client kann einen Agenten, den Sie hier erlauben, mit einer Aufgabe in eigenen Worten starten. Der Agent arbeitet in den Ordnern, die Sie für ihn wählen, mit seinen eigenen Werkzeugen und Modellen, und fragt in Tureen, wie er es bei Ihnen tut. Zu Beginn ist keiner erlaubt."
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "{client} hat {agent} gestartet; der Agent fragt:"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first} und {last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "Dateien lesen ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "Dateien ändern ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "Befehle ausführen ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "Git verwenden ({tools})"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "Ein Client kann ihn mit seinen anderen Werkzeugen arbeiten lassen, darunter denen externer MCP-Server. Er hat kein Werkzeug von Tureen für Dateien oder Befehle."
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "Ein Client kann ihn mit seinen anderen Werkzeugen arbeiten lassen. Er erreicht keine Dateien und führt keine Befehle aus."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "Ein Client kann ihn in {folder} und in {count} weiteren Ordner Folgendes tun lassen: {what}."
+msgstr[1] "Ein Client kann ihn in {folder} und in {count} weiteren Ordnern Folgendes tun lassen: {what}."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "Ein Client kann ihn in {folder} Folgendes tun lassen: {what}."
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "In diesem Ordner ändert er Dateien, ohne Sie zu fragen."
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "Nach einem Befehl, der abgeschottet und ohne Netzwerk läuft, wird nicht gefragt."
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "Sein Modell gehört nicht zu den Modellen, die MCP-Clients verwenden dürfen, daher werden seine Läufe abgelehnt. Fügen Sie es unter „Modelle“ hinzu, oder wählen Sie für den Agenten ein anderes."
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "jedes Modell"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "jedes Modell von {0}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{model} auf {host}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "Unteragenten"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "das Werkzeug {names}"
+msgstr[1] "die Werkzeuge {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "das Modell {names}"
+msgstr[1] "die Modelle {names}"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "die in Tureen eingeschalteten Skills"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "den Skill {names}"
+msgstr[1] "die Skills {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "das Rezept {names}"
+msgstr[1] "die Rezepte {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "{count} weiteres"
+msgstr[1] "{count} weitere"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "Geändert, seit Sie ihn erlaubt haben: Er hat jetzt auch {what}. Clients können ihn erst starten, wenn Sie ihn wieder erlauben."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "{folder} ist nicht mehr für Agenten freigegeben. Clients können ihn erst starten, wenn Sie den Ordner wieder freigeben oder einen anderen wählen."
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "Seine Werkzeugaufrufe haben kein Limit, daher können Clients ihn nicht starten. Legen Sie zuerst ein Limit für ihn oder für MCP-Clients fest."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "Einen Agenten erlauben"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "{0} bearbeiten"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "Erlauben"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "Agent und Arbeitsordner"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "Der Lauf eines Clients ist nie ohne Limit für Werkzeugaufrufe, arbeitet höchstens {minutes} Minuten, und jeder Client hat nur einen zur selben Zeit."
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "Geben Sie zuerst einen Ordner für Agenten frei."
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "Jeder Agent, den Sie gespeichert haben, ist schon erlaubt."
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "Speichern Sie zuerst einen Agenten im Tab „Agenten“."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "Einen Agenten erlauben …"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "Wieder erlauben"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "Bearbeiten …"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "{0} entfernen"

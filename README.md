@@ -153,7 +153,8 @@ Editors, coding assistants, and other agents can use Tureen's tools over the Mod
 - `tureen mcp` over standard input and output, or HTTP on `127.0.0.1` with a token, which is off until you switch it on
 - Choose which tools and which models outside clients may use
 - Calls to paid hosts and to web pages are asked about in Tureen's window
-- No tool offered to outside clients changes your files or runs a command
+- Let a client start a saved agent of yours, in folders you choose; none can until you allow it
+- Nothing a client does changes your files or runs a command unless you allow an agent that can
 
 [Read more →](documentation/mcp-server.md)
 
