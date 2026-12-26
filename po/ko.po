@@ -16773,3 +16773,20 @@ msgstr[0] "바뀐 스킬 {0}개를 휴지통으로 옮기지 못해 삭제했습
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "스크립트 허용됨"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "{0}~{1}페이지"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "인용:"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "인용됨"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "인용된 글이 여기서 잘렸습니다."

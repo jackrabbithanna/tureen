@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from gettext import gettext as _
 from typing import Any, Optional
 
+from .citations import file_names
 from .engine import events, records
 from .engine.records import OPEN, TERMINAL, supersedes
 from .history import QUICK
@@ -1045,6 +1046,18 @@ class RunDatabase(Repository):
         return {'messages': messages, 'runs': runs,
                 'events': [dict(item) for item in kept.events if item['run_id'] not in passed],
                 'given': {uid: place[1] for uid, place in kept.given.items()}}
+
+    def attachment_names(self, session_id, artifact_ids):
+        """The names of the files of `artifact_ids`, by id, as the user's messages of the session's runs name them
+        (`citations.file_names`); one no message names has none."""
+        wanted, found = set(artifact_ids), {}
+        with self._get_conn() as conn:
+            for row in conn.execute("""SELECT json_extract(event, '$.input.messages') AS given FROM run_events
+                    WHERE session_id=? AND type='RUN_STARTED' ORDER BY ordinal, sequence""", (session_id,)):
+                for message in json.loads(row['given']) if isinstance(row['given'], str) else ():
+                    named = file_names(message.get('content')) if isinstance(message, dict) else {}
+                    found.update({artifact: name for artifact, name in named.items() if artifact in wanted})
+        return found
 
     def newest_activity(self, session_id, activity_type, runs=None):
         """The newest activity of `activity_type` of a session's runs' first agents (no `subagentRunId`), among the

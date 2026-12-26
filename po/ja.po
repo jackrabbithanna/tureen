@@ -16769,3 +16769,20 @@ msgstr[0] "置き換えられた {0} 件のスキルはゴミ箱に移動でき�
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "スクリプトを許可"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "{0}～{1} ページ"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "引用:"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "引用あり"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "引用された文はここで切れています。"

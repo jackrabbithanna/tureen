@@ -17070,3 +17070,20 @@ msgstr[1] "Non è stato possibile spostare nel cestino {0} skill sostituite, che
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "script consentiti"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "Pagine da {0} a {1}"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "Citato:"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "Citato"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "Le parole citate sono tagliate qui."

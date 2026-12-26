@@ -181,10 +181,11 @@ from gi.repository import Gio
 
 from .. import flatpak, skill_choice
 from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, CannotSend, Spent, agui_tools, ask_model, asking,
-                        attached_kinds, calls_as_text, chat_title, check_target, close, context_of, counted, cut_reasoning,
-                        encoder, exported_runs, found_on_end, holds_files, page_figure, prepare, reads_documents, reply_cost,
-                        reply_figures, round_end, said_nothing, search_offered, summary_message, transcript,
-                        window_of, with_sizes, write_searches)
+                        attached_kinds, calls_as_text, chat_title, check_target, cited_on_end, close, context_of, counted,
+                        cut_reasoning, encoder, exported_runs, found_on_end, holds_files, page_figure, prepare,
+                        reads_documents, reply_cost, reply_figures, round_end, said_nothing, search_offered,
+                        summary_message, transcript, window_of, with_sizes, write_searches)
+from ..citations import Citable
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
@@ -983,6 +984,7 @@ class _Request:
     found: Any  # the latest summary it is built from (`agent.summary.Summary`), or None
     trimmed: Optional[int]  # what the newest trimming since that summary left (`agent.trimming.left`), or None
     warn: Any  # the call a stuck loop's warning is sent for with it, for it to be built again
+    citable: Citable  # the PDFs it holds, which its reply may cite
 
 
 def _calls_tools(connection, details) -> bool:
@@ -2026,9 +2028,10 @@ class AgentKind(RunKind):
                                        _loaded(stretch.connection, stretch.model, cancel))
             stretch.wire = capped(context, stretch.connection, stretch.wire, stretch.details, stretch.window)
             stretch.output = (stretch.wire.options or {}).get('num_predict') or 0
+        citable = Citable()
         prepared = prepare(self.app, context, said, stretch.wire, None, stretch.sees, stretch.first,
                            stretch.connection, stretch.model, reads_documents(stretch.connection, stretch.details),
-                           stretch.window)
+                           stretch.window, citable=citable)
         if not isinstance(prepared, tuple):
             return prepared
         messages, base = prepared
@@ -2042,7 +2045,7 @@ class AgentKind(RunKind):
         def given(messages):
             return carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model)
         return _Request(messages, dict(base, **{CONTEXT: size.figures(), NEAR_FULL: True if near else None}), size,
-                        failed, again, notes, given, found, trimming.left(details, found, owner), warn)
+                        failed, again, notes, given, found, trimming.left(details, found, owner), warn, citable)
 
     @staticmethod
     def _exact(context, stretch, messages, size, cancel) -> Optional[int]:
@@ -2417,7 +2420,8 @@ class AgentKind(RunKind):
             reply.end(FAILED if failure else COMPLETE, error=failure, metrics=metrics or None,
                       doneReason=done.get('done_reason'), cost=ev.cost(cost) if cost is not None else None,
                       cutCalls=cut or None, **{AGAIN: mark, CALLS_AS_TEXT: True if cutting else None,
-                                               stuck_loops.WARNED: warn}, **found_on_end(done))
+                                               stuck_loops.WARNED: warn}, **found_on_end(done),
+                      **cited_on_end(context, reply, done, request.citable))
             # Each search the host made is a call of the run's, written after the fact and counted.
             write_searches(app, context, reply, done)
         if failure:

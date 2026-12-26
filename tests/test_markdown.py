@@ -3,6 +3,7 @@ from html.parser import HTMLParser
 import importlib.util
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
 
 from unittest import mock
@@ -21,7 +22,7 @@ class Label:
 
 def render(text):
     label = Label()
-    MarkdownView._update_text_block(None, label, text)
+    MarkdownView._update_text_block(SimpleNamespace(_linked=lambda markup: markup), label, text)  # no citations
     return label.markup
 
 

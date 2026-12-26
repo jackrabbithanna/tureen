@@ -23,7 +23,7 @@ A variable is a value given each time the recipe runs, written `{{name}}` where 
 | `choice` | One of its choices, which the recipe lists | Optional, one of the choices |
 | `file` | A file sent with the run | Never, so that a recipe never reads a file its author chose |
 
-A variable with no default must be given a value. In a step, an argument whose whole value is one placeholder takes the variable's value with its type: `{"count": "{{count}}"}` sends a number. Inside other text, the value is put in as text. A file variable is sent as the file itself in a step, and is named by its file's name in a prompt; a prompt's file that is a PDF goes to the model as a document, so its model must read documents (see [Attaching a PDF](chats.md#attaching-a-pdf)).
+A variable with no default must be given a value. In a step, an argument whose whole value is one placeholder takes the variable's value with its type: `{"count": "{{count}}"}` sends a number. Inside other text, the value is put in as text. A file variable is sent as the file itself in a step, and is named by its file's name in a prompt; a prompt's file that is a PDF goes to the model as a document, so its model must read documents (see [Attaching a PDF](chats.md#attaching-a-pdf)). On an Anthropic host the run's replies then say which pages they cite (see [Citations](chats.md#citations)), unless the recipe asks for structured output.
 
 A step can also use what an earlier step made, by its handle: `{{text#1}}` in text puts in the first text this run's steps stored, and `{"ref": "image#1"}` as a value passes the first image. A recipe's handles count only what its own steps stored, whatever the session held before.
 

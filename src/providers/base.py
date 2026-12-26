@@ -58,6 +58,10 @@ class Capabilities:
     # 'documents')`); `page_tokens` is what one page is counted as in the context's measure, by the type's own figure.
     documents: bool = False
     page_tokens: int = 0
+    # Says of a reply's text which words cite which page of a PDF, or which passage of a search (`passages`), for a model
+    # whose details say it does (`supports(details, 'citations')`): on the last chunk (`citations`), by the place of each
+    # among those the request held (`documents_of`, `passages_of`).
+    citations: bool = False
     # Says how many tokens a request holds before it is sent (`Provider.count`), for every chat model it lists.
     exact_count: bool = False
     # Sampling options one model does not take, by the names in a WireOptions. No provider lacks them.
@@ -125,6 +129,20 @@ def host_search(tools):
 def function_tools(tools):
     """A request's `tools` without the host's search: the functions alone."""
     return [tool for tool in tools or () if not (isinstance(tool, dict) and tool.get('type') == WEB_SEARCH)]
+
+
+def documents_of(messages):
+    """The PDFs of a request's `messages` in the order a host counts them: the messages', and each message's own. By this
+    order alone is a citation's place turned into the PDF it is of."""
+    return [document for message in messages if message.get('role') not in ('system', 'assistant', 'tool')
+            for document in message.get('documents') or ()]
+
+
+def passages_of(messages):
+    """The passages of a search a request's `messages` hold apart from their text (`knowledge.augmented_messages`), in the
+    order a host counts them, as `documents_of` has the PDFs."""
+    return [passage for message in messages if message.get('role') not in ('system', 'assistant', 'tool')
+            for passage in message.get('passages') or ()]
 
 
 # The sampling options without a flag, and the names the options panel gives them.

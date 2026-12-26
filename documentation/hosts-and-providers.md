@@ -43,6 +43,7 @@ Host records keep their name and address labels, validate the address as you typ
 | [PDFs sent as the file](chats.md#sent-as-the-file), to a model that reads them | | | | | | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [Web search by the host](chats.md#web-search-by-the-host) | | | | | | ✓ | | | ✓ | ✓ |
 | [An exact count of a request](chats.md#an-exact-count) | | | | | | ✓ | | | | |
+| [Citations of PDFs and sources](chats.md#citations) | | | | | | | | | ✓ | |
 | [Another model answers a declined request](chats.md#a-request-the-model-declines) | | | | | | | | | ✓ | |
 
 Model names come directly from each host. Image input, tool calling, and thinking controls follow each model's reported capabilities. OpenAI-compatible servers don't report these, so Tureen doesn't check them there; hosts without capability metadata keep manual image support, marked as unknown. If a tab uses a setting the selected host can't take, such as structured output on Ollama Cloud or Temperature on an Anthropic host, Tureen names it instead of sending the request. The setting stays saved in the tab for hosts that support it.
@@ -95,6 +96,7 @@ A provider's server sizes the model's context to the memory that is free, so a m
 - **A cap is always sent,** since the host refuses a request without one: **Maximum output tokens** where it is set, else the model's own most.
 - **Thinking** is offered by model. **Off** is missing on models whose thinking cannot be turned off. **Model default** asks for the host's adaptive thinking, with a summary, on every model that has it, so such a model thinks also where its own default is not to; choose **Off** for none. A model the list does not describe offers **Model default** alone.
 - **Structured output** takes a JSON Schema only: see [Structured output](structured-output.md#on-anthropic-and-google-gemini-hosts).
+- **Citations.** A reply says which page of a PDF and which passage of your sources it cites: see [Citations](chats.md#citations). A PDF is sent without its file's name.
 - **Speed.** Three models have a fast speed: see [Speed](#speed).
 - **A declined request.** A model may decline to answer, and the host may then let another of its models answer: see [A request the model declines](chats.md#a-request-the-model-declines). The host editor's switch **Let another model answer a declined request** is shown for this type alone, and is on for a new host.
 - **The cache of an agent's run** can be kept for an hour and not five minutes, by the host editor's switch **Keep an Agent Run’s Cache for an Hour**, shown for this type alone and off for a new host: see [A cache kept for an hour](#a-cache-kept-for-an-hour).

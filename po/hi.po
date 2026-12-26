@@ -17000,3 +17000,20 @@ msgstr[1] "बदले गए {0} स्किल कूड़ेदान म�
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "स्क्रिप्ट की अनुमति है"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "पृष्ठ {0} से {1}"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "उद्धृत:"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "उद्धृत"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "उद्धृत शब्द यहाँ काट दिए गए हैं।"

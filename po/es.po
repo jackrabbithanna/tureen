@@ -17071,3 +17071,20 @@ msgstr[1] "{0} habilidades reemplazadas no se pudieron mover a la papelera y se 
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "scripts permitidos"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "Páginas {0} a {1}"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "Citado:"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "Citado"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "Las palabras citadas se cortan aquí."

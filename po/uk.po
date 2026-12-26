@@ -17139,3 +17139,20 @@ msgstr[2] "{0} замінених навичок не вдалося перем�
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "скрипти дозволено"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "Сторінки {0}–{1}"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "Процитовано:"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "Процитовано"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "Процитовані слова тут обрізано."

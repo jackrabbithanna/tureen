@@ -15,8 +15,8 @@ IMAGE_BYTES = 50 * 1024 * 1024
 RAW_BYTES = 256 * 1024
 # A PDF's media type: a chat sends one as a document, to a host and model that read them.
 PDF = 'application/pdf'
-# The name every PDF is sent to a model's host under, where the host takes one: a stored attachment keeps no name of the
-# person's file.
+# The name every PDF is sent to a model's host under, where the host takes one: the name of the person's
+# file is kept with their message (`chat_run.request_message`), and sent to no host.
 FILE_NAME = 'document.pdf'
 # The most a PDF page's content holds, decompressed, for its text to be taken out; and how long a command looks for a
 # page with a text (`is_scan`) before it leaves that to the run.

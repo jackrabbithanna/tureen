@@ -17105,3 +17105,20 @@ msgstr[1] "{0} ersetzte Skills konnten nicht in den Papierkorb verschoben werden
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "Skripte erlaubt"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "Seiten {0} bis {1}"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "Zitiert:"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "Zitiert"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "Die zitierten Worte sind hier gekürzt."

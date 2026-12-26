@@ -8,7 +8,7 @@ said on standard error, and `--json` gives the call's result, its `nextCursor` w
 
 `history show ID` reads the session (`sessions/get`) and its runs (`sessions/read`, a page of `run_words.PAGE` runs
 at a time, from the end) and prints each run as the reader folds its events (`reader.SessionReader.fold`): its prompt and
-reply in full; reasoning, a tool call and its result each summarised on one line (a call's name, how it ended, its
+reply in full, one that cites documents or passages with its `[1]` and what each cites under it; reasoning, a tool call and its result each summarised on one line (a call's name, how it ended, its
 arguments as the terminal's approver cuts them); a file's change (its path and counts), a command (and how it ended) and a git operation each on a line of their own
 (`runner.ran_words`, as a run says them as it goes); the notes a run gives a person (uncommitted changes where it
 started, the other edit format), each a line; a decision's state, its questions and the answers; an image's
@@ -443,9 +443,22 @@ class Shown:
             label = _('Reply from {0}:').format(summary(fields['name']))
         else:
             label = _('Reply:')
-        text = block(str(fields.get('text') or ''), lead + INDENT)
+        said, found = str(fields.get('text') or ''), []
+        ours = (fields.get('metadata') or {}).get('tureen')
+        if fields.get('role') != 'user' and isinstance(ours, dict) and ours.get('citations'):
+            from .. import citations
+            found = citations.marks(said, ours['citations'])
+            said = citations.numbered(said, found)
+        text = block(said, lead + INDENT)
         if text:
             made += [lead + label, *text]
+        if found:
+            # What its `[1]` cite, a line each, and the words quoted.
+            made.append(lead + _('Cited:'))
+            for number, heading, url, quotes in citations.listed(found):
+                made.append(lead + INDENT + cell_text(' · '.join(filter(None, (f'[{number}] {heading}', url)))))
+                for words, cut_off in quotes:
+                    made += block(words.strip() + (' […]' if cut_off else ''), lead + INDENT * 2)
         made += [lead + _('Attached: {0}').format(self.artifact(artifact)) for artifact in fields.get('artifacts') or []]
         return made
 

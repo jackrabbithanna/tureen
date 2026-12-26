@@ -4,6 +4,7 @@ import copy
 import json
 import re
 
+from .citations import listed, marks, numbered
 from .decision import EDGES, parse_questions, parse_result
 from .image_generation import LABELS, media_type
 from .run_words import plan_markdown
@@ -146,6 +147,23 @@ def _image_run(run):
     return parts
 
 
+def _escaped(text) -> str:
+    """Words that are no markup, a file's or a passage's, as Markdown holds them as they are."""
+    return re.sub(r'^(\s*\d+)\.', r'\1\\.', re.sub(r'([\\`*_{}\[\]()<>#+!|~$&=-])', r'\\\1', str(text)), flags=re.M)
+
+
+def _cited(found) -> list:
+    """The list under a reply that cites (`citations.marks`): a number for each `[1]` of its text, what it cites, and the
+    words quoted."""
+    parts = []
+    for number, heading, url, quotes in listed(found, translated=False):
+        parts += [f'{number}. {_escaped(heading)}' + (f' · <{url}>' if url and not re.search(r'[\s<>]', url) else ''), '']
+        for words, cut in quotes:
+            lines = (words.strip() + (' […]' if cut else '')).splitlines()
+            parts += ['   > ' + _escaped(line) if line.strip() else '   >' for line in lines] + ['']
+    return parts
+
+
 def _heading_name(name) -> str:
     """A name a model chose (a sub-agent's), as a Markdown heading holds it: one line, with no character that
     Markdown reads as markup."""
@@ -196,7 +214,8 @@ def export_markdown(snapshot):
             content = 'Old tool results trimmed to make room: {}, about {} tokens became about {}.'.format(
                 ', '.join(each['handle'] for each in message['trimmed'].get('results') or ()), tokens.get('results'),
                 tokens.get('lines'))
-        parts += ['## ' + heading, '', content, '']
+        found = marks(content, (message.get('response_metadata') or {}).get('citations')) if message['role'] == 'assistant' else []
+        parts += ['## ' + heading, '', numbered(content, found) if found else content, '', *_cited(found)]
         tokens = (message.get('summary') or {}).get('tokens') if message['role'] == 'summary' else None
         if isinstance(tokens, dict):
             # One made before the context was full: asked for, or Autocompact's (`agent.summary.EARLY`).

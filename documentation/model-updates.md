@@ -173,6 +173,13 @@ These rules hold for the whole task:
 - **Check:** Anthropic's list and the documentation. Free.
 - **Held by:** `tests/test_anthropic.py`, `tests/fixtures/anthropic_models.json`.
 
+**`anthropic-citations`: what a reply cites.** `src/providers/anthropic.py`: `CITING`, `CITED`
+- **Holds:** which models cite is read from the list (`capabilities.citations.supported`), so no table names them; the citation types read and the field of each that counts the request's documents or passages; that documents ask for citations all or none, and none beside an output format (measured on 2026-12-26). The end of a citation's pages is the page after the last.
+- **When stale:** a citation of a type not named is left out of a reply's record, or a request that asks for them is refused.
+- **Truth:** Anthropic's page on citations and on search results; a streamed reply about a PDF of two pages, for the types, the counts and the end page.
+- **Check:** the documentation. Free; a reply about a PDF is paid.
+- **Held by:** `tests/test_citations.py`, `tests/fixtures/anthropic_models.json`; the user's page [Citations](chats.md#citations).
+
 **`anthropic-documents`: a PDF's measure and limits.** `src/providers/anthropic.py`: `PAGE_TOKENS`, `MOST_PAGES`, `NARROW_PAGES`, `WIDE_CONTEXT`, `MOST_REQUEST`
 - **Holds:** 1,600 tokens a page ("1,580 measured for a page of text on Haiku 5.5"), 600 pages, 100 under a context of 1,000,000, 128 MB a request, "by the documentation".
 - **When stale:** a PDF is refused before it is sent that the host would take, or the reverse.
@@ -488,6 +495,7 @@ These state a figure, a price or a model's name, and change with the rows they f
 | [Agent runs](agents.md#limits) | the reply cap and the result table, 4,096 where a context is not known | `output-cap`, `result-limit`, `openai-limits` |
 | [Files, commands and git](os-agent.md#what-a-tool-gives-a-model) | what each file tool gives by context | `result-limit` |
 | [Tool calling playground](tool-calling.md#results-of-tureens-tools-in-a-chat) | 4,096 where a context is not known | `result-limit` |
+| [Chats and responses](chats.md#citations) | every current Claude model cites, and none beside a JSON Schema | `anthropic-citations` |
 | [Chats and responses](chats.md#attaching-a-pdf) | tokens a page and each host's PDF limits | `openai-documents`, `anthropic-documents`, `gemini-documents`, `gateway-documents` |
 | [Chats and responses](chats.md#web-search-by-the-host) and [Agent runs](agents.md#web-search-by-the-host) | the OpenAI model that cannot search | `openai-search` |
 | [Image generation](images.md#on-a-google-gemini-host) | Gemini's image models, ratios, references and sizes | `gemini-image-models` |

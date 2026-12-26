@@ -16752,3 +16752,20 @@ msgstr[0] "{0} 个被替换的技能无法移到回收站，已被删除。"
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "已允许脚本"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "第 {0} 至 {1} 页"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "引用："
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "已引用"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "引用的文字在此处截断。"

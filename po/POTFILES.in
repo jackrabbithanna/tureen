@@ -27,6 +27,7 @@ src/ai_bubble.ui
 src/attach_failure.py
 src/bubbles.py
 src/chat_run.py
+src/citations.py
 src/cli/agents.py
 src/cli/approver.py
 src/cli/bridge.py
@@ -173,6 +174,7 @@ src/web_store.py
 src/widgets/chat_input.py
 src/widgets/chat_input.ui
 src/widgets/chat_view.py
+src/widgets/citation_popover.py
 src/widgets/collection_views.py
 src/widgets/comparison_view.py
 src/widgets/decision_answers.py

@@ -76,7 +76,7 @@ from ..engine.errors import EngineError
 from ..engine.reader import Added, Changed, Follower, SessionReader
 from ..markdown_view import MarkdownView
 from ..notifications import UNSAFE_CODES, plain
-from .. import run_words, too_long
+from .. import citations, run_words, too_long
 from .compact_undo import UndoButton
 from .feedback import copy_text
 from .json_view import code_view
@@ -647,10 +647,13 @@ class AssistantRow(RowWidget):
             if found is not None:
                 self.found.append(found)
         self.found.set_visible(found is not None)
-        shown = (self.row.id, fields.get('text') or '', bool(fields.get('open')) and not fields.get('ended'))
+        streaming = bool(fields.get('open')) and not fields.get('ended')
+        cited = None if streaming else _ours(fields).get(citations.CITATIONS)
+        shown = (self.row.id, fields.get('text') or '', streaming, cited)
         if shown != self._text:
             self._text = shown
-            self.view.update(shown[1], streaming=shown[2])
+            # What it cites is marked once it is complete; Copy Answer copies the text without the marks.
+            self.view.update(shown[1], streaming=streaming, marks=citations.marks(shown[1], cited))
             _tighten(self.view)
         self.copy.set_visible(not shown[2] and bool(shown[1]))
         own = too_long.refusal(_ours(fields)) if 'refused' not in said else None

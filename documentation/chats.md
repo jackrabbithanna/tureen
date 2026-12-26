@@ -195,11 +195,27 @@ Switch on **Autocompact in chats** under **Compact Limits** on the **Tools** pag
 
 - **Markdown and code**: responses render Markdown, with code syntax highlighting from GTKSourceView 5. Copy actions keep literal code, including fenced Markdown. **Preview Markdown** is an optional rendering of that source.
 - **Links**: in a reply from any host, only an address that begins `http://` or `https://` is a link. Any other, such as a file's, a mail address or a path, is shown as its words alone.
+- **Citations**: on an **Anthropic** host, a finished reply about a PDF or your Knowledge sources can carry small numbered marks that open the words it rests on: see [Citations](#citations).
 - **Thinking**: models that think show their reasoning separately from the answer, with thinking controls that depend on the model. On **Anthropic** and **Google Gemini** hosts, **Off** is not offered on a model whose thinking cannot be turned off, and **Model default** means what the host makes of it: on Anthropic the host's adaptive thinking, also on a model whose own default is none; on Google Gemini the model's own default. See [Anthropic](hosts-and-providers.md#anthropic) and [Google Gemini](hosts-and-providers.md#google-gemini).
 - **Statistics**: expand the details below an answer for generation statistics, including cached prompt tokens, the finish reason, tokens per second, and logprobs when requested. On a host that caches, **Cached: … tokens** is the part of the prompt read from the cache and **Written to cache: … tokens** the part written to it (see [Prompt caching](hosts-and-providers.md#prompt-caching)); **Web searches: …** counts the host's searches, **Speed: …** says what speed served a reply that **Fast** was asked for (see [Speed](#speed)); and **Answered by: …** names the model that answered in place of the one asked.
 - **Stop**: stop a response at any time. The partial answer is kept in the chat history. Pending history writes finish before the application quits.
 - **A reply cut off as the model reasoned**: a reply that is only reasoning, cut off at its length limit before the model said anything, fails the turn at once and says why: **The reply was cut off at its length limit of 300 tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off.** The number is the chat's **Maximum output tokens**; where the chat set none, the words say the host cut it off. Where the reasoning held tool calls written as text, the words add that Tureen does not run them. The model is not asked again by itself. A single response ends the same way, quick ask says it with **Retry**, and `tureen chat` prints it and ends with status 1. A reply cut off after it said something is kept as an answer cut short, its finish reason `length`.
 - **Long answers**: chat bubbles resize with the window. API details wrap, while code keeps its formatting and scrolls horizontally only when a line is wider than the window.
+
+### Citations
+
+On an **Anthropic** host, a model says which words of its reply rest on which page of a PDF or which passage of your [Knowledge](knowledge.md) sources. Every current Claude model does. Such words are followed by a small numbered mark, such as `[1]`, once the reply is complete.
+
+- **Press a mark**, or move to it with the keyboard and press Enter, to see what it cites: the file's name and its page or pages, or the source's title, its number in **Sources used** and its web address, and below them the words quoted. They are shown as plain text and can be selected. Escape closes it.
+- **The numbers** count the places cited, in the order they first come: the same page of the same PDF has the same number throughout a reply.
+- **Sources used** says **Cited** beside each source the reply cites.
+- **A PDF of an earlier turn** can be cited too, as long as it is still sent with the chat. The file's name is kept on your computer and is not sent to Anthropic; a PDF whose name Tureen does not know, such as one of a draft restored after a restart, is called **PDF**.
+- **In a run**: an agent's reply is marked the same way where its [recipe](recipes.md) sent a PDF. A PDF the agent reads with a tool is not cited, and neither is what it finds with a search of your sources.
+- **Copy Answer** copies the reply without the marks. An export as Markdown and `tureen history show` have `[1]` in the text and a list of what each number cites under it, with the words quoted; an export as JSON has the whole record.
+- **Not with structured output**: Anthropic takes no citations beside a JSON Schema, so none are asked for. Comparisons, model conversations, single responses and quick ask show none either.
+- **What is kept**: at most 200 citations of a reply, 2,000 characters of each and 64 KiB of quoted words in all. Words cut short say so.
+
+A citation says where the model took its words from. It does not say that the document is right, or that the reply read it well.
 
 ### A request the model declines
 

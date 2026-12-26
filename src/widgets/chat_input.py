@@ -742,6 +742,11 @@ class ChatInput(Gtk.Box):
         """The pages of each PDF the draft holds, by its base64, where they were counted."""
         return {image: self._document(image)[1] for image in self.restored_images if is_document(image)}
 
+    def document_names(self):
+        """The file's name of each PDF the draft holds, by its base64, where it is known: not of one restored from a
+        draft, which keeps none."""
+        return {image: known[0] for image, known in self.documents.items() if known[0] and image in self.restored_images}
+
     def document_tokens(self):
         """The tokens the text of each PDF the draft holds is estimated at, by its base64, where it goes as its text and
         that is known."""
@@ -839,15 +844,20 @@ class ChatInput(Gtk.Box):
         self.restored_images.extend(images)
         self.update_image_preview()
 
-    def restore_images(self, images, pages=None):
+    def restore_images(self, images, pages=None, names=None):
         """Hold `images` (base64) in place of what the draft held; `pages`, a PDF's stored count by its base64,
-        where the daemon gave one: one with none is counted on a worker (`_document`)."""
+        where the daemon gave one: one with none is counted on a worker (`_document`); `names`, the PDFs' files', where a
+        message being edited gave them."""
         self._image_generation += 1
         self.selected_image_paths = []
         self.restored_images = list(images)
         for image, count in (pages or {}).items():
             if image in self.restored_images and self.documents.get(image, ('', None))[1] is None:
                 self.documents[image] = (self.documents.get(image, ('', None))[0], count)
+        for image in self.restored_images if names else ():
+            if names.get(image) and is_document(image):
+                known = self._document(image)
+                self.documents[image] = (known[0] or names[image], known[1])
         self.update_image_preview()
 
     def update_image_preview(self) -> None:

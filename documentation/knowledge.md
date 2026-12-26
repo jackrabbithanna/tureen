@@ -113,6 +113,8 @@ Retrieval defaults to six passages and an 8,000-character source budget, with no
 
 The model is instructed to favor the supplied sources, cite passages when the response format allows it, and say when evidence is missing. This does not guarantee factual accuracy or that citations are followed.
 
+On an **Anthropic** host the passages of a chat's turn are sent as sources the host itself keeps track of, and the reply is marked with numbers that open the passage each part rests on (see [Citations](chats.md#citations)); the model is then not asked to write labels such as `[S1]`. With a JSON Schema, and on every other host, the passages go in the message's text as described above.
+
 ### Similarity measures
 
 | Measure | Closest match | Optional cutoff |

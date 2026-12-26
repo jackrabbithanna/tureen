@@ -17018,3 +17018,20 @@ msgstr[1] "Değiştirilen {0} beceri çöpe taşınamadı ve silindi."
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "betiklere izin verildi"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "Sayfa {0} ile {1} arası"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "Alıntılananlar:"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "Alıntılandı"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "Alıntılanan sözler burada kesildi."

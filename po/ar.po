@@ -17324,3 +17324,20 @@ msgstr[5] "تعذّر نقل {0} مهارة مستبدلة إلى المهملا
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "النصوص البرمجية مسموح بها"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "الصفحات من {0} إلى {1}"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "ما استُشهد به:"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "استُشهد به"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "قُطعت الكلمات المقتبسة هنا."

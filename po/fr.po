@@ -17106,3 +17106,20 @@ msgstr[1] "{0} compétences remplacées n’ont pas pu être déplacées vers la
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "scripts autorisés"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "Pages {0} à {1}"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "Cité :"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "Cité"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "Les mots cités sont coupés ici."

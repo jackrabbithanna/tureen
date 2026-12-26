@@ -18507,3 +18507,20 @@ msgstr[1] ""
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr ""
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr ""
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr ""
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr ""
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr ""

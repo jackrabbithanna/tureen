@@ -43,7 +43,7 @@ from typing import Optional
 import jsonschema
 from gi.repository import Gio
 
-from . import pdf_text
+from . import citations, pdf_text
 from .artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from .context import estimate_context
 from .engine import events as ev
@@ -51,7 +51,7 @@ from .engine import reader as rd
 from .engine import records as rec
 from .engine.run import RunKind
 from .knowledge import augmented_messages, validate_rag
-from .providers.base import THOUGHT_BY
+from .providers.base import THOUGHT_BY, documents_of
 from .providers import (ProviderError, RequestCancelled, carried_for, failure_code, sent_speed, sent_verbosity,
                         supports, too_long, validate_url)
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
@@ -275,24 +275,26 @@ def settings_from_record(record):
     return RequestSettings(target=target_of(record), wire=wire, view=view)
 
 
-def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None):
+def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None, names=None):
     """The message of a turn: its prompt as text, then each attachment, an artifact's (id, media type), by its
-    URL. `draft` is the (id, revision) of the draft it was written in."""
+    URL, with its file's name where `names` has one by its id: kept here, and sent to no model's host. `draft` is the
+    (id, revision) of the draft it was written in."""
     parts = [rec.text_part(prompt)] if prompt else []
-    parts += [rec.url_part(artifact_url(artifact_id), media_type) for artifact_id, media_type in attachments]
+    parts += [rec.url_part(artifact_url(artifact_id), media_type, (names or {}).get(artifact_id))
+              for artifact_id, media_type in attachments]
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, parts, context_id=context_id,
                        metadata=rec.draft_metadata(*draft) if draft else None)
 
 
 def send_params(settings, prompt, attachments=(), context_id=None, draft=None, supersedes=None, tool_names=None,
-                quick=False):
+                quick=False, names=None):
     """`SendMessage` params that start a turn in the session `context_id`, or in a new one; `tool_names` are the
-    tools of Tureen's the turn's model may call. With `quick`, the new session is a quick ask's (`quick`), which no
+    tools of Tureen's the turn's model may call, `names` the attachments' files' (`request_message`). With `quick`, the new session is a quick ask's (`quick`), which no
     list shows; a later turn in it needs no mark."""
     record = request_record(settings, supersedes, tool_names)
     if quick:
         record['quick'] = True
-    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft), record)
+    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft, names=names), record)
 
 
 def _asker(item: dict):
@@ -349,21 +351,27 @@ def turn_of(tree):
     return asked.get('text', ''), attachments, uids
 
 
+def names_of(tree):
+    """The names of the files one run's message attached, by their artifacts' ids, of those it names."""
+    asked = (rd.find(tree, rd.MESSAGE, role='user') or {}).get('fields', {})
+    return citations.file_names(asked.get('parts'))
+
+
 def regenerate_params(settings, turns, context_id, tool_names=None):
     """A new run asking the first of `turns` (the trees of the current runs from that one on, every one of
     them) again: it repeats the prompt and its attachments and replaces their messages (a chat's Run Again).
     Tureen's tools are those `tool_names` names, else the first turn's."""
     prompt, attachments, _uids = turn_of(turns[0])
-    return edit_params(settings, turns, prompt, attachments, context_id, tool_names)
+    return edit_params(settings, turns, prompt, attachments, context_id, tool_names, names_of(turns[0]))
 
 
-def edit_params(settings, turns, prompt, attachments, context_id, tool_names=None):
-    """A new run asking `prompt` with `attachments` in place of the first of `turns` and all after it (a chat's
+def edit_params(settings, turns, prompt, attachments, context_id, tool_names=None, names=None):
+    """A new run asking `prompt` with `attachments` (`names`, their files') in place of the first of `turns` and all after it (a chat's
     Edit). Tureen's tools switched on are those `tool_names` names, else those the first of `turns` had."""
     supersedes = [uid for tree in turns for uid in turn_of(tree)[2]]
     if tool_names is None:
         tool_names = tool_names_of(turns[0]['fields'].get('request') or {})
-    return send_params(settings, prompt, attachments, context_id, supersedes=supersedes, tool_names=tool_names)
+    return send_params(settings, prompt, attachments, context_id, supersedes=supersedes, tool_names=tool_names, names=names)
 
 
 def whole_tail(named, turns):
@@ -513,6 +521,12 @@ def window_of(connection, details, options, sizes, loaded=None) -> contexts.Wind
 def reads_documents(connection, details):
     """Whether the model of `details` on `connection`'s host reads a PDF: its type and its details say so."""
     return bool(connection.model_capabilities(details).documents)
+
+
+def cites(connection, details) -> bool:
+    """Whether the host of `connection` says what a reply of the model of `details` cites: its type and its details say
+    so; not of one nothing is known of."""
+    return bool(connection.model_capabilities(details).citations) and supports(details, 'citations') is True
 
 
 def page_figure(connection, details) -> int:
@@ -1067,8 +1081,8 @@ def _sendable(messages):
 def _joined(messages):
     """`messages` with each note joined to a user message beside it, so that a host is never sent two user messages
     in a row because of one (chat templates that insist on turns taking their place): its text after the one before
-    it, or before the one after it, with a blank line between, and its images after theirs. The marks are taken
-    off."""
+    it, or before the one after it, with a blank line between, and its images, its PDFs and the passages it holds apart
+    after theirs. The marks are taken off."""
     joined = []
     for message in messages:
         before = joined[-1] if joined else None
@@ -1078,9 +1092,10 @@ def _joined(messages):
             images = [*(before.get('images') or []), *(message.get('images') or [])]
             if images:
                 before['images'] = images
-            documents = [*(before.get('documents') or []), *(message.get('documents') or [])]
-            if documents:
-                before['documents'] = documents
+            for key in ('documents', 'passages'):
+                held = [*(before.get(key) or []), *(message.get(key) or [])]
+                if held:
+                    before[key] = held
             if not message.get(NOTE):
                 before.pop(NOTE, None)
             continue
@@ -1125,7 +1140,8 @@ _LEGACY = {'status': 'status', 'error': 'error', 'metrics': 'metrics', 'elapsedS
            'firstTokenSeconds': 'first_token_seconds', 'validation': 'validation', 'toolRound': 'tool_round',
            'historyImagesOmitted': 'history_images_omitted',
            'historyDocumentsOmitted': 'history_documents_omitted', 'contextEstimate': 'context_estimate',
-           'logprobs': 'logprobs', 'doneReason': 'done_reason'}
+           'logprobs': 'logprobs', 'doneReason': 'done_reason', citations.CITATIONS: 'citations',
+           citations.DROPPED: 'citations_dropped'}
 
 
 def exported_runs(runs):
@@ -1537,7 +1553,7 @@ def _name_of(call):
 # agent's loop (`agent.loop`).
 
 def prepare(app, context, said, wire, retrieval, sees, asking, connection, model, reads=False,
-            window=contexts.Window(None), texts=None, cancel=None):
+            window=contexts.Window(None), texts=None, cancel=None, citable=None, apart=False):
     """(messages, base): what the host is sent, the system prompt first and the passages on the turn's own
     message, and what its reply's end says however it ends; or the failure of the run. `said` is the context
     (`context_of`), `asking` whether the host has not been asked in this run yet; what the replies carried goes only
@@ -1546,7 +1562,11 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
     `texts` (`pdf_text.Held`, a chat's) it is sent the text of each in its place, before the words of the message that
     holds it (`_with_texts`), taken out until `cancel` is set, and the reply's end says so only where one could not be;
     without it (an agent's run) the history's are left out and the reply's end says so. Each PDF sent is its base64 and
-    its pages. `window` is the model's context, which the estimate warns against (`window_of`)."""
+    its pages. `window` is the model's context, which the estimate warns against (`window_of`).
+
+    `citable` (`citations.Citable`), where given, is told what the request holds that its reply may cite, in the order
+    its host counts them. The passages go into the message's text or, where `apart`, beside it (`passages`), which only a
+    type that says what a reply cites is sent (`cites`): a message has that key by this alone."""
     kept = said
     # A model known not to see images is sent none of the history's (it was refused one of its own).
     omitted = sees is False and any('images' in message for message in said)
@@ -1566,8 +1586,9 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
                 if not message['images']:
                     del message['images']
             if 'documents' in message:
-                found = [_document(context, document) for document in message['documents']]
-                message['documents'] = [document for document in found if document is not None]
+                found = [(document['id'], _document(context, document)) for document in message['documents']]
+                message['documents'] = [dict(document, id=artifact_id) for artifact_id, document in found
+                                        if document is not None]
                 if not message['documents']:
                     del message['documents']
     except KeyError:
@@ -1590,7 +1611,13 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
         messages.insert(0, {'role': 'system', 'content': wire.system})
     pictures = app.knowledge.hit_images(retrieval) if retrieval and sees is True else None
     head, tail = _sendable(messages)
-    messages = _joined(augmented_messages(head, retrieval, pictures or None) + tail)
+    messages = _joined(augmented_messages(head, retrieval, pictures or None, apart) + tail)
+    # Which attachment each PDF is, in the order the host counts them: known here alone, and sent to none.
+    held = [document.pop('id') for document in documents_of(messages)]
+    if citable is not None:
+        citable.documents = held
+        citable.passages = [citations.passage(number, hit) for number, hit in enumerate(retrieval['hits'], 1)] \
+            if apart and retrieval else []
     messages = carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model)
     return messages, {'contextEstimate': estimate, 'historyImagesOmitted': True if omitted else None,
                       'historyDocumentsOmitted': True if left_out else None}
@@ -1773,6 +1800,14 @@ def found_on_end(done):
     none."""
     _searches, sources, suggestions = searched(done)
     return {'webSources': sources or None, 'searchSuggestions': suggestions or None}
+
+
+def cited_on_end(context, reply, done, citable):
+    """The figures a reply's end keeps of what its text cites of the PDFs and passages its request held (`citable`), as its
+    host says on its last chunk `done` (`citations.record`); none where it cites none."""
+    message = done.get('message') if isinstance(done.get('message'), dict) else {}
+    given = message.get('citations')
+    return citations.record(given, citable, context.attachment_names, reply.text) if given else {}
 
 
 def write_searches(app, context, reply, done):
@@ -2128,6 +2163,9 @@ class ChatKind(RunKind):
         elif first_ask:
             retrieval = None
         name = host.get('name') or record['target']['hostId']
+        # A model whose host says what it cites is sent the passages apart from the message's text; not beside an output
+        # format, with which it cites nothing.
+        citable, apart = citations.Citable(), wire.format is None and cites(connection, details)
         asked_at, retried = None, False
         while True:
             if search:
@@ -2140,7 +2178,7 @@ class ChatKind(RunKind):
             sending = dataclasses.replace(sending, tools=[*([entry] if entry else []), *(wire.tools or []),
                                                           *tools.wire_tools()] or None)
             prepared = prepare(app, context, said, sending, retrieval, sees, first_ask, connection, model,
-                               reads_documents(connection, details), window, self.texts, cancel)
+                               reads_documents(connection, details), window, self.texts, cancel, citable, apart)
             if not isinstance(prepared, tuple):
                 return prepared
             messages, base = prepared
@@ -2163,7 +2201,7 @@ class ChatKind(RunKind):
             reply, piece, done = replied
             try:
                 step, value = self._answered(context, connection, model, reply, piece, done, wire, tools, spent,
-                                             name, retried)
+                                             name, retried, citable)
                 if step == 'done':
                     return value
                 retried = step == 'retry'
@@ -2251,7 +2289,7 @@ class ChatKind(RunKind):
             (ours if name in tools or not wire.tools or not valid_call(call) else manual).append(call)
         return ours, manual
 
-    def _answered(self, context, connection, model, reply, piece, done, wire, tools, spent, host_name, retried):
+    def _answered(self, context, connection, model, reply, piece, done, wire, tools, spent, host_name, retried, citable):
         """End the reply and say what comes of it: ('done', the run's outcome), ('retry', None) for a reply with
         reasoning alone asked once, or ('calls', (Tureen's calls, the playground's as (call, check))) for a round."""
         metrics, usage, figures = reply_figures(connection.kind, model, reply, done)
@@ -2284,7 +2322,7 @@ class ChatKind(RunKind):
                       toolRound={'state': round_['state'], 'calls': calls, 'validation': round_['validation']}
                       if invalid else None,
                       manualCalls=[{'call': call, 'check': check} for call, check in kept] or None,
-                      **found_on_end(done))
+                      **found_on_end(done), **cited_on_end(context, reply, done, citable))
             write_searches(self.app, context, reply, done)
             pending = []
             if not ours and round_ is not None and not invalid:

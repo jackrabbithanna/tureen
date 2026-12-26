@@ -394,6 +394,11 @@ class RunContext:
         """Keep the pages of a PDF its row holds none of, counted as it was first read to be sent."""
         self._run.keep_pages(artifact_id, pages)
 
+    def attachment_names(self, artifact_ids: list) -> dict:
+        """The names of the files of attachments of the run's session, by their ids, where its messages give them
+        (`RunStore.attachment_names`)."""
+        return self._run.engine.run_store.attachment_names(self.context_id, artifact_ids)
+
     @staticmethod
     def new_id() -> str:
         return str(uuid.uuid4())

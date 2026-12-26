@@ -47,7 +47,7 @@ import logging
 import uuid
 from types import SimpleNamespace
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
-from .. import chat_run, generate_run, pdf_text, run_words
+from .. import chat_run, citations, generate_run, pdf_text, run_words
 from ..agent import context as contexts
 from ..artifact_ids import URL_PREFIX
 from ..bubbles import AiBubble
@@ -93,6 +93,11 @@ def _ours(fields):
     return (fields.get('metadata') or {}).get(ev.TUREEN) or {}
 
 
+def _kept_list(value) -> list:
+    """A list a record kept, or none where it kept something else in its place."""
+    return value if isinstance(value, list) else []
+
+
 def _pdf_ids(fields) -> set:
     """The artifacts a user message's parts name as PDFs, by the type each part gives."""
     return {source['value'][len(URL_PREFIX):] for source in (part.get('source') for part in
@@ -101,12 +106,19 @@ def _pdf_ids(fields) -> set:
             and str(source.get('value')).startswith(URL_PREFIX)}
 
 
+def _file_names(attached, images, files):
+    """The names of the files of the attachments a message is sent with, by their artifacts' ids: `files` has them by the
+    base64 of each of `images`, where they are known. They stay with the message; no model's host is sent them."""
+    return {artifact_id: files[image] for (artifact_id, _media), image in zip(attached, images) if files.get(image)}
+
+
 def legacy_metadata(ours, round_=None):
     """A reply's end, as the bubble reads it: today's `response_metadata` by its names."""
     made = {'status': ours.get('status', 'complete'), 'error': ours.get('error'), 'metrics': ours.get('metrics'),
             'elapsed_seconds': ours.get('elapsedSeconds'), 'first_token_seconds': ours.get('firstTokenSeconds'),
             'validation': ours.get('validation'), 'history_images_omitted': ours.get('historyImagesOmitted'),
-            'history_documents_omitted': ours.get('historyDocumentsOmitted'), 'tool_round': ours.get('toolRound') or round_}
+            'history_documents_omitted': ours.get('historyDocumentsOmitted'), 'citations': ours.get(citations.CITATIONS),
+            'tool_round': ours.get('toolRound') or round_}
     return {key: value for key, value in made.items() if value is not None}
 
 
@@ -315,7 +327,7 @@ class ChatReplyRow(tl.RowWidget):
         self.bubble.run_again_button.connect('clicked', lambda _button: pressed(self, 'run_again'))
         self.append(self.bubble)
         self.round_view, self._calls, self._actions = None, 0, {}
-        self._drawn, self._probabilities, self._ended, self._sources = 0, 0, False, False
+        self._drawn, self._probabilities, self._ended, self._sources = 0, 0, False, None
         self._first_probability = None
         self._kept = set()
 
@@ -339,8 +351,10 @@ class ChatReplyRow(tl.RowWidget):
             self._probabilities = len(probabilities)
             self._first_probability = probabilities[0]
         if said.get('sources') and not self._sources:
-            self._sources = True
-            bubble.bubble_box.append(SourcesView(said['sources'], said.get('context')))
+            self._sources = SourcesView(said['sources'], said.get('context'))
+            bubble.bubble_box.append(self._sources)
+        if self._sources:
+            self._sources.show_cited(said.get('cited') or ())
         ours = _ours(fields)
         round_ = said.get('round')
         if ours.get('status') and not self._ended:
@@ -1027,6 +1041,7 @@ class ChatTab(Gtk.Box):
             GLib.source_remove(self._estimate_source)
         tool_names = held.tool_names if held is not None else self.options_panel.tool_names() if chat else []
         pages = held.pages if held is not None else self.chat_input.document_pages()
+        files = held.files if held is not None else self.chat_input.document_names()
         wire = held.wire if held is not None else self._with_tureens(settings.wire)
         self._estimate_now(prompt, wire, expand=True, images=images, pages=pages)  # as it starts
         self._changed()
@@ -1041,6 +1056,7 @@ class ChatTab(Gtk.Box):
                 self.draft.settle()
                 owner = draft_id if chat and replacing is None else None
                 attached = attach(self.engine, images, session, owner, pages) if images else []
+                names = _file_names(attached, images, files)
                 if sending.cancel.is_cancelled():
                     return
                 if replacing is not None and replacing.kind == 'again':
@@ -1048,11 +1064,11 @@ class ChatTab(Gtk.Box):
                                                         tool_names=replacing.tool_names)
                 elif replacing is not None:
                     params = chat_run.edit_params(settings, replacing.trees, prompt, attached, context,
-                                                  tool_names=tool_names)
+                                                  tool_names=tool_names, names=names)
                 elif chat:
                     # The run consumes the draft it was written in, in the transaction that stores it.
                     params = chat_run.send_params(settings, prompt, attached, context, draft=(draft_id, revision),
-                                                  tool_names=tool_names or None)
+                                                  tool_names=tool_names or None, names=names)
                 else:
                     params = generate_run.send_params(settings, prompt, attached, context)
                 sent.params = params
@@ -1388,7 +1404,8 @@ class ChatTab(Gtk.Box):
                 'limit': size['capacity'], **({'contextSize': loaded} if loaded else {}),
                 **({'keepAlive': settings.wire.keep_alive} if settings.wire.keep_alive not in (None, '') else {})}
         held = SimpleNamespace(prompt=prompt, settings=settings, images=images, revision=self.draft.revision, wire=wire,
-                               pages=pages, tool_names=self.options_panel.tool_names(), turn=self._turn)
+                               pages=pages, files=self.chat_input.document_names(),
+                               tool_names=self.options_panel.tool_names(), turn=self._turn)
         engine, session = self.engine, self.session_id
         sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), replacing=None)
         self.error = ''
@@ -1512,7 +1529,9 @@ class ChatTab(Gtk.Box):
         found = self._turns_from(task_id)
         if found is None:
             return
-        prompt, attachments, _uids = chat_run.turn_of(found[0][0].tree())
+        tree = found[0][0].tree()
+        prompt, attachments, _uids = chat_run.turn_of(tree)
+        names = chat_run.names_of(tree)
         try:
             images = self.chat_input.get_images()
         except (ValueError, OSError) as exc:
@@ -1539,18 +1558,20 @@ class ChatTab(Gtk.Box):
 
         def read():
             found_images, failed = [], None
+            files = {}
             try:
                 for artifact_id in ids:
                     try:
                         found_images.append(base64.b64encode(read_image(self.engine, artifact_id)).decode('ascii'))
+                        files[found_images[-1]] = names.get(artifact_id, '')
                     except (KeyError, OSError):
                         pass  # one whose file is gone is left out, as a turn given back leaves it
             except Exception as exc:
                 failed = exc  # not read (the connection lost): the edit is not made without them
             finally:
-                GLib.idle_add(given, found_images, failed)  # whatever happened: the edit is never left waiting
+                GLib.idle_add(given, found_images, files, failed)  # whatever happened: the edit is never left waiting
 
-        def given(found_images, failed):
+        def given(found_images, files, failed):
             if self._edit is not edit or self._disposed or self.closing:
                 return False
             if failed is not None:
@@ -1564,7 +1585,8 @@ class ChatTab(Gtk.Box):
                 typed = []
             self.draft.restoring = True
             try:
-                self.chat_input.restore_images(found_images + [image for image in typed if image not in found_images])
+                self.chat_input.restore_images(found_images + [image for image in typed if image not in found_images],
+                                               names=files)
             finally:
                 self.draft.restoring = False
             edit.ready = True
@@ -2038,6 +2060,11 @@ class ChatTab(Gtk.Box):
             found = self._sources(reader, stretch) if first is not None and first.id == row.id else None
             if found:
                 said['sources'] = found
+                # Any reply sent them may cite them: one after a round of tools is drawn below the list.
+                # A record is read as it was kept: one that is no list of entries, or names no passage by number, cites none.
+                said['cited'] = {entry['passage'] for _s, item in _items(reader) if item.kind == rd.MESSAGE
+                                 for entry in _kept_list(_ours(item.fields).get(citations.CITATIONS))
+                                 if isinstance(entry, dict) and type(entry.get('passage')) is int}
             said['note'] = self._note_of(row)
             said['earlier'] = self._earlier_of(row)
             round_ = self._round_of(reader, uid)
