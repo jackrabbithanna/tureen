@@ -10998,6 +10998,10 @@ msgid "Show the summary"
 msgstr "Mostrar o resumo"
 
 #: src/widgets/timeline.py
+msgid "Old tool results trimmed"
+msgstr "Resultados antigos de ferramentas reduzidos"
+
+#: src/widgets/timeline.py
 msgid "Earlier work compacted"
 msgstr "Trabalho anterior compactado"
 
@@ -15782,6 +15786,12 @@ msgstr "O trabalho anterior foi compactado, como pediu: cerca de {0} tokens pass
 #: src/run_words.py
 msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "O trabalho anterior foi compactado antes de o contexto do modelo ficar cheio: cerca de {0} tokens passaram a cerca de {1}. A próxima solicitação tem cerca de {2}, quando tinha {3}."
+
+#: src/run_words.py
+msgid "{0} old tool result was trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgid_plural "{0} old tool results were trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgstr[0] "{0} resultado antigo de ferramenta foi reduzido para libertar espaço: cerca de {1} tokens passaram a cerca de {2}. A próxima solicitação tem cerca de {3}, quando tinha {4}."
+msgstr[1] "{0} resultados antigos de ferramentas foram reduzidos para libertar espaço: cerca de {1} tokens passaram a cerca de {2}. A próxima solicitação tem cerca de {3}, quando tinha {4}."
 
 #: src/run_words.py
 msgid "It was made by Autocompact, before the model’s context was full."

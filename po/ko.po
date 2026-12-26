@@ -10765,6 +10765,10 @@ msgid "Show the summary"
 msgstr "요약 보기"
 
 #: src/widgets/timeline.py
+msgid "Old tool results trimmed"
+msgstr "오래된 도구 결과 축약됨"
+
+#: src/widgets/timeline.py
 msgid "Earlier work compacted"
 msgstr "이전 작업 압축됨"
 
@@ -15507,6 +15511,11 @@ msgstr "요청하신 대로 이전 작업을 압축했습니다: 약 {0}개 토�
 #: src/run_words.py
 msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "모델의 컨텍스트가 가득 차기 전에 이전 작업을 압축했습니다: 약 {0}개 토큰이 약 {1}개가 되었습니다. 다음 요청에는 약 {2}개가 들어가며, 이전에는 {3}개였습니다."
+
+#: src/run_words.py
+msgid "{0} old tool result was trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgid_plural "{0} old tool results were trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgstr[0] "공간을 확보하기 위해 오래된 도구 결과 {0}개를 줄였습니다: 약 {1}개 토큰이 약 {2}개가 되었습니다. 다음 요청에는 약 {3}개가 들어가며, 이전에는 {4}개였습니다."
 
 #: src/run_words.py
 msgid "It was made by Autocompact, before the model’s context was full."

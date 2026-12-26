@@ -357,6 +357,8 @@ class Shown:
             elif kind == 'custom' and run_words.asked_for(fields):
                 # A compact the person asked for: its figures, never the summary's text.
                 made += [lead + line for line in run_words.summary_words(fields['value']).splitlines()]
+            elif kind == 'custom' and (trimmed := run_words.trimmed_words(fields)) is not None:
+                made.append(lead + trimmed)
             elif kind == 'custom':
                 from .runner import note_text
                 said = note_text({'type': 'CUSTOM', 'name': fields.get('name'), 'value': fields.get('value')})

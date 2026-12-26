@@ -16,7 +16,7 @@ from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.errors import UnsupportedOperationError
 from src.engine.records import KEEP_WORDS
-from src.run_words import cost_words
+from src.run_words import cost_words, trimmed_words
 from src.widgets import agent_view
 from src.widgets import timeline as tl
 from src.widgets.answering import compacting
@@ -24,6 +24,7 @@ from src.widgets.compact_dialog import ACTION, CompactDialog, size_words
 from provider_fixture import provider_patch
 from test_agent_view import WAIT, AgentCase, made
 from test_chat_view import answer, done, script, texts
+from test_trimming import Big
 from test_ui import pump_until
 
 SAID = 'Goal: read a to c.\nFacts found: <b>a</b>, b.'
@@ -33,6 +34,13 @@ def reading(key):
     def chat(**kwargs):
         yield dict(message={'content': f'Read {key}: ' + 'lorem ipsum ' * 400,
                             'tool_calls': [made('kit_read', key=key)]}, done=False)
+        yield done(eval_count=2)
+    return chat
+
+
+def calling(name, **arguments):
+    def chat(**kwargs):
+        yield dict(message={'content': '', 'tool_calls': [made(name, **arguments)]}, done=False)
         yield done(eval_count=2)
     return chat
 
@@ -237,6 +245,31 @@ class CompactTabTests(AgentCase):
         self.assertEqual(tab.progress.get_text(), _('Complete'))
         self.assertEqual(len(self.notes(tab, ev.SUMMARY)), 1)
         self.assertEqual(len(self.runs(tab.strategy.chat_id)), 2)
+
+    def test_old_results_trimmed_are_a_line_and_the_timeline_keeps_them_whole(self):
+        """WP-341: how many and how much, plain, with no summary to show; the results themselves are as they were."""
+        self.kit['kit_big'] = Big()
+        self.runtime.context.tools.register('big', [self.kit['kit_big']])
+        self.context.directory.apply_tools(self.runtime.engine.list_tools())
+        self.storage.db.settings.set('agent.max_output_tokens', 100)
+        self.enterContext(provider_patch('show_model', return_value={
+            'capabilities': ['completion', 'thinking', 'tools'], 'context_length': 131072, 'parameters': 'num_ctx 16000'}))
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Read them.', *[calling('kit_big', key=f'k{number}') for number in range(10)], answer('All read.'),
+                   tools=('kit_big',))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(self.notes(tab, ev.SUMMARY), [])
+        pump_until(lambda: self.notes(tab, ev.TRIMMED), timeout=WAIT)
+        note = self.notes(tab, ev.TRIMMED)[0]
+        tokens = note.row.fields['value']['tokens']
+        self.assertEqual((note.title.get_text(), note.content.get_text(), note.expander.get_visible()),
+                         (_('Old tool results trimmed'), trimmed_words(note.row.fields), False))
+        self.assertIn(str(tokens['after']), note.content.get_text())
+        shown = [str(row.fields.get('result')) for row in self.rows(tab, tl.TOOL) if row.fields.get('name') == 'kit_big']
+        self.assertEqual(len(shown), 10)
+        self.assertTrue(all('line 129' in text and 'left out here' not in text for text in shown))
 
     def test_one_left_undone_is_a_line_and_a_refusal_a_toast(self):
         window, tab = self.worked()

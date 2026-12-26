@@ -231,6 +231,22 @@ def summary_words(value: Any) -> str:
     return said
 
 
+def trimmed_words(fields: dict) -> Optional[str]:
+    """What a run's trimming of old tool results (`events.TRIMMED`, `agent.trimming`, WP-341) says to a person, from the
+    item's or the event's fields: how many, what they took and take now, and the next request's size after and before;
+    None for any other event."""
+    from .engine import events as ev
+    value = fields.get('value')
+    if fields.get('name') != ev.TRIMMED or not isinstance(value, dict):
+        return None
+    tokens, count = value.get('tokens') or {}, len(value.get('results') or ())
+    return ngettext('{0} old tool result was trimmed to make room: about {1} tokens became about {2}. The next request '
+                    'holds about {3}, where it held {4}.',
+                    '{0} old tool results were trimmed to make room: about {1} tokens became about {2}. The next '
+                    'request holds about {3}, where it held {4}.', count).format(
+        count, tokens.get('results'), tokens.get('lines'), tokens.get('after'), tokens.get('before'))
+
+
 def model_words(target: dict) -> str:
     """A model and its host in words, from a target as a record keeps it, each on one line."""
     from .hidden_text import visible_line

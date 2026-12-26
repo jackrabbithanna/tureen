@@ -392,6 +392,7 @@ tureen_agent_sources = [
   'agent/stuck.py',
   'agent/subagents.py',
   'agent/summary.py',
+  'agent/trimming.py',
 ]
 
 install_data(tureen_agent_sources, install_dir: moduledir / 'agent')

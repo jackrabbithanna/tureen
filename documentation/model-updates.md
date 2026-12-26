@@ -378,6 +378,13 @@ These rules hold for the whole task:
 - **Check:** compact a long chat on a small model and read the summary under **Show the summary**. Free on a model of one's own.
 - **Held by:** `tests/test_compact_chat.py`; the user's page [Chats and responses](chats.md#compact).
 
+**`trimmed-result`: what stands for an old tool result no longer sent.** `src/agent/trimming.py`: `WORDS`, `LEAST`, `SHARE`
+- **Holds:** the English line an agent's model is sent in place of a large old result: the tool, about how many tokens it took, the handle it is kept as and how to read it again. A result is trimmed from 1,024 tokens, and only where what is left is at most a quarter of it.
+- **When stale:** a model takes the line for the tool's answer, says a file is empty, or runs the tool again rather than read the handle.
+- **A decision:** the words and both figures.
+- **Check:** let an agent on a small model read several large files or pages past its context's share, then ask about the first. Free on a model of one's own.
+- **Held by:** `tests/test_trimming.py`; the user's page [Agents](agents.md#compact).
+
 **`host-search-most`: searches a request may make.** `src/settings_policy.py`: `DEFAULT_HOST_SEARCHES`
 - **Holds:** five, the default of a setting, whose help repeats it in all 14 catalogues.
 - **When stale:** never by a model; a host's own most may change.

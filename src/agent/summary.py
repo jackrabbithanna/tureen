@@ -219,12 +219,13 @@ class Summary:
 
 @dataclass(frozen=True)
 class Sent:
-    """A message as a request sends it (`chat_run.context_of`), with the run, role and `sequence` of the message row
-    it was made from."""
+    """A message as a request sends it (`chat_run.context_of`), with the run, role, `sequence` and `uid` of the
+    message row it was made from (a note of no row's, none)."""
     message: dict
     run_id: str
     role: str
     sequence: int
+    uid: str = ''
 
 
 @dataclass(frozen=True)
@@ -440,7 +441,7 @@ def sent(details, task_id: Optional[str], notes=None, given=None, owner=None) ->
 
     def noted(uid):
         return uid[len(GIVEN):] if uid.startswith(GIVEN) else uid[len(SKILLS_GIVEN):].rpartition(':')[0]
-    return [Sent(message, rows[uid]['run_id'], rows[uid]['role'], known[uid]) if uid in rows else
+    return [Sent(message, rows[uid]['run_id'], rows[uid]['role'], known[uid], uid) if uid in rows else
             Sent(message, noted(uid), 'user', known[uid]) for message, uid in zip(messages, origins)]
 
 
@@ -694,7 +695,9 @@ class Whole:
     """The request a summary shortens: its `size` (`agent.context.Fullness`); `fixed`, the tokens of its system prompt
     and its tools; `output`, the tokens kept for its reply; `limit`, the context it is to fit; and what its messages were
     built and measured with (`sent`, `cut`): `notes`, `given` and `pages`, a PDF page's tokens. `turns`: the cut falls
-    between runs alone (a chat's)."""
+    between runs alone (a chat's). `trimmed`: the tokens trimming took out of the older part just before
+    (`agent.trimming`), which count toward what makes it worth summarising: a request that still does not fit is
+    summarised for wherever it would have been with them."""
     size: contexts.Fullness
     fixed: int
     output: int
@@ -703,6 +706,7 @@ class Whole:
     given: Any = None
     pages: int = 0
     turns: bool = False
+    trimmed: int = 0
 
     @property
     def scale(self) -> float:
@@ -847,7 +851,7 @@ def make(app, context, details, found: Optional[Summary], task_id: Optional[str]
     it, a stop meanwhile or not)."""
     scale, limit = whole.scale, whole.limit
     made, older, least = older_part(details, found, task_id, whole, way.share, owner)
-    if made is None or older < least:
+    if made is None or older + whole.trimmed < least:
         return NOTHING
     asked: Any = _put(by, found, made, whole, way) if named is None else None
     if isinstance(asked, Unmade):

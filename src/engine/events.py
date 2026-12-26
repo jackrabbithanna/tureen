@@ -55,6 +55,10 @@ SUMMARY = TUREEN + ':summary'
 # reads (`text`). Never a message to the model.
 COMPACT = TUREEN + ':compact'
 COMPACT_NOTHING, COMPACT_FAILED, COMPACT_LEFT, COMPACT_FIXED = 'nothing', 'failed', 'left', 'fixed'
+# The name of the `CUSTOM` event by which an agent's run keeps which old tool results it sends no more, to make room before
+# a summary would be made (`agent.trimming`, step 15, WP-341): its `value` holds each call trimmed with the words every
+# later request sends in its place, and the figures. No `text`, which would make it a summary to a reader of the log.
+TRIMMED = TUREEN + ':trimmed'
 # The name of the `CUSTOM` event by which an agent's run suggests the other edit format for its model, once a run, after
 # edits that did not match (`agent.blocks`, step 7, WP-181): its `value` names the model, its host, the form the run
 # uses and the one suggested, and holds the words a person reads (`text`).

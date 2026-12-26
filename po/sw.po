@@ -10993,6 +10993,10 @@ msgid "Show the summary"
 msgstr "Onyesha muhtasari"
 
 #: src/widgets/timeline.py
+msgid "Old tool results trimmed"
+msgstr "Matokeo ya zamani ya zana yamepunguzwa"
+
+#: src/widgets/timeline.py
 msgid "Earlier work compacted"
 msgstr "Kazi ya awali imebanwa"
 
@@ -15777,6 +15781,12 @@ msgstr "Kazi ya awali ilibanwa, kama ulivyoomba: takriban tokeni {0} zilikuwa ta
 #: src/run_words.py
 msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "Kazi ya awali ilibanwa kabla ya muktadha wa modeli kujaa: takriban tokeni {0} zilikuwa takriban {1}. Ombi linalofuata lina takriban {2}, ambapo lilikuwa na {3}."
+
+#: src/run_words.py
+msgid "{0} old tool result was trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgid_plural "{0} old tool results were trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgstr[0] "Tokeo {0} la zamani la zana lilipunguzwa ili kupata nafasi: takriban tokeni {1} zilikuwa takriban {2}. Ombi linalofuata lina takriban {3}, ambapo lilikuwa na {4}."
+msgstr[1] "Matokeo {0} ya zamani ya zana yalipunguzwa ili kupata nafasi: takriban tokeni {1} zilikuwa takriban {2}. Ombi linalofuata lina takriban {3}, ambapo lilikuwa na {4}."
 
 #: src/run_words.py
 msgid "It was made by Autocompact, before the model’s context was full."

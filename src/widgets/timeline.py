@@ -1102,7 +1102,8 @@ class NoteRow(RowWidget):
     fixed-width font, set as plain text; the view follows the end unless the person scrolled it up. The warning of
     uncommitted changes (C10) says its words, and so does the note that the run read its project's instructions file
     (WP-264), never the file's text, and the note that the orchestrator's model takes over at a plan's approval
-    (WP-289), and what came of a compact asked for that wrote no summary (WP-337). A version of the plan document (WP-330) is one line, its number and its title, with Open, which asks the
+    (WP-289), what came of a compact asked for that wrote no summary (WP-337), and how many old tool results were trimmed
+    (WP-341). A version of the plan document (WP-330) is one line, its number and its title, with Open, which asks the
     owner for the plan's window at that version (`open-plan`, WP-332)."""
     KIND = NOTE
 
@@ -1252,6 +1253,12 @@ class NoteRow(RowWidget):
             self.content.set_text(visible(value['text']))
             return
         self.expander.set_visible(False)
+        trimmed = run_words.trimmed_words(fields)
+        if trimmed is not None:
+            # Old tool results the run sends in short from here on (WP-341): how many and how much, never their content.
+            self.title.set_text(_('Old tool results trimmed'))
+            self.content.set_text(trimmed)
+            return
         took_over = run_words.took_over_words(fields)
         if took_over is not None:
             # The orchestrator's model taking over from the planner's at the plan's approval (WP-289).

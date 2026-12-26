@@ -568,6 +568,15 @@ def summary_holds(value, runs) -> bool:
     return all(run_id in runs for run_id in named)
 
 
+def trimmed_results(value) -> list:
+    """(the call's id, the words sent in place of its result) of each result a record of trimming names
+    (`agent.trimming`), from its `value`."""
+    results = value.get('results') if isinstance(value, dict) else None
+    return [(each['callId'], each['content']) for each in results if isinstance(each, dict)
+            and isinstance(each.get('callId'), str) and isinstance(each.get('content'), str)] \
+        if isinstance(results, list) else []
+
+
 def sent_messages(details, run_id=None, joined=False):
     """(the messages a turn is sent after what its session holds, as `context_of` gives them, what the search of the run
     `run_id` found): from the latest summary that still holds (`agent.summary.latest`) onward, that summary first, else all of
@@ -665,6 +674,9 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     that ended planning, as what the model was told after it (`notes`) is, after any such words: approved, or sent
     back without words. Sent back with words, those are the person's message, and no note is written.
 
+    An old tool result a run trimmed to make room (`events.TRIMMED`, `agent.trimming`, WP-341) is sent as the words that
+    event keeps, in every later request, whichever run of the session makes it: the first event that names a call holds.
+
     The context is one agent's (`agent.owner`): `owner`'s, None for the run's first. Only its events are read, and
     only its message rows are sent, each row's owner that of the event that made it (`_makers`): a sub-agent's
     context is its own messages, calls and results alone. Before WP-256 the events of any owner but None were passed
@@ -673,6 +685,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     comparison's columns do, in sessions of their own that no request reads this way)."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
     parts, ends, summary, planned, approvals = {}, {}, None, {}, {}
+    trimmed: dict = {}  # each call whose result is sent in short: the words
     skilled = []  # the notes of skills Tureen loaded: (the run's id, the event's sequence, the words)
     asked, thought = {}, {}  # each run's model as its log last said it (WP-289), and each reply's where it said one
     for index, event in enumerate(details['events']):
@@ -700,6 +713,9 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             ours = event.get('ours') if isinstance(event.get('ours'), dict) else {}
             if isinstance(ours.get('messageId'), str) and isinstance(ours.get('content'), str) and ours['content']:
                 approvals.setdefault(ours['messageId'], []).append(ours['content'])
+        elif kind == ev.CUSTOM and event.get('name') == ev.TRIMMED:
+            for call_id, words in trimmed_results(event.get('ours')):
+                trimmed.setdefault(call_id, words)
         elif kind == ev.CUSTOM:
             if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('text'), str) \
                     and summary_holds(event['ours'], details['runs']):
@@ -831,7 +847,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
                 message = {'role': 'user', NOTE: True, 'content': fix_note(checked[call_id], content)}
             elif call_id in sent_ids:
                 answered.add(call_id)
-                message = _tool_message(content, started['name'], sent_ids[call_id])
+                message = _tool_message(trimmed.get(call_id, content), started['name'], sent_ids[call_id])
                 image = _viewed(started, result)
                 if image is not None:
                     added.append({'role': 'user', 'content': f'The image {result.get("artifact")}, from {VIEW_IMAGE}.',
@@ -1200,8 +1216,11 @@ def _transcribed(tree, items, encoded, reply, custom, messages, names, agent) ->
 
 def summary_message(fields):
     """A summary of earlier work, or of earlier turns, as export writes it, in its place: its text, and the rest of its
-    record (`agent.summary`); None for any other custom event."""
+    record (`agent.summary`); the old tool results a run trimmed (`agent.trimming`, role `trimmed`), whose content stays
+    where each was; None for any other custom event."""
     value = fields.get('value')
+    if fields.get('name') == ev.TRIMMED and isinstance(value, dict):
+        return dict(role='trimmed', content='', trimmed=value)
     if fields.get('name') != ev.SUMMARY or not isinstance(value, dict):
         return None
     return dict(role='summary', content=value.get('text') if isinstance(value.get('text'), str) else '',

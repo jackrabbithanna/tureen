@@ -11031,6 +11031,10 @@ msgid "Show the summary"
 msgstr "إظهار الملخص"
 
 #: src/widgets/timeline.py
+msgid "Old tool results trimmed"
+msgstr "قُلّصت نتائج أدوات قديمة"
+
+#: src/widgets/timeline.py
 msgid "Earlier work compacted"
 msgstr "ضُغط العمل السابق"
 
@@ -15983,6 +15987,16 @@ msgstr "ضُغط العمل السابق كما طلبت: صار نحو {0} رم
 #: src/run_words.py
 msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "ضُغط العمل السابق قبل أن يمتلئ سياق النموذج: صار نحو {0} رمزًا نحو {1}. يحتوي الطلب التالي على نحو {2}، وكان يحتوي على {3}."
+
+#: src/run_words.py
+msgid "{0} old tool result was trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgid_plural "{0} old tool results were trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgstr[0] "لم تُقلَّص أي نتيجة أداة قديمة ({0}) لإفساح المجال: صار نحو {1} رمزًا نحو {2}. يحتوي الطلب التالي على نحو {3}، وكان يحتوي على {4}."
+msgstr[1] "قُلّصت نتيجة أداة قديمة واحدة ({0}) لإفساح المجال: صار نحو {1} رمزًا نحو {2}. يحتوي الطلب التالي على نحو {3}، وكان يحتوي على {4}."
+msgstr[2] "قُلّصت نتيجتا أداتين قديمتان ({0}) لإفساح المجال: صار نحو {1} رمزًا نحو {2}. يحتوي الطلب التالي على نحو {3}، وكان يحتوي على {4}."
+msgstr[3] "قُلّصت {0} نتائج أدوات قديمة لإفساح المجال: صار نحو {1} رمزًا نحو {2}. يحتوي الطلب التالي على نحو {3}، وكان يحتوي على {4}."
+msgstr[4] "قُلّصت {0} نتيجة أدوات قديمة لإفساح المجال: صار نحو {1} رمزًا نحو {2}. يحتوي الطلب التالي على نحو {3}، وكان يحتوي على {4}."
+msgstr[5] "قُلّصت {0} نتيجة أدوات قديمة لإفساح المجال: صار نحو {1} رمزًا نحو {2}. يحتوي الطلب التالي على نحو {3}، وكان يحتوي على {4}."
 
 #: src/run_words.py
 msgid "It was made by Autocompact, before the model’s context was full."

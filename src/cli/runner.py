@@ -429,11 +429,15 @@ def ran_words(name, arguments, facts) -> Optional[str]:
 def note_text(event: dict) -> Optional[str]:
     """The words of a note a run gives a person (`NOTES`: uncommitted changes where it started, the other edit
     format, the project's instructions file read, the skills offered and those Tureen loaded, what came of a compact
-    asked for that wrote no summary; and where the orchestrator's model takes over at a plan's approval,
-    `run_words.took_over_words`, WP-289), or None for any other event."""
+    asked for that wrote no summary, the old tool results trimmed (WP-341); and where the
+    orchestrator's model takes over at a plan's approval, `run_words.took_over_words`, WP-289), or None for any other
+    event."""
     if event.get('type') == ev.CUSTOM and event.get('name') == ev.STRETCH_MODEL:
         from ..run_words import took_over_words
         return took_over_words(event)
+    if event.get('type') == ev.CUSTOM and event.get('name') == ev.TRIMMED:
+        from ..run_words import trimmed_words
+        return trimmed_words(event)
     if event.get('type') != ev.CUSTOM or event.get('name') not in NOTES:
         return None
     value = event.get('value')

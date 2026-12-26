@@ -10935,6 +10935,10 @@ msgid "Show the summary"
 msgstr "सारांश दिखाएँ"
 
 #: src/widgets/timeline.py
+msgid "Old tool results trimmed"
+msgstr "पुराने टूल परिणाम छोटे किए गए"
+
+#: src/widgets/timeline.py
 msgid "Earlier work compacted"
 msgstr "पहले का काम कॉम्पैक्ट किया गया"
 
@@ -15719,6 +15723,12 @@ msgstr "आपके कहने पर पहले का काम कॉम
 #: src/run_words.py
 msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "मॉडल का संदर्भ भरने से पहले ही पहले का काम कॉम्पैक्ट किया गया: लगभग {0} टोकन लगभग {1} बन गए। अगले अनुरोध में लगभग {2} हैं, जहाँ पहले {3} थे।"
+
+#: src/run_words.py
+msgid "{0} old tool result was trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgid_plural "{0} old tool results were trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgstr[0] "जगह बनाने के लिए {0} पुराना टूल परिणाम छोटा किया गया: लगभग {1} टोकन लगभग {2} बन गए। अगले अनुरोध में लगभग {3} हैं, जहाँ पहले {4} थे।"
+msgstr[1] "जगह बनाने के लिए {0} पुराने टूल परिणाम छोटे किए गए: लगभग {1} टोकन लगभग {2} बन गए। अगले अनुरोध में लगभग {3} हैं, जहाँ पहले {4} थे।"
 
 #: src/run_words.py
 msgid "It was made by Autocompact, before the model’s context was full."

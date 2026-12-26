@@ -10953,6 +10953,10 @@ msgid "Show the summary"
 msgstr "Özeti göster"
 
 #: src/widgets/timeline.py
+msgid "Old tool results trimmed"
+msgstr "Eski araç sonuçları kısaltıldı"
+
+#: src/widgets/timeline.py
 msgid "Earlier work compacted"
 msgstr "Önceki çalışma sıkıştırıldı"
 
@@ -15737,6 +15741,12 @@ msgstr "Önceki çalışma istediğiniz gibi sıkıştırıldı: yaklaşık {0} 
 #: src/run_words.py
 msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
 msgstr "Önceki çalışma, modelin bağlamı dolmadan sıkıştırıldı: yaklaşık {0} belirteç yaklaşık {1} oldu. Sonraki istek yaklaşık {2} içeriyor, önceden {3} içeriyordu."
+
+#: src/run_words.py
+msgid "{0} old tool result was trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgid_plural "{0} old tool results were trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgstr[0] "Yer açmak için {0} eski araç sonucu kısaltıldı: yaklaşık {1} belirteç yaklaşık {2} oldu. Sonraki istek yaklaşık {3} içeriyor, önceden {4} içeriyordu."
+msgstr[1] "Yer açmak için {0} eski araç sonucu kısaltıldı: yaklaşık {1} belirteç yaklaşık {2} oldu. Sonraki istek yaklaşık {3} içeriyor, önceden {4} içeriyordu."
 
 #: src/run_words.py
 msgid "It was made by Autocompact, before the model’s context was full."

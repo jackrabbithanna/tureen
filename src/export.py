@@ -190,6 +190,12 @@ def export_markdown(snapshot):
         if message['role'] == 'plan':
             # An agent's plan (WP-265): a step a line, as a list, so that each stays a line of its own.
             content = plan_markdown(content)
+        elif message['role'] == 'trimmed':
+            # Old tool results an agent's run sent in short from here on (`agent.trimming`): each is whole above.
+            tokens = message['trimmed'].get('tokens') or {}
+            content = 'Old tool results trimmed to make room: {}, about {} tokens became about {}.'.format(
+                ', '.join(each['handle'] for each in message['trimmed'].get('results') or ()), tokens.get('results'),
+                tokens.get('lines'))
         parts += ['## ' + heading, '', content, '']
         tokens = (message.get('summary') or {}).get('tokens') if message['role'] == 'summary' else None
         if isinstance(tokens, dict):
