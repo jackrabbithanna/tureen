@@ -67,7 +67,7 @@ class ActivityTests(AgentCase):
     # Sessions a command makes, each stored through the engine as the command sends it.
 
     def command(self, params):
-        task = self.runtime.engine.send(params, 'cli')
+        task = self.runtime.engine.inner.send(params, 'cli')  # by another client than the window
         pump_until(lambda: self.runtime.engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL,
                    timeout=WAIT)
         return task['contextId']

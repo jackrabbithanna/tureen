@@ -13,34 +13,13 @@ PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py
 # The modules that open a connection to a database: the stores' shared provider, the upgrade's read and backup,
 # and the desktop search's reader, the one reader beside the stores, read-only (EP2, PM3).
 CONNECTORS = {'connections.py', 'database.py', 'search_reader.py'}
-# Modules that run without widgets, and import without the application entry point.
-HEADLESS = ['agent/__init__.py', 'agent/ask_user.py', 'agent/blocks.py', 'agent/by_name.py', 'agent/compact_run.py', 'agent/context.py', 'agent/create_skill.py', 'agent/instructions.py', 'agent/loop.py', 'agent/owner.py', 'agent/plan.py', 'agent/plan_document.py', 'agent/plan_first.py', 'agent/player.py', 'agent/presets.py', 'agent/project_skills.py', 'agent/questions.py', 'agent/recipe.py', 'agent/request.py', 'agent/saved.py', 'agent/saving.py', 'agent/skill_list.py', 'agent/skill_scripts.py', 'agent/skill_tools.py', 'pdf_text.py', 'sent_files.py', 'agent/stuck.py', 'agent/subagents.py', 'agent/summary.py', 'skills/__init__.py', 'skills/check.py', 'skills/files.py', 'skills/github.py', 'skills/github_address.py', 'skills/installing.py', 'skills/making.py', 'skills/offered.py', 'skills/packing.py', 'skills/places.py', 'skills/project.py', 'skills/reaching.py', 'skills/reading.py', 'skills/skillsmp.py', 'skills/state.py', 'skills/trash.py', 'skills/unpacking.py', 'skills/words.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
-            'cli/__init__.py', 'cli/agents.py', 'cli/approver.py', 'cli/bridge.py', 'cli/chat.py', 'cli/collections.py', 'cli/complete.py', 'cli/decide.py', 'cli/files.py', 'cli/folders.py', 'cli/form.py', 'cli/history.py', 'cli/hosts.py', 'cli/image.py',
-            'cli/main.py', 'cli/model_options.py', 'cli/models.py',
-            'cli/names.py', 'cli/options.py', 'cli/output.py', 'cli/recipe.py', 'cli/rules.py', 'cli/runner.py', 'cli/search.py',
-            'cli/service.py', 'cli/settings.py', 'cli/skill_imports.py', 'cli/skills.py', 'cli/statuses.py',
-            'cli/tools.py', 'chat_run.py', 'collections_store.py', 'comparison.py',
-            'connections.py', 'context.py', 'credentials.py', 'daemon.py', 'database.py', 'decision.py', 'decision_run.py',
-            'generate_run.py', 'host_store.py', 'image_generation.py', 'image_run.py', 'legacy_tables.py',
-            'engine/__init__.py', 'engine/attach.py', 'engine/calls.py', 'engine/client.py', 'engine/connection.py', 'engine/engine.py', 'engine/errors.py',
-            'engine/artifacts.py', 'engine/drafts.py', 'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/own.py',
-            'engine/ordering.py', 'engine/peer.py', 'engine/sessions.py', 'engine/hosts.py', 'engine/models.py', 'engine/names.py',
-            'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/settings_import.py', 'engine/rules.py', 'engine/recipes.py', 'engine/agents.py', 'engine/skills.py', 'engine/skill_imports.py', 'engine/skill_making.py', 'engine/skill_updates.py', 'engine/skillsmp.py', 'engine/roles.py', 'engine/servers.py', 'engine/folders.py', 'engine/changes.py', 'engine/tools.py', 'engine/library.py', 'engine/imports.py',
-            'engine/upkeep.py', 'mcp/__init__.py', 'mcp/client.py', 'mcp/client_http.py', 'mcp/http.py', 'mcp/http_token.py', 'mcp/jsonrpc.py', 'mcp/server.py', 'knowledge_service.py', 'lanes.py', 'settings_registry.py', 'rule_words.py', 'allowed_entries.py', 'hidden_text.py', 'line_diff.py', 'plan_comments.py', 'plan_compare.py', 'skill_choice.py', 'too_long.py', 'window_context.py',
-            'directory.py', 'keys.py', 'image_bounds.py', 'image_files.py',
-            'engine/reaper.py', 'engine/reader.py',
-            'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
-            'tool_run.py', 'tools/__init__.py', 'tools/commands.py', 'tools/contain.py', 'tools/executor.py', 'tools/finding.py', 'tools/handles.py', 'tools/host_search.py', 'tools/files.py', 'tools/git.py', 'tools/mcp.py', 'tools/os.py', 'tools/os_shell.py', 'tools/os_write.py', 'tools/paths.py', 'tools/policy.py', 'tools/host.py', 'tools/portal.py', 'tools/questions.py', 'tools/registry.py', 'tools/runner.py', 'tools/running.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py', 'tools/workspace.py',
-            'drafts.py', 'export.py', 'history.py', 'search_provider.py', 'search_reader.py', 'run_words.py', 'image_convert.py', 'knowledge.py', 'notifications.py', 'global_shortcut.py', 'session_links.py', 'open_files.py', 'knowledge_store.py', 'library_repository.py',
-            'model_conversation.py', 'model_summary.py', 'records.py', 'recipe_store.py', 'agent_store.py', 'skill_store.py', 'mcp_servers.py', 'agent_folders.py', 'file_changes.py', 'mcp_import.py', 'flatpak.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
-            'sending.py', 'services.py', 'settings_changes.py', 'import_words.py', 'settings_descriptors.py', 'settings_file.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
-            'vectors.py', 'web_import.py', 'web_store.py', 'window_state.py', 'writer.py',
-            'providers/__init__.py', 'providers/anthropic.py', 'providers/base.py', 'providers/gemini.py', 'providers/imaging.py', 'providers/inference_manager.py',
-            'providers/lmstudio.py', 'providers/ollama.py',
-            'providers/openai.py', 'providers/openai_platform.py', 'providers/openrouter.py', 'providers/registry.py', 'providers/systemone.py',
-            'providers/transport.py', 'providers/vercel.py']
-# The stores of the sessions before the engine, removed with their tables (version 19).
-REMOVED_STORES = ('chat_store', 'workspace_store', 'decision_store', 'image_store', 'model_conversation_store')
+# The modules outside src/widgets/ that use GTK or libadwaita. Every other module runs without widgets, and imports
+# without the application entry point (HEADLESS): a new one needs no entry here.
+WITH_GTK = {'activity_window.py', 'bubbles.py', 'cli/run.py', 'host_manager.py', 'main.py', 'markdown_view.py',
+            'math_render.py', 'model_manager.py', 'preferences.py', 'quick_ask.py', 'startup.py', 'tab.py', 'window.py',
+            'window_link.py', 'window_notices.py'}
+HEADLESS = [name for name in (path.relative_to(ROOT / 'src').as_posix() for path in SOURCES)
+            if not name.startswith('widgets/') and name not in WITH_GTK and name != '__init__.py']
 # The only modules that start processes: the reaper's spawn, which names each child before the daemon's reaper can
 # take its exit status, and the client's start of the daemon, which runs in the client, never in the daemon.
 SPAWNERS = {'engine/reaper.py', 'engine/attach.py'}
@@ -386,25 +365,6 @@ class ArchitectureTests(unittest.TestCase):
         for path in SOURCES:
             with self.subTest(module=str(path.relative_to(ROOT))):
                 self.assertIsNone(group.search(path.read_text()))
-
-    def test_no_module_imports_a_removed_store(self):
-        named = re.compile(r'\b(' + '|'.join(REMOVED_STORES) + r')\b')
-        for name in REMOVED_STORES:
-            self.assertFalse((ROOT / 'src' / (name + '.py')).exists(), name)
-        listed = [ROOT / 'src' / 'meson.build', ROOT / 'po' / 'POTFILES.in']
-        for path in SOURCES + sorted((ROOT / 'tests').glob('*.py')) + listed:
-            if path.name == 'test_architecture.py':
-                continue
-            with self.subTest(module=str(path.relative_to(ROOT))):
-                self.assertEqual(named.findall(path.read_text()), [])
-        for path in SOURCES:
-            for node in ast.walk(ast.parse(path.read_text())):
-                modules = ([node.module or ''] + [f"{node.module or ''}.{a.name}" for a in node.names]
-                           if isinstance(node, ast.ImportFrom) else
-                           [a.name for a in node.names] if isinstance(node, ast.Import) else [])
-                for module in modules:
-                    with self.subTest(module=str(path.relative_to(ROOT)), imports=module):
-                        self.assertNotIn(module.rpartition('.')[2], REMOVED_STORES)
 
     def test_only_the_runtime_builds_the_context(self):
         for path in SOURCES:

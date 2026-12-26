@@ -11,7 +11,6 @@ from src.widgets.history_sidebar import ICONS
 import test_ui
 from test_ui import pump_until
 import store_reads
-import window_modes
 
 
 def seed(storage, count=9):
@@ -420,9 +419,3 @@ class SidebarUITests(unittest.TestCase):
             for direction in (Gtk.TextDirection.LTR, Gtk.TextDirection.RTL):
                 icon = theme.lookup_icon(name, None, 16, 1, direction, Gtk.IconLookupFlags.FORCE_SYMBOLIC)
                 self.assertIn('/io/github/jackrabbithanna/Tureen/icons/', icon.get_file().get_uri())
-
-# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
-# guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
-NO_DATABASE = {'SidebarUITests': window_modes.ALL}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

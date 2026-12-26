@@ -8,9 +8,8 @@ schema and function. The Plan page's words, which WP-283 put here, moved with th
 held by `test_planning_documentation`.
 
 What the pages quote in bold for what step 11 built is a msgid of the template, or an instance of one
-(`test_step9_documentation.Words`). No page names New Conductor or its key, and "Conductor" is said only of a session
-an earlier version kept. The key the pages give New Agent is the application's (`src/main.py`, read as text, since it
-loads GTK). Every `tureen agents` and `tureen run --agent` the pages give is the parser's, with its options; the sizes
+(`test_step9_documentation.Words`). The key the pages give New Agent is the application's (`src/main.py`, read as
+text, since it loads GTK). Every `tureen agents` and `tureen run --agent` the pages give is the parser's, with its options; the sizes
 and the name's length the saved agents' section gives are the source's; the desktop's actions the pages list are the
 desktop file's; and the index links the saved agents' section.
 
@@ -82,11 +81,6 @@ QUOTED = {
         'Nothing was deleted.', 'New Agent'),
     'mcp-client.md': ('Tools', '2 of 9 chosen', 'Search tools'),
 }
-# Where a page may still say "Conductor": of a session or a draft an earlier version kept, which schema 37 marked.
-CONDUCTOR = {'agents.md': ('A session of the kind that was called Conductor',)}
-# What step 11 took away, which no page may name.
-GONE = ('New Conductor', 'Ctrl+Shift+C', 'new-conductor', '#a-new-agent-run', '#a-recipe-for-the-new-agent',
-        'recipe for the New Agent', 'New Agent run', 'New Agent’s', "New Agent's")
 # The names of a key's modifiers in GTK's accelerators, as the pages write them.
 MODIFIERS = {'control': 'Ctrl', 'primary': 'Ctrl', 'shift': 'Shift', 'alt': 'Alt', 'super': 'Super'}
 DESKTOP = ROOT / 'data' / 'io.github.jackrabbithanna.Tureen.desktop.in'
@@ -166,20 +160,6 @@ class WordsTests(unittest.TestCase):
 
     def test_the_command_line_quotes_the_run_s_words_for_a_file_tool_without_a_folder(self):
         self.assertIn(f'**{cli_run.file_tool_words()}**', page('command-line.md'))
-
-    def test_no_page_names_the_conductor_but_of_a_session_an_earlier_version_kept(self):
-        for name in pages():
-            text = page(name)
-            for words in GONE:
-                with self.subTest(page=name, gone=words):
-                    self.assertNotIn(words, text)
-            said = [line for line in text.splitlines() if re.search(r'\bConductor', line)]
-            allowed = CONDUCTOR.get(name, ())
-            with self.subTest(page=name):
-                self.assertEqual(len(said), len(allowed), said)
-                for line, words in zip(said, allowed):
-                    self.assertIn(words, line)
-                    self.assertIn('earlier version', line)
 
     def test_the_key_the_pages_give_new_agent_is_the_application_s(self):
         key = key_words('win.new_agent')

@@ -22,7 +22,6 @@ from src.records import RequestSettings, WireOptions
 from src.widgets.comparison_view import ComparisonTab
 from test_ui import pump_until
 import store_reads
-import window_modes
 from src import chat_run
 from test_chat_run import REPLAYED
 
@@ -404,8 +403,6 @@ class ComparisonViewTests(unittest.TestCase):
         self.assertNotIn('0.5', str(saved))
 
 
-# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
-# guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
 class EngineTargetsTests(unittest.TestCase):
     """The window's answers to `check_targets`, from the engine's calls."""
 
@@ -428,13 +425,6 @@ class EngineTargetsTests(unittest.TestCase):
             with self.assertRaises(RequestCancelled):
                 ask()
         self.assertEqual((engine.list_models.call_count, engine.get_model.call_count), (0, 0))
-
-
-NO_DATABASE = {'ComparisonViewTests': (
-    'test_discard_draft_empties_the_text_and_images_and_keeps_the_sources_query',
-    'test_a_reopened_session_saves_no_draft_until_a_target_is_chosen')}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

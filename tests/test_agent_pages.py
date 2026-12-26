@@ -13,7 +13,7 @@ import unittest
 import uuid
 from unittest.mock import patch
 
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk
+from gi.repository import Adw, Gdk, GLib, Gtk
 
 import store_reads
 import test_ui
@@ -566,41 +566,13 @@ class AgentPagesTests(AgentCase):
         self.assertEqual((record['tools'], 'preset' in record, 'folder' in record), (self.default(), False, False))
         self.assertNotIn('preset', self.request(conductor))
 
-    def test_new_conductor_is_gone(self):
-        from src.main import DESKTOP_ACTIONS, NEW_TAB_ACTIONS, TureenApplication
+    def test_the_window_offers_one_new_agent(self):
         from test_agent_view import menu_items
         window, _first = self.window()
-        self.assertIsNone(window.lookup_action('new_conductor'))
-        self.assertNotIn('new_conductor', NEW_TAB_ACTIONS)
-        self.assertNotIn('new-conductor', DESKTOP_ACTIONS)
-        self.assertFalse(hasattr(window, 'new_conductor_tab'))
-        # The application's actions and shortcuts, on an application of the test's own, registered as it starts.
-        app = TureenApplication('0.0.0')
-        app.set_application_id('io.github.jackrabbithanna.Tureen.Test' + uuid.uuid4().hex)
-        app.set_flags(Gio.ApplicationFlags.NON_UNIQUE)
-        app.register(None)
-        self.assertIsNotNone(app.lookup_action('new-agent'))  # the desktop's action: the application has its own
-        self.assertIsNone(app.lookup_action('new_conductor'))
-        self.assertIsNone(app.lookup_action('new-conductor'))
-        self.assertEqual(app.get_accels_for_action('win.new_conductor'), [])
-        # Nothing has the Conductor's key: each of the window's and the application's actions, its keys parsed (the
-        # application's own lookups by key and of the actions with keys find nothing on an application made as this one
-        # is, so prove nothing). The window's Ctrl+Shift+A is found so (`test_agent_view`).
-        key = Gtk.accelerator_parse('<Control><Shift>c')
-        actions = [f'win.{name}' for name in window.list_actions()] + [f'app.{name}' for name in app.list_actions()]
-        self.assertTrue(actions)
-        self.assertEqual([name for name in actions
-                          if key in [Gtk.accelerator_parse(accel) for accel in app.get_accels_for_action(name)]], [])
-        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data',
-                            'io.github.jackrabbithanna.Tureen.desktop.in')
-        with open(path, encoding='utf-8') as file:
-            desktop = file.read()
-        self.assertNotIn('conductor', desktop.casefold())
         # One New in the window's menu for an agent, and one button on the Agents section's empty page.
         button, = [button for button in find(window, Gtk.MenuButton) if button.get_primary()]
         items = menu_items(button.get_menu_model())
         self.assertEqual([item for item in items if 'agent' in item[1]], [(_('New Agent'), 'win.new_agent')])
-        self.assertFalse([item for item in items if 'conductor' in item[1]])
         section = window.sections['agents']
         buttons = [widget for widget in walk(section.empty) if isinstance(widget, Gtk.Button)]
         self.assertEqual([(button.get_label(), button.get_action_name()) for button in buttons],

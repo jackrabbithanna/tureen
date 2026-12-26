@@ -20,6 +20,7 @@ from src.host_manager import HostEditDialog, HostManagerDialog
 from src.model_manager import ModelManagerDialog
 from src.widgets.options_panel import OptionsPanel
 from src.widgets.knowledge_common import HostModels
+from src.search_reader import SCHEMA_VERSION
 from test_transport import Server
 from test_ui import pump_until
 from host_kit import host_types, shown, with_engine
@@ -157,7 +158,7 @@ class CloudStorageTests(CloudStorageFixture, unittest.TestCase):
                                                          provider='ollama', credential_id=None, default=True,
                                                          refusal_fallback=True)])
         with upgraded.db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 47)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
         self.assertIsNotNone(upgraded.db.backup_path)
 
 
@@ -561,6 +562,7 @@ class CloudUITests(CloudStorageFixture, unittest.TestCase):
     def setUp(self):
         super().setUp()
         with_engine(self.context)
+        window_modes.connect(self)
         self.window = Adw.Window()
         self.window.set_content(Gtk.Box())
         self.window.present()
@@ -660,6 +662,7 @@ class CloudUITests(CloudStorageFixture, unittest.TestCase):
 
     def test_cloud_model_manager_and_embedding_hosts(self):
         cloud = self.cloud(is_default=True)
+        self.context.directory.load()
         with provider_patch('list_models', return_value=[{'name': 'cloud-model', 'details': None}]), \
              provider_patch('show_model', return_value={'capabilities': ['completion']}), \
              provider_patch('running') as running:
@@ -687,6 +690,7 @@ class CloudUITests(CloudStorageFixture, unittest.TestCase):
         first = self.cloud(is_default=True)
         second = self.storage.save_host('Second', CLOUD_URL, provider='ollama_cloud',
                                         api_key='second-secret', session_only=True)
+        self.context.directory.load()
         received = []
         def generate(host, **kwargs):
             received.append((host.host_id, host.credentials.lookup(host.host_id, host.credential_id)))
@@ -724,6 +728,7 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
     def setUp(self):
         super().setUp()
         with_engine(self.context)
+        window_modes.connect(self)
         self.window = Adw.Window()
         self.window.set_content(Gtk.Box())
         self.window.present()
@@ -1099,10 +1104,3 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         pump_until(lambda: not self.keys.has_session(host['id']))
         pump_until(lambda: not dialog.busy)
         manager.force_close()
-
-
-# The host manager's tests with no database connection (`window_modes`).
-NO_DATABASE = {'HostEditorTests': window_modes.ALL,
-               'CloudUITests': ('test_editor_preserves_fields_on_keyring_failure_and_session_save',)}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

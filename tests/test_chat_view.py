@@ -45,7 +45,6 @@ from src.widgets.source_views import SourcesView
 from src.window import TureenWindow
 from test_ui import pump_until
 import store_reads
-import window_modes
 from test_chat_run import REPLAYED
 from src.engine.feed import LOST
 from src.engine.connection import ConnectionClosed
@@ -984,6 +983,7 @@ class ChatViewTests(ViewCase):
         self.send(tab, 'word ' * 1000)
         self.settled(tab)
         self.reply(tab, 'An answer')
+        self.assertEqual(tab._estimate_source, 0)  # no estimate of the emptied composer is to come over it
         self.meter(tab, 'prompt: 1250', assumed.format(1500), 'reach 80% of this context.')
         # The host says: its figure, and the warning by it, in the draft and at the reply's end alike.
         details = {'capabilities': ['completion'], 'context_length': 2000}
@@ -3270,7 +3270,7 @@ class Toolless(OllamaProvider):
 ALLOW = [_('Allow Once'), _('Allow for This Run'), _('Always Allow'), _('No'), _('Never Allow')]
 
 
-class ToolSwitchTests(window_modes.NoDatabase, ToolCase):
+class ToolSwitchTests(ToolCase):
     """The switches of Tureen's tools in the options panel, with no database behind the window."""
 
     def titles(self, tab):
@@ -3391,8 +3391,8 @@ class ToolSwitchTests(window_modes.NoDatabase, ToolCase):
 
     def test_a_list_not_read_when_the_tab_opens_comes_when_it_is_and_drops_what_it_lacks(self):
         directory = self.context.directory
-        directory.tools = None
-        with patch.object(directory, 'reload_tools') as reload:
+        with patch.object(self.runtime.engine, 'list_tools', side_effect=OSError('not yet')), \
+                patch.object(directory, 'reload_tools') as reload:
             window, tab = self.window()
         reload.assert_called()
         panel = tab.options_panel
@@ -3420,7 +3420,7 @@ class ToolSwitchTests(window_modes.NoDatabase, ToolCase):
         self.assertEqual(tab.options_panel.tool_names(), ['kit_read'])
 
 
-class RoleQuestionTests(window_modes.NoDatabase, ToolCase):
+class RoleQuestionTests(ToolCase):
     """A call whose role has no model asks which in the chat, on the approval card's large form with its picker;
     with no database behind the window."""
 
@@ -3483,7 +3483,7 @@ class RoleQuestionTests(window_modes.NoDatabase, ToolCase):
                          {'writer': {'hostId': host['id'], 'model': 'test'}})
 
 
-class ToolCardTests(window_modes.NoDatabase, ToolCase):
+class ToolCardTests(ToolCase):
     """A call of Tureen's tools in the chat: one line, its approval's buttons on it, every way it ends; with no
     database behind the window."""
 
@@ -4947,23 +4947,6 @@ class OpenAISearchViewTests(OpenAIViewCase):
         self.choose(tab, self.UNABLE)
         pump_until(lambda: not panel.web_search_list.get_visible(), timeout=WAIT)
         self.assertNotIn('web_search', panel.tool_names())
-
-# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
-# guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
-NO_DATABASE = {'ChatViewTests': (
-    'test_an_image_goes_as_an_artifact_and_is_drawn_from_it',
-    'test_validation_the_context_estimate_and_omitted_images_are_noted',
-    'test_the_draft_s_estimate_goes_by_the_context_size_the_person_gave_the_model',
-    'test_reopening_shows_the_panel_the_last_turn_was_sent_with_whole',
-    'test_a_draft_wins_over_the_last_turn_on_reopen',
-    'test_closing_a_tab_waits_for_writes_and_image_imports',
-    'test_delete_and_clear_history_remove_the_session_and_close_its_tab',
-    'test_a_prompt_sent_while_its_draft_is_still_being_saved_does_not_come_back_as_the_draft',
-    'test_a_draft_whose_session_is_gone_opens_as_a_new_chat',
-    'test_tool_definitions_survive_closing_an_unsent_tab_and_come_back_from_drafts'),
-    'GenerateViewTests': ('test_statistics_as_the_panel_says_no_history_images_and_its_draft_in_the_run_store',)}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

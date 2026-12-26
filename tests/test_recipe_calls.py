@@ -47,9 +47,8 @@ class RecipeCase(test_engine.EngineCase):
         return made
 
     def notices(self):
-        found = []
-        self.engine.listen_changes(found.append)
-        return found
+        """The notices from now on, and none of a call made before."""
+        return engine_modes.heard(self.engine, WAIT)
 
     def told(self, notices, count):
         until(lambda: len([item for item in notices if item['method'] == own.RECIPES_CHANGED]) >= count, WAIT)

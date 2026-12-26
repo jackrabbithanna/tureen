@@ -18,6 +18,7 @@ from src.database import DatabaseManager
 from src.widgets.chat_view import GenerateTab
 from src.tool_calling import EXAMPLE_TOOLS, InvalidTools, inspect_calls, parse_tools
 from src.widgets.json_view import buffer_text
+from src.search_reader import SCHEMA_VERSION
 import test_ui
 from test_transport import Server
 import store_reads
@@ -139,7 +140,7 @@ class ToolUITests(unittest.TestCase):
         db = DatabaseManager(path)
         self.addCleanup(db.close)
         with db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 47)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
         with sqlite3.connect(db.backup_path) as backup:
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 4)
             self.assertEqual(backup.execute('SELECT content, response_metadata FROM messages').fetchall(),

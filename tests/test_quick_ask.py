@@ -93,6 +93,7 @@ class QuickAskTests(unittest.TestCase):
         self.attach_errors: list = []
         self.stack.enter_context(patch.object(self.app, 'open_context', self.open_context))
         self.host = self.storage.get_all_hosts()[0]
+        window_modes.connect(self)
         self.addCleanup(self.close)
 
     def open_context(self):
@@ -784,7 +785,7 @@ class QuickAskTests(unittest.TestCase):
     def test_no_notice_is_sent_for_a_quick_run(self):
         self.set_default_model()
         sender = FakeSender()
-        notices = notes.Notices(self.runtime.engine, sender, lambda: True).start()
+        notices = notes.Notices(self.runtime.engine.inner, sender, lambda: True).start()
         self.addCleanup(notices.close)
         window = self.main_window()
         self.runtime.engine.set_setting({'key': 'notify.reply_finished', 'value': True})
@@ -994,13 +995,6 @@ class QuickAskDaemonTests(DaemonCase):
         self.assertIsNone(window.context.engine.get_session({'contextId': session}))
         self.assertIs(app.main_window(), window)
         self.quit_now(window)
-
-
-NO_DATABASE = {'QuickAskTests': window_modes.ALL}
-NO_DATABASE_EXCLUDED = {
-    'QuickAskTests.test_no_notice_is_sent_for_a_quick_run': 'the daemon\'s notices follow the engine in process',
-}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

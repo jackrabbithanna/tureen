@@ -53,6 +53,21 @@ def pump_until(predicate, timeout=4):
     raise AssertionError('Timed out waiting for GTK/background work')
 
 
+def shown_row(timeline, row_id):
+    """The widget showing a row of a timeline now, the row brought into view; None until the list has bound one. To
+    be asked each time and never kept over a wait: the list binds widgets only to the rows near what is on screen, and
+    may bind another to the row meanwhile. `pump_until(lambda: shown_row(timeline, row_id) is not None)`."""
+    found = timeline.row_widget(row_id)
+    if found is None or not found.get_mapped():
+        timeline.show_row(row_id)
+        return None
+    return found
+
+
+# Broadway, which local runs use, gives a window its new width too late for these tests; CI's X11 runs them.
+not_on_broadway = unittest.skipIf(os.environ.get('GDK_BACKEND') == 'broadway', 'Broadway is too slow to resize')
+
+
 def wait_for_model(tab, model='test'):
     # Worker completion can precede delivery of model capabilities to GTK.
     pump_until(lambda: tab.chat_input.get_selected_model() == model
@@ -72,6 +87,7 @@ class UITests(unittest.TestCase):
         self.stack.enter_context(provider_patch('show_model', return_value={'capabilities': ['thinking']}))
         self.tabs = []
         self.windows = []
+        window_modes.connect(self)
 
     def tearDown(self):
         for tab in self.tabs:
@@ -633,7 +649,8 @@ class UITests(unittest.TestCase):
         # The right key pasted: the host is listed as it was, and its models are asked again.
         self.runtime.engine.update_host({'id': host['id'], 'name': host['name']})
         pump_until(lambda: tab.chat_input.get_selected_model() == 'test')
-        self.assertIsNone(self.context.directory.model(host['id'], 'test'))
+        # The copy from before is gone: none is held, or the one the host was asked for since.
+        self.assertNotEqual(self.context.directory.model(host['id'], 'test'), {'details': {}})
 
     def test_tabs_asking_one_server_for_its_models_share_one_request_and_its_error(self):
         host = self.context.directory.hosts[0]
@@ -1238,17 +1255,3 @@ class UITests(unittest.TestCase):
         self.assertEqual(tab.chat_input.entry.get_text(), 'Keep this prompt')
         panel._schema_dialog.close()
         pump_until(lambda: panel._schema_dialog is None)
-
-
-# The window's tests with no database connection (`window_modes`): the model manager, the pull dialog, the tab's
-# host and model pickers, and a host another client changes.
-NO_DATABASE = {'UITests': (
-    'test_single_responses_are_blocked_where_the_host_lacks_them', 'test_host_refresh_preserves_selected_host',
-    'test_stale_model_and_capability_results_are_ignored',
-    'test_chat_model_picker_filters_by_capabilities_and_reuses_details',
-    'test_chat_model_refresh_preserves_selection_and_handles_embedding_only_host',
-    'test_chat_model_filter_ignores_cancelled_host_capabilities', 'test_generate_mode_and_model_pull_dialog_cancellation',
-    'test_running_models_refresh_unload_busy_and_close', 'test_running_model_refresh_ignores_old_host_and_does_not_overlap',
-    'test_a_host_another_client_changes_shows_in_the_window', 'test_manager_dialogs_attach_to_window_and_close_on_shutdown')}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

@@ -1,7 +1,7 @@
 """Searching SkillsMP from the Skill Manager (step 13, WP-309): that nothing is sent but by an act of the person's, what the page
 says before anything is, the token's row in each state of the keyring, results and more of them, each failure where the results
-were, and a result installed through the import from GitHub, which goes back to the search. A real window over a real engine, in
-process and over a socket, against the scripted servers of `skillsmp_kit` and `github_kit`, its keys in memory. Needs a display."""
+were, and a result installed through the import from GitHub, which goes back to the search. A real window over a real engine,
+against the scripted servers of `skillsmp_kit` and `github_kit`, its keys in memory. Needs a display."""
 import re
 import shutil
 import threading
@@ -17,7 +17,7 @@ from skillsmp_kit import TOKEN, SkillsMP, result
 from src.skills.words import sent_words
 from src.widgets.skill_import import AddressPage, OfferPage
 from test_agent_view import WAIT
-from test_skill_import import VOUCHES, ImportCase, OverSocket, walk, words_of
+from test_skill_import import VOUCHES, ImportCase, walk, words_of
 from test_ui import pump_until
 
 SENT = _('Your search words are sent to skillsmp.com. SkillsMP lists skills it found on GitHub and verifies none of them; '
@@ -354,18 +354,6 @@ class InstallTests(SkillsMPCase):
         self.back(manager, page)
         manager.force_close()
         pump_until(lambda: page.closed, timeout=WAIT)
-
-
-class PageOverSocketTests(OverSocket, PageTests):
-    """The same over a socket."""
-
-
-class TokenOverSocketTests(OverSocket, TokenTests):
-    """The same over a socket."""
-
-
-class InstallOverSocketTests(OverSocket, InstallTests):
-    """The same over a socket."""
 
 
 del ImportCase

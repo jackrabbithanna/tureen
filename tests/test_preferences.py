@@ -145,6 +145,7 @@ def button(widget, label):
 class SettingRowTests(unittest.TestCase):
     def setUp(self):
         self.prepare()
+        window_modes.connect(self)
         self.make_views()
 
     def prepare(self):
@@ -440,6 +441,7 @@ class SettingRowTests(unittest.TestCase):
 class PreferencesWindowTests(unittest.TestCase):
     def setUp(self):
         self.prepare()
+        window_modes.connect(self)
         self.make_views()
 
     def prepare(self):
@@ -686,6 +688,7 @@ class PageCase(unittest.TestCase):
 
     def setUp(self):
         self.prepare()
+        window_modes.connect(self)
         self.make_views()
 
     def prepare(self):
@@ -1961,11 +1964,3 @@ class McpHttpPageTests(PageCase):
         self.assertEqual(page.notice.get_text(), 'The keyring is locked, so a new token could not be kept.')
         self.assertEqual((self.side.keys.token, page.token_row.get_subtitle()), (kept, kept))
         self.assertTrue(page.renew.get_sensitive())
-
-
-# Preferences with no database connection (`window_modes`).
-NO_DATABASE = {'SettingRowTests': window_modes.ALL, 'ToolsPageTests': window_modes.ALL,
-               'PreferencesWindowTests': window_modes.ALL, 'McpClientsPageTests': window_modes.ALL,
-               'McpHttpPageTests': window_modes.ALL, 'QuickAskShortcutTests': window_modes.ALL}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

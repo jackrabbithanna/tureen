@@ -94,6 +94,7 @@ class DecisionTests(unittest.TestCase):
         self.stack.enter_context(provider_patch('show_model', return_value={'capabilities': ['completion']}))
         self.decide = self.stack.enter_context(provider_patch('decide', return_value=ANSWER))
         self.tabs, self.windows = [], []
+        window_modes.connect(self)
         self.addCleanup(self.close)
 
     def close(self):
@@ -704,6 +705,7 @@ class DecisionTests(unittest.TestCase):
     def test_a_host_that_cannot_decide_is_listed_and_blocked_with_the_reason(self):
         with patch.dict(PROVIDERS, LIMITED):
             limited = limited_host(self.storage)
+            self.context.directory.load()
             tab = self.make_tab()
             calls = self.listed.call_count
             names = [host['name'] for host in tab.picker.panel.host_list]
@@ -1493,17 +1495,6 @@ class DecisionWindowTests(unittest.TestCase):
         self.assertEqual(main.lower().count('<control><shift>e'), 1)
         self.assertIn('win.new_decision', (root / 'src/shortcuts-dialog.ui').read_text())
         self.assertIn('win.new_decision', (root / 'src/window.ui').read_text())
-
-
-# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
-# guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
-NO_DATABASE = {'DecisionWindowTests': window_modes.ALL, 'DecisionTests': (
-    'test_images_are_part_of_a_draft',
-    'test_a_reopened_session_shows_its_runs_and_restores_the_editor',
-    'test_an_untouched_tab_saves_nothing_and_edits_are_saved_restored_and_discarded',
-    'test_a_draft_saved_again_while_its_run_was_sent_is_kept_and_none_is_left_over')}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

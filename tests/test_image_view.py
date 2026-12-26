@@ -100,6 +100,7 @@ class ImageTests(unittest.TestCase):
         self.stack.enter_context(provider_patch('show_model', return_value={'capabilities': ['completion']}))
         self.generate = self.stack.enter_context(provider_patch('generate_image', return_value=ANSWER))
         self.tabs, self.windows = [], []
+        window_modes.connect(self)
         self.addCleanup(self.close)
 
     def close(self):
@@ -262,6 +263,7 @@ class ImageTests(unittest.TestCase):
     def test_a_host_without_image_generation_is_listed_and_blocked_with_the_reason(self):
         with patch.dict(PROVIDERS, LIMITED):
             limited_host(self.storage)
+            self.context.directory.load()
             tab = self.make_tab()
             calls = self.listed.call_count
             names = [host['name'] for host in tab.picker.panel.host_list]
@@ -283,10 +285,11 @@ class ImageTests(unittest.TestCase):
 
     def test_ollama_lists_no_image_models(self):
         self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', replace(IMAGING, image_generation=False)))
+        self.context.directory.load()
         tab = ImageTab(self.context, self.runtime.engine)
         self.tabs.append(tab)
         notice = tab.picker.input.capability_notice
-        self.assertEqual(notice.get_text(), 'This server does not offer image generation.')
+        pump_until(lambda: notice.get_text() == 'This server does not offer image generation.')
         self.listed.assert_not_called()
 
     def test_a_host_with_no_image_models_says_so(self):
@@ -1113,16 +1116,6 @@ class ImageWindowTests(unittest.TestCase):
         self.assertEqual(main.lower().count('<control><shift>g'), 1)
         self.assertIn('win.new_image', (root / 'src/shortcuts-dialog.ui').read_text())
         self.assertIn('win.new_image', (root / 'src/window.ui').read_text())
-
-
-# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
-# guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
-NO_DATABASE = {'ImageWindowTests': window_modes.ALL, 'ImageTests': (
-    'test_a_reopened_session_shows_its_runs_and_restores_the_editor',
-    'test_edits_after_a_run_are_the_sessions_draft_and_return_when_it_is_reopened',
-    'test_an_image_that_cannot_be_read_is_shown_missing_and_read_again_with_the_page')}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

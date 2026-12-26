@@ -17,7 +17,6 @@ from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk
 
 import store_reads
 import test_ui
-import window_modes
 from src.agent import presets
 from src.agent.request import send_params
 from src.drafts import read_draft
@@ -3253,22 +3252,6 @@ class PutInTests(AgentCase):
         self.written(self.opens(window, tab, 'generate_text', prompt='{{text#2}} {{text#3}} {{text#4}}'),
                      'The child’s. Said. Found it.')
         self.assertEqual(self.said(), [])
-
-
-# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
-# guarded. Those of sessions, drafts, settings and roles; `test_window_modes` holds the tables to the tests.
-NO_DATABASE = {'AgentViewTests': (
-    'test_a_closed_and_reopened_session_draws_the_same_rows',
-    'test_a_tool_switched_off_is_not_offered_and_is_kept_with_the_session',
-    'test_a_call_that_asks_is_answered_from_its_row',
-    'test_the_section_lists_the_session_and_pin_and_delete_work'),
-    'GuardTests': ('test_a_role_chosen_in_the_panel_before_the_session_goes_with_the_first_run_and_is_kept',
-                   'test_for_this_session_writes_the_sessions_role_and_its_panel_shows_it',
-                   'test_asking_set_for_the_session_is_what_its_next_run_asks'),
-    'CostViewTests': ('test_the_thinking_switch_is_shown_for_a_model_that_thinks_sent_and_kept_with_the_session',
-                      'test_the_cost_line_says_what_the_run_spent_against_its_budget')}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

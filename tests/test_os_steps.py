@@ -569,7 +569,7 @@ class ActivityStepTests(AgentCase):
         pump_until(lambda: self.context.services.idle, timeout=WAIT)
 
     def command(self, params):
-        task = self.runtime.engine.send(params, 'cli')
+        task = self.runtime.engine.inner.send(params, 'cli')  # by another client than the window
         pump_until(lambda: self.runtime.engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL,
                    timeout=WAIT)
         self.assertEqual(self.runtime.engine.get_task({'id': task['id']})['status']['state'], rec.COMPLETED)

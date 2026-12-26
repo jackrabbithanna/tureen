@@ -22,6 +22,7 @@ from src.settings_descriptors import (GENERAL, LAYERS, Descriptor, Group, Invali
 from src.settings_registry import default_registry
 from src.allowed_entries import merged
 from src.settings_store import SHORT_NAME, Resolved, SettingsChange, SkipRefused, migrate_settings, short_name_for
+from src.search_reader import SCHEMA_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -293,7 +294,7 @@ class MigrationTests(Fixture):
         self.assertEqual(self.version(self.path), 17)
 
     def test_a_new_database_has_the_tables_and_indexes_as_the_page_writes_them(self):
-        self.assertEqual(self.version(self.path), 47)
+        self.assertEqual(self.version(self.path), SCHEMA_VERSION)
         with self.db._get_conn() as conn:
             stored = schema(conn)
             for statement in statements(PAGE_SQL) + statements(ARTIFACT_INDEXES):
@@ -327,9 +328,9 @@ class MigrationTests(Fixture):
     def test_an_upgrade_from_version_17_names_every_host_and_writes_the_defaults(self):
         self.version_17(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
         db = self.open()
-        self.assertIn('.pre-v47-', db.backup_path)
+        self.assertIn(f'.pre-v{SCHEMA_VERSION}-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 17)
-        self.assertEqual(self.version(self.path), 47)
+        self.assertEqual(self.version(self.path), SCHEMA_VERSION)
         names = [db.settings.short_name(f'h{index}') for index in range(6)]
         self.assertEqual(names, ['local-ollama', 'local-ollama-2', 'lm-studio-10-0-0-136', 'host', 'host-2', 'local-ollama-3'])
         for name in names:
@@ -360,8 +361,8 @@ class MigrationTests(Fixture):
     def test_version_21_adds_the_orchestrator_once_whatever_path_the_database_took(self):
         self.version_20()
         upgraded = self.open()
-        self.assertIn('.pre-v47-', upgraded.backup_path)
-        self.assertEqual(self.version(self.path), 47)
+        self.assertIn(f'.pre-v{SCHEMA_VERSION}-', upgraded.backup_path)
+        self.assertEqual(self.version(self.path), SCHEMA_VERSION)
         roles = self.roles_of(upgraded)
         self.assertEqual([role for role in roles if role[0] == 'orchestrator'], [('orchestrator', 'chat', None, None, 1)])
         fresh = DatabaseManager(str(Path(self.temp.name) / 'fresh.db'))
@@ -395,8 +396,8 @@ class MigrationTests(Fixture):
                 old.close()
                 self.assertEqual(self.version(self.path), 39)
                 db = self.open()
-                self.assertIn('.pre-v47-', db.backup_path)
-                self.assertEqual(self.version(self.path), 47)
+                self.assertIn(f'.pre-v{SCHEMA_VERSION}-', db.backup_path)
+                self.assertEqual(self.version(self.path), SCHEMA_VERSION)
                 self.assertEqual([role for role in self.roles_of(db) if role[0] == 'planner'],
                                  [('planner', 'chat', *bound, 1)])
                 self.assertEqual(len([role for role in self.roles_of(db) if role[4]]), 6)

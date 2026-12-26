@@ -18,7 +18,7 @@ from src.widgets.answering import compacting
 from src.widgets.compact_dialog import ACTION, CompactDialog
 from test_chat_view import GIF, WAIT, ViewCase, answer, find, script, silent, texts
 from test_compact_dialog import Held
-from test_ui import pump_until
+from test_ui import pump_until, shown_row
 
 SAID = 'What the user wants: <b>answers</b>.\nFacts: the door is blue.'
 FILLED = 'lorem ipsum ' * 160
@@ -163,9 +163,8 @@ class ChatCompactTests(ChatCompactCase):
             # The question's row is looked for each time and brought into view: the list binds widgets only to the rows
             # near what is on screen, which the chat's following of its end may leave the question out of, and what was
             # opened is the question's own (`ui`), which the widget bound to it then shows.
-            found = tab.timeline.row_widget(marked)
+            found = shown_row(tab.timeline, marked)
             if found is None or found.marker is None or not found.marker.get_visible():
-                tab.timeline.show_row(marked)
                 return None
             if not found.marker_expander.get_expanded():
                 found.marker_expander.set_expanded(True)

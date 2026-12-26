@@ -23,6 +23,7 @@ from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.errors import ClientNotPermittedError, FolderRefusedError, InvalidParamsError
 from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE
+from src.search_reader import SCHEMA_VERSION
 from test_chat_run import answering, call, done, piece
 from legacy_schema import database_at
 from test_new_agent import BY_RULE, NOTES, OS_TOOLS, NewAgentCase
@@ -677,7 +678,7 @@ class UpgradedTests(Case):
         self.assertIn(presets.PLAN, conductor)
         self.assertLessEqual({'read', 'edit', 'shell'}, set(foldered))
         with self.db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 47)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
             sessions = {row[0]: json.loads(row[1]) for row in conn.execute('SELECT id, settings FROM sessions')}
             drafts = {row[0]: json.loads(row[1]) for row in conn.execute('SELECT id, settings FROM drafts')}
         self.assertEqual(sessions, {

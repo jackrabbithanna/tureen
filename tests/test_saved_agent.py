@@ -11,6 +11,7 @@ from unittest.mock import patch
 from src.agent import presets, recipe, saved
 from src.agent_store import NameTaken
 from src.database import DatabaseManager
+from src.search_reader import SCHEMA_VERSION
 from tool_kit import KitTool, Look, Take, _object, kit_registry
 
 
@@ -310,7 +311,7 @@ class StoreTests(Fixture):
 
     def test_a_new_database_has_the_table_as_written(self):
         with sqlite3.connect(self.path) as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 47)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE name='agents'").fetchone()[0]
         self.assertIn('name TEXT NOT NULL UNIQUE', sql)
         self.assertEqual(recipe.MOST_ITEMS, 100)

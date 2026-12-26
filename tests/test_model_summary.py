@@ -430,6 +430,7 @@ class ModelSettingsTests(unittest.TestCase):
         from unittest.mock import patch
         self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', replace(
             OllamaProvider.capabilities, context_size=False)))
+        self.context.directory.load()
         view = self.details({'capabilities': ['completion'], 'context_length': 8192})
         pump_until(lambda: view.context_words.get_visible())
         self.assertIn('The host reports 8192.', view.context_words.get_text())

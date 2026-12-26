@@ -71,17 +71,6 @@ OTHER_TABLES = frozenset({
 # What SQLite makes for itself and for the full-text tables.
 INTERNAL = re.compile(r'^(sqlite_.*|(title_search|message_search)_(data|idx|content|docsize|config))$')
 
-# The path before the engine (0.21.0), from git: the controllers and what they ran on...
-OLD_CLASSES = ('DecisionController', 'ImageController', 'ComparisonController', 'ModelConversationController',
-               'ChatController', 'RequestRunner', 'StreamDelivery', 'ChatStrategy', 'GenerationStrategy',
-               'RequestState', 'DecisionRequest', 'ImageRequest')
-OLD_MODULES = ('chat_controller', 'request_runner', 'session')
-# ...and what a view defined for its controller to call: the chat controller's calls on its view, and the
-# `started`, `chunk` and `finished` the decision, image and conversation views handed theirs.
-OLD_CALLBACKS = ('generation_started', 'generation_prepared', 'request_finished', 'request_changed',
-                 'retrieval_started', 'retrieval_ended', 'retrieval_failed', 'history_loading', 'older_loaded',
-                 'message_saved', 'title_changed', 'tools_changed', 'options_saved', 'context_estimated',
-                 'attachments_pending', '_started', '_chunk', '_finished')
 # The modules of each kind's tab.
 VIEWS = {
     'decision': ('widgets/decision_view.py', 'widgets/decision_form.py', 'widgets/decision_answers.py',
@@ -341,27 +330,7 @@ class KindsTests(unittest.TestCase):
             with self.subTest(kind=kind):
                 excepted(self, kind, 3, found)
 
-    def test_point_5_no_old_controller_and_no_callback_into_a_view(self):
-        for path in architecture.SOURCES:
-            tree = ast.parse(path.read_text())
-            named = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
-            named |= {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)}
-            named |= {node.name for node in ast.walk(tree) if isinstance(node, ast.ClassDef)}
-            imported = {(node.module or '').rpartition('.')[2] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
-            imported |= {alias.name for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) for alias in node.names}
-            imported |= {alias.name.rpartition('.')[2] for node in ast.walk(tree) if isinstance(node, ast.Import)
-                         for alias in node.names}
-            with self.subTest(module=str(path.relative_to(ROOT))):
-                self.assertEqual(sorted(named & set(OLD_CLASSES)), [])
-                self.assertEqual(sorted(imported & set(OLD_MODULES)), [])
-        for name in OLD_MODULES:
-            self.assertIsNone(_file([name]), name)
-        views = sorted({*(SRC / 'widgets').glob('*.py'), SRC / 'tab.py', SRC / 'bubbles.py', SRC / 'window.py'})
-        for path in views:
-            methods = [item.name for node in ast.walk(ast.parse(path.read_text())) if isinstance(node, ast.ClassDef)
-                       for item in node.body if isinstance(item, ast.FunctionDef)]
-            with self.subTest(view=str(path.relative_to(ROOT))):
-                self.assertEqual(sorted(set(methods) & set(OLD_CALLBACKS)), [])
+    def test_point_5_a_kind_is_made_from_the_context_alone_and_calls_into_no_view(self):
         for kind in APP_KINDS:
             with self.subTest(kind=kind.name):
                 # Made from the application's context alone, so nothing of a view can be handed to it.

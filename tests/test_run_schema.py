@@ -10,6 +10,7 @@ from legacy_schema import OLD_TABLES, database_at, old_chat, version_0_21_0
 from src import database
 from src.database import DatabaseManager, DatabaseUpgradeError
 from src.run_store import migrate_runs
+from src.search_reader import SCHEMA_VERSION
 
 OPEN = 'TASK_STATE_WORKING'
 
@@ -115,7 +116,7 @@ class RunSchemaTests(unittest.TestCase):
 
     def test_a_new_database_has_the_schemas_tables_as_written(self):
         db = self.open()
-        self.assertEqual(self.version(self.path), 47)
+        self.assertEqual(self.version(self.path), SCHEMA_VERSION)
         self.assertIsNone(db.backup_path)
         with db._get_conn() as conn:
             for table, columns in COLUMNS.items():
@@ -231,7 +232,7 @@ class RunSchemaTests(unittest.TestCase):
             self.assertIn('order_index', [c[1] for c in conn.execute('PRAGMA table_info(messages)')])
             self.assertEqual(conn.execute('SELECT title FROM chats').fetchall(), [('Kept title',)])
         self.open()
-        self.assertEqual(self.version(self.path), 47)
+        self.assertEqual(self.version(self.path), SCHEMA_VERSION)
 
     def add_session(self, conn, id):
         conn.execute("INSERT INTO sessions(id,kind,title,created_at,updated_at) VALUES (?,'chat','A title',1,1)", (id,))

@@ -14,6 +14,7 @@ from src.database import DatabaseManager, DatabaseUpgradeError
 from src.engine import own
 from src.rule_store import COLUMNS, KEPT, migrate_rules, verdict
 from src.settings_store import SET_BY, SettingsChange
+from src.search_reader import SCHEMA_VERSION
 
 KIND_ROWS = ("INSERT INTO approval_rules(kind, effect, profile, tool, host_id, model, server_id, prefix, site, added_by, "
              "added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approval', 1)")
@@ -320,8 +321,8 @@ class RuleUpgradeTests(unittest.TestCase):
     def test_every_rule_is_kept_with_its_id_and_the_new_kinds_are_taken(self):
         rows = self.version_19()
         db = self.open()
-        self.assertEqual(self.version(self.path), 47)
-        self.assertIn('.pre-v47-', db.backup_path)
+        self.assertEqual(self.version(self.path), SCHEMA_VERSION)
+        self.assertIn(f'.pre-v{SCHEMA_VERSION}-', db.backup_path)
         self.assertEqual((db.upgraded_from, db.removed_old_sessions), (19, False))
         self.assertEqual(self.version(db.backup_path), 19)
         with db._get_conn() as conn:
@@ -363,7 +364,7 @@ class RuleUpgradeTests(unittest.TestCase):
             self.assertEqual(master(conn), master(new))
             table, = conn.execute("SELECT sql FROM sqlite_master WHERE name='approval_rules'").fetchone()
         self.assertEqual(table, rule_store.TABLE)
-        self.assertEqual(self.version(self.folder / 'fresh.db'), 47)
+        self.assertEqual(self.version(self.folder / 'fresh.db'), SCHEMA_VERSION)
 
     def test_a_failed_upgrade_leaves_version_19_and_its_rules(self):
         rows = self.version_19()
@@ -382,7 +383,7 @@ class RuleUpgradeTests(unittest.TestCase):
             self.assertEqual(master(conn), shape)
             self.assertEqual([tuple(row) for row in conn.execute(f'SELECT {KEPT} FROM approval_rules ORDER BY id')], rows)
         db = self.open()
-        self.assertEqual(self.version(self.path), 47)
+        self.assertEqual(self.version(self.path), SCHEMA_VERSION)
         self.assertEqual([rule['id'] for rule in db.rules.rules()], [3, 4, 7, 12])
 
 
