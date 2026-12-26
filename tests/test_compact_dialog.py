@@ -309,7 +309,19 @@ class CompactTabTests(AgentCase):
         self.click(tab.run_button)
         self.assertTrue(held.reached.wait(WAIT))
         self.status(tab, 'running')
-        tab.pause()
+        engine = tab.engine.current  # the switch passes a call on to it
+        asked, pause = threading.Event(), engine.pause
+
+        def paused(params):
+            try:
+                return pause(params)
+            finally:
+                asked.set()
+        with patch.object(engine, 'pause', paused):
+            tab.pause()
+            # The pause goes to the engine on another thread: the reply is let go only once the engine has it, or
+            # a run on a slow machine ends before it is asked to pause.
+            pump_until(asked.is_set, timeout=WAIT)
         held.release.set()
         self.status(tab, 'paused')
         pump_until(lambda: not tab.compact_button.get_sensitive() and tab.compact_button.get_tooltip_text() == _(
