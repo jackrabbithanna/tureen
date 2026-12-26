@@ -105,7 +105,7 @@ class McpClient:
                 self.ids += 1
                 request_id = self.ids
             self.methods[request_id] = method
-            if str((params or {}).get('uri')).startswith(('tureen:collection/', 'tureen:document/')):
+            if isinstance(params, dict) and str(params.get('uri')).startswith(('tureen:collection/', 'tureen:document/')):
                 self.library.add(request_id)
             self.revisions[request_id] = form
         message = {'jsonrpc': '2.0', 'id': request_id, 'method': method}
