@@ -53,7 +53,9 @@ class ToolSetTests(SessionCase):
         # none of the file tools.
         record = self.kept(first['id'])
         self.assertNotIn('preset', record)
-        self.assertEqual(record['tools'], [*self.runtime.context.tools.names('tureen'), *self.kit])
+        # `read_resource` is of the default (WP-366), though a request holds it only while a server offers resources.
+        names = self.runtime.context.tools.names
+        self.assertEqual(record['tools'], [*names('tureen'), *names('servers'), *self.kit])
         self.assertNotIn('system', record)
         self.assertEqual(self.listed(contextId=context_id), record['tools'])
         self.settle(context_id, tools=TWO)
