@@ -924,7 +924,7 @@ class AgentViewTests(AgentCase):
     def test_stop_pressed_while_the_run_is_sent_stops_it(self):
         window, _first = self.window()
         tab = self.conductor(window)
-        engine = self.runtime.engine  # the window's calls reach it in process
+        engine = self.runtime.engine
         real, gate, entered, received = engine.send, threading.Event(), threading.Event(), threading.Event()
 
         def held(params):

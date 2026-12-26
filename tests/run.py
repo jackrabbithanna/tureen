@@ -1,3 +1,4 @@
+import faulthandler
 import gettext
 import os
 from pathlib import Path
@@ -45,10 +46,18 @@ with tempfile.TemporaryDirectory(prefix='tureen-tests-', ignore_cleanup_errors=T
     # Seconds by test file, for the list the run ends with: meson's log gives one time for the suite whole.
     spent = {}
     mark = [time.monotonic()]
+    # A test at work longer than this hangs: the run ends there, with what every thread was doing, not at meson's limit
+    # an hour later with nothing said.
+    hung = float(os.environ.get('TUREEN_TEST_HUNG', 600))
 
     class Result(unittest.TextTestResult):
         """Each test starts with the window state at its defaults, whatever an earlier window saved."""
+        def startTest(self, test):
+            super().startTest(test)
+            faulthandler.dump_traceback_later(hung, exit=True)
+
         def stopTest(self, test):
+            faulthandler.cancel_dump_traceback_later()
             super().stopTest(test)
             if window_state is not None:
                 for key in window_state.props.settings_schema.list_keys():

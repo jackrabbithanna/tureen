@@ -192,7 +192,8 @@ class CompactTabTests(AgentCase):
         self.assertTrue(held.reached.wait(WAIT))
         pump_until(lambda: compacting(tab.timeline) is not None and tab.stop_button.get_sensitive(), timeout=WAIT)
         tab.stop()
-        pump_until(lambda: tab.progress.get_text() == _('Stopping…') or compacting(tab.timeline) is None, timeout=WAIT)
+        # Stopping is said at once; the host's call has the stop once it has come over the socket.
+        pump_until(self.chat.call_args.kwargs['cancellable'].is_cancelled, timeout=WAIT)
         held.release.set()
         pump_until(lambda: compacting(tab.timeline) is None and tab.progress.get_text() == _('Complete'), timeout=WAIT)
         self.settled(tab)
