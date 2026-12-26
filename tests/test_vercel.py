@@ -260,7 +260,8 @@ class DeclarationTests(unittest.TestCase):
         offered = {name for name, value in vars(caps).items() if value is True}
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'thinking_text',
                                    'decisions', 'decision_images', 'decision_boxes', 'image_generation',
-                                   'image_references', 'documents'})
+                                   'image_references', 'documents', 'privacy_switches'})
+        self.assertEqual(caps.regions, ('us', 'eu', 'au', 'jp'))
         self.assertEqual((caps.options_notice, caps.left_out), ('', ()))
         self.assertIs(PROVIDERS['vercel'], cls)
         self.assertEqual(list(PROVIDERS).index('vercel'), list(PROVIDERS).index('openrouter') + 1)

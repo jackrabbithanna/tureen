@@ -121,6 +121,21 @@ A provider's server sizes the model's context to the memory that is free, so a m
 - **PDFs.** A model whose entry in the gateway's own list says it reads files is sent a chat's [PDFs](chats.md#attaching-a-pdf) as the files they are, under the name `document.pdf`. Any other is sent their text, one the list says nothing of among them. Neither gateway states a limit of size or pages; a refusal is shown in the gateway's own words, which may say little.
 - **No paid reading of a PDF on OpenRouter.** OpenRouter can read a PDF for a model that does not, with parsers of its own, some of which it charges for by the page. Tureen never asks for one: each request with a PDF asks for the model's own reading of the file (`native`).
 - **No web search by the host.** Tureen does not offer the gateways' own search tools.
+- **Who may have a request.** Two switches in the host's editor, and on Vercel a region, narrow which providers a gateway may use: see below.
+
+#### Which providers a gateway may use
+
+The host editor shows these below the key for an **OpenRouter** and a **Vercel AI Gateway** host, as you add it and when you edit it. The switches are off, and the region is **Any**, to begin with. A change counts from the next request.
+
+- **Only Providers That Keep Nothing:** requests go only to providers with zero data retention.
+- **Only Providers That Do Not Train on Requests:** requests go only to providers that do not train on them.
+- **Region,** on the Vercel AI Gateway alone: **Any**, **United States**, **European Union**, **Australia** or **Japan**, where the model runs.
+
+They go with every request that holds anything of yours: a chat's, an agent's, a summary's, an image's, a decision's, and a text's for **Knowledge**. A request for a list of models holds nothing of yours and is sent without them.
+
+**Fewer models answer.** Where no provider of a model meets the switches, or none runs it in the region, the gateway refuses the request before it is answered. Tureen says so, with the gateway's own words after it: choose another model, or change the host. For a chat model on Vercel with no endpoint in the host's region, the line beside the model selector and the model's page in **Manage Models** say so beforehand; the model can still be chosen.
+
+What each promises, and what it does not, is under [What the gateways promise](#what-the-gateways-promise).
 
 ### Model lists
 
@@ -183,6 +198,16 @@ A cloud host is sent everything a request holds: the system prompt, the conversa
 - **The free tier is different.** For its unpaid services, Google says it uses what you send and the responses "to provide, improve, and develop Google products", and that "human reviewers may read, annotate, and process your API input and output". Which terms apply is a matter of your Google account, not of Tureen. ([Gemini API Additional Terms of Service](https://ai.google.dev/gemini-api/terms), effective March 23, 2026, read on 17 December 2026.)
 - **A web search.** With the host's search on, the model writes one or more search queries and Google runs them on Google Search. Google bills each search query the model decides to run: $14 per 1,000, with 5,000 a month free on Gemini 3 and later models. ([Grounding with Google Search](https://ai.google.dev/gemini-api/docs/google-search), no date shown, read on 17 December 2026.) Google's terms ask that an answer grounded on a search be shown with its search suggestions; Tureen shows them as links under the reply, not in Google's own styling ([Gemini API Additional Terms of Service](https://ai.google.dev/gemini-api/terms), effective March 23, 2026, read on 17 December 2026).
 - **Images.** "All generated images include a SynthID watermark." ([Gemini API image generation](https://ai.google.dev/gemini-api/docs/image-generation), no date shown, read on 17 December 2026.)
+
+### What the gateways promise
+
+A gateway passes each request on to a provider, which has its own rules. The host editor's switches ([Which providers a gateway may use](#which-providers-a-gateway-may-use)) ask the gateway to choose by those rules; Tureen cannot check what a provider then does. What follows is what the gateways said on 26 December 2026.
+
+- **OpenRouter, Only Providers That Keep Nothing.** Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to **ZDR only**, in its privacy settings. The switch adds to your account's settings and never loosens them.
+- **OpenRouter, Only Providers That Do Not Train on Requests.** Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused.
+- **Vercel, Only Providers That Keep Nothing.** Requests go only to providers with zero data retention. It needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching.
+- **Vercel, Only Providers That Do Not Train on Requests.** Requests go only to providers that do not train on them.
+- **Vercel, Region.** Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none.
 
 ## API keys
 

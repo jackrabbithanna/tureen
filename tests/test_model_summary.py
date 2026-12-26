@@ -241,6 +241,19 @@ class WidgetTests(unittest.TestCase):
             composer.fetch_models(None)
             self.assertIsNone(self.shown(composer))
 
+    def test_summary_says_a_model_has_no_endpoint_in_the_host_s_region(self):
+        details = {'test': dict(PRICED, regions=['us'])}
+        with provider_patch('list_models', return_value=list(details)), \
+                provider_patch('show_model', side_effect=lambda host, name, **kw: details[name]):
+            composer = self.make_tab().chat_input
+            host, said = self.context.directory.hosts[0], 'No endpoint in the host’s region ({0}): requests to it will be refused'
+            for region, words in ((None, '262K context'), ('us', '262K context'), ('jp', said.format('Japan'))):
+                with self.subTest(region=region):
+                    composer.fetch_models(dict(host, region=region))
+                    pump_until(lambda: composer.get_selected_model() and not composer.capabilities_loading)
+                    self.assertTrue(self.shown(composer).endswith(words), self.shown(composer))
+                    self.assertEqual(composer.get_selected_model(), 'test')  # it can be chosen all the same
+
     def test_summary_wraps_and_never_widens_the_composer(self):
         widget = self.composer()
         box, across, down = widget.connection_box, Gtk.Orientation.HORIZONTAL, Gtk.Orientation.VERTICAL
@@ -304,10 +317,10 @@ class WidgetTests(unittest.TestCase):
 
 class Dialog:
     """The model details dialog filled from given details, as its titled fields."""
-    def fields(self, show):
+    def fields(self, show, region=None):
         from src.model_manager import ModelDetailsView, ModelManagerDialog
         view = ModelDetailsView('model')
-        ModelManagerDialog.populate_model_details(None, view, copy.deepcopy(show), {'name': 'model'})
+        ModelManagerDialog.populate_model_details(None, view, copy.deepcopy(show), {'name': 'model'}, region)
         found, box = {}, view.main_box.get_first_child()
         while box:
             title, card = box.get_first_child(), box.get_last_child()
@@ -327,6 +340,14 @@ class DetailsDialogTests(Dialog, unittest.TestCase):
         for unpriced in ({'capabilities': ['completion']}, SHOW, {'pricing': {'prompt': 'soon'}}, {'pricing': {}}):
             with self.subTest(details=unpriced):
                 self.assertNotIn('Pricing', self.fields(unpriced))
+
+    def test_regions_are_said_in_words_and_that_the_host_s_is_not_among_them(self):
+        said = 'No endpoint in the host’s region (Japan): requests to it will be refused'
+        chat = {'capabilities': ['completion']}
+        self.assertEqual(self.fields(dict(chat, regions=['us', 'eu']))['Regions'], 'United States, European Union')
+        self.assertEqual(self.fields(dict(chat, regions=['us']), 'jp')['Regions'], 'United States\n' + said)
+        self.assertEqual(self.fields(chat, 'jp')['Regions'], said)
+        self.assertNotIn('Regions', self.fields(chat))
 
     def test_ollama_details_gain_only_the_context_length(self):
         fields = self.fields(dict(SHOW, context_length=131072))

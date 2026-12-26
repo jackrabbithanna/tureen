@@ -24,6 +24,7 @@ from gi.repository import Gio
 
 from ..keys import CredentialError, check_key
 from ..providers import PROVIDERS, ProviderError, RequestCancelled, provider_class, public_url, validate_url
+from ..providers.base import routing_refusal
 from ..settings_descriptors import SettingRefused
 from ..lanes import host_key
 from ..settings_store import SHORT_NAME, SHORT_NAME_LENGTH
@@ -112,6 +113,8 @@ class HostCalls(own.Part):
                 'url': url, 'urlHasCredentials': url != row['hostname'], 'isDefault': bool(row['default']),
                 'paid': paid, 'refusalFallback': bool(row.get('refusal_fallback', True)),
                 'cacheHour': bool(row.get('cache_hour', False)),
+                'keepNothing': bool(row.get('keep_nothing', False)), 'noTraining': bool(row.get('no_training', False)),
+                'region': row.get('region') or None,
                 'hasKey': bool(row['credential_id']) or session, 'keyForSessionOnly': session}
         if with_capabilities:
             try:
@@ -160,8 +163,8 @@ class HostCalls(own.Part):
 
     def list_hosts(self, params: Any = None) -> dict:
         """`hosts/list`: every host (`id`, `name`, `shortName`, `provider`, `url`, `isDefault`, `paid`,
-        `refusalFallback`, `cacheHour`, `hasKey`, `keyForSessionOnly`), the keyring's state, and every type a host may
-        be, in the order the editor offers."""
+        `refusalFallback`, `cacheHour`, `keepNothing`, `noTraining`, `region`, `hasKey`, `keyForSessionOnly`), the
+        keyring's state, and every type a host may be, in the order the editor offers."""
         own.params('hosts/list', self._in(params or {}))
         hosts = [self._host_record(row) for row in self.storage.get_all_hosts()]
         return self._out({'hosts': hosts, 'keyring': self.storage.credentials.keyring,
@@ -208,6 +211,7 @@ class HostCalls(own.Part):
         """`hosts/add`: save a host, its key in the keyring (or for this session only); the host."""
         params = own.params('hosts/add', self._in(params))
         self._check_short_name(params.get('shortName'), None)
+        self._check_routing(params['provider'], params)
         row = self._save(None, params['name'], params['url'], params['provider'], params)
         return self._out(self._host_record(self._extras(row['id'], params), True))
 
@@ -219,6 +223,7 @@ class HostCalls(own.Part):
         params = own.params('hosts/update', self._in(params))
         row = self._host_row(params['id'])
         self._check_short_name(params.get('shortName'), row['id'])
+        self._check_routing(params.get('provider', row['provider']), params)
         had_key = bool(row['credential_id']) or self.storage.credentials.has_session(row['id'])
         changing = [name for name in RECORD if name in params]
         if changing == ['isDefault'] and params['isDefault']:
@@ -233,12 +238,24 @@ class HostCalls(own.Part):
         return self._out(made)
 
     @staticmethod
-    def _takes_key(provider) -> bool:
+    def _type_of(provider):
+        """A host's type, or None for one this version does not know."""
         try:
-            kind = provider_class(provider or 'ollama')
+            return provider_class(provider)
         except ValueError:
-            return False
-        return bool(kind.requires_key or kind.key_optional)
+            return None
+
+    def _takes_key(self, provider) -> bool:
+        kind = self._type_of(provider)
+        return bool(kind and (kind.requires_key or kind.key_optional))
+
+    def _check_routing(self, provider, params):
+        """Refuse a gateway's switch or region given to a host whose type does not have it, before anything of the host
+        is written. A type not known is refused as the host is saved."""
+        kind = self._type_of(provider)
+        found = routing_refusal(kind, params) if kind else None
+        if found is not None:
+            raise invalid(found[1], (found[0],))
 
     def delete_host(self, params: Any) -> dict:
         """`hosts/delete`: remove a host and its key. A key the keyring will not remove keeps the host."""
@@ -275,7 +292,8 @@ class HostCalls(own.Part):
 
     def _extras(self, host_id, params) -> dict:
         """Set the host's short name, whether it is paid, whether another of its models may answer a declined
-        request and whether an agent's cache is kept an hour, on the writer; its row."""
+        request, whether an agent's cache is kept an hour and where a gateway may send its requests on to, on the
+        writer; its row."""
         settings = self.settings_store
         try:
             if 'shortName' in params:
@@ -286,11 +304,30 @@ class HostCalls(own.Part):
                 self.write(lambda: settings.set_refusal_fallback(host_id, params['refusalFallback']))
             if 'cacheHour' in params:
                 self.write(lambda: settings.set_cache_hour(host_id, params['cacheHour']))
+            self._set_routing(host_id, params)
         except SettingRefused as exc:
             raise invalid(str(exc), ('shortName',)) from None
         except KeyError:
             raise HostNotFoundError(_('This host was removed.'), {'id': host_id}) from None
         return self._host_row(host_id)
+
+    def _set_routing(self, host_id, params):
+        """Set what `params` gives of a gateway's switches and its region; of a host whose type does not have them, as one
+        given another type may not, what was kept goes back to off, and to any region."""
+        settings, row = self.settings_store, self._host_row(host_id)
+        kind = self._type_of(row['provider'])
+        given = {name: params[name] for name in ('keepNothing', 'noTraining', 'region') if name in params}
+        if kind is not None and not kind.capabilities.privacy_switches:
+            given.update({name: False for name, column in (('keepNothing', 'keep_nothing'), ('noTraining', 'no_training'))
+                          if row.get(column)})
+        if kind is not None and row.get('region') and not kind.capabilities.regions:
+            given['region'] = None
+        if 'keepNothing' in given:
+            self.write(lambda: settings.set_keep_nothing(host_id, given['keepNothing']))
+        if 'noTraining' in given:
+            self.write(lambda: settings.set_no_training(host_id, given['noTraining']))
+        if 'region' in given:
+            self.write(lambda: settings.set_region(host_id, given['region'] or None))
 
     def _hosts_changed(self, host_id=None):
         """The store's hook: a host record changed, here or by a write made straight to the store."""

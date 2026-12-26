@@ -90,8 +90,16 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     # Version 47: the engine's tables, in place of the old sessions'.
     migrate_engine,
     # Version 48: a host's switch for keeping what an agent's run caches there an hour, where its type can
-    # (`Capabilities.cache_hour`); off. The next is version 49.
+    # (`Capabilities.cache_hour`); off.
     "ALTER TABLE hosts ADD COLUMN cache_hour INTEGER NOT NULL DEFAULT 0;",
+    # Version 49: which providers a gateway's host may route a request to, where its type can say
+    # (`Capabilities.privacy_switches`, `Capabilities.regions`): two switches, off, and a region, none for any. The
+    # next is version 50.
+    """
+    ALTER TABLE hosts ADD COLUMN keep_nothing INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE hosts ADD COLUMN no_training INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE hosts ADD COLUMN region TEXT;
+    """,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.

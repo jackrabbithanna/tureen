@@ -383,8 +383,7 @@ class SettingsFileExampleTests(unittest.TestCase):
         registry = default_registry()
         held = settings_changes.Held(
             settings=[], rules=[], allowed={}, roles=[], hosts=[], servers=[], folders=[],
-            types={kind: {'requiresKey': bool(cls.requires_key), 'keyOptional': bool(cls.key_optional)}
-                   for kind, cls in PROVIDERS.items()})
+            types=dict(PROVIDERS))
         plan = settings_changes.plan(self.document(), registry, held, lambda path: (path, None))
         self.assertEqual([entry['key'] for entry in plan.apply], ['notify.reply_finished'])
         text = page('settings-file.md')

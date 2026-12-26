@@ -807,6 +807,91 @@ msgstr "Διατήρηση της κρυφής μνήμης μιας εκτέλ�
 msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
 msgstr "Η εγγραφή στην κρυφή μνήμη κοστίζει τότε 2 φορές την τιμή της εισόδου και όχι 1,25, οπότε συμφέρει μόνο όπου μια εκτέλεση περιμένει περισσότερο από πέντε λεπτά, για μια έγκριση, μια μεγάλη εντολή ή έναν υποπράκτορα. Οι συνομιλίες δεν αλλάζουν."
 
+#: src/records.py:29
+msgid "Only Providers That Keep Nothing"
+msgstr "Μόνο πάροχοι που δεν διατηρούν τίποτα"
+
+#: src/records.py:34
+msgid "Only Providers That Do Not Train on Requests"
+msgstr "Μόνο πάροχοι που δεν εκπαιδεύουν με τα αιτήματα"
+
+#: src/records.py:40
+msgid "Any"
+msgstr "Οποιαδήποτε"
+
+#: src/records.py:41
+msgid "United States"
+msgstr "Ηνωμένες Πολιτείες"
+
+#: src/records.py:41
+msgid "European Union"
+msgstr "Ευρωπαϊκή Ένωση"
+
+#: src/records.py:41
+msgid "Australia"
+msgstr "Αυστραλία"
+
+#: src/records.py:42
+msgid "Japan"
+msgstr "Ιαπωνία"
+
+#: src/host_manager.py:96 src/import_words.py:173
+msgid "Region"
+msgstr "Περιοχή"
+
+#: src/model_manager.py:639
+msgid "Regions"
+msgstr "Περιοχές"
+
+#: src/providers/base.py:455
+#, python-brace-format
+msgid "A host of the type {type} has no switch “{name}”."
+msgstr "Ένας διακομιστής του τύπου {type} δεν έχει διακόπτη «{name}»."
+
+#: src/providers/base.py:458
+#, python-brace-format
+msgid "A host of the type {type} takes no region."
+msgstr "Ένας διακομιστής του τύπου {type} δεν δέχεται περιοχή."
+
+#: src/providers/base.py:460
+#, python-brace-format
+msgid "A host of the type {type} has no region “{region}”. It has: {regions}."
+msgstr "Ένας διακομιστής του τύπου {type} δεν έχει περιοχή «{region}». Έχει: {regions}."
+
+#: src/providers/openrouter.py:133
+msgid "No provider of this model meets this host’s privacy switches. Choose another model, or change the switches of this host."
+msgstr "Κανένας πάροχος αυτού του μοντέλου δεν πληροί τους διακόπτες απορρήτου αυτού του διακομιστή. Επιλέξτε άλλο μοντέλο ή αλλάξτε τους διακόπτες αυτού του διακομιστή."
+
+#: src/providers/vercel.py:204
+#, python-brace-format
+msgid "No provider of this model runs it in this host’s region, {0}. Choose another model, or change the region of this host."
+msgstr "Κανένας πάροχος αυτού του μοντέλου δεν το εκτελεί στην περιοχή αυτού του διακομιστή, {0}. Επιλέξτε άλλο μοντέλο ή αλλάξτε την περιοχή αυτού του διακομιστή."
+
+#: src/host_manager.py:35
+msgid "Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to ZDR only."
+msgstr "Τα αιτήματα πηγαίνουν μόνο σε παρόχους με μηδενική διατήρηση δεδομένων. Το OpenRouter εξακολουθεί να επιτρέπει παρόχους που μπορεί να διατηρήσουν ένα αίτημα μόνο για την αποτροπή κατάχρησης, εκτός αν ο ίδιος ο λογαριασμός σας στο OpenRouter έχει οριστεί μόνο σε ZDR."
+
+#: src/host_manager.py:37
+msgid "Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused."
+msgstr "Τα αιτήματα πηγαίνουν μόνο σε παρόχους που δεν τα συλλέγουν ούτε εκπαιδεύουν με αυτά. Ένα δωρεάν μοντέλο που εκπαιδεύεται με τα αιτήματα τότε απορρίπτεται."
+
+#: src/host_manager.py:41
+msgid "Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching."
+msgstr "Τα αιτήματα πηγαίνουν μόνο σε παρόχους με μηδενική διατήρηση δεδομένων. Αυτό απαιτεί πρόγραμμα επί πληρωμή ή αγορασμένες μονάδες: χωρίς αυτά το Vercel απορρίπτει κάθε αίτημα και το λέει. Δεν καλύπτει εργαλεία που εκτελεί η πύλη, όπως η αναζήτηση στον ιστό, ούτε την προσωρινή αποθήκευση προτροπών."
+
+#: src/host_manager.py:44
+msgid "Requests go only to providers that do not train on them."
+msgstr "Τα αιτήματα πηγαίνουν μόνο σε παρόχους που δεν εκπαιδεύουν με αυτά."
+
+#: src/host_manager.py:45
+msgid "Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none."
+msgstr "Πού εκτελείται το μοντέλο. Το Vercel εξακολουθεί να λαμβάνει το αίτημα στο πλησιέστερο σε εσάς σημείο, όποια κι αν είναι η περιοχή. Ένα μοντέλο χωρίς τελικό σημείο εκεί απορρίπτεται, και τα μοντέλα εικόνων δεν έχουν κανένα."
+
+#: src/model_summary.py:83
+#, python-brace-format
+msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
+msgstr "Κανένα τελικό σημείο στην περιοχή του διακομιστή ({0}): τα αιτήματα προς αυτό θα απορρίπτονται"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "Επεξεργασία διακομιστή"

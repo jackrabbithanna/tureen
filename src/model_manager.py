@@ -13,13 +13,14 @@ from .agent import context as contexts
 from .directory import REATTACHED, gone
 from .engine.errors import EngineError, ModelBusyError
 from .providers.base import generates
+from .records import region_words
 from .widgets.feedback import ViewRequests
 from .widgets.setting_rows import SettingRow
 import json
 from datetime import datetime
 
 
-from .model_summary import capability_parts, price_lines
+from .model_summary import capability_parts, price_lines, region_notice
 
 
 def running_model_subtitle(model):
@@ -391,7 +392,7 @@ class ModelManagerDialog(Adw.Dialog):
             selected = self.get_selected_host()
             listed = self.models if selected and selected['id'] == host['id'] else []
             self.populate_model_details(view, data, next((each for each in listed if each['name'] == model['name']),
-                                                         model))
+                                                         model), host.get('region'))
 
         def failed(message: str) -> None:
             view.close()  # which cancels what is still to be delivered: said here, not after it
@@ -554,8 +555,9 @@ class ModelManagerDialog(Adw.Dialog):
         dialog.connect("response", on_response)
         dialog.present(self)
 
-    def populate_model_details(self, view: Any, show_data: Dict[str, Any], tag_data: Dict[str, Any]) -> None:
-        """Populates the model details window."""
+    def populate_model_details(self, view: Any, show_data: Dict[str, Any], tag_data: Dict[str, Any],
+                               region: Optional[str] = None) -> None:
+        """Populates the model details window; `region` is the host's own, None for any."""
         
         def add_field(label: str, value: Any, collapsible: bool = False) -> None:
             if value is None or value == "":
@@ -633,7 +635,10 @@ class ModelManagerDialog(Adw.Dialog):
                 add_field(_(label), show_data[k])
 
         # Shapes the application reads, not text: said in words, or left to the fields that hold the same.
-        worded = {'pricing': (_('Pricing'), '\n'.join(price_lines(show_data)))}
+        worded = {'pricing': (_('Pricing'), '\n'.join(price_lines(show_data))),
+                  'regions': (_('Regions'), '\n'.join(filter(None, (
+                      ', '.join(region_words(name) for name in show_data.get('regions') or ()),
+                      region_notice(show_data, region)))))}
         if isinstance(show_data.get('supports'), dict) and 'capabilities' not in show_data:
             worded['supports'] = (_('Capabilities'), ', '.join(capability_parts(show_data)))
         parameters = show_data.get('supported_parameters')

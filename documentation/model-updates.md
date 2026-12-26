@@ -269,6 +269,13 @@ These rules hold for the whole task:
 - **Check:** OpenRouter's list. Free.
 - **Held by:** `tests/test_openrouter.py`, `tests/fixtures/openrouter_models.json`.
 
+**`openrouter-privacy`: how a host's privacy switches are asked for and refused.** `src/providers/openrouter.py`: `DATA_POLICY`, `routing`; `src/host_manager.py`: `routing_words`
+- **Holds:** `provider.zdr: true` and `provider.data_collection: "deny"`, taken on 2026-12-26 by chat completions, embeddings, the Image API and decisions; the refusal's 404 with `metadata.failed_routing_step` "Filter by Data Policy"; what the switches promise, in the host editor's words.
+- **When stale:** a renamed field is refused on every chat request of a host with a switch on, or, worse, ignored by another kind of request; a renamed step shows the refusal in OpenRouter's words alone; a changed promise makes the switches' words untrue.
+- **Truth:** OpenRouter's documentation of provider routing and of zero data retention.
+- **Check:** the documentation; and a chat request, an embedding and a decision to a free model with `zdr: true`, each of which is refused with that step and costs nothing.
+- **Held by:** `tests/test_gateway_routing.py`; the user's page [Hosts and providers](hosts-and-providers.md#what-the-gateways-promise).
+
 **`gateway-documents`: a PDF's measure through a gateway.** `src/providers/openrouter.py`: `PAGE_TOKENS`
 - **Holds:** 1,600 tokens a page, for OpenRouter and the Vercel AI Gateway both. Each passes the PDF on, and the model's own provider counts it: measured on 2026-12-25 with the two short pages of the tests, 76 tokens in all on an OpenAI model, about 270 a page on a Google one and about 1,600 a page on an Anthropic one. The figure is the highest of them, so that the estimate errs high. No limit of size or pages: neither gateway states one. Which models read a PDF is not held here: each gateway's list says.
 - **When stale:** the context's estimate is too low for a chat with a PDF, where a provider counts more for a page.
@@ -284,6 +291,20 @@ These rules hold for the whole task:
 - **Truth:** the gateway's documentation of images; each model's entry in its list.
 - **Check:** the gateway's list and documentation. Free.
 - **Held by:** `tests/test_image_providers.py`, `tests/fixtures/images_vercel.json`.
+
+**`vercel-privacy`: how a host's privacy switches are asked for and refused.** `src/providers/vercel.py`: `NO_ZERO_RETENTION`, `NO_TRAINING`, `NO_REGION`, `routing`; `src/host_manager.py`: `routing_words`
+- **Holds:** `zeroDataRetention`, `disallowPromptTraining` and `inferenceRegion` in `providerOptions.gateway`, taken on 2026-12-26 by chat completions, embeddings, image generations and decisions, the edit of an image not asked; a refusal's 400 by its `type`, its first words or its `param.name`; that zero retention needs a paid plan or credits, and what else the host editor's words promise. The words of a refusal for training are the documentation's, not seen.
+- **When stale:** an unknown field is ignored without a word, so a request would go to any provider with the switch on; a refusal is shown in Vercel's words alone; a changed promise makes the switches' words untrue.
+- **Truth:** the gateway's documentation of zero data retention, of prompt training and of regional inference.
+- **Check:** the documentation; and a request with each field: a chat reply's `provider_metadata.gateway` says `enabledZeroDataRetention`, and `inferenceEndpoint` names the region. Under a cent.
+- **Held by:** `tests/test_gateway_routing.py`; the user's page [Hosts and providers](hosts-and-providers.md#what-the-gateways-promise).
+
+**`vercel-regions`: the regions offered.** `src/providers/vercel.py`: `REGIONS`; `src/records.py`: `region_words`
+- **Holds:** `us`, `eu`, `au` and `jp`, the codes of `inferenceRegion.geoRegion`, and their names; which models run in one is not held here: each model's `regions` in the gateway's list says.
+- **When stale:** a new region is not offered; one no longer served refuses every request of a host set to it, in the same words as a region a model does not have.
+- **Truth:** the gateway's documentation of regional inference; the `regions` of its list.
+- **Check:** every code among the `regions` of the gateway's list. Free.
+- **Held by:** `tests/test_gateway_routing.py`, `tests/test_vercel.py`.
 
 **`vercel-cache`: which models are sent a cache's markers.** `src/providers/vercel.py`: `CACHE_MARKED`
 - **Holds:** `anthropic/` alone (measured).
@@ -491,6 +512,7 @@ These state a figure, a price or a model's name, and change with the rows they f
 | [Hosts and providers](hosts-and-providers.md#reply-detail) | the models that take Reply Detail | `openai-verbosity` |
 | [Hosts and providers](hosts-and-providers.md#a-cache-kept-for-an-hour) | a cache's write at 2 times and 1.25 times the input's price (also the switch's words in the host editor) | `anthropic-cache-hour` |
 | [Hosts and providers](hosts-and-providers.md#what-each-company-keeps-and-sees) | prices of a search, and what each company keeps, each "read on 17 December 2026" | the pages it links |
+| [Hosts and providers](hosts-and-providers.md#what-the-gateways-promise) | what each privacy switch and a region promise, as "said on 26 December 2026", and the four regions (also the rows' words in the host editor) | `openrouter-privacy`, `vercel-privacy`, `vercel-regions` |
 | [Hosts and providers](hosts-and-providers.md#prompt-caching) | markers sent to Anthropic's models alone | `openrouter-cache`, `vercel-cache` |
 | [Agent runs](agents.md#limits) | the reply cap and the result table, 4,096 where a context is not known | `output-cap`, `result-limit`, `openai-limits` |
 | [Files, commands and git](os-agent.md#what-a-tool-gives-a-model) | what each file tool gives by context | `result-limit` |

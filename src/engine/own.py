@@ -232,12 +232,16 @@ DEFS: dict = {
 HOST_FIELDS = {'name': {'type': 'string', 'minLength': 1}, 'url': {'type': 'string', 'minLength': 1}, 'provider': ID}
 # `refusalFallback`: whether another of the host's models may answer a request its model declines, where its type
 # can (`Capabilities.refusal_fallback`; WP-245, on to begin with). `cacheHour`: whether what an agent's run caches there is
-# kept an hour, where its type can (`Capabilities.cache_hour`; WP-350, off to begin with).
+# kept an hour, where its type can (`Capabilities.cache_hour`; WP-350, off to begin with). `keepNothing`, `noTraining`: whether
+# a gateway sends a request on only to providers that keep nothing of it, and that do not train on it
+# (`Capabilities.privacy_switches`), off to begin with; `region`: where its models run (`Capabilities.regions`), null for
+# any (WP-352). These three are refused for a type that does not have them.
 HOST_OPTIONS = {'apiKey': TEXT, 'sessionOnly': FLAG, 'isDefault': FLAG, 'shortName': TEXT,
-                'paid': {'type': ['boolean', 'null']}, 'refusalFallback': FLAG, 'cacheHour': FLAG}
+                'paid': {'type': ['boolean', 'null']}, 'refusalFallback': FLAG, 'cacheHour': FLAG,
+                'keepNothing': FLAG, 'noTraining': FLAG, 'region': {'type': ['string', 'null']}}
 HOST_RECORD = {'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}, 'provider': ID, 'url': TEXT,
                'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'refusalFallback': FLAG, 'cacheHour': FLAG,
-               'hasKey': FLAG, 'keyForSessionOnly': FLAG}
+               'keepNothing': FLAG, 'noTraining': FLAG, 'region': {'type': ['string', 'null']}, 'hasKey': FLAG, 'keyForSessionOnly': FLAG}
 DEFS.update({
     # Records.
     'Capabilities': _capabilities_schema(),
@@ -991,7 +995,8 @@ IMPORT_NAMED = {
     'allowedModels': _object({'profile': PROFILE}),
     'role': _object({'name': NAME, 'kind': {'enum': list(ALL_ROLE_KINDS)}})}
 IMPORT_FIELDS = {
-    'host': ('name', 'shortName', 'provider', 'url', 'isDefault', 'paid', 'refusalFallback', 'cacheHour'),
+    'host': ('name', 'shortName', 'provider', 'url', 'isDefault', 'paid', 'refusalFallback', 'cacheHour',
+             'keepNothing', 'noTraining', 'region'),
     'server': ('name', 'transport', *SERVER_FIELDS, 'environment', 'headers'),
     'folder': ('path', *FOLDER_GIVEN),
     'setting': ('value',),

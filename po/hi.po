@@ -796,6 +796,91 @@ msgstr "एजेंट रन का कैश एक घंटे तक र�
 msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
 msgstr "तब कैश में लिखने की लागत इनपुट की कीमत की 1.25 गुना नहीं, 2 गुना होती है, इसलिए यह तभी फ़ायदेमंद है जब कोई रन किसी स्वीकृति, लंबे कमांड या उप-एजेंट के लिए पाँच मिनट से ज़्यादा इंतज़ार करता है। इससे चैट नहीं बदलतीं।"
 
+#: src/records.py:29
+msgid "Only Providers That Keep Nothing"
+msgstr "केवल वे प्रदाता जो कुछ नहीं रखते"
+
+#: src/records.py:34
+msgid "Only Providers That Do Not Train on Requests"
+msgstr "केवल वे प्रदाता जो अनुरोधों पर प्रशिक्षण नहीं देते"
+
+#: src/records.py:40
+msgid "Any"
+msgstr "कोई भी"
+
+#: src/records.py:41
+msgid "United States"
+msgstr "संयुक्त राज्य अमेरिका"
+
+#: src/records.py:41
+msgid "European Union"
+msgstr "यूरोपीय संघ"
+
+#: src/records.py:41
+msgid "Australia"
+msgstr "ऑस्ट्रेलिया"
+
+#: src/records.py:42
+msgid "Japan"
+msgstr "जापान"
+
+#: src/host_manager.py:96 src/import_words.py:173
+msgid "Region"
+msgstr "क्षेत्र"
+
+#: src/model_manager.py:639
+msgid "Regions"
+msgstr "क्षेत्र"
+
+#: src/providers/base.py:455
+#, python-brace-format
+msgid "A host of the type {type} has no switch “{name}”."
+msgstr "{type} प्रकार के सर्वर में “{name}” स्विच नहीं है।"
+
+#: src/providers/base.py:458
+#, python-brace-format
+msgid "A host of the type {type} takes no region."
+msgstr "{type} प्रकार का सर्वर कोई क्षेत्र नहीं लेता।"
+
+#: src/providers/base.py:460
+#, python-brace-format
+msgid "A host of the type {type} has no region “{region}”. It has: {regions}."
+msgstr "{type} प्रकार के सर्वर में क्षेत्र “{region}” नहीं है। इसमें हैं: {regions}।"
+
+#: src/providers/openrouter.py:133
+msgid "No provider of this model meets this host’s privacy switches. Choose another model, or change the switches of this host."
+msgstr "इस मॉडल का कोई प्रदाता इस सर्वर के गोपनीयता स्विचों को पूरा नहीं करता। कोई दूसरा मॉडल चुनें, या इस सर्वर के स्विच बदलें।"
+
+#: src/providers/vercel.py:204
+#, python-brace-format
+msgid "No provider of this model runs it in this host’s region, {0}. Choose another model, or change the region of this host."
+msgstr "इस मॉडल का कोई प्रदाता इसे इस सर्वर के क्षेत्र, {0}, में नहीं चलाता। कोई दूसरा मॉडल चुनें, या इस सर्वर का क्षेत्र बदलें।"
+
+#: src/host_manager.py:35
+msgid "Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to ZDR only."
+msgstr "अनुरोध केवल शून्य डेटा प्रतिधारण वाले प्रदाताओं को जाते हैं। OpenRouter फिर भी ऐसे प्रदाताओं की अनुमति देता है जो केवल दुरुपयोग रोकने के लिए अनुरोध रख सकते हैं, जब तक कि आपका OpenRouter खाता स्वयं केवल ZDR पर सेट न हो।"
+
+#: src/host_manager.py:37
+msgid "Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused."
+msgstr "अनुरोध केवल उन प्रदाताओं को जाते हैं जो उन्हें एकत्र नहीं करते और न उन पर प्रशिक्षण देते हैं। तब अनुरोधों पर प्रशिक्षण देने वाला मुफ़्त मॉडल अस्वीकार किया जाता है।"
+
+#: src/host_manager.py:41
+msgid "Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching."
+msgstr "अनुरोध केवल शून्य डेटा प्रतिधारण वाले प्रदाताओं को जाते हैं। इसके लिए सशुल्क योजना या खरीदे गए क्रेडिट चाहिए: इनके बिना Vercel हर अनुरोध अस्वीकार करता है और यह बताता है। इसमें गेटवे द्वारा चलाए गए टूल, जैसे वेब खोज, या प्रॉम्प्ट कैशिंग शामिल नहीं हैं।"
+
+#: src/host_manager.py:44
+msgid "Requests go only to providers that do not train on them."
+msgstr "अनुरोध केवल उन प्रदाताओं को जाते हैं जो उन पर प्रशिक्षण नहीं देते।"
+
+#: src/host_manager.py:45
+msgid "Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none."
+msgstr "मॉडल कहाँ चलता है। क्षेत्र कोई भी हो, Vercel अनुरोध को आपके सबसे नज़दीकी स्थान पर ही प्राप्त करता है। जिस मॉडल का वहाँ कोई एंडपॉइंट नहीं है वह अस्वीकार किया जाता है, और चित्र मॉडलों का कोई एंडपॉइंट नहीं है।"
+
+#: src/model_summary.py:83
+#, python-brace-format
+msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
+msgstr "सर्वर के क्षेत्र ({0}) में कोई एंडपॉइंट नहीं: इसे भेजे गए अनुरोध अस्वीकार होंगे"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "होस्ट संपादित करें"

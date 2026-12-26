@@ -807,6 +807,91 @@ msgstr "Hifadhi akiba ya uendeshaji wa wakala kwa saa moja"
 msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
 msgstr "Kuandika kwenye akiba basi hugharimu mara 2 ya bei ya ingizo na si 1.25, kwa hiyo hufaa tu pale uendeshaji unaposubiri zaidi ya dakika tano, kwa idhini, amri ndefu au wakala msaidizi. Mazungumzo hayabadiliki."
 
+#: src/records.py:29
+msgid "Only Providers That Keep Nothing"
+msgstr "Watoa huduma wasiohifadhi chochote pekee"
+
+#: src/records.py:34
+msgid "Only Providers That Do Not Train on Requests"
+msgstr "Watoa huduma wasiofunza kwa maombi pekee"
+
+#: src/records.py:40
+msgid "Any"
+msgstr "Yoyote"
+
+#: src/records.py:41
+msgid "United States"
+msgstr "Marekani"
+
+#: src/records.py:41
+msgid "European Union"
+msgstr "Umoja wa Ulaya"
+
+#: src/records.py:41
+msgid "Australia"
+msgstr "Australia"
+
+#: src/records.py:42
+msgid "Japan"
+msgstr "Japani"
+
+#: src/host_manager.py:96 src/import_words.py:173
+msgid "Region"
+msgstr "Eneo"
+
+#: src/model_manager.py:639
+msgid "Regions"
+msgstr "Maeneo"
+
+#: src/providers/base.py:455
+#, python-brace-format
+msgid "A host of the type {type} has no switch “{name}”."
+msgstr "Seva ya aina ya {type} haina swichi “{name}”."
+
+#: src/providers/base.py:458
+#, python-brace-format
+msgid "A host of the type {type} takes no region."
+msgstr "Seva ya aina ya {type} haikubali eneo."
+
+#: src/providers/base.py:460
+#, python-brace-format
+msgid "A host of the type {type} has no region “{region}”. It has: {regions}."
+msgstr "Seva ya aina ya {type} haina eneo “{region}”. Ina: {regions}."
+
+#: src/providers/openrouter.py:133
+msgid "No provider of this model meets this host’s privacy switches. Choose another model, or change the switches of this host."
+msgstr "Hakuna mtoa huduma wa modeli hii anayetimiza swichi za faragha za seva hii. Chagua modeli nyingine, au badilisha swichi za seva hii."
+
+#: src/providers/vercel.py:204
+#, python-brace-format
+msgid "No provider of this model runs it in this host’s region, {0}. Choose another model, or change the region of this host."
+msgstr "Hakuna mtoa huduma wa modeli hii anayeiendesha katika eneo la seva hii, {0}. Chagua modeli nyingine, au badilisha eneo la seva hii."
+
+#: src/host_manager.py:35
+msgid "Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to ZDR only."
+msgstr "Maombi huenda tu kwa watoa huduma wasiohifadhi data yoyote. OpenRouter bado huruhusu watoa huduma wanaoweza kuhifadhi ombi kwa ajili ya kuzuia matumizi mabaya tu, isipokuwa akaunti yako yenyewe ya OpenRouter imewekwa kuwa ZDR pekee."
+
+#: src/host_manager.py:37
+msgid "Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused."
+msgstr "Maombi huenda tu kwa watoa huduma wasioyakusanya wala kufunza kwayo. Modeli ya bure inayofunzwa kwa maombi basi hukataliwa."
+
+#: src/host_manager.py:41
+msgid "Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching."
+msgstr "Maombi huenda tu kwa watoa huduma wasiohifadhi data yoyote. Hii inahitaji mpango wa kulipia au salio lililonunuliwa: bila hivyo Vercel hukataa kila ombi na kusema hivyo. Haihusu zana zinazoendeshwa na lango, kama vile utafutaji wa wavuti, wala akiba ya maelekezo."
+
+#: src/host_manager.py:44
+msgid "Requests go only to providers that do not train on them."
+msgstr "Maombi huenda tu kwa watoa huduma wasiofunza kwayo."
+
+#: src/host_manager.py:45
+msgid "Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none."
+msgstr "Mahali modeli inapoendeshwa. Vercel bado hupokea ombi mahali palipo karibu nawe zaidi, bila kujali eneo. Modeli isiyo na kituo cha mwisho huko hukataliwa, na modeli za picha hazina chochote."
+
+#: src/model_summary.py:83
+#, python-brace-format
+msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
+msgstr "Hakuna kituo cha mwisho katika eneo la seva ({0}): maombi yatakataliwa"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "Hariri seva"

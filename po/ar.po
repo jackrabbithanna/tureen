@@ -794,6 +794,91 @@ msgstr "إبقاء ذاكرة تشغيل الوكيل المؤقتة لمدة س
 msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
 msgstr "تكلّف الكتابة في الذاكرة المؤقتة حينها ضعفي سعر الإدخال بدلاً من 1.25، فلا يفيد ذلك إلا حيث ينتظر التشغيل أكثر من خمس دقائق، من أجل موافقة أو أمر طويل أو وكيل فرعي. ولا يغيّر ذلك الدردشات."
 
+#: src/records.py:29
+msgid "Only Providers That Keep Nothing"
+msgstr "المزوّدون الذين لا يحتفظون بشيء فقط"
+
+#: src/records.py:34
+msgid "Only Providers That Do Not Train on Requests"
+msgstr "المزوّدون الذين لا يدرّبون على الطلبات فقط"
+
+#: src/records.py:40
+msgid "Any"
+msgstr "أي منطقة"
+
+#: src/records.py:41
+msgid "United States"
+msgstr "الولايات المتحدة"
+
+#: src/records.py:41
+msgid "European Union"
+msgstr "الاتحاد الأوروبي"
+
+#: src/records.py:41
+msgid "Australia"
+msgstr "أستراليا"
+
+#: src/records.py:42
+msgid "Japan"
+msgstr "اليابان"
+
+#: src/host_manager.py:96 src/import_words.py:173
+msgid "Region"
+msgstr "المنطقة"
+
+#: src/model_manager.py:639
+msgid "Regions"
+msgstr "المناطق"
+
+#: src/providers/base.py:455
+#, python-brace-format
+msgid "A host of the type {type} has no switch “{name}”."
+msgstr "ليس لخادم من النوع {type} مفتاح تبديل باسم «{name}»."
+
+#: src/providers/base.py:458
+#, python-brace-format
+msgid "A host of the type {type} takes no region."
+msgstr "لا يقبل خادم من النوع {type} منطقة."
+
+#: src/providers/base.py:460
+#, python-brace-format
+msgid "A host of the type {type} has no region “{region}”. It has: {regions}."
+msgstr "ليس لخادم من النوع {type} منطقة «{region}». المناطق المتاحة: {regions}."
+
+#: src/providers/openrouter.py:133
+msgid "No provider of this model meets this host’s privacy switches. Choose another model, or change the switches of this host."
+msgstr "لا يوجد مزوّد لهذا النموذج يستوفي مفاتيح الخصوصية لهذا الخادم. اختر نموذجًا آخر، أو غيّر مفاتيح هذا الخادم."
+
+#: src/providers/vercel.py:204
+#, python-brace-format
+msgid "No provider of this model runs it in this host’s region, {0}. Choose another model, or change the region of this host."
+msgstr "لا يوجد مزوّد يشغّل هذا النموذج في منطقة هذا الخادم، {0}. اختر نموذجًا آخر، أو غيّر منطقة هذا الخادم."
+
+#: src/host_manager.py:35
+msgid "Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to ZDR only."
+msgstr "لا تذهب الطلبات إلا إلى المزوّدين الذين لا يحتفظون بأي بيانات. يظل OpenRouter يسمح بمزوّدين قد يحتفظون بالطلب لمنع إساءة الاستخدام فقط، ما لم يكن حسابك نفسه في OpenRouter مضبوطًا على ZDR فقط."
+
+#: src/host_manager.py:37
+msgid "Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused."
+msgstr "لا تذهب الطلبات إلا إلى المزوّدين الذين لا يجمعونها ولا يدرّبون عليها. ويُرفض عندئذ النموذج المجاني الذي يدرّب على الطلبات."
+
+#: src/host_manager.py:41
+msgid "Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching."
+msgstr "لا تذهب الطلبات إلا إلى المزوّدين الذين لا يحتفظون بأي بيانات. يتطلب هذا خطة مدفوعة أو رصيدًا مشترى: وبدونهما يرفض Vercel كل طلب ويذكر ذلك. ولا يشمل الأدوات التي تشغّلها البوابة، مثل البحث في الويب، ولا التخزين المؤقت للمطالبات."
+
+#: src/host_manager.py:44
+msgid "Requests go only to providers that do not train on them."
+msgstr "لا تذهب الطلبات إلا إلى المزوّدين الذين لا يدرّبون عليها."
+
+#: src/host_manager.py:45
+msgid "Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none."
+msgstr "المكان الذي يعمل فيه النموذج. يظل Vercel يستقبل الطلب في أقرب مكان إليك أيًا كانت المنطقة. ويُرفض النموذج الذي ليست له نقطة نهاية هناك، وليس لنماذج الصور أي منها."
+
+#: src/model_summary.py:83
+#, python-brace-format
+msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
+msgstr "لا نقطة نهاية له في منطقة الخادم ({0}): ستُرفض الطلبات إليه"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "تحرير المضيف"

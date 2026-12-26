@@ -1,6 +1,7 @@
 """Storage records, request settings, and policy shared by controllers and persistence."""
 import copy
 from dataclasses import dataclass, field, fields
+from gettext import gettext as _
 
 
 # The figures a host's last chunk may carry, as a reply's end keeps them (`metrics`). Of the prompt, the tokens read
@@ -21,6 +22,24 @@ METRIC_KEYS = ('total_duration', 'load_duration', 'prompt_eval_count',
 FAST = 'fast'
 # How full a reply a request may ask for (`WireOptions.verbosity`), Reply Detail; none is Automatic, the model's own.
 VERBOSITIES = ('low', 'medium', 'high')
+
+
+def keep_nothing_title():
+    """A gateway's host's first switch (`hosts.keep_nothing`), as the host editor names it."""
+    return _('Only Providers That Keep Nothing')
+
+
+def no_training_title():
+    """Its second (`hosts.no_training`)."""
+    return _('Only Providers That Do Not Train on Requests')
+
+
+def region_words(region):
+    """A host's region (`hosts.region`) in words; none is any."""
+    if not region:
+        return _('Any')
+    return {'us': _('United States'), 'eu': _('European Union'), 'au': _('Australia'),
+            'jp': _('Japan')}.get(region, region)
 
 
 def _values(record):

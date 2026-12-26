@@ -3,6 +3,7 @@ from decimal import Context, Decimal, InvalidOperation
 from gettext import gettext as _
 
 from .providers.base import advisory, generates, supports
+from .records import region_words
 
 MILLION = 1_000_000
 
@@ -74,8 +75,17 @@ def capability_parts(details):
     return parts
 
 
-def summary_parts(details):
-    """Short statements about a model, in the order shown; none where its details say nothing."""
+def region_notice(details, region):
+    """What a chat model's details say against the host's region (`hosts.region`), or '': that it has no endpoint there.
+    Nothing is said where the host has no region, or before the details are known."""
+    if not region or not isinstance(details, dict) or not generates(details) or region in (details.get('regions') or ()):
+        return ''
+    return _('No endpoint in the host’s region ({0}): requests to it will be refused').format(region_words(region))
+
+
+def summary_parts(details, region=None):
+    """Short statements about a model on a host whose region is `region`, in the order shown; none where its details say
+    nothing."""
     if not isinstance(details, dict):
         return []
     parts = []
@@ -94,7 +104,8 @@ def summary_parts(details):
     elif most:
         # Translators: the largest context a model can be loaded with; {0} is a number of tokens, such as "128K".
         parts.append(_('{0} context max').format(token_count(most)))
-    return parts
+    refused = region_notice(details, region)
+    return parts + [refused] if refused else parts
 
 
 def price_lines(details):

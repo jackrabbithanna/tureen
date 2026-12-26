@@ -113,8 +113,7 @@ class SettingImportCalls(own.Part):
             allowed={profile: store.allowed_models(profile) for profile in ('tab', 'cli', 'mcp', 'agent')},
             roles=store.roles(), hosts=[self._host_record(row) for row in self.storage.get_all_hosts()],
             servers=self.server_store.servers(), folders=self.folder_store.folders(),
-            types={kind: {'requiresKey': bool(cls.requires_key), 'keyOptional': bool(cls.key_optional)}
-                   for kind, cls in PROVIDERS.items()})
+            types=dict(PROVIDERS))
 
     def _place_of(self, path: str) -> tuple:
         """A folder's real path here and, where `folders/add` would refuse it, why: one that holds the home folder is

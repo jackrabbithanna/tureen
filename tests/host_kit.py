@@ -155,4 +155,6 @@ def shown(host, session=False):
             'provider': host.get('provider') or 'ollama', 'default': bool(host.get('default')),
             'has_key': bool(host.get('credential_id')) or session, 'session_key': session,
             'short_name': host.get('short_name'), 'paid': host.get('paid', True),
-            'refusal_fallback': host.get('refusal_fallback', True), 'cache_hour': host.get('cache_hour', False)}
+            'refusal_fallback': host.get('refusal_fallback', True), 'cache_hour': host.get('cache_hour', False),
+            'keep_nothing': host.get('keep_nothing', False), 'no_training': host.get('no_training', False),
+            'region': host.get('region')}

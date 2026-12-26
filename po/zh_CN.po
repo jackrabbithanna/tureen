@@ -745,6 +745,91 @@ msgstr "将智能体运行的缓存保留一小时"
 msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
 msgstr "此时写入缓存的费用是输入价格的 2 倍，而不是 1.25 倍，因此只有当运行为等待批准、长时间命令或子代理而停留超过五分钟时才划算。聊天不受影响。"
 
+#: src/records.py:29
+msgid "Only Providers That Keep Nothing"
+msgstr "仅限不保留任何内容的提供商"
+
+#: src/records.py:34
+msgid "Only Providers That Do Not Train on Requests"
+msgstr "仅限不使用请求进行训练的提供商"
+
+#: src/records.py:40
+msgid "Any"
+msgstr "任意"
+
+#: src/records.py:41
+msgid "United States"
+msgstr "美国"
+
+#: src/records.py:41
+msgid "European Union"
+msgstr "欧盟"
+
+#: src/records.py:41
+msgid "Australia"
+msgstr "澳大利亚"
+
+#: src/records.py:42
+msgid "Japan"
+msgstr "日本"
+
+#: src/host_manager.py:96 src/import_words.py:173
+msgid "Region"
+msgstr "区域"
+
+#: src/model_manager.py:639
+msgid "Regions"
+msgstr "区域"
+
+#: src/providers/base.py:455
+#, python-brace-format
+msgid "A host of the type {type} has no switch “{name}”."
+msgstr "类型为 {type} 的服务器没有“{name}”开关。"
+
+#: src/providers/base.py:458
+#, python-brace-format
+msgid "A host of the type {type} takes no region."
+msgstr "类型为 {type} 的服务器不接受区域。"
+
+#: src/providers/base.py:460
+#, python-brace-format
+msgid "A host of the type {type} has no region “{region}”. It has: {regions}."
+msgstr "类型为 {type} 的服务器没有区域“{region}”。可用区域：{regions}。"
+
+#: src/providers/openrouter.py:133
+msgid "No provider of this model meets this host’s privacy switches. Choose another model, or change the switches of this host."
+msgstr "此模型没有任何提供商符合此服务器的隐私开关。请选择其他模型，或更改此服务器的开关。"
+
+#: src/providers/vercel.py:204
+#, python-brace-format
+msgid "No provider of this model runs it in this host’s region, {0}. Choose another model, or change the region of this host."
+msgstr "此模型没有任何提供商在此服务器的区域（{0}）运行它。请选择其他模型，或更改此服务器的区域。"
+
+#: src/host_manager.py:35
+msgid "Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to ZDR only."
+msgstr "请求只会发送给零数据保留的提供商。除非您的 OpenRouter 账户本身设置为仅限 ZDR，否则 OpenRouter 仍允许可能仅为防止滥用而保留请求的提供商。"
+
+#: src/host_manager.py:37
+msgid "Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused."
+msgstr "请求只会发送给不收集请求也不用其进行训练的提供商。使用请求进行训练的免费模型会因此被拒绝。"
+
+#: src/host_manager.py:41
+msgid "Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching."
+msgstr "请求只会发送给零数据保留的提供商。这需要付费方案或已购买的额度：如果没有，Vercel 会拒绝每个请求并说明原因。它不涵盖网关运行的工具（例如网页搜索），也不涵盖提示词缓存。"
+
+#: src/host_manager.py:44
+msgid "Requests go only to providers that do not train on them."
+msgstr "请求只会发送给不使用请求进行训练的提供商。"
+
+#: src/host_manager.py:45
+msgid "Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none."
+msgstr "模型运行的位置。无论选择哪个区域，Vercel 仍在离您最近的地点接收请求。在该区域没有端点的模型会被拒绝，而图像模型没有任何区域端点。"
+
+#: src/model_summary.py:83
+#, python-brace-format
+msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
+msgstr "在服务器的区域（{0}）没有端点：发往它的请求将被拒绝"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "编辑主机"

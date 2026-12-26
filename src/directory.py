@@ -15,8 +15,8 @@ made (`shared`) waits for that one and is given its answer or its error, and one
 it began is not made.
 
 A host here is the record the views have always read: `id`, `name`, `hostname`, `provider`, `default`, and
-`has_key`, `session_key`, `short_name`, `paid`, `refusal_fallback`, `cache_hour`, `url_has_credentials`. Its `hostname`
-holds no user or password;
+`has_key`, `session_key`, `short_name`, `paid`, `refusal_fallback`, `cache_hour`, `keep_nothing`, `no_training`, `region`,
+`url_has_credentials`. Its `hostname` holds no user or password;
 the host editor asks for the whole address (`hosts/address`) of a host whose had them.
 
 The collections (`collections`, `collection`) and the embedding configurations they use (`configs`) are read the same
@@ -200,6 +200,8 @@ def view_host(record: dict) -> dict:
             'default': record['isDefault'], 'has_key': record['hasKey'], 'session_key': record['keyForSessionOnly'],
             'short_name': record['shortName'], 'paid': record['paid'],
             'refusal_fallback': record.get('refusalFallback', True), 'cache_hour': record.get('cacheHour', False),
+            'keep_nothing': record.get('keepNothing', False), 'no_training': record.get('noTraining', False),
+            'region': record.get('region'),
             'url_has_credentials': record.get('urlHasCredentials', False)}
 
 

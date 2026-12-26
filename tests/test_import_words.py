@@ -67,6 +67,13 @@ class WordsTests(unittest.TestCase):
         switched = change('hosts[4]', 'host', 'change', HOME, {'cacheHour': False}, {'cacheHour': True})
         self.assertEqual(self.said(switched), ('Change the host Home (ollama)',
                                                ['Keep an Agent Run’s Cache for an Hour: No → Yes']))
+        # WP-352: a gateway's two switches and its region.
+        router = {'name': 'Gate', 'provider': 'vercel'}
+        switched = change('hosts[5]', 'host', 'change', router, {'keepNothing': False, 'noTraining': True, 'region': None},
+                          {'keepNothing': True, 'noTraining': False, 'region': 'jp'})
+        self.assertEqual(self.said(switched), ('Change the host Gate (vercel)', [
+            'Only Providers That Keep Nothing: No → Yes', 'Only Providers That Do Not Train on Requests: Yes → No',
+            'Region: Any → Japan']))
 
     def test_a_server_added_and_changed_its_secret_kept_secret(self):
         added = change('mcpServers[1]', 'server', 'add', {'name': 'files'}, None,

@@ -807,6 +807,91 @@ msgstr "Den Zwischenspeicher eines Agentenlaufs eine Stunde lang behalten"
 msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
 msgstr "Das Schreiben in den Zwischenspeicher kostet dann das 2-Fache des Eingabepreises statt des 1,25-Fachen; es lohnt sich also nur, wenn ein Lauf mehr als fünf Minuten wartet, auf eine Genehmigung, einen langen Befehl oder einen Unteragenten. Chats ändern sich dadurch nicht."
 
+#: src/records.py:29
+msgid "Only Providers That Keep Nothing"
+msgstr "Nur Anbieter, die nichts aufbewahren"
+
+#: src/records.py:34
+msgid "Only Providers That Do Not Train on Requests"
+msgstr "Nur Anbieter, die nicht mit Anfragen trainieren"
+
+#: src/records.py:40
+msgid "Any"
+msgstr "Beliebig"
+
+#: src/records.py:41
+msgid "United States"
+msgstr "Vereinigte Staaten"
+
+#: src/records.py:41
+msgid "European Union"
+msgstr "Europäische Union"
+
+#: src/records.py:41
+msgid "Australia"
+msgstr "Australien"
+
+#: src/records.py:42
+msgid "Japan"
+msgstr "Japan"
+
+#: src/host_manager.py:96 src/import_words.py:173
+msgid "Region"
+msgstr "Region"
+
+#: src/model_manager.py:639
+msgid "Regions"
+msgstr "Regionen"
+
+#: src/providers/base.py:455
+#, python-brace-format
+msgid "A host of the type {type} has no switch “{name}”."
+msgstr "Ein Host des Typs {type} hat keinen Schalter „{name}“."
+
+#: src/providers/base.py:458
+#, python-brace-format
+msgid "A host of the type {type} takes no region."
+msgstr "Ein Host des Typs {type} nimmt keine Region an."
+
+#: src/providers/base.py:460
+#, python-brace-format
+msgid "A host of the type {type} has no region “{region}”. It has: {regions}."
+msgstr "Ein Host des Typs {type} hat keine Region „{region}“. Er hat: {regions}."
+
+#: src/providers/openrouter.py:133
+msgid "No provider of this model meets this host’s privacy switches. Choose another model, or change the switches of this host."
+msgstr "Kein Anbieter dieses Modells erfüllt die Datenschutzschalter dieses Hosts. Wählen Sie ein anderes Modell oder ändern Sie die Schalter dieses Hosts."
+
+#: src/providers/vercel.py:204
+#, python-brace-format
+msgid "No provider of this model runs it in this host’s region, {0}. Choose another model, or change the region of this host."
+msgstr "Kein Anbieter dieses Modells betreibt es in der Region dieses Hosts, {0}. Wählen Sie ein anderes Modell oder ändern Sie die Region dieses Hosts."
+
+#: src/host_manager.py:35
+msgid "Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to ZDR only."
+msgstr "Anfragen gehen nur an Anbieter, die keine Daten aufbewahren. OpenRouter lässt weiterhin Anbieter zu, die eine Anfrage allein zur Verhinderung von Missbrauch aufbewahren dürfen, es sei denn, Ihr OpenRouter-Konto selbst ist auf „ZDR only“ eingestellt."
+
+#: src/host_manager.py:37
+msgid "Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused."
+msgstr "Anfragen gehen nur an Anbieter, die sie weder sammeln noch mit ihnen trainieren. Ein kostenloses Modell, das mit Anfragen trainiert, wird dann abgelehnt."
+
+#: src/host_manager.py:41
+msgid "Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching."
+msgstr "Anfragen gehen nur an Anbieter, die keine Daten aufbewahren. Das erfordert einen bezahlten Tarif oder gekauftes Guthaben: Ohne sie lehnt Vercel jede Anfrage ab und sagt es. Werkzeuge, die das Gateway ausführt, etwa die Websuche, und das Zwischenspeichern von Prompts sind nicht abgedeckt."
+
+#: src/host_manager.py:44
+msgid "Requests go only to providers that do not train on them."
+msgstr "Anfragen gehen nur an Anbieter, die nicht mit ihnen trainieren."
+
+#: src/host_manager.py:45
+msgid "Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none."
+msgstr "Wo das Modell läuft. Vercel nimmt die Anfrage weiterhin an dem Ort entgegen, der Ihnen am nächsten ist, gleich welche Region gewählt ist. Ein Modell ohne Endpunkt dort wird abgelehnt, und Bildmodelle haben keinen."
+
+#: src/model_summary.py:83
+#, python-brace-format
+msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
+msgstr "Kein Endpunkt in der Region des Hosts ({0}): Anfragen daran werden abgelehnt"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "Host bearbeiten"

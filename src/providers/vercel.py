@@ -2,10 +2,11 @@
 from dataclasses import dataclass, replace
 from gettext import gettext as _
 
+from ..records import region_words
 from . import imaging, systemone
 from .base import Capabilities, named, supports
 from .openai import OpenAICompatibleProvider, effort, find, fingerprint, narrowed, table
-from .openrouter import EFFORTS, PAGE_TOKENS
+from .openrouter import EFFORTS, PAGE_TOKENS, privacy_refused, refused
 from .transport import ProviderError, error_text
 
 URL = 'https://ai-gateway.vercel.sh'
@@ -22,6 +23,16 @@ PRICES = {'input': 'prompt', 'output': 'completion', 'input_cache_read': 'input_
 # the gateway lets a marker pass and caches by itself (measured).
 # model-updates: vercel-cache
 CACHE_MARKED = ('anthropic/',)
+
+# The regions a model may be asked to run in, as `inferenceRegion.geoRegion` names them and a model's `regions` lists them.
+# model-updates: vercel-regions
+REGIONS = ('us', 'eu', 'au', 'jp')
+# The gateway's errors where no provider is left: zero retention's `type`, how the message of no training begins, and the
+# region's `param.name`.
+# model-updates: vercel-privacy
+NO_ZERO_RETENTION = 'no_zdr_providers_available'
+NO_TRAINING = 'No providers that disallow prompt training'
+NO_REGION = 'NoInferenceEndpointProvidersError'
 
 # The most images one request to the images API asks for. The gateway takes ten; few models make that many.
 # model-updates: vercel-images
@@ -89,7 +100,10 @@ def describe(model):
     result.update({key: value for key, value in limits.items() if type(value) is int and value > 0})
     if prices(model):
         result['pricing'] = prices(model)
-    return result
+    # Where it can be asked to run (`REGIONS`); an entry with none is a model with no regional endpoint.
+    regions = model.get('regions')
+    named = [name for name in regions if isinstance(name, str)] if isinstance(regions, list) else []
+    return dict(result, regions=named) if named else result
 
 
 def describe_embedding(model):
@@ -166,7 +180,7 @@ class VercelProvider(OpenAICompatibleProvider):
                                 # Few models answer a box question; the gateway says so for one that does not.
                                 decisions=True, decision_images=True, decision_boxes=True,
                                 decision_image_formats=systemone.ASSET_FORMATS,
-                                image_generation=True, image_references=True,
+                                image_generation=True, image_references=True, privacy_switches=True, regions=REGIONS,
                                 documents=True, page_tokens=PAGE_TOKENS)
 
     @classmethod
@@ -180,10 +194,40 @@ class VercelProvider(OpenAICompatibleProvider):
         return super()._address(endpoint)
 
     def _explain(self, status, detail):
-        # About credit, a payment method, or the free tier, not the key: the gateway's words say which.
+        said = table(detail)
+        if status == 400:
+            words = said.get('message')
+            if self.keep_nothing and said.get('type') == NO_ZERO_RETENTION or (
+                    self.no_training and isinstance(words, str) and words.startswith(NO_TRAINING)):
+                return privacy_refused(detail)
+            if self.region and table(said.get('param')).get('name') == NO_REGION:
+                return refused(_('No provider of this model runs it in this host’s region, {0}. Choose another model, or '
+                                 'change the region of this host.').format(region_words(self.region)), detail)
+        # About credit, a payment method, or the free tier, not the key: the gateway's words say which. Among them that
+        # zero data retention needs a paid account.
         if status in (402, 403):
             return error_text(detail)
         return super()._explain(status, detail)
+
+    def routing(self):
+        """What the host's fields say to the gateway of who may have a request and where its model runs. The one place
+        that says where a request may go."""
+        rules: dict = {}
+        if self.keep_nothing:
+            rules['zeroDataRetention'] = True
+        if self.no_training:
+            rules['disallowPromptTraining'] = True
+        if self.region:
+            rules['inferenceRegion'] = {'scope': 'zone', 'geoRegion': self.region}
+        return rules
+
+    def routed(self, data):
+        # Not under `provider`, the gateway's shorthand: it did not hold a rule given there (measured on 2026-12-26).
+        rules = self.routing()
+        return {**data, 'providerOptions': {'gateway': rules}} if rules else data
+
+    def request_body(self, *settings, **named):
+        return self.routed(super().request_body(*settings, **named))
 
     def model_capabilities(self, details):
         caps = narrowed(self.capabilities, details)
@@ -231,7 +275,7 @@ class VercelProvider(OpenAICompatibleProvider):
         def address():
             # Beside the API the other requests use, not under it.
             return self._address('').removesuffix('/v1') + '/typesafe/v1/systemone'
-        return systemone.post(self, address, data, timeout, cancellable, prepare)
+        return systemone.post(self, address, self.routed(data), timeout, cancellable, prepare)
 
     def _imagers(self, timeout, cancellable):
         return [model for model in self._listed(lambda: self._address('/models'), 'data', 'id', timeout, cancellable)
@@ -257,7 +301,7 @@ class VercelProvider(OpenAICompatibleProvider):
             body = {'model': model, 'prompt': prompt, 'response_format': 'b64_json',
                     **imaging.chosen(options, ('n', 'aspect_ratio'))}
             endpoint = '/images/generations'
-        return imaging.post(self, lambda: self._address(endpoint), body, timeout, cancellable)
+        return imaging.post(self, lambda: self._address(endpoint), self.routed(body), timeout, cancellable)
 
     def list_models(self, timeout=10, cancellable=None):
         return [tag(model) for model in self._models(timeout, cancellable)]

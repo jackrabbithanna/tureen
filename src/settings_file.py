@@ -156,7 +156,9 @@ def host(record: Mapping) -> dict:
     if record['urlHasCredentials']:
         made['urlCredentials'] = dict(SECRET)
     made.update({'isDefault': record['isDefault'], 'paid': record['paid'],
-                 'refusalFallback': record['refusalFallback'], 'cacheHour': record['cacheHour']})
+                 'refusalFallback': record['refusalFallback'], 'cacheHour': record['cacheHour'],
+                 'keepNothing': record['keepNothing'], 'noTraining': record['noTraining'],
+                 'region': record['region']})
     if record['hasKey']:
         made['apiKey'] = dict(SECRET)
     return made

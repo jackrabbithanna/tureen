@@ -25,7 +25,7 @@ EVERYTHING = ['include_reasoning', 'logprobs', 'max_tokens', 'min_p', 'reasoning
 FLAGS = [f.name for f in fields(Capabilities) if f.type is bool]
 # Offered by the host type whatever the model, so narrowing leaves it alone.
 HOST = {'embeddings', 'decisions', 'decision_images', 'decision_boxes', 'image_generation', 'image_references',
-        'image_embeddings'}
+        'image_embeddings', 'privacy_switches'}
 
 
 def catalog(name):

@@ -64,7 +64,7 @@ from typing import Any, Callable, Iterable, Mapping, Optional
 from urllib.parse import urlsplit
 
 from . import settings_file
-from .providers.base import same_origin
+from .providers.base import routing_refusal, same_origin
 from .settings_descriptors import SettingRefused, validate
 from .settings_file import FileRefused
 
@@ -95,7 +95,7 @@ LISTS = {'mcpServers': ('arguments', 'containedFolders'), 'folders': ('binds',),
 class Held:
     """What the stores hold, as plain data: the stored settings (`settings_store.rows`), the rules' rows, each profile's
     allowed models' rows, the roles' rows, the hosts as `hosts/list` gives them, the servers' and the folders' rows, and
-    each host type's `{requiresKey, keyOptional}` by its name."""
+    each host type (its `label`, `requires_key`, `key_optional` and `capabilities`) by its name."""
     settings: list
     rules: list
     allowed: Mapping[str, list]
@@ -103,7 +103,7 @@ class Held:
     hosts: list
     servers: list
     folders: list
-    types: Mapping[str, Mapping[str, bool]]
+    types: Mapping[str, Any]
 
 
 @dataclass
@@ -507,11 +507,13 @@ def _host(here: _Here, index: int, entry: dict) -> Optional[Change]:
                       _('Two hosts here have this name and type, so the file’s cannot be matched to one.'))
     taken = {record['shortName']: record['id'] for record in here.held.hosts if record['shortName']}
     short = entry['shortName']
+    # A gateway's switch or region on a type that does not have it: refused here as the call would refuse it.
+    unoffered = routing_refusal(kind, entry) if kind is not None else None
     notes: list = []
     if not found:
         becomes = {name: copy.deepcopy(entry[name]) for name in entry if name not in ('apiKey', 'urlCredentials')}
         given = {name: entry[name] for name in ('name', 'url', 'provider', 'isDefault', 'paid', 'refusalFallback',
-                                                 'cacheHour')
+                                                 'cacheHour', 'keepNothing', 'noTraining', 'region')
                  if name in entry}
         if short:
             if short in taken:
@@ -526,10 +528,12 @@ def _host(here: _Here, index: int, entry: dict) -> Optional[Change]:
         if kind is None:
             change.importable, change.reason = False, _('Tureen has no host type {provider}.').format(
                 provider=entry['provider'])
-        elif kind['requiresKey']:
+        elif unoffered:
+            change.importable, change.reason = False, unoffered[1]
+        elif kind.requires_key:
             change.importable, change.reason = False, _('A host of this type needs an API key, which a settings file '
                                                         'never holds: add it in the host manager, with its key.')
-        elif 'apiKey' in entry and kind['keyOptional']:
+        elif 'apiKey' in entry and kind.key_optional:
             notes.append(_('Its API key is not in the file: edit the host to enter it.'))
         return change
     record = found[0]
@@ -550,15 +554,15 @@ def _host(here: _Here, index: int, entry: dict) -> Optional[Change]:
     if entry['paid'] != record['paid']:
         now['paid'], becomes['paid'] = record['paid'], entry['paid']
     # A file made before a switch was kept says nothing of it: the host keeps its own.
-    for switch in ('refusalFallback', 'cacheHour'):
+    for switch in ('refusalFallback', 'cacheHour', 'keepNothing', 'noTraining', 'region'):
         if switch in entry and entry[switch] != record[switch]:
             now[switch], becomes[switch] = record[switch], entry[switch]
     if entry['isDefault'] and not record['isDefault']:
         now['isDefault'], becomes['isDefault'] = False, True
     if not becomes:
         return None
-    return Change(place, 'host', CHANGE, named, now, becomes, notes=notes, given={'id': record['id'], **becomes},
-                  target=record['id'])
+    return Change(place, 'host', CHANGE, named, now, becomes, not unoffered, unoffered[1] if unoffered else None,
+                  notes=notes, given={'id': record['id'], **becomes}, target=record['id'])
 
 
 def _server_added(index: int, entry: dict) -> Change:

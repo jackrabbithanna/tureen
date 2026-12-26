@@ -9,7 +9,7 @@ from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
 from ..image_generation import image_parameters
-from ..records import FAST, VERBOSITIES
+from ..records import FAST, VERBOSITIES, keep_nothing_title, no_training_title
 from .transport import ProviderError, RequestCancelled, Transport
 
 
@@ -51,6 +51,13 @@ class Capabilities:
     # The host may keep its cache an hour where a request asks it to, and the host's switch for it is on
     # (`Provider.cache_hour`): `chat` then takes `agent_turn`, which no other type's is given.
     cache_hour: bool = False
+    # The host passes a request on to one of several providers, and may be told to use only those that keep nothing of it
+    # and only those that do not train on it, where the host's two switches say so (`Provider.keep_nothing`,
+    # `Provider.no_training`).
+    privacy_switches: bool = False
+    # The regions the host may be told to run a model in (`Provider.region`), by the names its API gives them
+    # (`region_words`); empty where it takes none.
+    regions: tuple = ()
     # The host searches the web for a model that says it can (`supports(details, 'web_search')`), offered as a tool of
     # the type `WEB_SEARCH` among the request's tools (`host_search`); the searches come back on the last chunk.
     web_search: bool = False
@@ -438,6 +445,23 @@ def decision_capabilities(capabilities, details):
     return capabilities
 
 
+def routing_refusal(kind, given):
+    """Why a host of the provider type `kind` cannot be given what `given` holds of a gateway's fields, by their names in
+    a call and in the settings file (`keepNothing`, `noTraining`, `region`): (the field, the words), or None. Off, and
+    any region, are every type's."""
+    offered = kind.capabilities
+    for name, title in (('keepNothing', keep_nothing_title), ('noTraining', no_training_title)):
+        if given.get(name) and not offered.privacy_switches:
+            return name, _('A host of the type {type} has no switch “{name}”.').format(type=_(kind.label), name=title())
+    region = given.get('region')
+    if region and not offered.regions:
+        return 'region', _('A host of the type {type} takes no region.').format(type=_(kind.label))
+    if region and region not in offered.regions:
+        return 'region', _('A host of the type {type} has no region “{region}”. It has: {regions}.').format(
+            type=_(kind.label), region=region, regions=', '.join(offered.regions))
+    return None
+
+
 def keeps_key(kind, host, url, suffixes):
     """`Provider.keeps_key` for `kind`, anything with a provider type's names, where `suffixes` gives each type's
     `optional_suffix`: the host editor asks it of the types `hosts/list` gives."""
@@ -471,6 +495,12 @@ class Provider:
     # The host's switch: a type whose capabilities say `cache_hour` marks what an agent's turn caches to be kept an hour
     # and not five minutes (`hosts.cache_hour`, off to begin with; in a run, as it was when the run began, `agent.loop`).
     cache_hour: bool = field(default=False, compare=False)
+    # Where a gateway may send a request on to, in every request that holds anything of the person's: a type whose
+    # capabilities say `privacy_switches` reads the first two (`hosts.keep_nothing`, `hosts.no_training`, off to begin
+    # with), and one that has `regions` the third (`hosts.region`, None for any). No other type reads them.
+    keep_nothing: bool = field(default=False, compare=False)
+    no_training: bool = field(default=False, compare=False)
+    region: str | None = field(default=None, compare=False)
 
     kind = ''
     capabilities = Capabilities()

@@ -800,6 +800,91 @@ msgstr "Bir ajan çalıştırmasının önbelleğini bir saat tut"
 msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
 msgstr "Önbelleğe yazmak o zaman giriş fiyatının 1,25 katına değil 2 katına mal olur; bu yüzden yalnızca bir çalıştırma bir onay, uzun bir komut veya bir alt aracı için beş dakikadan fazla beklediğinde kazandırır. Sohbetler bundan etkilenmez."
 
+#: src/records.py:29
+msgid "Only Providers That Keep Nothing"
+msgstr "Yalnızca hiçbir şey saklamayan sağlayıcılar"
+
+#: src/records.py:34
+msgid "Only Providers That Do Not Train on Requests"
+msgstr "Yalnızca isteklerle eğitim yapmayan sağlayıcılar"
+
+#: src/records.py:40
+msgid "Any"
+msgstr "Herhangi biri"
+
+#: src/records.py:41
+msgid "United States"
+msgstr "Amerika Birleşik Devletleri"
+
+#: src/records.py:41
+msgid "European Union"
+msgstr "Avrupa Birliği"
+
+#: src/records.py:41
+msgid "Australia"
+msgstr "Avustralya"
+
+#: src/records.py:42
+msgid "Japan"
+msgstr "Japonya"
+
+#: src/host_manager.py:96 src/import_words.py:173
+msgid "Region"
+msgstr "Bölge"
+
+#: src/model_manager.py:639
+msgid "Regions"
+msgstr "Bölgeler"
+
+#: src/providers/base.py:455
+#, python-brace-format
+msgid "A host of the type {type} has no switch “{name}”."
+msgstr "{type} türündeki bir sunucunun “{name}” anahtarı yok."
+
+#: src/providers/base.py:458
+#, python-brace-format
+msgid "A host of the type {type} takes no region."
+msgstr "{type} türündeki bir sunucu bölge kabul etmez."
+
+#: src/providers/base.py:460
+#, python-brace-format
+msgid "A host of the type {type} has no region “{region}”. It has: {regions}."
+msgstr "{type} türündeki bir sunucuda “{region}” bölgesi yok. Olanlar: {regions}."
+
+#: src/providers/openrouter.py:133
+msgid "No provider of this model meets this host’s privacy switches. Choose another model, or change the switches of this host."
+msgstr "Bu modelin hiçbir sağlayıcısı bu sunucunun gizlilik anahtarlarını karşılamıyor. Başka bir model seçin veya bu sunucunun anahtarlarını değiştirin."
+
+#: src/providers/vercel.py:204
+#, python-brace-format
+msgid "No provider of this model runs it in this host’s region, {0}. Choose another model, or change the region of this host."
+msgstr "Bu modelin hiçbir sağlayıcısı onu bu sunucunun bölgesinde ({0}) çalıştırmıyor. Başka bir model seçin veya bu sunucunun bölgesini değiştirin."
+
+#: src/host_manager.py:35
+msgid "Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to ZDR only."
+msgstr "İstekler yalnızca hiç veri saklamayan sağlayıcılara gider. OpenRouter hesabınızın kendisi yalnızca ZDR olarak ayarlanmadıkça, OpenRouter bir isteği yalnızca kötüye kullanımı önlemek için saklayabilen sağlayıcılara yine de izin verir."
+
+#: src/host_manager.py:37
+msgid "Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused."
+msgstr "İstekler yalnızca onları toplamayan ve onlarla eğitim yapmayan sağlayıcılara gider. İsteklerle eğitim yapan ücretsiz bir model bu durumda reddedilir."
+
+#: src/host_manager.py:41
+msgid "Requests go only to providers with zero data retention. This needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching."
+msgstr "İstekler yalnızca hiç veri saklamayan sağlayıcılara gider. Bunun için ücretli bir plan veya satın alınmış kredi gerekir: bunlar olmadan Vercel her isteği reddeder ve bunu söyler. Ağ geçidinin çalıştırdığı web araması gibi araçları ve istem önbelleğini kapsamaz."
+
+#: src/host_manager.py:44
+msgid "Requests go only to providers that do not train on them."
+msgstr "İstekler yalnızca onlarla eğitim yapmayan sağlayıcılara gider."
+
+#: src/host_manager.py:45
+msgid "Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none."
+msgstr "Modelin çalıştığı yer. Bölge ne olursa olsun Vercel isteği yine size en yakın yerde alır. Orada uç noktası olmayan bir model reddedilir; görüntü modellerinin ise hiç yoktur."
+
+#: src/model_summary.py:83
+#, python-brace-format
+msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
+msgstr "Sunucunun bölgesinde ({0}) uç nokta yok: istekler reddedilecek"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "Sunucuyu düzenle"

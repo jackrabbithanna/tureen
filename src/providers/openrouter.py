@@ -5,7 +5,7 @@ from gettext import gettext as _
 from . import imaging, systemone
 from .base import Capabilities, named, supports
 from .openai import OpenAICompatibleProvider, effort, find, fingerprint, narrowed, table
-from .transport import ProviderError
+from .transport import ProviderError, error_text
 
 URL = 'https://openrouter.ai/api'
 
@@ -25,6 +25,11 @@ CACHE_MARKED = ('anthropic/',)
 # high, never low.
 # model-updates: gateway-documents
 PAGE_TOKENS = 1600
+
+# The step of the service's routing at which a request no provider may have is refused, as its error names it
+# (`metadata.failed_routing_step`).
+# model-updates: openrouter-privacy
+DATA_POLICY = 'Filter by Data Policy'
 
 
 def _extracted():
@@ -119,6 +124,16 @@ def describe_image(model):
     return dict(result, image_streaming=True) if model.get('supports_streaming') is True else result
 
 
+def refused(words, detail):
+    """Why a gateway refused a request for the host's own fields, in the application's words, the gateway's after them."""
+    return f'{words}\n{error_text(detail)}'
+
+
+def privacy_refused(detail):
+    return refused(_('No provider of this model meets this host’s privacy switches. Choose another model, or change the '
+                     'switches of this host.'), detail)
+
+
 @dataclass(frozen=True)
 class OpenRouterProvider(OpenAICompatibleProvider):
     kind = 'openrouter'
@@ -135,7 +150,7 @@ class OpenRouterProvider(OpenAICompatibleProvider):
                                 # Few models answer a box question; the service says so for one that does not.
                                 decisions=True, decision_images=True, decision_boxes=True,
                                 decision_image_formats=systemone.ASSET_FORMATS,
-                                image_generation=True, image_references=True,
+                                image_generation=True, image_references=True, privacy_switches=True,
                                 documents=True, page_tokens=PAGE_TOKENS)
 
     @classmethod
@@ -153,10 +168,29 @@ class OpenRouterProvider(OpenAICompatibleProvider):
         # A model whose details do not say it reads a PDF is taken as reading none.
         return replace(caps, documents=caps.documents and supports(details, 'documents') is True)
 
+    def _explain(self, status, detail):
+        step = table(table(detail).get('metadata')).get('failed_routing_step')
+        if status == 404 and step == DATA_POLICY and (self.keep_nothing or self.no_training):
+            return privacy_refused(detail)
+        return super()._explain(status, detail)
+
+    def routing(self, **rules):
+        """The `provider` object of a request: `rules`, and what the host's switches say of who may have it. The one
+        place that says where a request may go."""
+        if self.keep_nothing:
+            rules['zdr'] = True
+        if self.no_training:
+            rules['data_collection'] = 'deny'
+        return rules
+
+    def routed(self, data, **rules):
+        rules = self.routing(**rules)
+        return {**data, 'provider': rules} if rules else data
+
     def request_body(self, *settings, **named):
         # Left to itself the service may route to an upstream provider that lacks an option sent, which
         # ignores it and does not say so. This makes it choose one that takes them all, or refuse.
-        data = {**super().request_body(*settings, **named), 'provider': {'require_parameters': True}}
+        data = self.routed(super().request_body(*settings, **named), require_parameters=True)
         if holds_files(data['messages']):
             # Left to itself the service parses a PDF for a model that reads no files, with an engine that may be
             # charged by the page; `native` never does. It does not refuse such a model either: it leaves the PDF out
@@ -197,7 +231,7 @@ class OpenRouterProvider(OpenAICompatibleProvider):
         if keep_alive is not None:
             raise ProviderError(_('This server does not accept: {0}.').format('keep_alive'))
         data = systemone.assets_body(systemone.request(model, state, questions), images)
-        return systemone.post(self, lambda: self._address('/systemone'), data, timeout, cancellable)
+        return systemone.post(self, lambda: self._address('/systemone'), self.routed(data), timeout, cancellable)
 
     def _imagers(self, timeout, cancellable):
         # Image models have one too, the models among them that also write text included.
@@ -210,7 +244,7 @@ class OpenRouterProvider(OpenAICompatibleProvider):
 
     def generate_image(self, model, prompt, options, references=None, timeout=300, cancellable=None):
         """Ask an image model for images of `prompt`; returns the server's answer as it came."""
-        fields = {'response_format': 'b64_json', 'provider': {'require_parameters': True}}
+        fields = {'response_format': 'b64_json', 'provider': self.routing(require_parameters=True)}
         body = imaging.images_body(model, prompt, options, references, **fields)
         return imaging.post(self, lambda: self._address('/images'), body, timeout, cancellable)
 

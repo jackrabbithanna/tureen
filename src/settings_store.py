@@ -709,6 +709,33 @@ class SettingsDatabase(Repository):
                                                       (int(on), host_id)).rowcount > 0
         return self._write(work, SettingsChange('hosts', 'cache_hour', row=host_id))
 
+    def set_keep_nothing(self, host_id, on):
+        """Record whether the host's requests go only to providers that keep nothing of them."""
+        if not isinstance(on, bool):
+            raise ValueError('keep_nothing is True or False')
+        return self._set_routing(host_id, 'keep_nothing', int(on))
+
+    def set_no_training(self, host_id, on):
+        """Record whether the host's requests go only to providers that do not train on them."""
+        if not isinstance(on, bool):
+            raise ValueError('no_training is True or False')
+        return self._set_routing(host_id, 'no_training', int(on))
+
+    def set_region(self, host_id, region):
+        """Record the region the host's models run in; None for any."""
+        if region is not None and not (isinstance(region, str) and region):
+            raise ValueError('region is a name or None')
+        return self._set_routing(host_id, 'region', region)
+
+    def _set_routing(self, host_id, column, stored):
+        def work(conn):
+            row = conn.execute(f'SELECT {column} FROM hosts WHERE id=?', (host_id,)).fetchone()
+            if row is None:
+                raise KeyError(host_id)
+            return row[0] != stored and conn.execute(f'UPDATE hosts SET {column}=? WHERE id=?',
+                                                     (stored, host_id)).rowcount > 0
+        return self._write(work, SettingsChange('hosts', column, row=host_id))
+
     def has_host(self, host_id):
         """Whether a host of this id is configured."""
         with self._get_conn() as conn:

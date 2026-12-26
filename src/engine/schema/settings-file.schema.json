@@ -115,7 +115,7 @@
       }
     },
     "Host": {
-      "description": "A host, its address with no user or password in it. `apiKey`: it had a key; `urlCredentials`: its address had a user and password; `refusalFallback`: another of its models may answer a request its model declines, where its type can; `cacheHour`: what an agent's run caches there is kept an hour, where its type can (each absent from a file made before Tureen kept it).",
+      "description": "A host, its address with no user or password in it. `apiKey`: it had a key; `urlCredentials`: its address had a user and password; `refusalFallback`: another of its models may answer a request its model declines, where its type can; `cacheHour`: what an agent's run caches there is kept an hour, where its type can; `keepNothing`, `noTraining`: a gateway sends a request on only to providers that keep nothing of it, and only to those that do not train on it; `region`: where a gateway runs its models, null for any; these three are refused for a type that does not have them (each absent from a file made before Tureen kept it).",
       "type": "object", "additionalProperties": false,
       "required": ["name", "shortName", "provider", "url", "isDefault", "paid"],
       "properties": {
@@ -128,6 +128,9 @@
         "paid": {"type": "boolean"},
         "refusalFallback": {"type": "boolean"},
         "cacheHour": {"type": "boolean"},
+        "keepNothing": {"type": "boolean"},
+        "noTraining": {"type": "boolean"},
+        "region": {"type": ["string", "null"]},
         "apiKey": {"$ref": "#/$defs/Secret"}
       }
     },

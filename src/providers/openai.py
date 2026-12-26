@@ -303,6 +303,11 @@ class OpenAICompatibleProvider(Provider):
         """Whether a request to `model` is sent a prompt cache's markers (`cache_marked`): never on this type."""
         return False
 
+    def routed(self, data):
+        """A request's body with what the host's fields say of where a gateway may send it on to; as it is on a type
+        that is no gateway. Every request that holds anything of the person's goes through it."""
+        return data
+
     def request_body(self, model, messages, *settings, **named):
         names = OPTION_NAMES | (EXTRA_NAMES if self.capabilities.sampling_extras else {})
         data = chat_body(model, messages, *settings, **named, names=names,
@@ -374,6 +379,7 @@ class OpenAICompatibleProvider(Provider):
         data = {'model': model, 'input': [embedding_input(text) for text in texts]}
         if dimensions is not None:
             data['dimensions'] = dimensions
+        data = self.routed(data)
         result = self.transport.request(lambda: self._address('/embeddings'), lambda: data, 'POST',
                                         timeout, cancellable, **self._hooks())
         rows = result.get('data')

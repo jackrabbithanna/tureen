@@ -158,11 +158,19 @@ def _contained(folders) -> str:
 
 # Each kind's fields: (its label, how its value is said), in the order they are shown.
 
+def _region(value: Any) -> str:
+    from .records import region_words
+    return region_words(value)
+
+
 def _host_fields() -> dict:
+    from .records import keep_nothing_title, no_training_title
     return {'shortName': (_('Short name'), _plain), 'url': (_('Server address'), _plain),
             'isDefault': (_('Default Host'), _plain), 'paid': (_('Paid'), _plain),
             'refusalFallback': (_('Let another model answer a declined request'), _plain),
-            'cacheHour': (_('Keep an Agent Run’s Cache for an Hour'), _plain)}
+            'cacheHour': (_('Keep an Agent Run’s Cache for an Hour'), _plain),
+            'keepNothing': (keep_nothing_title(), _plain), 'noTraining': (no_training_title(), _plain),
+            'region': (_('Region'), _region)}
 
 
 def _server_fields() -> dict:

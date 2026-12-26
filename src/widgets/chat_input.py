@@ -288,7 +288,8 @@ class ChatInput(Gtk.Box):
         self.tool_support = supports(details, 'tools')
         self._set_thinking_options(details)
         self._show_choices()
-        self._show_summary('' if loading else ' · '.join(summary_parts(details)), bool(prices(details)))
+        region = self._host.get('region') if self._host else None
+        self._show_summary('' if loading else ' · '.join(summary_parts(details, region)), bool(prices(details)))
         if before != (self.document_support, self._sends_text()) and self.has_draft_documents():
             self.update_image_preview()  # what goes of each PDF, on its chip
         else:

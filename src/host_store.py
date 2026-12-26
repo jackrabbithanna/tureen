@@ -16,7 +16,12 @@ def _host(row) -> Dict[str, Any]:
         # Whether another of the host's models may answer a request its model declines, where its type can (WP-245).
         "refusal_fallback": bool(row["refusal_fallback"]),
         # Whether what an agent's run caches there is kept an hour, where its type can (WP-350).
-        "cache_hour": bool(row["cache_hour"])
+        "cache_hour": bool(row["cache_hour"]),
+        # Whether a request goes only to providers that keep nothing of it, and only to those that do not train on it, and
+        # the region its model runs in (None for any), where its type can say so (WP-352).
+        "keep_nothing": bool(row["keep_nothing"]),
+        "no_training": bool(row["no_training"]),
+        "region": row["region"] or None
     }
 
 

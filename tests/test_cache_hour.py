@@ -18,6 +18,7 @@ from src.providers import LOCAL_SERVER, PROVIDERS, OllamaProvider, anthropic
 from src.providers.anthropic import CACHED, CACHED_HOUR, AnthropicProvider, mark_history
 from src.providers.registry import ProviderRegistry
 from src.records import METRIC_KEYS, ModelTarget
+from src.search_reader import SCHEMA_VERSION
 from test_agent_loop import AgentCase
 from test_agent_subagents import ON, SubagentCase, spawn, wait
 from test_agent_summary import SummaryCase
@@ -137,8 +138,8 @@ class StoreTests(UpgradeCase):
             old.close()
         self.assertEqual(self.version(self.path), 47)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from, db.removed_old_sessions), (48, 47, False))
-        self.assertIn('.pre-v48-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from, db.removed_old_sessions), (SCHEMA_VERSION, 47, False))
+        self.assertIn(f'.pre-v{SCHEMA_VERSION}-', db.backup_path)
         with contextlib.closing(sqlite3.connect(db.backup_path)) as backup:
             self.assertNotIn('cache_hour', [row[1] for row in backup.execute('PRAGMA table_info(hosts)')])
         host = db.hosts.get_host('h1')
