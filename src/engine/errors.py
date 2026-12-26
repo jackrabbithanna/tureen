@@ -254,8 +254,8 @@ class SignInRefusedError(EngineError):
 class ServerReadError(EngineError):
     """Tureen: what an outside MCP server offers to read not listed, or one of it not read, for a person (step 17, WP-367): the
     message says why, in words; `data` names the server and its `code` is `off` (it, or its switch, is off), `signIn`
-    (it asks for a sign-in), `notOffered` (it declares none), `notListed` (it does not offer that address), `refused` (the
-    message is then the server's own words), `stopped`, or `failed`."""
+    (it asks for a sign-in), `notOffered` (it declares none), `notListed` (it does not offer that address, or that prompt),
+    `refused` (the message is then the server's own words), `stopped`, or `failed`."""
     code, name = -32079, 'ServerReadError'
 
 

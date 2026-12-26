@@ -17856,6 +17856,59 @@ msgstr "服务器 {name} 的“资源和提示词”开关已关闭。"
 msgid "The server {name} offers no resources."
 msgstr "服务器 {name} 不提供任何资源。"
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "服务器 {name} 不提供任何提示词。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "服务器 {name} 不提供提示词 {prompt}。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "服务器 {name} 的提示词 {prompt} 给出的文本超过 {size} KiB；未予采用。"
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "服务器 {name} 的提示词 {prompt} 包含隐藏字符 U+{code}；未予采用。"
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "助手："
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "一张图像"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "音频"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "Tureen 不读取的某种类型的部分"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "已从提示词中省略：{what}。"
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "提示词"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "技能和提示词"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "建议"
+
 #: src/tools/resources.py
 #: src/rule_words.py
 msgid "Read Resource"

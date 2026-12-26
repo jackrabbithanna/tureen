@@ -18173,6 +18173,59 @@ msgstr "L’interruttore «Risorse e prompt» del server {name} è disattivato."
 msgid "The server {name} offers no resources."
 msgstr "Il server {name} non offre risorse."
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "Il server {name} non offre prompt."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "Il server {name} non offre alcun prompt {prompt}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "Il prompt {prompt} del server {name} dà più di {size} KiB di testo; non è stato preso."
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "Il prompt {prompt} del server {name} contiene un carattere nascosto, U+{code}; non è stato preso."
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "Assistente:"
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "un’immagine"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "audio"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "una parte di un tipo che Tureen non legge"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "Omesso dal prompt: {what}."
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "Prompt"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "Skill e prompt"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "Suggerimenti"
+
 #: src/tools/resources.py
 #: src/rule_words.py
 msgid "Read Resource"

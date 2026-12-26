@@ -58,6 +58,11 @@ to a message is kept as an artifact for whoever asked to read to its end, as an 
 and a sign-in in it, are in no answer. Either is given up by `collections/cancelSearch`, by its `searchId`, and with its
 connection.
 
+**Their prompts, for a person** (step 17, WP-368), under the same switch and the window's alone too: `servers/prompts` lists
+them, `servers/getPrompt` gives what one puts into a message (`tools.prompts`), and `servers/completePrompt` what the server
+suggests for an argument of one, which is nothing wherever it cannot say. They ask, end and fail as the two above do, and
+write to no session: what is put into a message is the person's own from then on, and nothing notes where it came from.
+
 **In the Flatpak** (CF4, `flatpak.in_flatpak`) no server is started over stdio: a server over stdio is not added
 or changed so as to be on, nor tested, and one that is on all the same is `failed`, saying why.
 
@@ -765,6 +770,89 @@ class ServerCalls(own.Part):
                               'left': left})
         return self._out({'kind': found.kind, 'artifactId': self._for_a_reader(found.data, found.media),
                           'mediaType': found.media, 'size': len(found.data), 'left': left})
+
+    def list_server_prompts(self, params: Any = None) -> dict:
+        """`servers/prompts`: the `prompts` of the server `id`, or without it of every server that can be read from, one after
+        another, one that cannot be asked passed over; and whether a list was cut (`cut`). ServerReadError, in words, where
+        the server named cannot be asked."""
+        return self._list_prompts(params, None)
+
+    def _list_prompts(self, params: Any, owner) -> dict:
+        from ..tools.prompts import offered
+        params = own.params('servers/prompts', self._in(params or {}))
+        outside = self._needs_context().outside_tools
+
+        def listed(row, stop):
+            found = outside.prompts(row, stop)
+            return offered(row, found), found.cut
+        if 'id' in params:
+            lists = [self._asked_server(params, owner, listed)]
+        else:
+            lists = []
+            for row in outside.readable():
+                try:
+                    lists.append(self._asked_server(dict(params, id=row['id']), owner, listed))
+                except ServerNotFoundError:
+                    pass
+                except ServerReadError as error:
+                    if (error.data or {}).get('code') == 'stopped':
+                        raise
+        return self._out({'prompts': [prompt for prompts, _cut in lists for prompt in prompts],
+                          'cut': any(cut for _prompts, cut in lists)})
+
+    def get_server_prompt(self, params: Any) -> dict:
+        """`servers/getPrompt`: what a server's prompt `name`, one of its list, puts into a message with its `arguments`: the
+        `text`; with `attach`, the `attachments` that go beside it, each kept as `servers/readResource` keeps one, at most
+        `attached_text.SERVED_MOST`; and what is `leftOut`, named. ServerReadError, in words, where it cannot be taken."""
+        return self._get_prompt(params, None)
+
+    def _get_prompt(self, params: Any, owner) -> dict:
+        from ..tools.mcp import _text
+        from ..tools.prompts import named, taken
+        params = own.params('servers/getPrompt', self._in(params))
+        outside, name = self._needs_context().outside_tools, params['name']
+
+        def got(row, stop):
+            prompt = named(outside.prompts(row, stop).entries, name)
+            if prompt is None:
+                raise ServerReadError(_('The server {name} offers no prompt {prompt}.').format(
+                    name=row['name'], prompt=_text(name)), {'id': row['id'], 'code': 'notListed'})
+            given = {(named(prompt.get('arguments'), key) or {'name': key})['name']: value
+                     for key, value in params.get('arguments', {}).items()}
+            return taken(outside.get_prompt(row, prompt['name'], given, stop), prompt['name'], row['name'])
+        text, parts, left = self._asked_server(params, owner, got)
+        attached: list = []
+        for part in parts:
+            found = _attachable(part.contents) if params.get('attach') and len(attached) < attached_text.SERVED_MOST else None
+            if isinstance(found, Attachable) and (part.address or found.kind == 'image'):
+                attached.append({'kind': found.kind, 'artifactId': self._for_a_reader(found.data, found.media),
+                                 'mediaType': found.media, 'size': len(found.data), 'name': part.name,
+                                 'address': part.address})
+            else:
+                left.append(part.name)
+        return self._out({'text': text, 'attachments': attached, 'leftOut': list(dict.fromkeys(left))})
+
+    def complete_server_prompt(self, params: Any) -> dict:
+        """`servers/completePrompt`: the `values` a server suggests for the `argument` of its prompt `name`, begun with
+        `value`; none where it cannot be asked, or says nothing in time."""
+        return self._complete_prompt(params, None)
+
+    def _complete_prompt(self, params: Any, owner) -> dict:
+        from ..tools.prompts import named, suggested
+        params = own.params('servers/completePrompt', self._in(params))
+        outside = self._needs_context().outside_tools
+
+        def completed(row, stop):
+            prompt = named(outside.prompts(row, stop).entries, params['name'])
+            argument = named(prompt.get('arguments'), params['argument']) if prompt is not None else None
+            if prompt is None or argument is None:
+                return []
+            return suggested(outside.complete(row, prompt['name'], argument['name'], params['value'], stop))
+        try:
+            values = self._asked_server(params, owner, completed)
+        except (ServerReadError, ServerNotFoundError):
+            values = []
+        return self._out({'values': values})
 
     def _asked_server(self, params: dict, owner, asked: Callable) -> Any:
         """`asked(row, stop)` of the server the call names, `stop` set as its `searchId` is cancelled; what fails as an

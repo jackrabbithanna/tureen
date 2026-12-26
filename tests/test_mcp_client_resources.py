@@ -158,7 +158,8 @@ class Offered:
         self.assertEqual(made.read_resource('doc://a', WAIT)[0]['text'], 'a')
 
 
-class StdioOfferedTests(Offered, FormCase):
+class StdioServers(FormCase):
+    """The servers over stdio, for these tests and those of the prompts (`test_mcp_client_prompts`)."""
     NOTICE = {'notify_resources': True}
 
     def server(self, form, on=True, limit=None, **script) -> client.Connection:
@@ -179,6 +180,8 @@ class StdioOfferedTests(Offered, FormCase):
         with open(client.log_path(self.folder, made.id), encoding='utf-8', errors='replace') as file:
             return file.read()
 
+
+class StdioOfferedTests(Offered, StdioServers):
     def test_a_form_remembered_is_asked_once_what_it_declares(self):
         for script, declared in (({'resources': pages(1)}, True), ({}, False)):
             with self.subTest(declared=declared):
@@ -196,7 +199,8 @@ class StdioOfferedTests(Offered, FormCase):
                 self.assertEqual(self.methods().count(OFFERS[0]), 1 if declared else 0)
 
 
-class HttpOfferedTests(Offered, HttpCase):
+class HttpServers(HttpCase):
+    """As `StdioServers`, over HTTP."""
     NOTICE = {'notify_resources': 'before', 'stream': True}  # a notice comes on the stream of a request
 
     def server(self, form, on=True, limit=None, **script):
@@ -217,6 +221,10 @@ class HttpOfferedTests(Offered, HttpCase):
     def logged(self, made) -> str:
         with open(client.log_path(self.folder, made.id), encoding='utf-8', errors='replace') as file:
             return file.read()
+
+
+class HttpOfferedTests(Offered, HttpServers):
+    pass
 
 
 class AddressTests(unittest.TestCase):

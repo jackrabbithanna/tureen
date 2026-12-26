@@ -445,7 +445,8 @@ class DeadlineTests(ClientCase):
             self.assertEqual(found.pop(method), 2 * hosts.HOST_SECONDS + 10.0)
         self.assertEqual(found.pop('models/list'), models.EMBEDDING_SECONDS + CALL_SECONDS)
         # What a server offers is asked within the server's own times, and given up by whoever waits.
-        for method in ('servers/resources', 'servers/readResource'):
+        for method in ('servers/resources', 'servers/readResource', 'servers/prompts', 'servers/getPrompt',
+                       'servers/completePrompt'):
             self.assertEqual(found.pop(method), client_module.SERVER_READ_SECONDS)
         for method in ('models/unload', 'models/delete'):
             self.assertEqual(found.pop(method), hosts.HOST_SECONDS + models.WRITE_SECONDS + CALL_SECONDS)

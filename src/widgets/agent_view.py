@@ -114,6 +114,7 @@ from .compact_undo import CompactUndo
 from .plan_comment_list import HELD, NEXT, RUN, PlanComments
 from .plan_page import PlanPage
 from .server_button import ServerButton
+from .server_prompts import ServerPrompts
 from .skill_completion import SkillCompletion
 from .skills_page import SkillsPage
 from .approval_card import ApprovalRow, check_mark_words, tool_state
@@ -1347,10 +1348,12 @@ class AgentTab(Gtk.Box):
         self._plan_reading = False  # a read is on its way, and the session's change was noticed meanwhile
         self._plan_noticed = False
         self._plan_read = (None, None)
-        # What the session chooses of skills (WP-304), and their names as they are typed in the message.
+        # What the session chooses of skills (WP-304), and their names as they are typed in the message;
         self.skills_page = SkillsPage(engine, self._call, self._skills_chosen, self._skills_listed, self._present)
+        # beside them the prompts of outside MCP servers (WP-368), of which the message takes the text alone.
         self.completion = None if recipe is not None else SkillCompletion(
-            self.chat_input.entry, self.skills_page.names, self.skills_page.need)
+            self.chat_input.entry, self.skills_page.names, self.skills_page.need,
+            ServerPrompts(self.chat_input, self.from_server, context.directory, engine, attaches=False))
         # The session's guardrails: the roles' models, the models it may use, when to ask, and its limits.
         self.guards = GuardPanel(engine, context.directory, self._call, profile=AGENT_PROFILE)
         self.guards.connect('changed', lambda *args: (self.draft.changed(), self._show_agent()))
@@ -3964,6 +3967,8 @@ class AgentTab(Gtk.Box):
         for heard in self._skills_heard:
             heard()
         self._skills_heard = []
+        if self.completion is not None:
+            self.completion.shut()
         self.from_server.close()
         self.skills_page.close()
         self.guards.close()

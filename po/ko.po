@@ -17873,6 +17873,59 @@ msgstr "서버 {name}의 “리소스와 프롬프트” 스위치가 꺼져 있
 msgid "The server {name} offers no resources."
 msgstr "서버 {name}은(는) 리소스를 제공하지 않습니다."
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "서버 {name}은(는) 프롬프트를 제공하지 않습니다."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "서버 {name}은(는) 프롬프트 {prompt}을(를) 제공하지 않습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "서버 {name}의 프롬프트 {prompt}이(가) {size}KiB보다 많은 텍스트를 주어 가져오지 않았습니다."
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "서버 {name}의 프롬프트 {prompt}에 숨겨진 문자 U+{code}이(가) 있어 가져오지 않았습니다."
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "어시스턴트:"
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "이미지"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "오디오"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "Tureen이 읽지 않는 종류의 부분"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "프롬프트에서 제외됨: {what}."
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "프롬프트"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "스킬과 프롬프트"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "제안"
+
 #: src/tools/resources.py
 #: src/rule_words.py
 msgid "Read Resource"

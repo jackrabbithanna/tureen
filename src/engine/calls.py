@@ -207,6 +207,7 @@ OWN_ACCESS = {
     'servers/remove': WINDOW, 'servers/accept': WINDOW, 'servers/setTool': WINDOW,
     # A test starts the program it is given; a server's log may hold what it was given: the window's alone too.
     'servers/test': WINDOW, 'servers/log': WINDOW, 'servers/resources': WINDOW, 'servers/readResource': WINDOW,
+    'servers/prompts': WINDOW, 'servers/getPrompt': WINDOW, 'servers/completePrompt': WINDOW,
     # Only a person at the window signs in to a server, and out of it (WP-358).
     'servers/signIn': WINDOW, 'servers/giveUpSignIn': WINDOW, 'servers/signOut': WINDOW,
     # The folders granted to the agent: anyone may read the list; only the window may change it.
@@ -238,6 +239,8 @@ def own_methods(engine) -> list:
              'documents/import': engine._import, 'documents/saveWeb': engine._save_web,
              'collections/search': engine._search, 'indexes/check': engine._check,
              'servers/resources': engine._list_resources, 'servers/readResource': engine._read_resource,
+             'servers/prompts': engine._list_prompts, 'servers/getPrompt': engine._get_prompt,
+             'servers/completePrompt': engine._complete_prompt,
              'collections/cancelSearch': engine._cancel_search, 'sessions/update': engine.update_session,
              'roles/set': engine.set_role,
              'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,

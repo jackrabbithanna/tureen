@@ -272,7 +272,7 @@ class LibraryCalls(own.Part):
 
     def cancel_search(self, params: Any) -> dict:
         """`collections/cancelSearch`: cancel the search, the check of indexes, or the list or read of what a server
-        offers (`servers/resources`, `servers/readResource`), this connection named; whether
+        offers (`servers/resources`, `servers/readResource`, and those of its prompts), this connection named; whether
         one was at work. One not yet begun is cancelled as it begins."""
         return self._cancel_search(params, None)
 

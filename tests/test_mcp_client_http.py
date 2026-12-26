@@ -304,7 +304,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         is_request = 'method' in body and 'id' in body
         if version == SECOND and is_request:
             meta = (body.get('params') or {}).get('_meta') or {}
-            named = {'tools/call': 'name', 'resources/read': 'uri'}.get(method)
+            named = {'tools/call': 'name', 'resources/read': 'uri', 'prompts/get': 'name'}.get(method)
             if (self.headers.get('Mcp-Method') != method or meta.get(jsonrpc.META_VERSION) != version
                     or named is not None and decoded(self.headers.get('Mcp-Name')) != body['params'].get(named)):
                 with self.owner.lock:

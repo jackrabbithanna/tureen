@@ -18459,6 +18459,59 @@ msgstr "مفتاح «الموارد والمطالبات» للخادم {name} �
 msgid "The server {name} offers no resources."
 msgstr "لا يتيح الخادم {name} أي موارد."
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "لا يتيح الخادم {name} أي مطالبات."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "لا يتيح الخادم {name} المطالبة {prompt}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "تعطي المطالبة {prompt} من الخادم {name} أكثر من {size} كيلوبايت من النص؛ لم تُؤخذ."
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "تحوي المطالبة {prompt} من الخادم {name} محرفًا مخفيًا، U+{code}؛ لم تُؤخذ."
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "المساعد:"
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "صورة"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "صوت"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "جزء من نوع لا يقرؤه Tureen"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "استُبعد من المطالبة: {what}."
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "المطالبات"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "المهارات والمطالبات"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "اقتراحات"
+
 #: src/tools/resources.py
 #: src/rule_words.py
 msgid "Read Resource"

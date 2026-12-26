@@ -79,6 +79,8 @@ from .compact_undo import CompactUndo, UndoButton
 from .decision_images import load
 from .earlier_versions import EarlierVersions, line_words
 from .server_button import ServerButton
+from .server_prompts import ServerPrompts
+from .skill_completion import SkillCompletion
 from .server_question import ServerQuestionCard, server_chosen, server_question
 from .source_views import SourcesView
 from .tool_view import ToolCallsView, tool_renderers
@@ -764,6 +766,9 @@ class ChatTab(Gtk.Box):
         self.editor.estimate = self._estimate
         # Attach from a Server (WP-367): a chat's message takes attachments.
         self.from_server = ServerButton(self.chat_input, context.directory, engine) if chat else None
+        # The prompts of those servers, offered as `/` begins the message (WP-368).
+        self.completion = SkillCompletion(self.chat_input.entry, prompts=ServerPrompts(
+            self.chat_input, self.from_server, context.directory, engine, attaches=True)) if chat else None
         self.chat_input.entry.connect('changed', self._typed)
         self.chat_input.connect('attachments-ready', lambda *args: self._changed())
         self.chat_input.connect('attachments-pending', lambda *args: self._changed())  # Run Again and Edit off
@@ -2849,6 +2854,8 @@ class ChatTab(Gtk.Box):
         self.editor.close()
         self._sizes_heard()
         self._assumed_heard()
+        if self.completion is not None:
+            self.completion.shut()
         if self.from_server is not None:
             self.from_server.close()
         self._close_dialogs()

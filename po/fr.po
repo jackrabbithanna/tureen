@@ -18211,6 +18211,59 @@ msgstr "L’interrupteur « Ressources et invites » du serveur {name} est désa
 msgid "The server {name} offers no resources."
 msgstr "Le serveur {name} ne propose aucune ressource."
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "Le serveur {name} ne propose aucune invite."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "Le serveur {name} ne propose pas d’invite {prompt}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "L’invite {prompt} du serveur {name} donne plus de {size} Kio de texte ; elle n’a pas été retenue."
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "L’invite {prompt} du serveur {name} contient un caractère caché, U+{code} ; elle n’a pas été retenue."
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "Assistant :"
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "une image"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "de l’audio"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "une partie d’un type que Tureen ne lit pas"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "Laissé de côté dans l’invite : {what}."
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "Invites"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "Compétences et invites"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "Suggestions"
+
 #: src/tools/resources.py
 #: src/rule_words.py
 msgid "Read Resource"

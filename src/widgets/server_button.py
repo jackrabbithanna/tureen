@@ -3,30 +3,26 @@ resources may be read, and what choosing one there does. The dialog itself (`ser
 from gettext import gettext as _
 from typing import Any, Callable, Optional
 
-
-def resource_line(served) -> str:
-    """What stands in an agent's message for a resource chosen (`attached_text.Served`): a line for its model, which opens
-    it with `read_resource`."""
-    name, server = (' '.join(words.split()) for words in (served.name, served.server))
-    return f'Resource "{name}" of the server {server}: {"".join(served.address.splitlines())}'
-
+from ..attached_text import resource_line
 
 class ServerButton:
     """The button of `composer` (`ChatInput.server_button`): the servers are asked for as the composer is shown and each
     time a server changes (`servers/resources`, which asks none of them). What is chosen is attached to the message, or,
-    with `inserts`, written into it as a line of its own. `dialog` is the one open."""
+    with `inserts`, written into it as a line of its own. `dialog` is the one open. `heard` is called each time the servers
+    were read (`server_prompts`)."""
 
     def __init__(self, composer: Any, directory: Any, engine: Any, inserts: bool = False) -> None:
         self.composer, self.directory, self.engine, self.inserts = composer, directory, engine, inserts
         self.servers: list = []
         self.dialog: Any = None
+        self.heard: Optional[Callable[[], None]] = None
         self._asked, self._closed = 0, False
         if inserts:
             composer.inserts_resources = True
             composer.update_capability_controls()
         composer.server_button.connect('clicked', lambda _button: self.open())
         self._shown = composer.connect('map', lambda *_args: self.read())
-        self._heard: Optional[Callable] = directory.connect('servers', lambda *_args: self.read())
+        self._listening: Optional[Callable] = directory.connect('servers', lambda *_args: self.read())
 
     def read(self) -> None:
         """Read which servers there are to read from; the button is shown while there is one."""
@@ -40,6 +36,8 @@ class ServerButton:
                 return
             self.servers = [] if error is not None else found['servers']
             self.composer.server_button.set_visible(bool(self.servers))
+            if self.heard is not None:
+                self.heard()
         self.directory.call(self.engine.list_server_resources, answered, {})
 
     def open(self) -> None:
@@ -79,9 +77,9 @@ class ServerButton:
     def close(self) -> None:
         """The tab is going: nothing more is read, and an open dialog closes, with what it waits for."""
         self._closed = True
-        if self._heard is not None:
-            self._heard()
-            self._heard = None
+        if self._listening is not None:
+            self._listening()
+            self._listening = None
             self.composer.disconnect(self._shown)
         if self.dialog is not None:
             self.dialog.force_close()

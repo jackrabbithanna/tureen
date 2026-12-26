@@ -260,6 +260,8 @@ A request to list folders (roots) is refused too, unless the server's switch **T
 
 A server may also offer things to read, its resources: files, records, pages. They are asked for only where the server's switch **Resources and Prompts** is on; it is off to begin with, for every server, of either kind, and says: **Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours.** With it on for a server, an agent has one more tool, **Read Resource** (`read_resource`), which lists what such a server offers and opens an address the server itself gave, whether or not the agent has any of the server's tools; it asks you as a read-only tool of that server would, by the server's trust level.
 
+With the switch on, the server's prompts, texts it made to be chosen, are offered as well where you write a message: begin one with `/`, in a chat or in an agent's tab, and choose one of those named `server:prompt`. One with blanks opens a small form for them. Its text is then put in the message for you to read and change, and nothing is sent until you send it.
+
 ## The log
 
 What a stdio server writes on its standard error goes to a log of its own, with Tureen's notes on its starts and endings and on lines that were not the protocol's. A server over HTTP has one too, with Tureen's notes. Tureen never acts on what is in it, and never shows it to a model.
@@ -330,7 +332,7 @@ On the **MCP Servers** page, under **Time Limits**, for every server that has no
 ## Not built yet
 
 - Servers over stdio in the Flatpak.
-- A server's prompts, though its switch names them, and its requests to run a model (sampling) or to open a web address. Tureen never tells a server that its list of folders (roots) has changed, and a server in a sandbox is told the run's folders as any server is, though its sandbox may not show them to it.
+- A server's requests to run a model (sampling) or to open a web address. Tureen never tells a server that its list of folders (roots) has changed, and a server in a sandbox is told the run's folders as any server is, though its sandbox may not show them to it.
 - A way to tell that a server's tools cost money: no outside call counts as a paid one.
 - Changing `mcp_client.max_tools` in Preferences.
 - A proxy for servers over HTTP.

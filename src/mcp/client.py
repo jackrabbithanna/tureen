@@ -74,6 +74,11 @@ standing for both; and `read_resource`, one `resources/read`. A list past a most
 `TEMPLATES_MOST` entries, `OFFERED_BYTES`) is cut there, which `Listed.cut` says, and an entry Tureen cannot read is left
 out and noted. Nothing is subscribed to, and nothing of this is declared: no capability of a client's covers it.
 
+**Its prompts** (step 17, WP-368) follow its resources through all of this, under the same switch and the capability
+`prompts`: the list `prompts` (`PROMPTS_MOST`), read again on `notifications/prompts/list_changed`, and `get_prompt`, one
+`prompts/get`, whose messages hold at most `PROMPT_BYTES` of text. `complete` asks what an argument's value may be, only of
+a server that declared `completions`.
+
 A connection ends in one way (`close`, or the server going): every request still waiting fails with one error that
 says why, and the process is ended by `reaper.end` (decision 4): its input closed, then SIGTERM, then SIGKILL, to its
 one PID. A child of the server's own is never signalled; one left running is noted in the log, and the daemon, which
@@ -157,6 +162,15 @@ RESOURCES_CHANGED = 'notifications/resources/list_changed'
 RESOURCES_MOST, TEMPLATES_MOST = 2000, 200
 OFFERED_BYTES = 1024 * 1024
 ADDRESS_MOST = 2048
+# Its prompts (WP-368): the most of their list, the longest name, and the most text one gives; and how long what an
+# argument may be is waited for, and how many of its values are taken.
+PROMPTS, GET_PROMPT, COMPLETION = 'prompts/list', 'prompts/get', 'completion/complete'
+PROMPTS_CHANGED = 'notifications/prompts/list_changed'
+PROMPTS_MOST, PROMPT_NAME_MOST = 500, 200
+PROMPT_BYTES = 256 * 1024
+ROLES = ('user', 'assistant')
+COMPLETE_SECONDS = 5.0
+VALUES_MOST = 20
 # What a tool's fingerprint covers (decision 3): its name, its description, its input schema and its hints.
 FINGERPRINTED = ('name', 'description', 'inputSchema', 'annotations')
 # How a server is (`Servers.state`), besides off, which is its row's to say.
@@ -193,7 +207,7 @@ def where_to_sign_in() -> str:
 
 
 class NotOffered(ClientError):
-    """The server is not asked for its resources: its switch is off, or it declared none (WP-366)."""
+    """The server is not asked for its resources or its prompts: its switch is off, or it declared none (WP-366)."""
 
 
 class ConnectionLost(ClientError):
@@ -265,6 +279,30 @@ def _unreadable(entry: Any, address: str, seen: set) -> Optional[str]:
     if not isinstance(entry.get('name'), str):
         return 'it has no name'
     return f'its {address} was given before' if given in seen else None
+
+
+def _unreadable_prompt(entry: Any, address: str, seen: set) -> Optional[str]:
+    """`_unreadable`, for a prompt, which is named by its `name` and has a list of arguments, each with a name of its own."""
+    if not isinstance(entry, dict):
+        return 'it is no object'
+    given, arguments = entry.get(address), entry.get('arguments')
+    if not isinstance(given, str) or not given:
+        return f'it has no {address}'
+    if len(given) > PROMPT_NAME_MOST:
+        return f'its {address} is longer than {PROMPT_NAME_MOST} characters'
+    if arguments is not None and not isinstance(arguments, list):
+        return 'its arguments are no list'
+    if not all(isinstance(each, dict) and isinstance(each.get('name'), str) and each['name'] for each in arguments or ()):
+        return 'an argument of it has no name'
+    return f'its {address} was given before' if given in seen else None
+
+
+def _text_bytes(message: dict) -> int:
+    """How much text a message of a prompt gives, a resource's in it and what names one included, as UTF-8."""
+    content = message['content']
+    given = [content.get(key) for key in ('text', 'uri', 'name', 'title')]
+    given += [_object(content.get('resource')).get(key) for key in ('text', 'uri')]
+    return sum(len(text.encode('utf-8', 'surrogatepass')) for text in given if isinstance(text, str))
 
 
 class ServerLog:
@@ -445,10 +483,13 @@ class Listed(NamedTuple):
 
 class _Offered:
     """One list of what a server offers beside its tools, as a connection keeps it: `member` of the results of `method`,
-    each entry named by its `address`, at most `most` of them."""
+    each entry named by its `address`, at most `most` of them, asked for where the server declared `capability`;
+    `unreadable` says why an entry is not taken."""
 
-    def __init__(self, method: str, member: str, address: str, most: int):
+    def __init__(self, method: str, member: str, address: str, most: int, capability: str = 'resources',
+                 unreadable: Callable[[Any, str, set], Optional[str]] = _unreadable):
         self.method, self.member, self.address, self.most = method, member, address, most
+        self.capability, self.unreadable = capability, unreadable
         self.lock = threading.Lock()
         self.rereads = threading.Semaphore(2)  # as the tools': one under way, and one waiting behind it
         self.found: Optional[Listed] = None
@@ -498,6 +539,7 @@ class BaseConnection:
         self._listed = False  # whether its list has been asked for
         self._resources = _Offered(RESOURCES, 'resources', 'uri', RESOURCES_MOST)
         self._templates = _Offered(TEMPLATES, 'resourceTemplates', 'uriTemplate', TEMPLATES_MOST)
+        self._prompts = _Offered(PROMPTS, 'prompts', 'name', PROMPTS_MOST, 'prompts', _unreadable_prompt)
         self._declared_lock = threading.Lock()
         self.error: Optional[ClientError] = None
         self._noted = 0
@@ -840,7 +882,8 @@ class BaseConnection:
 
     @property
     def reads_resources(self) -> bool:
-        """Whether this server may be asked for its resources (WP-366): its row's switch, as the connection was made."""
+        """Whether this server may be asked for its resources and prompts (WP-366): its row's switch, as the connection
+        was made."""
         return self.server.get('resources') is True
 
     def _declares(self, capability: str, seconds: float, stop: Optional[threading.Event] = None) -> bool:
@@ -857,13 +900,15 @@ class BaseConnection:
                     self.result, self.capabilities = result, _object(result.get('capabilities'))
             return isinstance(self.capabilities.get(capability), dict)
 
-    def _asks_resources(self, seconds: float, stop: Optional[threading.Event] = None) -> None:
-        """NotOffered, in words, unless the server may be asked for its resources and declared that it has them: before
-        each request of one, so that none is sent to any other."""
+    def _asks(self, capability: str, seconds: float, stop: Optional[threading.Event] = None) -> None:
+        """NotOffered, in words, unless the server may be asked for its `resources` or `prompts` and declared that it has
+        them: before each request of one, so that none is sent to any other."""
         if not self.reads_resources:
             raise NotOffered(_('The switch Resources and Prompts of the server {name} is off.').format(name=self.name))
-        if not self._declares('resources', seconds, stop):
-            raise NotOffered(_('The server {name} offers no resources.').format(name=self.name))
+        if not self._declares(capability, seconds, stop):
+            words = _('The server {name} offers no prompts.') if capability == 'prompts' else \
+                _('The server {name} offers no resources.')
+            raise NotOffered(words.format(name=self.name))
 
     def resources(self, seconds: float = LIST_SECONDS, stop: Optional[threading.Event] = None) -> Listed:
         """The server's resources, each entry as it gave it: as last read while that is fresh, else read again.
@@ -879,15 +924,48 @@ class BaseConnection:
         call's does. Its answer is held to what one message may be (`line_limit`), as a tool's result is. Whether the
         server gave `uri` is the caller's to have checked."""
         deadline = time.monotonic() + seconds
-        self._asks_resources(seconds, stop)
+        self._asks('resources', seconds, stop)
         found = self.call(READ, {'uri': uri}, max(0.0, deadline - time.monotonic()), stop=stop).get('contents')
         if not isinstance(found, list) or not all(isinstance(part, dict) for part in found):
             raise ClientError(self._not_taken(READ))
         return found
 
+    def prompts(self, seconds: float = LIST_SECONDS, stop: Optional[threading.Event] = None) -> Listed:
+        """The server's prompts, as `resources`."""
+        return self._offers(self._prompts, seconds, stop)
+
+    def get_prompt(self, name: str, arguments: dict, seconds: float = CALL_SECONDS,
+                   stop: Optional[threading.Event] = None) -> list:
+        """One `prompts/get` with `arguments`, each a text: its `messages`, each with its `role` and its `content` as the
+        server gave it. ClientError, in words, for one that gives more than `PROMPT_BYTES` of text."""
+        deadline = time.monotonic() + seconds
+        self._asks('prompts', seconds, stop)
+        found = self.call(GET_PROMPT, {'name': name, **({'arguments': arguments} if arguments else {})},
+                          max(0.0, deadline - time.monotonic()), stop=stop).get('messages')
+        if not isinstance(found, list) or not all(
+                isinstance(each, dict) and each.get('role') in ROLES and isinstance(each.get('content'), dict)
+                for each in found):
+            raise ClientError(self._not_taken(GET_PROMPT))
+        if sum(map(_text_bytes, found)) > PROMPT_BYTES:
+            raise ClientError(_('The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not '
+                                'taken.').format(prompt=name, name=self.name, size=PROMPT_BYTES // 1024))
+        return found
+
+    def complete(self, prompt: str, argument: str, value: str, seconds: float = COMPLETE_SECONDS,
+                 stop: Optional[threading.Event] = None) -> list:
+        """What the server suggests for an argument of a prompt whose value so far is `value`, `VALUES_MOST` at most; none
+        of a server that did not declare `completions`, which is not asked."""
+        deadline = time.monotonic() + seconds
+        if not self.reads_resources or not self._declares('completions', seconds, stop):
+            return []
+        found = _object(self.call(COMPLETION, {'ref': {'type': 'ref/prompt', 'name': prompt},
+                                               'argument': {'name': argument, 'value': value}},
+                                  max(0.0, deadline - time.monotonic()), stop=stop).get('completion')).get('values')
+        return [each for each in found if isinstance(each, str)][:VALUES_MOST] if isinstance(found, list) else []
+
     def _offers(self, kept: _Offered, seconds: float, stop: Optional[threading.Event] = None) -> Listed:
         deadline = time.monotonic() + seconds
-        self._asks_resources(seconds, stop)
+        self._asks(kept.capability, seconds, stop)
         kept.asked = True
         with kept.lock:
             if kept.found is None or time.monotonic() >= kept.fresh_until:
@@ -924,7 +1002,7 @@ class BaseConnection:
                                                                                               'surrogatepass'))
                 if size > OFFERED_BYTES or len(entries) >= kept.most:
                     return self._cut(kept, entries), fresh
-                why = _unreadable(entry, kept.address, seen)
+                why = kept.unreadable(entry, kept.address, seen)
                 if why is not None:
                     self._note(f'an entry of {kept.method} was left out: {why}')
                     continue
@@ -938,13 +1016,13 @@ class BaseConnection:
         self._note(f'the answer to {kept.method} was cut at {len(entries)} entries')
         return Listed(tuple(entries), True)
 
-    def _resources_changed(self):
-        """The server's resources changed (the notice speaks of both lists): as `_list_changed`."""
-        for kept in (self._resources, self._templates):
+    def _offers_changed(self, *lists: _Offered):
+        """The server's resources (the notice speaks of both lists) or its prompts changed: as `_list_changed`."""
+        for kept in lists:
             kept.changes += 1
             kept.fresh_until = 0.0
             if kept.asked and self.reads_resources and kept.rereads.acquire(blocking=False):
-                threading.Thread(target=self._offers_again, args=(kept,), name=f'TureenMcp-{self.name}-resources',
+                threading.Thread(target=self._offers_again, args=(kept,), name=f'TureenMcp-{self.name}-offers',
                                  daemon=True).start()
 
     def _offers_again(self, kept: _Offered):
@@ -1055,7 +1133,9 @@ class BaseConnection:
             if message.method == LIST_CHANGED:
                 self._list_changed()
             elif message.method == RESOURCES_CHANGED:
-                self._resources_changed()
+                self._offers_changed(self._resources, self._templates)
+            elif message.method == PROMPTS_CHANGED:
+                self._offers_changed(self._prompts)
             self._noticed(message)
 
     def _noticed(self, message: wire.Message):

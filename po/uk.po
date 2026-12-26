@@ -18252,6 +18252,59 @@ msgstr "Перемикач «Ресурси та запити» сервера {
 msgid "The server {name} offers no resources."
 msgstr "Сервер {name} не пропонує ресурсів."
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "Сервер {name} не пропонує запитів."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "Сервер {name} не пропонує запиту {prompt}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "Запит {prompt} сервера {name} дає понад {size} КіБ тексту; його не прийнято."
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "Запит {prompt} сервера {name} містить прихований символ, U+{code}; його не прийнято."
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "Асистент:"
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "зображення"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "аудіо"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "частина типу, який Tureen не читає"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "Вилучено із запиту: {what}."
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "Запити"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "Навички та запити"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "Пропозиції"
+
 #: src/tools/resources.py
 #: src/rule_words.py
 msgid "Read Resource"

@@ -19635,6 +19635,59 @@ msgstr ""
 msgid "The server {name} offers no resources."
 msgstr ""
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr ""
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr ""
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr ""
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr ""
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr ""
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr ""
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr ""
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr ""
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr ""
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr ""
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr ""
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr ""
+
 #: src/tools/resources.py
 #: src/rule_words.py
 msgid "Read Resource"

@@ -176,6 +176,7 @@ src/tools/os_shell.py
 src/tools/os_write.py
 src/tools/portal.py
 src/tools/resources.py
+src/tools/prompts.py
 src/tools/starting.py
 src/tools/tureen.py
 src/tools/web.py
@@ -237,6 +238,8 @@ src/widgets/approval_card.py
 src/widgets/reverting.py
 src/widgets/role_picker.py
 src/widgets/server_button.py
+src/widgets/server_prompts.py
+src/widgets/prompt_dialog.py
 src/widgets/server_question.py
 src/widgets/server_resources.py
 src/widgets/earlier_versions.py

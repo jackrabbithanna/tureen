@@ -17870,6 +17870,59 @@ msgstr "サーバー {name} の「リソースとプロンプト」スイッチ�
 msgid "The server {name} offers no resources."
 msgstr "サーバー {name} はリソースを提供していません。"
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "サーバー {name} はプロンプトを提供していません。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "サーバー {name} はプロンプト {prompt} を提供していません。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "サーバー {name} のプロンプト {prompt} のテキストが {size} KiB を超えているため、取り込みませんでした。"
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "サーバー {name} のプロンプト {prompt} に隠し文字 U+{code} が含まれているため、取り込みませんでした。"
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "アシスタント:"
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "画像"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "音声"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "Tureen が読み取らない種類の部分"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "プロンプトから除外したもの: {what}。"
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "プロンプト"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "スキルとプロンプト"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "候補"
+
 #: src/tools/resources.py
 #: src/rule_words.py
 msgid "Read Resource"

@@ -18164,6 +18164,59 @@ msgstr "Swichi ya “Rasilimali na maingizo” ya seva {name} imezimwa."
 msgid "The server {name} offers no resources."
 msgstr "Seva {name} haitoi rasilimali zozote."
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "Seva {name} haitoi maingizo yoyote."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "Seva {name} haitoi ingizo {prompt}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "Ingizo {prompt} la seva {name} linatoa maandishi zaidi ya KiB {size}; halikuchukuliwa."
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "Ingizo {prompt} la seva {name} lina herufi iliyofichwa, U+{code}; halikuchukuliwa."
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "Msaidizi:"
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "picha"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "sauti"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "sehemu ya aina ambayo Tureen haisomi"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "Yaliyoachwa nje ya ingizo: {what}."
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "Maingizo"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "Ujuzi na maingizo"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "Mapendekezo"
+
 #: src/tools/resources.py
 #: src/rule_words.py
 msgid "Read Resource"

@@ -68,7 +68,8 @@ the server's.
 switch of a result's server is on, an address the result gives (a `resource_link`'s, an embedded resource's) is
 shown and kept without a sign-in it holds (`mcp.addresses`), its own kept in memory alone (`shown_address`,
 `own_address`), and kept among the result's facts (`GIVEN`), by which the address may be opened later in the session;
-a link's line says how, where the run has `read_resource`. Where it is off, a result is as it always was.
+a link's line says how, where the run has `read_resource`. Where it is off, a result is as it always was. Its prompts
+(WP-368: `prompts`, `get_prompt`, `complete`) are asked for in the same way, for a person alone: no run is given one.
 
 Tureen's MCP server never offers these tools to its own clients, nor runs a call of one (`mcp.server`,
 `executor`).
@@ -470,6 +471,20 @@ class OutsideTools:
         """The contents of one resource, by the server's own address of it, within the time of a call of the server's
         tools (`_call_seconds`). Which address may be read is the caller's to have checked."""
         return self._reading(row, lambda connection: connection.read_resource(uri, self._call_seconds(row), stop=stop))
+
+    def prompts(self, row: dict, stop: Optional[threading.Event] = None) -> client.Listed:
+        """The prompts it lists, as `resources`."""
+        return self._reading(row, lambda connection: connection.prompts(stop=stop))
+
+    def get_prompt(self, row: dict, name: str, arguments: dict, stop: Optional[threading.Event] = None) -> list:
+        """The messages of one prompt, by the server's own name of it, within the time of a call of the server's tools."""
+        return self._reading(row, lambda connection: connection.get_prompt(name, arguments, self._call_seconds(row),
+                                                                           stop=stop))
+
+    def complete(self, row: dict, prompt: str, argument: str, value: str,
+                 stop: Optional[threading.Event] = None) -> list:
+        """What it suggests for an argument of a prompt (`client.BaseConnection.complete`)."""
+        return self._reading(row, lambda connection: connection.complete(prompt, argument, value, stop=stop))
 
     def _reading(self, row: dict, asked: Callable) -> Any:
         servers = self.servers

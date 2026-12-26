@@ -18125,6 +18125,59 @@ msgstr "{name} sunucusunun “Kaynaklar ve istemler” anahtarı kapalı."
 msgid "The server {name} offers no resources."
 msgstr "{name} sunucusu hiç kaynak sunmuyor."
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "{name} sunucusu hiç istem sunmuyor."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "{name} sunucusu {prompt} adlı bir istem sunmuyor."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "{name} sunucusunun {prompt} istemi {size} KiB’tan fazla metin veriyor; alınmadı."
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "{name} sunucusunun {prompt} istemi gizli bir karakter içeriyor, U+{code}; alınmadı."
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "Asistan:"
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "bir görüntü"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "ses"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "Tureen’in okumadığı türden bir parça"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "İstemin dışında bırakıldı: {what}."
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "İstemler"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "Beceriler ve istemler"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "Öneriler"
+
 #: src/tools/resources.py
 #: src/rule_words.py
 msgid "Read Resource"

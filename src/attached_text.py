@@ -85,6 +85,13 @@ def origin(attachment: str) -> Served:
     return Served(name, server, address, len(encoded) * 3 // 4 - (len(encoded) - len(encoded.rstrip('='))))
 
 
+def resource_line(served: Served) -> str:
+    """What stands in a message for a resource named and not attached: a line for its model, which opens it with
+    `read_resource`."""
+    name, server = (' '.join(words.split()) for words in (served.name, served.server))
+    return f'Resource "{name}" of the server {server}: {"".join(served.address.splitlines())}'
+
+
 def size_words(size: int) -> str:
     """A text's size, in words."""
     return GLib.format_size_full(size, GLib.FormatSizeFlags.IEC_UNITS)
@@ -171,5 +178,5 @@ def sent(texts: Iterable[tuple], content: str) -> str:
 
 
 __all__ = ['ENDS', 'MEDIA', 'NAME_MOST', 'SERVED_MOST', 'Served', 'TEXT_MOST', 'as_text', 'block', 'data_of', 'held',
-           'is_text', 'is_text_type', 'kept', 'origin', 'sent', 'served_of', 'size_words', 'tokens',
+           'is_text', 'is_text_type', 'kept', 'origin', 'resource_line', 'sent', 'served_of', 'size_words', 'tokens',
            'too_large', 'words']

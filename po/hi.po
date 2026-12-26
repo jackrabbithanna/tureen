@@ -18106,6 +18106,59 @@ msgstr "सर्वर {name} का स्विच “संसाधन औ�
 msgid "The server {name} offers no resources."
 msgstr "सर्वर {name} कोई संसाधन नहीं देता।"
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "सर्वर {name} कोई प्रॉम्प्ट नहीं देता।"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "सर्वर {name} {prompt} नाम का कोई प्रॉम्प्ट नहीं देता।"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "सर्वर {name} का प्रॉम्प्ट {prompt} {size} KiB से अधिक पाठ देता है; इसे नहीं लिया गया।"
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "सर्वर {name} के प्रॉम्प्ट {prompt} में एक छिपा हुआ वर्ण है, U+{code}; इसे नहीं लिया गया।"
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "सहायक:"
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "एक छवि"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "ऑडियो"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "ऐसे प्रकार का एक भाग जिसे Tureen नहीं पढ़ता"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "प्रॉम्प्ट से छोड़ा गया: {what}।"
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "प्रॉम्प्ट"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "स्किल और प्रॉम्प्ट"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "सुझाव"
+
 #: src/tools/resources.py
 #: src/rule_words.py
 msgid "Read Resource"

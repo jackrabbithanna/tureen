@@ -945,6 +945,23 @@ DEFS.update({
         _object({'kind': {'enum': ['text', 'image', 'pdf']}, 'artifactId': ID, 'mediaType': TEXT, 'size': COUNT,
                  'left': COUNT}),
         _object({'kind': {'const': 'none'}, 'why': TEXT, 'left': COUNT})]},
+    # Their prompts, for the same person (WP-368): each with the server it is of, its names as they are shown and asked for
+    # again by; and what one puts into a message, `attachments` as `servers/readResource` gives one.
+    'ServerPrompt': _object({'serverId': ID, 'serverName': NAME, 'name': TEXT, 'title': TEXT, 'description': TEXT,
+                             'arguments': {'type': 'array', 'items': _object({'name': TEXT, 'description': TEXT,
+                                                                              'isRequired': FLAG})}}),
+    'servers/prompts#params': _object({}, {'id': ID, 'searchId': SEARCH_ID}),
+    'servers/prompts#result': _object({'prompts': {'type': 'array', 'items': _ref('ServerPrompt')}, 'cut': FLAG}),
+    'servers/getPrompt#params': _object({'id': ID, 'name': TEXT}, {
+        'arguments': {'type': 'object', 'additionalProperties': TEXT}, 'attach': FLAG, 'searchId': SEARCH_ID}),
+    'servers/getPrompt#result': _object({
+        'text': TEXT, 'leftOut': {'type': 'array', 'items': TEXT},
+        'attachments': {'type': 'array', 'items': _object({
+            'kind': {'enum': ['text', 'image', 'pdf']}, 'artifactId': ID, 'mediaType': TEXT, 'size': COUNT, 'name': TEXT,
+            'address': TEXT})}}),
+    'servers/completePrompt#params': _object({'id': ID, 'name': TEXT, 'argument': TEXT, 'value': TEXT},
+                                             {'searchId': SEARCH_ID}),
+    'servers/completePrompt#result': _object({'values': {'type': 'array', 'items': TEXT}}),
     # `site`: the sign-in server's; `opens`: the address for the browser of the person who asked, and for nothing else.
     'servers/signIn#params': _object({'id': ID}),
     'servers/signIn#result': _object({'site': TEXT, 'opens': ID}),
@@ -1248,6 +1265,8 @@ CALLS = {
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
     'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
     'servers/resources': 'list_server_resources', 'servers/readResource': 'read_server_resource',
+    'servers/prompts': 'list_server_prompts', 'servers/getPrompt': 'get_server_prompt',
+    'servers/completePrompt': 'complete_server_prompt',
     'servers/signIn': 'sign_in_server', 'servers/giveUpSignIn': 'give_up_sign_in', 'servers/signOut': 'sign_out_server',
     'folders/list': 'list_folders', 'folders/add': 'add_folder', 'folders/update': 'update_folder',
     'folders/remove': 'remove_folder', 'workspace/files': 'workspace_files', 'workspace/export': 'export_workspace',
