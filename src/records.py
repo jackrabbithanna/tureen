@@ -4,15 +4,17 @@ from dataclasses import dataclass, field, fields
 
 
 # The figures a host's last chunk may carry, as a reply's end keeps them (`metrics`). Of the prompt, the tokens read
-# from a cache and those written to one (`prompt_eval_cache_write_count`). Of the output, the tokens the model
+# from a cache and those written to one (`prompt_eval_cache_write_count`), and of these those written for an hour
+# (`prompt_eval_cache_write_hour_count`, where there were any). Of the output, the tokens the model
 # reasoned with (`eval_reasoning_count`); of what a reply carried, the blocks the host dropped
 # (`reasoning_dropped_count`) and a request sent again without them (`reasoning_resent_count`); the model that
 # answered where another than the one asked did, as the host names it (`answered_by`); the searches the host made as
 # the model answered (`web_search_count`, `tools.host_search`); the speed that served it, `fast` or `standard`, on a
 # reply Fast was asked for and one the host says it made fast (`speed`).
 METRIC_KEYS = ('total_duration', 'load_duration', 'prompt_eval_count',
-               'prompt_eval_cached_count', 'prompt_eval_cache_write_count', 'prompt_eval_duration', 'eval_count',
-               'eval_duration', 'done_reason', 'eval_reasoning_count', 'reasoning_dropped_count',
+               'prompt_eval_cached_count', 'prompt_eval_cache_write_count', 'prompt_eval_cache_write_hour_count',
+               'prompt_eval_duration', 'eval_count', 'eval_duration', 'done_reason', 'eval_reasoning_count',
+               'reasoning_dropped_count',
                'reasoning_resent_count', 'answered_by', 'web_search_count', 'speed')
 
 # The one speed a request may ask for (`WireOptions.speed`); none is Standard.

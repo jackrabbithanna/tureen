@@ -318,6 +318,10 @@ class UITests(unittest.TestCase):
                                   'Tokens/s: 10.00 | Finish: stop')
         self.assertEqual(format_statistics({'prompt_eval_cache_write_count': 1}), 'Written to cache: 1 tokens')
         self.assertEqual(format_statistics({'prompt_eval_cache_write_count': -1}), '')
+        # WP-350: what was written for an hour, under it, and nothing where nothing was.
+        self.assertEqual(format_statistics({'prompt_eval_cache_write_count': 9, 'prompt_eval_cache_write_hour_count': 7}),
+                         'Written to cache: 9 tokens | Of it for an hour: 7 tokens')
+        self.assertEqual(format_statistics({'prompt_eval_cache_write_hour_count': 0}), '')
         # WP-245: another model than the one asked answered; said last, and never for what is no name.
         self.assertEqual(format_statistics({'eval_count': 4, 'done_reason': 'stop', 'answered_by': 'claude-opus-5'}),
                          'Generated: 4 tokens | Finish: stop | Answered by: claude-opus-5')

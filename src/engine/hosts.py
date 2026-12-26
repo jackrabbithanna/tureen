@@ -111,6 +111,7 @@ class HostCalls(own.Part):
         made = {'id': row['id'], 'name': row['name'], 'shortName': short_name, 'provider': row['provider'] or 'ollama',
                 'url': url, 'urlHasCredentials': url != row['hostname'], 'isDefault': bool(row['default']),
                 'paid': paid, 'refusalFallback': bool(row.get('refusal_fallback', True)),
+                'cacheHour': bool(row.get('cache_hour', False)),
                 'hasKey': bool(row['credential_id']) or session, 'keyForSessionOnly': session}
         if with_capabilities:
             try:
@@ -159,8 +160,8 @@ class HostCalls(own.Part):
 
     def list_hosts(self, params: Any = None) -> dict:
         """`hosts/list`: every host (`id`, `name`, `shortName`, `provider`, `url`, `isDefault`, `paid`,
-        `refusalFallback`, `hasKey`, `keyForSessionOnly`), the keyring's state, and every type a host may be, in the
-        order the editor offers."""
+        `refusalFallback`, `cacheHour`, `hasKey`, `keyForSessionOnly`), the keyring's state, and every type a host may
+        be, in the order the editor offers."""
         own.params('hosts/list', self._in(params or {}))
         hosts = [self._host_record(row) for row in self.storage.get_all_hosts()]
         return self._out({'hosts': hosts, 'keyring': self.storage.credentials.keyring,
@@ -273,8 +274,8 @@ class HostCalls(own.Part):
             raise invalid(_('Another host already has the short name {name}.').format(name=name), ('shortName',))
 
     def _extras(self, host_id, params) -> dict:
-        """Set the host's short name, whether it is paid and whether another of its models may answer a declined
-        request, on the writer; its row."""
+        """Set the host's short name, whether it is paid, whether another of its models may answer a declined
+        request and whether an agent's cache is kept an hour, on the writer; its row."""
         settings = self.settings_store
         try:
             if 'shortName' in params:
@@ -283,6 +284,8 @@ class HostCalls(own.Part):
                 self.write(lambda: settings.set_paid(host_id, params['paid']))
             if 'refusalFallback' in params:
                 self.write(lambda: settings.set_refusal_fallback(host_id, params['refusalFallback']))
+            if 'cacheHour' in params:
+                self.write(lambda: settings.set_cache_hour(host_id, params['cacheHour']))
         except SettingRefused as exc:
             raise invalid(str(exc), ('shortName',)) from None
         except KeyError:

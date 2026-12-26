@@ -17,6 +17,15 @@ def fallback_words():
              'names the model that answered.')
 
 
+def cache_title():
+    return _('Keep an Agent Run’s Cache for an Hour')
+
+
+def cache_words():
+    return _('Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits '
+             'more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it.')
+
+
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/host_edit_dialog.ui')
 class HostEditDialog(Adw.Dialog):
     """Dialog for adding or editing a host of any provider type."""
@@ -68,6 +77,12 @@ class HostEditDialog(Adw.Dialog):
         self.fallback_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
         self.fallback_list.append(self.fallback_row)
         self.fields_box.insert_child_after(self.fallback_list, self.default_check)
+        # Where the type can keep its cache an hour: the host's switch, for agents' runs.
+        self.cache_row = Adw.SwitchRow(title=cache_title(), subtitle=cache_words(), subtitle_lines=0,
+                                       active=bool(host.get('cache_hour', False)) if host else False)
+        self.cache_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
+        self.cache_list.append(self.cache_row)
+        self.fields_box.insert_child_after(self.cache_list, self.fallback_list)
         self.fields_box.append(self.validation_error)
         self.session_button = Gtk.Button(label=_('Use for This Session'), visible=False)
         self.fields_box.append(self.session_button)
@@ -116,6 +131,15 @@ class HostEditDialog(Adw.Dialog):
         return self.fallback_row.get_active()
 
     @property
+    def offers_cache_hour(self):
+        """Whether the type chosen can keep an agent's cache an hour: the switch is shown, and saved."""
+        return self.kind.capabilities.cache_hour
+
+    @property
+    def cache_hour(self):
+        return self.cache_row.get_active()
+
+    @property
     def clear_key(self):
         return self.remove_key_check.get_visible() and self.remove_key_check.get_active()
 
@@ -138,6 +162,7 @@ class HostEditDialog(Adw.Dialog):
         self.hostname_entry.set_placeholder_text(kind.url_example or None)
         self.key_box.set_visible(self.takes_key)
         self.fallback_list.set_visible(self.offers_fallback)
+        self.cache_list.set_visible(self.offers_cache_hour)
         self._show_address_notice()
         self.remove_key_check.set_active(False)
         self._show_key_state()
@@ -347,6 +372,8 @@ class HostManagerDialog(Adw.Dialog):
                 values.update(id=host['id'], clearKey=dialog.clear_key)
             if dialog.offers_fallback:
                 values['refusalFallback'] = dialog.refusal_fallback
+            if dialog.offers_cache_hour:
+                values['cacheHour'] = dialog.cache_hour
             dialog.set_busy(True)
 
             def completed(error, listing, saved):

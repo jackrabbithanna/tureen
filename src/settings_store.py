@@ -696,6 +696,19 @@ class SettingsDatabase(Repository):
                                                       (int(on), host_id)).rowcount > 0
         return self._write(work, SettingsChange('hosts', 'refusal_fallback', row=host_id))
 
+    def set_cache_hour(self, host_id, on):
+        """Record whether what an agent's run caches on the host is kept an hour, not five minutes."""
+        if not isinstance(on, bool):
+            raise ValueError('cache_hour is True or False')
+
+        def work(conn):
+            row = conn.execute('SELECT cache_hour FROM hosts WHERE id=?', (host_id,)).fetchone()
+            if row is None:
+                raise KeyError(host_id)
+            return row[0] != int(on) and conn.execute('UPDATE hosts SET cache_hour=? WHERE id=?',
+                                                      (int(on), host_id)).rowcount > 0
+        return self._write(work, SettingsChange('hosts', 'cache_hour', row=host_id))
+
     def has_host(self, host_id):
         """Whether a host of this id is configured."""
         with self._get_conn() as conn:

@@ -63,6 +63,10 @@ class WordsTests(unittest.TestCase):
         switched = change('hosts[3]', 'host', 'change', HOME, {'refusalFallback': True}, {'refusalFallback': False})
         self.assertEqual(self.said(switched), ('Change the host Home (ollama)',
                                                ['Let another model answer a declined request: Yes → No']))
+        # WP-350: the host's switch for a cache kept an hour.
+        switched = change('hosts[4]', 'host', 'change', HOME, {'cacheHour': False}, {'cacheHour': True})
+        self.assertEqual(self.said(switched), ('Change the host Home (ollama)',
+                                               ['Keep an Agent Run’s Cache for an Hour: No → Yes']))
 
     def test_a_server_added_and_changed_its_secret_kept_secret(self):
         added = change('mcpServers[1]', 'server', 'add', {'name': 'files'}, None,

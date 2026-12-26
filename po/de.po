@@ -325,6 +325,11 @@ msgstr "Zwischengespeicherte Tokens: {0}"
 msgid "Written to cache: {0} tokens"
 msgstr "In den Zwischenspeicher geschriebene Tokens: {0}"
 
+#: src/bubbles.py:217
+#, python-brace-format
+msgid "Of it for an hour: {0} tokens"
+msgstr "Davon für eine Stunde: {0} Tokens"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -793,6 +798,14 @@ msgstr "Ein anderes Modell eine abgelehnte Anfrage beantworten lassen"
 #: src/host_manager.py:17
 msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr "Wenn das Modell eines hat, wird eine Anfrage, die es ablehnt, an ein anderes Modell dieses Hosts weitergegeben, und die Antwort nennt das Modell, das geantwortet hat."
+
+#: src/host_manager.py:21 src/import_words.py:165
+msgid "Keep an Agent Run’s Cache for an Hour"
+msgstr "Den Zwischenspeicher eines Agentenlaufs eine Stunde lang behalten"
+
+#: src/host_manager.py:25
+msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
+msgstr "Das Schreiben in den Zwischenspeicher kostet dann das 2-Fache des Eingabepreises statt des 1,25-Fachen; es lohnt sich also nur, wenn ein Lauf mehr als fünf Minuten wartet, auf eine Genehmigung, einen langen Befehl oder einen Unteragenten. Chats ändern sich dadurch nicht."
 
 #: src/host_manager.py:24
 msgid "Edit Host"

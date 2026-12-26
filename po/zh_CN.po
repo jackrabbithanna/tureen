@@ -278,6 +278,11 @@ msgstr "缓存词元数：{0}"
 msgid "Written to cache: {0} tokens"
 msgstr "写入缓存词元数：{0}"
 
+#: src/bubbles.py:217
+#, python-brace-format
+msgid "Of it for an hour: {0} tokens"
+msgstr "其中保留一小时：{0} 词元"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -731,6 +736,14 @@ msgstr "允许另一个模型回答被拒绝的请求"
 #: src/host_manager.py:17
 msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr "如果模型有备用模型，它拒绝的请求会转给此主机的另一个模型，回复会注明回答的模型。"
+
+#: src/host_manager.py:21 src/import_words.py:165
+msgid "Keep an Agent Run’s Cache for an Hour"
+msgstr "将智能体运行的缓存保留一小时"
+
+#: src/host_manager.py:25
+msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
+msgstr "此时写入缓存的费用是输入价格的 2 倍，而不是 1.25 倍，因此只有当运行为等待批准、长时间命令或子代理而停留超过五分钟时才划算。聊天不受影响。"
 
 #: src/host_manager.py:24
 msgid "Edit Host"

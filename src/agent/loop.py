@@ -1070,7 +1070,15 @@ class AgentKind(RunKind):
                                       if self._prompt_recipe(recipe_id)]
         if 'skills' not in filled and 'skills' in given:
             filled['skills'] = given['skills']
+        filled.update(self.hour_hosts())
         return filled
+
+    def hour_hosts(self) -> dict:
+        """What the record of a run that starts now keeps of the hosts' switches for a cache kept an hour (WP-350):
+        `cacheHourHosts`, the ids of those that have it on, or nothing where none has. Every host's, since a run may ask
+        several (the planner's, a role's, a sub-agent's, whose record has its parent's)."""
+        found = [host['id'] for host in self.app.storage.get_all_hosts() if host.get('cache_hour')]
+        return {'cacheHourHosts': found} if found else {}
 
     def begin(self, record, message, profile):
         """A skill named at the message's head, `/NAME the task`, taken off it and loaded for this run
@@ -1726,6 +1734,9 @@ class AgentKind(RunKind):
             wire, sizes = with_sizes(self.app, connection, target['model'], details, wire, context.settings)
             wire = self._sending(context, connection, wire, details, sizes)
             connection.check(wire, host, target['model'], details)
+            if connection.capabilities.cache_hour:
+                # The host's switch as it was when the run began, whatever it is by now (`hour_hosts`).
+                connection = replace(connection, cache_hour=target['hostId'] in context.request.get('cacheHourHosts', ()))
         except RequestCancelled:
             context.check()
             return context.fail(_('Stopped'), 'cancelled', metadata=not_asked)
@@ -2357,7 +2368,8 @@ class AgentKind(RunKind):
         stretch.asked_at = stretch.asked_at or time.monotonic()
         asking(context, stretch.spent, stretch.asked_at, base)
         stretch.first, stretch.own_asked = False, True
-        given = ask_model(app, context, stretch.connection, stretch.model, request.messages, stretch.wire, cancel, base)
+        given = ask_model(app, context, stretch.connection, stretch.model, request.messages, stretch.wire, cancel, base,
+                          agent_turn=True)
         if isinstance(given, Fail):
             # A refusal as too long is summarised for, not asked again as it was (`_refused`).
             found = replies(context, owner=owners.of(context))

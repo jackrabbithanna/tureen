@@ -223,7 +223,7 @@ The status shows what the run has spent, **Spent so far: $…**, with the budget
 
 **Cost budget does not count a host that gives no cost and lists no prices.** OpenAI, Anthropic and Google Gemini hosts are such hosts: they report no cost with a reply, and their model lists give no prices, so a run on them is never stopped by the budget, whatever it spends. Nor does the budget count a host's web searches, on which Tureen puts no price.
 
-On a host that caches (see [Prompt caching](hosts-and-providers.md#prompt-caching)), each request of a run after the first reads from the cache what the one before it sent, and each reply's figures say how much: **Cached: … tokens**, and **Written to cache: … tokens**. The run's tools, system prompt and earlier messages are sent the same way in each request, so that they can be read from the cache.
+On a host that caches (see [Prompt caching](hosts-and-providers.md#prompt-caching)), each request of a run after the first reads from the cache what the one before it sent, and each reply's figures say how much: **Cached: … tokens**, and **Written to cache: … tokens**. The run's tools, system prompt and earlier messages are sent the same way in each request, so that they can be read from the cache. On an **Anthropic** host, a run that waits more than five minutes loses its cache, unless the host's switch **Keep an Agent Run’s Cache for an Hour** is on: writing then costs 2 times the input's price and not 1.25 (see [A cache kept for an hour](hosts-and-providers.md#a-cache-kept-for-an-hour)).
 
 Before each request the run estimates its size from its characters and compares it with the model's context:
 

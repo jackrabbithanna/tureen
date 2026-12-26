@@ -152,6 +152,13 @@ These rules hold for the whole task:
 - **Check:** the page. Free; a request with `"speed": "fast"` is paid where the model takes it.
 - **Held by:** `tests/test_speed.py`; the user's page [Hosts and providers](hosts-and-providers.md#speed).
 
+**`anthropic-cache-hour`: the hour's cache marker and what it costs.** `src/providers/anthropic.py`: `CACHED`, `CACHED_HOUR`; `src/host_manager.py`: `cache_words`
+- **Holds:** the marker `{"type": "ephemeral", "ttl": "1h"}`, taken on 2026-12-26 with no beta header; a write charged 2 times the input's price for an hour and 1.25 times for five minutes, as Anthropic's page on prompt caching gave them that day; the usage's `cache_creation.ephemeral_1h_input_tokens`.
+- **When stale:** a changed price makes the switch's words in the host editor untrue; a marker the API no longer takes refuses every turn of an agent's run on a host with the switch on.
+- **Truth:** Anthropic's page on prompt caching, its table of prices and of `ttl`.
+- **Check:** the page; and one request with the marker on a system prompt over the least a cache takes, whose usage names the hour's tokens. A few cents on the cheapest model.
+- **Held by:** `tests/test_cache_hour.py`; the user's page [Hosts and providers](hosts-and-providers.md#a-cache-kept-for-an-hour).
+
 **`anthropic-schema`: the schema words the API refuses.** `src/providers/anthropic.py`: `UNFIT`
 - **Holds:** `minimum`, `maximum` and `maxItems` (measured), taken out of a schema before it is sent.
 - **When stale:** a schema loses words the host now takes, or a new refusal fails a request.
@@ -475,6 +482,7 @@ These state a figure, a price or a model's name, and change with the rows they f
 | [Hosts and providers](hosts-and-providers.md#openai), OpenAI | the model that cannot search, what offering the search adds to a request, a search's price "read on 24 December 2026", and the 50 MB of files a request | `openai-search`, `openai-documents`, the page it links |
 | [Hosts and providers](hosts-and-providers.md#speed) | the models with a fast speed, and "about twice the price" (also in [Chats and responses](chats.md#speed) and [Agent runs](agents.md#speed)) | `openai-fast`, `anthropic-fast` |
 | [Hosts and providers](hosts-and-providers.md#reply-detail) | the models that take Reply Detail | `openai-verbosity` |
+| [Hosts and providers](hosts-and-providers.md#a-cache-kept-for-an-hour) | a cache's write at 2 times and 1.25 times the input's price (also the switch's words in the host editor) | `anthropic-cache-hour` |
 | [Hosts and providers](hosts-and-providers.md#what-each-company-keeps-and-sees) | prices of a search, and what each company keeps, each "read on 17 December 2026" | the pages it links |
 | [Hosts and providers](hosts-and-providers.md#prompt-caching) | markers sent to Anthropic's models alone | `openrouter-cache`, `vercel-cache` |
 | [Agent runs](agents.md#limits) | the reply cap and the result table, 4,096 where a context is not known | `output-cap`, `result-limit`, `openai-limits` |

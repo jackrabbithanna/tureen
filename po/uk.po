@@ -323,6 +323,11 @@ msgstr "Кешовані токени: {0}"
 msgid "Written to cache: {0} tokens"
 msgstr "Записані в кеш токени: {0}"
 
+#: src/bubbles.py:217
+#, python-brace-format
+msgid "Of it for an hour: {0} tokens"
+msgstr "З них на годину: {0} токенів"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -788,6 +793,14 @@ msgstr "Дозволити іншій моделі відповісти на в�
 #: src/host_manager.py:17
 msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr "Якщо модель має запасну, запит, який вона відхиляє, передається іншій моделі цього сервера, а відповідь називає модель, що відповіла."
+
+#: src/host_manager.py:21 src/import_words.py:165
+msgid "Keep an Agent Run’s Cache for an Hour"
+msgstr "Зберігати кеш запуску агента протягом години"
+
+#: src/host_manager.py:25
+msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
+msgstr "Запис у кеш тоді коштує 2 ціни вхідних даних, а не 1,25, тож це вигідно лише там, де запуск чекає понад п’ять хвилин на схвалення, довгу команду чи субагента. Чати від цього не змінюються."
 
 #: src/host_manager.py:24
 msgid "Edit Host"

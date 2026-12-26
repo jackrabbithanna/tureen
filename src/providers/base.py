@@ -48,6 +48,9 @@ class Capabilities:
     # The host may let another of its models answer a request the model asked declines, where the host's switch for
     # it is on (`Provider.refusal_fallback`).
     refusal_fallback: bool = False
+    # The host may keep its cache an hour where a request asks it to, and the host's switch for it is on
+    # (`Provider.cache_hour`): `chat` then takes `agent_turn`, which no other type's is given.
+    cache_hour: bool = False
     # The host searches the web for a model that says it can (`supports(details, 'web_search')`), offered as a tool of
     # the type `WEB_SEARCH` among the request's tools (`host_search`); the searches come back on the last chunk.
     web_search: bool = False
@@ -447,6 +450,9 @@ class Provider:
     # The host's switch: a type whose capabilities say `refusal_fallback` asks for another model to answer a request
     # the model declines (`hosts.refusal_fallback`, on to begin with).
     refusal_fallback: bool = field(default=False, compare=False)
+    # The host's switch: a type whose capabilities say `cache_hour` marks what an agent's turn caches to be kept an hour
+    # and not five minutes (`hosts.cache_hour`, off to begin with; in a run, as it was when the run began, `agent.loop`).
+    cache_hour: bool = field(default=False, compare=False)
 
     kind = ''
     capabilities = Capabilities()

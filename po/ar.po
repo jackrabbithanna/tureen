@@ -316,6 +316,11 @@ msgstr "وحدات النص المخزنة مؤقتًا: {0}"
 msgid "Written to cache: {0} tokens"
 msgstr "وحدات النص المكتوبة في الذاكرة المؤقتة: {0}"
 
+#: src/bubbles.py:217
+#, python-brace-format
+msgid "Of it for an hour: {0} tokens"
+msgstr "منها لمدة ساعة: {0}"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -780,6 +785,14 @@ msgstr "السماح لنموذج آخر بالإجابة عن طلب مرفوض
 #: src/host_manager.py:17
 msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr "إذا كان للنموذج بديل، يُمرَّر الطلب الذي يرفضه إلى نموذج آخر على هذا المضيف، ويذكر الرد اسم النموذج الذي أجاب."
+
+#: src/host_manager.py:21 src/import_words.py:165
+msgid "Keep an Agent Run’s Cache for an Hour"
+msgstr "إبقاء ذاكرة تشغيل الوكيل المؤقتة لمدة ساعة"
+
+#: src/host_manager.py:25
+msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
+msgstr "تكلّف الكتابة في الذاكرة المؤقتة حينها ضعفي سعر الإدخال بدلاً من 1.25، فلا يفيد ذلك إلا حيث ينتظر التشغيل أكثر من خمس دقائق، من أجل موافقة أو أمر طويل أو وكيل فرعي. ولا يغيّر ذلك الدردشات."
 
 #: src/host_manager.py:24
 msgid "Edit Host"

@@ -1696,13 +1696,13 @@ def asking(context, spent, asked_at, base):
         historyDocumentsOmitted=base.get('historyDocumentsOmitted'), **carried))
 
 
-def ask_model(app, context, connection, model, messages, sending, cancel, base):
+def ask_model(app, context, connection, model, messages, sending, cancel, base, agent_turn=False):
     """(the reply, its last piece, the host's last chunk), the reply written all but its end; or the run's
     end when the host failed (`Fail`) or was stopped. `sending` is the wire with every tool offered: a stopped
-    reply's calls are checked against all of them."""
+    reply's calls are checked against all of them. `agent_turn` is `stream_model`'s."""
     reply = _Reply(context, sending, base, (connection.host_id, connection.kind, model))
     try:
-        piece, done = stream_model(app, connection, model, messages, sending, cancel, reply.write)
+        piece, done = stream_model(app, connection, model, messages, sending, cancel, reply.write, agent_turn)
     except RequestCancelled:
         context.check()  # the run is stopped: the engine closes what is open with the reply's figures
         reply.end(STOPPED)  # the host gave up by itself: a stopped reply, as before
@@ -1721,15 +1721,18 @@ def ask_model(app, context, connection, model, messages, sending, cancel, base):
     return reply, piece, done
 
 
-def stream_model(app, connection, model, messages, sending, cancel, write):
+def stream_model(app, connection, model, messages, sending, cancel, write, agent_turn=False):
     """Ask `model` on `connection` with `messages` and the wire `sending`, each chunk's piece (`_piece`: content,
     thinking, logprobs, calls, what it carried for its provider) given to `write` as it comes: (the last piece, the host's last chunk). Raises
-    `RequestCancelled` on a stop, and what the host raised; a stream that ends before its last chunk is an error."""
+    `RequestCancelled` on a stop, and what the host raised; a stream that ends before its last chunk is an error.
+    `agent_turn` says that the request is a turn of an agent's run, which may wait long before its next one; it is handed
+    only to a type that may keep its cache an hour for one (`Capabilities.cache_hour`)."""
+    named = {'agent_turn': True} if agent_turn and connection.capabilities.cache_hour else {}
     if cancel.is_cancelled():
         raise RequestCancelled()
     with app.services.models.using(connection, model):
         for chunk in connection.chat(model=model, messages=messages, cancellable=cancel, tools=sending.tools,
-                                     **sending.provider_args()):
+                                     **sending.provider_args(), **named):
             # A chunk is taken before a stop is looked at: a stop that comes with the last one does not lose the
             # answer it ends.
             piece = _piece(chunk)

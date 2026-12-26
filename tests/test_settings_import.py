@@ -314,7 +314,8 @@ class TableTests(ImportCase):
             with self.subTest(member=member):
                 self.assertEqual([entry for entry in after[member] if entry not in before[member]],
                                  {'hosts': [{**studio, 'shortName': 'studio', 'url': 'http://127.0.0.1:8',
-                                             'isDefault': False, 'paid': False, 'refusalFallback': True}],
+                                             'isDefault': False, 'paid': False, 'refusalFallback': True,
+                                             'cacheHour': False}],
                                   'rules': [document['rules'][0]]}.get(member, []))
                 self.assertEqual([entry for entry in before[member] if entry not in after[member]], [])
         allowed = {entry['profile']: entry['models'] for entry in after['allowedModels']}

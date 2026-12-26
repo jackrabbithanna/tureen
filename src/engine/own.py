@@ -231,12 +231,13 @@ DEFS: dict = {
 
 HOST_FIELDS = {'name': {'type': 'string', 'minLength': 1}, 'url': {'type': 'string', 'minLength': 1}, 'provider': ID}
 # `refusalFallback`: whether another of the host's models may answer a request its model declines, where its type
-# can (`Capabilities.refusal_fallback`; WP-245, on to begin with).
+# can (`Capabilities.refusal_fallback`; WP-245, on to begin with). `cacheHour`: whether what an agent's run caches there is
+# kept an hour, where its type can (`Capabilities.cache_hour`; WP-350, off to begin with).
 HOST_OPTIONS = {'apiKey': TEXT, 'sessionOnly': FLAG, 'isDefault': FLAG, 'shortName': TEXT,
-                'paid': {'type': ['boolean', 'null']}, 'refusalFallback': FLAG}
+                'paid': {'type': ['boolean', 'null']}, 'refusalFallback': FLAG, 'cacheHour': FLAG}
 HOST_RECORD = {'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}, 'provider': ID, 'url': TEXT,
-               'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'refusalFallback': FLAG, 'hasKey': FLAG,
-               'keyForSessionOnly': FLAG}
+               'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'refusalFallback': FLAG, 'cacheHour': FLAG,
+               'hasKey': FLAG, 'keyForSessionOnly': FLAG}
 DEFS.update({
     # Records.
     'Capabilities': _capabilities_schema(),
@@ -990,7 +991,7 @@ IMPORT_NAMED = {
     'allowedModels': _object({'profile': PROFILE}),
     'role': _object({'name': NAME, 'kind': {'enum': list(ALL_ROLE_KINDS)}})}
 IMPORT_FIELDS = {
-    'host': ('name', 'shortName', 'provider', 'url', 'isDefault', 'paid', 'refusalFallback'),
+    'host': ('name', 'shortName', 'provider', 'url', 'isDefault', 'paid', 'refusalFallback', 'cacheHour'),
     'server': ('name', 'transport', *SERVER_FIELDS, 'environment', 'headers'),
     'folder': ('path', *FOLDER_GIVEN),
     'setting': ('value',),

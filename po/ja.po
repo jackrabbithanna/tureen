@@ -279,6 +279,11 @@ msgstr "キャッシュ済み: {0} トークン"
 msgid "Written to cache: {0} tokens"
 msgstr "キャッシュに書き込み: {0} トークン"
 
+#: src/bubbles.py:217
+#, python-brace-format
+msgid "Of it for an hour: {0} tokens"
+msgstr "うち 1 時間保持: {0} トークン"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -732,6 +737,14 @@ msgstr "拒否されたリクエストに別のモデルが答えるようにす
 #: src/host_manager.py:17
 msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr "モデルに代替がある場合、拒否したリクエストはこのホストの別のモデルに渡され、応答には答えたモデルの名前が示されます。"
+
+#: src/host_manager.py:21 src/import_words.py:165
+msgid "Keep an Agent Run’s Cache for an Hour"
+msgstr "エージェントの実行のキャッシュを 1 時間保持する"
+
+#: src/host_manager.py:25
+msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
+msgstr "キャッシュへの書き込みの料金は入力価格の 1.25 倍ではなく 2 倍になるため、承認、長いコマンド、サブエージェントを待って実行が 5 分を超えて止まる場合にだけ得になります。チャットは変わりません。"
 
 #: src/host_manager.py:24
 msgid "Edit Host"

@@ -24,7 +24,7 @@ Without `-o` the file is printed on standard output. With `-o`, a file already t
 | `rules` | The rules kept with **Always Allow** and **Never Allow**, each whole: a tool, an outside server's tool, a command's first words, or a tool's calls to one site |
 | `allowedModels` | The models each profile may use, `tab`, `cli`, `mcp` and `agent`, each list whole |
 | `roles` | Each role and the model bound to it for every session; a built-in role only when a model is bound to it |
-| `hosts` | Each host: its name, short name, type, address, whether it is the default and whether it is paid |
+| `hosts` | Each host: its name, short name, type, address, whether it is the default, whether it is paid, and its two switches for an [Anthropic](hosts-and-providers.md#anthropic) host |
 | `mcpServers` | Each outside MCP server, with every field its settings have: its sandbox, its folders, its **Network** switch and **Tell This Server the Agent’s Folders** among them |
 | `folders` | Each granted folder, by its real path: its trust level, its network switch, its variables, the folders bound back for its tools, and whether commands may read its secret files |
 
@@ -110,7 +110,7 @@ A change that names a host or a server that is not here, such as a rule for a se
 
 **Nothing is removed.** What the file does not name is left as it is, and of what it names, only the fields the file gives are compared.
 
-- **A host** is matched by its name and type. A new one is added; for one here, its address, short name and whether it is paid change, and it can be made the default but never made not the default. A host whose address moves to another server loses its saved key, as in the host manager (see [API keys](hosts-and-providers.md#api-keys)).
+- **A host** is matched by its name and type. A new one is added; for one here, its address, short name, whether it is paid and the two switches change, a switch the file does not name staying as it is, and it can be made the default but never made not the default. A host whose address moves to another server loses its saved key, as in the host manager (see [API keys](hosts-and-providers.md#api-keys)).
 - **A server** is matched by its name, whatever its case. **A new server arrives switched off, with no tool accepted**: test it and save it in Preferences to accept its tools, as after **Import Servers**. **A change to a server here switches it off** in the same change, and says so: **The import switches this server off; switch it on again in Preferences.** A change that makes it another program says what is removed with it: its approval rules, its tools' settings, and its tools are to be accepted again.
 - **A folder** is matched by its real path. A new one is granted, as a folder chosen in Preferences is; for one here, its trust level, network switch and the switch for secret files change. Where the file's path is a link, a note names it.
 - **A setting** is set to the file's value.

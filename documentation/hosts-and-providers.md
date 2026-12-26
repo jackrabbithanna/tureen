@@ -97,6 +97,7 @@ A provider's server sizes the model's context to the memory that is free, so a m
 - **Structured output** takes a JSON Schema only: see [Structured output](structured-output.md#on-anthropic-and-google-gemini-hosts).
 - **Speed.** Three models have a fast speed: see [Speed](#speed).
 - **A declined request.** A model may decline to answer, and the host may then let another of its models answer: see [A request the model declines](chats.md#a-request-the-model-declines). The host editor's switch **Let another model answer a declined request** is shown for this type alone, and is on for a new host.
+- **The cache of an agent's run** can be kept for an hour and not five minutes, by the host editor's switch **Keep an Agent Run’s Cache for an Hour**, shown for this type alone and off for a new host: see [A cache kept for an hour](#a-cache-kept-for-an-hour).
 - **Cost.** The host reports no cost and its model list gives no prices, so a reply's cost is not known, and an agent's **Cost budget** does not count it (see [Cost and context](agents.md#cost-and-context)).
 
 ### Google Gemini
@@ -141,9 +142,18 @@ A host may answer a Fast request at standard speed, and then charges the standar
 A host that caches keeps the start of a request for a short while, and a later request that begins the same way reads that part from the cache instead of the host working through it again. A chat's later turns and an agent's requests each begin with everything the one before sent, so most of each request can be read from the cache.
 
 - **Always on, with no switch.** Tureen marks two places in each request, the end of the system prompt and the end of the conversation, where the host takes markers: on an **Anthropic** host for every model, and on **OpenRouter** and the **Vercel AI Gateway** for Anthropic's models, those whose name begins `anthropic/`. Every other host and model is sent what it was sent before. Google's models cache by themselves, on a **Google Gemini** host and through the gateways, with no marker.
-- **In a reply's figures,** **Cached: … tokens** is the part of the prompt read from a cache, and **Written to cache: … tokens** the part written to one for the next request to read. The second is shown only where it is above zero.
+- **In a reply's figures,** **Cached: … tokens** is the part of the prompt read from a cache, and **Written to cache: … tokens** the part written to one for the next request to read. The second is shown only where it is above zero. Below it, **Of it for an hour: … tokens** is what was written to be [kept for an hour](#a-cache-kept-for-an-hour).
 - **What it costs,** as measured on these hosts: a request sent once, with nothing after it to read what it wrote, cost a little more with the markers than without; an agent's run of several requests cost much less, since each request after the first read nearly all of itself from the cache. A [compact](agents.md#compact) of an agent's earlier work, **Generate Text** and a comparison's columns are requests sent once.
 - **What ends it.** A change near the start of a request, such as other tools or another system prompt, means the rest is written again. In a chat that uses [knowledge](knowledge.md), each turn's passages go with that turn only, so a later turn reads only the system prompt from the cache.
+
+### A cache kept for an hour
+
+An **Anthropic** host keeps its cache for five minutes after it was last used. An agent's run that waits longer, for an approval, a long command or a sub-agent, finds it gone and pays to write all of it again. With **Keep an Agent Run’s Cache for an Hour** on, in the host's editor under **Manage Hosts**, what a run writes to the cache is kept for an hour.
+
+- **What it costs.** Writing to the cache then costs 2 times the input's price, and not 1.25 times. Reading from it costs the same as before.
+- **When it pays.** Only where a run waits more than five minutes. For runs that go on without waiting, leave it off, as it is to begin with.
+- **Agents' runs alone,** with their sub-agents. A chat, a [compact](agents.md#compact) and every request sent once keep the five minutes.
+- **From the next run.** A run goes on to its end by the switch as it was when the run began, also after it waited or Tureen was started again.
 
 ## Reasoning carried between turns
 

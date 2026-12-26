@@ -92,8 +92,13 @@ NOT_RUN = 'This call was not run, and has no result.'
 ID_UNFIT = re.compile(r'[^a-zA-Z0-9_-]')
 EMPTY_USER = '(empty)'
 # A prompt cache's marker, kept five minutes: on the system prompt (on the last tool where there is none) and on the
-# history's end, so that each request reads from the cache all that the one before it sent.
+# history's end, so that each request reads from the cache all that the one before it sent. And the one kept an hour, for
+# a turn of an agent's run where the host's switch is on: every marker of a request or none, since the API refuses an
+# hour's after a five minutes' one. Written for five minutes it is charged 1.25 times the input's price, for an hour 2
+# times, which the host editor's words say.
+# model-updates: anthropic-cache-hour
 CACHED = {'type': 'ephemeral'}
+CACHED_HOUR = {'type': 'ephemeral', 'ttl': '1h'}
 
 # A PDF sent with a message (`documents`), as a `document` block before the message's text and its images. What one
 # page is counted as in the context's measure: 1,580 measured for a page of text on Haiku 5.5 (WP-242), kept at 1,600.
@@ -408,21 +413,21 @@ def history(messages, images=None, carry=True, thinking=True):
     return '\n\n'.join(part for part in system if isinstance(part, str) and part), sent
 
 
-def mark_history(sent):
-    """The cache marker on the last block of the last message that can take one: never a block a reply carried (a
-    thinking block, a search's), nor a text that is empty, which the API refuses; a text sent as a string made a block
-    to take it. None where none can."""
+def mark_history(sent, marker=CACHED):
+    """The cache marker (`marker`) on the last block of the last message that can take one: never a block a reply
+    carried (a thinking block, a search's), nor a text that is empty, which the API refuses; a text sent as a
+    string made a block to take it. None where none can."""
     if not sent:
         return
     last = sent[-1]
     if isinstance(last['content'], str):
         if said_something(last['content']):
-            last['content'] = [{'type': 'text', 'text': last['content'], 'cache_control': dict(CACHED)}]
+            last['content'] = [{'type': 'text', 'text': last['content'], 'cache_control': dict(marker)}]
         return
     for block in reversed(last['content']):
         if block.get('type') in CARRIED or (block.get('type') == 'text' and not said_something(block.get('text'))):
             continue
-        block['cache_control'] = dict(CACHED)
+        block['cache_control'] = dict(marker)
         return
 
 
@@ -460,14 +465,14 @@ def json_refused(host):
 
 def messages_body(model, entry, messages, options=None, thinking=None, logprobs=False, top_logprobs=None,
                   images=None, format=None, keep_alive=None, tools=None, *, carry=True, fallback=False,
-                  speed=None):
+                  speed=None, hour=False):
     """(a streamed Messages API request, its betas) for `model`, whose list entry is `entry`. Where thinking is on,
     `drop_block` is asked for and what a reply carried is sent; never beside thinking that is off, where the API
     refuses the binding and takes every block left out, nor where not `carry`, a request sent again without them. A
     search's blocks are sent whenever `carry`, beside thinking on or off (`history`).
     Two cache markers at most: the system prompt's, or the last tool's where there is no system prompt and it is a
     function (never the host's search), and the history's end (`mark_history`); a marker that moves with each request
-    drops no bound block (measured).
+    drops no bound block (measured). Where `hour`, each of them is kept an hour.
     Where `fallback` (the host's switch) and the entry names a model that may answer for it, the host is asked to
     let that model answer a request this one declines (`fallbacks: "default"`, by its beta). Fast is asked for with
     `speed`, of a model that has it; at Standard nothing is said of it."""
@@ -480,10 +485,11 @@ def messages_body(model, entry, messages, options=None, thinking=None, logprobs=
     sent_thinking, effort = thinking_field(thinking, entry, cap)
     on = table(sent_thinking).get('type') in ('adaptive', 'enabled')
     system, sent = history(messages, images, carry, on)
+    marker = CACHED_HOUR if hour else CACHED
     data: dict = {'model': model, 'max_tokens': cap, 'stream': True}
     if said_something(system):
-        data['system'] = [{'type': 'text', 'text': system, 'cache_control': dict(CACHED)}]
-    mark_history(sent)
+        data['system'] = [{'type': 'text', 'text': system, 'cache_control': dict(marker)}]
+    mark_history(sent, marker)
     data['messages'] = sent
     betas = []
     if sent_thinking is not None:
@@ -509,7 +515,7 @@ def messages_body(model, entry, messages, options=None, thinking=None, logprobs=
     if tools:
         data['tools'] = tool_definitions(tools)
         if not said_something(system) and data['tools'][-1].get('type') != SEARCH_TOOL:
-            data['tools'][-1]['cache_control'] = dict(CACHED)
+            data['tools'][-1]['cache_control'] = dict(marker)
     if fallback and fallback_models(entry):
         data['fallbacks'] = 'default'
         betas.append(FALLBACK_BETA)
@@ -579,9 +585,10 @@ def refusal(details):
 
 def counts(usage, dropped, resent):
     """The last chunk's figures: the prompt as sent (the API's `input_tokens` leaves out what was cached or written to
-    a cache), what was read from a cache, what was written to one (`prompt_eval_cache_write_count`), the output with
-    its thinking, the thinking alone (`eval_reasoning_count`), the searches the host made (`web_search_count`, where
-    there were any), the blocks the host dropped (`reasoning_dropped_count`) and whether the request was sent again
+    a cache), what was read from a cache, what was written to one (`prompt_eval_cache_write_count`), and of it what
+    was written for an hour (`prompt_eval_cache_write_hour_count`, where there was any), the output with its
+    thinking, the thinking alone (`eval_reasoning_count`), the searches the host made (`web_search_count`, where there
+    were any), the blocks the host dropped (`reasoning_dropped_count`) and whether the request was sent again
     without them (`reasoning_resent_count`)."""
     given = [usage.get(name) for name in ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens')]
     found: dict = {}
@@ -594,6 +601,9 @@ def counts(usage, dropped, resent):
     written = usage.get('cache_creation_input_tokens')
     if type(written) is int and written >= 0:
         found['prompt_eval_cache_write_count'] = written
+    kept = table(usage.get('cache_creation')).get('ephemeral_1h_input_tokens')
+    if type(kept) is int and kept > 0:
+        found['prompt_eval_cache_write_hour_count'] = kept
     searched = table(usage.get('server_tool_use')).get('web_search_requests')
     if type(searched) is int and searched > 0:
         found['web_search_count'] = searched
@@ -605,7 +615,8 @@ def counts(usage, dropped, resent):
 
 
 # The usage's counts a reply sent again after a pause adds up, by their paths in the usage.
-ADDED = (('input_tokens',), ('cache_creation_input_tokens',), ('cache_read_input_tokens',), ('output_tokens',),
+ADDED = (('input_tokens',), ('cache_creation_input_tokens',), ('cache_creation', 'ephemeral_1h_input_tokens'),
+         ('cache_read_input_tokens',), ('output_tokens',),
          ('output_tokens_details', 'thinking_tokens'), ('server_tool_use', 'web_search_requests'))
 
 
@@ -721,7 +732,7 @@ class AnthropicProvider(Provider):
     # Sampling is refused at this version of the API, and it has no seed; stop words are sent.
     capabilities = Capabilities(thinking_levels=True, structured_output=True, tools=True, thinking_text=True,
                                 carries_reasoning=True, carries_past_summary=False, refusal_fallback=True,
-                                web_search=True, documents=True, page_tokens=PAGE_TOKENS,
+                                cache_hour=True, web_search=True, documents=True, page_tokens=PAGE_TOKENS,
                                 left_out=('temperature', 'top_p', 'seed'))
 
     @classmethod
@@ -838,9 +849,9 @@ class AnthropicProvider(Provider):
     def show_model(self, name, timeout=10, cancellable=None):
         return describe(self._model(name, timeout, cancellable))
 
-    def request_body(self, model, messages, *settings, entry=None, carry=True, **named):
+    def request_body(self, model, messages, *settings, entry=None, carry=True, agent_turn=False, **named):
         return messages_body(model, entry if entry is not None else {}, messages, *settings, carry=carry,
-                             fallback=self.refusal_fallback, **named)
+                             fallback=self.refusal_fallback, hour=self.cache_hour and agent_turn, **named)
 
     def _stream(self, data, betas, timeout, cancellable):
         """(the event lines of a request, its first event): an HTTP error is raised before anything streamed."""
@@ -857,10 +868,11 @@ class AnthropicProvider(Provider):
 
     def chat(self, model, messages, options=None, thinking=None, logprobs=False,
              top_logprobs=None, images=None, timeout=300, cancellable=None, format=None,
-             keep_alive=None, tools=None, speed=None):
+             keep_alive=None, tools=None, speed=None, agent_turn=False):
+        # `agent_turn`: the request is a turn of an agent's run, which may wait long before its next one.
         entry = self._entry(model, min(timeout, 30), cancellable)
         settings = (options, thinking, logprobs, top_logprobs, images, format, keep_alive, tools)
-        data, betas = self.request_body(model, messages, *settings, entry=entry, speed=speed)
+        data, betas = self.request_body(model, messages, *settings, entry=entry, speed=speed, agent_turn=agent_turn)
         asked, carry = 'speed' in data, True
         while True:
             try:
@@ -881,7 +893,8 @@ class AnthropicProvider(Provider):
                     speed = None  # Fast mode has limits of its own: the request goes at standard speed.
                 else:
                     raise
-            data, betas = self.request_body(model, messages, *settings, entry=entry, carry=carry, speed=speed)
+            data, betas = self.request_body(model, messages, *settings, entry=entry, carry=carry, speed=speed,
+                                           agent_turn=agent_turn)
         if not carry:
             keep_refused(messages)  # Taken without them: from now on they are not sent, and nothing is sent twice.
         turn = _Turn()
@@ -908,7 +921,7 @@ class AnthropicProvider(Provider):
     def _going_on(data, turn):
         """The request that goes on with a paused turn: the one before with the response so far as the assistant's
         message after it, its tools unchanged (measured: a changed `max_uses` is a changed tool list, which drops the
-        thinking carried), and its speed: one sent again at standard speed goes on so."""
+        thinking carried), its speed, one sent again at standard speed going on so, and its cache markers."""
         made = copy.deepcopy(data)
         made['messages'].append({'role': 'assistant', 'content': [whole_block(block) for block in turn.blocks]})
         return made

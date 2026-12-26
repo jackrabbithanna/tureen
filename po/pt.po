@@ -321,6 +321,11 @@ msgstr "Tokens em cache: {0}"
 msgid "Written to cache: {0} tokens"
 msgstr "Tokens gravados em cache: {0}"
 
+#: src/bubbles.py:217
+#, python-brace-format
+msgid "Of it for an hour: {0} tokens"
+msgstr "Dos quais para uma hora: {0} tokens"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -791,6 +796,14 @@ msgstr "Permitir que outro modelo responda a um pedido recusado"
 #: src/host_manager.py:17
 msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr "Quando o modelo tem um, um pedido que recusa passa para outro modelo deste servidor, e a resposta indica o modelo que respondeu."
+
+#: src/host_manager.py:21 src/import_words.py:165
+msgid "Keep an Agent Run’s Cache for an Hour"
+msgstr "Manter a cache de uma execução de agente durante uma hora"
+
+#: src/host_manager.py:25
+msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
+msgstr "Escrever na cache custa então 2 vezes o preço da entrada e não 1,25, pelo que só compensa quando uma execução espera mais de cinco minutos por uma aprovação, um comando longo ou um subagente. As conversas não mudam."
 
 #: src/host_manager.py:24
 msgid "Edit Host"

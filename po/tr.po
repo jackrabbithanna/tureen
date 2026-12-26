@@ -322,6 +322,11 @@ msgstr "Önbellekteki tokenlar: {0}"
 msgid "Written to cache: {0} tokens"
 msgstr "Önbelleğe yazılan tokenlar: {0}"
 
+#: src/bubbles.py:217
+#, python-brace-format
+msgid "Of it for an hour: {0} tokens"
+msgstr "Bunun bir saatlik olanı: {0} token"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -786,6 +791,14 @@ msgstr "Reddedilen bir isteği başka bir modelin yanıtlamasına izin ver"
 #: src/host_manager.py:17
 msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr "Modelin bir yedeği varsa, reddettiği istek bu sunucudaki başka bir modele aktarılır ve yanıt, yanıtlayan modeli belirtir."
+
+#: src/host_manager.py:21 src/import_words.py:165
+msgid "Keep an Agent Run’s Cache for an Hour"
+msgstr "Bir ajan çalıştırmasının önbelleğini bir saat tut"
+
+#: src/host_manager.py:25
+msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
+msgstr "Önbelleğe yazmak o zaman giriş fiyatının 1,25 katına değil 2 katına mal olur; bu yüzden yalnızca bir çalıştırma bir onay, uzun bir komut veya bir alt aracı için beş dakikadan fazla beklediğinde kazandırır. Sohbetler bundan etkilenmez."
 
 #: src/host_manager.py:24
 msgid "Edit Host"

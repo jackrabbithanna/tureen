@@ -323,6 +323,11 @@ msgstr "Token στην κρυφή μνήμη: {0}"
 msgid "Written to cache: {0} tokens"
 msgstr "Token που γράφτηκαν στην κρυφή μνήμη: {0}"
 
+#: src/bubbles.py:217
+#, python-brace-format
+msgid "Of it for an hour: {0} tokens"
+msgstr "Από αυτά για μία ώρα: {0} token"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -793,6 +798,14 @@ msgstr "Να απαντά άλλο μοντέλο σε αίτημα που απ�
 #: src/host_manager.py:17
 msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr "Όπου το μοντέλο έχει εναλλακτικό, ένα αίτημα που απορρίπτει περνά σε άλλο μοντέλο αυτού του διακομιστή και η απάντηση αναφέρει το μοντέλο που απάντησε."
+
+#: src/host_manager.py:21 src/import_words.py:165
+msgid "Keep an Agent Run’s Cache for an Hour"
+msgstr "Διατήρηση της κρυφής μνήμης μιας εκτέλεσης πράκτορα για μία ώρα"
+
+#: src/host_manager.py:25
+msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
+msgstr "Η εγγραφή στην κρυφή μνήμη κοστίζει τότε 2 φορές την τιμή της εισόδου και όχι 1,25, οπότε συμφέρει μόνο όπου μια εκτέλεση περιμένει περισσότερο από πέντε λεπτά, για μια έγκριση, μια μεγάλη εντολή ή έναν υποπράκτορα. Οι συνομιλίες δεν αλλάζουν."
 
 #: src/host_manager.py:24
 msgid "Edit Host"

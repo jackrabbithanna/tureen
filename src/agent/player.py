@@ -511,6 +511,7 @@ class RecipeKind(RunKind):
         tools = [name for name in given['tools'] if name not in presets.LOOP_TOOLS] if 'tools' in given else \
             presets.default_tools(presets.PRESETS[presets.AGENT], self.app.tools, containment=self.loop._mode())
         filled['tools'] = presets.file_tools_left_out(tools, self.app.tools, presets.works_in_folders(filled))
+        filled.update(self.loop.hour_hosts())
         return filled
 
     def begin(self, record, message, profile):
