@@ -1092,6 +1092,9 @@ class ChatTab(Gtk.Box):
                 self.editor.clear_draft()
             finally:
                 self.draft.restoring = False
+            if self._estimate_source:  # of the composer just emptied: it would stand over a quick reply's figures
+                GLib.source_remove(self._estimate_source)
+                self._estimate_source = 0
             if self.mode != 'chat':
                 self.draft.delete(draft_id, revision)
         session = task['contextId']
