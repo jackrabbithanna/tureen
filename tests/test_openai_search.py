@@ -387,7 +387,7 @@ class ReplyTests(Host, unittest.TestCase):
 
     def test_a_reply_that_searched_sends_back_its_reasoning_and_its_text_as_any_other(self):
         last = self.last(REPLIES['alone'])
-        last['message']['content'] = 'Python 3.15.3.'
+        last['message']['content'] = 'Python 3.15.3.'  # not the text it said, so its phase is not sent with it
         expected = [USER[0], *map(self.reasoning, ('enc-alone-2', 'enc-alone-4', 'enc-alone-6')),
                     {'role': 'assistant', 'content': 'Python 3.15.3.'}, {'role': 'user', 'content': 'When?'}]
         self.assertEqual(self.history(last, expected[-1]), expected)
@@ -396,11 +396,11 @@ class ReplyTests(Host, unittest.TestCase):
         self.assertEqual(bare['message']['carried'], last['message']['carried'])
 
     def test_what_is_carried_after_every_other_reply(self):
-        for name, carried in (('open', 4), ('capped', 3), ('mini', 0), ('unsearched', 1)):
+        for name, carried in (('open', ['reasoning'] * 4 + ['phase']), ('capped', ['reasoning'] * 3 + ['phase']),
+                              ('mini', []), ('unsearched', ['reasoning'])):
             with self.subTest(reply=name):
                 last = self.last(REPLIES[name])
-                self.assertEqual([part['type'] for part in last['message'].get('carried', ())],
-                                 ['reasoning'] * carried)
+                self.assertEqual([part['type'] for part in last['message'].get('carried', ())], carried)
 
     def test_the_fixture_holds_no_id_and_no_encrypted_content_of_openai_s(self):
         raw = b'\n'.join(line for lines in REPLIES.values() for line in lines).decode()

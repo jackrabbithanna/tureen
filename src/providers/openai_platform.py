@@ -19,7 +19,8 @@ from .transport import STATUS, ProviderError, RequestCancelled, error_text
 # model-updates: openai-api
 URL = 'https://api.openai.com'
 
-# What a reasoning model may be asked, measured on 2026-11-24 by sending each effort and setting to each model.
+# What a reasoning model may be asked, measured on 2026-11-24 by sending each effort and setting to each model;
+# `gpt-6.3-astra` on 2026-12-26, with two names that end in `-healthcare`, which take the efforts of the name without it.
 # The efforts are OpenAI's names. How temperature, Top P, and logprobs are taken:
 # ALWAYS by a model that does not reason; DEFAULT with effort `none`, which is the model's own default;
 # OFF only with effort `none` sent; NEVER at all.
@@ -43,7 +44,7 @@ MODELS = {
     'gpt-5.6-terra': (('none',) + TO_MAX, OFF), 'gpt-6-luna': (('none',) + TO_MAX, OFF),
     'gpt-6-sol': (('none',) + TO_MAX, OFF), 'gpt-6.1-terra': (('none',) + TO_MAX, OFF),
     'gpt-6-astra': (TO_MAX, NEVER), 'gpt-6.1-sol': (TO_MAX, NEVER), 'gpt-6.2-astra': (TO_MAX, NEVER),
-    'gpt-6.2-sol': (TO_MAX, NEVER),
+    'gpt-6.2-sol': (TO_MAX, NEVER), 'gpt-6.3-astra': (TO_MAX, NEVER),
     'chat-latest': (('medium',), NEVER),  # It thinks, and takes no other effort.
     'gpt-4.1': ((), ALWAYS), 'gpt-4.1-mini': ((), ALWAYS), 'gpt-4.1-nano': ((), ALWAYS),
     'gpt-4o': ((), ALWAYS), 'gpt-4o-mini': ((), ALWAYS),
@@ -72,12 +73,15 @@ EMBEDDING_CONTEXT = 8191
 # and search, which needs a tool of its own.
 # model-updates: openai-kinds
 LEFT_OUT = re.compile(r'(^|-)(tts|whisper|transcribe|audio|realtime|live|moderation|search)(-|$)|^(tts|dall-e)')
-SNAPSHOT = re.compile(r'-\d{4}-\d{2}-\d{2}$')
+# What a name may end in that says nothing of what the model takes: a snapshot's date, a healthcare variant, or both.
+SNAPSHOT = re.compile(r'(-\d{4}-\d{2}-\d{2}|-healthcare)+$')
 
 # The thinking settings the application offers, from the efforts a model takes. Max is the highest it has.
 LEVELS = ((False, 'none'), ('low', 'low'), ('medium', 'medium'), ('high', 'high'))
 
-# The image settings every gpt-image model takes, measured on 2026-11-24; aspect ratios are sent as a size.
+# The image settings every gpt-image model takes, measured on 2026-11-24; aspect ratios are sent as a size. On
+# 2026-12-26 each of `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst`, `gpt-image-2.6-flare` and
+# `gpt-image-2.6-sunburst` made a transparent PNG of 1024x1024 at low quality, and named these qualities as its own.
 # model-updates: openai-images
 SIZES = {'1:1': '1024x1024', '3:2': '1536x1024', '2:3': '1024x1536'}
 IMAGE_SETTINGS: dict = {
@@ -119,11 +123,15 @@ PAGE_TOKENS = 1000
 # The most bytes the files of one request may hold, by OpenAI's guide, which states no limit of pages.
 MOST_FILES = 50000000
 
-# What a reply carries for the next request (`carried`): a reasoning item's encrypted content, asked for with
-# `include` on a model that reasons and nothing stored (measured on 2026-12-13, WP-242), and sent back as
-# `{type: "reasoning", encrypted_content, summary: []}`, its summary required and empty, with no id.
+# What a reply carries for the next request (`carried`), each part under its type. A reasoning item's encrypted
+# content, asked for with `include` on a model that reasons and nothing stored (measured on 2026-12-13, WP-242), and
+# sent back as `{type: "reasoning", encrypted_content, summary: []}`, its summary required and empty, with no id.
 REASONING = 'reasoning'
 ENCRYPTED = 'reasoning.encrypted_content'
+# And the `phase` of its message items, `commentary` before a call or `final_answer` (measured on 2026-12-26), which
+# OpenAI asks to be given back with each: one part whose value is JSON, `[[phase or null, length], ...]`, the items in
+# order, each with the characters of its text, since a reply's text is kept as one. Any other phase is kept as it came.
+PHASE = 'phase'
 # The code of a request refused for a reasoning item another organisation's key made, or one changed.
 NOT_VERIFIED = 'invalid_encrypted_content'
 
@@ -141,7 +149,7 @@ def base_name(name):
     """The name a model's settings are listed under: without a date, a fine-tune, or a healthcare variant."""
     if name.startswith('ft:'):
         name = name[3:].split(':', 1)[0]
-    return SNAPSHOT.sub('', name).removesuffix('-healthcare')
+    return SNAPSHOT.sub('', name)
 
 
 def kind(name):
@@ -201,20 +209,24 @@ def describe(model):
     if efforts:
         result['thinking_levels'] = thinking_levels(efforts)
     result.update(limits(model['id']))
-    if isinstance(model.get('shutdown_date'), str):
-        result['shutdown_date'] = model['shutdown_date']
+    result.update(shutdown(model))
     return result
 
 
+def shutdown(model):
+    """The date OpenAI's list says a model is shut down on, as a detail of it; nothing where it says none."""
+    return {'shutdown_date': model['shutdown_date']} if isinstance(model.get('shutdown_date'), str) else {}
+
+
 def describe_embedding(model):
-    return {'capabilities': ['embedding'], 'context_length': EMBEDDING_CONTEXT}
+    return {'capabilities': ['embedding'], 'context_length': EMBEDDING_CONTEXT, **shutdown(model)}
 
 
 def describe_image(model):
     settings = copy.deepcopy(IMAGE_SETTINGS)
     if base_name(model['id']) in OPAQUE:
         settings['background']['values'] = ['opaque']
-    return {'capabilities': imaging.capabilities(True), 'image_parameters': settings}
+    return {'capabilities': imaging.capabilities(True), 'image_parameters': settings, **shutdown(model)}
 
 
 def tag(model):
@@ -315,12 +327,14 @@ def carried_items(message, calls):
     """The reasoning items a reply carried, by their place: (those before its text, those before the first call,
     {a call's place: those before that call}). A part with a call among the reply's `calls` goes before it; one with
     no call before the text; one whose call is not there before the first call. A part refused before, or one whose
-    value is not a non-empty string (an empty one is refused), is left out."""
+    value is not a non-empty string (an empty one is refused), is left out; so is the reply's phases (`phased`)."""
     first: list = []
     lost: list = []
     by_call: dict = {}
     for part in message.get('carried') or ():
         value = table(part).get('value')
+        if table(part).get('type') == PHASE:
+            continue
         if not isinstance(value, str) or not value or refused_before(value):
             continue
         item = {'type': REASONING, 'encrypted_content': value, 'summary': []}
@@ -332,6 +346,28 @@ def carried_items(message, calls):
         else:
             lost.append(item)
     return first, lost, by_call
+
+
+def phased(message, content):
+    """A reply's text as the messages it goes back as: [(words, phase or None)], one for each message item it was made
+    of where the phases it carried (`PHASE`) fit the text; else the whole of it with none, as for a reply that
+    carried none and one whose text is not what it was."""
+    whole = [(content, None)]
+    kept = next((part.get('value') for part in message.get('carried') or () if table(part).get('type') == PHASE), None)
+    if not isinstance(kept, str) or not isinstance(content, str):
+        return whole
+    try:
+        spans = [(phase, length) for phase, length in json.loads(kept)]
+    except (TypeError, ValueError):
+        return whole
+    if (any(type(length) is not int or length < 1 or not isinstance(phase, (str, type(None))) for phase, length in spans)
+            or sum(length for _phase, length in spans) != len(content)):
+        return whole
+    made, start = [], 0
+    for phase, length in spans:
+        made.append((content[start:start + length], phase))
+        start += length
+    return made
 
 
 def file_part(document):
@@ -354,7 +390,8 @@ def check_documents(messages):
 
 def input_items(messages, images=None, carry=True):
     """History in Ollama's shape as Responses input items; `images` go on a final user message. What a reply carried
-    goes back at its place where `carry` (`carried_items`). A user's PDFs go before its text and its images."""
+    goes back at its place where `carry` (`carried_items`), and its text with its phases always (`phased`), which no
+    request is refused for. A user's PDFs go before its text and its images."""
     items: list = []
     for given, message in zip(messages, wire_messages(messages, images)):
         role, content = message['role'], message.get('content')
@@ -373,8 +410,11 @@ def input_items(messages, images=None, carry=True):
         if files:
             content = files + (content if isinstance(content, list)
                                else [{'type': 'input_text', 'text': content}] if content else [])
-        if content or role != 'assistant':
+        if role != 'assistant':
             items.append({'role': role, 'content': content})
+        elif content:
+            items += [dict({'role': role, 'content': words}, **({'phase': phase} if phase else {}))
+                      for words, phase in phased(given, content)]
         items += lost
         for place, call in enumerate(calls):
             function = call['function']
@@ -480,13 +520,19 @@ STOPPED = {'max_output_tokens': 'length', 'content_filter': 'content_filter'}
 
 
 def counts(usage, resent, searched=0):
-    """The last chunk's figures: the prompt, the output (its reasoning within it), what was read from a cache, the
-    reasoning alone (`eval_reasoning_count`), the searches the host made (`web_search_count`, where there were any),
-    and whether the request was sent again without what it carried (`reasoning_resent_count`)."""
+    """The last chunk's figures: the prompt, the output (its reasoning within it), what was read from a cache, what was
+    written to one (`prompt_eval_cache_write_count`), the reasoning alone (`eval_reasoning_count`), the searches the
+    host made (`web_search_count`, where there were any), and whether the request was sent again without what it
+    carried (`reasoning_resent_count`)."""
+    # What was written is part of `input_tokens`, as what was read is: measured on 2026-12-26 (WP-346), when a first
+    # request of 2,653 input tokens to `gpt-6-luna` wrote 2,650 of them and the next read as many.
     figures = (('prompt_eval_count', usage.get('input_tokens')), ('eval_count', usage.get('output_tokens')),
                ('prompt_eval_cached_count', table(usage.get('input_tokens_details')).get('cached_tokens')),
                ('eval_reasoning_count', table(usage.get('output_tokens_details')).get('reasoning_tokens')))
     found = {key: value for key, value in figures if type(value) is int}
+    written = table(usage.get('input_tokens_details')).get('cache_write_tokens')
+    if type(written) is int and written >= 0:
+        found['prompt_eval_cache_write_count'] = written
     if searched > 0:
         found['web_search_count'] = searched
     if resent:
@@ -621,7 +667,7 @@ class OpenAIProvider(OpenAICompatibleProvider):
         return [tag(model) for model in self._catalog('chat', timeout, cancellable)]
 
     def list_embedding_models(self, timeout=10, cancellable=None):
-        return [dict(tag(model), context_length=EMBEDDING_CONTEXT)
+        return [dict(tag(model), context_length=EMBEDDING_CONTEXT, **shutdown(model))
                 for model in self._catalog('embedding', timeout, cancellable)]
 
     def list_image_models(self, timeout=10, cancellable=None):
@@ -715,6 +761,7 @@ class OpenAIProvider(OpenAICompatibleProvider):
         summaries: set = set()  # (item, index) of each summary part begun.
         carried: list = []  # (a reasoning item's encrypted content, the output index of the call it came before).
         waiting: list = []  # Of `carried`, the places of those since the last call or the text.
+        spans: dict = {}  # [phase, length of the text] of each message item, by its place in the output.
         searched: list = []  # The items of the host's search, as each ended.
         cited: list = []  # (address, title) of each citation, in order.
         charged = None  # How many searches OpenAI says it charged.
@@ -728,6 +775,7 @@ class OpenAIProvider(OpenAICompatibleProvider):
                 chunk: dict = {'message': {'content': '', 'thinking': ''}}
                 if kind == 'response.output_text.delta':
                     chunk['message']['content'] = text(event.get('delta'))
+                    spans.setdefault(event.get('output_index'), [None, 0])[1] += len(chunk['message']['content'])
                     if isinstance(event.get('logprobs'), list) and event['logprobs']:
                         chunk['logprobs'] = event['logprobs']
                 elif kind == 'response.reasoning_summary_part.added':
@@ -751,6 +799,8 @@ class OpenAIProvider(OpenAICompatibleProvider):
                         part['arguments'] = text(item.get('arguments')) or part['arguments']
                     elif item.get('type') == 'message':
                         waiting = []  # Before the text: sent back before it.
+                        span = spans.setdefault(event.get('output_index'), [None, 0])
+                        span[0] = text(item.get('phase')) or span[0]
                         if kind == 'response.output_item.done':
                             cited += cited_in(item)
                     elif item.get('type') == SEARCH_CALL:
@@ -788,10 +838,13 @@ class OpenAIProvider(OpenAICompatibleProvider):
             if parts:
                 yield last
             return
-        if carried:
-            last['message']['carried'] = [
-                dict({'value': value, 'type': REASONING}, **({'call': placed.index(index)} if index in placed else {}))
+        kept = [dict({'value': value, 'type': REASONING}, **({'call': placed.index(index)} if index in placed else {}))
                 for value, index in carried]
+        phases = [span for span in spans.values() if span[1]]
+        if any(phase for phase, _length in phases):
+            kept.append({'value': json.dumps(phases), 'type': PHASE})
+        if kept:
+            last['message']['carried'] = kept
         sources = sources_of(cited)
         searches, opened = searches_of(searched, sources)
         if searches:

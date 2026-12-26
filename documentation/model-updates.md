@@ -45,7 +45,7 @@ These rules hold for the whole task:
 - **Held by:** `tests/test_openai_platform.py`, `tests/test_step11_documentation.py`; the user's pages [Hosts and providers](hosts-and-providers.md#openai) and [Agent runs](agents.md#limits).
 
 **`openai-thinking`: the thinking efforts and sampling each model takes.** `src/providers/openai_platform.py`: `MODELS`, `model_settings`
-- **Holds:** each model's efforts and whether it takes temperature, Top P and logprobs, "measured on 2026-11-24 by sending each effort and setting to each model"; newest `gpt-6.2-sol` and `gpt-6.2-astra`. It lacks `gpt-6.3-astra`, `gpt-5.6-cyber` and the `-pro` names from `gpt-5.6` on.
+- **Holds:** each model's efforts and whether it takes temperature, Top P and logprobs, "measured on 2026-11-24 by sending each effort and setting to each model"; newest `gpt-6.3-astra`, measured the same way on 2026-12-26: Low to Max, no Off, no temperature or Top P. A healthcare variant (a name that ends in `-healthcare`) has the row of its model, whose efforts two of them were seen to take on that day. It lacks `gpt-5.6-cyber` and the `-pro` names from `gpt-5.6` on.
 - **When stale:** a new model offers Low to High alone, with no Off or Max and no temperature, or a `-pro` model High alone; a level it does not take is refused by the host.
 - **Truth:** not stated in the source beyond the measurement; OpenAI's model reference gives the efforts, and only a request shows how sampling is taken.
 - **Check:** the names are free (OpenAI's list); the efforts and sampling cost one request a model and a setting. Paid.
@@ -53,7 +53,7 @@ These rules hold for the whole task:
 - **Held by:** `tests/test_openai_platform.py`, `tests/fixtures/openai_models.json`.
 
 **`openai-images`: what an image model takes.** `src/providers/openai_platform.py`: `SIZES`, `IMAGE_SETTINGS`, `OPAQUE`
-- **Holds:** the sizes, qualities, formats, backgrounds, count and references every `gpt-image` model takes, measured on 2026-11-24; the models that refuse a transparent background (`gpt-image-2`). The recorded list already holds `gpt-image-2.5` and `gpt-image-2.6` models.
+- **Holds:** the sizes, qualities, formats, backgrounds, count and references every `gpt-image` model takes, measured on 2026-11-24; the models that refuse a transparent background (`gpt-image-2`). On 2026-12-26 the `flare` and `sunburst` models of `gpt-image-2.5` and `gpt-image-2.6` were each asked for one transparent PNG of 1024x1024 at low quality and made it, and named the same qualities.
 - **When stale:** a new image model is offered a size, quality or background it refuses, or not one it takes.
 - **Truth:** OpenAI's images API reference.
 - **Check:** the reference is free; a model's answer to each setting costs an image a setting. Paid.
@@ -67,7 +67,7 @@ These rules hold for the whole task:
 - **Held by:** `tests/test_decision_providers.py`, `tests/fixtures/decisions_openai.json`.
 
 **`openai-kinds`: what a listed name is.** `src/providers/openai_platform.py`: `LEFT_OUT`, `SNAPSHOT`, `base_name`, `kind`
-- **Holds:** the words of names left out (speech, transcription, realtime, moderation, search, `dall-e`), a snapshot's date, and the prefixes of embedding (`text-embedding-`) and image (`gpt-image-`, `chatgpt-image`) models; any other `gpt-`, `o` or `chat` name is a chat model.
+- **Holds:** the words of names left out (speech, transcription, realtime, moderation, search, `dall-e`), the endings a name is read without (a snapshot's date, `-healthcare`), and the prefixes of embedding (`text-embedding-`) and image (`gpt-image-`, `chatgpt-image`) models; any other `gpt-`, `o` or `chat` name is a chat model.
 - **When stale:** a new kind of model, such as video or speech under a new word, is listed as a chat model and fails; a new embedding or image prefix is not listed.
 - **Truth:** OpenAI's list of models, read against its model reference.
 - **Check:** OpenAI's list. Free.
@@ -101,12 +101,12 @@ These rules hold for the whole task:
 - **Check:** the reference. Free.
 - **Held by:** `tests/test_openai_platform.py`.
 
-**`openai-api`: the API Tureen speaks.** `src/providers/openai_platform.py`: `URL`, `REASONING`, `ENCRYPTED`, `NOT_VERIFIED`, `OPTION_NAMES`
-- **Holds:** the address and the Responses API's names: the reasoning carried between turns (measured on 2026-12-13), the code of a refused carried item, and the sampling options it takes (no seed or stop sequences).
-- **When stale:** every request fails, or the reasoning is no longer carried.
+**`openai-api`: the API Tureen speaks.** `src/providers/openai_platform.py`: `URL`, `REASONING`, `ENCRYPTED`, `PHASE`, `NOT_VERIFIED`, `OPTION_NAMES`
+- **Holds:** the address and the Responses API's names: the reasoning carried between turns (measured on 2026-12-13), the `phase` of a reply's messages, which goes back with them as it came (measured on 2026-12-26), the code of a refused carried item, and the sampling options it takes (no seed or stop sequences).
+- **When stale:** every request fails, or the reasoning or the phases are no longer carried.
 - **Truth:** OpenAI's API reference and changelog.
 - **Check:** the changelog. Free.
-- **Held by:** `tests/test_openai_platform.py`, the `tests/fixtures/openai_responses_*.txt` streams.
+- **Held by:** `tests/test_openai_platform.py`, `tests/test_openai_phase.py`, the `tests/fixtures/openai_responses_*.txt` streams.
 
 ## Anthropic
 

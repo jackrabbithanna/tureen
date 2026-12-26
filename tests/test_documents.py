@@ -442,7 +442,7 @@ class OpenAITests(unittest.TestCase):
                 self.assertIs(supports(details, 'documents'), True)
                 self.assertTrue(provider.model_capabilities(details).documents)
         for details in (platform.describe_embedding({'id': 'text-embedding-3-small'}),
-                        platform.describe_image({'id': 'gpt-image-1-mini'})):
+                        platform.describe_image({'id': 'gpt-image-2.6-flare'})):
             with self.subTest(details=details['capabilities']):
                 self.assertIs(supports(details, 'documents'), False)
                 self.assertFalse(provider.model_capabilities(details).documents)
