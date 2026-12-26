@@ -467,6 +467,7 @@ class TurnTests(Case):
 
     def test_a_summary_of_earlier_work_is_a_step_said_in_words(self):
         self.db.settings.set(MAX_OUTPUT, OUT)
+        self.db.settings.set('agent.autocompact', False)  # the compact of a request that does not fit
 
         def script():
             return [[piece(f'Reply {number}: ' + 'lorem ipsum ' * 160, calls=[call('kit_read', key=f'k{number}')]),
