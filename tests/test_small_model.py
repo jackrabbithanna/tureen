@@ -273,10 +273,12 @@ class CostTests(NewAgentCase):
         listed = {tool['name']: tool['title'] for tool in self.engine.list_tools({'preset': 'agent'})['tools']}
         text = PAGE.read_text(encoding='utf-8')
         named = set(re.findall(r'\| `(\w+)` \| \d+', text))
-        # Commands and git, which the measured build did not offer, are not in the table.
+        # Commands and git, which the measured build did not offer, are not in the table, nor is `read_document`, which
+        # came after it (WP-362).
         registry = self.runtime.context.tools
         self.assertEqual({*registry.names('tureen'), *registry.names('os'), *presets.OWN_TOOLS}
-                         - {'shell', 'command', 'git'}, named)
+                         - {'shell', 'command', 'git', 'read_document'}, named)
+        self.assertIn('**Read Document** (`read_document`)', text)
         for title, name in re.findall(r'\*\*([^*|]+)\*\* \(`(\w+)`\)', text):
             if name in listed and name != 'shell':
                 self.assertEqual(title, listed[name])

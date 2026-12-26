@@ -3155,6 +3155,10 @@ msgstr "이미지 보기"
 msgid "Read Stored Result"
 msgstr "저장된 결과 읽기"
 
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr "문서 읽기"
+
 #: src/tools/tureen.py
 msgid "Generate Text"
 msgstr "텍스트 생성"

@@ -3237,6 +3237,10 @@ msgstr "Görüntüyü göster"
 msgid "Read Stored Result"
 msgstr "Kaydedilen sonucu oku"
 
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr "Belgeyi oku"
+
 #: src/tools/tureen.py
 msgid "Generate Text"
 msgstr "Metin oluştur"

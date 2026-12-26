@@ -363,6 +363,7 @@ tureen_tools_sources = [
   'tools/policy.py',
   'tools/questions.py',
   'tools/registry.py',
+  'tools/documents.py',
   'tools/shared.py',
   'tools/starting.py',
   'tools/target.py',

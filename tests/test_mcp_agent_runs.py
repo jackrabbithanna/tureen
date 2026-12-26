@@ -36,8 +36,8 @@ TOKEN = 'a-token-of-the-tests'
 CALLS, MINUTES = 'limits.max_tool_calls', 'limits.max_minutes'
 NOBODY = 'needs approval, and nobody is there to approve it'
 TASKS = {'extensions': {jsonrpc.TASKS: {}}}
-EIGHT = ['search_collection', 'list_models', 'view_image', 'read_result', 'generate_text', 'decide', 'generate_image',
-         'fetch_url']
+PRODUCT = ['search_collection', 'list_models', 'view_image', 'read_result', 'generate_text', 'decide', 'generate_image',
+           'read_document', 'fetch_url']
 
 
 def answers(text, tokens=(10, 5)):
@@ -164,7 +164,7 @@ class Shared:
     def test_with_no_agent_allowed_the_server_is_as_it_was(self):
         self.agent()
         client = self.client()
-        self.assertEqual([name for name in self.names(client) if not name.startswith('kit_')], EIGHT)
+        self.assertEqual([name for name in self.names(client) if not name.startswith('kit_')], PRODUCT)
         for name, arguments in (('run_agent', {'agent': 'Reviewer', 'task': 'x'}), ('wait_agent_run', {'runId': 'x'}),
                                 ('stop_agent_run', {'runId': 'x'})):
             with self.subTest(name=name):
@@ -228,14 +228,21 @@ class Shared:
     def test_an_agent_a_client_starts_lists_and_searches_the_shared_collections_alone(self):
         _notes, secret = self.library()
         self.allow(self.agent())
+        kept = self.db.knowledge.collection_documents(secret)[0]['id']  # in the collection not shared alone
         self.script += [answering(piece('Looking.', calls=[
             call('list_models', kind='collections'), call('search_collection', collection='Notes', query='x'),
-            call('search_collection', collection='Secret papers', query='x')]), done()), answers('Done.')]
+            call('search_collection', collection='Secret papers', query='x'),
+            call('read_document', collection='Notes'), call('read_document', document='Reference'),
+            call('read_document', document=kept), call('read_document', collection='Secret papers')]), done()),
+            answers('Done.')]
         found = self.run_it(self.client())
         self.assertFalse(found['isError'], found)
         logged = json.dumps(self.stored(found['structuredContent']['runId']))
         for words in ('1 collection.', '2 passages found in the collection Notes',
-                      'There is no collection named Secret papers. The collections are: Notes.'):
+                      'There is no collection named Secret papers. The collections are: Notes.',
+                      '1 document in the collection Notes, the newest first.',
+                      'all 33 characters, page 1, in the collection Notes, stored as text#1:',
+                      f'There is no document {kept} in the collections you can read.'):
             self.assertIn(words, logged)
         self.assertNotIn(secret, logged)
 

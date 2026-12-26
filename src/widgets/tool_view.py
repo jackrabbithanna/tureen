@@ -273,6 +273,48 @@ def page_result(fields, host_name=lambda host_id: None):
                 if handle else None)
 
 
+def document_result(fields, read, submit, host_name=lambda host_id: None):
+    """What `read_document` gave (`tools.documents`): a document's title, the pages it covers, its web address as text,
+    and the text alone, without the words around it a model reads; an image document's title, image and caption; or a
+    collection's name and its documents' titles. The handle that holds what was given is named."""
+    ours = _ours(fields)
+    structured = ours.get('structured')
+    if not isinstance(structured, dict) or fields.get('ending') not in (None, ev.ENDED_OK):
+        return text_result(fields, host_name)
+    document, kind = structured.get('document'), structured.get('kind')
+    if kind == 'documents':
+        collection = structured.get('collection')
+        name = collection.get('name') if isinstance(collection, dict) else None
+        titles = [each['title'] for each in structured.get('documents') or () if isinstance(each, dict)
+                  and isinstance(each.get('title'), str)]
+        if not isinstance(name, str) or not titles:
+            return text_result(fields, host_name)
+        return _box(tl._label(label=name, css_classes=['heading']), tl._text('\n'.join(titles)))
+    if not isinstance(document, dict) or not isinstance(document.get('title'), str) or kind not in ('text', 'image'):
+        return text_result(fields, host_name)
+    handle = ours.get('artifact') if isinstance(ours.get('artifact'), str) else None
+    title = tl._label(label=document['title'], css_classes=['heading'])
+    named = tl._label(label=handle, css_classes=['dim-label', 'caption']) if handle else None
+    if kind == 'image':
+        artifact_id = _kept(fields)
+        caption = structured.get('caption') if isinstance(structured.get('caption'), str) else ''
+        return _box(title, _image(artifact_id, read, submit) if artifact_id else None,
+                    tl._text(caption) if caption else None, named)
+    start, end = structured.get('offset'), structured.get('end')
+    url = structured.get('url') if isinstance(structured.get('url'), str) else ''
+    # The words a model read are a line that says where the page stands, a blank line, the document's title as a passage
+    # has it, its address, the text, a note, then the structured value.
+    text = _result_text(fields).partition('\n\n')[2].partition('\n')[2]
+    if url:
+        text = text.partition('\n')[2]
+    text = text[:end - start] if isinstance(start, int) and isinstance(end, int) and end > start else ''
+    if not text.strip():
+        return text_result(fields, host_name)
+    pages = ', '.join(str(page) for page in structured.get('pages') or () if isinstance(page, int))
+    return _box(title, tl._label(label=_('Pages: {0}').format(pages), css_classes=['dim-label']) if pages else None,
+                tl._label(label=url, css_classes=['dim-label', 'caption']) if url else None, tl._text(text), named)
+
+
 def search_result(fields, host_name=lambda host_id: None):
     """A search a model's host made (`tools.host_search`): its query, and each title and address it found, as text
     (the reply's sources are its links)."""
@@ -513,12 +555,15 @@ def tool_renderers(read, submit, host_name=lambda host_id: None):
         return image_result(fields, read, submit, host_name)
     def text(fields):
         return text_result(fields, host_name)
+    def document(fields):
+        return document_result(fields, read, submit, host_name)
     def changed(fields):
         return file_result(fields, read, submit, host_name)
 
     def ran(fields):
         return ran_result(fields, read, submit, host_name)
     return {'view_image': images, 'generate_image': images, 'search_collection': passages_result,
+            'read_document': document,
             'fetch_url': page_result, 'web_search': search_result, 'generate_text': text, 'decide': text, 'list_models': text,
             'write': changed, 'edit': changed, 'shell': ran, 'git': ran, 'command': command_result,
             **dict.fromkeys(SKILL_TOOLS, skill_result)}

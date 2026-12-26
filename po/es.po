@@ -3267,6 +3267,10 @@ msgstr "Ver imagen"
 msgid "Read Stored Result"
 msgstr "Leer resultado guardado"
 
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr "Leer documento"
+
 #: src/tools/tureen.py
 msgid "Generate Text"
 msgstr "Generar texto"

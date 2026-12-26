@@ -3269,6 +3269,10 @@ msgstr "Προβολή εικόνας"
 msgid "Read Stored Result"
 msgstr "Ανάγνωση αποθηκευμένου αποτελέσματος"
 
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr "Ανάγνωση εγγράφου"
+
 #: src/tools/tureen.py
 msgid "Generate Text"
 msgstr "Δημιουργία κειμένου"

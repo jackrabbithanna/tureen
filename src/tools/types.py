@@ -159,6 +159,11 @@ ARTIFACT_KINDS = ('text', 'decision', 'image', 'passages')
 RESULT_BYTES = 16 * 1024
 # The tool of Tureen's own that reads a stored result by its handle (`tools.tureen.ReadResult`, WP-277).
 READ_RESULT = 'read_result'
+# The one that reads a document of the library (`tools.documents`, WP-362).
+READ_DOCUMENT = 'read_document'
+# The mark, False, a result keeps in its `facts` when it stored an image that the model that called cannot see: no request
+# gives the image after that result (`chat_run.context_of`).
+IMAGE_SHOWN = 'shown'
 
 
 @dataclass

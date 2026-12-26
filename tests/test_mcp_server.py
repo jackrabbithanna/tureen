@@ -47,7 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PNG = base64.b64decode(json.loads((ROOT / 'tests' / 'fixtures' / 'images_openrouter.json').read_text())
                        ['answer']['data'][0]['b64_json'])
 # The product's tools whose risk is `read` for every call, and so marked read-only for a client.
-READ_ONLY = ['search_collection', 'list_models', 'view_image', 'read_result']
+READ_ONLY = ['search_collection', 'list_models', 'view_image', 'read_result', 'read_document']
 # A call of each of the kit's tools under the `mcp` profile, and whether it is answered as a failure: the classes
 # that would ask are refused, there being nobody to ask.
 KIT_CALLS = {

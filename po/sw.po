@@ -3256,6 +3256,10 @@ msgstr "Tazama picha"
 msgid "Read Stored Result"
 msgstr "Soma matokeo yaliyohifadhiwa"
 
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr "Soma hati"
+
 #: src/tools/tureen.py
 msgid "Generate Text"
 msgstr "Tengeneza maandishi"

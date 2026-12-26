@@ -13,12 +13,13 @@ Nothing an outside client asks for can go beyond what you set: until you add a m
 
 ### The tools
 
-These eight are what a client gets as Tureen starts. Three more are offered once you allow an agent: see [Starting an agent](#starting-an-agent).
+These nine are what a client gets as Tureen starts. Three more are offered once you allow an agent: see [Starting an agent](#starting-an-agent).
 
 | Tool | What it does | Asked about, as Tureen starts |
 | --- | --- | --- |
 | `list_models` | Lists the models outside clients may use, of one kind (chat, decision or image), or the collections you share | Never |
 | `search_collection` | Searches a collection of the [knowledge library](knowledge.md) for passages, one you share under **Collections** on the **MCP Clients** page | Never |
+| `read_document` | Reads a document of a collection you share, a page at a time, or lists a collection's documents | Never |
 | `view_image` | Gives back an image made earlier in the same session | Never |
 | `read_result` | Reads a page of a result stored earlier in the same session, or one part of it | Never |
 | `generate_text` | Asks a model for text, with images and a JSON Schema if wanted | On a paid host, every time |
@@ -37,7 +38,7 @@ A call's result is text the client's model can read, with a JSON object beside i
 ### What is not offered
 
 - **Prompts, logging, completions and resource subscriptions** are not served. `resources/list` answers with an empty list: the only resources are the links to a session's own images and files.
-- **None of the eight tools changes your files or runs a command.** The tools that read and change files, run commands and use git (see [Files, commands and git](os-agent.md)) are never listed to an outside client, and a call of one is refused as a call to a tool that does not exist. They are an agent's, in a working folder you granted it, with its sandbox and its questions in Tureen's window. **So nothing a client does through Tureen changes a file or runs a command until you allow an agent that has those tools.** From then on a client can have that agent do it, in the folders you chose for it: see [Starting an agent](#starting-an-agent).
+- **None of the nine tools changes your files or runs a command.** The tools that read and change files, run commands and use git (see [Files, commands and git](os-agent.md)) are never listed to an outside client, and a call of one is refused as a call to a tool that does not exist. They are an agent's, in a working folder you granted it, with its sandbox and its questions in Tureen's window. **So nothing a client does through Tureen changes a file or runs a command until you allow an agent that has those tools.** From then on a client can have that agent do it, in the folders you chose for it: see [Starting an agent](#starting-an-agent).
 - **Tureen does not pass on the tools of other MCP servers** it uses (see [Outside MCP servers](mcp-client.md)). An agent you allow that has such tools uses them in its own runs; the client never calls them itself.
 - **Tools declare no output schema.** The tools that only look things up are marked read-only.
 
@@ -136,7 +137,7 @@ claude mcp add --scope user --transport http tureen http://127.0.0.1:7750/mcp --
 
 This puts the token on a command line, so it is in your shell's history and in Claude Code's own configuration file. Standard input and output needs no token, and is the simpler choice for Claude Code.
 
-In a new Claude Code session, `/mcp` shows whether `tureen` is connected and lists its eight tools, named `mcp__tureen__fetch_url` and so on, and three more once you allow an agent. Claude Code asks you, as it does for any tool, whether its model may call one. Tureen's own question about one of the eight comes after that: Claude Code can ask its user, so Tureen's question appears in Claude Code too, and not on Tureen's card (see [A client that can ask its own user](#a-client-that-can-ask-its-own-user)). What an agent asks is always asked in Tureen's window. `claude mcp remove --scope user tureen` takes Tureen out again.
+In a new Claude Code session, `/mcp` shows whether `tureen` is connected and lists its nine tools, named `mcp__tureen__fetch_url` and so on, and three more once you allow an agent. Claude Code asks you, as it does for any tool, whether its model may call one. Tureen's own question about one of the nine comes after that: Claude Code can ask its user, so Tureen's question appears in Claude Code too, and not on Tureen's card (see [A client that can ask its own user](#a-client-that-can-ask-its-own-user)). What an agent asks is always asked in Tureen's window. `claude mcp remove --scope user tureen` takes Tureen out again.
 
 Tried with Claude Code 2.1.337 over standard input and output, natively, with the eight tools: it uses the newer form of the protocol (revision 2026-07-28).
 
@@ -317,7 +318,7 @@ Tureen answers each request, and not the notification. The version is your Turee
 
 ```json server
 {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{"listChanged":false},"resources":{}},"serverInfo":{"name":"tureen","title":"Tureen","version":"0.21.0"}}}
-{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"search_collection","title":"Search Collection","annotations":{"readOnlyHint":true}},{"name":"list_models","title":"List Models","annotations":{"readOnlyHint":true}},{"name":"view_image","title":"View Image","annotations":{"readOnlyHint":true}},{"name":"read_result","title":"Read Stored Result","annotations":{"readOnlyHint":true}},{"name":"generate_text","title":"Generate Text"},{"name":"decide","title":"Decide"},{"name":"generate_image","title":"Generate Image"},{"name":"fetch_url","title":"Fetch Web Page"}]}}
+{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"search_collection","title":"Search Collection","annotations":{"readOnlyHint":true}},{"name":"list_models","title":"List Models","annotations":{"readOnlyHint":true}},{"name":"view_image","title":"View Image","annotations":{"readOnlyHint":true}},{"name":"read_result","title":"Read Stored Result","annotations":{"readOnlyHint":true}},{"name":"generate_text","title":"Generate Text"},{"name":"decide","title":"Decide"},{"name":"generate_image","title":"Generate Image"},{"name":"read_document","title":"Read Document","annotations":{"readOnlyHint":true}},{"name":"fetch_url","title":"Fetch Web Page"}]}}
 {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"No models are allowed for this run. The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients page.\n{\"kind\":\"chat\",\"count\":0,\"listed\":0,\"hosts\":[]}"}],"isError":false,"structuredContent":{"kind":"chat","count":0,"listed":0,"hosts":[],"_tureen":{"note":"No models are allowed for this run. The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients page."}}}}
 ```
 

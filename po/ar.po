@@ -3250,6 +3250,10 @@ msgstr "عرض صورة"
 msgid "Read Stored Result"
 msgstr "قراءة نتيجة محفوظة"
 
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr "قراءة مستند"
+
 #: src/tools/tureen.py
 msgid "Generate Text"
 msgstr "توليد نص"

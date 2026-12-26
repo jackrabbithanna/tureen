@@ -19,6 +19,7 @@ An agent's run can use Tureen's own tools:
 | **View Image** | `view_image` | Shows the orchestrator an image |
 | **Read Stored Result** | `read_result` | Reads a result kept under a handle, a page at a time, or one part of it |
 | **Search Collection** | `search_collection` | Finds passages in a [knowledge collection](knowledge.md) |
+| **Read Document** | `read_document` | Reads a document of a knowledge collection, a page at a time, or lists a collection's documents |
 | **Fetch Web Page** | `fetch_url` | Reads a web page |
 | **Web search by the host** | `web_search` | Lets the model's host search the web as the model answers, on OpenAI, Anthropic and Google Gemini hosts |
 

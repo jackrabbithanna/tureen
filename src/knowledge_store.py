@@ -81,8 +81,9 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
             conn.commit()
             return id
 
-    def document_page(self, query='', scope='all', limit=100, after=None, exclude_collection=None):
-        """The newest documents first, `limit` of them after the place `after` (created_at, id) names."""
+    def document_page(self, query='', scope='all', limit=100, after=None, exclude_collection=None, offset=0):
+        """The newest documents first, `limit` of them after the place `after` (created_at, id) names, or after the first
+        `offset`; each with `page_count`, how many pages it has."""
         with self._get_conn() as conn:
             where: list = []
             args: list = []
@@ -100,11 +101,48 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
             elif scope not in ('all', 'collections'):
                 where.append('EXISTS (SELECT 1 FROM knowledge_collection_documents c WHERE c.document_id=d.id AND c.collection_id=?)')
                 args.append(scope)
-            sql = 'SELECT d.id,d.title,d.filename,d.content_hash,d.created_at,d.media_type,length(d.text) AS characters FROM knowledge_documents d'
+            sql = 'SELECT d.id,d.title,d.filename,d.content_hash,d.created_at,d.media_type,length(d.text) AS characters,'\
+                  'json_array_length(d.pages) AS page_count FROM knowledge_documents d'
             if where:
                 sql += ' WHERE ' + ' AND '.join(where)
-            sql += ' ORDER BY d.created_at DESC,d.id LIMIT ?'
-            return [dict(r) for r in conn.execute(sql, (*args, limit))]
+            sql += ' ORDER BY d.created_at DESC,d.id LIMIT ? OFFSET ?'
+            return [dict(r) for r in conn.execute(sql, (*args, limit, offset))]
+
+    def documents_titled(self, title, collection_ids, limit):
+        """The ids of the documents of `title`, case and outer spaces aside, that are in one of the collections
+        `collection_ids`: the newest first, at most `limit`."""
+        with self._get_conn() as conn:
+            return [r['id'] for r in conn.execute('''SELECT d.id FROM knowledge_documents d
+                WHERE casefold(trim(d.title))=? AND EXISTS (SELECT 1 FROM knowledge_collection_documents m
+                    WHERE m.document_id=d.id AND m.collection_id IN (SELECT value FROM json_each(?)))
+                ORDER BY d.created_at DESC, d.id LIMIT ?''',
+                (title.strip().casefold(), json.dumps(list(collection_ids)), limit))]
+
+    def document_piece(self, id, count, start=0, page=None):
+        """A piece of a document's text, at most `count` characters from the character `start`, or from where the page
+        numbered `page` begins, with what is known of the whole: its id, title, media type, `characters`, `pages` and web
+        source. None for no document. SQLite cuts the piece: the rest of the text never reaches Python.
+
+        SQLite counts a text's characters as Python does, by code point, but only up to a NUL, which a PDF's text may
+        hold: a document with one is cut here instead."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN')
+            row = conn.execute('''SELECT id, title, media_type, pages, length(text) AS characters,
+                instr(text, char(0)) AS broken FROM knowledge_documents WHERE id=?''', (id,)).fetchone()
+            if row is None:
+                return None
+            made = dict(row, pages=json.loads(row['pages']), web_source=self._web_source(conn, id))
+            whole = None
+            if made.pop('broken'):
+                whole = conn.execute('SELECT text FROM knowledge_documents WHERE id=?', (id,)).fetchone()[0]
+                made['characters'] = len(whole)
+            if page is not None:
+                start = next((p['start'] for p in made['pages'] if p['page'] == page), made['characters'])
+            made['start'] = start
+            made['text'] = whole[start:start + count] if whole is not None else conn.execute(
+                'SELECT substr(text, ?, ?) FROM knowledge_documents WHERE id=?',
+                (min(start, made['characters']) + 1, count, id)).fetchone()[0]
+            return made
 
     def knowledge_documents(self):
         with self._get_conn() as conn:

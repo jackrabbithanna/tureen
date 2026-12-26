@@ -11484,6 +11484,10 @@ msgstr ""
 msgid "Read Stored Result"
 msgstr ""
 
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr ""
+
 #: src/tools/tureen.py:617
 msgid "Generate Text"
 msgstr ""

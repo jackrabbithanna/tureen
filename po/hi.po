@@ -3225,6 +3225,10 @@ msgstr "चित्र देखें"
 msgid "Read Stored Result"
 msgstr "सहेजा गया परिणाम पढ़ें"
 
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr "दस्तावेज़ पढ़ें"
+
 #: src/tools/tureen.py
 msgid "Generate Text"
 msgstr "पाठ बनाएँ"

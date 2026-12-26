@@ -40,6 +40,12 @@ class LibraryRepository:
     def document_page(self, *args, **kwargs):
         return self._database.knowledge.document_page(*args, **kwargs)
 
+    def document_piece(self, *args, **kwargs):
+        return self._database.knowledge.document_piece(*args, **kwargs)
+
+    def documents_titled(self, *args, **kwargs):
+        return self._database.knowledge.documents_titled(*args, **kwargs)
+
     def embedding_config(self, *args, **kwargs):
         return self._database.knowledge.embedding_config(*args, **kwargs)
 

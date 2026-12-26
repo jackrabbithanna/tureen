@@ -196,7 +196,7 @@ class PageTests(Launcher):
 
         listed = next(answer for answer in real.values() if methods[answer['id']] == 'tools/list')
         names = [tool['name'] for tool in listed['result']['tools']]
-        self.assertEqual(len(names), 8)
+        self.assertEqual(len(names), 9)
         self.assertEqual(sorted(tabled('### The tools')), sorted(names))
 
     def test_the_lines_to_try_by_hand_are_the_protocol_s(self):

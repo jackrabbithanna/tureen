@@ -31,6 +31,7 @@ from .tools import os_shell
 from .tools import os_write
 from .tools import running
 from .tools import tureen as tureen_tools
+from .tools import documents as library_tools
 from .tools import web as web_tools
 from .tools.registry import AGENTS
 from .engine import records as rec
@@ -110,7 +111,8 @@ class Runtime:
         self._open_stores(self._context)
         # Tureen's own tools, before the engine re-arms the runs that wait: such a run must find its tool.
         self._context.tools.register(tureen_tools.SOURCE,
-                                     [*tureen_tools.tureen_tools(self._context), *web_tools.web_tools()])
+                                     [*tureen_tools.tureen_tools(self._context),
+                                      *library_tools.document_tools(self._context), *web_tools.web_tools()])
         # The search a model's host runs (WP-254): listed for an agent's run alone, never offered as a function.
         self._context.tools.register(host_search.SOURCE, host_search.host_tools())
         # The placeholders of an agent's loop's own tools (WP-257, WP-265, WP-290, WP-312): the loop puts its own in their place.

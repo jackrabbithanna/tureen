@@ -542,17 +542,24 @@ def _span(first: int, last: int) -> str:
     return f'page {first}' if first == last else f'pages {first}-{last}'
 
 
-def _asked_pages(value: Optional[str]) -> tuple:
-    """(the first page, the last or None) a call's `pages` asks for; `_Failed` in words for what is no range, or one
-    of more than `PDF_PAGES`."""
-    if value is None:
-        return 1, None
+def page_range(value: str) -> tuple:
+    """(the first page, the last) that `pages` of a call names, as "3" or "1-5"; `_Failed` in words for what is neither.
+    `read_document` reads its own by it too."""
     found = _PAGES.fullmatch(value)
     first = int(found[1]) if found else 0
     last = int(found[2]) if found and found[2] else first
     if first < 1 or last < first:
         raise _Failed(f'pages {_name(value[:40])} is not a page or a range of pages: give one as "3" or "1-5", '
                       'counting from 1.')
+    return first, last
+
+
+def _asked_pages(value: Optional[str]) -> tuple:
+    """(the first page, the last or None) a call's `pages` asks for; `_Failed` in words for what is no range, or one
+    of more than `PDF_PAGES`."""
+    if value is None:
+        return 1, None
+    first, last = page_range(value)
     if last - first >= PDF_PAGES:
         raise _Failed(f'pages {first}-{last} is {last - first + 1} pages, and a call reads at most {PDF_PAGES}: read '
                       f'pages "{first}-{first + PDF_PAGES - 1}", then go on from {first + PDF_PAGES}.')

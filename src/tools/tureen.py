@@ -15,6 +15,8 @@ host, is an error the model reads (`ToolError`). The call then runs on the host 
 made is stored, and the result gives its handle, the host's id, the model, the tokens used and, where the host
 reports it, the cost.
 
+`read_document`, of the same source, has a module of its own (`tools.documents`).
+
 `tureen_tools(app)` makes the tools over the application's context (`AppContext`: its knowledge service, storage,
 providers and catalog); `runtime.Runtime.start` registers them before the engine re-arms the runs that wait, so a
 run that waited across a restart finds its tool. The search the app makes before a chat turn and before a
@@ -204,11 +206,12 @@ def _names(rows: list) -> str:
 
 
 def _hit(found: dict) -> dict:
-    """A retrieved hit as `structured.hits` holds it: its title, text and score, its document and pages, and, where
-    they apply, the web page it came from and that it is an image's caption. `knowledge.passage` reads it as it reads
-    the retrieval's own, so `{{passages#n}}` gives the text the result gave."""
+    """A retrieved hit as `structured.hits` holds it: its title, text and score, its document, the character its passage
+    starts at there (`offset`, as `read_document` takes it) and its pages, and, where they apply, the web page it came
+    from and that it is an image's caption. `knowledge.passage` reads it as it reads the retrieval's own, so `{{passages#n}}` gives the text the result gave."""
     hit: dict = {'title': found['title'], 'text': found['text'], 'score': found['score'],
-                 'document_id': found['document_id'], 'pages': list(found.get('pages') or [])}
+                 'document_id': found['document_id'], 'offset': found.get('start', 0),
+                 'pages': list(found.get('pages') or [])}
     if found.get('truncated'):
         hit['truncated'] = True
     web = found.get('web_source')
@@ -219,12 +222,32 @@ def _hit(found: dict) -> dict:
     return hit
 
 
+def collection_named(app, settings, named: str, profile: Optional[str]) -> tuple:
+    """(The collection, None), or (None, the error a model reads): by its id, else by its name, case aside, among those a
+    run of `profile` may see alone (`tools.shared`)."""
+    rows = shared.collections(app, settings, profile)
+    found = [row for row in rows if row['id'] == named]
+    if not found:
+        wanted = named.strip().casefold()
+        found = [row for row in rows if row['name'].strip().casefold() == wanted]
+    if len(found) == 1:
+        return found[0], None
+    if found:
+        ids = ', '.join(row['id'] for row in found)
+        return None, f'More than one collection is named {named}. Name one by its id: {ids}.'
+    if not rows and profile == shared.OUTSIDE:
+        return None, f'There is no collection named {named}. {shared.NONE_SHARED}'
+    return None, f'There is no collection named {named}. The collections are: {_names(rows)}.'
+
+
 class SearchCollection(Tool):
     """Searches one collection of the library by its saved embedding configuration; stores the hits as `passages#n`."""
     name = 'search_collection'
     description = ('Search a collection of the knowledge library for passages relevant to a query. The passages are '
                    'stored as passages#n: write {{passages#n}} in a later call to put them into text, or a path such '
-                   'as {{passages#n.hits[0].text}} for one. list_models with kind "collections" lists the collections.')
+                   'as {{passages#n.hits[0].text}} for one. Each hit has its document_id and offset, which '
+                   'read_document takes to open the document there. list_models with kind "collections" lists the '
+                   'collections.')
     input_schema = {
         'type': 'object',
         'properties': {
@@ -247,26 +270,9 @@ class SearchCollection(Tool):
     def risk(self, args, ctx):
         return READ
 
-    def _collection(self, named: str, profile: Optional[str]) -> tuple:
-        """(the collection, None), or (None, the error a model reads): by its id, else by its name, case aside, among those
-        the run may see alone (`tools.shared`)."""
-        rows = shared.collections(self.app, self.settings, profile)
-        found = [row for row in rows if row['id'] == named]
-        if not found:
-            wanted = named.strip().casefold()
-            found = [row for row in rows if row['name'].strip().casefold() == wanted]
-        if len(found) == 1:
-            return found[0], None
-        if found:
-            ids = ', '.join(row['id'] for row in found)
-            return None, f'More than one collection is named {named}. Name one by its id: {ids}.'
-        if not rows and profile == shared.OUTSIDE:
-            return None, f'There is no collection named {named}. {shared.NONE_SHARED}'
-        return None, f'There is no collection named {named}. The collections are: {_names(rows)}.'
-
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         began = time.monotonic()
-        collection, error = self._collection(args['collection'], ctx.profile)
+        collection, error = collection_named(self.app, self.settings, args['collection'], ctx.profile)
         if error is not None:
             return ToolResult(error=error)
         name = collection['name']
@@ -759,6 +765,20 @@ def _as_text(value: Any) -> str:
     return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=1)
 
 
+def page_cut(piece: str, left: int, room: int) -> str:
+    """What a page gives of `piece`, the start of a text's `left` characters still to give: at most `room` bytes of it as
+    UTF-8, never cut inside a character, ended at a line break in its last fifth where the text goes on. The one rule of
+    `read_result`'s pages and `read_document`'s."""
+    raw = piece.encode('utf-8')
+    if len(raw) > room:
+        piece = raw[:room].decode('utf-8', 'ignore')
+    if len(piece) < left:
+        line = piece.rfind('\n', len(piece) * 4 // 5)
+        if line >= 0:
+            piece = piece[:line + 1]
+    return piece
+
+
 def _page_of(name: str, text: str, offset: int, limit: Optional[int], most: int) -> ToolResult:
     """A page of `text`, stored as `name`, from the character `offset`: at most `limit` characters, and with its head
     and its note at most `most` bytes as UTF-8, never cut inside a character, ended at a line break in its last fifth
@@ -772,14 +792,7 @@ def _page_of(name: str, text: str, offset: int, limit: Optional[int], most: int)
     widest = max(len(f'{head}\n\n[More follows: read_result again with offset {total} to go on.]'.encode('utf-8')),
                  len(f'{head}\n\n[That is the end of {name}.]'.encode('utf-8')))
     room = max(most - widest, PAGE_LEAST)
-    piece = text[offset:offset + min(limit or room, room)]
-    raw = piece.encode('utf-8')
-    if len(raw) > room:
-        piece = raw[:room].decode('utf-8', 'ignore')
-    if offset + len(piece) < total:
-        line = piece.rfind('\n', len(piece) * 4 // 5)
-        if line >= 0:
-            piece = piece[:line + 1]
+    piece = page_cut(text[offset:offset + min(limit or room, room)], total - offset, room)
     end = offset + len(piece)
     if not offset and end == total:
         head, note = f'{name} — all {_plural(total, "character")}:', ''

@@ -3154,6 +3154,10 @@ msgstr "画像を表示"
 msgid "Read Stored Result"
 msgstr "保存された結果を読む"
 
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr "ドキュメントを読む"
+
 #: src/tools/tureen.py
 msgid "Generate Text"
 msgstr "テキストを生成"

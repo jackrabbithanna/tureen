@@ -513,6 +513,7 @@ TABLE = {
     'list_models': ('ProductRows', 'a catalogue of 5,000 chat models over eight hosts (WP-275 fits it)'),
     'view_image': ('ProductRows', 'an image of the session'),
     'read_result': ('ProductRows', 'a stored text of 1 MB, its first page'),
+    'read_document': ('ProductRows', 'a document of 1 MB, its first page'),
     'fetch_url': ('ProductRows', 'a page of 1 MB of text, its fetch and resolving scripted'),
     'generate_text': ('ModelRows', 'a reply of 1 MB from a scripted host'),
     'decide': ('ModelRows', 'a decision of every question of the fixture, stored as decision#n'),
@@ -628,6 +629,15 @@ class ProductRows(Rows):
         first = settled[-1][0]
         self.assert_fits(first.content, every, 'line 0 ')
         self.assertIn('[More follows: read_result again with offset ', first.content)
+
+    def test_read_document(self):
+        text = lines(MEGABYTE)
+        self.db.knowledge.import_collection_document(
+            {'id': 'long', 'title': 'Long', 'filename': 'long.txt', 'text': text, 'pages': [], 'content_hash': 'long',
+             'file_hash': None, 'created_at': 2.0}, self.db.knowledge.knowledge_collections()[0]['id'])
+        given, _without = self.both('read_document', [], [call('read_document', {'document': 'long'})], text[:100],
+                                    reader=False)
+        self.assertLessEqual(len(given.content.encode('utf-8')), result_bytes(None))
 
     def test_fetch_url(self):
         text = lines(MEGABYTE)
