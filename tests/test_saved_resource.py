@@ -36,6 +36,20 @@ PIXEL = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQV
 LINE = 'From the MCP server birds: doc://page/1'
 
 
+def _reads_images() -> bool:
+    """Whether an image can be read here, as the library's import reads one."""
+    try:
+        import gi
+        gi.require_version('GdkPixbuf', '2.0')
+        from gi.repository import GdkPixbuf
+        loader = GdkPixbuf.PixbufLoader()
+        loader.write(PIXEL)
+        loader.close()
+        return loader.get_pixbuf() is not None
+    except Exception:  # no library, no loader for a PNG
+        return False
+
+
 def origin(**fields) -> dict:
     return dict(KEPT, saved_at=10.0, **fields)
 
@@ -106,12 +120,15 @@ class RecordTests(library.LibraryCase):
         self.call('delete_document', {'id': made})
         self.assertEqual(self.rows(), [])
 
-    def test_a_pdf_and_an_image_keep_theirs(self):
-        collection_id = self.collection()
-        paper = self.saved(collection_id, pdf_kit.TWO_PAGES, 'Paper.pdf')
-        picture = self.saved(collection_id, PIXEL, 'A picture')
-        self.assertEqual(sorted(self.rows()), sorted([paper, picture]))
+    def test_a_pdf_keeps_its(self):
+        paper = self.saved(self.collection(), pdf_kit.TWO_PAGES, 'Paper.pdf')
+        self.assertEqual(self.rows(), [paper])
         self.assertEqual(len(self.db.knowledge.knowledge_document(paper)['pages']), 2)
+
+    @unittest.skipUnless(_reads_images(), 'no image loader here: CI\'s core job has none')
+    def test_an_image_keeps_its(self):
+        picture = self.saved(self.collection(), PIXEL, 'A picture')
+        self.assertEqual(self.rows(), [picture])
         self.assertEqual(self.db.knowledge.knowledge_document(picture)['media_type'], 'image/png')
 
     def test_what_was_only_previewed_leaves_nothing(self):
