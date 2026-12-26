@@ -10707,7 +10707,7 @@ msgstr "이전 작업을 모델의 컨텍스트에 맞게 압축했습니다."
 msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
 msgstr "이전 작업을 모델의 컨텍스트에 맞게 압축했습니다: 약 {0}개 토큰이 약 {1}개가 되었습니다."
 
-#: src/widgets/timeline.py
+#: src/widgets/chat_view.py src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "요약 보기"
 
@@ -10715,7 +10715,7 @@ msgstr "요약 보기"
 msgid "Earlier work compacted"
 msgstr "이전 작업 압축됨"
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/chat_view.py
 msgid "Compacting earlier work"
 msgstr "이전 작업 압축 중"
 
@@ -15367,7 +15367,7 @@ msgstr "이 세션의 실행이 작업 중이거나 답변을 기다리고 있�
 msgid "The plan was not cleared: {0}"
 msgstr "계획을 지우지 못했습니다: {0}"
 
-#: src/widgets/agent_view.py
+#: src/tab.ui src/widgets/agent_view.py
 msgid "Compact…"
 msgstr "압축…"
 
@@ -15448,9 +15448,51 @@ msgstr "압축하지 않았습니다: 실행이 답변을 기다리고 있습니
 msgid "Compact was not made: the run stopped or ended before its next request."
 msgstr "압축하지 않았습니다: 다음 요청 전에 실행이 중지되었거나 끝났습니다."
 
+#: src/widgets/compact_dialog.py
+msgid "Compact This Chat?"
+msgstr "이 채팅을 압축할까요?"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
+msgstr "모델에 보내는 내용에서 채팅의 오래된 부분이 모델이 작성한 요약으로 바뀝니다. 채팅에서는 아무것도 제거되지 않습니다."
+
+#: src/widgets/compact_dialog.py
+msgid "Pictures and PDFs in the older part are no longer sent to the model."
+msgstr "오래된 부분의 이미지와 PDF는 더 이상 모델에 전송되지 않습니다."
+
+#: src/widgets/compact_dialog.py
+msgid "There is too little in the earlier messages to compact."
+msgstr "이전 메시지에 압축할 내용이 너무 적습니다."
+
+#: src/widgets/chat_view.py
+msgid "Earlier messages compacted"
+msgstr "이전 메시지 압축됨"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The model is sent this summary in place of the messages above: about {0} tokens became about {1}."
+msgstr "위의 메시지 대신 이 요약이 모델에 전송됩니다: 약 {0}개 토큰이 약 {1}개가 되었습니다."
+
+#: src/widgets/timeline.py
+msgid "Compact and Try Again"
+msgstr "압축 후 다시 시도"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "The chat was not compacted: {0}"
+msgstr "채팅을 압축하지 못했습니다: {0}"
+
 #: src/engine/engine.py
-msgid "Only an agent’s session can be compacted."
-msgstr "에이전트의 세션만 압축할 수 있습니다."
+msgid "A reply is on its way in this chat. Wait for it or stop it, then compact."
+msgstr "이 채팅에서 답변이 오는 중입니다. 기다리거나 중지한 다음 압축하세요."
+
+#: src/engine/engine.py
+msgid "This chat waits for an answer. Answer it or stop it first, then compact."
+msgstr "이 채팅이 답변을 기다리고 있습니다. 먼저 답변하거나 중지한 다음 압축하세요."
+
+#: src/engine/engine.py
+msgid "Only a chat or an agent’s session can be compacted."
+msgstr "채팅이나 에이전트의 세션만 압축할 수 있습니다."
 
 #: src/engine/engine.py src/widgets/agent_view.py
 msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."

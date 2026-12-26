@@ -687,6 +687,26 @@ class ContinueTests(Case):
         status, _out, _err = self.tureen('chat', *MODEL, '--continue', context_id, 'Sure?')
         self.assertEqual((status, self.request()['target']), (statuses.OK, rec.target('a41d', 'one')))
 
+    def test_a_new_turn_in_a_chat_compacted_goes_by_the_last_turn_and_from_the_summary(self):
+        filled = 'lorem ipsum ' * 300
+        settings = self.settings(model='two', system='Be brief.')
+        self.replies([piece('Blue. ' + filled), done()], [piece('Air. ' + filled), done()], [piece('No.'), done()],
+                     [piece('The sky is blue.'), done()], [piece('At night.'), done()])
+        first = self.made('What colour is the sky? ' + filled, settings=settings)
+        context_id = first['contextId']
+        self.made('Why?', context_id, settings)
+        self.made('Always?', context_id, settings)
+        made = self.engine.compact_session({'contextId': context_id})
+        self.reach(made['taskId'], *rec.TERMINAL)
+        self.assertEqual(self.last()['id'], made['taskId'])
+        status, out, err = self.tureen('chat', '--continue', context_id, 'When not?')
+        self.assertEqual((status, out), (statuses.OK, 'At night.\n'), err)
+        self.assertEqual((self.request()['kind'], self.request()['target'], self.request()['system']),
+                         ('chat', rec.target('a41d', 'two'), 'Be brief.'))
+        sent = [message['content'] for message in self.calls[-1]['messages']]
+        self.assertEqual((sent[0], sent[2:]), ('Be brief.', ['Always?', 'No.', 'When not?']))
+        self.assertIn('The sky is blue.', sent[1])
+
     def test_an_unknown_session_and_one_that_is_no_chat_are_bad_arguments(self):
         status, out, err = self.tureen('chat', '--continue', 'no-such-session', 'Why?')
         self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: There is no session no-such-session.\n'))

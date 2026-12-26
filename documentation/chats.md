@@ -111,9 +111,28 @@ On an **Anthropic** host, Temperature, Top P and the seed are not sent, and the 
 | **Assumed context: …** | **Assumed Context Size (tokens)** in Preferences, 128,000 unless you change it, where nobody says |
 | **Context size uses the server default; model capacity may differ.** | Not known: a model on Ollama with none of the first three, where nothing is assumed |
 
-At 80% of that size, the default of **Nearly full at this share of the context (%)** in Preferences, what a reply may take counted in, the estimate warns, and opens as you send. It is advisory: a chat is never held back, shortened or compacted, and the server may still refuse a request that is too long.
+At 80% of that size, the default of **Nearly full at this share of the context (%)** in Preferences, what a reply may take counted in, the estimate warns, and opens as you send. It is advisory: a chat is never held back, shortened or compacted by itself, and the server may still refuse a request that is too long. You can [compact the chat](#compact) yourself.
 
-A turn the server refuses that way fails with the server's words, and under them **The server refused this request as too long for the model’s context.**, with the size Tureen went by and where it came from. **Set Context Size…** opens the model's **Context Size (tokens)** in **Manage Models**, with the limit the server named filled in where it named one. Apply it, or change it first; nothing is set before that. The estimate then goes by it, but the chat is no shorter: **Run Again** asks the same again, and on Ollama asks for the model at the new size. Where the server cannot take that much, shorten the chat or start a new one.
+A turn the server refuses that way fails with the server's words, and under them **The server refused this request as too long for the model’s context.**, with the size Tureen went by and where it came from. **Set Context Size…** opens the model's **Context Size (tokens)** in **Manage Models**, with the limit the server named filled in where it named one. Apply it, or change it first; nothing is set before that. The estimate then goes by it, but the chat is no shorter: **Run Again** asks the same again, and on Ollama asks for the model at the new size. Where the server cannot take that much, press **Compact and Try Again** beside it, or start a new chat.
+
+## Compact
+
+To compact a chat is to replace its older messages, in what the model is sent, by a summary the model writes. Nothing is removed: the chat shows every message as before, and an export and `tureen history show` hold them all, with the summary where it was made. A chat is compacted only when you ask.
+
+**Compact…**, beside **Discard Draft** under the context estimate, first says how much the next request would hold, and what share of the model's context that is where Tureen knows it. Under **What to keep (optional)** you can write, in up to 2,000 characters, what the summary must not lose. The model the last turn asked writes the summary, loaded with that turn's context size and keep-alive; the chat then says **Compacting earlier work**, and **Stop** stops it, which leaves the chat as it was. The request for the summary is one more request to the host, at the host's price.
+
+- **What the model is sent afterwards:** the system instructions, the summary, then the most recent turns word for word, then your new message. The recent turns kept are the whole ones that fill at most a quarter of what the chat holds, or less where **Recent work kept word for word (%)** in Preferences is under 25, and always at least the last turn. The context estimate counts the summary, not what it stands for.
+- **Pictures and PDFs** in the older part are no longer sent, whether the PDF went as the file or as its text, and the dialog says so where there are any. The model that writes the summary is told only that they were there. What it needs to know of a document is what the replies said of it, so attach a document again when the chat still needs it, or have the model say in a reply what matters before you compact, and name that under **What to keep (optional)**.
+- **Thinking and knowledge passages** of the older turns go too. A turn's passages are only ever sent with that turn.
+- **What you see:** above the first turn still sent word for word, **Earlier messages compacted**, with about how many tokens became how many, and **Show the summary**. It stands above the messages of the latest summary only.
+- **Again:** a later compact takes in the earlier summary and the turns since.
+- **Too little to win:** where the older part is too short for a summary to save anything, the dialog says **There is too little in the earlier messages to compact.**
+
+**Compact…** cannot be pressed in a chat with no reply yet, while a reply is on its way or the chat waits for an answer, or while you edit a message. Single responses, comparisons, model conversations and quick ask are not compacted. An agent's session is, in its own way (see [Compact](agents.md#compact)).
+
+**Run Again and Edit** on a turn the summary does not tell of are sent the summary, as any new turn is. On a turn above the marker they take the summary away, since it tells of turns that are replaced: the model is sent the original messages before that turn again, or an earlier summary where one covers only those. That request may again be too long.
+
+**Compact and Try Again** stands under the newest turn where the server refused it as too long. It compacts the chat, to fit the smallest of the size Tureen knows, the limit the server named and three quarters of what was sent, and once the summary is written asks that turn again, as **Run Again** does, with the model and options the composer has. Nothing is sent again where the summary fails or is stopped, or where there is too little to win, as when the refused message is too large by itself. Where the server refuses the shorter request too, the turn shows its notice again, and nothing more is sent until you press it.
 
 ## Reading responses
 
@@ -179,7 +198,7 @@ Search filters every category as you type, including entries hidden by the five-
 
 The conversation menu exports **Markdown** or versioned **JSON** after pending saves finish. JSON preserves settings, thinking, outcomes, tool rounds, retrieval snapshots, and embedded attachments. Credentials and their references are never included. An agent's session with a [plan document](planning.md#the-plan-document) has its newest version in both: in JSON as `planDocument`, in Markdown under a heading of its own at the end.
 
-A chat with [earlier versions](#earlier-versions) exports its current turns only as Markdown. Its JSON holds every message, and each message of a replaced turn has `"replacedBy"` with the id of the run that replaced it. `tureen history export` writes the same files.
+A chat with [earlier versions](#earlier-versions) exports its current turns only as Markdown. Its JSON holds every message, and each message of a replaced turn has `"replacedBy"` with the id of the run that replaced it. A [compact's](#compact) summary that tells of a replaced turn goes the same way: only in JSON, with `"replacedBy"`. `tureen history export` writes the same files.
 
 ## Navigation
 

@@ -118,10 +118,11 @@ class BetweenTests(NowCase):
     def test_what_is_refused(self):
         with self.assertRaises(SessionNotFoundError):
             self.ask(str(uuid.uuid4()))
-        chat = self.turn([piece('Hi.'), done()])
+        other = self.turn([piece('Hi.'), done()])['contextId']
+        self.change("UPDATE sessions SET kind='comparison' WHERE id=?", other)
         for given in ({}, {'dryRun': True}):
-            with self.assertRaisesRegex(UnsupportedOperationError, 'Only an agent’s session'):
-                self.ask(chat['contextId'], **given)
+            with self.assertRaisesRegex(UnsupportedOperationError, 'Only a chat or an agent’s session'):
+                self.ask(other, **given)
         session = self.begun()
         for wrong in ({'keepWords': 'x' * 2001}, {'share': 10}, {'target': {'model': 'small'}}):
             with self.assertRaises(InvalidParamsError):

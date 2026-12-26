@@ -221,9 +221,10 @@ class BetweenTests(CompactCase):
     def test_what_is_not_compacted_is_refused(self):
         with self.assertRaises(SessionNotFoundError):
             self.engine.compact(str(uuid.uuid4()), SMALL)
-        chat = self.turn([piece('Hi.'), done()])
-        with self.assertRaisesRegex(UnsupportedOperationError, "only an agent's session"):
-            self.engine.compact(chat['contextId'], SMALL)
+        other = self.turn([piece('Hi.'), done()])['contextId']
+        self.change("UPDATE sessions SET kind='comparison' WHERE id=?", other)
+        with self.assertRaisesRegex(UnsupportedOperationError, "only a chat or an agent's session"):
+            self.engine.compact(other, SMALL)
         session = self.worked()['contextId']
         with self.assertRaises(UnsupportedOperationError):
             self.engine.compact(session, rec.target('none', 'small'))

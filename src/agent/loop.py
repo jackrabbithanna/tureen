@@ -180,7 +180,7 @@ from .. import flatpak, skill_choice
 from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, CannotSend, Spent, agui_tools, ask_model, asking,
                         attached_kinds, calls_as_text, chat_title, check_target, close, context_of, cut_reasoning, encoder,
                         exported_runs, found_on_end, page_figure, prepare, reads_documents, reply_cost,
-                        reply_figures, round_end, said_nothing, search_offered, transcript,
+                        reply_figures, round_end, said_nothing, search_offered, summary_message, transcript,
                         window_of, with_sizes, write_searches)
 from ..engine import events as ev
 from ..engine import reader as rd
@@ -801,7 +801,7 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
             taken = stretch_model(fields)
             if taken is not None:
                 model['model'] = taken['model']
-            return _summary_message(fields)
+            return summary_message(fields)
         messages += _with_plans(tree, transcript(tree, encoded, lambda text, thinking, metadata, model=model: dict(
             role='assistant', **model, content=text, thinking_content=thinking, response_metadata=metadata),
             custom))
@@ -830,16 +830,6 @@ def _with_plans(tree: dict, made: list) -> list:
     if content is not None:
         made.append(dict(role='plan', content='\n'.join(plan_lines(content)), plan=plans.written(content)))
     return made
-
-
-def _summary_message(fields: dict) -> Optional[dict]:
-    """A summary of earlier work as export writes it, in its place: its text, and the rest of its record
-    (`agent.summary`); None for any other custom event."""
-    value = fields.get('value')
-    if fields.get('name') != ev.SUMMARY or not isinstance(value, dict):
-        return None
-    return dict(role='summary', content=value.get('text') if isinstance(value.get('text'), str) else '',
-                summary={key: item for key, item in value.items() if key != 'text'})
 
 
 class _Answer:

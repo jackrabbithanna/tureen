@@ -66,7 +66,7 @@ import time
 import weakref
 from typing import Any, Callable, Dict, List, Optional
 
-from gi.repository import Gdk, Gio, GLib, GObject, Graphene, Gtk, Pango
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gtk, Pango
 
 from ..artifact_ids import URL_PREFIX
 from ..engine import events as ev
@@ -300,7 +300,8 @@ class RefusedNotice(Gtk.Box):
     """A request its host refused as too long for the model's context (WP-324): what happened; the host's own words, cut
     and as plain text, where nothing beside it shows them (`words`); the size of context Tureen went by and where it
     came from; and a button that opens the model's own setting for it, with the size the host named typed in where it
-    named one. No button where the host or the model that was asked is not known."""
+    named one. No such button where the host or the model that was asked is not known. A chat adds Compact and Try Again
+    beside it (`offer_compact`, WP-338)."""
 
     def __init__(self, refused: too_long.Refusal, words: bool = False) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, accessible_role=Gtk.AccessibleRole.GROUP)
@@ -311,11 +312,27 @@ class RefusedNotice(Gtk.Box):
             self.append(_label(label=plain(too_long.cut_words(refused.words))))
         self.append(_label(label=too_long.size_words(refused), css_classes=['dim-label']))
         self.button: Optional[Gtk.Button] = None
+        self.compact: Optional[Gtk.Button] = None
+        self.actions = Adw.WrapBox(child_spacing=6, line_spacing=6, visible=False)
+        self.append(self.actions)
         if refused.host_id is not None and refused.model is not None:
             self.button = Gtk.Button(label=_('Set Context Size…'), halign=Gtk.Align.START,
                                      action_name=SET_CONTEXT_SIZE, action_target=GLib.Variant(
                                          SET_CONTEXT_SIZE_TYPE, (refused.host_id, refused.model, refused.offered or 0)))
-            self.append(self.button)
+            self.actions.append(self.button)
+            self.actions.set_visible(True)
+
+    def offer_compact(self, may: Optional[bool], pressed: Callable[[], None]) -> None:
+        """Compact and Try Again, which calls `pressed` and may be pressed now or not (`may`); None takes it away."""
+        if self.compact is None:
+            if may is None:
+                return
+            self.compact = Gtk.Button(label=_('Compact and Try Again'), halign=Gtk.Align.START)
+            self.compact.connect('clicked', lambda _button: pressed())
+            self.actions.append(self.compact)
+        self.compact.set_visible(may is not None)
+        self.compact.set_sensitive(bool(may))
+        self.actions.set_visible(self.button is not None or may is not None)
 
 
 def _cut(text: str, limit: int) -> str:

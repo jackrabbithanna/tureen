@@ -229,7 +229,7 @@ def prompt_of(given: Optional[str], read: str, texts: list) -> str:
 
 
 def last_turn(service, session_id: str) -> dict:
-    """The request of the session's last run (empty for a session with none), once the session is known to take a
+    """The request of the session's last turn (empty for a session with none; a compact is no turn), once the session is known to take a
     new turn: `service.Failed` once what is wrong has been said (no such session, not a chat, a run not ended)."""
     from ..engine import records as rec
     from . import runner
@@ -242,14 +242,21 @@ def last_turn(service, session_id: str) -> dict:
     if session.get('kind') != 'chat':
         output.say(_('The session {0} is not a chat, so a chat turn cannot be added to it.').format(session_id))
         raise Failed(statuses.USAGE)
-    tasks = service.call(lambda engine: engine.list_tasks({'contextId': session_id, 'pageSize': 1}))['tasks']
-    if not tasks:
-        return {}
-    if (tasks[0].get('status') or {}).get('state') not in rec.TERMINAL:
-        output.say(runner.busy_words(session_id))
-        raise Failed(statuses.FAILED)
-    run = service.call(lambda engine: engine.get_run({'taskId': tasks[0]['id']}))
-    return (run or {}).get('request') or {}
+    page: dict = {}
+    while True:
+        found = service.call(lambda engine: engine.list_tasks({'contextId': session_id, 'pageSize': 1, **page}))
+        if not found['tasks']:
+            return {}
+        task = found['tasks'][0]
+        if not page and (task.get('status') or {}).get('state') not in rec.TERMINAL:
+            output.say(runner.busy_words(session_id))
+            raise Failed(statuses.FAILED)
+        run = service.call(lambda engine: engine.get_run({'taskId': task['id']})) or {}
+        if run.get('kind') != rec.COMPACT:
+            return run.get('request') or {}
+        if not found.get('nextPageToken'):
+            return {}
+        page = {'pageToken': found['nextPageToken']}
 
 
 def can(service, target: dict, name: str) -> Optional[bool]:

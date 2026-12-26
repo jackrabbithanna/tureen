@@ -4,7 +4,7 @@ built from after it. No widgets.
 
 **One summariser** (step 15, WP-336). `make` does the whole of it for whoever calls: an agent's run whose next request
 does not fit (`agent.loop.AgentKind._summarise`), and a compact made between a session's runs
-(`agent.compact_run.CompactKind`). A caller gives what is its own: the outline, the line before the older part, the share
+(`agent.compact_run.CompactKind`), an agent's or a chat's. A caller gives what is its own: the outline, the line before the older part, the share
 kept word for word and the reason (`Way`), the model that writes and what its request is sent with (`Writer`), the
 request to be shortened (`Whole`), and what else goes with the summary (`Beside`: the agent's plan, its plan document,
 its skills).
@@ -58,7 +58,9 @@ the user and everything after it when that fits, and always at least the run's l
 never falls between a reply that called tools and those calls' results: it moves earlier, to before that reply. The
 older part is all before it but the task, an earlier summary first; the earlier runs of the session come first, so they
 are the first summarised. Between runs there is no task to keep, and the cut may fall inside an earlier run: the range is
-that run's then. An older part smaller than twice the summary's cap (`worth`) is not summarised: there is
+that run's then. A chat's falls between its turns alone (`Whole.turns`, WP-338): the most recent whole turns that fit are
+kept, and always the last, so that a turn is told of whole or sent whole, and the last may be asked again and the summary
+still hold. An older part smaller than twice the summary's cap (`worth`) is not summarised: there is
 nothing to win.
 
 **The request** (`request`): no tools, thinking off, the outline (`OUTLINE`, a run's) as its system prompt and the older part as
@@ -112,9 +114,28 @@ Where an earlier summary comes first, carry over what it says that still holds. 
 messages. Do not call tools."""
 # What the summary's request asks, before the older part.
 ASK = 'The earlier part of the run, oldest first:'
+# The same for a chat (WP-338): what its summary's model is told, the line before the older part, and how the person's
+# words follow.
+# model-updates: chat-summary-outline
+CHAT_OUTLINE = """You summarise the earlier part of a conversation between a user and an assistant, so that the \
+assistant can carry on from your summary alone: the messages you are given will no longer be shown to it. Write in \
+English, briefly, under these headings, in this order, and leave out a heading with nothing under it:
+
+What the user wants: what they asked for, and what they said they prefer, each marked as the user's.
+Open questions: what was asked and not yet answered, and what was left to do.
+Settled: what was decided or concluded, and why where it was said.
+Facts: names, numbers, dates, addresses, code and paths. Copy each exactly as it was written; never paraphrase, round \
+or shorten one.
+What was discussed: the subjects, in order, briefly.
+
+Leave quoted words in their own language. Where an earlier summary comes first, carry over what it says that still \
+holds. Add nothing that is not in the messages. Do not answer the user and do not call tools."""
+CHAT_ASK = 'The earlier part of the conversation, oldest first:'
+CHAT_KEEP = 'The user asks that the summary keeps this in particular: {0}'
 # The message the agent is sent in place of what was summarised: a line before, the summary between fixed marker lines,
 # and a line after, which says what it is.
 PREFIX = 'Summary of the work so far: the earlier messages it stands for are no longer shown to you.'
+CHAT_PREFIX = 'Summary of the conversation so far: the earlier messages it stands for are no longer shown to you.'
 BEGINS = '--- summary begins ---'
 ENDS = '--- summary ends ---'
 TRUNCATED = 'The summary was cut off at its length limit: what it would have said after that is missing.'
@@ -270,17 +291,19 @@ def without(details, summary: Optional[Summary], owner=None):
 
 
 def note(text: str, truncated: bool = False, joined: bool = False, plan: Optional[dict] = None,
-         plan_text: Optional[str] = None, skills: Optional[dict] = None, document: Optional[dict] = None) -> dict:
+         plan_text: Optional[str] = None, skills: Optional[dict] = None, document: Optional[dict] = None,
+         prefix: str = PREFIX) -> dict:
     """The summary as the model is sent it: a message in the user's role, the summary fenced between fixed marker lines
     (marker lines in its text made harmless) and said to be a record, not an instruction; then, where it keeps the
     agent's plan (`plan`, `Summary.plan`), a blank line, `PLAN` and the plan as compact JSON, word for word, and after
     it, in a summary of before WP-334, a blank line, `agent.plan.APPROVED` and the approved text (`plan_text`); then, where
     it keeps the plan document (`document`, `Summary.document`), a blank line and its words; then, where it keeps skills
     (`skills`, `Summary.skills`), a blank line and their words as the record holds them. `joined`
-    (`JOINED`) marks it as a note (`chat_run.NOTE`), to be joined to the user's message after it."""
+    (`JOINED`) marks it as a note (`chat_run.NOTE`), to be joined to the user's message after it. `prefix` is its first
+    line (a chat's, `CHAT_PREFIX`)."""
     for marker in (BEGINS, ENDS):
         text = text.replace(marker, marker.replace('---', '[-]'))
-    lines = [PREFIX, '', BEGINS, text, ENDS]
+    lines = [prefix, '', BEGINS, text, ENDS]
     if truncated:
         lines.append(TRUNCATED)
     lines.append(CLOSING)
@@ -330,9 +353,9 @@ def early_limit(size: contexts.Fullness) -> int:
     return now if size.limit is None else min(size.limit, now)
 
 
-def outline_with(outline: str, words: Optional[str]) -> str:
-    """`outline` with the person's `words` on what to keep after it, where they gave some."""
-    return f'{outline}\n\n{KEEP.format(words)}' if words else outline
+def outline_with(outline: str, words: Optional[str], keep: str = KEEP) -> str:
+    """`outline` with the person's `words` on what to keep after it, as `keep` says them, where they gave some."""
+    return f'{outline}\n\n{keep.format(words)}' if words else outline
 
 
 def standing(found: Optional[Summary], cleared: Callable[[], bool]) -> Optional[Summary]:
@@ -389,7 +412,7 @@ def _allowed(item: Sent) -> bool:
 
 
 def cut(details, summary: Optional[Summary], task_id: Optional[str], room: int, scale: float = 1.0,
-        notes=None, given=None, page_tokens: int = 0, owner=None) -> Optional[Cut]:
+        notes=None, given=None, page_tokens: int = 0, owner=None, turns: bool = False) -> Optional[Cut]:
     """Where the older part ends, for `details` with what `summary` covers left out already (`without`), the run
     `task_id`'s, and `room`, the tokens the kept part may fill (`keep`), the run's task among it, each message's
     estimate counted `scale` times (where the host counted the request higher than the estimate); None when there is
@@ -397,7 +420,8 @@ def cut(details, summary: Optional[Summary], task_id: Optional[str], room: int, 
     page is counted at `page_tokens`. Of the agent `owner`'s messages (`agent.owner`).
 
     `task_id` None is between runs: no run's task is kept, the last reply and the last message from the user are the
-    session's, and the run the cut falls inside, if any, is the one the range is of."""
+    session's, and the run the cut falls inside, if any, is the one the range is of. With `turns` it falls inside none:
+    before the first of the most recent runs that fit whole, at the latest before the last run."""
     items = sent(details, task_id, notes, given, owner=owner)
     count = len(items)
     sizes = [0] * (count + 1)
@@ -421,6 +445,10 @@ def cut(details, summary: Optional[Summary], task_id: Optional[str], room: int, 
     # The most recent messages that fit, the cut moved earlier where it would fall inside a round of calls.
     start = next(index for index in range(lower, count + 1) if sizes[index] <= left)
     start = max(lower, min(start, latest_start))
+    if turns:
+        begins = [index for index in range(count) if index == 0 or items[index].run_id != items[index - 1].run_id]
+        fitting = next(index for index in range(count + 1) if sizes[index] <= left)
+        start = next((index for index in begins if index >= fitting), begins[-1] if begins else 0)
     while start > lower and not _allowed(items[start]):
         start -= 1
     older = items[:task] + items[lower:start] if task is not None else items[:start]
@@ -594,7 +622,8 @@ class Writer:
 class Whole:
     """The request a summary shortens: its `size` (`agent.context.Fullness`); `fixed`, the tokens of its system prompt
     and its tools; `output`, the tokens kept for its reply; `limit`, the context it is to fit; and what its messages were
-    built and measured with (`sent`, `cut`): `notes`, `given` and `pages`, a PDF page's tokens."""
+    built and measured with (`sent`, `cut`): `notes`, `given` and `pages`, a PDF page's tokens. `turns`: the cut falls
+    between runs alone (a chat's)."""
     size: contexts.Fullness
     fixed: int
     output: int
@@ -602,6 +631,7 @@ class Whole:
     notes: Any = None
     given: Any = None
     pages: int = 0
+    turns: bool = False
 
     @property
     def scale(self) -> float:
@@ -670,7 +700,7 @@ def older_part(details, found: Optional[Summary], task_id: Optional[str], whole:
     None; its tokens (`older_size`), 0 for none; the tokens it must have to be worth summarising, `WORTH` times the
     summary's cap). No model is asked."""
     made = cut(without(details, found, owner=owner), found, task_id, keep(whole.limit, whole.output, whole.fixed, share),
-               whole.scale, whole.notes, whole.given, whole.pages, owner=owner)
+               whole.scale, whole.notes, whole.given, whole.pages, owner=owner, turns=whole.turns)
     return (made, older_size(made, found, whole.scale, whole.pages) if made is not None else 0,
             WORTH * cap(whole.output, whole.limit))
 
@@ -758,9 +788,11 @@ def unsendable() -> str:
              'send.')
 
 
-__all__ = ['ASK', 'ASKED', 'BEGINS', 'Beside', 'CAP', 'CLOSING', 'Cut', 'ENDS', 'FULL', 'JOINED', 'LENGTHS',
-           'KEEP', 'NOTHING', 'OUTLINE', 'PLAN', 'PREFIX', 'REFUSED', 'STEP', 'Sent', 'Summary', 'TRIES', 'TRUNCATED', 'Unmade',
-           'WORTH', 'Way', 'Whole', 'Writer', 'ask', 'cap', 'covers', 'cut', 'early_limit', 'failed',
-           'gives_skills', 'keep', 'kept_share', 'latest', 'make', 'older_part',
-           'not_made', 'note', 'older_size', 'outline_with', 'refused_again', 'refused_alone', 'request', 'sent', 'sequences', 'share_kept', 'standing', 'still_too_large',
-           'unsendable', 'value', 'without', 'worth']
+__all__ = ['ASK', 'ASKED', 'BEGINS', 'Beside', 'CAP', 'CHAT_ASK', 'CHAT_KEEP', 'CHAT_OUTLINE',
+           'CHAT_PREFIX', 'CLOSING', 'Cut', 'ENDS', 'FULL', 'JOINED', 'LENGTHS', 'KEEP', 'NOTHING',
+           'OUTLINE', 'PLAN', 'PREFIX', 'REFUSED', 'STEP', 'Sent', 'Summary', 'TRIES', 'TRUNCATED',
+           'Unmade', 'WORTH', 'Way', 'Whole', 'Writer', 'ask', 'cap', 'covers', 'cut', 'early_limit',
+           'failed', 'gives_skills', 'keep', 'kept_share', 'latest', 'make', 'older_part', 'not_made',
+           'note', 'older_size', 'outline_with', 'refused_again', 'refused_alone', 'request', 'sent',
+           'sequences', 'share_kept', 'standing', 'still_too_large', 'unsendable', 'value', 'without',
+           'worth']

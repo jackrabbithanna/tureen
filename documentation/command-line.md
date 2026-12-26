@@ -81,7 +81,7 @@ The answer is printed on standard output as it arrives; `--no-stream` prints it 
   tureen chat --host lab --model small-model --schema shape.json "List the planets." > planets.json
   ```
 - `--tool NAME` lets the model call one of Tureen's tools, as `tureen tools list` names it. It may be given more than once. The host's web search (see [Web search by the host](chats.md#web-search-by-the-host)) is not one of them, and the command line has no switch for it. Each call the model makes is asked about on the terminal (see [Approval](#approval)). A model that cannot call tools, and an unknown tool, are refused before anything is sent.
-- `--continue ID` sends a new turn in a chat session, one a command made or one the window made: `tureen history list` gives the id. The last turn's model and system prompt are used unless given; nothing else of it is carried over. A session with a run still going is refused with status 1, and one that is not there, or not a chat, with status 2.
+- `--continue ID` sends a new turn in a chat session, one a command made or one the window made: `tureen history list` gives the id. The last turn's model and system prompt are used unless given; nothing else of it is carried over. A chat [compacted](chats.md#compact) in the window goes on from its summary. A session with a run still going is refused with status 1, and one that is not there, or not a chat, with status 2.
 
 There is no interactive chat: the window is the place for conversations, and `--continue` gives a follow-up.
 

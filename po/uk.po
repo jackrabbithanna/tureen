@@ -10959,7 +10959,7 @@ msgstr "Попередню роботу стиснуто, щоб вона вмі
 msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
 msgstr "Попередню роботу стиснуто, щоб вона вмістилася в контекст моделі: близько {0} токенів стали близько {1}."
 
-#: src/widgets/timeline.py
+#: src/widgets/chat_view.py src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "Показати підсумок"
 
@@ -10967,7 +10967,7 @@ msgstr "Показати підсумок"
 msgid "Earlier work compacted"
 msgstr "Попередню роботу стиснуто"
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/chat_view.py
 msgid "Compacting earlier work"
 msgstr "Стиснення попередньої роботи"
 
@@ -15703,7 +15703,7 @@ msgstr "Запуск цього сеансу працює або чекає на
 msgid "The plan was not cleared: {0}"
 msgstr "План не очищено: {0}"
 
-#: src/widgets/agent_view.py
+#: src/tab.ui src/widgets/agent_view.py
 msgid "Compact…"
 msgstr "Стиснути…"
 
@@ -15784,9 +15784,51 @@ msgstr "Стиснення не виконано: запуск чекає на �
 msgid "Compact was not made: the run stopped or ended before its next request."
 msgstr "Стиснення не виконано: запуск зупинено або завершено до його наступного запиту."
 
+#: src/widgets/compact_dialog.py
+msgid "Compact This Chat?"
+msgstr "Стиснути цей чат?"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
+msgstr "У тому, що надсилається моделі, старішу частину чату замінює підсумок, який пише модель. З чату нічого не вилучається."
+
+#: src/widgets/compact_dialog.py
+msgid "Pictures and PDFs in the older part are no longer sent to the model."
+msgstr "Зображення та PDF зі старішої частини більше не надсилаються моделі."
+
+#: src/widgets/compact_dialog.py
+msgid "There is too little in the earlier messages to compact."
+msgstr "У попередніх повідомленнях замало для стиснення."
+
+#: src/widgets/chat_view.py
+msgid "Earlier messages compacted"
+msgstr "Попередні повідомлення стиснуто"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The model is sent this summary in place of the messages above: about {0} tokens became about {1}."
+msgstr "Моделі надсилається цей підсумок замість повідомлень вище: близько {0} токенів стали близько {1}."
+
+#: src/widgets/timeline.py
+msgid "Compact and Try Again"
+msgstr "Стиснути й спробувати знову"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "The chat was not compacted: {0}"
+msgstr "Чат не стиснуто: {0}"
+
 #: src/engine/engine.py
-msgid "Only an agent’s session can be compacted."
-msgstr "Стиснути можна лише сеанс агента."
+msgid "A reply is on its way in this chat. Wait for it or stop it, then compact."
+msgstr "У цьому чаті надходить відповідь. Дочекайтеся її або зупиніть, а потім стискайте."
+
+#: src/engine/engine.py
+msgid "This chat waits for an answer. Answer it or stop it first, then compact."
+msgstr "Цей чат чекає на відповідь. Спершу дайте відповідь або зупиніть його, а потім стискайте."
+
+#: src/engine/engine.py
+msgid "Only a chat or an agent’s session can be compacted."
+msgstr "Стиснути можна лише чат або сеанс агента."
 
 #: src/engine/engine.py src/widgets/agent_view.py
 msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."

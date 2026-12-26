@@ -45,9 +45,20 @@
       </object>
     </child>
     <child>
-      <object class="GtkButton" id="discard_button">
-        <property name="label" translatable="yes">Discard Draft</property>
+      <object class="GtkBox">
+        <property name="spacing">6</property>
         <property name="halign">end</property>
+        <child>
+          <object class="GtkButton" id="compact_button">
+            <property name="label" translatable="yes">Compact…</property>
+            <property name="visible">False</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkButton" id="discard_button">
+            <property name="label" translatable="yes">Discard Draft</property>
+          </object>
+        </child>
       </object>
     </child>
   </template>

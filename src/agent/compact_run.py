@@ -1,5 +1,5 @@
-"""A compact between runs: an agent's session's earlier work summarised while no run of it is under way (step 15,
-WP-336). No widgets.
+"""A compact between runs: an agent's session's earlier work, or a chat's earlier turns (WP-338), summarised while no run
+of the session is under way (step 15, WP-336). No widgets.
 
 **What it is.** A run of the kind `compact` (`engine.records.COMPACT`), which `Engine.compact` starts and nothing a client
 sends can. It is given no message, so it makes no row of the session's messages and is no turn of it. Its log holds one
@@ -19,6 +19,13 @@ before a run is started (`CompactKind.look`).
 `_kept_skills`), asked for the earlier run the cut falls in, and for the skills for the last run (`_Earlier`). A plan
 document only while it is the session's still: one replaced or cleared since, by the agent or by the person, is not.
 
+**A chat's** is the same but in this: it is told what a conversation's summary holds (`agent.summary.CHAT_OUTLINE`), the cut
+falls between its turns alone (`Whole.turns`), nothing goes with it, and its next request is measured by the estimate its
+last reply's end kept (`contextEstimate`, `CompactKind._chat_whole`). Its last turn is the last whose host was asked: one
+that never reached its host is no part of the conversation. Where that turn was refused as too long, the
+context it is worked out for is the least of the one known, the one the host named and three quarters of what was sent;
+and where that turn alone is more, there is nothing to win: it would be refused again.
+
 A recipe's run is an agent's (`names.AGENT_KINDS`): its record names its tools, its settings and its profile as an
 agent's does, and its model by its recipe's roles (`recipeLayer`); its messages and its check's are the session's."""
 from dataclasses import dataclass, replace
@@ -27,7 +34,7 @@ from typing import Any, Optional
 
 from gi.repository import Gio
 
-from ..chat_run import Spent, check_target, page_figure, window_of, with_sizes
+from ..chat_run import Spent, check_target, not_asked_runs, page_figure, window_of, with_sizes
 from ..engine import events as ev
 from ..engine import records as rec
 from ..engine.names import AGENT_KINDS
@@ -36,12 +43,17 @@ from ..providers import ProviderError, RequestCancelled, carried_for
 from ..providers.base import Capabilities
 from ..records import WireOptions
 from ..settings_store import ORCHESTRATOR
+from ..pdf_text import PAGE_TOKENS
+from ..too_long import named_limit
 from ..tools.types import Caller
 from . import context as contexts
 from . import owner as owners
 from . import summary as summaries
 from .summary import KEEP
 from .loop import CONTEXT, HELD, KIND, AgentKind, kept_caller, sent_thinking, told
+
+# The kind of a chat's turns.
+CHAT = 'chat'
 
 
 class _Earlier:
@@ -75,9 +87,10 @@ class _Earlier:
 @dataclass(frozen=True)
 class Look:
     """What a compact of a session would do, from its log: `details` and the latest summary in them (`found`); the
-    session's last agent's run (`last`, its row; None for none that holds a message); its next request (`whole`); the
-    context its model is known to have (`limit`), and the model (`target`); the older part's tokens (`older`) and
-    those it must have (`least`)."""
+    session's last agent's run or a chat's last turn (`last`, its row; None for none that holds a message); its next request
+    (`whole`); the context its model is known to have (`limit`), and the model (`target`); the older part's tokens
+    (`older`) and those it must have (`least`); whether pictures or PDFs are in it (`attached`), which are not sent once
+    it is summarised; and whether the last turn of a chat was `refused` as too long."""
     details: dict
     found: Optional[summaries.Summary]
     last: Optional[dict]
@@ -86,6 +99,12 @@ class Look:
     target: Optional[dict] = None
     older: int = 0
     least: int = 0
+    attached: bool = False
+    refused: bool = False
+
+    @property
+    def chat(self) -> bool:
+        return self.last is not None and self.last['kind'] == CHAT
 
     @property
     def worth(self) -> bool:
@@ -99,7 +118,7 @@ class Look:
 
 
 class CompactKind(RunKind):
-    """The run that compacts an agent's session (see the module)."""
+    """The run that compacts an agent's session or a chat (see the module)."""
     name = rec.COMPACT
     session_kind = KIND
     steerable = False
@@ -130,20 +149,27 @@ class CompactKind(RunKind):
         context.on_cancel(cancel)
         not_asked = ev.tureen_metadata(asked=False)
         context.spent(None, not_asked)  # a stop before the host is asked says so
+        own = look.target is not None and all(look.target[key] == target[key] for key in ('hostId', 'model'))
+        asked = _load_options(last['request']) if own else WireOptions()  # another model is loaded as its own settings say
         try:
-            _host, connection, _sees, details = check_target(self.app, target, WireOptions(), cancellable=cancel)
-            wire, sizes = with_sizes(self.app, connection, target['model'], details, WireOptions(), context.settings)
+            _host, connection, _sees, details = check_target(self.app, target, asked, cancellable=cancel)
+            wire, sizes = with_sizes(self.app, connection, target['model'], details, asked, context.settings)
         except RequestCancelled:
             context.check()
             return context.cancelled(None, not_asked)
         except (ValueError, ProviderError) as exc:
             return context.fail(str(exc), metadata=not_asked)
         limit = window_of(connection, details, wire.options, sizes).limit
-        if limit is None and look.target is not None and all(look.target[key] == target[key] for key in ('hostId', 'model')):
-            limit = look.limit  # the session's own model, whose host said its context as the last run asked it
+        if own:
+            # The session's own model, whose host said its context as the last run asked it; or refused as much.
+            if look.refused:
+                limit = look.whole.limit if limit is None else min(limit, look.whole.limit)
+            elif limit is None:
+                limit = look.limit
         spent = Spent()
         by = summaries.Writer(connection, target['model'], details, wire, sent_thinking(False, details), spent, limit)
-        made = summaries.make(self.app, context, look.details, look.found, None, _early(look.whole), self.way(context.request, look),
+        made = summaries.make(self.app, context, look.details, look.found, None, _early(look.whole),
+                              self.way(context.request, look),
                               by, cancel, lambda cut, fits: self._beside(context, look, last, cut, fits), hold=context.keeping)
         if made is None or made is summaries.NOTHING:
             return context.finish(usage=spent.usage(), metadata=spent.metadata())
@@ -153,19 +179,21 @@ class CompactKind(RunKind):
 
     @staticmethod
     def way(record: dict, look: Look) -> summaries.Way:
-        """How the compact of `record` summarises: its outline, else an agent's run's, with the person's words after it;
+        """How the compact of `record` summarises: its outline, else an agent's run's or a chat's, with the person's words after it;
         the share it keeps, else its reason's (`agent.summary.share_kept`) by the settings the session's last run had;
         its reason."""
-        outline = summaries.outline_with(record.get('outline') or summaries.OUTLINE, record.get('keepWords'))
+        own, ask, keep = ((summaries.CHAT_OUTLINE, summaries.CHAT_ASK, summaries.CHAT_KEEP) if look.chat else
+                          (summaries.OUTLINE, summaries.ASK, summaries.KEEP))
+        outline = summaries.outline_with(record.get('outline') or own, record.get('keepWords'), keep)
         settings = (look.last or {}).get('request', {}).get('settings') or {}
         reason = record.get('reason') or summaries.ASKED
         share = record['share'] if 'share' in record else summaries.share_kept(
             reason, {key: item['value'] for key, item in settings.items()})
-        return summaries.Way(outline, summaries.ASK, share, reason)
+        return summaries.Way(outline, ask, share, reason)
 
     @staticmethod
     def writer(look: Look) -> Optional[dict]:
-        """The model a compact the person asked for is written by: the one the session's last agent's run asked; None
+        """The model a compact the person asked for is written by: the one the session's last agent's run, or the chat's last turn, asked; None
         where none did. The one place it is chosen."""
         return look.target
 
@@ -173,15 +201,75 @@ class CompactKind(RunKind):
         """What the compact of `record` would do (`Look`), from the session's `details` (`RunStore.context_details`) and
         the logs in `runs`, the run store. Nothing is written and no host asked."""
         found = summaries.latest(details)
-        rows = [row for row in map(runs.get_run, details['runs']) if row is not None and row['kind'] in AGENT_KINDS]
+        rows = [row for row in map(runs.get_run, details['runs'])
+                if row is not None and (row['kind'] in AGENT_KINDS or row['kind'] == CHAT)]
         if not rows:
             return Look(details, found, None)
         last = rows[-1]
+        if last['kind'] == CHAT:
+            unasked = not_asked_runs(details)
+            rows = [row for row in rows if row['id'] not in unasked]
+            return self._look_chat(record, details, found, rows, runs) if rows else Look(details, found, None)
         found = summaries.standing(found, lambda: runs.plan_document_cleared(last['session_id']))
         whole, limit, target = self._whole(details, found, rows, runs)
         made = Look(details, found, last, whole, limit, target)
-        _cut, older, least = summaries.older_part(details, found, None, _early(whole), self.way(record, made).share)
-        return Look(details, found, last, whole, limit, target, older, least)
+        cut, older, least = summaries.older_part(details, found, None, _early(whole), self.way(record, made).share)
+        return replace(made, older=older, least=least, attached=_attached(cut))
+
+    def _look_chat(self, record: dict, details: dict, found, rows: list, runs: Any) -> Look:
+        """`look` of a chat, whose turns that asked their host are `rows`."""
+        whole, limit, target, refused = self._chat_whole(details, found, rows, runs)
+        made = Look(details, found, rows[-1], whole, limit, target, refused=refused)
+        cut, older, least = summaries.older_part(details, found, None, _early(whole), self.way(record, made).share)
+        if refused and cut is not None:
+            messages = [item.message for item in cut.kept if item.run_id == rows[-1]['id']]
+            if whole.fixed + contexts.estimate(messages, page_tokens=whole.pages) * whole.scale > whole.limit:
+                older = 0  # the refused turn alone is too large
+        return replace(made, older=older, least=least, attached=_attached(cut))
+
+    def _chat_whole(self, details, found, rows, runs) -> tuple:
+        """(a chat's next request as a summary shortens it, the context of the model its last turn asked, None where not
+        known, that model, whether that turn was refused as too long). A turn's own passages are no other's: they are
+        counted only where it was refused, and may be sent again."""
+        target = {key: rows[-1]['request']['target'][key] for key in ('hostId', 'model')}
+        pages, given = self._sent_to(target, None)
+        pages = pages or PAGE_TOKENS  # a model that reads no PDF is sent its text
+
+        def size(details, found) -> int:
+            messages = [item.message for item in summaries.sent(summaries.without(details, found), None, given=given)]
+            if found is not None:
+                messages.insert(0, summaries.note(found.text, found.truncated, prefix=summaries.CHAT_PREFIX))
+            return contexts.estimate(messages, page_tokens=pages)
+        now = size(details, found)
+        measured = _chat_measured(rows, runs)
+        fixed, scale, output, limit, refused = 0, 1.0, 0, None, False
+        if measured is not None:
+            ours, at = measured
+            estimate = ours['contextEstimate']
+            parts, output = estimate['parts'], estimate.get('output_allowance') or 0
+            refused = ours.get('tooLong') is True and at[0] == rows[-1]['id']
+            loads = _load_options(rows[-1]['request']).options
+            before_last = next(row['request'] for row in rows if row['id'] == at[0])
+            same = all(before_last['target'][key] == target[key] for key in target) \
+                and _load_options(before_last).options == loads
+            limit = estimate.get('explicit_context') if same else loads.get('num_ctx')
+            passages = parts.get('retrieval') or 0
+            fixed = parts['system'] + parts['tools_schema'] + (passages if refused else 0)
+            used = max(estimate['text_tokens'], (ours.get('metrics') or {}).get('prompt_eval_count') or 0) \
+                - (0 if refused else passages)
+            if refused:
+                named = named_limit(ours.get('error'))
+                used = max(used, named or 0)  # the host counted at least as much; a context set or assumed says nothing of it
+                limit = min((each for each in (limit, named) if each), default=None)
+            before = _before(details, *at)
+            then = size(before, summaries.latest(before))
+            scale = max(1.0, (used - fixed) / then) if then > 0 else 1.0
+        used = fixed + int(now * scale)
+        most = limit if limit is not None else used + output
+        if refused:
+            most = min(most, fixed + (used - fixed) * 3 // 4)
+        size_now = contexts.Fullness(used, most if refused else limit, output, fixed + now)
+        return summaries.Whole(size_now, fixed, output, most, None, given, pages, turns=True), limit, target, refused
 
     def _whole(self, details, found, rows, runs) -> tuple:
         """(the session's next request as a summary shortens it, the context of the model it was last measured for, None
@@ -275,7 +363,9 @@ class CompactKind(RunKind):
 
     def _beside(self, context, look: Look, row: dict, cut, fits) -> summaries.Beside:
         """The plan, the plan document and the skills that go with the summary, as an agent's run keeps them; `row` is
-        the session's last agent's run."""
+        the session's last agent's run. A chat's has none."""
+        if look.chat:
+            return summaries.Beside()
         runs, agent = self.app.engine.run_store, self.agent
         last = _Earlier(context, row, runs.read_events(row['id']))
         inside = cut.task_id or cut.kept[0].run_id  # the run the cut falls in, or before
@@ -290,6 +380,39 @@ class CompactKind(RunKind):
         skills = agent._kept_skills(last, reads, look.details, cut, look.found,
                                     lambda skills: fits(summaries.Beside(plan, document, skills)))
         return summaries.Beside(plan, document, skills, {HELD: held} if held is not None else {})
+
+
+def _chat_measured(rows: list, runs: Any) -> Optional[tuple]:
+    """(what the newest reply's end that kept its request's estimate says, where that reply began: its run's id and the
+    sequence) of a chat's turns `rows`; None for none."""
+    for row in reversed(rows):
+        begun, found = {}, None
+        for item in runs.read_events(row['id']):
+            event = item['event']
+            if event['type'] == ev.TEXT_MESSAGE_START:
+                begun[event['messageId']] = item['sequence']
+            elif event['type'] == ev.TEXT_MESSAGE_END:
+                ours = (event.get('metadata') or {}).get(ev.TUREEN) or {}
+                if isinstance(ours.get('contextEstimate'), dict):
+                    found = ours, (row['id'], begun[event['messageId']])
+        if found is not None:
+            return found
+    return None
+
+
+def _load_options(request: dict) -> WireOptions:
+    """What the `request` of a run says of how its model is loaded: its context size and how long it stays loaded, which a
+    summary's request to the same model is sent too, so that a host that sets them per request (Ollama) neither loads it
+    anew nor cuts what was fitted to that size. Not its sampling, its output cap, its format, its thinking or its tools:
+    those are of the turn's reply. An agent's record holds neither: its model's size is the settings' (`with_sizes`)."""
+    options = request.get('options') or {}
+    return WireOptions(options={'num_ctx': options['num_ctx']} if options.get('num_ctx') else {},
+                       keep_alive=request.get('keepAlive'))
+
+
+def _attached(cut) -> bool:
+    """Whether the older part of `cut` holds pictures or PDFs."""
+    return cut is not None and any(item.message.get(key) for item in cut.older for key in ('images', 'documents'))
 
 
 def _early(whole: summaries.Whole) -> summaries.Whole:

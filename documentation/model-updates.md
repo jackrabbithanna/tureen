@@ -371,6 +371,13 @@ These rules hold for the whole task:
 - **Check:** none: changed when a host type is added.
 - **Held by:** `tests/test_agent_summary.py`.
 
+**`chat-summary-outline`: what a chat's summary holds.** `src/agent/summary.py`: `CHAT_OUTLINE`, `CHAT_ASK`, `CHAT_KEEP`, `CHAT_PREFIX`
+- **Holds:** what the model that compacts a chat is told to write, in English: the headings, what must not be lost first; the line before the older messages; how the person's words on what to keep follow; and the first line of the note the chat's model is then sent, which says "conversation" where an agent's says "work" (`PREFIX`).
+- **When stale:** a model writes a summary that loses names and figures, answers the user instead, or runs to its length limit.
+- **A decision:** the words.
+- **Check:** compact a long chat on a small model and read the summary under **Show the summary**. Free on a model of one's own.
+- **Held by:** `tests/test_compact_chat.py`; the user's page [Chats and responses](chats.md#compact).
+
 **`host-search-most`: searches a request may make.** `src/settings_policy.py`: `DEFAULT_HOST_SEARCHES`
 - **Holds:** five, the default of a setting, whose help repeats it in all 14 catalogues.
 - **When stale:** never by a model; a host's own most may change.

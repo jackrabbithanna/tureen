@@ -226,6 +226,25 @@ def summary_words(value: Any) -> str:
     return said
 
 
+def summary_of(root: Any) -> Optional[dict]:
+    """The record of the last summary in a run (`root`, its item as the reader has it), or None."""
+    from .engine import events as ev
+    found = None
+    for item in walk(root):
+        value = item.fields.get('value')
+        if item.fields.get('name') == ev.SUMMARY and isinstance(value, dict):
+            found = value
+    return found
+
+
+def marker_words(value: dict) -> str:
+    """What the marker of a chat's summary (its record) says above the first turn still sent word for word."""
+    tokens = value.get('tokens') or {}
+    said = _('The model is sent this summary in place of the messages above: about {0} tokens became about {1}.').format(
+        f"{tokens.get('summarised') or 0:,}", f"{tokens.get('summary') or 0:,}")
+    return said + '\n' + _('The summary was cut off at its length limit.') if value.get('truncated') is True else said
+
+
 def cost_words(known, unknown: bool) -> str:
     """What runs cost, in words: the amount known, in US dollars, and whether some of it is not known."""
     from .model_summary import amount

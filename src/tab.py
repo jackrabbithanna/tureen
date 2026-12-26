@@ -1,5 +1,5 @@
 """The editor a chat, a single response and a comparison share: the composer, its connection, the options
-panel, the sources, the context estimate and Discard Draft. It sends nothing and stores nothing: its owner
+panel, the sources, the context estimate, Compact… (a chat's alone, which shows it) and Discard Draft. It sends nothing and stores nothing: its owner
 reads it, keeps its draft (`draft`, a DraftController the owner makes) and sends."""
 from gettext import gettext as _, ngettext
 import copy
@@ -26,6 +26,7 @@ class ChatEditor(Gtk.Box):
     options_box: Gtk.Box = Gtk.Template.Child()
     context_expander: Gtk.Expander = Gtk.Template.Child()
     context_label: Gtk.Label = Gtk.Template.Child()
+    compact_button: Gtk.Button = Gtk.Template.Child()
     discard_button: Gtk.Button = Gtk.Template.Child()
 
     def __init__(self, context, mode: str, discover_models=True, **kwargs: Any) -> None:

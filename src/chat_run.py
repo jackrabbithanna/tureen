@@ -12,6 +12,10 @@ The messages are the run store's derived rows; what the rows leave out (thinking
 which results a stop wrote, which runs never reached their host) comes from one bounded read of the logs
 (`RunStore.context_details`), never from folding them.
 
+A chat that was compacted (step 15, WP-338, `agent.compact_run`) is sent the summary in place of the turns it stands for,
+then the turns after them as they are (`sent_messages`); one that never was, what it always was. A turn the summary tells of
+that is made again or edited takes the summary with it (`summary_holds`).
+
 A run that ends before its host is asked (a check fails, its search is given up, it is stopped meanwhile) says
 so on the event that closes it (`asked: false` under Tureen's key), and its messages are never sent again: as
 before, nothing of such a turn was kept.
@@ -562,6 +566,20 @@ def summary_holds(value, runs) -> bool:
     message ever."""
     named = [*(value.get('runs') or ()), *([value['taskId']] if value.get('taskId') else ())]
     return all(run_id in runs for run_id in named)
+
+
+def sent_messages(details, run_id=None, joined=False):
+    """(the messages a turn is sent after what its session holds, as `context_of` gives them, what the search of the run
+    `run_id` found): from the latest summary that still holds (`agent.summary.latest`) onward, that summary first, else all of
+    them. `joined` marks the summary to be joined to the user's message after it, for a host whose templates may refuse
+    two in a row (`agent.summary.JOINED`); `cleared` says whether the session's plan document stands cleared
+    (`agent.summary.standing`)."""
+    from .agent import summary as summaries  # the engine's side alone, and it reads this module
+    found = summaries.latest(details)
+    messages, retrieval = context_of(summaries.without(details, found), run_id)
+    if found is not None:
+        messages.insert(0, summaries.note(found.text, found.truncated, joined, prefix=summaries.CHAT_PREFIX))
+    return messages, retrieval
 
 
 def _makers(details):
@@ -1180,19 +1198,33 @@ def _transcribed(tree, items, encoded, reply, custom, messages, names, agent) ->
                         _transcribed(tree, child['children'], encoded, reply, custom, messages, names, child)
 
 
+def summary_message(fields):
+    """A summary of earlier work, or of earlier turns, as export writes it, in its place: its text, and the rest of its
+    record (`agent.summary`); None for any other custom event."""
+    value = fields.get('value')
+    if fields.get('name') != ev.SUMMARY or not isinstance(value, dict):
+        return None
+    return dict(role='summary', content=value.get('text') if isinstance(value.get('text'), str) else '',
+                summary={key: item for key, item in value.items() if key != 'text'})
+
+
 def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
     """What export writes of a chat session: its title, its system prompt and options as its last turn sent
-    them, and each turn whose host was asked as the messages the chat kept, its images as base64. `runs` are
+    them, and each turn whose host was asked as the messages the chat kept, its images as base64, and each summary of a
+    compact where it was made (role `summary`), the messages it stands for still there. `runs` are
     the session's runs as `read_session` gives them. A turn another took the place of (`reader.replaced_runs`) is
-    written too, each of its messages marked `replacedBy` with the id of the run that replaced it; the Markdown file
-    leaves such messages out (`export.export_markdown`)."""
+    written too, each of its messages marked `replacedBy` with the id of the run that replaced it, and so is a summary
+    that tells of such a turn, which no request is sent any more (`summary_holds`); the Markdown file leaves such
+    messages out (`export.export_markdown`)."""
     encoded = encoder(read_artifact)
     messages, record = [], {}
     readers = rd.SessionReader.fold(runs)
     replaced = rd.replaced_runs(readers)
     for tree in _asked_trees(readers):
-        record = tree['fields'].get('request') or {}
-        settings = settings_from_record(record)
+        own = tree['fields'].get('request') or {}
+        if own.get('kind') != rec.COMPACT:  # which has no system prompt and no options of the chat's
+            record = own
+        settings = settings_from_record(own)
         target = settings.target or ModelTarget()
         # The name the host had when the turn was sent, or, for a turn that did not keep it, its name now.
         details = RequestSettings(ModelTarget(target.host_id, target.url, target.model,
@@ -1200,11 +1232,18 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
                                               else host_name(target.host_id)), settings.wire).api_details()
         made = transcript(tree, encoded, lambda text, thinking, metadata, model=target.model, details=details: dict(
             role='assistant', model=model, content=text, thinking_content=thinking, api_details=details,
-            response_metadata=metadata))
+            response_metadata=metadata), summary_message)
         by = replaced.get(tree['fields'].get('taskId'))
         if by is not None:
             for message in made:
                 message['replacedBy'] = by
+        for message in made:
+            if message['role'] == 'summary':
+                told = message['summary']
+                gone = next((replaced[each] for each in (*(told.get('runs') or ()), told.get('taskId')) if each in replaced),
+                            None)
+                if gone is not None:
+                    message['replacedBy'] = gone
         messages += made
     settings = settings_from_record(record)
     return dict(id=session['id'], title=session['title'], kind='chat', created_at=session['created_at'],
@@ -1941,6 +1980,7 @@ class ChatKind(RunKind):
                 claim.release()
 
     def _run(self, context):
+        from .agent import summary as summaries  # the engine's side alone, as are these
         from .tools import finding, starting  # the engine's side alone: the window's process never loads them
         from .tools.executor import spent_by
         app, record = self.app, context.request
@@ -2012,7 +2052,9 @@ class ChatKind(RunKind):
         window = window_of(connection, details, wire.options, sizes)
         sending = dataclasses.replace(sending, options=wire.options)
         caller = Caller(record['target']['hostId'], model, sees, window.limit)
-        said, retrieval = context_of(context.context_details(), context.task_id)
+        # Of a chat that was compacted, from its summary on.
+        joined = connection.kind in summaries.JOINED
+        said, retrieval = sent_messages(context.context_details(), context.task_id, joined)
         if first_ask and knowledge.get('enabled') and choice != WITHOUT:
             retrieval = self._search(context, knowledge, settings.view.query_override, parts, cancel)
             if isinstance(retrieval, str):
@@ -2059,7 +2101,7 @@ class ChatKind(RunKind):
                 context.check()
                 log.exception('Chat %s: the answer could not be written', context.task_id)
                 return context.fail(str(exc) or _('Error occurred.'))
-            said = context_of(context.context_details(), context.task_id)[0]
+            said = sent_messages(context.context_details(), context.task_id, joined)[0]
 
     def _search(self, context, knowledge, override, parts, cancel):
         """Search the sources: the call is written before it is made, its result or its error after. Returns

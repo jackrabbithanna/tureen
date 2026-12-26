@@ -10983,7 +10983,7 @@ msgstr "Le travail précédent a été compacté pour tenir dans le contexte du 
 msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
 msgstr "Le travail précédent a été compacté pour tenir dans le contexte du modèle : environ {0} jetons sont devenus environ {1}."
 
-#: src/widgets/timeline.py
+#: src/widgets/chat_view.py src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "Afficher le résumé"
 
@@ -10991,7 +10991,7 @@ msgstr "Afficher le résumé"
 msgid "Earlier work compacted"
 msgstr "Travail précédent compacté"
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/chat_view.py
 msgid "Compacting earlier work"
 msgstr "Compactage du travail précédent en cours"
 
@@ -15685,7 +15685,7 @@ msgstr "Une exécution de cette session travaille ou attend une réponse. Arrêt
 msgid "The plan was not cleared: {0}"
 msgstr "Le plan n’a pas été effacé : {0}"
 
-#: src/widgets/agent_view.py
+#: src/tab.ui src/widgets/agent_view.py
 msgid "Compact…"
 msgstr "Compacter…"
 
@@ -15766,9 +15766,51 @@ msgstr "Le compactage n’a pas été fait : l’exécution attend une réponse.
 msgid "Compact was not made: the run stopped or ended before its next request."
 msgstr "Le compactage n’a pas été fait : l’exécution a été arrêtée ou s’est terminée avant sa prochaine requête."
 
+#: src/widgets/compact_dialog.py
+msgid "Compact This Chat?"
+msgstr "Compacter cette discussion ?"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
+msgstr "Dans ce qui est envoyé au modèle, la partie la plus ancienne de la discussion est remplacée par un résumé que le modèle écrit. Rien n’est retiré de la discussion."
+
+#: src/widgets/compact_dialog.py
+msgid "Pictures and PDFs in the older part are no longer sent to the model."
+msgstr "Les images et les PDF de la partie la plus ancienne ne sont plus envoyés au modèle."
+
+#: src/widgets/compact_dialog.py
+msgid "There is too little in the earlier messages to compact."
+msgstr "Il y a trop peu à compacter dans les messages précédents."
+
+#: src/widgets/chat_view.py
+msgid "Earlier messages compacted"
+msgstr "Messages précédents compactés"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The model is sent this summary in place of the messages above: about {0} tokens became about {1}."
+msgstr "Le modèle reçoit ce résumé à la place des messages ci-dessus : environ {0} jetons sont devenus environ {1}."
+
+#: src/widgets/timeline.py
+msgid "Compact and Try Again"
+msgstr "Compacter et réessayer"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "The chat was not compacted: {0}"
+msgstr "La discussion n’a pas été compactée : {0}"
+
 #: src/engine/engine.py
-msgid "Only an agent’s session can be compacted."
-msgstr "Seule la session d’un agent peut être compactée."
+msgid "A reply is on its way in this chat. Wait for it or stop it, then compact."
+msgstr "Une réponse est en cours dans cette discussion. Attendez-la ou arrêtez-la, puis compactez."
+
+#: src/engine/engine.py
+msgid "This chat waits for an answer. Answer it or stop it first, then compact."
+msgstr "Cette discussion attend une réponse. Répondez-lui ou arrêtez-la d’abord, puis compactez."
+
+#: src/engine/engine.py
+msgid "Only a chat or an agent’s session can be compacted."
+msgstr "Seule une discussion ou la session d’un agent peut être compactée."
 
 #: src/engine/engine.py src/widgets/agent_view.py
 msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."

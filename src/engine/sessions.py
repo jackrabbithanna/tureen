@@ -131,11 +131,13 @@ class SessionCalls(own.Part):
                               **({'nextCursor': following} if following else {})))
 
     def session_context(self, params: Any) -> dict:
-        """`sessions/context`: the messages a chat's next turn is sent after, as its run reads them, for an
-        estimate of the context it uses; images by artifact id."""
-        from ..chat_run import context_of
+        """`sessions/context`: the messages a chat's next turn is sent after, as its run reads them (a compacted chat's, from
+        its summary on), for an estimate of the context it uses; images by artifact id."""
+        from ..chat_run import context_of, sent_messages
         params = own.params('sessions/context', self._in(params))
-        messages, _found = context_of(self.run_store.context_details(params['contextId']))
+        session = self.run_store.get_session(params['contextId'])
+        read = sent_messages if session is not None and session['kind'] == 'chat' else context_of
+        messages, _found = read(self.run_store.context_details(params['contextId']))
         return self._out({'messages': [own.context_message(message) for message in messages]})
 
     def session_plan(self, params: Any) -> dict:

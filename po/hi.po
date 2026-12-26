@@ -10877,7 +10877,7 @@ msgstr "पहले के काम को मॉडल के संदर्
 msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
 msgstr "पहले के काम को मॉडल के संदर्भ में समाने के लिए कॉम्पैक्ट किया गया: लगभग {0} टोकन लगभग {1} बन गए।"
 
-#: src/widgets/timeline.py
+#: src/widgets/chat_view.py src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "सारांश दिखाएँ"
 
@@ -10885,7 +10885,7 @@ msgstr "सारांश दिखाएँ"
 msgid "Earlier work compacted"
 msgstr "पहले का काम कॉम्पैक्ट किया गया"
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/chat_view.py
 msgid "Compacting earlier work"
 msgstr "पहले का काम कॉम्पैक्ट किया जा रहा है"
 
@@ -15579,7 +15579,7 @@ msgstr "इस सत्र का एक रन काम कर रहा ह�
 msgid "The plan was not cleared: {0}"
 msgstr "योजना साफ़ नहीं की गई: {0}"
 
-#: src/widgets/agent_view.py
+#: src/tab.ui src/widgets/agent_view.py
 msgid "Compact…"
 msgstr "कॉम्पैक्ट करें…"
 
@@ -15660,9 +15660,51 @@ msgstr "कॉम्पैक्ट नहीं किया गया: रन 
 msgid "Compact was not made: the run stopped or ended before its next request."
 msgstr "कॉम्पैक्ट नहीं किया गया: रन अपने अगले अनुरोध से पहले रुक गया या समाप्त हो गया।"
 
+#: src/widgets/compact_dialog.py
+msgid "Compact This Chat?"
+msgstr "यह चैट कॉम्पैक्ट करें?"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
+msgstr "मॉडल को जो भेजा जाता है, उसमें चैट के पुराने भाग की जगह मॉडल का लिखा सारांश आ जाता है। चैट से कुछ नहीं हटाया जाता।"
+
+#: src/widgets/compact_dialog.py
+msgid "Pictures and PDFs in the older part are no longer sent to the model."
+msgstr "पुराने भाग की तस्वीरें और PDF अब मॉडल को नहीं भेजी जातीं।"
+
+#: src/widgets/compact_dialog.py
+msgid "There is too little in the earlier messages to compact."
+msgstr "पहले के संदेशों में कॉम्पैक्ट करने के लिए बहुत कम है।"
+
+#: src/widgets/chat_view.py
+msgid "Earlier messages compacted"
+msgstr "पहले के संदेश कॉम्पैक्ट किए गए"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The model is sent this summary in place of the messages above: about {0} tokens became about {1}."
+msgstr "मॉडल को ऊपर के संदेशों की जगह यह सारांश भेजा जाता है: लगभग {0} टोकन लगभग {1} बन गए।"
+
+#: src/widgets/timeline.py
+msgid "Compact and Try Again"
+msgstr "कॉम्पैक्ट करके फिर से प्रयास करें"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "The chat was not compacted: {0}"
+msgstr "चैट कॉम्पैक्ट नहीं की गई: {0}"
+
 #: src/engine/engine.py
-msgid "Only an agent’s session can be compacted."
-msgstr "केवल एजेंट का सत्र कॉम्पैक्ट किया जा सकता है।"
+msgid "A reply is on its way in this chat. Wait for it or stop it, then compact."
+msgstr "इस चैट में एक उत्तर आ रहा है। उसकी प्रतीक्षा करें या उसे रोकें, फिर कॉम्पैक्ट करें।"
+
+#: src/engine/engine.py
+msgid "This chat waits for an answer. Answer it or stop it first, then compact."
+msgstr "यह चैट उत्तर की प्रतीक्षा में है। पहले उसका उत्तर दें या उसे रोकें, फिर कॉम्पैक्ट करें।"
+
+#: src/engine/engine.py
+msgid "Only a chat or an agent’s session can be compacted."
+msgstr "केवल चैट या एजेंट का सत्र कॉम्पैक्ट किया जा सकता है।"
 
 #: src/engine/engine.py src/widgets/agent_view.py
 msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."

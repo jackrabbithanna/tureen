@@ -10686,7 +10686,7 @@ msgstr "已压缩之前的工作，以便放入模型的上下文。"
 msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
 msgstr "已压缩之前的工作，以便放入模型的上下文：约 {0} 个令牌变为约 {1} 个。"
 
-#: src/widgets/timeline.py
+#: src/widgets/chat_view.py src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "显示总结"
 
@@ -10694,7 +10694,7 @@ msgstr "显示总结"
 msgid "Earlier work compacted"
 msgstr "已压缩之前的工作"
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/chat_view.py
 msgid "Compacting earlier work"
 msgstr "正在压缩之前的工作"
 
@@ -15346,7 +15346,7 @@ msgstr "此会话有一个运行正在工作或等待回答。请先停止它或
 msgid "The plan was not cleared: {0}"
 msgstr "计划未清除：{0}"
 
-#: src/widgets/agent_view.py
+#: src/tab.ui src/widgets/agent_view.py
 msgid "Compact…"
 msgstr "压缩…"
 
@@ -15427,9 +15427,51 @@ msgstr "未进行压缩：运行正在等待回答。"
 msgid "Compact was not made: the run stopped or ended before its next request."
 msgstr "未进行压缩：运行在其下一个请求之前已停止或结束。"
 
+#: src/widgets/compact_dialog.py
+msgid "Compact This Chat?"
+msgstr "压缩此聊天？"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
+msgstr "在发送给模型的内容中，聊天的较早部分会由模型撰写的总结代替。聊天中不会移除任何内容。"
+
+#: src/widgets/compact_dialog.py
+msgid "Pictures and PDFs in the older part are no longer sent to the model."
+msgstr "较早部分中的图片和 PDF 不再发送给模型。"
+
+#: src/widgets/compact_dialog.py
+msgid "There is too little in the earlier messages to compact."
+msgstr "之前的消息内容太少，无需压缩。"
+
+#: src/widgets/chat_view.py
+msgid "Earlier messages compacted"
+msgstr "已压缩之前的消息"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The model is sent this summary in place of the messages above: about {0} tokens became about {1}."
+msgstr "发送给模型的是此总结，代替上面的消息：约 {0} 个令牌变为约 {1} 个。"
+
+#: src/widgets/timeline.py
+msgid "Compact and Try Again"
+msgstr "压缩并重试"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "The chat was not compacted: {0}"
+msgstr "聊天未压缩：{0}"
+
 #: src/engine/engine.py
-msgid "Only an agent’s session can be compacted."
-msgstr "只能压缩代理的会话。"
+msgid "A reply is on its way in this chat. Wait for it or stop it, then compact."
+msgstr "此聊天正在回复。请等待回复完成或将其停止，然后再压缩。"
+
+#: src/engine/engine.py
+msgid "This chat waits for an answer. Answer it or stop it first, then compact."
+msgstr "此聊天正在等待回答。请先回答或停止它，然后再压缩。"
+
+#: src/engine/engine.py
+msgid "Only a chat or an agent’s session can be compacted."
+msgstr "只能压缩聊天或代理的会话。"
 
 #: src/engine/engine.py src/widgets/agent_view.py
 msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
