@@ -725,7 +725,7 @@ class RoundTripTests(ImportCase):
                                    'containedFolders': [{'path': self.tools, 'write': False}]})
         engine.add_server({'name': 'remote-search', 'transport': 'http', 'url': 'https://mcp.example.invalid/mcp',
                            'headers': {'X-Plain': 'yes'}, 'trust': 'ask_writes', 'callSeconds': 30, 'roots': True,
-                           'isEnabled': False})
+                           'isEnabled': False, 'clientId': 'tureen-here'})
         rules = self.db.rules
         rules.add('tool', tool='generate_text', host_id=studio['id'], model='rule-model', added_by='preferences')
         rules.add('mcp_tool', effect='deny', profile='mcp', tool='search', server_id=local['id'])
@@ -882,6 +882,34 @@ class ServerChangeTests(ImportCase):
         self.assertEqual(self.rows(), before)
         self.assertEqual(sorted(self.keys.server_secrets.values()), sorted([ENV_SECRET, FOLDER_SECRET]))
         self.assertNotIn(ENV_SECRET, json.dumps([made, done]))
+
+    def test_a_client_secret_is_kept_with_its_id_and_never_taken_from_a_file(self):
+        """WP-357: a client secret here stays while the file gives its id, goes with another, never goes to another
+        address, and is named where there is none here."""
+        self.on({'name': 'remote', 'transport': 'http', 'url': 'https://mcp.example.invalid/a', 'clientId': 'mine',
+                 'clientSecret': {'secret': ENV_SECRET}})
+        document = self.document()
+        self.assertEqual(self.entry(document, 'remote')['clientSecret'], MARKER)
+        self.assertNotIn(ENV_SECRET, json.dumps(document))
+        self.entry(document, 'remote')['callSeconds'] = 99
+        document['mcpServers'].append(dict(self.entry(document, 'remote'), name='fresh'))
+        waiting = {change['named']['name']: change for change in self.imported(document)['waiting']}
+        self.assertNotIn('clientSecret', waiting['remote']['becomes'])
+        self.assertNotIn('clientSecret', waiting['fresh']['becomes'])
+        self.assertIn('Client Secret', ' '.join(waiting['fresh']['notes']))
+        document = self.document()
+        self.entry(document, 'remote')['url'] = 'https://elsewhere.example.invalid/a'
+        change, = self.imported(document)['waiting']
+        self.assertFalse(change['importable'])
+        self.assertIn('Client Secret', change['reason'])
+        document = self.document()
+        self.entry(document, 'remote')['clientId'] = 'theirs'
+        made = self.imported(document)
+        change, = made['waiting']
+        self.assertEqual((change['now']['clientSecret'], change['becomes']['clientSecret']), (MARKER, None))
+        self.assertEqual(self.confirmed(made['importId'], [change['id']])['refused'], [])
+        self.assertEqual((self.rows()['remote']['client_id'], self.rows()['remote']['client_secret']), ('theirs', None))
+        self.assertEqual(self.keys.server_secrets, {})
 
     def test_a_change_of_a_server_that_is_on_switches_it_off_along_one_address_too(self):
         self.on({'name': 'remote', 'transport': 'http', 'url': 'https://mcp.example.invalid/a',

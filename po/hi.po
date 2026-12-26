@@ -12240,11 +12240,6 @@ msgstr "सर्वर {name} ने {address} पर उत्तर नही
 
 #: src/mcp/client_http.py
 #, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "सर्वर {name} साइन इन (OAuth) माँगता है, जो Tureen अभी नहीं करता।"
-
-#: src/mcp/client_http.py
-#, python-brace-format
 msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
 msgstr "सर्वर {name} ने कनेक्शन अस्वीकार किया (HTTP 401): उसका टोकन नहीं है या गलत है।"
 
@@ -17407,3 +17402,197 @@ msgstr "उद्धृत"
 #: src/widgets/citation_popover.py
 msgid "The quoted words are cut here."
 msgstr "उद्धृत शब्द यहाँ काट दिए गए हैं।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "{site} ने साइन-इन अस्वीकार किया: {error}।"
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "एक त्रुटि"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "सर्वर {name} अपना वर्णन अपने पते के बजाय किसी दूसरे पते से करता है, इसलिए उसमें साइन इन नहीं किया गया।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "सर्वर {name} नहीं बताता कि उसमें साइन इन कहाँ करना है।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "{site} पर कुछ भी नहीं बताता कि वहाँ साइन इन कैसे करना है।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "{site} स्वयं को किसी दूसरे साइन-इन सर्वर के रूप में बताता है, इसलिए उसका उपयोग नहीं किया गया।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "{site} नहीं बताता कि वह साइन-इन को PKCE (S256) से सुरक्षित रखता है, इसलिए उसका उपयोग नहीं किया गया।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "{site} ने ऐसा उत्तर दिया जिसे Tureen स्वीकार नहीं करता।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "{site} ने Tureen को पंजीकृत करने से इनकार किया: {error}।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "ब्राउज़र में आया उत्तर {site} से नहीं था, इसलिए साइन-इन समाप्त कर दिया गया।"
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "{site} ने उत्तर नहीं दिया: {reason}।"
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "साइन-इन छोड़ दिया गया।"
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "साइन-इन {site} पर ऐसा पता बताता है जिसका Tureen उपयोग नहीं करता: हर पता किसी सार्वजनिक साइट का HTTPS पता होना चाहिए।"
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "उसका नाम नहीं मिला"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "उसका उत्तर बहुत बड़ा था"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "Tureen साइन इन हो गया है। आप यह टैब बंद कर सकते हैं।"
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "साइन-इन विफल रहा, और Tureen कारण बताता है। आप यह टैब बंद कर सकते हैं।"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "Tureen को उत्तर मिल गया है और वह साइन-इन पूरा कर रहा है। आप यह टैब बंद कर सकते हैं।"
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "यह उस साइन-इन का उत्तर नहीं है जिसकी Tureen प्रतीक्षा कर रहा है। आप यह टैब बंद कर सकते हैं।"
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "साइन-इन का उत्तर इस कंप्यूटर के पोर्ट {ports} में से किसी एक पर आता है, और सभी दूसरे प्रोग्रामों के पास हैं; उनमें से एक को बंद करें और फिर से प्रयास करें।"
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "सर्वर {name} आपसे साइन इन करने को कहता है।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "सर्वर {name} का साइन-इन अब किसी दूसरी साइट पर होता है, इसलिए आपको उसमें फिर से साइन इन करना होगा।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "सर्वर {name} उससे अधिक अधिकार माँगता है जो आपने साइन इन करते समय दिए थे, इसलिए आपको उसमें फिर से साइन इन करना होगा।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "सर्वर {name} में आपका साइन-इन समाप्त हो गया है, इसलिए आपको उसमें फिर से साइन इन करना होगा।"
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "कोई कीरिंग नहीं मिल सकी, और साइन-इन कहीं और नहीं रखा जाता, इसलिए आप किसी सर्वर में साइन इन नहीं कर सकते।"
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "कीरिंग लॉक है, और साइन-इन कहीं और नहीं रखा जाता: इसे अनलॉक करें और फिर से प्रयास करें।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "कोई कीरिंग नहीं मिल सकी, इसलिए सर्वर {name} का साइन-इन पढ़ा नहीं जा सका।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "कीरिंग लॉक है, इसलिए सर्वर {name} का साइन-इन पढ़ा नहीं जा सका।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "सर्वर {name} में आपका साइन-इन नवीनीकृत नहीं हो सका: {reason}।"
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "साइन-इन सर्वर ने ऐसा उत्तर दिया जिसे Tureen स्वीकार नहीं करता"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "एक और साइन-इन जारी है: उसे ब्राउज़र में पूरा करें या छोड़ दें।"
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "केवल HTTP से पहुँचे जाने वाले सर्वर में साइन इन किया जा सकता है।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "सर्वर {name} को Authorization हेडर दिया जाता है: पहले उस हेडर को हटाएँ, फिर साइन इन करें।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "सर्वर {name} के लिए रखी क्लाइंट ID {site} के बजाय किसी दूसरे साइन-इन सर्वर की है: वह दर्ज करें जो {site} ने आपको दी है।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "{site} ऐसा कोई प्रोग्राम स्वीकार नहीं करता जिसे वह नहीं जानता: सर्वर {name} के लिए वह क्लाइंट ID दर्ज करें जो {site} आपको देता है।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "किसी ने {minutes} मिनट में साइन-इन पूरा नहीं किया, इसलिए उसे छोड़ दिया गया।"
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "साइन-इन ऐसे कारण से विफल रहा जिसे Tureen नहीं जानता।"
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "क्लाइंट ID एक पंक्ति में अक्षर, अंक और चिह्न होती है, जिसके किसी भी सिरे पर रिक्त स्थान नहीं होता।"
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "क्लाइंट सीक्रेट किसी क्लाइंट ID के साथ होता है।"
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "इस क्लाइंट ID के लिए कोई सीक्रेट नहीं रखा है; उसे दर्ज करें।"
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "क्लाइंट सीक्रेट"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "क्लाइंट ID"

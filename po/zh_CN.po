@@ -12052,11 +12052,6 @@ msgstr "服务器 {name} 在 {address} 未应答：{reason}。"
 
 #: src/mcp/client_http.py
 #, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "服务器 {name} 要求登录（OAuth），Tureen 尚不支持。"
-
-#: src/mcp/client_http.py
-#, python-brace-format
 msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
 msgstr "服务器 {name} 拒绝了连接（HTTP 401）：其令牌缺失或错误。"
 
@@ -17164,3 +17159,197 @@ msgstr "已引用"
 #: src/widgets/citation_popover.py
 msgid "The quoted words are cut here."
 msgstr "引用的文字在此处截断。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "{site} 拒绝了登录：{error}。"
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "错误"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "服务器 {name} 用不同于自身的地址描述自己，因此没有登录。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "服务器 {name} 没有说明在哪里登录。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "{site} 上没有任何内容说明如何在那里登录。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "{site} 将自己描述为另一个登录服务器，因此没有使用。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "{site} 没有说明它用 PKCE (S256) 保护登录，因此没有使用。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "{site} 给出了 Tureen 不接受的回应。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "{site} 拒绝注册 Tureen：{error}。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "浏览器中的回应并非来自 {site}，因此登录已终止。"
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "{site} 没有回应：{reason}。"
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "登录已放弃。"
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "登录在 {site} 指定了 Tureen 不使用的地址：每个地址都必须是公共网站的 HTTPS 地址。"
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "找不到其名称"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "其回应过大"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "Tureen 已登录。您可以关闭此标签页。"
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "登录失败，Tureen 会说明原因。您可以关闭此标签页。"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "Tureen 已收到回应，正在完成登录。您可以关闭此标签页。"
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "这不是 Tureen 正在等待的登录的回应。您可以关闭此标签页。"
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "登录的回应会到达本计算机的端口 {ports} 之一，而它们全部被其他程序占用；请关闭其中一个程序后重试。"
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "服务器 {name} 要求您登录。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "服务器 {name} 现在通过另一个网站登录，因此您必须重新登录。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "服务器 {name} 要求的权限多于您登录时授予的权限，因此您必须重新登录。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "您对服务器 {name} 的登录已结束，因此您必须重新登录。"
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "无法连接到任何密钥环，而登录信息不会保存在其他地方，因此您无法登录服务器。"
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "密钥环已锁定，而登录信息不会保存在其他地方：请解锁后重试。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "无法连接到任何密钥环，因此无法读取服务器 {name} 的登录信息。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "密钥环已锁定，因此无法读取服务器 {name} 的登录信息。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "无法续订您对服务器 {name} 的登录：{reason}。"
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "登录服务器给出了 Tureen 不接受的回应"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "另一个登录正在进行：请在浏览器中完成它，或放弃它。"
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "只能登录通过 HTTP 访问的服务器。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "服务器 {name} 已设置 Authorization 标头：请先移除该标头，然后再登录。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "为服务器 {name} 保存的客户端 ID 属于 {site} 以外的另一个登录服务器：请输入 {site} 给您的 ID。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "{site} 不接受它不认识的程序：请为服务器 {name} 输入 {site} 给您的客户端 ID。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "没有人在 {minutes} 分钟内完成登录，因此已放弃。"
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "登录因 Tureen 不知道的原因而失败。"
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "客户端 ID 是一行字母、数字和符号，两端没有空格。"
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "客户端密钥须与客户端 ID 一起使用。"
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "没有为此客户端 ID 保存密钥；请输入。"
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "客户端密钥"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "客户端 ID"

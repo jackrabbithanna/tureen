@@ -313,10 +313,10 @@ class ReleaseUpgradeTests(UpgradeCase):
                     self.assertEqual([row[1] for row in master(conn) if row[0] == 'table'], ['sessions'])
         self.assertEqual(list(self.folder.glob('*.bak')), [])
 
-    def test_the_version_after_is_51(self):
-        self.assertEqual([database.version_of(index) for index in (0, 14, 15, 16, 17, 18, 19)],
-                         [2, 16, 47, 48, 49, 50, 51])
-        self.assertEqual(len(database.MIGRATIONS), 19)
+    def test_the_version_after_is_52(self):
+        self.assertEqual([database.version_of(index) for index in (0, 14, 15, 16, 17, 18, 19, 20)],
+                         [2, 16, 47, 48, 49, 50, 51, 52])
+        self.assertEqual(len(database.MIGRATIONS), 20)
         self.assertEqual(database.target_version(), SCHEMA_VERSION)
 
     def test_a_database_from_a_newer_version_is_refused_and_left_alone(self):

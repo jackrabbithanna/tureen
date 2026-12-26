@@ -12302,11 +12302,6 @@ msgstr "O servidor {name} não respondeu em {address}: {reason}."
 
 #: src/mcp/client_http.py
 #, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "O servidor {name} pede para iniciar sessão (OAuth), o que o Tureen ainda não faz."
-
-#: src/mcp/client_http.py
-#, python-brace-format
 msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
 msgstr "O servidor {name} recusou a ligação (HTTP 401): o seu token falta ou está errado."
 
@@ -17469,3 +17464,197 @@ msgstr "Citado"
 #: src/widgets/citation_popover.py
 msgid "The quoted words are cut here."
 msgstr "As palavras citadas são cortadas aqui."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "{site} recusou o início de sessão: {error}."
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "um erro"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "O servidor {name} descreve-se com um endereço diferente do seu, por isso não foi iniciada sessão nele."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "O servidor {name} não indica onde iniciar sessão nele."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "Nada em {site} indica como iniciar sessão aí."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "{site} descreve-se como outro servidor de início de sessão, por isso não foi usado."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "{site} não indica que protege um início de sessão com PKCE (S256), por isso não foi usado."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "{site} deu uma resposta que o Tureen não aceita."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "{site} recusou registar o Tureen: {error}."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "A resposta no navegador não veio de {site}, por isso o início de sessão foi terminado."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "{site} não respondeu: {reason}."
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "O início de sessão foi abandonado."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "O início de sessão indica um endereço que o Tureen não usa, em {site}: todos têm de ser endereços HTTPS de um site público."
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "o seu nome não foi encontrado"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "a sua resposta era demasiado grande"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "O Tureen tem sessão iniciada. Pode fechar este separador."
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "O início de sessão falhou, e o Tureen diz porquê. Pode fechar este separador."
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "O Tureen tem a resposta e está a terminar o início de sessão. Pode fechar este separador."
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "Esta não é a resposta de um início de sessão de que o Tureen esteja à espera. Pode fechar este separador."
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "A resposta de um início de sessão chega a uma das portas {ports} deste computador, e outros programas ocupam-nas todas; feche um deles e tente novamente."
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "O servidor {name} pede-lhe que inicie sessão."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "O início de sessão no servidor {name} faz-se agora noutro site, por isso tem de iniciar sessão nele novamente."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "O servidor {name} pede mais direitos do que os que deu ao iniciar sessão, por isso tem de iniciar sessão nele novamente."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "A sua sessão no servidor {name} terminou, por isso tem de iniciar sessão nele novamente."
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "Não foi possível aceder a nenhum porta-chaves, e um início de sessão não é guardado em mais lado nenhum, por isso não pode iniciar sessão num servidor."
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "O porta-chaves está bloqueado, e um início de sessão não é guardado em mais lado nenhum: desbloqueie-o e tente novamente."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "Não foi possível aceder a nenhum porta-chaves, por isso não foi possível ler o início de sessão no servidor {name}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "O porta-chaves está bloqueado, por isso não foi possível ler o início de sessão no servidor {name}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "Não foi possível renovar a sua sessão no servidor {name}: {reason}."
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "o servidor de início de sessão deu uma resposta que o Tureen não aceita"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "Está em curso outro início de sessão: termine-o no navegador ou abandone-o."
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "Só é possível iniciar sessão num servidor acedido por HTTP."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "Ao servidor {name} é enviado um cabeçalho Authorization: remova primeiro esse cabeçalho e depois inicie sessão."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "O ID de cliente guardado para o servidor {name} é de outro servidor de início de sessão que não {site}: introduza o que {site} lhe deu."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "{site} não aceita programas que não conhece: introduza para o servidor {name} um ID de cliente, que {site} lhe dá."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "Ninguém terminou o início de sessão em {minutes} minutos, por isso foi abandonado."
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "O início de sessão falhou por um motivo que o Tureen não conhece."
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "Um ID de cliente são letras, algarismos e sinais numa só linha, sem espaços no início nem no fim."
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "Um segredo de cliente acompanha um ID de cliente."
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "Não há nenhum segredo guardado para este ID de cliente; introduza-o."
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "Segredo de cliente"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "ID de cliente"

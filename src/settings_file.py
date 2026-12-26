@@ -19,7 +19,7 @@ no time a thing was added, used or tested; no capability of a host's type. A ses
 server is no longer there is left out, as it names nothing.
 
 **A secret is never written.** `SECRET`, `{"secret": true}`, stands in its place, as a server's row holds one: a host's
-key (`apiKey`), a server's secret header or environment value, a folder's secret environment value. An address that
+key (`apiKey`), a server's secret header or environment value or its client secret, a folder's secret environment value. An address that
 holds a user and a password (a host's, a server's over HTTP) is written without them, and `urlCredentials` beside it
 is the marker. No setting is a secret: Tureen's own token for MCP over HTTP is the keyring's, not a setting's.
 
@@ -58,7 +58,8 @@ SERVER_FIELDS = {'name': 'name', 'transport': 'transport', 'command': 'command',
                  'isEnabled': 'is_enabled', 'isRequired': 'is_required', 'modelAnswers': 'model_answers',
                  'trust': 'trust', 'startSeconds': 'start_seconds', 'callSeconds': 'call_seconds',
                  'contained': 'contained', 'containedFolders': 'contained_folders',
-                 'containedNetwork': 'contained_network', 'roots': 'roots'}
+                 'containedNetwork': 'contained_network', 'roots': 'roots', 'clientId': 'client_id',
+                 'clientSecret': 'client_secret'}
 
 
 class FileRefused(ValueError):

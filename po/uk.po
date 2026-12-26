@@ -12324,11 +12324,6 @@ msgstr "Сервер {name} не відповів за адресою {address}:
 
 #: src/mcp/client_http.py
 #, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "Сервер {name} просить увійти (OAuth), чого Tureen поки не вміє."
-
-#: src/mcp/client_http.py
-#, python-brace-format
 msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
 msgstr "Сервер {name} відхилив з’єднання (HTTP 401): його токен відсутній або хибний."
 
@@ -17546,3 +17541,197 @@ msgstr "Процитовано"
 #: src/widgets/citation_popover.py
 msgid "The quoted words are cut here."
 msgstr "Процитовані слова тут обрізано."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "{site} відхилив вхід: {error}."
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "помилка"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "Сервер {name} описує себе під іншою адресою, ніж його власна, тож вхід до нього не виконано."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "Сервер {name} не вказує, де до нього входити."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "Ніщо на {site} не вказує, як туди входити."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "{site} описує себе як інший сервер входу, тож його не використано."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "{site} не вказує, що захищає вхід за допомогою PKCE (S256), тож його не використано."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "{site} дав відповідь, якої Tureen не приймає."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "{site} відмовився зареєструвати Tureen: {error}."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "Відповідь у браузері надійшла не від {site}, тож вхід припинено."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "{site} не відповів: {reason}."
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "Вхід скасовано."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "Вхід називає адресу, якої Tureen не використовує, на {site}: кожна має бути адресою HTTPS загальнодоступного сайту."
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "його ім’я не знайдено"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "його відповідь завелика"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "Tureen увійшов. Можете закрити цю вкладку."
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "Увійти не вдалося, і Tureen пояснює чому. Можете закрити цю вкладку."
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "Tureen має відповідь і завершує вхід. Можете закрити цю вкладку."
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "Це не відповідь входу, на який чекає Tureen. Можете закрити цю вкладку."
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "Відповідь входу надходить на один із портів {ports} цього комп’ютера, а всі їх зайняли інші програми; закрийте одну з них і спробуйте ще раз."
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "Сервер {name} просить вас увійти."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "Вхід до сервера {name} тепер відбувається на іншому сайті, тож ви маєте увійти до нього знову."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "Сервер {name} просить більше прав, ніж ви надали під час входу, тож ви маєте увійти до нього знову."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "Ваш вхід до сервера {name} закінчився, тож ви маєте увійти до нього знову."
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "Не вдалося дістатися жодної в’язки ключів, а більше ніде вхід не зберігається, тож ви не можете увійти до сервера."
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "В’язку ключів заблоковано, а більше ніде вхід не зберігається: розблокуйте її і спробуйте ще раз."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "Не вдалося дістатися жодної в’язки ключів, тож вхід до сервера {name} не вдалося прочитати."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "В’язку ключів заблоковано, тож вхід до сервера {name} не вдалося прочитати."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "Ваш вхід до сервера {name} не вдалося поновити: {reason}."
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "сервер входу дав відповідь, якої Tureen не приймає"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "Триває інший вхід: завершіть його в браузері або скасуйте."
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "Увійти можна лише до сервера, доступного через HTTP."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "Серверу {name} надсилається заголовок Authorization: спершу вилучіть цей заголовок, а потім увійдіть."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "Ідентифікатор клієнта, збережений для сервера {name}, належить іншому серверу входу, а не {site}: введіть той, який вам дав {site}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "{site} не приймає невідомих йому програм: введіть для сервера {name} ідентифікатор клієнта, який вам дає {site}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "Ніхто не завершив вхід за {minutes} хв, тож його скасовано."
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "Увійти не вдалося з причини, якої Tureen не знає."
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "Ідентифікатор клієнта — це літери, цифри та знаки в одному рядку, без пробілу на початку чи в кінці."
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "Секрет клієнта належить до ідентифікатора клієнта."
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "Для цього ідентифікатора клієнта немає збереженого секрету; введіть його."
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "Секрет клієнта"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "Ідентифікатор клієнта"

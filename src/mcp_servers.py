@@ -16,6 +16,11 @@ the folders of an agent's run that asks while one of its calls waits (step 9, WP
 server; read as a connection opens, where the client declares it (`mcp.client`). It is
 not part of what makes a server another program.
 
+**Signing in** (step 16, WP-357) to a server over HTTP. `client_id` is the id the person was given for Tureen by the
+server's sign-in server, None for none; it is no secret. Its secret is one, and the row holds `SECRET` for it
+(`client_secret`) or None. How the sign-in is (`sign_in`, what `mcp.sign_in` keeps: no token, no secret) is Tureen's own to
+write (`keep_sign_in`), and goes with the address it was made for.
+
 **Registered names.** A tool is registered as `server__part` (`tools.mcp`). Its part is given when the tool is first
 kept in the list and stays with it while its row lives, so a tool listed later never takes an earlier one's name:
 the tool's own name, each character outside `[A-Za-z0-9_-]` written `_`, cut to fit 64 in all, and made unique within
@@ -82,16 +87,21 @@ HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 # What a server's row holds that a caller gives, and those of them that belong to one transport alone.
 FIELDS = ('name', 'transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers', 'is_enabled',
           'is_required', 'model_answers', 'trust', 'start_seconds', 'call_seconds', 'contained', 'contained_folders',
-          'contained_network', 'roots')
+          'contained_network', 'roots', 'client_id', 'client_secret')
 STDIO_ONLY = ('command', 'arguments', 'working_folder', 'environment')
-HTTP_ONLY = ('url', 'headers')
+HTTP_ONLY = ('url', 'headers', 'client_id', 'client_secret')
 FLAGS = ('is_enabled', 'is_required', 'model_answers', 'contained', 'contained_network', 'roots')
 DEFAULTS: dict = {'command': None, 'arguments': [], 'working_folder': None, 'environment': {}, 'url': None, 'headers': {},
             'is_enabled': True, 'is_required': False, 'model_answers': False, 'trust': 'ask', 'start_seconds': None,
             'call_seconds': None, 'contained': False, 'contained_folders': [], 'contained_network': True,
-            'roots': False}
+            'roots': False, 'client_id': None, 'client_secret': None}
 # What a row keeps as JSON text.
 JSON_FIELDS = ('arguments', 'environment', 'headers', 'contained_folders')
+# A client id: printable ASCII (RFC 6749's VSCHAR), with no space at either end.
+CLIENT_ID = re.compile(r'[\x21-\x7e](?:[\x20-\x7e]{0,2046}[\x21-\x7e])?')
+# The part of a server's secrets its sign-in's are, and the names there of the client secret and of the tokens
+# (`credentials.SIGN_IN`, and `mcp.sign_in`'s own; a test holds them together).
+SIGN_IN, CLIENT, TOKENS = 'signIn', 'client', 'tokens'
 # The most further folders a server's sandbox shows.
 MOST_CONTAINED = 16
 # A change of these makes the server another program (S21).
@@ -233,6 +243,12 @@ def check(server: dict) -> dict:
         raise ServerRefused(_('The working folder is a full path, beginning with /.'), 'working_folder')
     made['environment'] = _values(made['environment'], 'environment', ENVIRONMENT_NAME)
     made['headers'] = _values(made['headers'], 'headers', HEADER_NAME)
+    if made['client_id'] is not None and not (isinstance(made['client_id'], str)
+                                              and CLIENT_ID.fullmatch(made['client_id'])):
+        raise ServerRefused(_('A client id is letters, digits and signs on one line, with no space at either end.'),
+                            'client_id')
+    if made['client_secret'] is not None and (made['client_secret'] != SECRET or made['client_id'] is None):
+        raise ServerRefused(_('A client secret goes with a client id.'), 'client_secret')
     for field in FLAGS:
         if not isinstance(made[field], bool):
             raise ServerRefused(f'{field} is true or false', field)
@@ -278,7 +294,10 @@ def resets(old: dict, made: dict) -> bool:
 
 
 def secret_names(row: dict, part: str) -> set:
-    """The names of a row's environment values or headers (`part`) whose value is in the keyring."""
+    """The names of a row's environment values or headers (`part`) whose value is in the keyring; of `SIGN_IN`, the
+    client secret's where it has one."""
+    if part == SIGN_IN:
+        return {CLIENT} if row['client_secret'] is not None else set()
     return {name for name, value in row[part].items() if value == SECRET}
 
 
@@ -288,6 +307,8 @@ def _row(row) -> dict:
         found[field] = json.loads(found[field])
     for field in FLAGS:
         found[field] = bool(found[field])
+    found['client_secret'] = dict(SECRET) if found['client_secret'] else None
+    found['sign_in'] = json.loads(found['sign_in']) if found['sign_in'] else None
     return found
 
 
@@ -307,7 +328,8 @@ def _text(value) -> str:
 
 def _columns(made: dict) -> list:
     """A checked server's `FIELDS` as the table keeps them."""
-    return [_text(made[field]) if field in JSON_FIELDS else made[field] for field in FIELDS]
+    return [_text(made[field]) if field in JSON_FIELDS else
+            int(made[field] is not None) if field == 'client_secret' else made[field] for field in FIELDS]
 
 
 class McpServerDatabase(Repository):
@@ -372,7 +394,7 @@ class McpServerDatabase(Repository):
     def update(self, server_id: str, changes: dict, at: Optional[float] = None) -> tuple:
         """Change what `changes` gives of a server (`FIELDS`); (its row, whether it became another program). When
         its command, arguments or address change (S21), its rules, its tools' rows and its tool list go, and its
-        protocol form is forgotten, in the same transaction. ServerNotFound for an id no server has; ServerRefused
+        protocol form and its sign-in are forgotten, in the same transaction. ServerNotFound for an id no server has; ServerRefused
         as `add`."""
         at = time.time() if at is None else at
         with self._get_conn() as conn:
@@ -416,6 +438,14 @@ class McpServerDatabase(Repository):
             conn.commit()
         return changed
 
+    def keep_sign_in(self, server_id: str, url: str, state: dict) -> bool:
+        """Keep how the sign-in to a server is (`mcp.sign_in`), while its address is still `url`; whether it is."""
+        with self._get_conn() as conn:
+            kept = conn.execute('UPDATE mcp_servers SET sign_in=? WHERE id=? AND url=?',
+                                (_text(state) if state else None, server_id, url)).rowcount > 0
+            conn.commit()
+        return kept
+
     @staticmethod
     def _forget(conn, server_id: str) -> list:
         """S21: what the server earned as another program is removed; the ids of its rules that went."""
@@ -423,7 +453,8 @@ class McpServerDatabase(Repository):
         conn.execute('DELETE FROM approval_rules WHERE server_id=?', (server_id,))
         conn.execute('DELETE FROM mcp_server_tools WHERE server_id=?', (server_id,))
         conn.execute('DELETE FROM mcp_server_tool_list WHERE server_id=?', (server_id,))
-        conn.execute('UPDATE mcp_servers SET protocol_form=NULL, protocol_probed_at=NULL WHERE id=?', (server_id,))
+        conn.execute('UPDATE mcp_servers SET protocol_form=NULL, protocol_probed_at=NULL, sign_in=NULL WHERE id=?',
+                     (server_id,))
         return rules
 
     def _told(self, rules: list) -> None:

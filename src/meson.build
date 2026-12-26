@@ -450,7 +450,11 @@ tureen_mcp_sources = [
   'mcp/http.py',
   'mcp/http_token.py',
   'mcp/jsonrpc.py',
+  'mcp/oauth.py',
+  'mcp/oauth_http.py',
+  'mcp/oauth_listener.py',
   'mcp/server.py',
+  'mcp/sign_in.py',
 ]
 
 install_data(tureen_mcp_sources, install_dir: moduledir / 'mcp')

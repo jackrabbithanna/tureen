@@ -87,7 +87,11 @@ src/engine/tools.py
 src/export.py
 src/mcp/client.py
 src/mcp/client_http.py
+src/mcp/oauth.py
+src/mcp/oauth_http.py
+src/mcp/oauth_listener.py
 src/mcp/server.py
+src/mcp/sign_in.py
 src/fallbacks.py
 src/flatpak.py
 src/mcp_import.py

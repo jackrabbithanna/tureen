@@ -12298,11 +12298,6 @@ msgstr "Seva {name} haikujibu kwenye {address}: {reason}."
 
 #: src/mcp/client_http.py
 #, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "Seva {name} inaomba kuingia (OAuth), jambo ambalo Tureen bado haifanyi."
-
-#: src/mcp/client_http.py
-#, python-brace-format
 msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
 msgstr "Seva {name} ilikataa muunganisho (HTTP 401): tokeni yake haipo au si sahihi."
 
@@ -17465,3 +17460,197 @@ msgstr "Imenukuliwa"
 #: src/widgets/citation_popover.py
 msgid "The quoted words are cut here."
 msgstr "Maneno yaliyonukuliwa yamekatwa hapa."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "{site} imekataa kuingia: {error}."
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "hitilafu"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "Seva {name} inajieleza kwa anwani nyingine isiyo yake, kwa hivyo haikuingiwa."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "Seva {name} haisemi mahali pa kuingia."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "Hakuna kitu katika {site} kinachosema jinsi ya kuingia huko."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "{site} inajieleza kuwa seva nyingine ya kuingia, kwa hivyo haikutumika."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "{site} haisemi kwamba inalinda kuingia kwa PKCE (S256), kwa hivyo haikutumika."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "{site} imetoa jibu ambalo Tureen haikubali."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "{site} imekataa kusajili Tureen: {error}."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "Jibu katika kivinjari halikutoka {site}, kwa hivyo kuingia kumekomeshwa."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "{site} haikujibu: {reason}."
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "Kuingia kumeachwa."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "Kuingia kunataja anwani ambayo Tureen haitumii, katika {site}: kila moja lazima iwe anwani ya HTTPS ya tovuti ya umma."
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "jina lake halikupatikana"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "jibu lake lilikuwa kubwa mno"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "Tureen imeingia. Unaweza kufunga kichupo hiki."
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "Kuingia kumeshindikana, na Tureen inasema kwa nini. Unaweza kufunga kichupo hiki."
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "Tureen ina jibu na inakamilisha kuingia. Unaweza kufunga kichupo hiki."
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "Hili si jibu la kuingia ambako Tureen inasubiri. Unaweza kufunga kichupo hiki."
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "Jibu la kuingia huja kwenye mojawapo ya milango {ports} ya kompyuta hii, na programu nyingine zinaishikilia yote; funga mojawapo na ujaribu tena."
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "Seva {name} inakuomba uingie."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "Kuingia kwenye seva {name} sasa hufanyika kwenye tovuti nyingine, kwa hivyo lazima uingie tena."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "Seva {name} inaomba haki zaidi ya zile ulizotoa ulipoingia, kwa hivyo lazima uingie tena."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "Kuingia kwako kwenye seva {name} kumekwisha, kwa hivyo lazima uingie tena."
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "Hakuna hifadhi ya funguo iliyofikiwa, na kuingia hakuwekwi mahali pengine popote, kwa hivyo huwezi kuingia kwenye seva."
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "Hifadhi ya funguo imefungwa, na kuingia hakuwekwi mahali pengine popote: ifungue na ujaribu tena."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "Hakuna hifadhi ya funguo iliyofikiwa, kwa hivyo kuingia kwenye seva {name} hakukuweza kusomwa."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "Hifadhi ya funguo imefungwa, kwa hivyo kuingia kwenye seva {name} hakukuweza kusomwa."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "Kuingia kwako kwenye seva {name} hakukuweza kufanywa upya: {reason}."
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "seva ya kuingia imetoa jibu ambalo Tureen haikubali"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "Kuingia kwingine kunaendelea: kukamilishe katika kivinjari, au ukuache."
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "Ni seva inayofikiwa kupitia HTTP pekee inayoweza kuingiwa."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "Seva {name} inapewa kichwa cha Authorization: ondoa kichwa hicho kwanza, kisha uingie."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "Kitambulisho cha mteja kilichowekwa kwa seva {name} ni cha seva nyingine ya kuingia, si {site}: weka kile ulichopewa na {site}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "{site} haikubali programu isiyoijua: weka kitambulisho cha mteja cha seva {name}, ambacho {site} inakupa."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "Hakuna aliyekamilisha kuingia ndani ya dakika {minutes}, kwa hivyo kumeachwa."
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "Kuingia kumeshindikana kwa sababu ambayo Tureen haijui."
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "Kitambulisho cha mteja ni herufi, tarakimu na alama kwenye mstari mmoja, bila nafasi mwanzoni wala mwishoni."
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "Siri ya mteja huenda na kitambulisho cha mteja."
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "Hakuna siri iliyowekwa kwa kitambulisho hiki cha mteja; iweke."
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "Siri ya Mteja"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "Kitambulisho cha Mteja"

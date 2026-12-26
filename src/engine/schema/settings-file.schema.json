@@ -162,7 +162,9 @@
                     "properties": {"path": {"$ref": "#/$defs/Path"}, "write": {"type": "boolean"}}}
         },
         "containedNetwork": {"type": "boolean"},
-        "roots": {"type": "boolean"}
+        "roots": {"type": "boolean"},
+        "clientId": {"type": ["string", "null"]},
+        "clientSecret": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/Secret"}]}
       }
     },
     "Folder": {

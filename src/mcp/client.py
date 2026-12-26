@@ -164,6 +164,11 @@ class StartTimedOut(StartFailed):
     """The server did not finish starting within its time: what a run offers to try again with longer."""
 
 
+class SignInNeeded(StartFailed):
+    """The server is not used until a person signs in to it, for the first time or again: a start's failure or, once
+    connected, a request's (`sign_in`, WP-357)."""
+
+
 class ConnectionLost(ClientError):
     """The connection ended, and every request waiting on it failed with this one error."""
 
@@ -1273,6 +1278,16 @@ class Connection(BaseConnection):
         return self.ended
 
 
+class _SecretsOf:
+    """A kept server's secrets, for a trial of it under another id."""
+
+    def __init__(self, secrets, server_id: str):
+        self.secrets, self.server_id = secrets, server_id
+
+    def server_secret(self, _trial_id: str, part: str, name: str) -> Optional[str]:
+        return self.secrets.server_secret(self.server_id, part, name)
+
+
 class Servers:
     """The daemon's live connections, one for each server by its id, over the transport its row names (stdio,
     `Connection`; HTTP, `client_http.HttpConnection`). `connection(row)` gives the server's
@@ -1289,13 +1304,19 @@ class Servers:
     that is not held, for a test of a server not yet kept as it is (the window's Test): it keeps no list and
     remembers no form, and `end_all` ends it as it ends the rest.
 
+    `sign_ins` is the sign-ins to servers over HTTP (`sign_in.SignIns`, WP-357), made when first needed: the row's part of
+    one is kept through `signed`, and `sign_in` gives it other options than its own (a test's, the conformance
+    program's).
+
     In the Flatpak (CF4) no server is started over stdio, by any of these: `stdio` False refuses one in words, True
     allows one, and None, the default, asks `flatpak.in_flatpak` at each start."""
 
     def __init__(self, folder: str, secrets=None, version: str = '',
                  start_seconds: Callable[[], float] = lambda: START_SECONDS,
-                 moved: Optional[Callable[[str], None]] = None, stdio: Optional[bool] = None, **options):
+                 moved: Optional[Callable[[str], None]] = None, stdio: Optional[bool] = None,
+                 signed: Optional[Callable[[str, str, dict], None]] = None, sign_in: Optional[dict] = None, **options):
         self.folder, self.secrets, self.version = folder, secrets, version
+        self._signed, self._sign_in_options, self._sign_ins = signed, sign_in or {}, None
         self.stdio = stdio
         self.start_seconds = start_seconds
         self.moved = moved
@@ -1307,6 +1328,36 @@ class Servers:
         self._failed: dict = {}  # id -> the words of its last start's failure, until it starts or is ended
         self._trials: set = set()  # the connections `trial` made, not yet ended
         self._ended = False
+
+    @property
+    def sign_ins(self):
+        from .sign_in import SignIns  # it builds on this module
+        with self._lock:
+            if self._sign_ins is None:
+                self._sign_ins = SignIns(self.secrets, keep=self._signed, moved=self._told,
+                                         end=lambda server_id: self.end(server_id, wait=False, tell=False),
+                                         asks=self._ask, **self._sign_in_options)
+            return self._sign_ins
+
+    def _ask(self, server: dict, seconds: float, stop):
+        """Connect to a server nobody signed in to and read its tools, so that its refusal says how to sign in to it.
+        The trial has an id of its own, so that its log is not the server's; the row's secrets are read by the row's."""
+        made = self.trial(dict(server, id=f'{server["id"]}.ask', start_seconds=seconds),
+                          _SecretsOf(self.secrets, server['id']) if self.secrets is not None else None, signs_as=server)
+        try:
+            with stop.ending(made.close):
+                made.start()
+                made.tools(seconds)
+        except ClientError:
+            pass  # what it asks for is kept by its signer
+        finally:
+            made.close()
+            self.let_go(made)
+            for path in (log_path(self.folder, made.id), log_path(self.folder, made.id) + '.1'):
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
 
     def _told(self, server_id: str):
         if self.moved is not None:
@@ -1401,12 +1452,14 @@ class Servers:
         if server.get('transport') == 'http':
             from .client_http import HttpConnection  # it builds on this module
             options = {key: value for key, value in self.options.items() if key not in STDIO_OPTIONS}
-            return HttpConnection(server, self.folder, self.secrets, self.version, start_seconds=seconds, **options)
+            return HttpConnection(server, self.folder, self.secrets, self.version, start_seconds=seconds,
+                                  signer=self.sign_ins.signer(server), **options)
         return Connection(server, self.folder, self.secrets, self.version, start_seconds=seconds, **self.options)
 
-    def trial(self, server: dict, secrets=None) -> BaseConnection:
+    def trial(self, server: dict, secrets=None, signs_as: Optional[dict] = None) -> BaseConnection:
         """A connection to `server` that is not held, not yet started: it keeps no list and remembers no form, and
-        reads a secret from `secrets` (the holder's when None). `let_go` once it is closed. StartFailed for one over
+        reads a secret from `secrets` (the holder's when None). `signs_as` is the row of the kept server it is a trial
+        of, at that server's own address: its sign-in is then used. `let_go` once it is closed. StartFailed for one over
         stdio where none is started."""
         self._refuse_stdio(server)
         options = {key: value for key, value in self.options.items() if key not in ('keep', 'remember')}
@@ -1415,8 +1468,10 @@ class Servers:
         if server.get('transport') == 'http':
             from .client_http import HttpConnection
             options = {key: value for key, value in options.items() if key not in STDIO_OPTIONS}
+            signs = signs_as is not None and self.sign_ins.signer(dict(server, id=signs_as['id'], name=signs_as['name'],
+                                                                       sign_in=signs_as.get('sign_in')))
             made: BaseConnection = HttpConnection(server, self.folder, secrets, self.version, start_seconds=seconds,
-                                                  **options)
+                                                  signer=signs or None, **options)
         else:
             made = Connection(server, self.folder, secrets, self.version, start_seconds=seconds, **options)
         with self._lock:
@@ -1458,6 +1513,9 @@ class Servers:
             live, self._live = self._live, {}
             trials, self._trials = self._trials, set()
             self._ready.clear()
+            signing = self._sign_ins
+        if signing is not None:
+            signing.close()
         endings: dict = {}
 
         def ending(server_id, connection):

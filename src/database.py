@@ -100,10 +100,18 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     ALTER TABLE hosts ADD COLUMN region TEXT;
     """,
     # Version 50: the most US dollars a million input and a million output tokens of a chat model may cost on a host whose
-    # type can hold a request to it (`Capabilities.price_ceiling`), none for no ceiling. The next is version 51.
+    # type can hold a request to it (`Capabilities.price_ceiling`), none for no ceiling.
     """
     ALTER TABLE hosts ADD COLUMN max_input_price REAL;
     ALTER TABLE hosts ADD COLUMN max_output_price REAL;
+    """,
+    # Version 51: signing in to an outside MCP server over HTTP (`mcp_servers`): the client id the person was given for it,
+    # none; whether the keyring keeps its secret; and how the sign-in is, as JSON with nothing secret in it. The next is
+    # version 52.
+    """
+    ALTER TABLE mcp_servers ADD COLUMN client_id TEXT;
+    ALTER TABLE mcp_servers ADD COLUMN client_secret INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE mcp_servers ADD COLUMN sign_in TEXT;
     """,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with

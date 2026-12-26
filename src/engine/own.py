@@ -841,14 +841,19 @@ SERVER_FOLDERS = {'type': 'array', 'items': _object({'path': {'type': 'string', 
 SERVER_FIELDS = {'command': NULL_TEXT, 'arguments': {'type': 'array', 'items': TEXT}, 'workingFolder': NULL_TEXT,
                  'url': NULL_TEXT, 'isEnabled': FLAG, 'isRequired': FLAG, 'modelAnswers': FLAG,
                  'trust': {'enum': list(SERVER_TRUST)}, 'startSeconds': SERVER_SECONDS, 'callSeconds': SERVER_SECONDS,
-                 'contained': FLAG, 'containedFolders': SERVER_FOLDERS, 'containedNetwork': FLAG, 'roots': FLAG}
+                 'contained': FLAG, 'containedFolders': SERVER_FOLDERS, 'containedNetwork': FLAG, 'roots': FLAG,
+                 'clientId': NULL_TEXT}
 SERVER_VALUES_IN = {'type': 'object', 'additionalProperties': {'oneOf': [
     TEXT, SECRET_KEPT, _object({'secret': {'type': 'string', 'minLength': 1}})]}}
+# The secret of `clientId`, the id a server's sign-in server gave the person for Tureen (WP-357): null for none.
+CLIENT_SECRET_IN = {'oneOf': [{'type': 'null'}, SECRET_KEPT, _object({'secret': {'type': 'string', 'minLength': 1}})]}
+CLIENT_SECRET = {'oneOf': [{'type': 'null'}, SECRET_KEPT]}
 SERVER_VALUES = {'type': 'object', 'additionalProperties': {'oneOf': [TEXT, SECRET_KEPT]}}
 # How a server is: off by its row, else as the daemon holds it; `message` the words of a failure.
 SERVER_STATES = ('off', 'notStarted', 'starting', 'connected', 'failed')
 SERVER = {'id': ID, 'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **SERVER_FIELDS,
-          'environment': SERVER_VALUES, 'headers': SERVER_VALUES, 'protocolForm': NULL_TEXT,
+          'environment': SERVER_VALUES, 'headers': SERVER_VALUES, 'clientSecret': CLIENT_SECRET,
+          'protocolForm': NULL_TEXT,
           'protocolProbedAt': {'oneOf': [{'type': 'null'}, TIME]}, 'addedBy': {'enum': list(ADDED_BY)},
           'addedRef': NULL_TEXT, 'addedAt': TIME, 'updatedAt': TIME,
           'state': _object({'state': {'enum': list(SERVER_STATES)}}, {'message': TEXT}),
@@ -856,7 +861,7 @@ SERVER = {'id': ID, 'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}
 # What a window shows of a tool: its title and description, cleaned, and whether the server marks it read-only.
 SERVER_TOOL_WORDS = {'title': TEXT, 'description': TEXT, 'readOnly': FLAG}
 SERVER_GIVEN = {'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **SERVER_FIELDS,
-                'environment': SERVER_VALUES_IN, 'headers': SERVER_VALUES_IN}
+                'environment': SERVER_VALUES_IN, 'headers': SERVER_VALUES_IN, 'clientSecret': CLIENT_SECRET_IN}
 DEFS.update({
     'Server': _object(SERVER),
     # `leftOut`: why the registry left the tool out, as `tools.mcp.LEFT_OUT` codes it, for the window to word.
@@ -1023,7 +1028,7 @@ IMPORT_NAMED = {
 IMPORT_FIELDS = {
     'host': ('name', 'shortName', 'provider', 'url', 'isDefault', 'paid', 'refusalFallback', 'cacheHour',
              'keepNothing', 'noTraining', 'region', 'maxInputPrice', 'maxOutputPrice'),
-    'server': ('name', 'transport', *SERVER_FIELDS, 'environment', 'headers'),
+    'server': ('name', 'transport', *SERVER_FIELDS, 'environment', 'headers', 'clientSecret'),
     'folder': ('path', *FOLDER_GIVEN),
     'setting': ('value',),
     'rule': ('kind', 'effect', 'profile', 'tool', 'host', 'model', 'server', 'prefix', 'site'),

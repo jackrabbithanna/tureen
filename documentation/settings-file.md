@@ -66,7 +66,7 @@ A file from a computer with one host on the network, one host with a key, one se
     {"name": "Studio", "shortName": null, "provider": "lmstudio", "url": "http://studio.example.org:1234", "isDefault": false, "paid": false, "apiKey": {"secret": true}}
   ],
   "mcpServers": [
-    {"name": "example-web", "transport": "http", "command": null, "arguments": [], "workingFolder": null, "environment": {}, "url": "https://mcp.example.org/mcp", "headers": {"Authorization": {"secret": true}}, "isEnabled": true, "isRequired": false, "modelAnswers": false, "trust": "ask", "startSeconds": null, "callSeconds": null, "contained": false, "containedFolders": [], "containedNetwork": true, "roots": false}
+    {"name": "example-web", "transport": "http", "command": null, "arguments": [], "workingFolder": null, "environment": {}, "url": "https://mcp.example.org/mcp", "headers": {"Authorization": {"secret": true}}, "isEnabled": true, "isRequired": false, "modelAnswers": false, "trust": "ask", "startSeconds": null, "callSeconds": null, "contained": false, "containedFolders": [], "containedNetwork": true, "roots": false, "clientId": null, "clientSecret": null}
   ],
   "folders": [
     {"path": "/home/you/notes", "trust": "ask", "network": false, "environment": {}, "binds": [], "showSecrets": false}
@@ -123,6 +123,7 @@ A change that names a host or a server that is not here, such as a rule for a se
 
 - A host whose type may have a key arrives with none: **Its API key is not in the file: edit the host to enter it.**
 - A server's or a folder's value marked secret is kept where the one here already has a secret of that name; otherwise it is left out, and a note names it, to enter once the import is done.
+- A server's client ID is in the file and its client secret is only marked, as a secret header is: the secret here is kept while the client ID stays the same. That you signed in to a server is never in the file.
 - An address that had a user and a password: **Its address had a user and a password, which the file does not hold: edit the address to enter them.**
 
 ### What cannot be imported

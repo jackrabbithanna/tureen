@@ -590,6 +590,7 @@ class Daemon:
             self.servers = mcp_client.Servers(self.data, runtime.context.credentials, self.version,
                                               start_seconds=self._start_seconds, moved=runtime.engine.server_moved,
                                               keep=runtime.engine.keep_server_tools, remember=self._remember_form,
+                                              signed=self._keep_sign_in,
                                               sandbox=lambda: engine.server_containment)
             runtime.context.outside_tools.attach(self.servers)
             self.life = Life(self._idle, self.grace, waits=runtime.engine.held_by_questions)
@@ -756,6 +757,12 @@ class Daemon:
         assert self.runtime is not None
         store = self.runtime.engine.server_store
         self.runtime.engine.write(lambda: store.remember_form(server_id, revision))
+
+    def _keep_sign_in(self, server_id: str, url: str, state: dict):
+        """Keep how the sign-in to a server is with its row (WP-357), on the writer."""
+        assert self.runtime is not None
+        store = self.runtime.engine.server_store
+        self.runtime.engine.write(lambda: store.keep_sign_in(server_id, url, state))
 
     def _socket_in_use(self) -> bool:
         """With the lock held, a socket file left at the path is stale and removed, unless something listens on

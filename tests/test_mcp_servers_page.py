@@ -63,8 +63,8 @@ class Holder(client.Servers):
         self.made.append(made)
         return made
 
-    def trial(self, server, secrets=None):
-        made = super().trial(server, secrets)
+    def trial(self, server, secrets=None, signs_as=None):
+        made = super().trial(server, secrets, signs_as)
         self.made.append(made)
         return made
 

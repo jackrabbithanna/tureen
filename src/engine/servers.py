@@ -36,6 +36,12 @@ server is told the folders of an agent's run that asks while one of its calls wa
 declares it as a connection opens, so a change of it ends the server's connection as a change of how it runs does,
 and the next call connects with the switch as it then is; its rules and accepted tools stay (`mcp_servers.PROGRAM`).
 
+**Signing in** (step 16, WP-357) is `mcp.sign_in`'s, by the daemon's holder of connections; here are the client id a
+person gives for a server over HTTP (`clientId`, no secret) and its secret (`clientSecret`, given and shown as a secret
+header's value is, kept in the keyring with the id it is for; another id without its own secret loses it), and what a change
+takes away: another address the sign-in, its tokens with it, and a removal everything the keyring has of the server, whatever
+its row says. A test of a server at its own address is signed in as the server is.
+
 **In the Flatpak** (CF4, `flatpak.in_flatpak`) no server is started over stdio: a server over stdio is not added
 or changed so as to be on, nor tested, and one that is on all the same is `failed`, saying why.
 
@@ -50,6 +56,7 @@ values, a secret one by its name alone); accepting tools by name accepts them as
 tool's switch as it is; turning a tool on (`servers/setTool`) accepts it. **The log** (`servers/log`, the window's)
 gives the end of a server's standard-error log as text, never its path (no call takes or returns a file path)."""
 import hashlib
+import json
 import logging
 import os
 import threading
@@ -59,11 +66,11 @@ from gettext import gettext as _
 from typing import Any, Callable, Optional
 
 from ..cli.output import clean
-from ..credentials import SERVER_PARTS, CredentialError
+from ..credentials import SERVER_PARTS, SIGN_IN, CredentialError
 from ..mcp import client as mcp_client
 from ..flatpak import in_flatpak, stdio_refused
-from ..mcp_servers import (NAME, NAME_LENGTH, PROGRAM, RESERVED, SECRET, ServerNotFound, ServerRefused, check,
-                           secret_names)
+from ..mcp_servers import (CLIENT, NAME, NAME_LENGTH, PROGRAM, RESERVED, SECRET, TOKENS, ServerNotFound, ServerRefused,
+                           check, secret_names)
 from ..tools import contain
 from ..tools.paths import home_folder, own_folders
 from . import own
@@ -77,7 +84,8 @@ FIELDS = {'name': 'name', 'transport': 'transport', 'command': 'command', 'argum
           'workingFolder': 'working_folder', 'environment': 'environment', 'url': 'url', 'headers': 'headers',
           'isEnabled': 'is_enabled', 'isRequired': 'is_required', 'modelAnswers': 'model_answers', 'trust': 'trust',
           'startSeconds': 'start_seconds', 'callSeconds': 'call_seconds', 'contained': 'contained',
-          'containedFolders': 'contained_folders', 'containedNetwork': 'contained_network', 'roots': 'roots'}
+          'containedFolders': 'contained_folders', 'containedNetwork': 'contained_network', 'roots': 'roots',
+          'clientId': 'client_id', 'clientSecret': 'client_secret'}
 CALLED = {column: name for name, column in FIELDS.items()}
 # What a running connection was made with: a change of any ends it, and the next call starts it as the row then is.
 # `roots` among them: the client declares it as the connection opens (WP-232).
@@ -320,6 +328,21 @@ class ServerCalls(own.Part):
                 else:
                     values[name] = value
             fields[part] = values
+        secret = fields.get('client_secret')
+        if secret is not None:
+            if secret['secret'] is not True:
+                client_id = fields.get('client_id', old['client_id'] if old is not None else None)
+                given[(SIGN_IN, CLIENT)] = json.dumps({'id': client_id, 'secret': secret['secret']})
+                fields['client_secret'] = SECRET
+            elif old is None or old['client_secret'] is None or \
+                    fields.get('client_id', old['client_id']) != old['client_id']:
+                raise invalid(_('No secret is kept for this client id; enter it.'), ('clientSecret',))
+        elif old is not None and 'client_secret' not in fields and \
+                fields.get('client_id', old['client_id']) != old['client_id']:
+            fields['client_secret'] = None  # it was the other id's
+        if old is not None and fields.get('transport', old['transport']) != 'http':
+            for column in ('client_id', 'client_secret'):
+                fields.setdefault(column, None)
         return fields, given
 
     def _keep_secrets(self, server_id: str, given: dict) -> None:
@@ -425,24 +448,41 @@ class ServerCalls(own.Part):
         except BaseException:
             self._drop_secrets(server_id, new)
             raise
-        self._drop_secrets(server_id, [(part, name) for part in SERVER_PARTS
+        self._drop_secrets(server_id, [(part, name) for part in (*SERVER_PARTS, SIGN_IN)
                                        for name in secret_names(old, part) - secret_names(row, part)])
+        if row['url'] != old['url']:
+            self._forget_sign_in(server_id, old['sign_in'] is not None)
+        if old['client_id'] is not None and row['client_id'] != old['client_id'] and row['client_secret'] is None:
+            self._drop_secrets(server_id, [(SIGN_IN, CLIENT)])  # the sign-in server the other id was used with
         self._server_told(server_id, not row['is_enabled'] or bool(given)
                           or any(row[column] != old[column] for column in REACHED))
         return self._out({'server': self._record(row), 'reset': reset})
 
+    def _forget_sign_in(self, server_id: str, kept: bool) -> None:
+        """The server is at another address, or over stdio: the tokens of its sign-in are used no more, and leave the
+        keyring where any were `kept`. A registration stays, as it is the sign-in server's."""
+        holder = self._holder()
+        if holder is not None:
+            holder.sign_ins.forget(server_id)
+        if kept:
+            self._drop_secrets(server_id, [(SIGN_IN, TOKENS)])
+
     def remove_server(self, params: Any) -> dict:
-        """`servers/remove`: forget a server, with its secret values, its rules and its tools; whether there was one.
-        A secret the keyring will not remove keeps the server."""
+        """`servers/remove`: forget a server, with its secret values, its sign-in, its rules and its tools; whether there
+        was one. A secret the keyring will not remove keeps the server. The keyring is asked whatever the row says; where
+        the row says it has nothing there, a keyring that cannot be asked does not keep the server."""
         params = own.params('servers/remove', self._in(params))
         server_id = params['id']
         row = self.server_store.get(server_id)
         if row is None:
             return self._out({'removed': False})
-        if any(secret_names(row, part) for part in SERVER_PARTS):
-            try:
-                self.storage.credentials.clear_server_secrets(server_id)
-            except CredentialError:
+        holder = self._holder()
+        if holder is not None:
+            holder.sign_ins.forget(server_id)
+        try:
+            self.storage.credentials.clear_server_secrets(server_id)
+        except CredentialError:
+            if row['sign_in'] is not None or any(secret_names(row, part) for part in (*SERVER_PARTS, SIGN_IN)):
                 raise CredentialRefusedError(_('Could not remove the server’s secret values from the keyring. Unlock '
                                                'the keyring and retry.')) from None
         removed = bool(self.write(lambda: self.server_store.remove(server_id)))
@@ -491,7 +531,7 @@ class ServerCalls(own.Part):
         def work(job):
             if holder is None:
                 raise mcp_client.ClientError(_('Only Tureen’s daemon starts MCP servers; this one was not started.'))
-            connection = holder.trial(row, secrets)
+            connection = holder.trial(row, secrets, signs_as=old if same else None)
             stopping = threading.Event()
 
             def stop(*_args):

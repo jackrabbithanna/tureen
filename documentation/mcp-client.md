@@ -262,12 +262,12 @@ On the **MCP Servers** page, under **Time Limits**, for every server that has no
 ## How Tureen speaks to servers
 
 - **Both forms of the protocol:** the one of revision 2026-07-28, tried first, and the older one that opens with `initialize` (revisions 2024-11-05 to 2025-11-25). The form a server answered is remembered for 30 days, so it is not tried again at each start, and forgotten when its command, arguments or address change.
-- **Over HTTP:** no proxy is used, and a redirect is not followed. A server that answers 401 or 403 is said to have refused its token; one that asks to sign in with OAuth is said to need what Tureen does not do yet.
+- **Over HTTP:** no proxy is used, and a redirect is not followed. A server that answers 401 or 403 is said to have refused its token; one that asks to sign in with OAuth is said to ask you to sign in.
 - **Tureen's own MCP server does not pass these tools on:** a program that uses Tureen's tools over MCP never sees an outside server's tools.
 
 ## Not built yet
 
-- Signing in to a server with OAuth: a server reached over HTTP must take a token in a header.
+- Signing in to a server with OAuth from Tureen's window: until then, a server reached over HTTP must take a token in a header.
 - Servers over stdio in the Flatpak.
 - A server's resources and prompts, and its requests to run a model (sampling) or to open a web address. Tureen never tells a server that its list of folders (roots) has changed, and a server in a sandbox is told the run's folders as any server is, though its sandbox may not show them to it.
 - A way to tell that a server's tools cost money: no outside call counts as a paid one.

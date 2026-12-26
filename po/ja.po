@@ -12066,11 +12066,6 @@ msgstr "サーバー {name} は {address} で応答しませんでした: {reaso
 
 #: src/mcp/client_http.py
 #, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "サーバー {name} はサインイン (OAuth) を求めていますが、Tureen はまだ対応していません。"
-
-#: src/mcp/client_http.py
-#, python-brace-format
 msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
 msgstr "サーバー {name} は接続を拒否しました (HTTP 401): トークンがないか、間違っています。"
 
@@ -17178,3 +17173,197 @@ msgstr "引用あり"
 #: src/widgets/citation_popover.py
 msgid "The quoted words are cut here."
 msgstr "引用された文はここで切れています。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "{site} がサインインを拒否しました: {error}。"
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "エラー"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "サーバー {name} は自身のものとは別のアドレスで自らを説明しているため、サインインしませんでした。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "サーバー {name} はどこでサインインするかを示していません。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "{site} には、そこでのサインイン方法を示すものがありません。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "{site} は別のサインインサーバーとして自らを説明しているため、使用しませんでした。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "{site} はサインインを PKCE (S256) で保護すると示していないため、使用しませんでした。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "{site} は Tureen が受け付けない応答を返しました。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "{site} が Tureen の登録を拒否しました: {error}。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "ブラウザーでの応答が {site} からのものではなかったため、サインインを終了しました。"
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "{site} が応答しませんでした: {reason}。"
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "サインインを中止しました。"
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "サインインが、Tureen の使用しないアドレスを {site} に示しています: どれも公開サイトの HTTPS アドレスでなければなりません。"
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "名前が見つかりませんでした"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "応答が大きすぎました"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "Tureen がサインインしました。このタブは閉じてかまいません。"
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "サインインに失敗しました。理由は Tureen に表示されます。このタブは閉じてかまいません。"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "Tureen は応答を受け取り、サインインを完了しています。このタブは閉じてかまいません。"
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "これは Tureen が待っているサインインの応答ではありません。このタブは閉じてかまいません。"
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "サインインの応答はこのコンピューターのポート {ports} のいずれかに届きますが、すべてほかのプログラムが使用しています。いずれかを終了して再試行してください。"
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "サーバー {name} がサインインを求めています。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "サーバー {name} のサインイン先が別のサイトに変わったため、もう一度サインインする必要があります。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "サーバー {name} がサインイン時に与えた以上の権限を求めているため、もう一度サインインする必要があります。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "サーバー {name} へのサインインが終了したため、もう一度サインインする必要があります。"
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "キーリングに接続できず、サインインはほかの場所には保存されないため、サーバーにサインインできません。"
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "キーリングがロックされており、サインインはほかの場所には保存されません: ロックを解除して再試行してください。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "キーリングに接続できなかったため、サーバー {name} へのサインインを読み取れませんでした。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "キーリングがロックされているため、サーバー {name} へのサインインを読み取れませんでした。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "サーバー {name} へのサインインを更新できませんでした: {reason}。"
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "サインインサーバーが Tureen の受け付けない応答を返しました"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "別のサインインが進行中です: ブラウザーで完了するか、中止してください。"
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "サインインできるのは HTTP で接続するサーバーだけです。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "サーバー {name} には Authorization ヘッダーが設定されています: まずそのヘッダーを削除してから、サインインしてください。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "サーバー {name} に保存されているクライアント ID は {site} とは別のサインインサーバーのものです: {site} から渡されたものを入力してください。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "{site} は知らないプログラムを受け付けません: サーバー {name} に、{site} から渡されるクライアント ID を入力してください。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "{minutes} 分以内にサインインが完了しなかったため、中止しました。"
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "Tureen にはわからない理由でサインインに失敗しました。"
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "クライアント ID は 1 行の文字、数字、記号で、前後に空白はありません。"
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "クライアントシークレットにはクライアント ID が必要です。"
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "このクライアント ID のシークレットは保存されていません。入力してください。"
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "クライアントシークレット"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "クライアント ID"

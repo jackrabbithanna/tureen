@@ -48,7 +48,8 @@ a type that needs one cannot be added without it: not importable, with why); a c
 the host's own rule (`providers.keeps_key`), which a note says where the address moves to another server. An address's
 `urlCredentials` marker is said in a note. A secret environment value or header marked in the file is kept where the
 thing here already holds a secret of that name, and is otherwise left out, with a note that names it: no store can hold
-a secret not yet given.
+a secret not yet given. A server's client secret is so too, and one kept here goes with its client id: a file that gives
+another id removes it.
 
 **What cannot be imported here** (`importable` false, with `reason`): a host of a type Tureen does not have, or one that
 needs a key; a host the file names that two hosts here match; a role of another kind than the one here; a rule that
@@ -574,6 +575,8 @@ def _server_added(index: int, entry: dict) -> Change:
     for name in entry:
         if name not in ('name', 'isEnabled', 'urlCredentials'):
             becomes[name] = (_bare_values(entry[name], left_out) if name in JOINED else copy.deepcopy(entry[name]))
+    if becomes.pop('clientSecret', None) is not None:
+        left_out.append(_('Client Secret'))
     if left_out:
         notes.append(_secret_note(left_out))
     if 'urlCredentials' in entry:
@@ -603,6 +606,10 @@ def _server(here: _Here, resets: Callable[[dict, dict], bool], index: int, entry
         if name in ('name', 'transport', 'isEnabled', 'urlCredentials'):
             continue
         value = entry[name]
+        if name == 'clientSecret':  # the file has none to give: one here stays, unless its id goes
+            if value is not None and shown[name] is None:
+                left_out.append(_('Client Secret'))
+            continue
         if name in JOINED:
             value = _joined_values(shown[name], value, left_out)
         elif name == 'containedFolders':
@@ -614,7 +621,11 @@ def _server(here: _Here, resets: Callable[[dict, dict], bool], index: int, entry
             given[name] = _call_values(value) if name in JOINED else copy.deepcopy(value)
     if not becomes:
         return None
+    if 'clientId' in becomes and shown['clientSecret'] is not None:
+        now['clientSecret'], becomes['clientSecret'], given['clientSecret'] = copy.deepcopy(SECRET), None, None
     kept = sorted({name for part in JOINED for name, value in shown[part].items() if value == SECRET})
+    if shown['clientSecret'] is not None:
+        kept.append(_('Client Secret'))
     moved = [name for name in PROGRAM_FIELDS if name in becomes]
     if 'url' in becomes and not same_origin(row['url'] or '', entry['url'] or ''):
         moved.append('url')

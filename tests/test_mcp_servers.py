@@ -363,6 +363,8 @@ class SchemaTests(StoreCase):
         self.assertEqual((columns['contained'], columns['contained_folders'], columns['contained_network']),
                          (('INTEGER', 1, '0'), ('TEXT', 1, "'[]'"), ('INTEGER', 1, '1')))
         self.assertEqual(columns['roots'], ('INTEGER', 1, '0'))
+        self.assertEqual((columns['client_id'], columns['client_secret'], columns['sign_in']),
+                         (('TEXT', 0, None), ('INTEGER', 1, '0'), ('TEXT', 0, None)))
 
 
 class Logged(logging.Handler):

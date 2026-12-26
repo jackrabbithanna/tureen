@@ -82,6 +82,7 @@
  "test_mcp_client_forms": 17.9,
  "test_mcp_client_http": 27.9,
  "test_mcp_client_questions": 43.2,
+ "test_mcp_sign_in": 20.0,
  "test_mcp_client_stdio": 38.2,
  "test_mcp_door": 2.8,
  "test_mcp_http": 126.3,

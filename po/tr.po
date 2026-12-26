@@ -12259,11 +12259,6 @@ msgstr "{name} sunucusu {address} adresinde yanıt vermedi: {reason}."
 
 #: src/mcp/client_http.py
 #, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "{name} sunucusu oturum açılmasını (OAuth) istiyor; Tureen bunu henüz yapmıyor."
-
-#: src/mcp/client_http.py
-#, python-brace-format
 msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
 msgstr "{name} sunucusu bağlantıyı reddetti (HTTP 401): belirteci eksik ya da yanlış."
 
@@ -17426,3 +17421,197 @@ msgstr "Alıntılandı"
 #: src/widgets/citation_popover.py
 msgid "The quoted words are cut here."
 msgstr "Alıntılanan sözler burada kesildi."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "{site} oturum açmayı reddetti: {error}."
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "bir hata"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "{name} sunucusu kendini kendi adresinden başka bir adresle tanıtıyor, bu yüzden oturum açılmadı."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "{name} sunucusu nerede oturum açılacağını söylemiyor."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "{site} üzerindeki hiçbir şey orada nasıl oturum açılacağını söylemiyor."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "{site} kendini başka bir oturum açma sunucusu olarak tanıtıyor, bu yüzden kullanılmadı."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "{site} oturum açmayı PKCE (S256) ile koruduğunu söylemiyor, bu yüzden kullanılmadı."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "{site}, Tureen’in kabul etmediği bir yanıt verdi."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "{site}, Tureen’i kaydetmeyi reddetti: {error}."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "Tarayıcıdaki yanıt {site} sitesinden gelmedi, bu yüzden oturum açma sonlandırıldı."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "{site} yanıt vermedi: {reason}."
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "Oturum açmadan vazgeçildi."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "Oturum açma, {site} üzerinde Tureen’in kullanmadığı bir adres belirtiyor: her biri herkese açık bir sitenin HTTPS adresi olmalı."
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "adı bulunamadı"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "yanıtı çok büyüktü"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "Tureen oturum açtı. Bu sekmeyi kapatabilirsiniz."
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "Oturum açılamadı, nedenini Tureen söylüyor. Bu sekmeyi kapatabilirsiniz."
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "Tureen yanıtı aldı ve oturum açmayı tamamlıyor. Bu sekmeyi kapatabilirsiniz."
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "Bu, Tureen’in beklediği bir oturum açmanın yanıtı değil. Bu sekmeyi kapatabilirsiniz."
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "Oturum açmanın yanıtı bu bilgisayarın {ports} bağlantı noktalarından birine gelir ve hepsini başka programlar tutuyor; birini kapatıp yeniden deneyin."
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "{name} sunucusu oturum açmanızı istiyor."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "{name} sunucusunda artık başka bir site üzerinden oturum açılıyor, bu yüzden yeniden oturum açmalısınız."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "{name} sunucusu, oturum açarken verdiğinizden daha fazla hak istiyor, bu yüzden yeniden oturum açmalısınız."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "{name} sunucusundaki oturumunuz sona erdi, bu yüzden yeniden oturum açmalısınız."
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "Hiçbir anahtarlığa ulaşılamadı ve oturum bilgisi başka bir yerde saklanmaz, bu yüzden bir sunucuda oturum açamazsınız."
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "Anahtarlık kilitli ve oturum bilgisi başka bir yerde saklanmaz: kilidini açıp yeniden deneyin."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "Hiçbir anahtarlığa ulaşılamadı, bu yüzden {name} sunucusunun oturum bilgisi okunamadı."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "Anahtarlık kilitli, bu yüzden {name} sunucusunun oturum bilgisi okunamadı."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "{name} sunucusundaki oturumunuz yenilenemedi: {reason}."
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "oturum açma sunucusu Tureen’in kabul etmediği bir yanıt verdi"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "Başka bir oturum açma sürüyor: onu tarayıcıda tamamlayın veya vazgeçin."
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "Yalnızca HTTP üzerinden ulaşılan bir sunucuda oturum açılabilir."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "{name} sunucusuna bir Authorization üst bilgisi veriliyor: önce o üst bilgiyi kaldırın, sonra oturum açın."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "{name} sunucusu için saklanan istemci kimliği {site} dışında bir oturum açma sunucusuna ait: {site} sitesinin size verdiğini girin."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "{site} tanımadığı hiçbir programı kabul etmiyor: {name} sunucusu için {site} sitesinin size verdiği istemci kimliğini girin."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "Kimse oturum açmayı {minutes} dakika içinde tamamlamadı, bu yüzden vazgeçildi."
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "Oturum açma, Tureen’in bilmediği bir nedenle başarısız oldu."
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "İstemci kimliği tek satırda harf, rakam ve işaretlerden oluşur; başında veya sonunda boşluk olmaz."
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "İstemci gizli anahtarı bir istemci kimliğiyle birlikte olur."
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "Bu istemci kimliği için saklanan gizli anahtar yok; girin."
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "İstemci Gizli Anahtarı"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "İstemci Kimliği"

@@ -12345,11 +12345,6 @@ msgstr "لم يُجب الخادم {name} على العنوان {address}: {reas
 
 #: src/mcp/client_http.py
 #, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "يطلب الخادم {name} تسجيل الدخول (OAuth)، وهو ما لا يفعله Tureen بعد."
-
-#: src/mcp/client_http.py
-#, python-brace-format
 msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
 msgstr "رفض الخادم {name} الاتصال (HTTP 401): رمزه مفقود أو خاطئ."
 
@@ -17732,3 +17727,197 @@ msgstr "استُشهد به"
 #: src/widgets/citation_popover.py
 msgid "The quoted words are cut here."
 msgstr "قُطعت الكلمات المقتبسة هنا."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "رفض {site} تسجيل الدخول: {error}."
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "خطأ"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "يصف الخادم {name} نفسه بعنوان غير عنوانه، لذا لم يُسجَّل الدخول إليه."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "لا يذكر الخادم {name} أين يُسجَّل الدخول إليه."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "لا شيء في {site} يذكر كيفية تسجيل الدخول هناك."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "يصف {site} نفسه بأنه خادم تسجيل دخول آخر، لذا لم يُستخدم."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "لا يذكر {site} أنه يحمي تسجيل الدخول باستخدام PKCE (S256)، لذا لم يُستخدم."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "أعطى {site} إجابة لا يقبلها Tureen."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "رفض {site} تسجيل Tureen لديه: {error}."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "لم تأتِ الإجابة في المتصفح من {site}، لذا أُنهي تسجيل الدخول."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "لم يُجب {site}: {reason}."
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "أُلغي تسجيل الدخول."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "يذكر تسجيل الدخول عنوانًا لا يستخدمه Tureen، في {site}: يجب أن يكون كل عنوان عنوان HTTPS لموقع عام."
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "لم يُعثر على اسمه"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "كانت إجابته كبيرة جدًا"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "سجّل Tureen الدخول. يمكنك إغلاق علامة التبويب هذه."
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "فشل تسجيل الدخول، ويذكر Tureen السبب. يمكنك إغلاق علامة التبويب هذه."
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "لدى Tureen الإجابة وهو يُكمل تسجيل الدخول. يمكنك إغلاق علامة التبويب هذه."
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "ليست هذه إجابة تسجيل دخول ينتظره Tureen. يمكنك إغلاق علامة التبويب هذه."
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "تصل إجابة تسجيل الدخول إلى أحد المنافذ {ports} في هذا الحاسوب، وتشغلها كلها برامج أخرى؛ أغلق أحدها وأعد المحاولة."
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "يطلب منك الخادم {name} تسجيل الدخول."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "أصبح تسجيل الدخول إلى الخادم {name} يتم في موقع آخر، لذا عليك تسجيل الدخول إليه من جديد."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "يطلب الخادم {name} صلاحيات أكثر مما منحته عند تسجيل الدخول، لذا عليك تسجيل الدخول إليه من جديد."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "انتهى تسجيل دخولك إلى الخادم {name}، لذا عليك تسجيل الدخول إليه من جديد."
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "تعذّر الوصول إلى أي حلقة مفاتيح، ولا يُحفظ تسجيل الدخول في مكان آخر، لذا لا يمكنك تسجيل الدخول إلى خادم."
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "حلقة المفاتيح مقفلة، ولا يُحفظ تسجيل الدخول في مكان آخر: افتح قفلها وأعد المحاولة."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "تعذّر الوصول إلى أي حلقة مفاتيح، لذا تعذّرت قراءة تسجيل الدخول إلى الخادم {name}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "حلقة المفاتيح مقفلة، لذا تعذّرت قراءة تسجيل الدخول إلى الخادم {name}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "تعذّر تجديد تسجيل دخولك إلى الخادم {name}: {reason}."
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "أعطى خادم تسجيل الدخول إجابة لا يقبلها Tureen"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "هناك تسجيل دخول آخر قيد التنفيذ: أكمله في المتصفح أو ألغِه."
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "لا يمكن تسجيل الدخول إلا إلى خادم يُوصل إليه عبر HTTP."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "يُعطى الخادم {name} ترويسة Authorization: أزل تلك الترويسة أولًا، ثم سجّل الدخول."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "معرّف العميل المحفوظ للخادم {name} يخص خادم تسجيل دخول آخر غير {site}: أدخل المعرّف الذي أعطاك إياه {site}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "لا يقبل {site} برنامجًا لا يعرفه: أدخل للخادم {name} معرّف عميل يعطيك إياه {site}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "لم يُكمل أحد تسجيل الدخول خلال {minutes} من الدقائق، لذا أُلغي."
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "فشل تسجيل الدخول لسبب لا يعرفه Tureen."
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "يتكوّن معرّف العميل من حروف وأرقام ورموز في سطر واحد، دون مسافة في أوله أو آخره."
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "يرافق سرّ العميل معرّف عميل."
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "لا يوجد سرّ محفوظ لمعرّف العميل هذا؛ أدخله."
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "سرّ العميل"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "معرّف العميل"

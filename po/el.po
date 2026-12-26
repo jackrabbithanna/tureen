@@ -12336,11 +12336,6 @@ msgstr "Ο διακομιστής {name} δεν απάντησε στη διεύ
 
 #: src/mcp/client_http.py
 #, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "Ο διακομιστής {name} ζητά σύνδεση λογαριασμού (OAuth), κάτι που το Tureen δεν κάνει ακόμη."
-
-#: src/mcp/client_http.py
-#, python-brace-format
 msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
 msgstr "Ο διακομιστής {name} αρνήθηκε τη σύνδεση (HTTP 401): το διακριτικό του λείπει ή είναι λάθος."
 
@@ -17503,3 +17498,197 @@ msgstr "Παρατίθεται"
 #: src/widgets/citation_popover.py
 msgid "The quoted words are cut here."
 msgstr "Το παράθεμα κόβεται εδώ."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "Ο ιστότοπος {site} αρνήθηκε τη σύνδεση: {error}."
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "ένα σφάλμα"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "Ο διακομιστής {name} περιγράφει τον εαυτό του με άλλη διεύθυνση από τη δική του, οπότε δεν έγινε σύνδεση σε αυτόν."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "Ο διακομιστής {name} δεν λέει πού γίνεται η σύνδεση σε αυτόν."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "Τίποτα στο {site} δεν λέει πώς γίνεται η σύνδεση εκεί."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "Το {site} περιγράφει τον εαυτό του ως άλλον διακομιστή σύνδεσης, οπότε δεν χρησιμοποιήθηκε."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "Το {site} δεν λέει ότι προστατεύει τη σύνδεση με PKCE (S256), οπότε δεν χρησιμοποιήθηκε."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "Το {site} έδωσε μια απάντηση που το Tureen δεν δέχεται."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "Το {site} αρνήθηκε να καταχωρίσει το Tureen: {error}."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "Η απάντηση στον περιηγητή δεν ήρθε από το {site}, οπότε η σύνδεση τερματίστηκε."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "Το {site} δεν απάντησε: {reason}."
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "Η σύνδεση εγκαταλείφθηκε."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "Η σύνδεση αναφέρει μια διεύθυνση που το Tureen δεν χρησιμοποιεί, στο {site}: κάθε μία πρέπει να είναι διεύθυνση HTTPS δημόσιου ιστοτόπου."
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "το όνομά του δεν βρέθηκε"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "η απάντησή του ήταν πολύ μεγάλη"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "Το Tureen συνδέθηκε. Μπορείτε να κλείσετε αυτή την καρτέλα."
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "Η σύνδεση απέτυχε και το Tureen λέει γιατί. Μπορείτε να κλείσετε αυτή την καρτέλα."
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "Το Tureen έχει την απάντηση και ολοκληρώνει τη σύνδεση. Μπορείτε να κλείσετε αυτή την καρτέλα."
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "Αυτή δεν είναι η απάντηση σύνδεσης που περιμένει το Tureen. Μπορείτε να κλείσετε αυτή την καρτέλα."
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "Η απάντηση μιας σύνδεσης έρχεται σε μία από τις θύρες {ports} αυτού του υπολογιστή, και άλλα προγράμματα τις κατέχουν όλες· κλείστε ένα από αυτά και δοκιμάστε ξανά."
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "Ο διακομιστής {name} σας ζητά να συνδεθείτε."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "Η σύνδεση στον διακομιστή {name} γίνεται πλέον σε άλλον ιστότοπο, οπότε πρέπει να συνδεθείτε ξανά σε αυτόν."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "Ο διακομιστής {name} ζητά περισσότερα δικαιώματα από όσα δώσατε όταν συνδεθήκατε, οπότε πρέπει να συνδεθείτε ξανά σε αυτόν."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "Η σύνδεσή σας στον διακομιστή {name} έληξε, οπότε πρέπει να συνδεθείτε ξανά σε αυτόν."
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "Δεν ήταν δυνατή η πρόσβαση σε καμία κλειδοθήκη, και μια σύνδεση δεν φυλάσσεται πουθενά αλλού, οπότε δεν μπορείτε να συνδεθείτε σε διακομιστή."
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "Η κλειδοθήκη είναι κλειδωμένη, και μια σύνδεση δεν φυλάσσεται πουθενά αλλού: ξεκλειδώστε την και δοκιμάστε ξανά."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "Δεν ήταν δυνατή η πρόσβαση σε καμία κλειδοθήκη, οπότε δεν ήταν δυνατή η ανάγνωση της σύνδεσης στον διακομιστή {name}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "Η κλειδοθήκη είναι κλειδωμένη, οπότε δεν ήταν δυνατή η ανάγνωση της σύνδεσης στον διακομιστή {name}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "Δεν ήταν δυνατή η ανανέωση της σύνδεσής σας στον διακομιστή {name}: {reason}."
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "ο διακομιστής σύνδεσης έδωσε μια απάντηση που το Tureen δεν δέχεται"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "Μια άλλη σύνδεση βρίσκεται σε εξέλιξη: ολοκληρώστε την στον περιηγητή ή εγκαταλείψτε την."
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "Σύνδεση γίνεται μόνο σε διακομιστή στον οποίο η πρόσβαση γίνεται μέσω HTTP."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "Στον διακομιστή {name} δίνεται κεφαλίδα Authorization: αφαιρέστε πρώτα αυτή την κεφαλίδα και μετά συνδεθείτε."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "Το αναγνωριστικό πελάτη που φυλάσσεται για τον διακομιστή {name} είναι άλλου διακομιστή σύνδεσης και όχι του {site}: εισαγάγετε αυτό που σας έδωσε το {site}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "Το {site} δεν δέχεται πρόγραμμα που δεν γνωρίζει: εισαγάγετε για τον διακομιστή {name} ένα αναγνωριστικό πελάτη, που σας δίνει το {site}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "Κανείς δεν ολοκλήρωσε τη σύνδεση μέσα σε {minutes} λεπτά, οπότε εγκαταλείφθηκε."
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "Η σύνδεση απέτυχε για λόγο που το Tureen δεν γνωρίζει."
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "Ένα αναγνωριστικό πελάτη είναι γράμματα, ψηφία και σύμβολα σε μία γραμμή, χωρίς κενό στην αρχή ή στο τέλος."
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "Ένα μυστικό πελάτη συνοδεύει ένα αναγνωριστικό πελάτη."
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "Δεν φυλάσσεται μυστικό για αυτό το αναγνωριστικό πελάτη· εισαγάγετέ το."
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "Μυστικό πελάτη"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "Αναγνωριστικό πελάτη"
