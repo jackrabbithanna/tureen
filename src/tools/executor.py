@@ -304,7 +304,7 @@ from ..model_summary import amount as _amount
 from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, NAMED, NETWORK, READ, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
+from .types import (ARTIFACT_KINDS, NAMED, NETWORK, NEVER_OUTSIDE, READ, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
                     SENT, WRITE, Asking,
                     Caller, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted, how_to_read,
                     only_waited, result_bytes, uncounted)
@@ -357,10 +357,11 @@ def outside_of(tools: Optional[ToolSet], name: str) -> Optional[dict]:
 def outside_off(tool_context: ToolContext, name: str) -> bool:
     """Whether a run of an outside client (the `mcp` profile) calls a tool the user switched off for outside
     clients (`mcp_server.tools`, as the run started with it): the policy refuses it as switched off, whatever path
-    started the run, as the MCP server neither lists nor takes it. `read_resource` is never theirs (WP-366)."""
+    started the run, as the MCP server neither lists nor takes it. `read_resource` and the tools
+    that keep something in the library are never theirs (`NEVER_OUTSIDE`)."""
     if tool_context.profile != 'mcp':
         return False
-    if name == READ_RESOURCE:
+    if name in NEVER_OUTSIDE:
         return True
     off = (tool_context.settings or {}).get(MCP_TOOLS)
     return isinstance(off, list) and name in off
@@ -1112,7 +1113,7 @@ def _answer_of(option: str, facts: dict) -> policy.Answer:
     return policy.Answer(option, facts.get('tool', ''), facts.get('risk', ''), facts.get('hostId'), facts.get('model'),
                          facts.get('site'), facts.get('source'), facts.get('path'), facts.get('folder'),
                          facts.get('command'), facts.get('contained'), facts.get('network'),
-                         bool(facts.get('reaches')), _reads_kept(facts)[0])
+                         bool(facts.get('reaches')), _reads_kept(facts)[0], _keeps_kept(facts)[0])
 
 
 def _work(risk: Risk) -> dict:
@@ -1137,6 +1138,9 @@ def _work(risk: Risk) -> dict:
     if risk.reads is not None:  # the server `read_resource` asks, and the address as it is shown (WP-366)
         facts['reads'] = {'serverId': risk.reads.server_id, 'server': clean(risk.reads.server),
                           **({'address': risk.reads.address} if risk.reads.address is not None else {})}
+    if risk.keeps is not None:  # where it keeps something for later, and the file it takes in (WP-370)
+        facts['keeps'] = {'into': risk.keeps.into, 'name': clean(risk.keeps.name),
+                          **({'path': risk.keeps.path} if risk.keeps.path is not None else {})}
     return facts
 
 
@@ -1147,21 +1151,30 @@ def _reads_kept(facts: dict) -> tuple:
     return (found.get('serverId'), found.get('address')) if isinstance(found, dict) else (None, None)
 
 
+def _keeps_kept(facts: dict) -> tuple:
+    """Where a call keeps something for later and the file it takes in, as a question's facts have them (`Risk.keeps`); None
+    for each of any other's."""
+    found = facts.get('keeps')
+    return (found.get('into'), found.get('path')) if isinstance(found, dict) else (None, None)
+
+
 def _compared(risk: Risk) -> tuple:
     """What a call's risk is compared by with the facts its question kept (`_same`, `_kept`), beside its class,
-    always-ask mark, site, host and model: its path and folder, its command and how it runs, and the outside server and
-    address it reads."""
+    always-ask mark, site, host and model: its path and folder, its command and how it runs, the outside server and address
+    it reads, and where it keeps something for later, with the file it takes in."""
     where = risk.where
     ran = risk.command is not None
     return (where.path if where is not None else None,
             where.grant.path if where is not None and where.grant is not None else None,
             risk.command, risk.contained if ran else None, risk.network if ran else None, risk.ask_every,
-            risk.reaches, *((risk.reads.server_id, risk.reads.address) if risk.reads is not None else (None, None)))
+            risk.reaches, *((risk.reads.server_id, risk.reads.address) if risk.reads is not None else (None, None)),
+            *((risk.keeps.into, risk.keeps.path) if risk.keeps is not None else (None, None)))
 
 
 def _kept_work(facts: dict) -> tuple:
     return (facts.get('path'), facts.get('folder'), facts.get('command'), facts.get('contained'),
-            facts.get('network'), bool(facts.get('askEvery')), bool(facts.get('reaches')), *_reads_kept(facts))
+            facts.get('network'), bool(facts.get('askEvery')), bool(facts.get('reaches')), *_reads_kept(facts),
+            *_keeps_kept(facts))
 
 
 def _named_by(context, message: str, facts: dict) -> str:
@@ -1290,6 +1303,14 @@ def attachments_named(context) -> bool:
     there, as any handle the session does not hold: whether a model may pass on what the person attached is not
     decided (step 3, WP-86)."""
     return context.kind == 'tool' or context.request.get('namesAttachments') is True
+
+
+def _agent_of(context, session: Optional[dict]) -> Optional[str]:
+    """The name of the agent whose calls `context` settles (`ToolContext.agent`): a sub-agent's own, else the saved agent's
+    the session was laid out from (`session`, its settings); None for an agent with no name."""
+    kept = session.get('agent') if isinstance(session, dict) else None
+    name = owners.name_of(context) or (kept.get('name') if isinstance(kept, dict) else None)
+    return clean(name) if isinstance(name, str) and name else None
 
 
 def recipe_layer(context) -> Optional[dict]:
@@ -1806,7 +1827,7 @@ class Executor:
                                    planning=found.planning,
                                    result_bytes=kept if kept is not None else self._result_bytes(context, caller),
                                    context_known=known if kept is not None else _known(caller),
-                                   skill_scripts=self._skill_scripts(context, found))
+                                   skill_scripts=self._skill_scripts(context, found), agent=_agent_of(context, session))
         tool_context = replace(tool_context, skill_places=lambda outside=False: self.skill_places(
             None if outside else tool_context.folders))
         # Whether the run reads a stored result with `read_result`, for every note that names one (`how_to_read`).
@@ -2664,7 +2685,7 @@ class Executor:
             ours['risk'] = call.risk.risk_class
             if call.risk.site is not None:
                 ours['site'] = call.risk.site
-            if call.risk.always_ask and ending == ev.ENDED_REFUSED:
+            if (call.risk.always_ask or call.risk.keeps is not None) and ending == ev.ENDED_REFUSED:
                 ours['alwaysAsk'] = True  # asked every time: no `--yes` and no rule would have let it run
         return Settled(call.written.call_id, call.written.name, ending, words, ours, result,
                        model_id=call.written.model_id)

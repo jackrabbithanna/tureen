@@ -18270,3 +18270,76 @@ msgstr "Guardar en una colección…"
 #: src/widgets/knowledge_import.py
 msgid "Save to Collection"
 msgstr "Guardar en una colección"
+
+#: src/run_words.py
+msgid "written by the agent"
+msgstr "escrito por el agente"
+
+#: src/run_words.py
+msgid "a result of this run"
+msgstr "un resultado de esta ejecución"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{address}, from the MCP server {server}"
+msgstr "{address}, del servidor MCP {server}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "the document “{title}” of the library"
+msgstr "el documento «{title}» de la biblioteca"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Embedding model: {0} on {1}"
+msgstr "Modelo de embeddings: {0} en {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by an agent: {source}"
+msgstr "Guardado por un agente: {source}"
+
+#. Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+#. file, or words such as "written by the agent".
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by the agent {agent}: {source}"
+msgstr "Guardado por el agente {agent}: {source}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Size: {0}"
+msgstr "Tamaño: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Source: {0}"
+msgstr "Origen: {0}"
+
+#: src/widgets/knowledge_view.py
+msgid "Open Session"
+msgstr "Abrir la sesión"
+
+#: src/widgets/knowledge_view.py
+msgid "The session was deleted."
+msgstr "La sesión se eliminó."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Texts added to it are sent to {host} to be prepared for searching."
+msgstr "Los textos que se le añadan se envían a {host} para prepararlos para la búsqueda."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to create the collection “{name}” in your library?"
+msgstr "¿Permitir que el agente cree la colección «{name}» en su biblioteca?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to add “{title}” to the collection “{collection}” in your library?"
+msgstr "¿Permitir que el agente añada «{title}» a la colección «{collection}» de su biblioteca?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "The text is sent to {host} to be prepared for searching."
+msgstr "El texto se envía a {host} para prepararlo para la búsqueda."

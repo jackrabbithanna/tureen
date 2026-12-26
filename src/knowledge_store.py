@@ -199,6 +199,25 @@ class KnowledgeDatabase(WebSourceDatabase, OriginDatabase, CollectionDatabase):
             conn.execute('DELETE FROM knowledge_documents WHERE id = ?', (id,))
             conn.commit()
 
+    def take_back_collection_document(self, collection_id, document_id, made, since):
+        """Undo an adding whose preparing failed (WP-370): the document is out of the collection again, with what was begun of
+        its embeddings since the time `since` and nobody uses; and where that adding made the document (`made`) and no
+        other collection holds it, the document is gone."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            conn.execute('DELETE FROM knowledge_collection_documents WHERE collection_id=? AND document_id=?',
+                         (collection_id, document_id))
+            gone = made and not conn.execute('SELECT 1 FROM knowledge_collection_documents WHERE document_id=?',
+                                             (document_id,)).fetchone()
+            for row in conn.execute('''SELECT id FROM knowledge_indexes i WHERE document_id=? AND (? OR status<>'complete'
+                    AND created_at>=? AND NOT EXISTS (SELECT 1 FROM knowledge_collection_documents WHERE index_id=i.id))''',
+                                    (document_id, bool(gone), since)).fetchall():
+                self._delete_index_vectors(conn, row['id'])
+                conn.execute('DELETE FROM knowledge_indexes WHERE id=?', (row['id'],))
+            if gone:
+                conn.execute('DELETE FROM knowledge_documents WHERE id=?', (document_id,))
+            conn.commit()
+
     def embedding_configs(self):
         with self._get_conn() as conn:
             return [dict(r) for r in conn.execute('SELECT * FROM embedding_configs ORDER BY created_at DESC')]

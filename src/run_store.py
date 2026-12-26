@@ -1123,6 +1123,20 @@ class RunDatabase(Repository):
         return [tuple(json.loads(found) if isinstance(found, str) else None for found in (row['content'], row['given']))
                 for row in rows]
 
+    def stored_by(self, session_id, url):
+        """The call of a session, a sub-agent's among them, that stored the artifact of the address `url` (WP-370): (its
+        tool's name, its result's metadata under Tureen's key); None where the session's record has none."""
+        ours = f'$.metadata."{events.TUREEN}"'
+        with self._get_conn() as conn:
+            row = conn.execute('''SELECT json_extract(s.event, '$.toolCallName') AS tool, json_extract(r.event, ?) AS ours
+                FROM run_events r JOIN run_events s ON s.session_id=r.session_id AND s.type=?
+                    AND json_extract(s.event, '$.toolCallId')=json_extract(r.event, '$.toolCallId')
+                WHERE r.session_id=? AND r.type=? AND EXISTS (SELECT 1 FROM json_each(r.event, ?) WHERE value=?)
+                ORDER BY r.ordinal, r.sequence LIMIT 1''',
+                               (ours, events.TOOL_CALL_START, session_id, events.TOOL_CALL_RESULT, f'{ours}.artifactUrls',
+                                url)).fetchone()
+        return (row['tool'], json.loads(row['ours'])) if row is not None else None
+
     def get_run(self, run_id):
         with self._get_conn() as conn:
             return self._read_run(conn, run_id)

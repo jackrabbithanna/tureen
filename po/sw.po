@@ -18257,3 +18257,76 @@ msgstr "Hifadhi kwenye mkusanyiko…"
 #: src/widgets/knowledge_import.py
 msgid "Save to Collection"
 msgstr "Hifadhi kwenye mkusanyiko"
+
+#: src/run_words.py
+msgid "written by the agent"
+msgstr "imeandikwa na wakala"
+
+#: src/run_words.py
+msgid "a result of this run"
+msgstr "tokeo la uendeshaji huu"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{address}, from the MCP server {server}"
+msgstr "{address}, kutoka seva ya MCP {server}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "the document “{title}” of the library"
+msgstr "hati “{title}” ya maktaba"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Embedding model: {0} on {1}"
+msgstr "Modeli ya kuunda vekta: {0} kwenye {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by an agent: {source}"
+msgstr "Imehifadhiwa na wakala: {source}"
+
+#. Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+#. file, or words such as "written by the agent".
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by the agent {agent}: {source}"
+msgstr "Imehifadhiwa na wakala {agent}: {source}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Size: {0}"
+msgstr "Ukubwa: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Source: {0}"
+msgstr "Chanzo: {0}"
+
+#: src/widgets/knowledge_view.py
+msgid "Open Session"
+msgstr "Fungua Kipindi"
+
+#: src/widgets/knowledge_view.py
+msgid "The session was deleted."
+msgstr "Kipindi kilifutwa."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Texts added to it are sent to {host} to be prepared for searching."
+msgstr "Matini yanayoongezwa humo hutumwa kwa {host} ili yaandaliwe kwa utafutaji."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to create the collection “{name}” in your library?"
+msgstr "Ruhusu wakala aunde mkusanyiko “{name}” katika maktaba yako?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to add “{title}” to the collection “{collection}” in your library?"
+msgstr "Ruhusu wakala aongeze “{title}” kwenye mkusanyiko “{collection}” wa maktaba yako?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "The text is sent to {host} to be prepared for searching."
+msgstr "Matini hutumwa kwa {host} ili yaandaliwe kwa utafutaji."

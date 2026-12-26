@@ -420,7 +420,10 @@ DEFS.update({
     # Where a document came from that is no file and no web page of the person's (`origin_store`).
     'Origin': _object({'kind': {'enum': ['server', 'agent']}, 'server': NULL_TEXT, 'address': NULL_TEXT,
                        'contextId': NULL_TEXT, 'taskId': NULL_TEXT, 'agent': NULL_TEXT, 'path': NULL_TEXT,
-                       'savedAt': TIME}),
+                       'savedAt': TIME},
+                      # Of one an agent saved: the title now of the document its address names, and whether its session is
+                      # still there.
+                      {'title': NULL_TEXT, 'sessionThere': FLAG}),
     'Document': _object({**DOCUMENT_ROW, 'pages': PAGES,
         'webSource': {'oneOf': [{'type': 'null'}, _ref('WebSource')]},
         'origin': {'oneOf': [{'type': 'null'}, _ref('Origin')]},

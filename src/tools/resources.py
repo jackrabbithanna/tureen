@@ -34,10 +34,13 @@ from ..knowledge import image_mime
 from ..mcp import addresses, client
 from .mcp import LINE_SAID, _bytes, _cut, _cut_note, _linked, _said, _stored, _text, scrubbed
 from .tureen import _most, _plural, list_bytes
-from .types import (IMAGE_SHOWN, NETWORK, READ, READ_RESOURCE, Reads, Risk, Tool, ToolContext, ToolResult,
+from .types import (IMAGE_SHOWN, NETWORK, READ, READ_RESOURCE, STORED_FROM, Reads, Risk, Tool, ToolContext, ToolResult,
                     result_bytes)
 
 log = logging.getLogger(__name__)
+
+# The most characters of an address the record keeps of what was stored from it (`STORED_FROM`).
+ORIGIN_MOST = 2000
 
 # The most of a description a list gives, the most entries one answer lists, and the most parts of a resource given.
 DESCRIBED = 200
@@ -289,6 +292,7 @@ class ReadResource(Tool):
         name = _name(row)
         content: list = []
         handles: list = []
+        came: dict = {}  # where each part stored came from, by its handle (`STORED_FROM`)
         if not parts:
             return ToolResult(summary=f'{_said(asked, LINE_SAID)}, of the outside server {name}, holds nothing.')
         taken = parts[:max(1, min(PARTS_MOST, result_bytes(ctx) // (PART_HEAD + PART_LEAST)))]
@@ -303,8 +307,10 @@ class ReadResource(Tool):
             address = self.outside.shown_address(row['id'], ctx.session_id, uri) if isinstance(uri, str) and uri else asked
             media = _said(_text(part.get('mimeType')), LINE_SAID)
             head = f'{_said(address, LINE_SAID)} ({media or "of no stated type"}'
+            before = len(handles)
             if isinstance(part.get('text'), str):
                 blocks.append(self._as_text(head, part['text'], name, room, ctx, handles, content))
+                came.update((made, {'server': name, 'address': address[:ORIGIN_MOST]}) for made in handles[before:])
                 continue
             body = body_of(part)
             kind = image_mime(body) if body is not None and (not media or media.lower().startswith('image/')) else None
@@ -317,6 +323,7 @@ class ReadResource(Tool):
             line += f', stored as {handle}.' if handle is not None else '.'
             if handle is not None:
                 handles.append(handle)
+                came[handle] = {'server': name, 'address': address[:ORIGIN_MOST]}
             if blind and ctx.caller is not None:
                 line += f' The model {ctx.caller.model} cannot see images, so it is not shown.'
             elif shown is None:
@@ -331,7 +338,7 @@ class ReadResource(Tool):
         artifact = shown or next(iter(handles), None)
         unseen = artifact is not None and artifact.startswith('image#') and shown is None
         return ToolResult(artifact=artifact, content=content, summary='\n\n'.join(blocks),
-                          facts={IMAGE_SHOWN: False} if unseen else None)
+                          facts={**({IMAGE_SHOWN: False} if unseen else {}), **({STORED_FROM: came} if came else {})} or None)
 
     @staticmethod
     def _as_text(head: str, text: str, server: str, room: int, ctx: ToolContext, handles: list, content: list) -> str:

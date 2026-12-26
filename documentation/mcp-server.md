@@ -43,6 +43,7 @@ A client that shows *resources* finds the collections you share in `resources/li
 
 - **Prompts, logging, completions and resource subscriptions** are not served. The only resources are the collections you share with their documents, and the links to a session's own images and files.
 - **None of the nine tools changes your files or runs a command.** The tools that read and change files, run commands and use git (see [Files, commands and git](os-agent.md)) are never listed to an outside client, and a call of one is refused as a call to a tool that does not exist. They are an agent's, in a working folder you granted it, with its sandbox and its questions in Tureen's window. **So nothing a client does through Tureen changes a file or runs a command until you allow an agent that has those tools.** From then on a client can have that agent do it, in the folders you chose for it: see [Starting an agent](#starting-an-agent).
+- **Nothing a client does adds to your Knowledge Library.** **Create Collection** and **Add to Collection** are your own agents' alone: they are not listed to a client, and an agent a client started does not have them either.
 - **Tureen does not pass on the tools of other MCP servers** it uses (see [Outside MCP servers](mcp-client.md)). An agent you allow that has such tools uses them in its own runs; the client never calls them itself.
 - **An output schema** is declared by `search_collection` and `read_document` alone. The tools that only look things up are marked read-only.
 
@@ -211,6 +212,7 @@ A client can start a [saved agent](agents.md#saved-agents) of yours that you all
 
 **What a client cannot do:**
 
+- have the agent add to your Knowledge Library: it does not have the tools for it in such a run, even where they are among its own;
 - choose or change the agent's folders, tools, models, skills or settings, or load a skill by beginning the task with `/`: the task is text;
 - raise a limit, or have a run go on past one;
 - answer a question the agent asks;

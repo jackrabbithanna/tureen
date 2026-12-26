@@ -182,7 +182,8 @@ def read_document(engine, document_id) -> Optional[tuple]:
                 'origin': None if origin is None else {
                     'kind': origin['kind'], 'server': origin['server'], 'address': origin['address'],
                     'session_id': origin['contextId'], 'run_id': origin['taskId'], 'agent': origin['agent'],
-                    'path': origin['path'], 'saved_at': own.seconds(origin['savedAt'])}}
+                    'path': origin['path'], 'saved_at': own.seconds(origin['savedAt']),
+                    'title': origin.get('title'), 'is_open': origin.get('sessionThere', False)}}
     if document['media_type']:
         document['media'] = view_media(engine.document_media({'documentId': document_id}))
     return document, found['collections']

@@ -18199,3 +18199,76 @@ msgstr "संग्रह में सहेजें…"
 #: src/widgets/knowledge_import.py
 msgid "Save to Collection"
 msgstr "संग्रह में सहेजें"
+
+#: src/run_words.py
+msgid "written by the agent"
+msgstr "एजेंट का लिखा हुआ"
+
+#: src/run_words.py
+msgid "a result of this run"
+msgstr "इस रन का एक परिणाम"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{address}, from the MCP server {server}"
+msgstr "{address}, MCP सर्वर {server} से"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "the document “{title}” of the library"
+msgstr "पुस्तकालय का दस्तावेज़ “{title}”"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Embedding model: {0} on {1}"
+msgstr "एम्बेडिंग मॉडल: {1} पर {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by an agent: {source}"
+msgstr "एक एजेंट ने सहेजा: {source}"
+
+#. Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+#. file, or words such as "written by the agent".
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by the agent {agent}: {source}"
+msgstr "एजेंट {agent} ने सहेजा: {source}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Size: {0}"
+msgstr "आकार: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Source: {0}"
+msgstr "स्रोत: {0}"
+
+#: src/widgets/knowledge_view.py
+msgid "Open Session"
+msgstr "सत्र खोलें"
+
+#: src/widgets/knowledge_view.py
+msgid "The session was deleted."
+msgstr "सत्र हटा दिया गया।"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Texts added to it are sent to {host} to be prepared for searching."
+msgstr "इसमें जोड़े गए पाठ खोज के लिए तैयार होने हेतु {host} को भेजे जाते हैं।"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to create the collection “{name}” in your library?"
+msgstr "एजेंट को आपके पुस्तकालय में संग्रह “{name}” बनाने की अनुमति दें?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to add “{title}” to the collection “{collection}” in your library?"
+msgstr "एजेंट को आपके पुस्तकालय के संग्रह “{collection}” में “{title}” जोड़ने की अनुमति दें?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "The text is sent to {host} to be prepared for searching."
+msgstr "पाठ खोज के लिए तैयार होने हेतु {host} को भेजा जाता है।"

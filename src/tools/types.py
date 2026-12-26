@@ -87,7 +87,12 @@ class Risk:
 
     `reads` is the outside MCP server a call of a tool of Tureen's own asks (`Reads`; `read_resource`, step 17, WP-366), a
     call of the class `network` alone: the policy goes by that server's trust level as it does for a tool of the
-    server's, and the rules, the answers and the question are for that server."""
+    server's, and the rules, the answers and the question are for that server.
+
+    `keeps` marks a call that keeps something for later sessions (`Keeps`; `add_to_collection`, step 17, WP-370), a call of
+    the class `write` alone: the policy asks about it whatever `approval.write`, `--yes`, a rule or a typed call would
+    allow, and an answer "for this run" covers the same tool keeping in the same place alone. One marked `always_ask` too is
+    offered once or no."""
     risk_class: str
     always_ask: bool = False
     site: Optional[str] = None
@@ -107,6 +112,7 @@ class Risk:
     changes: bool = field(default=False, compare=False)
     script: Optional[Script] = field(default=None, compare=False, repr=False)
     reads: Optional['Reads'] = None
+    keeps: Optional['Keeps'] = None
 
     def __post_init__(self):
         if self.risk_class not in RISKS:
@@ -147,6 +153,9 @@ class Risk:
             raise ValueError('Only a command names the script of a skill')
         if self.reads is not None and (self.risk_class != NETWORK or not isinstance(self.reads, Reads)):
             raise ValueError('Only a call that reaches the network reads from an outside server')
+        if self.keeps is not None and (self.risk_class != WRITE or not isinstance(self.keeps, Keeps)
+                                       or self.where is not None):
+            raise ValueError('Only a write that names no path of its own keeps something for later')
 
 
 @dataclass(frozen=True)
@@ -158,6 +167,20 @@ class Reads:
     server: str
     trust: Optional[str] = field(default=None, compare=False)
     address: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class Keeps:
+    """Where a call keeps something that outlives its run: `into`, the key an answer "for this run" covers beside the tool (a
+    collection's id); `name`, what a person calls that place; and `path`, the file it takes in, resolved, or None: a file
+    that is another by the time a question is answered is asked about again."""
+    into: str
+    name: str = field(default='', compare=False)
+    path: Optional[str] = None
+
+    def __post_init__(self):
+        if not isinstance(self.into, str) or not self.into:
+            raise ValueError('What is kept is kept somewhere')
 
 
 def as_risk(value: Union[str, Risk]) -> Risk:
@@ -186,6 +209,13 @@ READ_DOCUMENT = 'read_document'
 # of an answer about it name beside the server, a name no tool of a server's is taken by (`executor._facts`).
 READ_RESOURCE = 'read_resource'
 RESOURCE_RULE = 'tureen:read_resource'
+# The two that keep something in the library (`tools.collections`, WP-370).
+CREATE_COLLECTION, ADD_TO_COLLECTION = 'create_collection', 'add_to_collection'
+# Tureen's own tools that no outside MCP client's run has, an agent's that one started among them, whatever its record names.
+NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION)
+# Where each resource `read_resource` stored came from, by its handle, in the result's `facts`: `{handle: {server, address}}`,
+# both as a person is shown them.
+STORED_FROM = 'storedFrom'
 # The mark, False, a result keeps in its `facts` when it stored an image that the model that called cannot see: no request
 # gives the image after that result (`chat_run.context_of`).
 IMAGE_SHOWN = 'shown'
@@ -243,7 +273,7 @@ def only_waited(ours: Any) -> bool:
 
 
 # Where the documents of a search's passages came from, by their ids, in the result's `facts` (`search_collection`, WP-369):
-# those an outside MCP server gave. For the person's views: the hits' own object is closed, and no model reads this.
+# those an outside MCP server gave or an agent saved. For the person's views: the hits' own object is closed, and no model reads this.
 ORIGINS = 'origins'
 # The most such a record takes, in bytes: well within what a result's facts may hold (`executor.LOG_BYTES`).
 ORIGINS_MOST = 8 * 1024
@@ -454,6 +484,8 @@ class ToolContext:
     ticked: tuple = ()  # the ids of the boxes ticked with that yes (`Preview.boxes`), handed to `run`
     skill_scripts: Any = None  # what a path is of the run's skills (`agent.skill_scripts`)
     skill_places: Optional[Callable[..., tuple]] = None  # the places skills are kept in besides, real paths
+    # the name of the agent whose call it is: a sub-agent's own, else the saved agent's its session was laid out from
+    agent: Optional[str] = None
 
 
 def result_bytes(ctx: Optional[ToolContext]) -> int:

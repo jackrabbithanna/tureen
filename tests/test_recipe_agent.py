@@ -704,7 +704,7 @@ class KeptPresetTests(Case):
         # With the one tool that reads what servers offer (WP-366), which is of the default of every agent's run.
         self.assertEqual([name for name in record['tools'] if registry.source(name) != 'kit'],
                          [*presets.default_tools(presets.PRESETS[presets.CONDUCTOR], registry, containment=mode),
-                          *registry.names('servers')])
+                          *registry.names('servers'), *registry.names('collections')])
         self.assertNotIn('folder', record)
         self.script.append(answering(piece('Tidied.'), done()))
         task = self.play(recipe_id=tidy['id'], folder=self.work)

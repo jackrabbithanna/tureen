@@ -27,7 +27,7 @@ from src.engine import records as rec
 from src.mcp import addresses, client
 from src.tools import mcp as outside
 from src.tools import resources
-from src.tools.types import (IMAGE_SHOWN, READ, READ_RESOURCE, RESOURCE_RULE, Caller, ToolContext)
+from src.tools.types import (IMAGE_SHOWN, READ, READ_RESOURCE, RESOURCE_RULE, STORED_FROM, Caller, ToolContext)
 from test_agent_subagents import SubagentCase, spawn, wait
 from test_chat_run import call, done, piece
 from test_mcp_client_http import Harness
@@ -266,11 +266,13 @@ class Alone(unittest.TestCase):
         blob = base64.b64encode(PNG).decode()
         part = {'uri': PAGE, 'mimeType': 'image/png', 'blob': blob}
         made = self.give(part)
-        self.assertEqual((made.artifact, made.facts, self.stored), ('image#1', None, [('image', PNG)]))
+        self.assertEqual((made.artifact, made.facts, self.stored), (
+            'image#1', {STORED_FROM: {'image#1': {'server': 'docs', 'address': PAGE}}}, [('image', PNG)]))
         self.assertEqual(made.content, [{'type': 'image', 'data': blob, 'mimeType': 'image/png'}])
         caller = Caller('h', 'blind', sees_images=False)
         made = self.give(part, ctx=self.ctx(caller=caller))
-        self.assertEqual((made.artifact, made.facts, made.content), ('image#2', {IMAGE_SHOWN: False}, []))
+        self.assertEqual((made.artifact, made.facts, made.content), (
+            'image#2', {IMAGE_SHOWN: False, STORED_FROM: {'image#2': {'server': 'docs', 'address': PAGE}}}, []))
         self.assertIn('The model blind cannot see images, so it is not shown.', made.summary)
 
     def test_anything_else_is_described_and_not_stored(self):

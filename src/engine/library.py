@@ -86,9 +86,12 @@ def web_source_record(source: Optional[dict]) -> Optional[dict]:
 def origin_record(origin: Optional[dict]) -> Optional[dict]:
     if not origin:
         return None
-    return {'kind': origin['kind'], 'server': origin['server'], 'address': origin['address'],
+    made = {'kind': origin['kind'], 'server': origin['server'], 'address': origin['address'],
             'contextId': origin['session_id'], 'taskId': origin['run_id'], 'agent': origin['agent'],
             'path': origin['path'], 'savedAt': rec.timestamp(origin['saved_at'])}
+    if origin['kind'] == 'agent':
+        made.update(title=origin['title'], sessionThere=origin['is_open'])
+    return made
 
 
 def index_record(row: dict) -> dict:

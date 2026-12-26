@@ -17949,3 +17949,76 @@ msgstr "保存到集合…"
 #: src/widgets/knowledge_import.py
 msgid "Save to Collection"
 msgstr "保存到集合"
+
+#: src/run_words.py
+msgid "written by the agent"
+msgstr "由智能体撰写"
+
+#: src/run_words.py
+msgid "a result of this run"
+msgstr "本次运行的一个结果"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{address}, from the MCP server {server}"
+msgstr "{address}，来自 MCP 服务器 {server}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "the document “{title}” of the library"
+msgstr "知识库中的文档“{title}”"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Embedding model: {0} on {1}"
+msgstr "嵌入模型：{1} 上的 {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by an agent: {source}"
+msgstr "由智能体保存：{source}"
+
+#. Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+#. file, or words such as "written by the agent".
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by the agent {agent}: {source}"
+msgstr "由智能体 {agent} 保存：{source}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Size: {0}"
+msgstr "大小：{0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Source: {0}"
+msgstr "来源：{0}"
+
+#: src/widgets/knowledge_view.py
+msgid "Open Session"
+msgstr "打开会话"
+
+#: src/widgets/knowledge_view.py
+msgid "The session was deleted."
+msgstr "会话已被删除。"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Texts added to it are sent to {host} to be prepared for searching."
+msgstr "添加到其中的文本会发送到 {host}，以便为搜索做准备。"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to create the collection “{name}” in your library?"
+msgstr "允许智能体在您的知识库中创建集合“{name}”吗？"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to add “{title}” to the collection “{collection}” in your library?"
+msgstr "允许智能体将“{title}”添加到您知识库的集合“{collection}”中吗？"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "The text is sent to {host} to be prepared for searching."
+msgstr "文本会发送到 {host}，以便为搜索做准备。"

@@ -575,6 +575,7 @@ def tool_renderers(read, submit, host_name=lambda host_id: None):
         return ran_result(fields, read, submit, host_name)
     return {'view_image': images, 'generate_image': images, 'search_collection': passages_result,
             'read_document': document, 'read_resource': resource,
+            'create_collection': text, 'add_to_collection': text,
             'fetch_url': page_result, 'web_search': search_result, 'generate_text': text, 'decide': text, 'list_models': text,
             'write': changed, 'edit': changed, 'shell': ran, 'git': ran, 'command': command_result,
             **dict.fromkeys(SKILL_TOOLS, skill_result)}

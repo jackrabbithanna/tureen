@@ -5,6 +5,7 @@ import copy
 import hashlib
 import io
 import json
+import re
 import threading
 import time
 import uuid
@@ -309,6 +310,15 @@ def new_config(model, digest, preset='plain', dimensions=None, document_prefix='
     return dict(id=id, model=model, dimensions=None, preset=preset, created_at=time.time(), **fields)
 
 
+def preset_for(name):
+    """The embedding format (`PRESETS`) a model of this name was trained with; `plain` for one Tureen does not know."""
+    if 'embeddinggemma' in name or name.startswith('gemini-embedding-2'):  # Google's words for both.
+        return 'embeddinggemma'
+    if 'nomic-embed-text' in name:
+        return 'nomic'
+    return 'qwen3' if 'qwen3-embedding' in name.lower() else 'plain'
+
+
 def validate_rag(options):
     if not options.get('config_id') or not (options.get('selection') or options.get('collection_ids')):
         raise ValueError(_('Choose an embedding configuration and at least one source.'))
@@ -327,11 +337,60 @@ def validate_rag(options):
     validate_search_metric(options.get('metric', 'cosine'), options.get('minimum'), options.get('maximum'))
 
 
+# What an agent's document was saved from (`agent_source`).
+FROM_SERVER, FROM_FILE, FROM_RESULT, FROM_DOCUMENT, FROM_ADDRESS, OWN_WORDS = (
+    'server', 'file', 'result', 'document', 'address', 'words')
+_HANDLE = re.compile(r'[a-z]+#[0-9]+')
+
+
+# What stands for a file's path in an origin made for an outside client (`for_outside`).
+OUTSIDE_FILE = '(a file)'
+
+
+def agent_source(origin):
+    """Which of its kinds the origin of a document an agent saved is, by the columns it has and its address's form
+    (`origin_store`)."""
+    address = origin.get('address')
+    if origin.get('path'):
+        return FROM_FILE
+    if not address:
+        return OWN_WORDS
+    if origin.get('server'):
+        return FROM_SERVER
+    if _HANDLE.fullmatch(address):
+        return FROM_RESULT
+    return FROM_DOCUMENT if address.startswith('tureen:document/') else FROM_ADDRESS
+
+
+def for_outside(origin):
+    """Where a document came from as an outside MCP client of Tureen's own server is told it: without the name of the
+    agent that saved it and without a file's path, which are the person's own and say nothing of the text. The path is
+    kept as a mark alone, so that the line still says a file."""
+    if not origin or origin.get('kind') != 'agent':
+        return origin
+    return dict(origin, agent=None, path=OUTSIDE_FILE if origin.get('path') else None)
+
+
 def origin_line(origin):
-    """The line a model reads of where a document came from (`origin_store`), for one an outside MCP server gave; else ''."""
-    if not origin or origin.get('kind') != 'server':
+    """The line a model reads of where a document came from (`origin_store`), for one an outside MCP server gave or an agent
+    saved; else ''. Always one line: a name or an address in it may be anybody's words."""
+    if not origin or origin.get('kind') not in ('server', 'agent'):
         return ''
-    return f"From the MCP server {origin['server']}: {origin['address']}\n"
+
+    def said(key):
+        return ' '.join(str(origin.get(key) or '').split())
+    if origin['kind'] == 'server':
+        return f"From the MCP server {origin['server']}: {origin['address']}\n"
+    who = f'the agent {said("agent")}' if origin.get('agent') else 'an agent'
+    source = agent_source(origin)
+    if source == OWN_WORDS:
+        return f'Written and saved by {who}\n'
+    came = {FROM_SERVER: f'the MCP server {said("server")}: {said("address")}',
+            FROM_FILE: 'a file' if origin.get('path') == OUTSIDE_FILE else f'the file {said("path")}',
+            FROM_RESULT: 'a result of its run',
+            FROM_DOCUMENT: f'the document {said("title")} ({said("address")})' if origin.get('title') else
+            f'a document no longer in the library ({said("address")})'}.get(source, said('address'))
+    return f'Saved by {who} from {came}\n'
 
 
 def passage(number, hit):

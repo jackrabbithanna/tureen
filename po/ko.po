@@ -17966,3 +17966,76 @@ msgstr "컬렉션에 저장…"
 #: src/widgets/knowledge_import.py
 msgid "Save to Collection"
 msgstr "컬렉션에 저장"
+
+#: src/run_words.py
+msgid "written by the agent"
+msgstr "에이전트가 작성함"
+
+#: src/run_words.py
+msgid "a result of this run"
+msgstr "이 실행의 결과"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{address}, from the MCP server {server}"
+msgstr "{address}, MCP 서버 {server}에서"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "the document “{title}” of the library"
+msgstr "라이브러리의 문서 “{title}”"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Embedding model: {0} on {1}"
+msgstr "임베딩 모델: {1}의 {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by an agent: {source}"
+msgstr "에이전트가 저장함: {source}"
+
+#. Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+#. file, or words such as "written by the agent".
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by the agent {agent}: {source}"
+msgstr "에이전트 {agent}이(가) 저장함: {source}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Size: {0}"
+msgstr "크기: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Source: {0}"
+msgstr "출처: {0}"
+
+#: src/widgets/knowledge_view.py
+msgid "Open Session"
+msgstr "세션 열기"
+
+#: src/widgets/knowledge_view.py
+msgid "The session was deleted."
+msgstr "세션이 삭제되었습니다."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Texts added to it are sent to {host} to be prepared for searching."
+msgstr "여기에 추가되는 텍스트는 검색 준비를 위해 {host}(으)로 전송됩니다."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to create the collection “{name}” in your library?"
+msgstr "에이전트가 라이브러리에 컬렉션 “{name}”을(를) 만들도록 허용할까요?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to add “{title}” to the collection “{collection}” in your library?"
+msgstr "에이전트가 라이브러리의 컬렉션 “{collection}”에 “{title}”을(를) 추가하도록 허용할까요?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "The text is sent to {host} to be prepared for searching."
+msgstr "텍스트는 검색 준비를 위해 {host}(으)로 전송됩니다."

@@ -18552,3 +18552,76 @@ msgstr "حفظ في مجموعة…"
 #: src/widgets/knowledge_import.py
 msgid "Save to Collection"
 msgstr "حفظ في مجموعة"
+
+#: src/run_words.py
+msgid "written by the agent"
+msgstr "كتبه الوكيل"
+
+#: src/run_words.py
+msgid "a result of this run"
+msgstr "نتيجة من هذه العملية"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{address}, from the MCP server {server}"
+msgstr "{address}، من خادم MCP {server}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "the document “{title}” of the library"
+msgstr "المستند «{title}» من المكتبة"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Embedding model: {0} on {1}"
+msgstr "نموذج التضمين: {0} على {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by an agent: {source}"
+msgstr "حفظه وكيل: {source}"
+
+#. Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+#. file, or words such as "written by the agent".
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by the agent {agent}: {source}"
+msgstr "حفظه الوكيل {agent}: {source}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Size: {0}"
+msgstr "الحجم: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Source: {0}"
+msgstr "المصدر: {0}"
+
+#: src/widgets/knowledge_view.py
+msgid "Open Session"
+msgstr "فتح الجلسة"
+
+#: src/widgets/knowledge_view.py
+msgid "The session was deleted."
+msgstr "حُذفت الجلسة."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Texts added to it are sent to {host} to be prepared for searching."
+msgstr "تُرسل النصوص المضافة إليها إلى {host} لتجهيزها للبحث."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to create the collection “{name}” in your library?"
+msgstr "هل تسمح للوكيل بإنشاء المجموعة «{name}» في مكتبتك؟"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to add “{title}” to the collection “{collection}” in your library?"
+msgstr "هل تسمح للوكيل بإضافة «{title}» إلى المجموعة «{collection}» في مكتبتك؟"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "The text is sent to {host} to be prepared for searching."
+msgstr "يُرسل النص إلى {host} لتجهيزه للبحث."

@@ -19,6 +19,9 @@ class LibraryRepository:
     def check_collection_sources(self, *args, **kwargs):
         return self._database.knowledge.check_collection_sources(*args, **kwargs)
 
+    def collection_holds(self, *args, **kwargs):
+        return self._database.knowledge.collection_holds(*args, **kwargs)
+
     def collection_documents(self, *args, **kwargs):
         return self._database.knowledge.collection_documents(*args, **kwargs)
 
@@ -114,6 +117,9 @@ class LibraryRepository:
 
     def source_collections(self, *args, **kwargs):
         return self._database.knowledge.source_collections(*args, **kwargs)
+
+    def take_back_collection_document(self, *args, **kwargs):
+        return self._database.knowledge.take_back_collection_document(*args, **kwargs)
 
     def ungrouped_document_ids(self, *args, **kwargs):
         return self._database.knowledge.ungrouped_document_ids(*args, **kwargs)

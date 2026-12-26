@@ -19,7 +19,7 @@ import time
 from gettext import gettext as _
 from typing import Any, Optional
 
-from ..knowledge import origin_line, passage
+from ..knowledge import for_outside, origin_line, passage
 from . import shared
 from .os import _Failed, page_range
 from .tureen import (LIMIT_MOST, NAMED, PAGE_LEAST, _fits_reading, _most, _plural, collection_named, list_bytes,
@@ -157,6 +157,8 @@ class ReadDocument(Tool):
             except _Failed as failed:
                 raise _Failed(f'{failed} {self._has_pages(document_id, named)}') from None
         piece = self._piece(document_id, named, result_bytes(ctx), args.get('offset', 0), first)
+        if ctx.profile == shared.OUTSIDE:  # a client is told no agent's name and no path of a file
+            piece = dict(piece, origin=for_outside(piece['origin']))
         read = self._image if piece['media_type'] else self._text
         return read(piece, collection, args.get('limit'), (first, last), ctx, cancel)
 

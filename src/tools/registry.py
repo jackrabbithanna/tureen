@@ -36,9 +36,12 @@ AGENTS = 'agents'
 # The source of the tool that reads what outside MCP servers offer (`tools.resources`, step 17, WP-366): listed for an
 # agent's run alone, and never offered to an outside MCP client, nor to an agent one started.
 SERVERS = 'servers'
+# The source of the tools that keep something in the library (`tools.collections`, step 17, WP-370): listed for an agent's
+# run and a recipe's, never for a chat, and never offered to an outside MCP client, nor to an agent one started.
+COLLECTIONS = 'collections'
 # (The tools of skills an agent's run has, of the source `skills`, are in no registry: `agent.skill_tools`, WP-299.)
 # The sources whose tools `ToolRegistry.listed` leaves out unless it is given them by name.
-NAMED_ONLY = (OS, HOST, AGENTS, SERVERS)
+NAMED_ONLY = (OS, HOST, AGENTS, SERVERS, COLLECTIONS)
 # Why `ToolRegistry.replace` left a tool out: it is unfit (its name, schema or another field), or its name is given
 # twice or is another tool's.
 UNFIT = 'unfit'

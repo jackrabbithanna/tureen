@@ -756,6 +756,9 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
             items.append((INDENT, _('Server: {0}').format(one_line(facts['reads'].get('server') or ''))))
             if isinstance(facts['reads'].get('address'), str):
                 items.append((INDENT, _('Address: {0}').format(visible_line(facts['reads']['address']))))
+        if isinstance(facts.get('adds'), dict):  # what a call keeps in the library (WP-370)
+            from ..run_words import adding_lines
+            items += [(INDENT, visible_line(line)) for line in adding_lines(facts)]
         if facts.get('site'):
             items.append((INDENT, _('Address: {0}').format(one_line(facts['site']))))
         if facts.get('model'):

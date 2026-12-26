@@ -233,7 +233,7 @@ def _hit(found: dict) -> dict:
 
 
 def _origins(hits: list) -> Optional[dict]:
-    """Where the documents of `hits` came from, by their ids, for those an outside MCP server gave: kept in the result's
+    """Where the documents of `hits` came from, by their ids, for those an outside MCP server gave or an agent saved: kept in the result's
     facts, which the person's views read and no model does, since the hits' object is closed. None for none; what would pass
     `ORIGINS_MOST` bytes is left out."""
     made: dict = {}
@@ -242,7 +242,7 @@ def _origins(hits: list) -> Optional[dict]:
         origin = hit.get('origin')
         if not origin or hit['document_id'] in made:
             continue
-        origin = {key: value for key, value in origin.items() if value is not None}
+        origin = {key: value for key, value in origin.items() if value is not None and key != 'is_open'}
         size += len(json.dumps(origin, ensure_ascii=False).encode('utf-8'))
         if size > ORIGINS_MOST:
             break

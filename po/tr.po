@@ -18218,3 +18218,76 @@ msgstr "Koleksiyona kaydet…"
 #: src/widgets/knowledge_import.py
 msgid "Save to Collection"
 msgstr "Koleksiyona kaydet"
+
+#: src/run_words.py
+msgid "written by the agent"
+msgstr "ajan tarafından yazıldı"
+
+#: src/run_words.py
+msgid "a result of this run"
+msgstr "bu çalıştırmanın bir sonucu"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{address}, from the MCP server {server}"
+msgstr "{address}, MCP sunucusu {server} kaynağından"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "the document “{title}” of the library"
+msgstr "kitaplıktaki “{title}” belgesi"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Embedding model: {0} on {1}"
+msgstr "Gömme modeli: {1} üzerinde {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by an agent: {source}"
+msgstr "Bir ajan kaydetti: {source}"
+
+#. Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+#. file, or words such as "written by the agent".
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by the agent {agent}: {source}"
+msgstr "{agent} ajanı kaydetti: {source}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Size: {0}"
+msgstr "Boyut: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Source: {0}"
+msgstr "Kaynak: {0}"
+
+#: src/widgets/knowledge_view.py
+msgid "Open Session"
+msgstr "Oturumu Aç"
+
+#: src/widgets/knowledge_view.py
+msgid "The session was deleted."
+msgstr "Oturum silindi."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Texts added to it are sent to {host} to be prepared for searching."
+msgstr "Buna eklenen metinler, aramaya hazırlanmak üzere {host} ana makinesine gönderilir."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to create the collection “{name}” in your library?"
+msgstr "Ajan, kitaplığınızda “{name}” koleksiyonunu oluştursun mu?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to add “{title}” to the collection “{collection}” in your library?"
+msgstr "Ajan, kitaplığınızdaki “{collection}” koleksiyonuna “{title}” öğesini eklesin mi?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "The text is sent to {host} to be prepared for searching."
+msgstr "Metin, aramaya hazırlanmak üzere {host} ana makinesine gönderilir."

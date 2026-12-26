@@ -17963,3 +17963,76 @@ msgstr "コレクションに保存…"
 #: src/widgets/knowledge_import.py
 msgid "Save to Collection"
 msgstr "コレクションに保存"
+
+#: src/run_words.py
+msgid "written by the agent"
+msgstr "エージェントが書いたもの"
+
+#: src/run_words.py
+msgid "a result of this run"
+msgstr "この実行の結果"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{address}, from the MCP server {server}"
+msgstr "{address}（MCP サーバー {server} から）"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "the document “{title}” of the library"
+msgstr "ライブラリーのドキュメント「{title}」"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Embedding model: {0} on {1}"
+msgstr "埋め込みモデル: {1} の {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by an agent: {source}"
+msgstr "エージェントが保存: {source}"
+
+#. Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+#. file, or words such as "written by the agent".
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by the agent {agent}: {source}"
+msgstr "エージェント {agent} が保存: {source}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Size: {0}"
+msgstr "サイズ: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Source: {0}"
+msgstr "出典: {0}"
+
+#: src/widgets/knowledge_view.py
+msgid "Open Session"
+msgstr "セッションを開く"
+
+#: src/widgets/knowledge_view.py
+msgid "The session was deleted."
+msgstr "セッションは削除されました。"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Texts added to it are sent to {host} to be prepared for searching."
+msgstr "追加されるテキストは、検索の準備のために {host} へ送信されます。"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to create the collection “{name}” in your library?"
+msgstr "エージェントがライブラリーにコレクション「{name}」を作成することを許可しますか？"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to add “{title}” to the collection “{collection}” in your library?"
+msgstr "エージェントがライブラリーのコレクション「{collection}」に「{title}」を追加することを許可しますか？"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "The text is sent to {host} to be prepared for searching."
+msgstr "テキストは、検索の準備のために {host} へ送信されます。"

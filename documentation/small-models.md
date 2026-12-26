@@ -117,7 +117,7 @@ What each definition added to a request, measured as said at the top of this pag
 | `list_models` | 258 | `fetch_url` | 184 | `close_agent` | 84 |
 | `read_result` | 248 | `send_input` | 177 | `list_agents` | 43 |
 
-The five tools of sub-agents are switched together, and cost 1,156 tokens together. The plan's switch turns on `write_plan` too (see [The plan document](planning.md#the-plan-document)), which came after these measurements and is not in them. `spawn_agent` has grown by 114 characters since it was measured, about 30 tokens, and `read` by about 200 characters, for the pages of a PDF, about 50 tokens; `search_collection` by about 120 characters, about 30 tokens. **Read Document** (`read_document`) came after them too: about 320 tokens, reckoned from the length of its definition.
+The five tools of sub-agents are switched together, and cost 1,156 tokens together. The plan's switch turns on `write_plan` too (see [The plan document](planning.md#the-plan-document)), which came after these measurements and is not in them. `spawn_agent` has grown by 114 characters since it was measured, about 30 tokens, and `read` by about 200 characters, for the pages of a PDF, about 50 tokens; `search_collection` by about 120 characters, about 30 tokens. **Read Document** (`read_document`) came after them too: about 320 tokens, reckoned from the length of its definition. So did **Create Collection** (`create_collection`) and **Add to Collection** (`add_to_collection`): about 155 and 235 tokens, reckoned the same way.
 
 ## What a small model does badly, whatever is set
 

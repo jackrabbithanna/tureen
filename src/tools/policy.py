@@ -65,6 +65,11 @@ asks every call; `ask_writes` asks a call of a tool its server does not mark rea
 as a tool of that server's marked read-only would. A level the check does not know asks. Its `deny` and `allow` rules are its own
 (`mcp_tool`, matched by its server and its own name), and "for this run" covers it as any tool.
 
+A call that keeps something for later sessions (`Risk.keeps`, step 17, WP-370) is asked about whatever would allow a write:
+after the fixed refusals, the allowed models, the deny rules, planning and the limits, and before the typed call, `--yes`, the
+setting and the allow rules, none of which it reads. It is offered once, for this run or no; "for this run" covers the same
+tool and the same place (`Keeps.into`) alone. One marked always-ask is offered once or no, as any always-ask call.
+
 **While the run plans first** (`Call.planning`, step 12, WP-285), a step of its own after the deny rules and before
 everything that allows: a call of the class `write` or `paid`, or one that changes something though its class is
 neither (`Risk.changes`: the git tool's `fetch` and `push`), is refused (`PLANNING`), and no rule, `--yes`, trust of a
@@ -179,6 +184,7 @@ class Answer:
     network: Optional[bool] = None
     reaches: bool = False  # the call was a write that also reaches the network (`Risk.reaches`)
     server_id: Optional[str] = None  # the outside server a call of `read_resource` asked (`Risk.reads`)
+    into: Optional[str] = None  # where a call that keeps something for later kept it (`Risk.keeps`)
 
 
 @dataclass(frozen=True)
@@ -319,17 +325,18 @@ def _folder(risk: Risk) -> Optional[str]:
 def _scope(risk: Risk) -> tuple:
     """What an earlier yes and a later call must share for the one to cover the other, beside the source and the
     class: whether a path is named and the folder that holds it; whether a command is run, contained and with the
-    network."""
+    network; whether it reaches the network besides; and where it keeps something for later."""
     file_call = risk.command is None and risk.where is not None
     ran = risk.command is not None
     return (file_call, _folder(risk), ran, risk.contained if ran else None, risk.network if ran else None,
-            risk.reaches)
+            risk.reaches, risk.keeps.into if risk.keeps is not None else None)
 
 
 def _answer_scope(answer: Answer) -> tuple:
     ran = answer.command is not None
     return (answer.path is not None and not ran, answer.folder if not ran else None, ran,
-            bool(answer.contained) if ran else None, bool(answer.network) if ran else None, bool(answer.reaches))
+            bool(answer.contained) if ran else None, bool(answer.network) if ran else None, bool(answer.reaches),
+            answer.into)
 
 
 def _once(answer: Answer, call: Call, risk: Risk) -> bool:
@@ -423,7 +430,7 @@ def _ask(call: Call, risk: Risk, every: bool = False, line: Optional[commands.Li
     elif line is not None:
         options = (ALLOW_ONCE, ALLOW_RUN, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS) if found else (
             ALLOW_ONCE, ALLOW_RUN, REJECT_ONCE)
-    elif risk.where is not None:
+    elif risk.where is not None or risk.keeps is not None:
         options = (ALLOW_ONCE, ALLOW_RUN, REJECT_ONCE)
     else:
         options = (ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE if risk.site else ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)
@@ -526,6 +533,13 @@ def check(call: Call) -> Verdict:
         return Allow(BY_RUNNING)
     if risk.always_ask:
         return _ask(call, risk, line=line)
+    # What a call keeps for later sessions (`Risk.keeps`, WP-370) is asked about whatever would allow a write below: the
+    # call typed, `--yes`, the setting, a rule. An answer "for this run" for the same tool and the same place alone covers it.
+    if risk.keeps is not None:
+        for answer in call.answers:
+            if _covers(answer, call, risk):
+                return Allow(BY_ANSWER, answer=answer)
+        return _ask(call, risk)
     # 5. Whether to ask: not for the call the user typed; a path outside the folders always; a command by its own
     # steps; not for a class `--yes` named (which the settings carry as `never` too); else by class, or for an outside
     # tool by its trust level, or for a write in a granted folder by the folder's. An unknown value asks.

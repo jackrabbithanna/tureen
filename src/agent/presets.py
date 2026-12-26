@@ -43,6 +43,8 @@ HOST = 'host'
 # The source of `read_resource` (`tools.registry.SERVERS`, WP-366): in the default, and in a run's request only where a
 # server that is on has its resources switched on (`loop.AgentKind.tool_set`).
 SERVERS = 'servers'
+# The source of the tools that keep something in the library (`tools.registry.COLLECTIONS`, WP-370): in the default.
+COLLECTIONS = 'collections'
 # The source of an agent's loop's own tools (`tools.registry.AGENTS`): the tools of sub-agents (`agent.subagents`,
 # WP-257), the agent's plan (`agent.plan`, WP-265; `agent.plan_document`, WP-330), its question to the person
 # (`agent.ask_user`, WP-290) and the skill it writes (`agent.create_skill`, WP-312); listed for an agent's run (`listed(agents=True)`), never a
@@ -94,7 +96,7 @@ class Preset:
 
 # The one default (`AGENT`), and the Conductor's, read where old data names it: Tureen's tools and the plan.
 PRESETS = {CONDUCTOR: Preset(CONDUCTOR, (TUREEN, HOST), AGENT_PROMPT, own=(PLAN,)),
-           AGENT: Preset(AGENT, (TUREEN, OS, SERVERS, HOST), AGENT_PROMPT, own=OWN_TOOLS)}
+           AGENT: Preset(AGENT, (TUREEN, OS, SERVERS, COLLECTIONS, HOST), AGENT_PROMPT, own=OWN_TOOLS)}
 
 
 def sources() -> tuple:

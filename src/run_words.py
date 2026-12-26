@@ -846,11 +846,67 @@ def answer_lines(questions: list, payload: Any) -> list:
     return made
 
 
+def saved_from_words(origin: dict) -> str:
+    """What an agent saved a document from, or asks to (the columns of its `origin`, `knowledge.agent_source`)."""
+    from . import knowledge  # asked for here: a command that prints no origin does not load the library's rules
+    found = knowledge.agent_source(origin)
+    if found == knowledge.OWN_WORDS:
+        return _('written by the agent')
+    if found == knowledge.FROM_RESULT:
+        return _('a result of this run')
+    if found == knowledge.FROM_FILE:
+        return str(origin['path'])
+    if found == knowledge.FROM_SERVER:
+        return _('{address}, from the MCP server {server}').format(address=origin['address'], server=origin['server'])
+    if found == knowledge.FROM_DOCUMENT and origin.get('title'):
+        return _('the document “{title}” of the library').format(title=origin['title'])
+    return str(origin['address'])
+
+
+def _file_size(size: int) -> str:
+    if size < 1024:
+        return _('{0} bytes').format(size)
+    if size < 1024 * 1024:
+        return _('{0} KiB').format(f'{size / 1024:.1f}')
+    return _('{0} MiB').format(f'{size / 1024 / 1024:.1f}')
+
+
+def adding_lines(facts: Any) -> list:
+    """The lines of a question about a call that keeps something in the library (`tools.collections`, WP-370), of its facts
+    (`adds`): what, how large, where it came from, and the embedding model with its host, which nobody types; none for any
+    other question. The window's card and a terminal both show them."""
+    adds = facts.get('adds') if isinstance(facts, dict) else None
+    if not isinstance(adds, dict):
+        return []
+    lines = [_('Collection: {0}').format(adds.get('collection') or '')]
+    if adds.get('title') is not None:
+        lines.append(_('Title: {0}').format(adds['title']))
+    if isinstance(adds.get('characters'), int):
+        lines.append(_('Size: {0}').format(
+            ngettext('{0} character', '{0} characters', adds['characters']).format(adds['characters'])))
+    elif isinstance(adds.get('bytes'), int):
+        size = _('Size: {0}').format(_file_size(adds['bytes']))
+        if isinstance(adds.get('pages'), int):
+            size += ', ' + ngettext('{0} page', '{0} pages', adds['pages']).format(adds['pages'])
+        lines.append(size)
+    if isinstance(adds.get('origin'), dict):
+        lines.append(_('Source: {0}').format(saved_from_words(adds['origin'])))
+    lines.append(_('Embedding model: {0} on {1}').format(adds.get('model') or '', adds.get('host') or ''))
+    return lines
+
+
 def origin_words(origin: Any) -> str:
     """Where a document of the library came from (its `origin`, `origin_store`), as every place that shows a document or a
-    passage of it says it: one that an outside MCP server gave; '' for any other. A server's words are in it, which the
-    caller draws as plain text."""
-    if not isinstance(origin, dict) or origin.get('kind') != 'server':
+    passage of it says it: one that an outside MCP server gave, or that an agent saved; '' for any other. A server's or a
+    model's words may be in it, which the caller draws as plain text."""
+    if not isinstance(origin, dict) or origin.get('kind') not in ('server', 'agent'):
         return ''
+    if origin['kind'] == 'agent':
+        source = saved_from_words(origin)
+        if origin.get('agent'):
+            # Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+            # file, or words such as "written by the agent".
+            return _('Saved by the agent {agent}: {source}').format(agent=origin['agent'], source=source)
+        return _('Saved by an agent: {source}').format(source=source)
     return _('From the MCP server {server}: {address}').format(server=origin.get('server') or '',
                                                                address=origin.get('address') or '')

@@ -515,6 +515,8 @@ TABLE = {
     'view_image': ('ProductRows', 'an image of the session'),
     'read_result': ('ProductRows', 'a stored text of 1 MB, its first page'),
     'read_document': ('ProductRows', 'a document of 1 MB, its first page'),
+    'create_collection': ('ProductRows', 'a collection of the longest name; and, refused, the models of 5,000 on a host'),
+    'add_to_collection': ('ProductRows', 'a stored text of 1 MB, the longest title, its embeddings scripted'),
     'read_resource': ('ProductRows', 'a resource of 1 MB of an outside server, scripted; and a list of 2,000'),
     'fetch_url': ('ProductRows', 'a page of 1 MB of text, its fetch and resolving scripted'),
     'generate_text': ('ModelRows', 'a reply of 1 MB from a scripted host'),
@@ -590,6 +592,16 @@ class Rows(FitsCase):
         return made
 
 
+def allowed():
+    """What asks is let run: a row is about what a call gives, and these are asked about each time."""
+    check = executor_module.policy.check
+
+    def without(facts):
+        verdict = check(facts)
+        return executor_module.policy.Allow('typed') if isinstance(verdict, executor_module.policy.Ask) else verdict
+    return patch.object(executor_module.policy, 'check', without)
+
+
 class ProductRows(Rows):
     def test_search_collection(self):
         hits = [{'title': f'Doc {number}', 'text': f'Passage {number}. ' + 'words ' * 700, 'score': 0.9,
@@ -639,6 +651,30 @@ class ProductRows(Rows):
              'file_hash': None, 'created_at': 2.0}, self.db.knowledge.knowledge_collections()[0]['id'])
         given, _without = self.both('read_document', [], [call('read_document', {'document': 'long'})], text[:100],
                                     reader=False)
+        self.assertLessEqual(len(given.content.encode('utf-8')), result_bytes(None))
+
+    def test_create_collection(self):
+        name = 'é' * 200
+        with allowed():
+            last = self.replies(self.tools(['create_collection']), [call('create_collection', {'name': name})])[-1][-1]
+            self.assertEqual(last.ending, 'ok', last.content[:500])
+            self.assert_fits(last.content, ['create_collection'], name)
+            with patch.object(self.runtime.context.engine, 'list_models', return_value={'models': [
+                    {'name': f'embed-{number:05}', 'digest': 'd'} for number in range(5000)]}):
+                every = ['create_collection']
+                last = self.replies(self.tools(every), [call('create_collection', {'name': 'x', 'embedding_model': 'no'})])[-1][-1]
+        self.assertIn('embed-00000, embed-00001', last.content)
+        self.assertRegex(last.content, r'; and \d+ more\.$')
+        self.assertLessEqual(len(last.content.encode('utf-8')), result_bytes(None))
+
+    def test_add_to_collection(self):
+        title = 'é' * 300
+        with allowed(), provider_patch('list_models', return_value=[{'name': 'embed:latest', 'digest': 'digest-one'}]), \
+                provider_patch('embed', side_effect=lambda host, model, inputs, **kwargs: {
+                    'embeddings': [[1.0, 0.0] for _ in inputs]}):
+            given, _without = self.both('add_to_collection', [call('kit_make', {'what': 'lines'})], [call(
+                'add_to_collection', {'collection': 'Notes', 'title': title, 'result': {'ref': 'text#1'}})], title,
+                reader=False)
         self.assertLessEqual(len(given.content.encode('utf-8')), result_bytes(None))
 
     def test_read_resource(self):

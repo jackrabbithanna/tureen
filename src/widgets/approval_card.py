@@ -36,7 +36,7 @@ from gi.repository import GLib, Gtk, Pango
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
-from ..run_words import boxes_of
+from ..run_words import adding_lines, boxes_of
 from . import timeline as tl
 from .json_view import diff_view, lines_view
 from .ask_question import AskQuestionCard, ask_question
@@ -172,6 +172,7 @@ def fact_lines(fields: dict, host: Optional[str] = None) -> List[str]:
         lines.append(_('Server: {0}').format(plain(ours['reads'].get('server') or '')))
         if isinstance(ours['reads'].get('address'), str):
             lines.append(_('Address: {0}').format(tl.visible_line(ours['reads']['address'])))
+    lines += [tl.visible_line(line) for line in adding_lines(ours)]  # what a call keeps in the library (WP-370)
     if ours.get('site'):
         lines.append(_('Address: {0}').format(plain(ours['site'])))
     if ours.get('model'):
