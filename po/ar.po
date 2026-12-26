@@ -9398,6 +9398,43 @@ msgid "Print the session and its runs as JSON"
 msgstr "اطبع الجلسة وعملياتها بصيغة JSON"
 
 #: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "اضغط دردشة أو جلسة وكيل"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "استبدل الجزء الأقدم من دردشة أو من جلسة وكيل، فيما يُرسل إلى النموذج، بملخص يكتبه النموذج. لا يُزال شيء من الجلسة. يُرسل طلب الملخص بسعر المضيف، من دون سؤال."
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "ما يجب ألا يفقده الملخص، بكلماتك"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "اكتب الملخص من السجل الكامل، لا من الملخص السابق"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "اذكر ما سيحمله الطلب التالي، من دون ضغط شيء"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "تراجع عن أحدث ضغط، ما دامت لم تُرسل رسالة ولم يبدأ تشغيل منذ ذلك"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "اطبع نتيجة الاستدعاء بصيغة JSON، مع أرقام الضغط الذي أُجري"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "لا يُستخدم --undo مع --keep أو --rebuild أو --dry-run."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "لم تكن خدمة Tureen في الخلفية قد أجابت، وقد يُجرى الضغط رغم ذلك: يبيّن tureen history show {0} هل أُجري."
+
+#: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
 msgstr "اكتب جلسة بصيغة Markdown أو JSON"
 
@@ -15922,7 +15959,7 @@ msgstr "ضغط…"
 msgid "Compact This Session?"
 msgstr "هل تريد ضغط هذه الجلسة؟"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "{0} writes the summary: the conversation is sent to that model’s host."
 msgstr "يكتب {0} الملخص: تُرسل المحادثة إلى مضيف ذلك النموذج."
@@ -15935,12 +15972,12 @@ msgstr "ضغط"
 msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
 msgstr "يُستبدل الجزء الأقدم من الجلسة، فيما يُرسل إلى النموذج، بملخص يكتبه النموذج. لا يُزال شيء من المخطط الزمني."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
 msgstr "سيحتوي الطلب التالي على نحو {0} رمزًا، أي {1}% من سياق النموذج."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens."
 msgstr "سيحتوي الطلب التالي على نحو {0} رمزًا."
@@ -15966,7 +16003,7 @@ msgstr "إعادة البناء من السجل الكامل"
 msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
 msgstr "يُكتب الملخص من كل ما قيل من قبل، لا من الملخص السابق الذي يحل محله."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "This takes about {0} request to the model."
 msgid_plural "This takes about {0} requests to the model."
@@ -15997,11 +16034,11 @@ msgstr "ما يجب الاحتفاظ به (اختياري)"
 msgid "{0} of {1} characters"
 msgstr "{0} من {1} حرفًا"
 
-#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+#: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
 msgstr "العمل السابق أقل من أن يستحق الضغط."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "A run is under way: the compact is made before its next request."
 msgstr "هناك عملية تشغيل جارية: يُجرى الضغط قبل طلبها التالي."
 
@@ -16073,11 +16110,11 @@ msgstr "هل تريد ضغط هذه الدردشة؟"
 msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
 msgstr "يُستبدل الجزء الأقدم من الدردشة، فيما يُرسل إلى النموذج، بملخص يكتبه النموذج. لا يُزال شيء من الدردشة."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "Pictures and PDFs in the older part are no longer sent to the model."
 msgstr "لن تُرسل الصور وملفات PDF الموجودة في الجزء الأقدم إلى النموذج بعد الآن."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
 msgstr "ما في الرسائل السابقة أقل من أن يستحق الضغط."
 

@@ -9130,6 +9130,43 @@ msgid "Print the session and its runs as JSON"
 msgstr "以 JSON 形式输出会话及其运行"
 
 #: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "压缩聊天或智能体的会话"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "在发送给模型的内容中，用模型撰写的总结替换聊天或智能体会话的较早部分。会话中的任何内容都不会被移除。总结请求按主机的价格发出，不再询问。"
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "总结不能丢失的内容，用您自己的话写"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "根据完整历史撰写总结，而不是根据先前的总结"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "说明下一个请求将包含多少内容，不压缩任何内容"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "撤销最近一次压缩，前提是此后没有发送消息，也没有开始运行"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "以 JSON 打印调用结果，并附上所做压缩的数据"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "--undo 不能与 --keep、--rebuild 或 --dry-run 一起使用。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "Tureen 的后台服务尚未应答，但压缩仍可能进行：tureen history show {0} 会显示是否已压缩。"
+
+#: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
 msgstr "将会话写出为 Markdown 或 JSON"
 
@@ -15425,7 +15462,7 @@ msgstr "压缩…"
 msgid "Compact This Session?"
 msgstr "压缩此会话？"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "{0} writes the summary: the conversation is sent to that model’s host."
 msgstr "{0} 撰写总结：对话会发送到该模型的主机。"
@@ -15438,12 +15475,12 @@ msgstr "压缩"
 msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
 msgstr "在发送给模型的内容中，会话的较早部分会由模型撰写的总结代替。时间线中不会移除任何内容。"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
 msgstr "下一个请求将包含约 {0} 个令牌，占模型上下文的 {1}%。"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens."
 msgstr "下一个请求将包含约 {0} 个令牌。"
@@ -15469,7 +15506,7 @@ msgstr "从完整历史重建"
 msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
 msgstr "总结根据之前的全部内容撰写，而不是根据它所取代的先前总结。"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "This takes about {0} request to the model."
 msgid_plural "This takes about {0} requests to the model."
@@ -15490,11 +15527,11 @@ msgstr "要保留的内容（可选）"
 msgid "{0} of {1} characters"
 msgstr "{0} / {1} 个字符"
 
-#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+#: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
 msgstr "之前的工作太少，无需压缩。"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "A run is under way: the compact is made before its next request."
 msgstr "有运行正在进行：将在其下一个请求之前进行压缩。"
 
@@ -15561,11 +15598,11 @@ msgstr "压缩此聊天？"
 msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
 msgstr "在发送给模型的内容中，聊天的较早部分会由模型撰写的总结代替。聊天中不会移除任何内容。"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "Pictures and PDFs in the older part are no longer sent to the model."
 msgstr "较早部分中的图片和 PDF 不再发送给模型。"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
 msgstr "之前的消息内容太少，无需压缩。"
 

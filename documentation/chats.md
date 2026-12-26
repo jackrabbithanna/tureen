@@ -119,21 +119,37 @@ A turn the server refuses that way fails with the server's words, and under them
 
 To compact a chat is to replace its older messages, in what the model is sent, by a summary the model writes. Nothing is removed: the chat shows every message as before, and an export and `tureen history show` hold them all, with the summary where it was made. A chat is compacted when you ask, and by itself only with [Autocompact](#autocompact) on, which it is not by default.
 
-**Compact…**, beside **Discard Draft** under the context estimate, first says how much the next request would hold, and what share of the model's context that is where Tureen knows it. Under **What to keep (optional)** you can write, in up to 2,000 characters, what the summary must not lose. The model the last turn asked writes the summary, loaded with that turn's context size and keep-alive, unless **Model for Compact** in Preferences names another; the chat then says **Compacting earlier work**, and **Stop** stops it, which leaves the chat as it was. The request for the summary is one more request to the host, at the host's price.
+**Compact…**, beside **Discard Draft** under the context estimate, first says how much the next request would hold, and what share of the model's context that is where Tureen knows it. Under **What to keep (optional)** you can write, in up to 2,000 characters, what the summary must not lose. The model the last turn asked writes the summary, loaded with that turn's context size and keep-alive, unless **Model for Compact** in Preferences names another; the chat then says **Compacting earlier work**, and **Stop** stops it, which leaves the chat as it was. `tureen history compact` does the same from a terminal (see [history](command-line.md#history)).
 
-- **What the model is sent afterwards:** the system instructions, the summary, then the most recent turns word for word, then your new message. The recent turns kept are the whole ones that fill at most a quarter of what the chat holds, or less where **Recent work kept word for word (%)** in Preferences is under 25, and always at least the last turn. The context estimate counts the summary, not what it stands for.
+- **What is kept:** the model is sent the system instructions, the summary, then the most recent turns word for word, then your new message. The recent turns kept are the whole ones that fill at most a quarter of what the chat holds, or less where **Recent work kept word for word (%)** in Preferences is under 25, and always at least the last turn. The context estimate counts the summary, not what it stands for.
+- **What is lost** to the model is whatever the summary leaves out of the older turns. Names, numbers and the exact words of a passage are the likeliest to go, so name what matters under **What to keep (optional)**.
 - **Pictures and PDFs** in the older part are no longer sent, whether the PDF went as the file or as its text, and the dialog says so where there are any. The model that writes the summary is told only that they were there. What it needs to know of a document is what the replies said of it, so attach a document again when the chat still needs it, or have the model say in a reply what matters before you compact, and name that under **What to keep (optional)**.
 - **Thinking and knowledge passages** of the older turns go too. A turn's passages are only ever sent with that turn.
 - **What you see:** above the first turn still sent word for word, **Earlier messages compacted**, with about how many tokens became how many, and **Show the summary**. It stands above the messages of the latest summary only.
 - **Another model:** where **Model for Compact**, under **Compact Limits** on the **Tools** page of Preferences, names one, it writes the summary of every chat's compact, and the conversation is sent to its host; the dialog names it. Where it cannot, the chat's own model does, and the line at the first turn kept says why (see [The model that writes the summary](agents.md#the-model-that-writes-the-summary)).
-- **Again:** a later compact takes in the earlier summary and the turns since.
+- **Again:** a later compact takes in the earlier summary and the turns since, unless you [rebuild it from the full history](#rebuild-from-the-full-history).
 - **Too little to win:** where the older part is too short for a summary to save anything, the dialog says **There is too little in the earlier messages to compact.**
 
 **Compact…** cannot be pressed in a chat with no reply yet, while a reply is on its way or the chat waits for an answer, or while you edit a message. Single responses, comparisons, model conversations and quick ask are not compacted. An agent's session is, in its own way (see [Compact](agents.md#compact)).
 
 **Run Again and Edit** on a turn the summary does not tell of are sent the summary, as any new turn is. On a turn above the marker they take the summary away, since it tells of turns that are replaced: the model is sent the original messages before that turn again, or an earlier summary where one covers only those. That request may again be too long.
 
+**What it costs.** A compact is one request to the host of the model that writes, at that host's price; a rebuild may take several. Then, on a host that [caches prompts](hosts-and-providers.md#prompt-caching), the cache of the earlier messages starts again once: the next request is charged at the full input price where the host bills cached input lower. The requests after it are shorter.
+
 **Compact and Try Again** stands under the newest turn where the server refused it as too long. It compacts the chat, to fit the smallest of the size Tureen knows, the limit the server named and three quarters of what was sent, and once the summary is written asks that turn again, as **Run Again** does, with the model and options the composer has. Nothing is sent again where the summary fails or is stopped, or where there is too little to win, as when the refused message is too large by itself. Where the server refuses the shorter request too, the turn shows its notice again, and nothing more is sent until you press it.
+
+### Undo
+
+**Undo**, under the line **Earlier messages compacted**, takes the newest compact back: the line goes, and the model is sent what it would have been sent had the compact not been made, an earlier summary included where there was one. It is there until you send the next message or run a turn again; after that the compact stays. What the compact cost stays spent. With [Autocompact](#autocompact) on, the next **Send** may compact the chat again.
+
+### Rebuild from the full history
+
+Each compact summarises the summary before it, so what one left out is gone from the next. Where a summary is in use, the dialog of **Compact…** has the choice **Rebuild from the full history**: the new summary is written from everything the chat holds, and not from the earlier summary, which it replaces.
+
+- **How many requests:** a history longer than the model that writes can take at once is put to it a part at a time, each with the summary of the parts before. The dialog says about how many that is, **This takes about 3 requests to the model.**, before you press **Compact**.
+- **Stopped or failed,** it leaves the earlier summary in use. What its requests cost stays spent.
+- **The next request may hold more** after a rebuild than before it, since the recent turns kept word for word are worked out for the whole chat again. The line above the first turn kept says both sizes, and in how many requests the summary was rebuilt.
+- Just after a compact the dialog may say there is too little to compact until you switch the choice on.
 
 ### Autocompact
 

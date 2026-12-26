@@ -11,14 +11,16 @@ Where a summary is in force (`earlier`) there is a choice, Rebuild from the full
 look's answer (`rebuild`): switched on, the dialog says what that look found, and about how many requests to the model it
 takes. `looked` asks the engine both, off the main loop. The dialog calls nothing of the engine's:
 `compact(words)` is told the words, '' for none, once Compact is pressed, and `compact(words, True)` with the choice on."""
-from gettext import gettext as _, ngettext
+from gettext import gettext as _
 import logging
 from typing import Any, Callable, Optional
 
 from gi.repository import Adw, Gtk, Pango
 
 from ..engine.records import KEEP_WORDS
-from ..run_words import model_words
+from ..run_words import (compact_files_words, compact_nothing_words as nothing_words,
+                         compact_requests_words as requests_words, compact_size_words as size_words, compact_waits_words,
+                         compact_writer_words)
 
 ACTION = 'compact'
 log = logging.getLogger(__name__)
@@ -61,7 +63,7 @@ class CompactDialog(Adw.AlertDialog):
         self.set_close_response('cancel')
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.size, self.line, self.writer, self.requests = (self._label('') for _each in range(4))
-        self.files = self._label(_('Pictures and PDFs in the older part are no longer sent to the model.'))
+        self.files = self._label(compact_files_words())
         # The words of the choice wrap, as the lines do, so that it makes the dialog no wider.
         self.again = Gtk.CheckButton(child=self._label(_('Rebuild from the full history')), margin_top=6,
                                      visible=rebuild is not None)
@@ -94,12 +96,11 @@ class CompactDialog(Adw.AlertDialog):
         self.nothing = look['state'] == 'nothing'
         self.size.set_text(size_words(look.get('figures') or {}))
         said = (nothing_words(self.chat) if self.nothing else
-                _('A run is under way: the compact is made before its next request.') if look['state'] == 'waits' else '')
+                compact_waits_words() if look['state'] == 'waits' else '')
         self.line.set_text(said)
         self.line.set_visible(bool(said))
         self.files.set_visible(look.get('attached') is True and not self.nothing)
-        self.writer.set_text(_('{0} writes the summary: the conversation is sent to that model’s host.').format(
-            model_words(writer)) if writer else '')
+        self.writer.set_text(compact_writer_words(writer) if writer else '')
         self.writer.set_visible(bool(writer) and not self.nothing)
         requests = look.get('requests')
         self.requests.set_text(requests_words(requests) if requests else '')
@@ -125,25 +126,3 @@ class CompactDialog(Adw.AlertDialog):
     def _answered(self, _dialog, response: str) -> None:
         if response == ACTION:
             self.compact(self.words().strip(), *((True,) if self.again.get_active() else ()))
-
-
-def nothing_words(chat: bool) -> str:
-    """That a chat, or an agent's session, has too little to compact."""
-    return (_('There is too little in the earlier messages to compact.') if chat else
-            _('There is too little earlier work to compact.'))
-
-
-def requests_words(count: int) -> str:
-    """About how many requests to the model a rebuild takes."""
-    return ngettext('This takes about {0} request to the model.', 'This takes about {0} requests to the model.',
-                    count).format(f'{count:,}')
-
-
-def size_words(figures: dict) -> str:
-    """What the session's next request would hold, by `sessions/compact`'s figures, and its share of the model's context
-    where that is known."""
-    used, limit = figures.get('tokens') or 0, figures.get('limit')
-    if limit:
-        return _('The next request would hold about {0} tokens, {1}% of the model’s context.').format(
-            f'{used:,}', round(100 * used / limit))
-    return _('The next request would hold about {0} tokens.').format(f'{used:,}')

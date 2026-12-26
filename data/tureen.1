@@ -276,6 +276,32 @@ the one approved, from a replaced turn, or one that cleared the document.
 Print the plan as the daemon gives it, with the document (that of
 .B \-\-version
 where one is given) and the versions kept.
+.SS "tureen history compact ID"
+Compact a chat or an agent's session: replace its older part, in what the model is sent, by a summary the model writes.
+Nothing is removed from the session.
+What the next request would hold is printed first, then what the compact came to.
+The request for the summary is made at the host's price, without asking.
+With too little to compact it says so, with status 0.
+While a run of an agent's session works, that run makes the compact before its next request, and the command does not
+wait for it.
+A session of another kind is bad arguments.
+.TP
+.BI \-\-keep " WORDS"
+What the summary must not lose, in at most 2,000 characters.
+.TP
+.B \-\-rebuild
+Write the summary from the full history, and not from the earlier summary, saying first about how many requests that takes.
+.TP
+.B \-\-dry\-run
+Print what the next request would hold, and compact nothing.
+.TP
+.B \-\-undo
+Undo the newest compact, while no message was sent and no run began since.
+It is given without the three options above.
+.TP
+.B \-\-json
+Print the daemon's answer and, once a summary was written, its figures as
+.IR compact .
 .SS "tureen history export ID"
 Write a session of the history out, as the window exports it, to standard output.
 A tool run's session cannot be exported.

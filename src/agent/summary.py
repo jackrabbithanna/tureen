@@ -127,6 +127,7 @@ KEEP = 'The person who uses the agent asks that the summary keeps this in partic
 TRIES = 2
 # What the summary's model is told: words a model reads, in English. What must not be lost comes first, for a summary
 # cut off at its length.
+# model-updates: summary-outline
 OUTLINE = """You summarise the earlier part of an agent's run, so that the agent can carry on from your summary alone: \
 the messages you are given will no longer be shown to it. Write in English, briefly, under these headings, in this \
 order, and leave out a heading with nothing under it:

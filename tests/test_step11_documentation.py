@@ -35,7 +35,8 @@ from test_step9_documentation import (BLOCK, DOCS, ROOT, SPAN, Words, anchors, c
 # The words each page quotes in bold from the app, for what step 11 built.
 QUOTED = {
     'agents.md': (
-        'New Agent', 'Agent', 'Toggle Bottom Panel', 'Server', 'Model', 'Thinking', 'More Actions', 'Save as Agent…',
+        'Undo', 'Rebuild from the full history', 'Model for Compact',
+        'This compact was undone: the model is sent the earlier work again.', 'New Agent', 'Agent', 'Toggle Bottom Panel', 'Server', 'Model', 'Thinking', 'More Actions', 'Save as Agent…',
         'Discard Draft', 'Save Run as Recipe…', 'Save Task as Recipe…', 'Revert All…',
         'Describe the task for the orchestrator.', 'Run', 'Stop',
         'Folders', 'Tools', 'Sub-agents', 'Skills', 'Model Chooses', 'Always Loaded', 'Search skills', 'Models', 'Asking', 'Instructions',
@@ -78,7 +79,10 @@ QUOTED = {
         '--max-turns can only lower the limit of turns, which is … for this agent.',
         'No agent is saved. tureen agents import FILE adds one.', 'Nothing was imported.', 'Imported ….',
         '… can be imported. Nothing was kept.', 'Delete the agent “…”? This cannot be undone.',
-        'Nothing was deleted.', 'New Agent'),
+        'Nothing was deleted.', 'New Agent', 'There is too little earlier work to compact.',
+        'A run is under way: the compact is made before its next request.'),
+    'chats.md': ('Undo', 'Rebuild from the full history', 'Earlier messages compacted',
+                 'This takes about 3 requests to the model.'),
     'mcp-client.md': ('Tools', '2 of 9 chosen', 'Search tools'),
 }
 # The names of a key's modifiers in GTK's accelerators, as the pages write them.

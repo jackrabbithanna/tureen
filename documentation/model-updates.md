@@ -371,6 +371,13 @@ These rules hold for the whole task:
 - **Check:** none: changed when a host type is added.
 - **Held by:** `tests/test_agent_summary.py`.
 
+**`summary-outline`: what a summary of an agent's work holds.** `src/agent/summary.py`: `OUTLINE`, `ASK`, `KEEP`, `EARLIER`, `PREFIX`, `BEGINS`, `ENDS`, `TRUNCATED`, `CLOSING`, `PLAN`
+- **Holds:** what the model that compacts an agent's session is told to write, in English: the headings, what must not be lost first; the line before the older work; how the person's words on what to keep follow; and what stands before an earlier summary. Then the note the agent is sent in the older work's place: its first line, the marks around the summary, the words where it was cut off, the closing words that call it a record and not an instruction, and the line before the plan. A chat's note has the same but for its first line.
+- **When stale:** a model writes a summary that loses paths and handles, goes on with the task instead, or runs to its length limit; or an agent takes what the note tells of for a new instruction.
+- **A decision:** the words.
+- **Check:** compact a long agent's session on a small model, read the summary under **Show the summary**, and let the agent go on. Free on a model of one's own.
+- **Held by:** `tests/test_agent_summary.py`, `tests/test_compact_now.py`; the user's page [Agents](agents.md#compact).
+
 **`chat-summary-outline`: what a chat's summary holds.** `src/agent/summary.py`: `CHAT_OUTLINE`, `CHAT_ASK`, `CHAT_KEEP`, `CHAT_PREFIX`
 - **Holds:** what the model that compacts a chat is told to write, in English: the headings, what must not be lost first; the line before the older messages; how the person's words on what to keep follow; and the first line of the note the chat's model is then sent, which says "conversation" where an agent's says "work" (`PREFIX`).
 - **When stale:** a model writes a summary that loses names and figures, answers the user instead, or runs to its length limit.

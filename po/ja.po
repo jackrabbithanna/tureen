@@ -9144,6 +9144,43 @@ msgid "Print the session and its runs as JSON"
 msgstr "セッションとその実行を JSON で出力"
 
 #: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "チャットまたはエージェントのセッションを圧縮します"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "チャットまたはエージェントのセッションの古い部分を、モデルに送る内容の中で、モデルが書く要約に置き換えます。セッションからは何も削除されません。要約のリクエストは、確認なしに、ホストの価格で行われます。"
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "要約から失われてはならないこと（自由な言葉で）"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "以前の要約からではなく、全履歴から要約を書きます"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "次のリクエストの内容の量を表示し、何も圧縮しません"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "最新の圧縮を取り消します（その後メッセージが送信されず、実行も始まっていない間）"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "呼び出しの結果を、行った圧縮の数値とともにJSONで出力します"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "--undoは--keep、--rebuild、--dry-runと一緒に使えません。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "Tureenのバックグラウンドサービスが応答していませんでしたが、圧縮は行われる可能性があります。行われたかどうかはtureen history show {0}で確認できます。"
+
+#: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
 msgstr "セッションを Markdown または JSON で書き出す"
 
@@ -15442,7 +15479,7 @@ msgstr "圧縮…"
 msgid "Compact This Session?"
 msgstr "このセッションを圧縮しますか?"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "{0} writes the summary: the conversation is sent to that model’s host."
 msgstr "{0} が要約を書きます。会話はそのモデルのホストへ送られます。"
@@ -15455,12 +15492,12 @@ msgstr "圧縮"
 msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
 msgstr "モデルに送る内容のうち、セッションの古い部分が、モデルの書く要約に置き換えられます。タイムラインからは何も削除されません。"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
 msgstr "次のリクエストは約 {0} トークンで、モデルのコンテキストの {1}% です。"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens."
 msgstr "次のリクエストは約 {0} トークンです。"
@@ -15486,7 +15523,7 @@ msgstr "全履歴から作り直す"
 msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
 msgstr "要約は、以前の要約からではなく、それまでのすべてのやり取りから書かれ、以前の要約を置き換えます。"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "This takes about {0} request to the model."
 msgid_plural "This takes about {0} requests to the model."
@@ -15507,11 +15544,11 @@ msgstr "残す内容 (任意)"
 msgid "{0} of {1} characters"
 msgstr "{1} 文字中 {0} 文字"
 
-#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+#: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
 msgstr "圧縮するには、これまでの作業が少なすぎます。"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "A run is under way: the compact is made before its next request."
 msgstr "実行中です。圧縮は次のリクエストの前に行われます。"
 
@@ -15578,11 +15615,11 @@ msgstr "このチャットを圧縮しますか?"
 msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
 msgstr "モデルに送る内容のうち、チャットの古い部分が、モデルの書く要約に置き換えられます。チャットからは何も削除されません。"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "Pictures and PDFs in the older part are no longer sent to the model."
 msgstr "古い部分の画像と PDF は、今後モデルに送信されません。"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
 msgstr "圧縮するには、これまでのメッセージの内容が少なすぎます。"
 

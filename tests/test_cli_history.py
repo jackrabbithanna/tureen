@@ -623,6 +623,7 @@ class MarkedTests(HistoryCase):
                   ('chat', '--host', 'Local', '--model', 'test', 'Hello'),
                   ('chat', '--continue', session, 'Again'),
                   ('history', 'export', session), ('history', 'export', session, '-o', self.folder),
+                  ('history', 'compact', session), ('history', 'compact', session, '--undo'),
                   ('collections', 'create', 'New', '--host', 'Embedding host', '--model', 'embed:latest'),
                   ('collections', 'add', 'Notes', added), ('collections', 'build', 'Notes'),
                   ('collections', 'delete', 'Notes', '--yes-delete'),

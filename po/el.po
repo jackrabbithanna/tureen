@@ -9407,6 +9407,43 @@ msgid "Print the session and its runs as JSON"
 msgstr "Εκτύπωση της συνεδρίας και των εκτελέσεών της ως JSON"
 
 #: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "Συμπύκνωση μιας συνομιλίας ή της συνεδρίας ενός πράκτορα"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "Αντικαθιστά το παλαιότερο μέρος μιας συνομιλίας ή της συνεδρίας ενός πράκτορα, σε ό,τι αποστέλλεται στο μοντέλο, με μια σύνοψη που γράφει το μοντέλο. Τίποτα δεν αφαιρείται από τη συνεδρία. Το αίτημα για τη σύνοψη γίνεται στην τιμή του κεντρικού υπολογιστή, χωρίς ερώτηση."
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "Τι δεν πρέπει να χάσει η σύνοψη, με δικά σας λόγια"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "Σύνταξη της σύνοψης από το πλήρες ιστορικό και όχι από την προηγούμενη σύνοψη"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "Εμφάνιση του τι θα περιείχε το επόμενο αίτημα, χωρίς συμπύκνωση"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "Αναίρεση της πιο πρόσφατης συμπύκνωσης, όσο δεν έχει σταλεί μήνυμα ούτε έχει αρχίσει εκτέλεση από τότε"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "Εκτύπωση του αποτελέσματος της κλήσης ως JSON, με τα στοιχεία της συμπύκνωσης που έγινε"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "Το --undo δεν συνδυάζεται με --keep, --rebuild ή --dry-run."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen δεν είχε απαντήσει και η συμπύκνωση ενδέχεται να γίνει παρ’ όλα αυτά: το tureen history show {0} δείχνει αν έγινε."
+
+#: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
 msgstr "Εξαγωγή μιας συνεδρίας ως Markdown ή JSON"
 
@@ -15756,7 +15793,7 @@ msgstr "Συμπύκνωση…"
 msgid "Compact This Session?"
 msgstr "Συμπύκνωση αυτής της συνεδρίας;"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "{0} writes the summary: the conversation is sent to that model’s host."
 msgstr "Το {0} γράφει τη σύνοψη: η συνομιλία στέλνεται στον κεντρικό υπολογιστή αυτού του μοντέλου."
@@ -15769,12 +15806,12 @@ msgstr "Συμπύκνωση"
 msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
 msgstr "Το παλαιότερο μέρος της συνεδρίας αντικαθίσταται, σε ό,τι στέλνεται στο μοντέλο, από μια σύνοψη που γράφει το μοντέλο. Τίποτα δεν αφαιρείται από το χρονολόγιο."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
 msgstr "Το επόμενο αίτημα θα είχε περίπου {0} διακριτικά, το {1}% του πλαισίου του μοντέλου."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens."
 msgstr "Το επόμενο αίτημα θα είχε περίπου {0} διακριτικά."
@@ -15800,7 +15837,7 @@ msgstr "Αναδημιουργία από το πλήρες ιστορικό"
 msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
 msgstr "Η σύνοψη γράφεται από όλα όσα ειπώθηκαν πριν και όχι από την προηγούμενη σύνοψη, την οποία αντικαθιστά."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "This takes about {0} request to the model."
 msgid_plural "This takes about {0} requests to the model."
@@ -15823,11 +15860,11 @@ msgstr "Τι να διατηρηθεί (προαιρετικό)"
 msgid "{0} of {1} characters"
 msgstr "{0} από {1} χαρακτήρες"
 
-#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+#: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
 msgstr "Η προηγούμενη εργασία είναι πολύ λίγη για συμπύκνωση."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "A run is under way: the compact is made before its next request."
 msgstr "Μια εκτέλεση βρίσκεται σε εξέλιξη: η συμπύκνωση γίνεται πριν από το επόμενο αίτημά της."
 
@@ -15895,11 +15932,11 @@ msgstr "Συμπύκνωση αυτής της συνομιλίας;"
 msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
 msgstr "Το παλαιότερο μέρος της συνομιλίας αντικαθίσταται, σε ό,τι στέλνεται στο μοντέλο, από μια σύνοψη που γράφει το μοντέλο. Τίποτα δεν αφαιρείται από τη συνομιλία."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "Pictures and PDFs in the older part are no longer sent to the model."
 msgstr "Οι εικόνες και τα PDF στο παλαιότερο μέρος δεν στέλνονται πλέον στο μοντέλο."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
 msgstr "Τα προηγούμενα μηνύματα είναι πολύ λίγα για συμπύκνωση."
 

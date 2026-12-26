@@ -9313,6 +9313,43 @@ msgid "Print the session and its runs as JSON"
 msgstr "सत्र और उसके रन JSON के रूप में प्रिंट करें"
 
 #: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "किसी चैट या एजेंट के सत्र को कॉम्पैक्ट करें"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "मॉडल को जो भेजा जाता है, उसमें चैट या एजेंट के सत्र के पुराने भाग की जगह मॉडल का लिखा सारांश रखें। सत्र से कुछ नहीं हटाया जाता। सारांश का अनुरोध बिना पूछे, होस्ट की कीमत पर किया जाता है।"
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "सारांश में क्या नहीं छूटना चाहिए, आपके शब्दों में"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "सारांश पूरे इतिहास से लिखें, पिछले सारांश से नहीं"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "बताएँ कि अगले अनुरोध में क्या होगा, और कुछ भी कॉम्पैक्ट न करें"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "सबसे नए कॉम्पैक्ट को पूर्ववत करें, जब तक उसके बाद कोई संदेश न भेजा गया हो और कोई रन शुरू न हुआ हो"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "कॉल का परिणाम JSON के रूप में, किए गए कॉम्पैक्ट के आँकड़ों सहित, प्रिंट करें"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "--undo के साथ --keep, --rebuild या --dry-run नहीं दिए जा सकते।"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "Tureen की बैकग्राउंड सेवा ने उत्तर नहीं दिया था, और कॉम्पैक्ट फिर भी हो सकता है: tureen history show {0} बताता है कि वह हुआ या नहीं।"
+
+#: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
 msgstr "एक सत्र को Markdown या JSON के रूप में लिखें"
 
@@ -15658,7 +15695,7 @@ msgstr "कॉम्पैक्ट करें…"
 msgid "Compact This Session?"
 msgstr "यह सत्र कॉम्पैक्ट करें?"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "{0} writes the summary: the conversation is sent to that model’s host."
 msgstr "{0} सारांश लिखता है: बातचीत उस मॉडल के होस्ट को भेजी जाती है।"
@@ -15671,12 +15708,12 @@ msgstr "कॉम्पैक्ट करें"
 msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
 msgstr "मॉडल को जो भेजा जाता है, उसमें सत्र के पुराने भाग की जगह मॉडल का लिखा सारांश आ जाता है। टाइमलाइन से कुछ नहीं हटाया जाता।"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
 msgstr "अगले अनुरोध में लगभग {0} टोकन होंगे, मॉडल के संदर्भ का {1}%।"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens."
 msgstr "अगले अनुरोध में लगभग {0} टोकन होंगे।"
@@ -15702,7 +15739,7 @@ msgstr "पूरे इतिहास से दोबारा बनाए�
 msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
 msgstr "सारांश पहले कही गई सभी बातों से लिखा जाता है, न कि पिछले सारांश से, जिसकी यह जगह लेता है।"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "This takes about {0} request to the model."
 msgid_plural "This takes about {0} requests to the model."
@@ -15725,11 +15762,11 @@ msgstr "क्या रखना है (वैकल्पिक)"
 msgid "{0} of {1} characters"
 msgstr "{1} में से {0} वर्ण"
 
-#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+#: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
 msgstr "कॉम्पैक्ट करने के लिए पहले का काम बहुत कम है।"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "A run is under way: the compact is made before its next request."
 msgstr "एक रन चल रहा है: उसके अगले अनुरोध से पहले कॉम्पैक्ट किया जाएगा।"
 
@@ -15797,11 +15834,11 @@ msgstr "यह चैट कॉम्पैक्ट करें?"
 msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
 msgstr "मॉडल को जो भेजा जाता है, उसमें चैट के पुराने भाग की जगह मॉडल का लिखा सारांश आ जाता है। चैट से कुछ नहीं हटाया जाता।"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "Pictures and PDFs in the older part are no longer sent to the model."
 msgstr "पुराने भाग की तस्वीरें और PDF अब मॉडल को नहीं भेजी जातीं।"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
 msgstr "पहले के संदेशों में कॉम्पैक्ट करने के लिए बहुत कम है।"
 

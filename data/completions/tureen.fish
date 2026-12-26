@@ -104,7 +104,7 @@ complete -c tureen -n '__tureen_at ""' -a agents -d 'List, show, import, export 
 complete -c tureen -n '__tureen_at ""' -a chat -d 'Ask a model, as a chat does'
 complete -c tureen -n '__tureen_at ""' -a collections -d 'List, create, fill, build and delete collections'
 complete -c tureen -n '__tureen_at ""' -a decide -d 'Ask a decision model questions about a text'
-complete -c tureen -n '__tureen_at ""' -a history -d 'List, show and export sessions'
+complete -c tureen -n '__tureen_at ""' -a history -d 'List, show, compact and export sessions'
 complete -c tureen -n '__tureen_at ""' -a hosts -d 'List and test the hosts'
 complete -c tureen -n '__tureen_at ""' -a image -d 'Make images from a prompt'
 complete -c tureen -n '__tureen_at ""' -a mcp -d 'Serve Tureen’s tools to an MCP client over standard input and output'
@@ -129,7 +129,7 @@ for command in chat decide image models 'recipe run' run search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end
 # What every command and every command of a group takes.
-for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history export' hosts 'hosts list' 'hosts test' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
+for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history compact' 'history export' hosts 'hosts list' 'hosts test' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
 end
 
@@ -191,6 +191,7 @@ complete -c tureen -n '__tureen_at "decide"' -l role -x -a 'judge (__tureen_name
 complete -c tureen -n '__tureen_at "history"' -a list -d 'List the sessions, newest first'
 complete -c tureen -n '__tureen_at "history"' -a show -d 'Show a session'
 complete -c tureen -n '__tureen_at "history"' -a plan -d 'Show the plan of a session'
+complete -c tureen -n '__tureen_at "history"' -a compact -d 'Compact a chat or the session of an agent'
 complete -c tureen -n '__tureen_at "history"' -a export -d 'Write a session out as Markdown or JSON'
 complete -c tureen -n '__tureen_at "history list"' -l activity -d 'List what commands did'
 complete -c tureen -n '__tureen_at "history list"' -l kind -x -a 'chat comparison conversation decision image agent tool' -d 'Only sessions of this kind'
@@ -202,6 +203,12 @@ complete -c tureen -n '__tureen_at "history plan"' -l version -x -d 'Show this v
 complete -c tureen -n '__tureen_at "history plan"' -l versions -d 'List the versions of the plan document'
 complete -c tureen -n '__tureen_at "history plan"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "history plan" 0' -a '(__tureen_names sessions)'
+complete -c tureen -n '__tureen_at "history compact"' -l keep -x -d 'What the summary must not lose'
+complete -c tureen -n '__tureen_at "history compact"' -l rebuild -d 'Write the summary from the full history'
+complete -c tureen -n '__tureen_at "history compact"' -l dry-run -d 'Say what the next request would hold and compact nothing'
+complete -c tureen -n '__tureen_at "history compact"' -l undo -d 'Undo the newest compact'
+complete -c tureen -n '__tureen_at "history compact"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "history compact" 0' -a '(__tureen_names sessions)'
 complete -c tureen -n '__tureen_at "history export"' -l format -x -a 'markdown json' -d 'markdown or json'
 complete -c tureen -n '__tureen_at "history export"' -s o -l output -r -F -d 'A new file, or a folder'
 complete -c tureen -n '__tureen_at "history export" 0' -a '(__tureen_names sessions)'

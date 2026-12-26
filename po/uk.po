@@ -9392,6 +9392,43 @@ msgid "Print the session and its runs as JSON"
 msgstr "Вивести сеанс і його запуски як JSON"
 
 #: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "Стиснути чат або сеанс агента"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "Замінює давнішу частину чату або сеансу агента в тому, що надсилається моделі, підсумком, який пише модель. Із сеансу нічого не вилучається. Запит на підсумок виконується за ціною хоста, без запитання."
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "Чого підсумок не має втратити, вашими словами"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "Написати підсумок із повної історії, а не з попереднього підсумку"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "Сказати, скільки міститиме наступний запит, і нічого не стискати"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "Скасувати найновіше стискання, доки відтоді не надіслано повідомлення й не почато запуск"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "Вивести результат виклику як JSON разом із цифрами виконаного стискання"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "--undo не поєднується з --keep, --rebuild або --dry-run."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "Фонова служба Tureen не відповіла, але стискання все одно може бути виконане: tureen history show {0} покаже, чи це сталося."
+
+#: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
 msgstr "Записати сеанс як Markdown або JSON"
 
@@ -15782,7 +15819,7 @@ msgstr "Стиснути…"
 msgid "Compact This Session?"
 msgstr "Стиснути цей сеанс?"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "{0} writes the summary: the conversation is sent to that model’s host."
 msgstr "Підсумок пише {0}: розмова надсилається на хост цієї моделі."
@@ -15795,12 +15832,12 @@ msgstr "Стиснути"
 msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
 msgstr "У тому, що надсилається моделі, старішу частину сеансу замінює підсумок, який пише модель. З часової шкали нічого не вилучається."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
 msgstr "Наступний запит містив би близько {0} токенів, {1}% контексту моделі."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens."
 msgstr "Наступний запит містив би близько {0} токенів."
@@ -15826,7 +15863,7 @@ msgstr "Створити заново з повної історії"
 msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
 msgstr "Підсумок пишеться з усього сказаного раніше, а не з попереднього підсумку, який він замінює."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "This takes about {0} request to the model."
 msgid_plural "This takes about {0} requests to the model."
@@ -15851,11 +15888,11 @@ msgstr "Що зберегти (необов’язково)"
 msgid "{0} of {1} characters"
 msgstr "{0} з {1} символів"
 
-#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+#: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
 msgstr "Попередньої роботи замало для стиснення."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "A run is under way: the compact is made before its next request."
 msgstr "Триває запуск: стиснення виконується перед його наступним запитом."
 
@@ -15924,11 +15961,11 @@ msgstr "Стиснути цей чат?"
 msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
 msgstr "У тому, що надсилається моделі, старішу частину чату замінює підсумок, який пише модель. З чату нічого не вилучається."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "Pictures and PDFs in the older part are no longer sent to the model."
 msgstr "Зображення та PDF зі старішої частини більше не надсилаються моделі."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
 msgstr "У попередніх повідомленнях замало для стиснення."
 

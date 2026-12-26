@@ -9332,6 +9332,43 @@ msgid "Print the session and its runs as JSON"
 msgstr "Oturumu ve çalıştırmalarını JSON olarak yazdır"
 
 #: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "Bir sohbeti veya bir ajanın oturumunu sıkıştır"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "Bir sohbetin veya bir ajan oturumunun eski kısmını, modele gönderilenlerde, modelin yazdığı bir özetle değiştirir. Oturumdan hiçbir şey kaldırılmaz. Özet isteği, sorulmadan, ana makinenin fiyatıyla yapılır."
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "Özetin kaybetmemesi gerekenler, kendi sözlerinizle"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "Özeti önceki özetten değil, tam geçmişten yaz"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "Sonraki isteğin ne kadar içereceğini söyle ve hiçbir şeyi sıkıştırma"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "Sonrasında ileti gönderilmediği ve çalıştırma başlamadığı sürece en yeni sıkıştırmayı geri al"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "Çağrının sonucunu, yapılan sıkıştırmanın rakamlarıyla birlikte JSON olarak yazdır"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "--undo; --keep, --rebuild veya --dry-run ile birlikte kullanılamaz."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "Tureen’in arka plan hizmeti yanıt vermemişti ve sıkıştırma yine de yapılabilir: yapılıp yapılmadığını tureen history show {0} gösterir."
+
+#: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
 msgstr "Bir oturumu Markdown ya da JSON olarak yaz"
 
@@ -15676,7 +15713,7 @@ msgstr "Sıkıştır…"
 msgid "Compact This Session?"
 msgstr "Bu oturum sıkıştırılsın mı?"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "{0} writes the summary: the conversation is sent to that model’s host."
 msgstr "Özeti {0} yazar: konuşma o modelin ana makinesine gönderilir."
@@ -15689,12 +15726,12 @@ msgstr "Sıkıştır"
 msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
 msgstr "Modele gönderilenlerde oturumun eski bölümünün yerini modelin yazdığı bir özet alır. Zaman çizelgesinden hiçbir şey kaldırılmaz."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
 msgstr "Sonraki istek yaklaşık {0} belirteç içerir; bu, modelin bağlamının %{1} kadarıdır."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens."
 msgstr "Sonraki istek yaklaşık {0} belirteç içerir."
@@ -15720,7 +15757,7 @@ msgstr "Tüm geçmişten yeniden oluştur"
 msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
 msgstr "Özet, yerini aldığı önceki özetten değil, daha önce söylenen her şeyden yazılır."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "This takes about {0} request to the model."
 msgid_plural "This takes about {0} requests to the model."
@@ -15743,11 +15780,11 @@ msgstr "Korunacaklar (isteğe bağlı)"
 msgid "{0} of {1} characters"
 msgstr "{0} / {1} karakter"
 
-#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+#: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
 msgstr "Sıkıştırılamayacak kadar az önceki çalışma var."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "A run is under way: the compact is made before its next request."
 msgstr "Bir çalıştırma sürüyor: sıkıştırma, onun sonraki isteğinden önce yapılır."
 
@@ -15815,11 +15852,11 @@ msgstr "Bu sohbet sıkıştırılsın mı?"
 msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
 msgstr "Modele gönderilenlerde sohbetin eski bölümünün yerini modelin yazdığı bir özet alır. Sohbetten hiçbir şey kaldırılmaz."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "Pictures and PDFs in the older part are no longer sent to the model."
 msgstr "Eski bölümdeki resimler ve PDF’ler artık modele gönderilmez."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
 msgstr "Önceki iletilerde sıkıştırılacak çok az şey var."
 

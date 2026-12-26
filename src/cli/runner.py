@@ -11,7 +11,8 @@ own (a `tool` run's result's `text`); without it, the answer is the agent's mess
 given the run's result when it completed, with `--json` too, before the answer is printed (the files a command
 writes from it, `cli.files`). A caller that wants more than the status makes a `Runner` and reads it after `run`:
 `refusal`, the last call the run refused; `validation`, the last reply's check against the schema it was asked to fit
-(`approver.run`'s `after` is given the runner).
+(`approver.run`'s `after` is given the runner). A run another call than `SendMessage` starts is followed the same by
+`Runner.follow`: `tureen history compact`'s, whose summary's record is `summary`.
 
 **Following.** The run is followed from its first event with `reader.Follower`: the stored log, then the subscription
 after its last number, joining again by number when the subscription is dropped (`slow`, a gap). The reader hands over
@@ -659,6 +660,7 @@ class Printer:
         self.refusal: Optional[Refusal] = None
         self.validation: Optional[dict] = None  # the agent's last reply's check against the schema it was to fit
         self.documents_left_out = False  # whether a reply's end said the history's PDFs were left out (WP-253)
+        self.summary: Optional[dict] = None  # the run's last summary of earlier work, its record (WP-344)
         self._replies: set = set()    # the ids of the agent's messages, in every mode (`_track`)
         self._open: dict = {}         # (piece type, id) -> the text given since its start
         self._replaying: set = set()  # open ones whose next piece is their whole text so far
@@ -764,6 +766,8 @@ class Printer:
             self.calls[event['toolCallId']] = [event.get('toolCallName', ''), '']
         elif kind == ev.TOOL_CALL_ARGS and event.get('toolCallId') in self.calls:
             self.calls[event['toolCallId']][1] += event['delta']
+        elif kind == ev.CUSTOM and event.get('name') == ev.SUMMARY and 'subagentRunId' not in event:
+            self.summary = event.get('value')
         elif kind == ev.SUBAGENT_STARTED:
             from ..run_words import AGENT_KEY, ours as tureen_of
             record = tureen_of(event).get(AGENT_KEY)
@@ -1051,6 +1055,12 @@ class Runner:
         return self.printer.documents_left_out
 
     @property
+    def summary(self) -> Optional[dict]:
+        """The record of the last summary of earlier work the run made (`events.SUMMARY`), a sub-agent's not counted; None
+        where it made none."""
+        return self.printer.summary
+
+    @property
     def validation(self) -> Optional[dict]:
         """The last reply's check against the schema it was asked to fit (`status`: `valid`, `invalid_json`,
         `schema_mismatch`, `validation_error`, `incomplete`; `message` and `path` where it failed), as the daemon
@@ -1216,18 +1226,34 @@ class Runner:
             session_settings: Optional[dict] = None) -> int:
         """Send the run and follow it; the exit status. `session_settings`, the settings the message gives the new
         session it makes (`records.start_metadata`)."""
+        message_id = str(uuid.uuid4())  # known before it is sent: the words of a send given up name it
+        message = rec.message(message_id, rec.ROLE_USER, parts, context_id=context_id,
+                              metadata=rec.start_metadata(session_settings=session_settings))
+        params = rec.send_params(message, record)
+        return self.follow(lambda engine: engine.send(params)['id'],
+                           _('Stopped before Tureen’s background service answered: the run may have '
+                             'started all the same, from the message {0}.').format(message_id),
+                           _('Tureen’s background service did not answer in time, and the run may have '
+                             'started all the same, from the message {0}.').format(message_id), context_id)
+
+    def follow(self, start: Callable[[Any], Optional[str]], given_up: str, unanswered: str,
+               context_id: Optional[str] = None) -> int:
+        """Follow the run that `start(engine)` starts, whose id it gives, to its end; the exit status. None from it is no
+        run started, and 0: what its call answered instead is the caller's to say. `given_up` is what is said when a signal
+        came and the call had not answered, `unanswered` when it did not in its time; `context_id`, the session a turn was sent
+        in, whose refusal is said as a command's check before sending does (`session_refused`)."""
         if self._used:
             raise RuntimeError('A Runner runs one run')
         self._used = True
-        status = self._run(record, parts, context_id, session_settings)
+        status = self._run(start, given_up, unanswered, context_id)
         if self._stuck:
             # The follower's thread is stuck writing to an output nobody reads, holding what the interpreter's own
             # end would wait for: the process ends here, with the status.
             self._end_process(status)
         return status
 
-    def _run(self, record: dict, parts: list, context_id: Optional[str],
-             session_settings: Optional[dict] = None) -> int:
+    def _run(self, start: Callable[[Any], Optional[str]], given_up: str, unanswered: str,
+             context_id: Optional[str]) -> int:
         follower = None
         try:
             self._install()
@@ -1237,28 +1263,24 @@ class Runner:
             self.engine = self._io(self.service.engine)
             if self._stopping is not None:
                 return self._interrupted()
-            message_id = str(uuid.uuid4())  # known before it is sent: the words of a send given up name it
-            message = rec.message(message_id, rec.ROLE_USER, parts, context_id=context_id,
-                                  metadata=rec.start_metadata(session_settings=session_settings))
-            params = rec.send_params(message, record)
             self._sending = True
             try:
-                self._io(functools.partial(self._send, params), patience=SEND_SECONDS)
+                self._io(functools.partial(self._send, start), patience=SEND_SECONDS)
             except _Abandoned:
                 if self.task_id is None:
-                    self.printer.say(_('Stopped before Tureen’s background service answered: the run may have '
-                                       'started all the same, from the message {0}.').format(message_id))
+                    self.printer.say(given_up)
                     return self._interrupted()
                 # Its answer came as it was given up: the run is known, and is stopped below.
             except CallTimedOut:
-                self.printer.say(_('Tureen’s background service did not answer in time, and the run may have '
-                                   'started all the same, from the message {0}.').format(message_id))
+                self.printer.say(unanswered)
                 return self._interrupted() if self._stopping is not None else statuses.FAILED
             except (EngineError, ValueError) as error:
                 if context_id is not None:
                     session_refused(self.printer.say, error, context_id)
                 raise self.service.failure(error) from error
             self._react()  # a signal that came while the request was on its way stops the run now
+            if self.task_id is None:
+                return self._interrupted() if self._stopping is not None else statuses.OK
             if self.options.json or self.options.trace:
                 self.printer.say(f'run {self.task_id}')
             task_id = self.task_id or ''
@@ -1306,11 +1328,9 @@ class Runner:
         closing.join(CLOSE_SECONDS)
         return not closing.is_alive()
 
-    def _send(self, params: dict) -> dict:
+    def _send(self, start: Callable[[Any], Optional[str]]):
         try:
-            task = self.engine.send(params)
-            self.task_id = task['id']
-            return task
+            self.task_id = start(self.engine)
         finally:
             self._sending = False
 

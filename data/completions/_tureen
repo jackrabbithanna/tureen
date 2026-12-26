@@ -74,7 +74,7 @@ _tureen() {
         'chat:ask a model, as a chat does'
         'collections:list, create, fill, build and delete collections'
         'decide:ask a decision model questions about a text'
-        'history:list, show and export sessions'
+        'history:list, show, compact and export sessions'
         'hosts:list and test the hosts'
         'image:make images from a prompt'
         'mcp:serve Tureen'\''s tools to an MCP client over standard input and output'
@@ -238,7 +238,7 @@ _tureen__decide() {
 }
 
 _tureen__history() {
-  _tureen_group history list show plan export
+  _tureen_group history list show plan compact export
 }
 
 _tureen__history_list() {
@@ -265,6 +265,18 @@ _tureen__history_plan() {
     '(- : *)--help[show this help and exit]' \
     '(--versions)--version=[show this version of the plan document]:number: ' \
     '(--version)--versions[list the versions of the plan document]' \
+    '--json[print the result as JSON]' \
+    '1:session:_tureen_names sessions'
+}
+
+_tureen__history_compact() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '(--undo)--keep=[what the summary must not lose]:words: ' \
+    '(--undo)--rebuild[write the summary from the full history]' \
+    '(--undo)--dry-run[say what the next request would hold and compact nothing]' \
+    '(--keep --rebuild --dry-run)--undo[undo the newest compact]' \
     '--json[print the result as JSON]' \
     '1:session:_tureen_names sessions'
 }

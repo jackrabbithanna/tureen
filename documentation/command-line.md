@@ -22,7 +22,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen models` | Lists the models commands may use, by host |
 | `tureen hosts list`, `hosts test [NAME]` | Lists the hosts; asks whether they answer |
 | `tureen tools list`, `tools call NAME` | Lists Tureen's tools, and the outside MCP servers' tools you accepted; calls one |
-| `tureen history list`, `show ID`, `plan ID`, `export ID` | Lists, shows and exports sessions, and prints an agent's plan |
+| `tureen history list`, `show ID`, `plan ID`, `compact ID`, `export ID` | Lists, shows, [compacts](#history) and exports sessions, and prints an agent's plan |
 | `tureen collections list`, `create`, `add`, `build`, `delete` | Manages the knowledge library's collections |
 | `tureen settings list`, `settings get KEY`, `settings export`, `settings import FILE` | Reads the settings; writes and reads [the settings file](settings-file.md) |
 | `tureen settings model --model NAME` | Reads a model's own settings, and sets its context size with `--context-size` |
@@ -34,7 +34,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen mcp` | Serves Tureen's tools to an MCP client over standard input and output: see [MCP server](mcp-server.md) |
 | `tureen quick-ask` | Opens quick ask, a small window for a question, starting Tureen if it is not running; takes no arguments and prints nothing: see [Quick ask](desktop.md#quick-ask) |
 
-Hosts, settings and rules are changed in the window only, but for the notification switches `settings import` sets at once and a model's context size, which `settings model` sets, and recipes and saved agents are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` and `tools call` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
+Hosts, settings and rules are changed in the window only, but for the notification switches `settings import` sets at once and a model's context size, which `settings model` sets, and recipes and saved agents are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models`, `tools call` and `history compact` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
 
 ### Choosing a model
 
@@ -395,15 +395,28 @@ tureen history list
 tureen history list --activity --kind chat --limit 5
 tureen history show 3f0c9a2e-…
 tureen history plan 3f0c9a2e-…
+tureen history compact 3f0c9a2e-…
+tureen history compact 3f0c9a2e-… --keep "The port numbers, and why the first plan was dropped"
+tureen history compact 3f0c9a2e-… --rebuild --dry-run
+tureen history compact 3f0c9a2e-… --rebuild
+tureen history compact 3f0c9a2e-… --undo
+tureen history compact 3f0c9a2e-… --json
 tureen history export 3f0c9a2e-… --format markdown -o notes/
 ```
 
 - `history list` prints the window's sessions, newest first: the id that `show`, `export` and `chat --continue` take, when each was started, its kind and its title. `--activity` lists what commands did instead (see [The activity](#the-activity)). `--kind` takes `chat`, `comparison`, `conversation`, `decision`, `image`, `agent` or `tool`; `--limit` 1 to 100, 20 without it. When there are older sessions, it says so on standard error.
-- `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result. The file step of a run with a working folder shows its path and counts, and a command's step its command and exit code. A recipe's run names its recipe, and each of its steps over its call. Each [sub-agent](agents.md#sub-agents) has one heading under the call that started it, **Sub-agent …: …** with its name, its recipe's, its state and its turns, then its plan as it last stood and its work; what was sent to it is under **Sent to …:**, and its ending is a note, **… ended and the agent was told.** The plan of the run's own agent is printed under **Plan:** as it last stood, and a project's instructions file read is a note too. A chat's turn that **Run Again** or **Edit** replaced (see [Run Again and Edit](chats.md#run-again-and-edit)) is printed as any other turn, with no mark, and `--json` gives every run with what it replaced but does not say which turns are current; `history export` writes the chat as the window exports it, its Markdown with the current turns only. A [compact](agents.md#compact) made between an agent's runs is headed **Compact** with its number in place of **Run**, with how much it shortened.
+- `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result. The file step of a run with a working folder shows its path and counts, and a command's step its command and exit code. A recipe's run names its recipe, and each of its steps over its call. Each [sub-agent](agents.md#sub-agents) has one heading under the call that started it, **Sub-agent …: …** with its name, its recipe's, its state and its turns, then its plan as it last stood and its work; what was sent to it is under **Sent to …:**, and its ending is a note, **… ended and the agent was told.** The plan of the run's own agent is printed under **Plan:** as it last stood, and a project's instructions file read is a note too. A chat's turn that **Run Again** or **Edit** replaced (see [Run Again and Edit](chats.md#run-again-and-edit)) is printed as any other turn, with no mark, and `--json` gives every run with what it replaced but does not say which turns are current; `history export` writes the chat as the window exports it, its Markdown with the current turns only. A [compact](agents.md#compact) made between an agent's runs, or in a chat, is headed **Compact** with its number in place of **Run** or **Turn**, with how much it shortened, and one that was undone says so.
 - `history plan` prints an agent's session's [plan](planning.md#the-plan) as it stands. First [the plan document](planning.md#the-plan-document), under a line with its version and when it was approved, **Plan document, version 3, approved on …**, or which other version was, **Plan document, version 3 (version 2 was approved on …)**; its text is indented, each line kept, and on a terminal a long line goes on under itself. One the agent cleared is that line alone, **Plan document, version 4, cleared**. Then **Plan:** with how many steps are done, **From an earlier run.** where the newest run did not write them, their explanation, and a line a step marked `[x]` done, `[>]` in progress or `[ ]` pending. Then each sub-agent of the newest run that has steps, under **Sub-agent …: …** with its name and state. A session with neither a document nor steps says so and ends with status 0; a session that is not an agent's ends with status 2.
   - `--version N` prints that version in the document's place, one of a turn replaced since too. A version the session does not keep ends with status 2: **This session keeps no version 9 of a plan document.**
   - `--versions` lists the versions kept instead, newest first: the number, when it was written, its size, and whether it is the **newest**, the one **approved**, **from a replaced turn**, or **cleared**, one that took the document away.
   - `--json` prints the plan as the daemon gives it, with `document`, the version printed with its text as it was written (null for none), and `versions`, those kept.
+- `history compact` compacts a chat or an agent's session, as **Compact…** does in the window: see [Compact in a chat](chats.md#compact) and [in an agent's session](agents.md#compact) for what is kept, what is lost and what it costs. It asks nothing before it sends the request for the summary. First it prints how much the next request would hold, whether pictures and PDFs are no longer sent, and which model writes where that is not the session's own; then, once the summary is written, how much it shortened. Ctrl+C stops it, and the session is as it was.
+  - `--keep WORDS` says what the summary must not lose, in at most 2,000 characters.
+  - `--rebuild` writes the summary from the full history and not from the earlier one, and first says about how many requests that takes. Without an earlier summary it is refused.
+  - `--dry-run` prints the figures and compacts nothing.
+  - `--undo` takes the newest compact back, while no message was sent and no run began since, and prints what the next request then holds. It goes with none of the three above.
+  - With too little to compact it says so, **There is too little earlier work to compact.**, and ends with status 0. While a run of an agent's session works, that run makes the compact: the command says **A run is under way: the compact is made before its next request.** and ends with status 0 without waiting for it. A session that is neither a chat nor an agent's ends with status 2.
+  - `--json` prints no figures first. Its one object is the daemon's answer, whose `state` is `started`, `waits` or `nothing` (or `ready`, with `--dry-run`), and once a summary was written its figures as `compact`, without its text.
 - `history export` writes a session as Markdown (without `--format`) or JSON, as the window exports it: to standard output, or with `-o` to a new file. A tool run's session cannot be exported; `history show --json` gives it whole.
 
 ### settings and rules

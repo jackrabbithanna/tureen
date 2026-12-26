@@ -9371,6 +9371,43 @@ msgid "Print the session and its runs as JSON"
 msgstr "Chapisha kipindi na uendeshaji wake kama JSON"
 
 #: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "Bana gumzo au kipindi cha wakala"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "Badilisha sehemu ya zamani ya gumzo au ya kipindi cha wakala, katika kinachotumwa kwa modeli, kwa muhtasari unaoandikwa na modeli. Hakuna kinachoondolewa kwenye kipindi. Ombi la muhtasari hufanywa kwa bei ya seva mwenyeji, bila kuuliza."
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "Kile ambacho muhtasari haupaswi kupoteza, kwa maneno yako"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "Andika muhtasari kutoka historia kamili, si kutoka muhtasari wa awali"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "Sema ombi lijalo lingebeba nini, bila kubana chochote"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "Tendua ubanaji wa karibuni zaidi, maadamu hakuna ujumbe uliotumwa wala uendeshaji ulioanza tangu hapo"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "Chapisha matokeo ya mwito kama JSON, pamoja na takwimu za ubanaji uliofanywa"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "--undo haiwezi kutumiwa pamoja na --keep, --rebuild au --dry-run."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "Huduma ya usuli ya Tureen haikuwa imejibu, na ubanaji unaweza kufanywa hata hivyo: tureen history show {0} huonyesha kama ulifanywa."
+
+#: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
 msgstr "Andika kipindi kama Markdown au JSON"
 
@@ -15716,7 +15753,7 @@ msgstr "Bana…"
 msgid "Compact This Session?"
 msgstr "Ungependa kubana kipindi hiki?"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "{0} writes the summary: the conversation is sent to that model’s host."
 msgstr "{0} huandika muhtasari: mazungumzo hutumwa kwa seva mwenyeji ya modeli hiyo."
@@ -15729,12 +15766,12 @@ msgstr "Bana"
 msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
 msgstr "Katika kinachotumwa kwa modeli, sehemu ya zamani ya kipindi hubadilishwa na muhtasari ambao modeli huandika. Hakuna kinachoondolewa kwenye rekodi ya matukio."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
 msgstr "Ombi linalofuata lingekuwa na takriban tokeni {0}, {1}% ya muktadha wa modeli."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens."
 msgstr "Ombi linalofuata lingekuwa na takriban tokeni {0}."
@@ -15760,7 +15797,7 @@ msgstr "Unda upya kutoka historia kamili"
 msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
 msgstr "Muhtasari huandikwa kutoka yote yaliyosemwa awali, na si kutoka muhtasari wa awali, ambao unauchukulia nafasi."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "This takes about {0} request to the model."
 msgid_plural "This takes about {0} requests to the model."
@@ -15783,11 +15820,11 @@ msgstr "Cha kubakiza (hiari)"
 msgid "{0} of {1} characters"
 msgstr "Herufi {0} kati ya {1}"
 
-#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+#: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
 msgstr "Kazi ya awali ni ndogo mno kubanwa."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "A run is under way: the compact is made before its next request."
 msgstr "Uendeshaji unaendelea: ubanaji hufanywa kabla ya ombi lake linalofuata."
 
@@ -15855,11 +15892,11 @@ msgstr "Ungependa kubana gumzo hili?"
 msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
 msgstr "Katika kinachotumwa kwa modeli, sehemu ya zamani ya gumzo hubadilishwa na muhtasari ambao modeli huandika. Hakuna kinachoondolewa kwenye gumzo."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "Pictures and PDFs in the older part are no longer sent to the model."
 msgstr "Picha na PDF zilizo katika sehemu ya zamani hazitumwi tena kwa modeli."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
 msgstr "Yaliyomo kwenye ujumbe wa awali ni machache mno kubanwa."
 

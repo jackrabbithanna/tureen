@@ -9147,6 +9147,43 @@ msgid "Print the session and its runs as JSON"
 msgstr "세션과 그 실행을 JSON으로 출력"
 
 #: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "채팅 또는 에이전트의 세션을 압축합니다"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "모델에 보내는 내용에서 채팅 또는 에이전트 세션의 오래된 부분을 모델이 쓴 요약으로 바꿉니다. 세션에서는 아무것도 제거되지 않습니다. 요약 요청은 묻지 않고 호스트의 가격으로 이루어집니다."
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "요약에서 빠지면 안 되는 것(직접 쓴 말로)"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "이전 요약이 아니라 전체 기록에서 요약을 씁니다"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "다음 요청에 담길 양을 알려 주고 아무것도 압축하지 않습니다"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "그 뒤로 메시지를 보내지 않았고 실행도 시작되지 않은 동안 가장 최근의 압축을 실행 취소합니다"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "호출의 결과를 수행한 압축의 수치와 함께 JSON으로 출력합니다"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "--undo는 --keep, --rebuild, --dry-run과 함께 쓸 수 없습니다."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "Tureen의 백그라운드 서비스가 응답하지 않았지만 압축은 이루어질 수 있습니다. 이루어졌는지는 tureen history show {0}에서 알 수 있습니다."
+
+#: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
 msgstr "세션을 Markdown 또는 JSON으로 내보내기"
 
@@ -15446,7 +15483,7 @@ msgstr "압축…"
 msgid "Compact This Session?"
 msgstr "이 세션을 압축할까요?"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "{0} writes the summary: the conversation is sent to that model’s host."
 msgstr "{0}이(가) 요약을 작성합니다. 대화는 그 모델의 호스트로 전송됩니다."
@@ -15459,12 +15496,12 @@ msgstr "압축"
 msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
 msgstr "모델에 보내는 내용에서 세션의 오래된 부분이 모델이 작성한 요약으로 바뀝니다. 타임라인에서는 아무것도 제거되지 않습니다."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
 msgstr "다음 요청에는 약 {0}개 토큰이 들어가며, 이는 모델 컨텍스트의 {1}%입니다."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens."
 msgstr "다음 요청에는 약 {0}개 토큰이 들어갑니다."
@@ -15490,7 +15527,7 @@ msgstr "전체 기록에서 다시 만들기"
 msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
 msgstr "요약은 이전 요약이 아니라 그전에 오간 모든 내용으로 작성되며, 이전 요약을 대체합니다."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "This takes about {0} request to the model."
 msgid_plural "This takes about {0} requests to the model."
@@ -15511,11 +15548,11 @@ msgstr "유지할 내용(선택 사항)"
 msgid "{0} of {1} characters"
 msgstr "{1}자 중 {0}자"
 
-#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+#: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
 msgstr "압축할 이전 작업이 너무 적습니다."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "A run is under way: the compact is made before its next request."
 msgstr "실행이 진행 중입니다. 압축은 실행의 다음 요청 전에 이루어집니다."
 
@@ -15582,11 +15619,11 @@ msgstr "이 채팅을 압축할까요?"
 msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
 msgstr "모델에 보내는 내용에서 채팅의 오래된 부분이 모델이 작성한 요약으로 바뀝니다. 채팅에서는 아무것도 제거되지 않습니다."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "Pictures and PDFs in the older part are no longer sent to the model."
 msgstr "오래된 부분의 이미지와 PDF는 더 이상 모델에 전송되지 않습니다."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
 msgstr "이전 메시지에 압축할 내용이 너무 적습니다."
 

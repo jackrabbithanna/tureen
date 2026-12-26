@@ -276,7 +276,8 @@ class CommandTests(unittest.TestCase):
                     for word in words[len(path):]:
                         if re.match(r'--?[a-z]', word):
                             self.assertIn(word.split('=')[0], options(parser), span)
-        self.assertLessEqual({'settings export', 'settings import', 'recipe run', 'history show', 'history export'},
+        self.assertLessEqual({'settings export', 'settings import', 'recipe run', 'history show', 'history compact',
+                              'history export'},
                              named)
 
     def test_the_step_9_commands_have_the_options_the_pages_give(self):

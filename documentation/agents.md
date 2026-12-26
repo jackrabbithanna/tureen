@@ -240,29 +240,55 @@ The first request that reaches 80% of the context, the default of **Nearly full 
 
 ### Compact
 
-To compact is to replace the older part of a session, in what the model is sent, by a summary the model writes. Nothing is removed: the timeline, the log and an export keep everything the runs did.
+To compact is to replace the older part of a session, in what the model is sent, by a summary the model writes. Nothing is removed: the timeline, the log and an export keep everything the runs did. A run is compacted by itself, before its context is full or when a request does not fit, and a session when you ask.
+
+#### What is kept and what is lost
+
+- **Kept word for word:** the most recent work, and in a run at work its task. A tool call is never parted from its result: both are kept, or both are in the summary.
+- **Given again after the summary:** the [plan](planning.md#the-plan) as the agent last wrote it, and [the plan document](planning.md#the-plan-document), whole or, where it is too long for that, as a stored result the agent can read. So are the [skills](skills.md) the agent had loaded, as many as there is room for; the others are named, and the agent can load them again.
+- **Lost to the model** is whatever the summary leaves out of the rest. The model that writes is told to copy names, numbers and paths exactly, but it may drop one. Say under **What to keep (optional)** what must not be.
+
+#### What a compact costs
+
+A compact is one request to the host of the model that writes, at that host's price; a [rebuild](#rebuild-from-the-full-history) may take several. After any compact, and after old tool results are trimmed, the host's [cache](hosts-and-providers.md#prompt-caching) of the earlier messages starts again once: the next request is charged at the full input price where the host bills cached input lower. The requests after it are shorter.
+
+#### When a compact is made
 
 **By itself, before the context is full: Autocompact.** Before a request that would reach **Nearly full at this share of the context (%)**, 80% by default with the room for the reply counted in, the older part is compacted, and the request is built from the summary. What is kept word for word is a quarter of what the request holds, or less where **Recent work kept word for word (%)** is under 25. With 128,000 tokens assumed a request then comes down from about 70,000 tokens to between 30,000 and 40,000. A sub-agent's run is compacted so too, by the context of its own model.
 
 - **To switch it off,** for every run: **Autocompact in agents’ runs** on the **Tools** page of Preferences; for one session: on the tab's **Limits** page. A [recipe](recipes.md) may set it for its runs. Switched off, a run is only warned of, and compacted when a request does not fit, as below.
-- **It costs a request** to the same model, or to the one **Model for Compact** names, at the host's price, counted toward the run's budget, and the host's cache of the earlier messages starts again. The requests after it are shorter.
+- **Its request** goes to the same model, or to the one **Model for Compact** names, and counts toward the run's budget.
 - **It does not go round and round.** After a compact the request must first grow by at least twice what a summary may hold. One that could not be made is said in the timeline, **The run went on without the compact.**, and not tried again before as much was added. Where there is too little earlier work to win anything, nothing is asked and the warning stays.
 - **Where the context is not known,** as on Ollama before a run's first request, nothing is compacted early.
 - **Where the system prompt, the tools and the room for a reply reach that share alone,** no compact could help, and the timeline says so once in a run: **Autocompact does nothing here: …**. Give the model a larger context, switch off tools, or lower **Automatic reply share of the context (%)**.
 
 **Old tool results go first.** Before a run is compacted by itself, for any of the reasons here, large results of tools in the older part, such as a page fetched or a command's long output, are sent as a short line that names the tool and where the result is kept. This asks no model and costs nothing but the host's cache. Where it makes room enough, no summary is made. The agent can read each again, whole, with **Read Stored Result**; a run with that tool switched off trims nothing. Only results Tureen stored are trimmed, of about 1,000 tokens or more, and never the most recent work, an image or a skill's text. How a command ended stays. The timeline says **Old tool results trimmed**, and still shows every result whole. A compact you ask for, one between runs and a chat's trim nothing.
 
-**By itself, when a request does not fit.** This happens with Autocompact on or off. When the next request would not fit, or a host refuses one as too long, the older part of the run is compacted by the orchestrator's own model, or the one **Model for Compact** names, and the request is built again from the summary. The run's own task and the most recent work are kept word for word: about half, the default of **Recent work kept word for word (%)**, of what the context has left once the room kept for the reply, the system prompt and the tools are set aside. A tool call is never parted from its result. The summary is kept short: no longer than the run's reply length, and never more than an eighth of the context.
+**By itself, when a request does not fit.** This happens with Autocompact on or off. When the next request would not fit, or a host refuses one as too long, the older part of the run is compacted by the orchestrator's own model, or the one **Model for Compact** names, and the request is built again from the summary. The run's own task and the most recent work are kept word for word: about half, the default of **Recent work kept word for word (%)**, of what the context has left once the room kept for the reply, the system prompt and the tools are set aside. The summary is kept short: no longer than the run's reply length, and never more than an eighth of the context.
 
 A run is compacted once for a request. When the request still does not fit, or there was nothing older to compact, the run ends, completed, with its last reply that said something as its answer and words saying why. Where the context is only assumed, the request is sent instead, and the run ends that way only if the server refuses it.
 
-**When you ask,** with **Compact…** in the tab's menu, **More Actions**, before a long session gets slow, costly or vague. The dialog says how much the next request would hold, and what share of the model's context that is. Under **What to keep (optional)** you can write, in up to 2,000 characters, what the summary must not lose.
+**When you ask,** with **Compact…** in the tab's menu, **More Actions**, before a long session gets slow, costly or vague. The dialog says how much the next request would hold, and what share of the model's context that is. Under **What to keep (optional)** you can write, in up to 2,000 characters, what the summary must not lose. `tureen history compact` asks for the same from a terminal (see [history](command-line.md#history)).
 
 - **Between runs** the summary is written at once, by the session's own model or the one **Model for Compact** names. The tab says **Compacting…**, and **Stop** stops it: the session is then as it was.
 - **While a run works** the compact is made before the run's next request, and the tab says **Compact waits for the next request…**. Asking again replaces the words you gave. A run that ends, is stopped or comes to wait for an answer first makes none, and the timeline says so. A sub-agent's own history is not compacted this way.
 - **What is kept** word for word is a quarter of what the session holds, or less where **Recent work kept word for word (%)** is under 25: you asked for a short request, not for one that just fits.
 - **Too little to win:** where the older part is too short for a summary to save anything, the dialog says **There is too little earlier work to compact.** In a run at work the timeline says so, and the run goes on.
 - **Compact…** cannot be pressed in a session with no run yet, while a run waits for your answer, or while a recipe's fixed steps run, which ask no model.
+
+#### Undo
+
+**Undo**, under the compact's note in the timeline, takes back the newest compact made between runs. The model is then sent what it would have been sent without it, an earlier summary included where there was one, and the note says **This compact was undone: the model is sent the earlier work again.** It is there until a run of the session begins. A compact made during a run has none, and what a compact cost stays spent.
+
+#### Rebuild from the full history
+
+Each compact summarises the summary before it, so what one left out is gone from the next. Where a summary is in use, the dialog of **Compact…** has the choice **Rebuild from the full history**: the new summary is written from everything the session holds, and not from the earlier summary, which it replaces. It is made between runs only.
+
+- **How many requests:** a history longer than the model that writes can take at once is put to it a part at a time, each with the summary of the parts before. The dialog says about how many that is before you press **Compact**.
+- **The cost budget holds.** Before each request but the first, what the rebuild has cost is compared with the session's **Cost budget**, and past it the rebuild ends. As in a run, a cost that is not known never ends it.
+- **Stopped, failed or over the budget,** it leaves the earlier summary in use. What its requests cost stays spent.
+- **The next request may hold more** after a rebuild than before it, since the recent work kept word for word is worked out for the whole session again. The note says both sizes, and in how many requests the summary was rebuilt.
+- **Old tool results already trimmed** are read as their short lines.
 
 #### The model that writes the summary
 
@@ -276,7 +302,7 @@ The session's own model writes every summary, unless **Model for Compact** names
 
 #### What you see
 
-**In the timeline,** a compact is a step, **Compacting earlier work**, with a note, **Earlier work compacted**, of how much it shortened, and **Show the summary**. One you asked for, or Autocompact made, also says how much the next request holds and how much it held. Where another model than the session's own wrote the summary, it is named. A compact is not a turn. In a run its cost counts toward the run's budget; between runs its cost stands under its step, and no budget limits it. What the tab says of the last run, its state, its plan and its spending, stays that run's.
+**In the timeline,** a compact is a step, **Compacting earlier work**, with a note, **Earlier work compacted**, of how much it shortened, and **Show the summary**. One you asked for, or Autocompact made, also says how much the next request holds and how much it held. Where another model than the session's own wrote the summary, it is named. A compact is not a turn. In a run its cost counts toward the run's budget; between runs its cost stands under its step, and only a rebuild is held to the budget. What the tab says of the last run, its state, its plan and its spending, stays that run's.
 
 **When a host refuses a request as too long,** its turn says so in the timeline, and the notice stays there after the run has been compacted and gone on: **The server refused this request as too long for the model’s context.** Above it are the server's own words; under it, the size Tureen went by and where that came from: the host, you, or assumed because the host does not say. **Set Context Size…** opens **Manage Models** at that model, a sub-agent's or the planner's own where it was theirs, with its **Context Size (tokens)** ready to type in. Where the server named its limit in words Tureen knows, that number is filled in. Nothing is set until you apply it, and the next run then goes by it (see [A run in a folder](os-agent.md#a-run-in-a-folder)).
 

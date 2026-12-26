@@ -9417,6 +9417,43 @@ msgid "Print the session and its runs as JSON"
 msgstr "Afficher la session et ses exécutions en JSON"
 
 #: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "Compacter une discussion ou la session d’un agent"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "Remplace la partie la plus ancienne d’une discussion ou de la session d’un agent, dans ce qui est envoyé au modèle, par un résumé que le modèle écrit. Rien n’est retiré de la session. La requête du résumé est faite au prix de l’hôte, sans demander."
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "Ce que le résumé ne doit pas perdre, avec vos mots"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "Écrire le résumé à partir de l’historique complet, et non du résumé précédent"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "Dire ce que contiendrait la prochaine requête, sans rien compacter"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "Annuler le compactage le plus récent, tant qu’aucun message n’a été envoyé et qu’aucune exécution n’a commencé depuis"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "Afficher le résultat de l’appel en JSON, avec les chiffres du compactage effectué"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "--undo n’accepte ni --keep, ni --rebuild, ni --dry-run."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "Le service d’arrière-plan de Tureen n’avait pas répondu, et le compactage peut être effectué malgré tout : tureen history show {0} indique s’il l’a été."
+
+#: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
 msgstr "Écrire une session en Markdown ou en JSON"
 
@@ -15764,7 +15801,7 @@ msgstr "Compacter…"
 msgid "Compact This Session?"
 msgstr "Compacter cette session ?"
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "{0} writes the summary: the conversation is sent to that model’s host."
 msgstr "{0} écrit le résumé : la conversation est envoyée à l’hôte de ce modèle."
@@ -15777,12 +15814,12 @@ msgstr "Compacter"
 msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
 msgstr "Dans ce qui est envoyé au modèle, la partie la plus ancienne de la session est remplacée par un résumé que le modèle écrit. Rien n’est retiré de la chronologie."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
 msgstr "La prochaine requête contiendrait environ {0} jetons, soit {1} % du contexte du modèle."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "The next request would hold about {0} tokens."
 msgstr "La prochaine requête contiendrait environ {0} jetons."
@@ -15808,7 +15845,7 @@ msgstr "Refaire à partir de l’historique complet"
 msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
 msgstr "Le résumé est écrit à partir de tout ce qui a été dit auparavant, et non du résumé précédent, qu’il remplace."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 #, python-brace-format
 msgid "This takes about {0} request to the model."
 msgid_plural "This takes about {0} requests to the model."
@@ -15831,11 +15868,11 @@ msgstr "Ce qu’il faut garder (facultatif)"
 msgid "{0} of {1} characters"
 msgstr "{0} caractères sur {1}"
 
-#: src/widgets/agent_view.py src/widgets/compact_dialog.py
+#: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
 msgstr "Il y a trop peu de travail précédent à compacter."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "A run is under way: the compact is made before its next request."
 msgstr "Une exécution est en cours : le compactage est fait avant sa prochaine requête."
 
@@ -15903,11 +15940,11 @@ msgstr "Compacter cette discussion ?"
 msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
 msgstr "Dans ce qui est envoyé au modèle, la partie la plus ancienne de la discussion est remplacée par un résumé que le modèle écrit. Rien n’est retiré de la discussion."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "Pictures and PDFs in the older part are no longer sent to the model."
 msgstr "Les images et les PDF de la partie la plus ancienne ne sont plus envoyés au modèle."
 
-#: src/widgets/compact_dialog.py
+#: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
 msgstr "Il y a trop peu à compacter dans les messages précédents."
 

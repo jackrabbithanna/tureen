@@ -333,6 +333,42 @@ def undone_words() -> str:
     return _('This compact was undone: the model is sent the earlier work again.')
 
 
+def compact_size_words(figures: dict) -> str:
+    """What a session's next request would hold, by `sessions/compact`'s figures, and its share of the model's context
+    where that is known. These and the words after them are said before a compact is made, by the window's dialog and by
+    `tureen history compact`."""
+    used, limit = figures.get('tokens') or 0, figures.get('limit')
+    if limit:
+        return _('The next request would hold about {0} tokens, {1}% of the model’s context.').format(
+            f'{used:,}', round(100 * used / limit))
+    return _('The next request would hold about {0} tokens.').format(f'{used:,}')
+
+
+def compact_nothing_words(chat: bool) -> str:
+    """That a chat, or an agent's session, has too little to compact."""
+    return (_('There is too little in the earlier messages to compact.') if chat else
+            _('There is too little earlier work to compact.'))
+
+
+def compact_waits_words() -> str:
+    return _('A run is under way: the compact is made before its next request.')
+
+
+def compact_files_words() -> str:
+    return _('Pictures and PDFs in the older part are no longer sent to the model.')
+
+
+def compact_writer_words(writer: dict) -> str:
+    """Which other model than the session's own is to write the summary."""
+    return _('{0} writes the summary: the conversation is sent to that model’s host.').format(model_words(writer))
+
+
+def compact_requests_words(count: int) -> str:
+    """About how many requests to the model a rebuild takes."""
+    return ngettext('This takes about {0} request to the model.', 'This takes about {0} requests to the model.',
+                    count).format(f'{count:,}')
+
+
 def marker_words(value: dict) -> str:
     """What the marker of a chat's summary (its record) says above the first turn still sent word for word."""
     tokens = value.get('tokens') or {}
