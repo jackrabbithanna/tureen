@@ -36,16 +36,17 @@ from src.settings_store import BUILTIN_ROLES
 from src.runtime import Runtime
 from src import search_reader, settings_policy, settings_registry
 from src.settings_descriptors import Descriptor, Group, Page, Registry
-from src.settings_registry import MCP_TOOLS
+from src.settings_registry import MCP_COLLECTIONS, MCP_TOOLS
 from src.tools import RISKS
 from src.widgets import setting_rows
 from src.widgets import mcp_clients
-from src.widgets.mcp_clients import McpHttp, McpModels, McpTools
+from src.widgets.mcp_clients import McpCollections, McpHttp, McpModels, McpTools
 from src.widgets.session_guards import ASKING
 from src.widgets.setting_rows import SettingRow
 from src.window import TureenWindow
 from provider_fixture import provider_patch
 from test_run_derived import Run, user
+from test_tureen_tools import add_collection
 from test_ui import pump_until
 from tool_kit import kit_tools
 import window_modes
@@ -501,9 +502,9 @@ class PreferencesWindowTests(unittest.TestCase):
         self.assertEqual(self.window.get_dialogs().get_n_items(), 1)
         self.assertIs(self.window.preferences, dialog)
         # The dialog's, the two models' rows (WP-209), quick ask's key's (WP-211), the MCP clients page's tool
-        # switches', agents' (WP-360) and HTTP's, and the Folders page's mode and folder list (which reads the folders again when
+        # switches', collections' (WP-361), agents' (WP-360) and HTTP's, and the Folders page's mode and folder list (which reads the folders again when
         # `agent.network_ports` changes, WP-192).
-        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 9)
+        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 10)
         # What the app reads: the General page with the default host and the models, and the Tools page with the
         # built-in roles' models and the policy.
         roles = next(row for row in dialog.column_rows if isinstance(row, RolesList))
@@ -674,7 +675,7 @@ WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
 TOOLS_GROUPS = ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line', 'Settings File',
                 'Roles', 'When to Ask', 'Run Limits', 'Reply Limits', 'Tool Result Limits',
                 'Skill and Instruction Limits', 'Compact Limits', 'Rules']
-MCP_GROUPS = ['Tools', 'Models', 'Agents', 'When to Ask', 'Limits', 'Rules', 'HTTP']
+MCP_GROUPS = ['Tools', 'Models', 'Collections', 'Agents', 'When to Ask', 'Limits', 'Rules', 'HTTP']
 # The MCP servers page's (WP-156; its own tests are `test_mcp_servers_page`).
 SERVERS_GROUPS = ['Servers', 'Time Limits']
 # The Folders page's (WP-183; its own tests are `test_agent_folders_page`).
@@ -1794,6 +1795,64 @@ class McpClientsPageTests(PageCase):
         mcp.buttons[str(made)].emit('clicked')
         pump_until(lambda: not mcp.rows and len(self.shown()) == 1)
         self.assertEqual([rule['profile'] for rule in self.storage.db.rules.rules()], [''])
+
+
+class McpCollectionsPageTests(PageCase):
+    """The Collections group of the MCP clients page (step 17, WP-361): a switch for each collection of the library."""
+
+    def prepare(self):
+        super().prepare()
+        self.notes, self.papers, self.twin = (add_collection(self.storage, name) for name in ('Notes', 'Papers', 'Notes'))
+        self.engine = self.context.engine
+
+    @property
+    def page(self):
+        found = next(row for row in self.dialog.column_rows if type(row) is McpCollections)
+        pump_until(lambda: found.loaded)
+        return found
+
+    def on(self):
+        return {collection_id for collection_id, row in self.page.rows.items() if row.get_active()}
+
+    def test_each_collection_has_a_switch_that_writes_the_ids_shared(self):
+        page = self.page
+        self.assertEqual([(row.get_title(), row.get_subtitle()) for row in page.rows.values()],
+                         [('Notes', '1/1 documents ready')] * 2 + [('Papers', '1/1 documents ready')])
+        self.assertEqual((self.on(), self.stored(MCP_COLLECTIONS), page.empty.get_visible()), (set(), {}, False))
+        page.rows[self.papers].set_active(True)
+        page.rows[self.twin].set_active(True)
+        pump_until(lambda: self.stored(MCP_COLLECTIONS) == {'': [self.papers, self.twin]})
+        page.rows[self.papers].set_active(False)
+        pump_until(lambda: self.stored(MCP_COLLECTIONS) == {'': [self.twin]} and not page._reading)
+        self.assertEqual((self.on(), page.notice.get_visible()), ({self.twin}, False))
+        # Shared elsewhere: shown here.
+        self.engine.set_setting({'key': MCP_COLLECTIONS, 'value': [self.notes]})
+        pump_until(lambda: self.on() == {self.notes})
+
+    def test_a_collection_renamed_or_deleted_while_the_page_is_open_is_followed_and_its_id_goes_at_the_next_change(self):
+        self.engine.set_setting({'key': MCP_COLLECTIONS, 'value': [self.notes, self.twin]})
+        pump_until(lambda: self.on() == {self.notes, self.twin})
+        page, kept = self.page, self.page.rows[self.papers]
+        self.engine.update_collection({'id': self.papers, 'name': 'Zebra <b>'})
+        pump_until(lambda: page.rows[self.papers].get_title() == 'Zebra <b>')
+        self.assertIs(page.rows[self.papers], kept)
+        self.engine.delete_collection({'id': self.notes})
+        pump_until(lambda: list(page.rows) == [self.twin, self.papers])
+        self.assertEqual((self.on(), self.stored(MCP_COLLECTIONS)), ({self.twin}, {'': [self.notes, self.twin]}))
+        page.rows[self.papers].set_active(True)
+        pump_until(lambda: self.stored(MCP_COLLECTIONS) == {'': [self.twin, self.papers]})
+        for collection_id in (self.twin, self.papers):
+            self.engine.delete_collection({'id': collection_id})
+        pump_until(lambda: page.empty.get_visible())
+        self.assertEqual((page.rows, page.list.get_visible(), page.empty.get_text()),
+                         ({}, False, 'The library has no collections yet.'))
+
+    def test_a_refused_write_is_said_and_the_switch_goes_back(self):
+        page = self.page
+        with patch.object(type(page.engine), 'set_setting', side_effect=RuntimeError('Not written.')):
+            page.rows[self.papers].set_active(True)
+            pump_until(lambda: page.notice.get_visible() and self.on() == set())
+        self.assertEqual(page.notice.get_text(), 'Not written.')
 
 
 class DaemonSide:

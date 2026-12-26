@@ -144,6 +144,8 @@ FOLDER_READ_ONLY, FOLDER_ASK, FOLDER_TRUSTED = 'read_only', 'ask', 'trusted'
 
 # Where an outside client's models are allowed, said to its model after a model refused it (the `mcp` profile alone).
 OUTSIDE_MODELS = 'The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients page.'
+# Where the person shares collections with outside clients, said where one could see none (`tools.shared`).
+OUTSIDE_COLLECTIONS = 'The user shares collections in Tureen’s Preferences, on the MCP Clients page.'
 
 # The file tool whose failures are counted, path by path (step 7, WP-174, D1): after `EDIT_TRIES` edits of one path in
 # a row in a run whose old_text did not match (`EDIT_NO_MATCH`), the run stops and asks to allow as many again

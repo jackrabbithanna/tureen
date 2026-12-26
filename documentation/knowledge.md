@@ -33,6 +33,7 @@ The library holds every imported document. Collections are named groups of libra
 - **Add Existing Documents…** adds library documents to a collection.
 - **All Documents** and **Ungrouped Documents** are available in the Library selector.
 - Collection names and membership can change at any time.
+- Programs that reach Tureen over MCP find only the collections you share with them in Preferences, none to start with: see [What outside clients may use](mcp-server.md#what-outside-clients-may-use).
 - Removing a document from a collection, or deleting a collection, keeps the library documents and their embeddings.
 - Deleting an individual embedding index leaves its collections needing a rebuild.
 - Cancelling a shared build affects every collection using it. Interrupted builds need an explicit retry after restarting.

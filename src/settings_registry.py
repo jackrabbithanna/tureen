@@ -104,6 +104,11 @@ MCP_TOOLS = 'mcp_server.tools'
 # Preferences' MCP clients page sets it.
 MCP_AGENTS = 'mcp_server.agents'
 MOST_MCP_AGENTS = 32
+# The collections of the library outside MCP clients may search and read (step 17, WP-361), by their ids; none to start
+# with. Read at each call by the one place that says which collections a run may see (`tools.shared`), never from the
+# settings a run started with. Preferences' MCP clients page sets it.
+MCP_COLLECTIONS = 'mcp_server.collections'
+MOST_MCP_COLLECTIONS = 256
 # MCP over HTTP (step 5, WP-139): whether the daemon listens on 127.0.0.1 while Tureen is in use, and on which port;
 # read by the daemon (`mcp.http.Door`) as a client attaches or leaves and as either changes. Off to start with, and for
 # every profile alike. WP-140 shows them on Preferences' MCP clients page.
@@ -315,6 +320,11 @@ DESCRIPTORS = (
                label=lambda: _('Agents MCP clients may start'),
                help=lambda: _('The saved agents programs that reach Tureen over MCP may start, each in the folders '
                               'chosen for it.'),
+               imports='confirm'),
+    Descriptor(MCP_COLLECTIONS, 'names', [], most=MOST_MCP_COLLECTIONS,
+               label=lambda: _('Collections shared with MCP clients'),
+               help=lambda: _('The collections of your library that programs that reach Tureen over MCP may search and '
+                              'read.'),
                imports='confirm'),
     Descriptor(MCP_HTTP, 'switch', False,
                label=lambda: _('MCP over HTTP'),

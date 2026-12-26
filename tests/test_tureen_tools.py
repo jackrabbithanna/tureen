@@ -20,9 +20,11 @@ from src import tool_run
 from src.engine import events as ev
 from src.engine import reader as rd
 from src.engine import records as rec
+from src.engine.errors import ClientNotPermittedError, SettingRefusedError
 from src.knowledge import new_config, passage
 from src.providers import ProviderError, RequestCancelled
-from src.tools import Caller, ToolContext
+from src.settings_registry import MCP_COLLECTIONS
+from src.tools import Caller, ToolContext, shared
 from src.tools.types import RESULT_BYTES
 from src.tools.tureen import REF, ViewImage, tureen_tools
 from src.vectors import vector_blob
@@ -619,6 +621,143 @@ class CallerTests(executor_tests.ExecutorCase):
         shown, = self.rounds[-1].settled
         self.assertEqual((shown.ending, shown.metadata['artifact']), ('ok', 'image#1'))
         self.assertEqual(shown.result.content[0]['mimeType'], 'image/png')
+
+
+NOT_SHARED = ('No collection is shared with outside clients. The user shares collections in Tureen’s Preferences, on the MCP '
+              'Clients page.')
+
+
+class SharedCollectionTests(TureenCase):
+    """What a run of an outside client meets of the library (`tools.shared`, step 17, WP-361): the collections the person
+    shares, and nothing of the others, their names and ids among it."""
+
+    def setUp(self):
+        super().setUp()
+        self.secret = self.add('Secret papers')
+
+    def add(self, name):
+        return add_collection(self.runtime.context.storage, name)
+
+    def share(self, *collection_ids):
+        self.engine.set_setting({'key': MCP_COLLECTIONS, 'value': list(collection_ids)})
+
+    def ask(self, name, arguments, state=rec.COMPLETED, profile='mcp'):
+        with provider_patch('list_models', return_value=[TAG]), \
+                provider_patch('embed', return_value={'embeddings': [[1, 0]]}):
+            return self.in_session(name, arguments, state=state, profile=profile)
+
+    def collections(self, profile='mcp', **arguments):
+        """`list_models`'s collections: (their names, the first line of the words)."""
+        task = self.ask('list_models', {'kind': 'collections', **arguments}, profile=profile)
+        result = self.result(task)
+        found = result['structured']
+        self.assertEqual((found['count'], found['listed']), (len(found['collections']),) * 2)
+        if profile == 'mcp':
+            self.assertNotIn(self.secret, json.dumps(self.stored(task['id'])))
+            self.assertNotIn('Secret', json.dumps(self.stored(task['id'])))
+        return [entry['name'] for entry in found['collections']], result['text'].split('\n')[0]
+
+    def refused(self, named):
+        """The words that refuse a search of `named`, and everything the run's log holds."""
+        task = self.ask('search_collection', {'collection': named, 'query': 'x'}, rec.FAILED)
+        return self.failed(task['id'])[0], json.dumps(self.stored(task['id']), ensure_ascii=False)
+
+    def test_the_one_place_gives_a_client_the_shared_and_every_other_run_all(self):
+        app = self.runtime.context
+        self.share(self.collection)
+        for profile, seen in (('mcp', [self.collection]), *((each, [self.collection, self.secret])
+                                                           for each in ('tab', 'cli', 'agent', None))):
+            with self.subTest(profile=profile):
+                self.assertEqual([row['id'] for row in shared.collections(app, self.db.settings, profile)], seen)
+                self.assertEqual([shared.may_see(app, self.db.settings, profile, each) for each in (self.collection, self.secret, 'none')],
+                                 [True, self.secret in seen, False])
+        # One shared whose collection is gone is passed over; the next change of the list is not kept from being made.
+        self.share(self.collection, self.secret)
+        self.engine.delete_collection({'id': self.collection})
+        self.assertEqual([row['id'] for row in shared.collections(app, self.db.settings, 'mcp')], [self.secret])
+        self.assertFalse(shared.may_see(app, self.db.settings, 'mcp', self.collection))
+        self.share(self.collection)
+        self.assertEqual(shared.collections(app, self.db.settings, 'mcp'), [])
+
+    def test_no_other_run_reads_the_setting(self):
+        settings, asked = self.db.settings, []
+        kept = settings.resolve_global
+
+        def resolve(key, profile):
+            asked.append(key)
+            return kept(key, profile)
+        with patch.object(settings, 'resolve_global', resolve):
+            for profile in ('tab', 'cli', 'agent'):
+                with self.subTest(profile=profile):
+                    if profile != 'agent':  # no client starts a `tool` run from it
+                        self.assertEqual(self.collections(profile), (['Notes', 'Secret papers'], '2 collections.'))
+                        task = self.ask('search_collection', {'collection': 'secret papers', 'query': 'x'},
+                                        profile=profile)
+                        self.assertIn('found in the collection Secret papers', self.result(task)['text'])
+                    self.assertEqual(len(shared.collections(self.runtime.context, settings, profile)), 2)
+            self.assertNotIn(MCP_COLLECTIONS, asked)
+            shared.collections(self.runtime.context, settings, 'mcp')
+            self.assertIn(MCP_COLLECTIONS, asked)
+
+    def test_a_client_lists_the_shared_alone(self):
+        self.assertEqual(self.collections(), ([], NOT_SHARED))
+        said = 'No collection whose name holds notes was found.'
+        self.assertEqual(self.collections(query='notes'), ([], said + NOT_SHARED[NOT_SHARED.index(' The user'):]))
+        self.share(self.collection)
+        self.assertEqual(self.collections(), (['Notes'], '1 collection.'))
+        self.assertEqual(self.collections(query='notes'), (['Notes'], '1 collection whose name holds notes.'))
+        self.assertEqual(self.collections(query='papers'), ([], 'No collection whose name holds papers was found.'))
+        self.share()
+        self.engine.delete_collection({'id': self.collection})
+        self.engine.delete_collection({'id': self.secret})
+        self.assertEqual(self.collections(), ([], NOT_SHARED))
+        self.assertEqual(self.collections('tab'), ([], 'The library has no collections.'))
+
+    def test_a_client_searches_the_shared_and_meets_any_other_as_one_there_is_not(self):
+        self.assertEqual(self.refused('Notes')[0], f'There is no collection named Notes. {NOT_SHARED}')
+        self.share(self.collection)
+        for named in ('notes', self.collection):
+            task = self.ask('search_collection', {'collection': named, 'query': 'Alpha?'})
+            self.assertTrue(self.result(task)['text'].startswith('2 passages found in the collection Notes'))
+        nobody = self.refused('Nobody')[0]
+        self.assertEqual(nobody, 'There is no collection named Nobody. The collections are: Notes.')
+        for named, other in (('Secret papers', self.secret), (self.secret, 'Secret papers')):
+            with self.subTest(named=named):
+                said, logged = self.refused(named)
+                self.assertEqual(said, nobody.replace('Nobody', named))
+                self.assertNotIn(other, logged)
+
+    def test_two_of_one_name_are_told_apart_only_where_both_are_shared(self):
+        twin = self.add('Notes')
+        self.share(twin)
+        task = self.ask('search_collection', {'collection': 'Notes', 'query': 'Alpha?'})
+        self.assertTrue(self.result(task)['text'].startswith('2 passages found in the collection Notes'))
+        self.assertNotIn(self.collection, json.dumps(self.stored(task['id'])))
+        self.share(twin, self.collection)
+        said, _logged = self.refused('Notes')
+        self.assertTrue(said.startswith('More than one collection is named Notes. Name one by its id: '), said)
+        self.assertEqual({part.strip(' .') for part in said.split('id:')[1].split(',')}, {twin, self.collection})
+
+    def test_a_change_holds_from_the_next_call_of_a_run_under_way(self):
+        self.share(self.collection)
+        ctx, tool = ToolContext(profile='mcp', settings={MCP_COLLECTIONS: [self.collection, self.secret]}), \
+            self.product('list_models')
+        self.assertEqual(tool.run({'kind': 'collections'}, ctx, None).structured['count'], 1)
+        self.share()
+        self.assertEqual(tool.run({'kind': 'collections'}, ctx, None).summary, NOT_SHARED)
+        self.assertEqual(self.product('search_collection').run({'collection': 'Notes', 'query': 'x'}, ctx, None).error,
+                         f'There is no collection named Notes. {NOT_SHARED}')
+
+    def test_the_setting_names_collections_there_are_and_is_the_window_s_to_set(self):
+        with self.assertRaises(SettingRefusedError) as raised:
+            self.share(self.collection, 'elsewhere')
+        self.assertEqual(str(raised.exception), f'{MCP_COLLECTIONS}: no collection here has the id elsewhere.')
+        self.assertEqual(self.db.settings.resolve(MCP_COLLECTIONS, 'mcp').value, [])
+        command = self.client_of('command')
+        for method, params in (('set_setting', {'key': MCP_COLLECTIONS, 'value': [self.collection]}),
+                               ('clear_setting', {'key': MCP_COLLECTIONS})):
+            with self.subTest(method=method), self.assertRaises(ClientNotPermittedError):
+                getattr(command, method)(params)
 
 
 class RestartTests(TureenCase):

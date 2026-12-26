@@ -15,6 +15,7 @@ from unittest.mock import patch
 import test_engine
 from engine_kind import WAIT, until
 from mcp_client import FIRST, SECOND, HttpMcpClient, McpClient
+from provider_fixture import provider_patch
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.calls import EngineService
@@ -22,12 +23,13 @@ from src.engine.client import EngineClient
 from src.engine.connection import Connection, hello
 from src.engine.server import Server
 from src.mcp import agent_runs, http as mcp_http, jsonrpc, server as mcp_server
-from src.settings_registry import MCP_AGENTS, MCP_TOOLS
-from src.tools import contain
+from src.settings_registry import MCP_AGENTS, MCP_COLLECTIONS, MCP_TOOLS
+from src.tools import contain, shared
 from test_agent_folders import Places
 from test_agent_loop import TARGET, AgentCase
 from test_chat_run import answering, bare, call, done, piece, waiting
 from test_tool_run import calls_profile
+from test_tureen_tools import TAG, add_collection
 from tool_kit import Roled
 
 TOKEN = 'a-token-of-the-tests'
@@ -192,6 +194,50 @@ class Shared:
         self.assertIn('read', record['tools'])
         self.assertEqual((record['settings'][CALLS]['value'], record['settings'][MINUTES]['value']), (50, 30))
         self.assertEqual(self.said(client.tool('wait_agent_run', {'runId': run['id']})['result']), self.said(found))
+
+    def library(self) -> tuple:
+        """Two collections, the first shared with outside clients: their ids."""
+        ids = tuple(add_collection(self.runtime.context.storage, name) for name in ('Notes', 'Secret papers'))
+        self.share_collections(ids[0])
+        self.enterContext(provider_patch('list_models', return_value=[TAG]))
+        self.enterContext(provider_patch('embed', return_value={'embeddings': [[1, 0]]}))
+        return ids
+
+    def share_collections(self, *collection_ids):
+        self.engine.set_setting({'key': MCP_COLLECTIONS, 'value': list(collection_ids)})
+
+    def test_a_client_lists_and_searches_the_shared_collections_alone(self):
+        notes, secret = self.library()
+        client = self.client()
+
+        def searched(named):
+            return client.tool('search_collection', {'collection': named, 'query': 'Alpha?'})['result']
+        listed = client.tool('list_models', {'kind': 'collections'})
+        self.assertEqual([each['id'] for each in listed['result']['structuredContent']['collections']], [notes])
+        found = searched('Notes')
+        self.assertEqual((found['isError'], len(found['structuredContent']['hits'])), (False, 2))
+        for named, other in (('Secret papers', secret), (secret, 'Secret papers')):
+            with self.subTest(named=named):
+                refused = searched(named)
+                self.refused(refused, f'There is no collection named {named}. The collections are: Notes.')
+                self.assertNotIn(other, json.dumps(refused))
+        self.assertNotIn('Secret', json.dumps(listed))
+        self.share_collections()  # taken back: from the next call
+        self.refused(searched('Notes'), f'There is no collection named Notes. {shared.NONE_SHARED}')
+
+    def test_an_agent_a_client_starts_lists_and_searches_the_shared_collections_alone(self):
+        _notes, secret = self.library()
+        self.allow(self.agent())
+        self.script += [answering(piece('Looking.', calls=[
+            call('list_models', kind='collections'), call('search_collection', collection='Notes', query='x'),
+            call('search_collection', collection='Secret papers', query='x')]), done()), answers('Done.')]
+        found = self.run_it(self.client())
+        self.assertFalse(found['isError'], found)
+        logged = json.dumps(self.stored(found['structuredContent']['runId']))
+        for words in ('1 collection.', '2 passages found in the collection Notes',
+                      'There is no collection named Secret papers. The collections are: Notes.'):
+            self.assertIn(words, logged)
+        self.assertNotIn(secret, logged)
 
     def test_an_agent_not_offered_is_said_as_one_there_is_not(self):
         allowed, other = self.agent(), self.agent('Secret')

@@ -19,7 +19,8 @@ reports it, the cost.
 providers and catalog); `runtime.Runtime.start` registers them before the engine re-arms the runs that wait, so a
 run that waited across a restart finds its tool. The search the app makes before a chat turn and before a
 comparison goes through `search` as `search_collection` does; it stays the engine's own call there, unchecked by the
-policy, since the person asked for it.
+policy, since the person asked for it. `search_collection` and `list_models` see the collections the run may see, as
+`tools.shared` says at each call: for an outside client those the person shares, and every one for any other run.
 
 What a model reads (descriptions, errors, summaries) is English and not translated; a tool's title is. Every
 check a tool can make before it calls the function the app shares with a tab (`chat_run.check_target`,
@@ -54,8 +55,8 @@ from ..knowledge import DEFAULT_RAG, NothingFound, passage
 from ..lanes import model_key
 from ..providers import ProviderError, RequestCancelled, supports
 from ..providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
-from . import handles as found_handles, target as targets
-from .policy import OUTSIDE_MODELS
+from . import handles as found_handles, shared, target as targets
+from .policy import OUTSIDE_COLLECTIONS, OUTSIDE_MODELS
 from .types import (PAID, READ, READ_RESULT, ROLE, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult,
                     how_to_read, result_bytes)
 
@@ -239,16 +240,17 @@ class SearchCollection(Tool):
     kind = 'passages'
     read_only = True  # its risk is `read` for every call
 
-    def __init__(self, app):
-        self.app = app
+    def __init__(self, app, settings):
+        self.app, self.settings = app, settings
         self.title = _('Search Collection')
 
     def risk(self, args, ctx):
         return READ
 
-    def _collection(self, named: str) -> tuple:
-        """(the collection, None), or (None, the error a model reads): by its id, else by its name, case aside."""
-        rows = self.app.storage.library.knowledge_collections()
+    def _collection(self, named: str, profile: Optional[str]) -> tuple:
+        """(the collection, None), or (None, the error a model reads): by its id, else by its name, case aside, among those
+        the run may see alone (`tools.shared`)."""
+        rows = shared.collections(self.app, self.settings, profile)
         found = [row for row in rows if row['id'] == named]
         if not found:
             wanted = named.strip().casefold()
@@ -258,11 +260,13 @@ class SearchCollection(Tool):
         if found:
             ids = ', '.join(row['id'] for row in found)
             return None, f'More than one collection is named {named}. Name one by its id: {ids}.'
+        if not rows and profile == shared.OUTSIDE:
+            return None, f'There is no collection named {named}. {shared.NONE_SHARED}'
         return None, f'There is no collection named {named}. The collections are: {_names(rows)}.'
 
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         began = time.monotonic()
-        collection, error = self._collection(args['collection'])
+        collection, error = self._collection(args['collection'], ctx.profile)
         if error is not None:
             return ToolResult(error=error)
         name = collection['name']
@@ -416,7 +420,7 @@ class ListModels(Tool):
         if kind == 'collections':
             if args.get('host') is not None:
                 return ToolResult(error='Collections have no host: list_models with kind "collections" takes none.')
-            return self._collections(args, list_bytes(ctx))
+            return self._collections(args, list_bytes(ctx), ctx.profile)
         empty = {'kind': kind, 'count': 0, 'listed': 0, 'hosts': []}
         words = 'No models are allowed for this run.'
         none = ToolResult(structured=empty, summary=f'{words} {OUTSIDE_MODELS}' if ctx.profile == 'mcp' else words)
@@ -519,11 +523,12 @@ class ListModels(Tool):
                     'questionLimit': capabilities.decision_question_limit or None}
         return {'settings': asdict(connection.image_parameters(entry))}
 
-    def _collections(self, args: dict, most: int) -> ToolResult:
-        """The collections whose name holds the query's words: the first `limit` of them, as many as fit in `most`
-        bytes."""
+    def _collections(self, args: dict, most: int, profile: Optional[str]) -> ToolResult:
+        """The collections the run may see (`tools.shared`) whose name holds the query's words: the first `limit` of them,
+        as many as fit in `most` bytes."""
         query = targets.words(args.get('query'))
-        rows = [row for row in self.app.storage.library.knowledge_collections() if targets.holds(row['name'], query)]
+        seen = shared.collections(self.app, self.settings, profile)
+        rows = [row for row in seen if targets.holds(row['name'], query)]
         collections = [{'name': row['name'], 'id': row['id'], 'documents': row['documents'],
                         'ready': bool(row['documents']) and row['ready'] == row['documents']} for row in rows]
         count = len(collections)
@@ -535,6 +540,8 @@ class ListModels(Tool):
         where = f' whose name holds {_joined(query)}' if query else ''
         if not count:
             summary = f'No collection{where} was found.' if query else 'The library has no collections.'
+            if not seen and profile == shared.OUTSIDE:
+                summary = f'{summary} {OUTSIDE_COLLECTIONS}' if query else shared.NONE_SHARED
         elif listed == count:
             summary = f'{_plural(count, "collection")}{where}.'
         else:
@@ -1441,7 +1448,7 @@ class GenerateImage(_AsksAModel):
 def tureen_tools(app) -> list:
     """Tureen's own tools over the application's context `app`, to register under `SOURCE`."""
     db = app.storage.db
-    return [SearchCollection(app), ListModels(app, db.settings), ViewImage(), ReadResult(),
+    return [SearchCollection(app, db.settings), ListModels(app, db.settings), ViewImage(), ReadResult(),
             GenerateText(app, db.settings), Decide(app, db.settings), GenerateImage(app, db.settings)]
 
 

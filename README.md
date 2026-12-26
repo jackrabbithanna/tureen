@@ -148,10 +148,10 @@ Add other MCP servers, over stdio or HTTP, and their tools are offered to Tureen
 
 ### Tureen as an MCP server
 
-Editors, coding assistants, and other agents can use Tureen's tools over the Model Context Protocol: list your models, ask one for text, a decision, or an image, search a collection, view an image, or fetch a web page. They use your hosts and keys, under rules you set for outside clients alone.
+Editors, coding assistants, and other agents can use Tureen's tools over the Model Context Protocol: list your models, ask one for text, a decision, or an image, search a collection you share, view an image, or fetch a web page. They use your hosts and keys, under rules you set for outside clients alone.
 
 - `tureen mcp` over standard input and output, or HTTP on `127.0.0.1` with a token, which is off until you switch it on
-- Choose which tools and which models outside clients may use
+- Choose which tools, which models and which collections outside clients may use
 - Calls to paid hosts and to web pages are asked about in Tureen's window
 - Let a client start a saved agent of yours, in folders you choose; none can until you allow it
 - Nothing a client does changes your files or runs a command unless you allow an agent that can

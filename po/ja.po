@@ -1977,6 +1977,11 @@ msgstr "{key} は名前のリストで、重複があってはいけません。
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} names, none twice."
+msgstr "{key} は最大 {most} 個の名前のリストで、重複があってはいけません。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
 msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
 msgstr[0] "{key} は {minimum} から {maximum} までの整数を最大 {most} 個並べたリストで、重複があってはいけません。"
@@ -10419,6 +10424,10 @@ msgid "Models for MCP clients"
 msgstr "MCP クライアント用のモデル"
 
 #: src/widgets/mcp_clients.py
+msgid "The library has no collections yet."
+msgstr "ライブラリーにはまだコレクションがありません。"
+
+#: src/widgets/mcp_clients.py
 msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
 msgstr "まだ何も許可されていません。ここでモデルを追加するまで、外部クライアントはどのモデルも使えません。"
 
@@ -17512,9 +17521,22 @@ msgstr "{key} は、保存済みエージェントの一覧でなければなり
 msgid "{key}: no saved agent here has the id {id}."
 msgstr "{key}: ID が {id} の保存済みエージェントはここにはありません。"
 
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no collection here has the id {id}."
+msgstr "{key}: ID が {id} のコレクションはここにはありません。"
+
 #: src/settings_registry.py
 msgid "Agents MCP clients may start"
 msgstr "MCP クライアントが開始できるエージェント"
+
+#: src/settings_registry.py src/widgets/mcp_clients.py
+msgid "Collections shared with MCP clients"
+msgstr "MCP クライアントと共有するコレクション"
+
+#: src/settings_registry.py
+msgid "The collections of your library that programs that reach Tureen over MCP may search and read."
+msgstr "MCP で Tureen に接続するプログラムが検索して読める、ライブラリーのコレクション。"
 
 #: src/settings_registry.py
 msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
@@ -17532,6 +17554,10 @@ msgstr "{client}: {agent} が質問しています"
 #: src/preferences.py
 msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
 msgstr "MCP クライアントは、ここで許可したエージェントを、自分の言葉で書いたタスクで開始できます。エージェントは、選ばれたフォルダーで自分のツールとモデルを使って作業し、あなたのために働くときと同じように Tureen で確認を求めます。最初は何も許可されていません。"
+
+#: src/preferences.py
+msgid "An MCP client can search a collection you share here and read its documents whole. It may send what it reads to the company whose model it uses. None is shared to begin with."
+msgstr "MCP クライアントは、ここで共有したコレクションを検索し、そのドキュメント全体を読むことができます。読んだ内容を、使用するモデルの会社に送ることがあります。最初は何も共有されていません。"
 
 #: src/widgets/answering.py
 #, python-brace-format

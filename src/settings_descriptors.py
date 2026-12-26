@@ -14,7 +14,8 @@ from typing import Any, Callable, Mapping, Optional
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The layering rule's seven layers, from the bottom up.
 LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request')
-# `names` is a list of names, each a text, none twice (`mcp_server.tools`); `numbers` a list of whole numbers, each
+# `names` is a list of names or ids, each a text, none twice (`mcp_server.tools`), at most `most` of them where it is
+# given (`mcp_server.collections`); `numbers` a list of whole numbers, each
 # within `minimum` and `maximum`, none twice, at most `most` of them (`agent.network_ports`); `agents` the saved agents
 # outside MCP clients may start (`mcp_server.agents`), each with where it works (`_agent_entry`), none twice, at most
 # `most` of them.
@@ -173,7 +174,7 @@ class Descriptor:
     choice_labels: Optional[Callable[[], tuple]] = None
     group: Optional[Group] = None
     shown: bool = False
-    # The most items a `numbers` or an `agents` list may hold.
+    # The most items a `numbers` or an `agents` list may hold, and a `names` list where it is given.
     most: Optional[int] = None
     # A word for a nullable setting left empty, called when shown, which Preferences draws on its empty row.
     empty: Optional[Callable[[], str]] = None
@@ -282,6 +283,8 @@ def validate(descriptor, value, layer=None):
     if kind == 'names' and not (isinstance(value, list) and all(isinstance(name, str) and name for name in value)
                                 and len(set(value)) == len(value)):
         refuse(_('{key} must be a list of names, none twice.'))
+    if kind == 'names' and descriptor.most is not None and len(value) > descriptor.most:
+        refuse(_('{key} must be a list of at most {most} names, none twice.'), most=descriptor.most)
     if kind == 'numbers' and not (
             isinstance(value, list) and all(isinstance(item, int) and not isinstance(item, bool) for item in value)
             and all((descriptor.minimum is None or item >= descriptor.minimum)

@@ -27,7 +27,7 @@ from ..agent import blocks
 from ..agent import context as contexts
 from ..providers import provider_class
 from ..settings_descriptors import SettingRefused, validate
-from ..settings_registry import MCP_AGENTS
+from ..settings_registry import MCP_AGENTS, MCP_COLLECTIONS
 from . import own
 from .errors import EngineError, SettingRefusedError
 from .sessions import EXPORT_SECONDS
@@ -171,14 +171,21 @@ class SettingCalls(own.Part):
 
     def _set_checked(self, key: str, value: Any, profile: str = '', **by) -> bool:
         """Set a value, looked at first for what its descriptor cannot know: each saved agent `mcp_server.agents` comes to
-        name is one there is; one it names already may be gone since, and does not keep the others from being changed. On
-        the writer's thread, so no agent goes between the look and the write."""
+        name is one there is, and so is each collection of `mcp_server.collections`; one it names already may be gone since,
+        and does not keep the others from being changed. On the writer's thread, so none goes between the look and the
+        write."""
         if key == MCP_AGENTS:
             held = {entry['agent'] for entry in self.settings_store.resolve(key, SHOWN_PROFILE).value or ()}
             for entry in validate(self.settings_store.registry.get(key), value):
                 if entry['agent'] not in held and self.agent_store.get(entry['agent']) is None:
                     raise SettingRefused(_('{key}: no saved agent here has the id {id}.').format(
                         key=key, id=entry['agent']), key)
+        if key == MCP_COLLECTIONS:
+            shared = set(self.settings_store.resolve(key, SHOWN_PROFILE).value or ())
+            for collection_id in validate(self.settings_store.registry.get(key), value):
+                if collection_id not in shared and self.storage.library.knowledge_collection(collection_id) is None:
+                    raise SettingRefused(_('{key}: no collection here has the id {id}.').format(
+                        key=key, id=collection_id), key)
         return self.settings_store.set(key, value, profile, **by)
 
     def _setting_write(self, job, key) -> bool:

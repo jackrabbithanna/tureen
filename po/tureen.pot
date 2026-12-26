@@ -9231,6 +9231,11 @@ msgstr ""
 msgid "{key} must be a list of names, none twice."
 msgstr ""
 
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a list of at most {most} names, none twice."
+msgstr ""
+
 #: src/settings_descriptors.py:236
 #, python-brace-format
 msgid ""
@@ -16150,6 +16155,10 @@ msgstr ""
 msgid "Models for MCP clients"
 msgstr ""
 
+#: src/widgets/mcp_clients.py
+msgid "The library has no collections yet."
+msgstr ""
+
 #: src/widgets/mcp_clients.py:196
 msgid ""
 "Nothing is allowed yet: an outside client may use no model until one is "
@@ -19252,8 +19261,21 @@ msgstr ""
 msgid "{key}: no saved agent here has the id {id}."
 msgstr ""
 
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no collection here has the id {id}."
+msgstr ""
+
 #: src/settings_registry.py
 msgid "Agents MCP clients may start"
+msgstr ""
+
+#: src/settings_registry.py src/widgets/mcp_clients.py
+msgid "Collections shared with MCP clients"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "The collections of your library that programs that reach Tureen over MCP may search and read."
 msgstr ""
 
 #: src/settings_registry.py
@@ -19275,6 +19297,10 @@ msgid ""
 "words. The agent works in the folders you choose for it, with its own tools "
 "and models, and asks in Tureen as it does for you. None is allowed to begin "
 "with."
+msgstr ""
+
+#: src/preferences.py
+msgid "An MCP client can search a collection you share here and read its documents whole. It may send what it reads to the company whose model it uses. None is shared to begin with."
 msgstr ""
 
 #: src/widgets/answering.py

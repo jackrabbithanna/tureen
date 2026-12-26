@@ -37,6 +37,7 @@ from src.runtime import Runtime
 from src.settings_registry import default_registry
 from test_settings_file import SECRETS, SettingsFileCase
 from test_socket import Checker
+from test_tureen_tools import add_collection
 
 FILE = 'tureen-settings.json'
 MARKER = {'secret': True}
@@ -492,7 +493,7 @@ class KindTests(ImportCase):
         self.assertEqual(self.imported(document)['waiting'], [])
 
     def test_the_agents_outside_clients_may_start_wait_for_the_window_and_are_agents_there_are(self):
-        # WP-359: the one value that names an agent, by its id; the file carries no agent.
+        # WP-359: the value that names an agent, by its id; the file carries no agent.
         agent = self.engine.put_agent({'document': {'format': 1, 'name': 'Reviewer'}})['agent']
         found, = self.engine.agents_for_clients()['agents']
         entry = {'agent': agent['id'], 'folder': self.work, 'folders': [], 'allowed': found['allowed']}
@@ -505,6 +506,23 @@ class KindTests(ImportCase):
                 found = self.confirmed(made['importId'], [made['waiting'][0]['id']])
                 self.assertEqual([refused in each['reason'] for each in found['refused']], [True] if refused else [])
                 self.assertEqual(self.db.settings.resolve('mcp_server.agents', 'tab')[0], [entry])
+
+    def test_the_collections_shared_with_outside_clients_are_carried_by_id_and_refused_where_they_are_not(self):
+        # WP-361: the other value that holds ids; the file carries no collection.
+        key, collection = 'mcp_server.collections', add_collection(self.inner.storage)
+        self.engine.set_setting({'key': key, 'value': [collection]})
+        setting, = [each for each in self.members()['settings'] if each['key'] == key]
+        self.assertEqual(setting, {'key': key, 'profile': '', 'value': [collection]})
+        self.engine.clear_setting({'key': key})
+        for given, refused in ((collection, False), ('elsewhere', True)):
+            with self.subTest(refused=refused):
+                made = self.imported(self.document(settings=[{'key': key, 'profile': '', 'value': [given]}]))
+                self.assertEqual(([change['becomes'] for change in made['waiting']], made['applied']),
+                                 ([{'value': [given]}], []))
+                found = self.confirmed(made['importId'], [made['waiting'][0]['id']])
+                self.assertEqual([each['reason'] for each in found['refused']],
+                                 [f'{key}: no collection here has the id elsewhere.'] if refused else [])
+                self.assertEqual(self.db.settings.resolve(key, 'tab').value, [collection])
 
     def test_a_folder_that_is_not_there_or_holds_the_home_folder_is_not_importable_and_says_why(self):
         gone = os.path.join(self.root, 'gone')

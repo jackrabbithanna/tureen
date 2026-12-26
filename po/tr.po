@@ -2046,6 +2046,11 @@ msgstr "{key} bir ad listesi olmalı ve hiçbir ad iki kez geçmemeli."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} names, none twice."
+msgstr "{key} en fazla {most} adlık bir liste olmalı ve hiçbir ad iki kez geçmemeli."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
 msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
 msgstr[0] "{key}, {minimum} ile {maximum} arasında en çok {most} tam sayıdan oluşan bir liste olmalı ve hiçbiri iki kez geçmemeli."
@@ -10608,6 +10613,10 @@ msgid "Models for MCP clients"
 msgstr "MCP istemcileri için modeller"
 
 #: src/widgets/mcp_clients.py
+msgid "The library has no collections yet."
+msgstr "Kitaplıkta henüz koleksiyon yok."
+
+#: src/widgets/mcp_clients.py
 msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
 msgstr "Henüz hiçbir şeye izin verilmedi: buraya bir model eklenene kadar bir dış istemci hiçbir model kullanamaz."
 
@@ -17760,9 +17769,22 @@ msgstr "{key}, en çok {most} kayıtlı ajandan oluşan bir liste olmalı; hiçb
 msgid "{key}: no saved agent here has the id {id}."
 msgstr "{key}: burada kimliği {id} olan kayıtlı bir ajan yok."
 
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no collection here has the id {id}."
+msgstr "{key}: burada kimliği {id} olan bir koleksiyon yok."
+
 #: src/settings_registry.py
 msgid "Agents MCP clients may start"
 msgstr "MCP istemcilerinin başlatabileceği ajanlar"
+
+#: src/settings_registry.py src/widgets/mcp_clients.py
+msgid "Collections shared with MCP clients"
+msgstr "MCP istemcileriyle paylaşılan koleksiyonlar"
+
+#: src/settings_registry.py
+msgid "The collections of your library that programs that reach Tureen over MCP may search and read."
+msgstr "Kitaplığınızın, Tureen’e MCP üzerinden ulaşan programların arayabileceği ve okuyabileceği koleksiyonları."
 
 #: src/settings_registry.py
 msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
@@ -17780,6 +17802,10 @@ msgstr "{client}: {agent} soruyor"
 #: src/preferences.py
 msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
 msgstr "Bir MCP istemcisi, burada izin verdiğiniz bir ajanı kendi sözleriyle bir görevle başlatabilir. Ajan, onun için seçtiğiniz klasörlerde kendi araçları ve modelleriyle çalışır ve sizin için yaptığı gibi Tureen’de sorar. Başlangıçta hiçbirine izin verilmez."
+
+#: src/preferences.py
+msgid "An MCP client can search a collection you share here and read its documents whole. It may send what it reads to the company whose model it uses. None is shared to begin with."
+msgstr "Bir MCP istemcisi, burada paylaştığınız bir koleksiyonda arama yapabilir ve belgelerini bütünüyle okuyabilir. Okuduklarını, modelini kullandığı şirkete gönderebilir. Başlangıçta hiçbiri paylaşılmaz."
 
 #: src/widgets/answering.py
 #, python-brace-format

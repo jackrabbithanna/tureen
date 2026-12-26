@@ -1,13 +1,13 @@
 # MCP server
 
-Programs that speak the Model Context Protocol (MCP), such as an editor, a coding assistant or another agent, can use Tureen's tools: list your models, ask one of them for text, a decision or an image, search a collection, look at an image or fetch a web page. Such a program can also start a saved agent of yours, once you allow that agent. The program is the *client*; Tureen is the *server*. The client's calls go through Tureen's hosts and keys, under rules you set for outside clients alone on the **MCP Clients** page of Preferences.
+Programs that speak the Model Context Protocol (MCP), such as an editor, a coding assistant or another agent, can use Tureen's tools: list your models, ask one of them for text, a decision or an image, search a collection you share on the **MCP Clients** page of Preferences, look at an image or fetch a web page. Such a program can also start a saved agent of yours, once you allow that agent. The program is the *client*; Tureen is the *server*. The client's calls go through Tureen's hosts and keys, under rules you set for outside clients alone on the same page.
 
 A client reaches Tureen in one of two ways:
 
 - **Over standard input and output:** the client starts `tureen mcp`, which starts Tureen's background service if it is not running. This is the usual way, and works with Tureen's window closed.
 - **Over HTTP:** the client sends requests to `http://127.0.0.1:<port>/mcp` with a token. It is off until you switch it on, and works only while Tureen is in use.
 
-Nothing an outside client asks for can go beyond what you set: until you add a model on the **MCP Clients** page, a client can list things and search, but no model can be used; and until you allow an agent there, it can start none, nor learn that you have any.
+Nothing an outside client asks for can go beyond what you set: until you add a model on the **MCP Clients** page, no model can be used; until you share a collection there, a client can search none, nor learn that you have any; and until you allow an agent there, it can start none, nor learn that you have any.
 
 ## What a client can do
 
@@ -17,8 +17,8 @@ These eight are what a client gets as Tureen starts. Three more are offered once
 
 | Tool | What it does | Asked about, as Tureen starts |
 | --- | --- | --- |
-| `list_models` | Lists the models outside clients may use, of one kind (chat, decision or image), or the collections | Never |
-| `search_collection` | Searches a collection of the [knowledge library](knowledge.md) for passages | Never |
+| `list_models` | Lists the models outside clients may use, of one kind (chat, decision or image), or the collections you share | Never |
+| `search_collection` | Searches a collection of the [knowledge library](knowledge.md) for passages, one you share under **Collections** on the **MCP Clients** page | Never |
 | `view_image` | Gives back an image made earlier in the same session | Never |
 | `read_result` | Reads a page of a result stored earlier in the same session, or one part of it | Never |
 | `generate_text` | Asks a model for text, with images and a JSON Schema if wanted | On a paid host, every time |
@@ -155,6 +155,7 @@ The **MCP Clients** page of Preferences holds what every outside client gets. Al
 
 - **Tools:** a switch for each tool. A client that keeps the list it was given (the newer form lets it for up to a minute) sees a change within a minute.
 - **Models:** the models outside clients may use, empty to start with: "Nothing is allowed yet: an outside client may use no model until one is added here." Check a host to allow all its models, or pick one and press **Add Model**. With a paid model allowed, the page says that a client's user may approve its use, which may cost money. A call that names a model not on the list, or a role bound to one, is refused with words that say where to allow it. The list holds for an agent a client starts too: it uses the models that both this list and the agent's own allow.
+- **Collections:** a switch for each collection of the [knowledge library](knowledge.md), all off to start with. A client lists and searches only those switched on, one that is off is answered as one that does not exist, and a change holds from the next call. It holds for an agent a client starts too, which may so find less than when you start it. What a session was already given stays with it.
 - **Agents:** the saved agents a client may start, none to begin with. Each is listed with one sentence of what a client can have it do, its tools for files and commands named, or with why it cannot be started now. **Allow an Agent…** adds one with the folders it works in, **Edit…** changes its folders, and **Remove** takes it away. See [Starting an agent](#starting-an-agent).
 - **When to Ask:** for each class of call (paid hosts, reading, writing files, running commands, network access), **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**, for outside clients alone. As Tureen starts, a paid host and the network are asked about every time, and reading is not.
 - **Limits:** **Maximum tool calls** (50) and **Cost budget** (none), counted for each client's session across its calls, and for each run of an agent apart. A call past a limit is refused, and an agent's run that reaches one ends. **Maximum tool calls** may be empty, **Unlimited**: a client's calls are then never refused for their number, and where no budget is set for them the row warns: **No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price.** The run time limit is not checked for an outside client's own calls; an agent's run works for 30 minutes at most, or less where the limit or the agent says less. A limit emptied under **Run Limits** on the **Tools** page is for every profile, outside clients included, unless this page has a number of its own. 0 allows no call. A session's calls run one at a time, in the order they came.
