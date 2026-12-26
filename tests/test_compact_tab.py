@@ -151,15 +151,22 @@ class ChatCompactTests(ViewCase):
         self.assertRegex(row.marker_words.get_text(), '^' + re.sub(r'\\{\d\\}', r'[\\d,]+', re.escape(words)) + '$')
         self.assertFalse(row.marker_expander.get_expanded())
 
+        marked = self.shown(tab, tl.USER)[3]
+
         def opened():
-            # The marked row is looked for each time: the list may bind another of its rows to the question meanwhile,
-            # and what was opened is the question's own (`ui`), which the row bound to it then shows.
-            found = [each for _name, each in self.marked(tab)]
-            if len(found) != 1:
+            # The question's row is looked for each time and brought into view: the list binds widgets only to the rows
+            # near what is on screen, which the chat's following of its end may leave the question out of, and what was
+            # opened is the question's own (`ui`), which the widget bound to it then shows.
+            found = tab.timeline.row_widget(marked)
+            if found is None or found.marker is None or not found.marker.get_visible():
+                tab.timeline.show_row(marked)
                 return None
-            if not found[0].marker_expander.get_expanded():
-                found[0].marker_expander.set_expanded(True)
-            return found[0] if found[0].marker_summary.get_mapped() else None
+            if not found.marker_expander.get_expanded():
+                found.marker_expander.set_expanded(True)
+            if not found.marker_summary.get_mapped():
+                tab.timeline.show_row(marked)
+                return None
+            return found
         pump_until(lambda: opened() is not None, timeout=WAIT)
         self.assertEqual(opened().marker_summary.get_text(), SAID)
         pump_until(lambda: self.tokens(tab) is not None and self.tokens(tab) < 2000, timeout=WAIT)
