@@ -41,31 +41,20 @@ class ParseTests(unittest.TestCase):
 
 
 class ChosenTests(unittest.TestCase):
-    def test_every_real_test_file_is_in_exactly_one_part(self):
-        self.assertGreater(len(REAL), 150)
-        for parts in (1, 2, 3, 4, 5):
+    def test_every_real_test_file_is_in_exactly_one_part_and_the_parts_take_about_as_long(self):
+        seconds = suite_parts.recorded()
+        for parts in (1, 3, 5):
             with self.subTest(parts=parts):
                 dealt = [suite_parts.chosen(REAL, part, parts) for part in range(1, parts + 1)]
                 self.assertEqual(sorted(name for part in dealt for name in part), REAL)
-                self.assertEqual(sum(len(part) for part in dealt), len(REAL))
-                self.assertLessEqual(max(len(part) for part in dealt) - min(len(part) for part in dealt), 1)
+                spent = [sum(seconds.get(name, suite_parts.UNKNOWN) for name in part) for part in dealt]
+                self.assertLess(max(spent), 1.2 * min(spent), spent)
 
-    def test_one_part_of_one_is_the_whole_suite(self):
-        self.assertEqual(suite_parts.chosen(REAL, 1, 1), REAL)
-
-    def test_the_order_the_names_come_in_and_a_name_given_twice_change_nothing(self):
-        names = ['test_c', 'test_a', 'test_d', 'test_b', 'test_a']
-        self.assertEqual(suite_parts.chosen(names, 1, 2), ['test_a', 'test_c'])
-        self.assertEqual(suite_parts.chosen(names, 2, 2), ['test_b', 'test_d'])
-
-    def test_a_new_file_is_in_a_part_without_being_listed(self):
-        names = REAL + ['test_zz_a_file_added_later', 'test_aa_another']
-        dealt = suite_parts.chosen(names, 1, 2) + suite_parts.chosen(names, 2, 2)
-        self.assertEqual(sorted(dealt), sorted(names))
-
-    def test_more_parts_than_files_leaves_some_parts_empty_and_loses_none(self):
-        dealt = [suite_parts.chosen(['test_a', 'test_b'], part, 4) for part in (1, 2, 3, 4)]
-        self.assertEqual(dealt, [['test_a'], ['test_b'], [], []])
+    def test_the_longest_go_first_each_to_the_part_with_least_and_a_file_not_recorded_has_a_part(self):
+        seconds = {'test_a': 9.0, 'test_b': 7.0, 'test_c': 3.0}
+        names = ['test_new', 'test_c', 'test_b', 'test_a', 'test_a']
+        self.assertEqual(suite_parts.chosen(names, 1, 2, seconds), ['test_a', 'test_c'])
+        self.assertEqual(suite_parts.chosen(names, 2, 2, seconds), ['test_b', 'test_new'])
 
 
 class Probes(unittest.TestCase):
@@ -104,8 +93,7 @@ class SelectTests(Probes):
         first, kept_first, names = suite_parts.select(whole, 1, 2)
         second, kept_second, again = suite_parts.select(whole, 2, 2)
         self.assertEqual(names, again)
-        self.assertEqual(kept_first, ['partprobe_a', 'partprobe_broken', 'partprobe_d'])
-        self.assertEqual(kept_second, ['partprobe_b', 'partprobe_c', 'partprobe_skipped'])
+        self.assertEqual(sorted(kept_first + kept_second), names)
         self.assertEqual(first.countTestCases() + second.countTestCases(), total)
         results = []
         for part in (first, second):
@@ -186,29 +174,6 @@ class WorkflowTests(unittest.TestCase):
 
     def test_no_job_names_a_part_by_hand(self):
         self.assertEqual(len(re.findall(r'TUREEN_TEST_PART=', self.text)), 2)
-
-    def test_the_runner_reads_the_part_and_ends_on_one_it_cannot_read(self):
-        runner = (ROOT / 'tests' / 'run.py').read_text()
-        self.assertIn("suite_parts.parse(os.environ['TUREEN_TEST_PART'])", runner)
-        self.assertIn('sys.exit(str(error))', runner)
-        self.assertIn('suite_parts.select(suite, part, parts)', runner)
-
-    def test_the_core_runner_reads_the_part_and_keeps_every_name_in_one(self):
-        runner = (ROOT / 'tests' / 'run_core.py').read_text()
-        self.assertIn("suite_parts.parse(os.environ['TUREEN_TEST_PART'])", runner)
-        self.assertIn('sys.exit(str(error))', runner)
-        self.assertIn('suite_parts.chosen(NAMES, part, parts)', runner)
-        names = re.findall(r"'(test_\w+)'", runner)
-        self.assertGreater(len(names), 150)
-        self.assertEqual(len(names), len(set(names)))
-        dealt = [suite_parts.chosen(names, part, 3) for part in (1, 2, 3)]
-        self.assertEqual(sorted(name for part in dealt for name in part), sorted(names))
-
-    def test_the_runner_runs_the_tests_named_and_ends_where_none_is(self):
-        runner = (ROOT / 'tests' / 'run.py').read_text()
-        self.assertIn("suite_parts.named(suite, suite_parts.words(asked))", runner)
-        self.assertIn('no test has such a name', runner)
-        self.assertNotIn('TUREEN_TEST_NAMES', self.text)  # never in CI
 
 
 

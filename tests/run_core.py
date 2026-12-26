@@ -25,7 +25,7 @@ NAMES = ('test_storage', 'test_vectors', 'test_transport', 'test_anthropic', 'te
                  'test_os_agent_documentation', 'test_desktop_documentation', 'test_step9_documentation',
                  'test_step11_documentation', 'test_model_updates_documentation', 'test_planning_documentation', 'test_skills_documentation', 'test_skill_reading', 'test_hidden_text', 'test_skill_places', 'test_skill_store', 'test_skill_calls', 'test_skill_trash', 'test_skill_packing', 'test_skill_unpacking', 'test_skill_check', 'test_skill_imports', 'test_skill_github', 'test_skill_updates', 'test_skillsmp', 'test_skill_offered', 'test_skill_project', 'test_project_skills', 'test_skill_list', 'test_skill_tools', 'test_skill_scripts', 'test_skill_rules', 'test_skill_summary', 'test_skill_choice', 'test_skill_by_name', 'test_folder_skills', 'test_builtin_skills', 'test_suite_parts')
 # One part of them, where CI runs them as several jobs (`TUREEN_TEST_PART=K/N`, as `tests/run.py` takes it): the
-# names, sorted, are dealt out in turn (`suite_parts.chosen`), and a part's are run in the order they have above.
+# names are dealt out by the seconds each takes (`suite_parts.chosen`), and a part's are run in the order they have above.
 names = NAMES
 if os.environ.get('TUREEN_TEST_PART'):
     import suite_parts  # noqa: E402

@@ -59,7 +59,9 @@ with tempfile.TemporaryDirectory(prefix='tureen-tests-', ignore_cleanup_errors=T
             spent[name] = spent.get(name, 0.0) + now - mark[0]
             mark[0] = now
 
-    suite = unittest.defaultTestLoader.discover(str(root / 'tests'), pattern=os.environ.get('TUREEN_TEST_PATTERN', 'test*.py'))
+    # One glob of files, or several with spaces between.
+    suite = unittest.TestSuite(child for pattern in os.environ.get('TUREEN_TEST_PATTERN', 'test*.py').split()
+                               for child in unittest.defaultTestLoader.discover(str(root / 'tests'), pattern=pattern))
     # One part of the suite, where CI runs it as several jobs; every file is in exactly one part (`suite_parts`).
     if os.environ.get('TUREEN_TEST_PART'):
         import suite_parts
@@ -79,7 +81,7 @@ with tempfile.TemporaryDirectory(prefix='tureen-tests-', ignore_cleanup_errors=T
         sys.stderr.write(f'Named tests: {found}\n')
     mark[0] = time.monotonic()
     result = unittest.TextTestRunner(verbosity=2, resultclass=Result).run(suite)
-    slowest = sorted(spent.items(), key=lambda item: item[1], reverse=True)[:40]
+    slowest = sorted(spent.items(), key=lambda item: item[1], reverse=True)
     if len(spent) > 1:
         sys.stderr.write('Seconds by test file, the slowest first:\n')
         sys.stderr.write(''.join(f'{seconds:9.1f}  {name}\n' for name, seconds in slowest))
