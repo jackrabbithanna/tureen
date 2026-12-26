@@ -729,6 +729,11 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
 
     def setUp(self):
         super().setUp()
+        # The editor of a saved gateway asks it for its account (`test_host_account_view`): none is reached from here.
+        for kind in ('openrouter', 'vercel'):
+            silent = patch.object(PROVIDERS[kind], 'account', side_effect=ProviderError('Not asked in this test.'))
+            silent.start()
+            self.addCleanup(silent.stop)
         with_engine(self.context)
         window_modes.connect(self)
         self.window = Adw.Window()
@@ -1087,7 +1092,8 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         # host and for a record that says nothing of them; each type's own words.
         dialog = HostEditDialog(host_types())
         rows = (dialog.keep_nothing_row, dialog.no_training_row, dialog.region_row)
-        self.assertIs(dialog.key_box.get_next_sibling(), dialog.routing_list)
+        self.assertIs(dialog.key_box.get_next_sibling(), dialog.account_box)
+        self.assertIs(dialog.account_box.get_next_sibling(), dialog.routing_list)
         for kind in PROVIDERS:
             with self.subTest(kind=kind):
                 self.select(dialog, kind)

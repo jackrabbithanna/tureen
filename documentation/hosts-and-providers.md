@@ -123,6 +123,7 @@ A provider's server sizes the model's context to the memory that is free, so a m
 - **No web search by the host.** Tureen does not offer the gateways' own search tools.
 - **Who may have a request.** Two switches in the host's editor, and on Vercel a region, narrow which providers a gateway may use: see below.
 - **What a request may cost, and who answers in a model's place.** On OpenRouter a host may have a [price ceiling](#a-price-ceiling), and on both gateways a chat model may have [fallback models](#fallback-models).
+- **What is left on the account** is shown in the host's editor, and by `tureen hosts account`: see [below](#what-is-left-on-the-account).
 
 #### Which providers a gateway may use
 
@@ -162,6 +163,20 @@ On **OpenRouter** and the **Vercel AI Gateway**, a chat model may have up to thr
 - **The host's own rules** hold for a fallback too: the privacy switches, the region and the price ceiling.
 
 OpenRouter refuses every request that names a fallback it no longer has, and Tureen then says which, and on which model's page to take it out.
+
+#### What is left on the account
+
+The editor of a saved **OpenRouter** or **Vercel AI Gateway** host has a part **Account**, below the key, in US dollars. [`tureen hosts account`](command-line.md#hosts) prints the same.
+
+- **On OpenRouter, the key's own figures:** what this key has spent in all, today, this week and this month (days, weeks from Monday and months in UTC), and **This key’s limit**, what is left of it and how often it begins again, or **No limit**.
+- **On OpenRouter, Account balance:** what is left of the credit that was bought for the account. In an organization's account only some keys may read it; for another, Tureen says so and shows the key's figures alone.
+- **On the Vercel AI Gateway, Account balance** and what the account has spent. The gateway says nothing of one key.
+
+**A key's limit is not the account's balance.** The limit is the most this key may spend; a key with much left of its limit is refused all the same once the account's credit is gone.
+
+**Unknown** means that the host gave no figure Tureen could read, not that nothing is left or was spent.
+
+The host is asked only when you look: once as you open the editor, and again with **Refresh** or by the command. Tureen never asks in the background, and keeps none of it.
 
 ### Model lists
 

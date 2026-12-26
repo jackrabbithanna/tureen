@@ -778,6 +778,85 @@ msgstr "日本"
 msgid "Region"
 msgstr "地域"
 
+#: src/cli/hosts.py src/host_manager.py
+msgid "Account"
+msgstr "アカウント"
+
+#: src/host_account.py
+msgid "Unknown"
+msgstr "不明"
+
+#: src/host_account.py
+msgid "Every day (UTC)"
+msgstr "毎日（UTC）"
+
+#: src/host_account.py
+msgid "Every week (UTC)"
+msgstr "毎週（UTC）"
+
+#: src/host_account.py
+msgid "Every month (UTC)"
+msgstr "毎月（UTC）"
+
+#: src/host_account.py
+msgid "This key has spent in all"
+msgstr "このキーの使用額の合計"
+
+#: src/host_account.py
+msgid "This key has spent today (UTC)"
+msgstr "このキーの今日の使用額（UTC）"
+
+#: src/host_account.py
+msgid "This key has spent this week (UTC)"
+msgstr "このキーの今週の使用額（UTC）"
+
+#: src/host_account.py
+msgid "This key has spent this month (UTC)"
+msgstr "このキーの今月の使用額（UTC）"
+
+#: src/host_account.py src/host_account.py
+msgid "This key’s limit"
+msgstr "このキーの上限"
+
+#: src/host_account.py
+msgid "No limit"
+msgstr "上限なし"
+
+#: src/host_account.py
+msgid "Left of this key’s limit"
+msgstr "このキーの上限までの残り"
+
+#: src/host_account.py
+msgid "This key’s limit begins again"
+msgstr "このキーの上限がリセットされる間隔"
+
+#: src/host_account.py
+msgid "Account balance"
+msgstr "アカウントの残高"
+
+#: src/host_account.py
+msgid "This key may not read the account’s balance."
+msgstr "このキーではアカウントの残高を読み取れません。"
+
+#. Translators: what is left on an account, and what was bought: "$24.60 of $25 bought".
+#: src/host_account.py
+#, python-brace-format
+msgid "{0} of {1} bought"
+msgstr "{0}（購入額 {1} のうち）"
+
+#: src/host_account.py
+msgid "The account has spent"
+msgstr "アカウントの使用額"
+
+#: src/host_manager.py
+msgid "Asking the host…"
+msgstr "ホストに問い合わせ中…"
+
+#: src/host_manager.py
+#, python-brace-format
+msgid "The account could not be read: {0}"
+msgstr "アカウントを読み取れませんでした: {0}"
+
 #: src/model_manager.py:639
 msgid "Regions"
 msgstr "地域"
@@ -8744,6 +8823,19 @@ msgstr "応答"
 #: src/cli/hosts.py
 msgid "What it said"
 msgstr "応答内容"
+
+#: src/cli/hosts.py
+msgid "Show what is left on a host’s account"
+msgstr "ホストのアカウントの残りを表示する"
+
+#: src/cli/hosts.py
+msgid "Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars. A key’s limit is not the account’s balance."
+msgstr "OpenRouter または Vercel AI Gateway のホストに、そのキーまたはアカウントが使った金額と残りを米ドルで尋ねます。キーの上限はアカウントの残高ではありません。"
+
+#: src/cli/hosts.py
+#, python-brace-format
+msgid "A host of the type {type} does not say what is left on its account."
+msgstr "種類が {type} のサーバーは、アカウントの残りを知らせません。"
 
 #: src/cli/model_options.py
 msgid ""

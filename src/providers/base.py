@@ -78,6 +78,8 @@ class Capabilities:
     citations: bool = False
     # Says how many tokens a request holds before it is sent (`Provider.count`), for every chat model it lists.
     exact_count: bool = False
+    # Says what the key or the account has spent and what is left (`Provider.account`), when it is asked.
+    account: bool = False
     # Sampling options one model does not take, by the names in a WireOptions. No provider lacks them.
     left_out: tuple = ()
     # Untranslated; shown beside the options this provider lacks.
@@ -632,6 +634,9 @@ class Provider:
     # count(model, messages, …what `chat` takes…, timeout=3, cancellable=None) returns the input tokens the host counts in
     # the request `chat` would send for the same arguments. The model is not asked for a reply.
     count = _unavailable
+    # account(timeout=10, cancellable=None) returns what the key or the account has spent and what is left, a
+    # `host_account.HostAccount`: asked for when a person looks, never by itself.
+    account = _unavailable
     # decide(model, state, questions, images=None, keep_alive=None, timeout=120, cancellable=None) returns
     # the server's answer as it came; list_decision_models(timeout=10, cancellable=None) returns entries as
     # list_models does, each with `capabilities` holding `decision`, and `vision` where it sees images.

@@ -292,7 +292,7 @@ _tureen__history_export() {
 }
 
 _tureen__hosts() {
-  _tureen_group hosts list test
+  _tureen_group hosts list test account
 }
 
 _tureen__hosts_list() {
@@ -308,6 +308,14 @@ _tureen__hosts_test() {
     '(- : *)--help[show this help and exit]' \
     '--json[print the result as JSON]' \
     '1::host:_tureen_names hosts'
+}
+
+_tureen__hosts_account() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--json[print the result as JSON]' \
+    '1:host:_tureen_names hosts'
 }
 
 _tureen__image() {

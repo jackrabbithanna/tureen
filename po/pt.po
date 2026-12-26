@@ -837,6 +837,85 @@ msgstr "Japão"
 msgid "Region"
 msgstr "Região"
 
+#: src/cli/hosts.py src/host_manager.py
+msgid "Account"
+msgstr "Conta"
+
+#: src/host_account.py
+msgid "Unknown"
+msgstr "Desconhecido"
+
+#: src/host_account.py
+msgid "Every day (UTC)"
+msgstr "Todos os dias (UTC)"
+
+#: src/host_account.py
+msgid "Every week (UTC)"
+msgstr "Todas as semanas (UTC)"
+
+#: src/host_account.py
+msgid "Every month (UTC)"
+msgstr "Todos os meses (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent in all"
+msgstr "Esta chave gastou no total"
+
+#: src/host_account.py
+msgid "This key has spent today (UTC)"
+msgstr "Esta chave gastou hoje (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this week (UTC)"
+msgstr "Esta chave gastou esta semana (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this month (UTC)"
+msgstr "Esta chave gastou este mês (UTC)"
+
+#: src/host_account.py src/host_account.py
+msgid "This key’s limit"
+msgstr "Limite desta chave"
+
+#: src/host_account.py
+msgid "No limit"
+msgstr "Sem limite"
+
+#: src/host_account.py
+msgid "Left of this key’s limit"
+msgstr "Resta do limite desta chave"
+
+#: src/host_account.py
+msgid "This key’s limit begins again"
+msgstr "O limite desta chave recomeça"
+
+#: src/host_account.py
+msgid "Account balance"
+msgstr "Saldo da conta"
+
+#: src/host_account.py
+msgid "This key may not read the account’s balance."
+msgstr "Esta chave não pode ler o saldo da conta."
+
+#. Translators: what is left on an account, and what was bought: "$24.60 of $25 bought".
+#: src/host_account.py
+#, python-brace-format
+msgid "{0} of {1} bought"
+msgstr "{0} de {1} comprados"
+
+#: src/host_account.py
+msgid "The account has spent"
+msgstr "A conta gastou"
+
+#: src/host_manager.py
+msgid "Asking the host…"
+msgstr "A perguntar ao servidor…"
+
+#: src/host_manager.py
+#, python-brace-format
+msgid "The account could not be read: {0}"
+msgstr "Não foi possível ler a conta: {0}"
+
 #: src/model_manager.py:639
 msgid "Regions"
 msgstr "Regiões"
@@ -8963,6 +9042,19 @@ msgstr "Respondeu"
 #: src/cli/hosts.py
 msgid "What it said"
 msgstr "O que disse"
+
+#: src/cli/hosts.py
+msgid "Show what is left on a host’s account"
+msgstr "Mostrar o que resta na conta de um host"
+
+#: src/cli/hosts.py
+msgid "Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars. A key’s limit is not the account’s balance."
+msgstr "Perguntar a um host OpenRouter ou Vercel AI Gateway quanto gastou a sua chave ou a sua conta e quanto resta, em dólares americanos. O limite de uma chave não é o saldo da conta."
+
+#: src/cli/hosts.py
+#, python-brace-format
+msgid "A host of the type {type} does not say what is left on its account."
+msgstr "Um servidor do tipo {type} não diz quanto resta na sua conta."
 
 #: src/cli/model_options.py
 msgid ""

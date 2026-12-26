@@ -20,7 +20,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen agents list`, `show NAME`, `import FILE`, `export NAME`, `delete NAME` | Lists, shows, imports, exports and deletes saved agents |
 | `tureen search COLLECTION QUERY` | Prints the passages of a collection nearest a query |
 | `tureen models` | Lists the models commands may use, by host |
-| `tureen hosts list`, `hosts test [NAME]` | Lists the hosts; asks whether they answer |
+| `tureen hosts list`, `hosts test [NAME]`, `hosts account NAME` | Lists the hosts; asks whether they answer; shows what is left on a gateway's account |
 | `tureen tools list`, `tools call NAME` | Lists Tureen's tools, and the outside MCP servers' tools you accepted; calls one |
 | `tureen history list`, `show ID`, `plan ID`, `compact ID`, `export ID` | Lists, shows, [compacts](#history) and exports sessions, and prints an agent's plan |
 | `tureen collections list`, `create`, `add`, `build`, `delete` | Manages the knowledge library's collections |
@@ -367,6 +367,21 @@ Lab Box  lab         Ollama  Yes      No    No   http://192.168.1.20:11434
 
 `tureen hosts test` asks each host whether it answers, or only the one named. Its status is 0 when every host tested answered, 1 when one did not, and 2 for a name that is no host's. When the keyring is locked or cannot be reached, both say so on standard error, and that hosts that need no key still work.
 
+`tureen hosts account NAME` asks an OpenRouter or a Vercel AI Gateway host what has been spent and what is left, in US dollars, and prints the lines its editor shows:
+
+```text
+Account                              What it said
+This key has spent in all            $2.50
+This key has spent today (UTC)       $0.10
+This key has spent this week (UTC)   $0.90
+This key has spent this month (UTC)  $2.50
+This key’s limit                     $10
+Left of this key’s limit             $7.50
+Account balance                      $24.60 of $25 bought
+```
+
+A key's limit is not the account's balance: [What is left on the account](hosts-and-providers.md#what-is-left-on-the-account) says what each figure is. Its status is 0 when the host answered, 1 when it did not, and 2 for a name that is no host's or a host of another type.
+
 ### tools
 
 `tureen tools list` prints each tool's name, title and what it does. `tureen tools call NAME` calls one and prints its result:
@@ -485,7 +500,7 @@ The answer goes to standard output, and everything else to standard error, after
 `--json` is the one stable format; plain output is for people and may change.
 
 - **A command that starts a run** prints the run's events, one JSON object a line, as they came, ending with `RUN_FINISHED` or `RUN_ERROR`. The run's id is said on standard error as `tureen: run ID`. A run refused before it started prints no events.
-- **A command that makes plain calls** (`hosts`, `tools list`, `history`, `settings`, `rules`, `collections list` and `create`, `agents list`, `show` and `import`, `skills`, `models --kind embedding`) prints the call's result as one JSON object. `hosts test --json` prints `{"results": [...]}`, each host's id and name with whether it answered.
+- **A command that makes plain calls** (`hosts`, `tools list`, `history`, `settings`, `rules`, `collections list` and `create`, `agents list`, `show` and `import`, `skills`, `models --kind embedding`) prints the call's result as one JSON object. `hosts test --json` prints `{"results": [...]}`, each host's id and name with whether it answered. In `hosts account --json` a figure the host did not give is `null`.
 
 ```sh
 tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT") | .delta'
@@ -496,7 +511,7 @@ tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT")
 | Status | Meaning |
 | --- | --- |
 | 0 | Done |
-| 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a recipe's step failed, its answer did not fit its result or its check failed, a host did not answer (`hosts test`), a file was not added or a document is not ready (`collections`), or you answered no (`skills add`, `update` and `remove`) |
+| 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a recipe's step failed, its answer did not fit its result or its check failed, a host did not answer (`hosts test`, `hosts account`), a file was not added or a document is not ready (`collections`), or you answered no (`skills add`, `update` and `remove`) |
 | 2 | Bad arguments, found by the command or by the daemon before a run started; or `skills add`, `update` or `remove` had nobody to ask |
 | 3 | Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because Tureen's agent started the command; or a skill was not installed, updated, removed or switched as asked, or a search or a check was refused (`skills`) |
 | 4 | A limit on the run was reached, such as the most turns of `run`; or the model of `run` or `recipe run` was stuck or its context full |
@@ -575,7 +590,7 @@ Two settings, under **Command Line** on the **General** page of Preferences, cha
 
 ## A command started by Tureen's agent
 
-A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list`, `show` and `plan`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, and `skills list` and `show` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3 and says:
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `hosts account`, `history list`, `show` and `plan`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, and `skills list` and `show` work; `hosts test`, `hosts account` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3 and says:
 
 ```text
 tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.

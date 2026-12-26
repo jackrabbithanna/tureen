@@ -283,6 +283,13 @@ These rules hold for the whole task:
 - **Check:** the documentation; and a chat request to a paid model with a ceiling nothing meets, which is refused with that step and costs nothing. Not a picture: one was made, and paid for.
 - **Held by:** `tests/test_ceiling_fallbacks.py`; the user's page [Hosts and providers](hosts-and-providers.md#a-price-ceiling).
 
+**`openrouter-account`: what is left on the account.** `src/providers/openrouter.py`: `key_figures`, `account`
+- **Holds:** the fields of `GET /key` (`usage`, `usage_daily`, `usage_weekly`, `usage_monthly`, `limit`, `limit_remaining`, `limit_reset`) and of `GET /credits` (`total_credits`, `total_usage`), numbers of dollars, read on 2026-12-26; that a `limit` of null is a key with none; that a 401 or 403 of `/credits` alone is a key that may not read the account's (by the documentation, not seen).
+- **When stale:** a renamed field is said to be **Unknown**, in the host editor and by `tureen hosts account`.
+- **Truth:** OpenRouter's API reference, its current key and its credits.
+- **Check:** `tureen hosts account` of an OpenRouter host. Free.
+- **Held by:** `tests/test_host_account.py`; the user's page [Hosts and providers](hosts-and-providers.md#what-is-left-on-the-account).
+
 **`gateway-fallbacks`: the models asked in a model's place.** `src/providers/openrouter.py`: `FALLBACKS`, `UNKNOWN_MODEL`, `_explain_fallback`; `src/providers/openai.py`: `BUILD_DATE`, `named_as`, `answered_by`
 - **Holds:** at most three names, in `models` on OpenRouter and in `providerOptions.gateway.models` on Vercel, taken on 2026-12-26; OpenRouter's 400 "… is not a valid model ID" for a name it does not know, which refuses the whole request; that the reply's `model` names who answered, in a stream too, as it was asked or with a date after it (`maker/name-20261208:free`).
 - **When stale:** a lower limit refuses every request of a model with three; a reply that names its model in another way does not say that a fallback gave it, and it is then priced as the first model's where the gateway gives no cost.
@@ -319,6 +326,13 @@ These rules hold for the whole task:
 - **Truth:** the gateway's documentation of regional inference; the `regions` of its list.
 - **Check:** every code among the `regions` of the gateway's list. Free.
 - **Held by:** `tests/test_gateway_routing.py`, `tests/test_vercel.py`.
+
+**`vercel-account`: what is left on the account.** `src/providers/vercel.py`: `AMOUNT`, `account`
+- **Holds:** `balance` and `total_used` of `GET /credits`, dollars written as text, read on 2026-12-26.
+- **When stale:** a renamed field, or an amount written in another way, is said to be **Unknown**, in the host editor and by `tureen hosts account`.
+- **Truth:** the gateway's documentation of its credits.
+- **Check:** `tureen hosts account` of a Vercel host. Free.
+- **Held by:** `tests/test_host_account.py`; the user's page [Hosts and providers](hosts-and-providers.md#what-is-left-on-the-account).
 
 **`vercel-cache`: which models are sent a cache's markers.** `src/providers/vercel.py`: `CACHE_MARKED`
 - **Holds:** `anthropic/` alone (measured).

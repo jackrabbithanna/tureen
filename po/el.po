@@ -839,6 +839,85 @@ msgstr "Ιαπωνία"
 msgid "Region"
 msgstr "Περιοχή"
 
+#: src/cli/hosts.py src/host_manager.py
+msgid "Account"
+msgstr "Λογαριασμός"
+
+#: src/host_account.py
+msgid "Unknown"
+msgstr "Άγνωστο"
+
+#: src/host_account.py
+msgid "Every day (UTC)"
+msgstr "Κάθε ημέρα (UTC)"
+
+#: src/host_account.py
+msgid "Every week (UTC)"
+msgstr "Κάθε εβδομάδα (UTC)"
+
+#: src/host_account.py
+msgid "Every month (UTC)"
+msgstr "Κάθε μήνα (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent in all"
+msgstr "Αυτό το κλειδί έχει ξοδέψει συνολικά"
+
+#: src/host_account.py
+msgid "This key has spent today (UTC)"
+msgstr "Αυτό το κλειδί έχει ξοδέψει σήμερα (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this week (UTC)"
+msgstr "Αυτό το κλειδί έχει ξοδέψει αυτή την εβδομάδα (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this month (UTC)"
+msgstr "Αυτό το κλειδί έχει ξοδέψει αυτόν τον μήνα (UTC)"
+
+#: src/host_account.py src/host_account.py
+msgid "This key’s limit"
+msgstr "Όριο αυτού του κλειδιού"
+
+#: src/host_account.py
+msgid "No limit"
+msgstr "Χωρίς όριο"
+
+#: src/host_account.py
+msgid "Left of this key’s limit"
+msgstr "Απομένει από το όριο αυτού του κλειδιού"
+
+#: src/host_account.py
+msgid "This key’s limit begins again"
+msgstr "Το όριο αυτού του κλειδιού αρχίζει ξανά"
+
+#: src/host_account.py
+msgid "Account balance"
+msgstr "Υπόλοιπο λογαριασμού"
+
+#: src/host_account.py
+msgid "This key may not read the account’s balance."
+msgstr "Αυτό το κλειδί δεν επιτρέπεται να διαβάσει το υπόλοιπο του λογαριασμού."
+
+#. Translators: what is left on an account, and what was bought: "$24.60 of $25 bought".
+#: src/host_account.py
+#, python-brace-format
+msgid "{0} of {1} bought"
+msgstr "{0} από {1} που αγοράστηκαν"
+
+#: src/host_account.py
+msgid "The account has spent"
+msgstr "Ο λογαριασμός έχει ξοδέψει"
+
+#: src/host_manager.py
+msgid "Asking the host…"
+msgstr "Γίνεται ερώτηση στον διακομιστή…"
+
+#: src/host_manager.py
+#, python-brace-format
+msgid "The account could not be read: {0}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση του λογαριασμού: {0}"
+
 #: src/model_manager.py:639
 msgid "Regions"
 msgstr "Περιοχές"
@@ -8987,6 +9066,19 @@ msgstr "Απάντησε"
 #: src/cli/hosts.py
 msgid "What it said"
 msgstr "Τι είπε"
+
+#: src/cli/hosts.py
+msgid "Show what is left on a host’s account"
+msgstr "Εμφάνιση του υπολοίπου στον λογαριασμό ενός κεντρικού υπολογιστή"
+
+#: src/cli/hosts.py
+msgid "Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars. A key’s limit is not the account’s balance."
+msgstr "Ερώτηση σε κεντρικό υπολογιστή OpenRouter ή Vercel AI Gateway τι έχει ξοδέψει το κλειδί ή ο λογαριασμός του και τι απομένει, σε δολάρια ΗΠΑ. Το όριο ενός κλειδιού δεν είναι το υπόλοιπο του λογαριασμού."
+
+#: src/cli/hosts.py
+#, python-brace-format
+msgid "A host of the type {type} does not say what is left on its account."
+msgstr "Ένας διακομιστής του τύπου {type} δεν αναφέρει τι απομένει στον λογαριασμό του."
 
 #: src/cli/model_options.py
 msgid ""

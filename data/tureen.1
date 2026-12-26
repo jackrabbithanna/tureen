@@ -323,6 +323,15 @@ Hosts are added and changed in Tureen's window.
 Ask a host, or each host when none is named, whether it answers.
 The status is 0 when every host tested answered, 1 when one did not, and 2 for a name that is no host's.
 .BR \-\-json .
+.SS "tureen hosts account NAME"
+Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars.
+On OpenRouter: what the key has spent in all and in this UTC day, week and month, the key's own limit and what is left
+of it, and the account's balance, where the key may read it.
+On the Vercel AI Gateway: the account's balance and what it has spent.
+A key's limit is not the account's balance.
+A figure the host did not give is said to be unknown.
+The status is 1 when the host did not answer, and 2 for a name that is no host's or a host of another type.
+.BR \-\-json .
 .SS "tureen image PROMPT"
 Ask an image model for images from a prompt, write each to a file and print its path.
 .TP
@@ -1170,7 +1179,7 @@ Done.
 .B 1
 The request failed: the host, the model, or a tool failed; a reply did not fit its schema; a recipe's step failed,
 or its answer did not fit its result; a host did not answer
-.RB ( "hosts test" );
+.RB ( "hosts test" ", " "hosts account" );
 a file was not added, or a document is not ready
 .RB ( collections );
 or the answer to

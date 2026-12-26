@@ -30,9 +30,9 @@ def is_free(costs):
     return 'prompt' in costs and 'completion' in costs and not any(costs.values())
 
 
-def amount(price, units=1):
-    """A price for `units` units, to four significant digits, without the zeros that say nothing."""
-    value = Context(prec=4).create_decimal(price * units)
+def amount(price, units=1, digits=4):
+    """A price for `units` units, to `digits` significant digits, without the zeros that say nothing."""
+    value = Context(prec=digits).create_decimal(price * units)
     if value == value.to_integral_value():
         return format(value.to_integral_value(), 'f')
     text = format(value.normalize(), 'f')

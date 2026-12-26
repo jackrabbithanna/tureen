@@ -828,6 +828,85 @@ msgstr "जापान"
 msgid "Region"
 msgstr "क्षेत्र"
 
+#: src/cli/hosts.py src/host_manager.py
+msgid "Account"
+msgstr "खाता"
+
+#: src/host_account.py
+msgid "Unknown"
+msgstr "अज्ञात"
+
+#: src/host_account.py
+msgid "Every day (UTC)"
+msgstr "हर दिन (UTC)"
+
+#: src/host_account.py
+msgid "Every week (UTC)"
+msgstr "हर सप्ताह (UTC)"
+
+#: src/host_account.py
+msgid "Every month (UTC)"
+msgstr "हर महीने (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent in all"
+msgstr "इस कुंजी ने कुल खर्च किया है"
+
+#: src/host_account.py
+msgid "This key has spent today (UTC)"
+msgstr "इस कुंजी ने आज खर्च किया है (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this week (UTC)"
+msgstr "इस कुंजी ने इस सप्ताह खर्च किया है (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this month (UTC)"
+msgstr "इस कुंजी ने इस महीने खर्च किया है (UTC)"
+
+#: src/host_account.py src/host_account.py
+msgid "This key’s limit"
+msgstr "इस कुंजी की सीमा"
+
+#: src/host_account.py
+msgid "No limit"
+msgstr "कोई सीमा नहीं"
+
+#: src/host_account.py
+msgid "Left of this key’s limit"
+msgstr "इस कुंजी की सीमा में से बचा हुआ"
+
+#: src/host_account.py
+msgid "This key’s limit begins again"
+msgstr "इस कुंजी की सीमा फिर से शुरू होती है"
+
+#: src/host_account.py
+msgid "Account balance"
+msgstr "खाते की शेष राशि"
+
+#: src/host_account.py
+msgid "This key may not read the account’s balance."
+msgstr "इस कुंजी को खाते की शेष राशि पढ़ने की अनुमति नहीं है।"
+
+#. Translators: what is left on an account, and what was bought: "$24.60 of $25 bought".
+#: src/host_account.py
+#, python-brace-format
+msgid "{0} of {1} bought"
+msgstr "खरीदे गए {1} में से {0}"
+
+#: src/host_account.py
+msgid "The account has spent"
+msgstr "खाते ने खर्च किया है"
+
+#: src/host_manager.py
+msgid "Asking the host…"
+msgstr "सर्वर से पूछा जा रहा है…"
+
+#: src/host_manager.py
+#, python-brace-format
+msgid "The account could not be read: {0}"
+msgstr "खाता पढ़ा नहीं जा सका: {0}"
+
 #: src/model_manager.py:639
 msgid "Regions"
 msgstr "क्षेत्र"
@@ -8902,6 +8981,19 @@ msgstr "जवाब दिया"
 #: src/cli/hosts.py
 msgid "What it said"
 msgstr "उसने क्या कहा"
+
+#: src/cli/hosts.py
+msgid "Show what is left on a host’s account"
+msgstr "दिखाएँ कि होस्ट के खाते में कितना बचा है"
+
+#: src/cli/hosts.py
+msgid "Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars. A key’s limit is not the account’s balance."
+msgstr "OpenRouter या Vercel AI Gateway होस्ट से पूछें कि उसकी कुंजी या उसके खाते ने कितना खर्च किया है और कितना बचा है, अमेरिकी डॉलर में। कुंजी की सीमा खाते की शेष राशि नहीं है।"
+
+#: src/cli/hosts.py
+#, python-brace-format
+msgid "A host of the type {type} does not say what is left on its account."
+msgstr "{type} प्रकार का सर्वर नहीं बताता कि उसके खाते में कितना बचा है।"
 
 #: src/cli/model_options.py
 msgid ""

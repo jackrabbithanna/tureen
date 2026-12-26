@@ -839,6 +839,85 @@ msgstr "Japani"
 msgid "Region"
 msgstr "Eneo"
 
+#: src/cli/hosts.py src/host_manager.py
+msgid "Account"
+msgstr "Akaunti"
+
+#: src/host_account.py
+msgid "Unknown"
+msgstr "Haijulikani"
+
+#: src/host_account.py
+msgid "Every day (UTC)"
+msgstr "Kila siku (UTC)"
+
+#: src/host_account.py
+msgid "Every week (UTC)"
+msgstr "Kila wiki (UTC)"
+
+#: src/host_account.py
+msgid "Every month (UTC)"
+msgstr "Kila mwezi (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent in all"
+msgstr "Ufunguo huu umetumia kwa jumla"
+
+#: src/host_account.py
+msgid "This key has spent today (UTC)"
+msgstr "Ufunguo huu umetumia leo (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this week (UTC)"
+msgstr "Ufunguo huu umetumia wiki hii (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this month (UTC)"
+msgstr "Ufunguo huu umetumia mwezi huu (UTC)"
+
+#: src/host_account.py src/host_account.py
+msgid "This key’s limit"
+msgstr "Kikomo cha ufunguo huu"
+
+#: src/host_account.py
+msgid "No limit"
+msgstr "Hakuna kikomo"
+
+#: src/host_account.py
+msgid "Left of this key’s limit"
+msgstr "Kilichobaki cha kikomo cha ufunguo huu"
+
+#: src/host_account.py
+msgid "This key’s limit begins again"
+msgstr "Kikomo cha ufunguo huu huanza upya"
+
+#: src/host_account.py
+msgid "Account balance"
+msgstr "Salio la akaunti"
+
+#: src/host_account.py
+msgid "This key may not read the account’s balance."
+msgstr "Ufunguo huu hauruhusiwi kusoma salio la akaunti."
+
+#. Translators: what is left on an account, and what was bought: "$24.60 of $25 bought".
+#: src/host_account.py
+#, python-brace-format
+msgid "{0} of {1} bought"
+msgstr "{0} kati ya {1} zilizonunuliwa"
+
+#: src/host_account.py
+msgid "The account has spent"
+msgstr "Akaunti imetumia"
+
+#: src/host_manager.py
+msgid "Asking the host…"
+msgstr "Inauliza seva…"
+
+#: src/host_manager.py
+#, python-brace-format
+msgid "The account could not be read: {0}"
+msgstr "Akaunti haikuweza kusomwa: {0}"
+
 #: src/model_manager.py:639
 msgid "Regions"
 msgstr "Maeneo"
@@ -8955,6 +9034,19 @@ msgstr "Imejibu"
 #: src/cli/hosts.py
 msgid "What it said"
 msgstr "Ilichosema"
+
+#: src/cli/hosts.py
+msgid "Show what is left on a host’s account"
+msgstr "Onyesha kilichobaki kwenye akaunti ya seva mwenyeji"
+
+#: src/cli/hosts.py
+msgid "Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars. A key’s limit is not the account’s balance."
+msgstr "Uliza seva mwenyeji ya OpenRouter au Vercel AI Gateway ufunguo wake au akaunti yake imetumia kiasi gani na kiasi gani kimebaki, kwa dola za Marekani. Kikomo cha ufunguo si salio la akaunti."
+
+#: src/cli/hosts.py
+#, python-brace-format
+msgid "A host of the type {type} does not say what is left on its account."
+msgstr "Seva ya aina ya {type} haisemi kilichobaki kwenye akaunti yake."
 
 #: src/cli/model_options.py
 msgid ""

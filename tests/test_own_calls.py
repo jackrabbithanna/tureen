@@ -56,6 +56,7 @@ SOME = {
     'drafts/save': {'draft': {'id': 'x', 'mode': 'chat', 'revision': 1}}, 'drafts/delete': {'id': 'x'},
     'artifacts/read': {'artifactId': '00000000-0000-4000-8000-000000000000'}, 'artifacts/write': {'mediaType': 'image/png', 'data': ''},
     'hosts/list': {}, 'hosts/get': {'id': 'x'}, 'hosts/address': {'id': 'x'}, 'hosts/test': {'id': 'x'},
+    'hosts/account': {'id': 'x'},
     'hosts/add': {'name': 'n', 'url': 'not a url', 'provider': 'ollama'}, 'hosts/update': {'id': 'x', 'name': 'n'},
     'hosts/delete': {'id': 'x'}, 'models/list': {'hostId': 'x', 'kind': 'chat'}, 'models/get': {'hostId': 'x', 'model': 'm'},
     'models/resolve': {'model': {'host': 'x', 'name': 'm'}}, 'models/running': {'hostId': 'x'}, 'models/unload': {'hostId': 'x', 'model': 'm'},

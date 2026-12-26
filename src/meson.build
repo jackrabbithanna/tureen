@@ -154,6 +154,7 @@ tureen_sources = [
   'markdown_syntax.py',
   'citations.py',
   'fallbacks.py',
+  'host_account.py',
   'math_render.py',
   'bubbles.py',
   'host_manager.py',

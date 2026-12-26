@@ -1,7 +1,9 @@
 """Vercel AI Gateway: the OpenAI-compatible chat API at one address, with a public list that describes each model."""
+import re
 from dataclasses import dataclass, replace
 from gettext import gettext as _
 
+from ..host_account import AccountFigures, HostAccount, dollars
 from ..records import region_words
 from . import imaging, systemone
 from .base import Capabilities, named, supports
@@ -33,6 +35,10 @@ REGIONS = ('us', 'eu', 'au', 'jp')
 NO_ZERO_RETENTION = 'no_zdr_providers_available'
 NO_TRAINING = 'No providers that disallow prompt training'
 NO_REGION = 'NoInferenceEndpointProvidersError'
+
+# How the gateway writes an amount of the account's credit.
+# model-updates: vercel-account
+AMOUNT = re.compile(r'-?[0-9]+(\.[0-9]+)?')
 
 # The most images one request to the images API asks for. The gateway takes ten; few models make that many.
 # model-updates: vercel-images
@@ -104,6 +110,13 @@ def describe(model):
     regions = model.get('regions')
     named = [name for name in regions if isinstance(name, str)] if isinstance(regions, list) else []
     return dict(result, regions=named) if named else result
+
+
+def stated(value):
+    """An amount of the gateway's answer, which it writes as text ("95.50"), as US dollars; None where it is none."""
+    if isinstance(value, str) and AMOUNT.fullmatch(value):
+        value = float(value)
+    return dollars(value)
 
 
 def describe_embedding(model):
@@ -181,7 +194,7 @@ class VercelProvider(OpenAICompatibleProvider):
                                 decisions=True, decision_images=True, decision_boxes=True,
                                 decision_image_formats=systemone.ASSET_FORMATS,
                                 image_generation=True, image_references=True, privacy_switches=True, regions=REGIONS,
-                                fallback_models=FALLBACKS,
+                                fallback_models=FALLBACKS, account=True,
                                 documents=True, page_tokens=PAGE_TOKENS)
 
     @classmethod
@@ -330,6 +343,12 @@ class VercelProvider(OpenAICompatibleProvider):
             if model['id'] == name:
                 return describe_decision(model)
         return describe_image(find(self._imagers(timeout, cancellable), 'id', name))
+
+    def account(self, timeout=10, cancellable=None):
+        """The account's credit: what is left and what was spent. The gateway says nothing of the key alone."""
+        credit = self.transport.request(lambda: self._address('/credits'), None, 'GET', timeout, cancellable,
+                                        **self._hooks())
+        return HostAccount(AccountFigures(spent=stated(credit.get('total_used')), left=stated(credit.get('balance'))))
 
     def probe(self, cancellable=None):
         # The model list is public, so only this shows the key was accepted.

@@ -129,7 +129,7 @@ for command in chat decide image models 'recipe run' run search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end
 # What every command and every command of a group takes.
-for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history compact' 'history export' hosts 'hosts list' 'hosts test' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
+for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history compact' 'history export' hosts 'hosts list' 'hosts test' 'hosts account' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
 end
 
@@ -219,6 +219,9 @@ complete -c tureen -n '__tureen_at "hosts"' -a test -d 'Test whether the hosts a
 complete -c tureen -n '__tureen_at "hosts list"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "hosts test"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "hosts test" 0' -a '(__tureen_names hosts)'
+complete -c tureen -n '__tureen_at "hosts"' -a account -d "Show what is left on a host's account"
+complete -c tureen -n '__tureen_at "hosts account"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "hosts account" 0' -a '(__tureen_names hosts)'
 
 # tureen image
 complete -c tureen -n '__tureen_at "image"' -s o -l output -r -F -d 'A file or a folder to write to'

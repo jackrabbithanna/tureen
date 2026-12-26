@@ -2,6 +2,7 @@
 from dataclasses import dataclass, replace
 from gettext import gettext as _
 
+from ..host_account import AccountFigures, HostAccount, KeyFigures, dollars, less
 from ..records import ceiling_words
 from . import imaging, systemone
 from .base import Capabilities, named, supports
@@ -136,6 +137,17 @@ def describe_image(model):
     return dict(result, image_streaming=True) if model.get('supports_streaming') is True else result
 
 
+# model-updates: openrouter-account
+def key_figures(key):
+    """What the service says of the key a request is made with."""
+    limit, reset = dollars(key.get('limit')), key.get('limit_reset')
+    # Null is a key with no limit; an answer that does not say, or says it in a way not known, is neither.
+    limited = True if limit is not None else False if 'limit' in key and key['limit'] is None else None
+    return KeyFigures(dollars(key.get('usage')), dollars(key.get('usage_daily')), dollars(key.get('usage_weekly')),
+                      dollars(key.get('usage_monthly')), limited, limit, dollars(key.get('limit_remaining')),
+                      reset if isinstance(reset, str) and reset else None)
+
+
 def refused(words, detail):
     """Why a gateway refused a request for the host's own fields, in the application's words, the gateway's after them."""
     return f'{words}\n{error_text(detail)}'
@@ -163,7 +175,7 @@ class OpenRouterProvider(OpenAICompatibleProvider):
                                 decisions=True, decision_images=True, decision_boxes=True,
                                 decision_image_formats=systemone.ASSET_FORMATS,
                                 image_generation=True, image_references=True, privacy_switches=True,
-                                price_ceiling=True, fallback_models=FALLBACKS,
+                                price_ceiling=True, fallback_models=FALLBACKS, account=True,
                                 documents=True, page_tokens=PAGE_TOKENS)
 
     @classmethod
@@ -282,6 +294,23 @@ class OpenRouterProvider(OpenAICompatibleProvider):
         fields = {'response_format': 'b64_json', 'provider': self.routing(require_parameters=True)}
         body = imaging.images_body(model, prompt, options, references, **fields)
         return imaging.post(self, lambda: self._address('/images'), body, timeout, cancellable)
+
+    def account(self, timeout=10, cancellable=None):
+        """What the key has spent and what is left of its limit, and the account's credit, where the key may read it."""
+        def asked(endpoint):
+            found = self.transport.request(lambda: self._address(endpoint), None, 'GET', timeout, cancellable,
+                                           **self._hooks())
+            return table(found.get('data'))
+        figures = key_figures(asked('/key'))
+        try:
+            credit = asked('/credits')
+        except ProviderError as exc:
+            # An organization's account is told only to some of its keys; what this key spent stands all the same.
+            if exc.status not in (401, 403):
+                raise
+            return HostAccount(AccountFigures(readable=False), figures)
+        bought, spent = dollars(credit.get('total_credits')), dollars(credit.get('total_usage'))
+        return HostAccount(AccountFigures(bought=bought, spent=spent, left=less(bought, spent)), figures)
 
     def list_models(self, timeout=10, cancellable=None):
         # Each with its prices, so that a list of them can say which are over the host's ceiling before one is opened.

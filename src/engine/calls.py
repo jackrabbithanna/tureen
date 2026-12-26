@@ -169,6 +169,8 @@ OWN_ACCESS = {
     'artifacts/read': READ, 'artifacts/write': WRITE,
     'hosts/list': READ, 'hosts/get': READ, 'hosts/address': WINDOW, 'hosts/test': READ, 'hosts/add': WINDOW,
     'hosts/update': WINDOW, 'hosts/delete': WINDOW,
+    # As `hosts/test`: it writes nothing and keeps nothing, and a person asks for it by a command too.
+    'hosts/account': READ,
     'models/list': READ, 'models/get': READ, 'models/resolve': READ, 'models/running': READ, 'models/unload': WRITE,
     'models/pull': WRITE, 'models/delete': WINDOW,
     'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,

@@ -19,7 +19,7 @@ _tureen_actions()
         'agents') echo 'list show import export delete' ;;
         'collections') echo 'list create add build delete' ;;
         'history') echo 'list show plan compact export' ;;
-        'hosts') echo 'list test' ;;
+        'hosts') echo 'list test account' ;;
         'recipe') echo 'list show run import export' ;;
         'rules') echo 'list' ;;
         'settings') echo 'list get model export import' ;;
@@ -56,6 +56,7 @@ _tureen_options()
         'hosts') echo '-h --help' ;;
         'hosts list') echo '-h --help --json' ;;
         'hosts test') echo '-h --help --json' ;;
+        'hosts account') echo '-h --help --json' ;;
         'image') echo "-h --help -o --output --count --host --model --role $run" ;;
         'mcp') echo '' ;;
         'models') echo "-h --help --kind --host --query --limit $run" ;;
@@ -192,7 +193,7 @@ _tureen_argument()
         'tools call:0') _tureen_names tools ;;
         'history show:0'|'history plan:0'|'history compact:0'|'history export:0') _tureen_names sessions ;;
         'settings get:0') _tureen_names settings ;;
-        'hosts test:0') _tureen_names hosts ;;
+        'hosts test:0'|'hosts account:0') _tureen_names hosts ;;
         'recipe run:0') if [[ -n $as_file ]]; then _tureen_files ''; else _tureen_names recipes; fi ;;
         'recipe show:0'|'recipe export:0') _tureen_names recipes ;;
         'agents show:0'|'agents export:0'|'agents delete:0') _tureen_names agents ;;

@@ -4,8 +4,9 @@ import re
 from decimal import Decimal
 from gettext import gettext as _
 from typing import Any, List, Dict, Optional
-from gi.repository import Adw, Gtk, GLib, GObject
+from gi.repository import Adw, Gtk, GLib, GObject, Pango
 from .engine.errors import CredentialRefusedError
+from .host_account import account_lines
 from .keys import CredentialError, check_key
 from .providers import ProviderError, on_this_machine, validate_url
 from .records import (ceiling_refused, is_ceiling, keep_nothing_title, max_input_title, max_output_title, no_training_title,
@@ -110,6 +111,23 @@ class HostEditDialog(Adw.Dialog):
         self.key_link = Gtk.LinkButton(label=_('Create an API key'))
         self.key_box.append(self.key_link)
         self.fields_box.insert_child_after(self.key_box, self.hostname_entry)
+        # What is left on the account of a saved host whose type can say it (`follow_account`).
+        self.requests = ViewRequests(self)
+        self._ask_account = None
+        self.account_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
+        heading = Gtk.Box(spacing=6)
+        title = Gtk.Label(label=_('Account'), xalign=0, hexpand=True, css_classes=['heading'])
+        self.account_button = Gtk.Button(label=_('Refresh'), css_classes=['flat'])
+        self.account_button.connect('clicked', self._read_account)
+        heading.append(title)
+        heading.append(self.account_button)
+        self.account_box.append(heading)
+        self.account_status = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
+        self.account_box.append(self.account_status)
+        # The key's figures and the account's, each a list of its own.
+        self.account_parts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.account_box.append(self.account_parts)
+        self.fields_box.insert_child_after(self.account_box, self.key_box)
         # Where the type is a gateway: which providers it may send a request on to, and where its models run.
         given = host or {}
         self.keep_nothing_row = Adw.SwitchRow(title=keep_nothing_title(), subtitle_lines=0,
@@ -133,7 +151,7 @@ class HostEditDialog(Adw.Dialog):
             self.routing_list.append(row)
             row.update_relation([Gtk.AccessibleRelation.DESCRIBED_BY],
                                 [Gtk.AccessibleList.new_from_list([self.ceiling_words])])
-        self.fields_box.insert_child_after(self.routing_list, self.key_box)
+        self.fields_box.insert_child_after(self.routing_list, self.account_box)
         self.fields_box.insert_child_after(self.ceiling_words, self.routing_list)
         # What a type warns of an address on another computer.
         self.address_notice = Gtk.Label(xalign=0, wrap=True, visible=False)
@@ -251,6 +269,46 @@ class HostEditDialog(Adw.Dialog):
             self.region_row.set_selected(self._regions.index(chosen))
             self._region = chosen
 
+    def follow_account(self, ask):
+        """Show what is left on the account of the host edited, where the type it is saved as can say it: read now, and
+        again by the button, never by itself. `ask(answered)` asks the host on a worker, and `answered(found, error)` is
+        called there with the result of `hosts/account` or why there is none."""
+        kind = self.kinds.get(self._saved_kind)
+        if self.host and kind is not None and kind.capabilities.account:
+            self._ask_account = ask
+            self._show_account_box()
+            self._read_account()
+
+    def _show_account_box(self):
+        # Of the host as it is saved: another type chosen has no account yet.
+        self.account_box.set_visible(self._ask_account is not None and self.provider == self._saved_kind)
+
+    def _read_account(self, *args):
+        self.account_button.set_sensitive(False)
+        self._say_of_account(_('Asking the host…'))
+        self._ask_account(lambda found, error: self.requests.deliver(self._show_account, found, error))
+
+    def _say_of_account(self, words, failed=False):
+        """`words` in the place of the figures; '' for none."""
+        while (part := self.account_parts.get_first_child()) is not None:
+            self.account_parts.remove(part)
+        self.account_status.set_text(words)
+        self.account_status.set_visible(bool(words))
+        (self.account_status.add_css_class if failed else self.account_status.remove_css_class)('error')
+
+    def _show_account(self, found, error):
+        self.account_button.set_sensitive(True)
+        if error is not None:
+            self._say_of_account(_('The account could not be read: {0}').format(error), True)
+            return
+        self._say_of_account('')
+        for lines in account_lines(found):
+            part = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
+            for title, value in lines:
+                part.append(Adw.ActionRow(use_markup=False, title=title, subtitle=value, subtitle_lines=0, title_lines=0,
+                                          subtitle_selectable=True, css_classes=['property']))
+            self.account_parts.append(part)
+
     def _region_chosen(self, *args):
         selected = self.region_row.get_selected()
         if self.kind.capabilities.regions and selected < len(self._regions):
@@ -281,6 +339,7 @@ class HostEditDialog(Adw.Dialog):
         self.fallback_list.set_visible(self.offers_fallback)
         self.cache_list.set_visible(self.offers_cache_hour)
         self._show_routing()
+        self._show_account_box()
         self._show_address_notice()
         self.remove_key_check.set_active(False)
         self._show_key_state()
@@ -532,6 +591,18 @@ class HostManagerDialog(Adw.Dialog):
             
         dialog.connect("response", on_response)
         dialog.present(self)
+        if host:
+            dialog.follow_account(lambda answered: self._ask_account(host, answered))
+
+    def _ask_account(self, host, answered):
+        """Ask the host what is left on its account, in the window's lane to it."""
+        def ask():
+            try:
+                found, error = self.engine.host_account({'id': host['id']}), None
+            except Exception as exc:
+                found, error = None, str(exc)
+            answered(found, error)
+        self.directory.submit_for(host, ask)
 
     def on_delete_clicked(self, btn: Gtk.Button, host: Dict[str, Any], row: Adw.ActionRow) -> None:
         """Shows a confirmation dialog before deleting a host."""

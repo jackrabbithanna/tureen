@@ -3800,6 +3800,19 @@ msgstr ""
 msgid "What it said"
 msgstr ""
 
+#: src/cli/hosts.py:42
+msgid "Show what is left on a host’s account"
+msgstr ""
+
+#: src/cli/hosts.py:43
+msgid "Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars. A key’s limit is not the account’s balance."
+msgstr ""
+
+#: src/cli/hosts.py:151
+#, python-brace-format
+msgid "A host of the type {type} does not say what is left on its account."
+msgstr ""
+
 #: src/cli/image.py:18
 msgid "Make images from a prompt and write them to files"
 msgstr ""
@@ -7111,6 +7124,85 @@ msgstr ""
 
 #: src/host_manager.py:96 src/import_words.py:173
 msgid "Region"
+msgstr ""
+
+#: src/cli/hosts.py:159 src/host_manager.py:119
+msgid "Account"
+msgstr ""
+
+#: src/host_account.py:77
+msgid "Unknown"
+msgstr ""
+
+#: src/host_account.py:86
+msgid "Every day (UTC)"
+msgstr ""
+
+#: src/host_account.py:86
+msgid "Every week (UTC)"
+msgstr ""
+
+#: src/host_account.py:86
+msgid "Every month (UTC)"
+msgstr ""
+
+#: src/host_account.py:90
+msgid "This key has spent in all"
+msgstr ""
+
+#: src/host_account.py:91
+msgid "This key has spent today (UTC)"
+msgstr ""
+
+#: src/host_account.py:92
+msgid "This key has spent this week (UTC)"
+msgstr ""
+
+#: src/host_account.py:93
+msgid "This key has spent this month (UTC)"
+msgstr ""
+
+#: src/host_account.py:95 src/host_account.py:96
+msgid "This key’s limit"
+msgstr ""
+
+#: src/host_account.py:95
+msgid "No limit"
+msgstr ""
+
+#: src/host_account.py:97
+msgid "Left of this key’s limit"
+msgstr ""
+
+#: src/host_account.py:99
+msgid "This key’s limit begins again"
+msgstr ""
+
+#: src/host_account.py:104
+msgid "Account balance"
+msgstr ""
+
+#: src/host_account.py:106
+msgid "This key may not read the account’s balance."
+msgstr ""
+
+#. Translators: what is left on an account, and what was bought: "$24.60 of $25 bought".
+#: src/host_account.py:110
+#, python-brace-format
+msgid "{0} of {1} bought"
+msgstr ""
+
+#: src/host_account.py:111
+msgid "The account has spent"
+msgstr ""
+
+#: src/host_manager.py:288
+msgid "Asking the host…"
+msgstr ""
+
+#: src/host_manager.py:302
+#, python-brace-format
+msgid "The account could not be read: {0}"
 msgstr ""
 
 #: src/model_manager.py:639

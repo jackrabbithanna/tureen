@@ -100,6 +100,7 @@ src/generate_run.py
 src/global_shortcut.py
 src/history.py
 src/host_edit_dialog.ui
+src/host_account.py
 src/host_manager.py
 src/host_manager.ui
 src/image_generation.py

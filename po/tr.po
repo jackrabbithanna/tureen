@@ -832,6 +832,85 @@ msgstr "Japonya"
 msgid "Region"
 msgstr "Bölge"
 
+#: src/cli/hosts.py src/host_manager.py
+msgid "Account"
+msgstr "Hesap"
+
+#: src/host_account.py
+msgid "Unknown"
+msgstr "Bilinmiyor"
+
+#: src/host_account.py
+msgid "Every day (UTC)"
+msgstr "Her gün (UTC)"
+
+#: src/host_account.py
+msgid "Every week (UTC)"
+msgstr "Her hafta (UTC)"
+
+#: src/host_account.py
+msgid "Every month (UTC)"
+msgstr "Her ay (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent in all"
+msgstr "Bu anahtarın toplam harcaması"
+
+#: src/host_account.py
+msgid "This key has spent today (UTC)"
+msgstr "Bu anahtarın bugünkü harcaması (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this week (UTC)"
+msgstr "Bu anahtarın bu haftaki harcaması (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this month (UTC)"
+msgstr "Bu anahtarın bu ayki harcaması (UTC)"
+
+#: src/host_account.py src/host_account.py
+msgid "This key’s limit"
+msgstr "Bu anahtarın sınırı"
+
+#: src/host_account.py
+msgid "No limit"
+msgstr "Sınır yok"
+
+#: src/host_account.py
+msgid "Left of this key’s limit"
+msgstr "Bu anahtarın sınırından kalan"
+
+#: src/host_account.py
+msgid "This key’s limit begins again"
+msgstr "Bu anahtarın sınırı yeniden başlar"
+
+#: src/host_account.py
+msgid "Account balance"
+msgstr "Hesap bakiyesi"
+
+#: src/host_account.py
+msgid "This key may not read the account’s balance."
+msgstr "Bu anahtar hesabın bakiyesini okuyamaz."
+
+#. Translators: what is left on an account, and what was bought: "$24.60 of $25 bought".
+#: src/host_account.py
+#, python-brace-format
+msgid "{0} of {1} bought"
+msgstr "Satın alınan {1} tutarından {0}"
+
+#: src/host_account.py
+msgid "The account has spent"
+msgstr "Hesabın harcaması"
+
+#: src/host_manager.py
+msgid "Asking the host…"
+msgstr "Sunucuya soruluyor…"
+
+#: src/host_manager.py
+#, python-brace-format
+msgid "The account could not be read: {0}"
+msgstr "Hesap okunamadı: {0}"
+
 #: src/model_manager.py:639
 msgid "Regions"
 msgstr "Bölgeler"
@@ -8920,6 +8999,19 @@ msgstr "Yanıt verdi"
 #: src/cli/hosts.py
 msgid "What it said"
 msgstr "Söylediği"
+
+#: src/cli/hosts.py
+msgid "Show what is left on a host’s account"
+msgstr "Bir ana makinenin hesabında kalanı göster"
+
+#: src/cli/hosts.py
+msgid "Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars. A key’s limit is not the account’s balance."
+msgstr "Bir OpenRouter ya da Vercel AI Gateway ana makinesine anahtarının ya da hesabının ne harcadığını ve ne kaldığını ABD doları olarak sorar. Bir anahtarın sınırı, hesabın bakiyesi değildir."
+
+#: src/cli/hosts.py
+#, python-brace-format
+msgid "A host of the type {type} does not say what is left on its account."
+msgstr "{type} türündeki bir sunucu hesabında ne kaldığını söylemez."
 
 #: src/cli/model_options.py
 msgid ""

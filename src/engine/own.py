@@ -238,6 +238,7 @@ HOST_FIELDS = {'name': {'type': 'string', 'minLength': 1}, 'url': {'type': 'stri
 # any (WP-352). `maxInputPrice`, `maxOutputPrice`: the most US dollars a million input tokens and a million output tokens
 # of a chat model may cost there (`Capabilities.price_ceiling`), null for no ceiling (WP-353). These five are refused for a
 # type that does not have them.
+DOLLARS = {'type': ['number', 'null']}
 PRICE = {'type': ['number', 'null'], 'exclusiveMinimum': 0}
 HOST_OPTIONS = {'apiKey': TEXT, 'sessionOnly': FLAG, 'isDefault': FLAG, 'shortName': TEXT,
                 'paid': {'type': ['boolean', 'null']}, 'refusalFallback': FLAG, 'cacheHour': FLAG,
@@ -274,6 +275,17 @@ DEFS.update({
                                     _object({'provider': ID, 'url': {'type': 'string', 'minLength': 1}},
                                             {'apiKey': TEXT})]},
     'hosts/test#result': _object({'ok': FLAG}, {'message': TEXT, 'error': TEXT}),
+    # What the key and the account of a gateway's host have spent and what is left (`host_account`, WP-354), in US
+    # dollars; a figure that could not be read is null, and `limited` null where the host did not say whether the key has
+    # a limit. `key` is null for a type that says nothing of the key; `readable` false where the key may not read the
+    # account's.
+    'hosts/account#params': _object({'id': ID}),
+    'hosts/account#result': _object({
+        'key': {'oneOf': [{'type': 'null'}, _object({
+            'spent': DOLLARS, 'spentToday': DOLLARS, 'spentWeek': DOLLARS, 'spentMonth': DOLLARS,
+            'limited': {'type': ['boolean', 'null']}, 'limit': DOLLARS, 'limitLeft': DOLLARS,
+            'limitReset': {'type': ['string', 'null']}})]},
+        'account': _object({'readable': FLAG, 'bought': DOLLARS, 'spent': DOLLARS, 'left': DOLLARS})}),
     'hosts/add#params': _object(HOST_FIELDS, HOST_OPTIONS),
     'hosts/add#result': _ref('Host'),
     'hosts/update#params': {**_object({'id': ID}, {**HOST_FIELDS, **HOST_OPTIONS, 'clearKey': FLAG}),
@@ -1139,7 +1151,8 @@ CALLS = {
     'sessions/undoCompact': 'undo_compact', 'sessions/countTokens': 'count_tokens', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
     'drafts/save': 'save_draft', 'drafts/delete': 'delete_draft', 'artifacts/read': 'read_artifact',
     'artifacts/write': 'write_artifact',
-    'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host', 'hosts/add': 'add_host',
+    'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host',
+    'hosts/account': 'host_account', 'hosts/add': 'add_host',
     'hosts/update': 'update_host', 'hosts/delete': 'delete_host',
     'models/list': 'list_models', 'models/get': 'get_model', 'models/resolve': 'resolve_model',
     'models/running': 'running_models',

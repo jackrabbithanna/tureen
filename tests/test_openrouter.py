@@ -268,7 +268,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'logprobs',
                                    'thinking_text', 'sampling_extras', 'decisions', 'decision_images',
                                    'decision_boxes', 'image_generation', 'image_references', 'image_embeddings',
-                                   'documents', 'privacy_switches', 'price_ceiling'})
+                                   'documents', 'privacy_switches', 'price_ceiling', 'account'})
         self.assertEqual(cls(cls.fixed_url)._address('/embeddings/models'),
                          'https://openrouter.ai/api/v1/embeddings/models')
         self.assertEqual(caps.options_notice, '')

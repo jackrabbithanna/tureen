@@ -207,6 +207,18 @@ class HostCalls(own.Part):
             return self._out({'ok': False, 'error': str(exc)})
         return self._out({'ok': True, 'message': str(message)})
 
+    def host_account(self, params: Any) -> dict:
+        """`hosts/account`: what the key of a saved host and its account have spent and what is left, as the host says
+        now (`host_account.HostAccount`): asked anew by each call, within `HOST_SECONDS`, and kept nowhere. Refused for
+        a host whose type cannot say it (`Capabilities.account`)."""
+        params = own.params('hosts/account', self._in(params))
+        row = self._host_row(params['id'])
+        kind = self._type_of(row['provider'])
+        if kind is None or not kind.capabilities.account:
+            raise UnsupportedOperationError(_('This server does not offer this operation.'))
+        connection = self._needs_context().connection(row)
+        return self._out(self.on_host(connection, lambda cancel: connection.account(cancellable=cancel)).record())
+
     # Writing: on the calling thread, as the host manager's worker did, since the keyring may ask to be unlocked.
 
     def add_host(self, params: Any) -> dict:

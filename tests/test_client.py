@@ -138,7 +138,7 @@ class MemberTests(unittest.TestCase):
         self.assertEqual((client_module.HOST_SECONDS, client_module.WRITE_SECONDS, client_module.EMBEDDING_SECONDS),
                          (hosts.HOST_SECONDS, models.WRITE_SECONDS, models.EMBEDDING_SECONDS))
         # Its time in the host's lane, then its own.
-        for method in ('hosts/test', 'models/get', 'models/running', 'sessions/countTokens'):
+        for method in ('hosts/test', 'hosts/account', 'models/get', 'models/running', 'sessions/countTokens'):
             self.assertGreater(client_module.TIMEOUTS[method], 2 * hosts.HOST_SECONDS)
         self.assertGreater(client_module.TIMEOUTS['models/list'], models.EMBEDDING_SECONDS)
         # A search, or a check of indexes' models, waits for the host's lane, then takes the library's time.
@@ -440,7 +440,7 @@ class DeadlineTests(ClientCase):
         self.assertEqual(found.pop('sessions/delete'), engine_module.STOP_SECONDS + CALL_SECONDS)
         self.assertEqual(found.pop('sessions/deleteAll'), names.DELETE_ALL_SECONDS)
         # A call that asks a host outlasts the engine's own deadline on it; a host's write, the keyring's prompt.
-        for method in ('hosts/test', 'models/get', 'models/running', 'sessions/countTokens'):
+        for method in ('hosts/test', 'hosts/account', 'models/get', 'models/running', 'sessions/countTokens'):
             self.assertEqual(found.pop(method), 2 * hosts.HOST_SECONDS + 10.0)
         self.assertEqual(found.pop('models/list'), models.EMBEDDING_SECONDS + CALL_SECONDS)
         for method in ('models/unload', 'models/delete'):

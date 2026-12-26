@@ -777,6 +777,85 @@ msgstr "日本"
 msgid "Region"
 msgstr "区域"
 
+#: src/cli/hosts.py src/host_manager.py
+msgid "Account"
+msgstr "账户"
+
+#: src/host_account.py
+msgid "Unknown"
+msgstr "未知"
+
+#: src/host_account.py
+msgid "Every day (UTC)"
+msgstr "每天（UTC）"
+
+#: src/host_account.py
+msgid "Every week (UTC)"
+msgstr "每周（UTC）"
+
+#: src/host_account.py
+msgid "Every month (UTC)"
+msgstr "每月（UTC）"
+
+#: src/host_account.py
+msgid "This key has spent in all"
+msgstr "此密钥总共已花费"
+
+#: src/host_account.py
+msgid "This key has spent today (UTC)"
+msgstr "此密钥今天已花费（UTC）"
+
+#: src/host_account.py
+msgid "This key has spent this week (UTC)"
+msgstr "此密钥本周已花费（UTC）"
+
+#: src/host_account.py
+msgid "This key has spent this month (UTC)"
+msgstr "此密钥本月已花费（UTC）"
+
+#: src/host_account.py src/host_account.py
+msgid "This key’s limit"
+msgstr "此密钥的限额"
+
+#: src/host_account.py
+msgid "No limit"
+msgstr "无限额"
+
+#: src/host_account.py
+msgid "Left of this key’s limit"
+msgstr "此密钥限额的剩余部分"
+
+#: src/host_account.py
+msgid "This key’s limit begins again"
+msgstr "此密钥的限额重新开始"
+
+#: src/host_account.py
+msgid "Account balance"
+msgstr "账户余额"
+
+#: src/host_account.py
+msgid "This key may not read the account’s balance."
+msgstr "此密钥无权读取账户余额。"
+
+#. Translators: what is left on an account, and what was bought: "$24.60 of $25 bought".
+#: src/host_account.py
+#, python-brace-format
+msgid "{0} of {1} bought"
+msgstr "已购买的 {1} 中剩余 {0}"
+
+#: src/host_account.py
+msgid "The account has spent"
+msgstr "账户已花费"
+
+#: src/host_manager.py
+msgid "Asking the host…"
+msgstr "正在询问主机…"
+
+#: src/host_manager.py
+#, python-brace-format
+msgid "The account could not be read: {0}"
+msgstr "无法读取账户：{0}"
+
 #: src/model_manager.py:639
 msgid "Regions"
 msgstr "区域"
@@ -8733,6 +8812,19 @@ msgstr "已应答"
 #: src/cli/hosts.py
 msgid "What it said"
 msgstr "返回内容"
+
+#: src/cli/hosts.py
+msgid "Show what is left on a host’s account"
+msgstr "显示主机账户的剩余金额"
+
+#: src/cli/hosts.py
+msgid "Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars. A key’s limit is not the account’s balance."
+msgstr "询问 OpenRouter 或 Vercel AI Gateway 主机其密钥或账户已花费多少、还剩多少（美元）。密钥的限额不是账户的余额。"
+
+#: src/cli/hosts.py
+#, python-brace-format
+msgid "A host of the type {type} does not say what is left on its account."
+msgstr "类型为 {type} 的服务器不提供其账户的剩余金额。"
 
 #: src/cli/model_options.py
 msgid ""

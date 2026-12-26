@@ -84,7 +84,8 @@ SKILLSMP_SECONDS = 45.0
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
             'sessions/countTokens': HOST_CALL_SECONDS,
-            'hosts/test': HOST_CALL_SECONDS, 'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
+            'hosts/test': HOST_CALL_SECONDS, 'hosts/account': HOST_CALL_SECONDS,
+            'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
             # A fallback model new to a model's own settings is looked for on its host.
             'modelSettings/set': HOST_CALL_SECONDS,
             'models/get': HOST_CALL_SECONDS, 'models/running': HOST_CALL_SECONDS,
@@ -112,7 +113,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'compact_session', 'undo_compact', 'count_tokens',
             'listen_sessions', 'list_drafts', 'get_draft', 'save_draft', 'delete_draft', 'read_artifact', 'write_artifact',
             # On hosts, models, jobs and settings, and their notices.
-            'list_hosts', 'get_host', 'host_address', 'test_host', 'add_host', 'update_host', 'delete_host', 'list_models',
+            'list_hosts', 'get_host', 'host_address', 'test_host', 'host_account', 'add_host', 'update_host', 'delete_host',
+            'list_models',
             'get_model', 'resolve_model', 'running_models', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'export_settings', 'listen_changes',
             # On importing the settings file.
@@ -386,6 +388,9 @@ class EngineClient:
 
     def test_host(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('hosts/test', params, timeout)
+
+    def host_account(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/account', params, timeout)
 
     def add_host(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('hosts/add', params, timeout)
