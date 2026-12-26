@@ -9,7 +9,8 @@ short name or whether it is paid, `notifications/hosts/list_changed` with the ho
 
 A model's own settings (`model_settings`) are read and written by host and model: its edit format (step 7, WP-181,
 `agent.blocks`), `tool` unless the model is set apart, which `block` does; setting it back to `tool` removes its row;
-and the context size the person gave it (step 14, WP-323, `agent.context`), whose row null removes.
+the context size the person gave it (step 14, WP-323, `agent.context`), whose row null removes; and the models a gateway
+may ask in its place (step 16, WP-353, `fallbacks`), whose row an empty list removes.
 
 `settings/export` (step 9, WP-227) writes the settings file (`settings_file`) of what the stores hold now, checks it
 against the file's own schema, and stores it as an artifact no run takes, kept as a chat's export is
@@ -20,9 +21,10 @@ import logging
 import time
 from typing import Any, Optional
 
-from .. import settings_file
+from .. import fallbacks, settings_file
 from ..agent import blocks
 from ..agent import context as contexts
+from ..providers import provider_class
 from ..settings_descriptors import SettingRefused
 from . import own
 from .errors import EngineError, SettingRefusedError
@@ -39,6 +41,7 @@ class SettingCalls(own.Part):
 
     _host_row: Any
     _host_record: Any
+    _catalog: Any
     version: Optional[str]
 
     def _init_settings(self):
@@ -117,21 +120,25 @@ class SettingCalls(own.Part):
 
     def get_model_settings(self, params: Any) -> dict:
         """`modelSettings/get`: a model's edit format, with `layer` `model` where it is its own (else null), and the
-        context size the person gave it (`contextSize`), null for none."""
+        context size the person gave it (`contextSize`), null for none, and its fallback models by name (`fallbacks`)."""
         params = own.params('modelSettings/get', self._in(params))
         self._host_row(params['hostId'])
         found = self.settings_store.model_setting(params['hostId'], params['model'], blocks.KEY)
         return self._out({'editFormat': blocks.form_of(found), 'layer': 'model' if found in blocks.FORMS else None,
                           'contextSize': contexts.given_context(self.settings_store, params['hostId'],
-                                                                params['model'])})
+                                                                params['model']),
+                          'fallbacks': fallbacks.kept(self.settings_store, params['hostId'], params['model'])})
 
     def set_model_settings(self, params: Any) -> dict:
         """`modelSettings/set`: a model's edit format, its row removed for `tool`, its context size, its row removed
-        for null, or both; whether anything changed. A size out of bounds is refused, and nothing is written."""
+        for null, its fallback models, their row removed for none, or any of these; whether anything changed. What is
+        refused writes nothing: a size out of bounds; fallbacks on a host whose type takes none, too many, the model itself,
+        one twice, or one the host does not list among its chat models, for which the host is asked. One kept already is
+        not looked for: it may be gone from the host, and the others be changed all the same."""
         params = own.params('modelSettings/set', self._in(params))
-        self._host_row(params['hostId'])
+        row = self._host_row(params['hostId'])
         store, model = self.settings_store, (params['hostId'], params['model'])
-        values = {}
+        values: dict = {}
         if 'contextSize' in params:
             try:
                 values[contexts.KEY] = contexts.check_size(params['contextSize'])
@@ -139,11 +146,27 @@ class SettingCalls(own.Part):
                 raise SettingRefusedError(str(exc), {'key': contexts.KEY}) from None
         if 'editFormat' in params:
             values[blocks.KEY] = None if params['editFormat'] == blocks.TOOL else params['editFormat']
+        if 'fallbacks' in params:
+            values[fallbacks.KEY] = self._checked_fallbacks(row, params['model'], params['fallbacks']) or None
 
         def write():
             return [store.clear_model_setting(*model, key) if value is None
                     else store.set_model_setting(*model, key, value) for key, value in values.items()]
         return self._out({'changed': any(self.write(write))})
+
+    def _checked_fallbacks(self, row, model, names) -> list:
+        """`names` where they may be the fallbacks of `model` on the host `row` (`fallbacks.check`); else refused in words."""
+        kind = provider_class(row['provider'])
+        try:
+            fallbacks.check(names, model, kind.capabilities.fallback_models, kind.label)
+            new = set(names) - set(fallbacks.kept(self.settings_store, row['id'], model))
+            if new:
+                context = self._needs_context()
+                listed = self._catalog(context.services.catalog.request_models, context.connection(row))
+                fallbacks.check_listed([name for name in names if name in new], [entry['name'] for entry in listed])
+        except SettingRefused as exc:
+            raise SettingRefusedError(str(exc), {'key': fallbacks.KEY}) from None
+        return names
 
     def _setting_write(self, job, key) -> bool:
         try:

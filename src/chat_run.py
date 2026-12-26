@@ -43,7 +43,7 @@ from typing import Optional
 import jsonschema
 from gi.repository import Gio
 
-from . import citations, pdf_text
+from . import citations, fallbacks, pdf_text
 from .artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from .context import estimate_context
 from .engine import events as ev
@@ -495,27 +495,59 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
     return host, connection, sees, details
 
 
-def with_sizes(app, connection, model, details, wire, values=None):
+def with_sizes(app, connection, model, details, wire, values=None, cancel=None):
     """(`wire` as it is sent to `model`, the sizes of context the settings hold for it, `agent.context.Sizes`): the one
     place a request to a chat model takes them from the settings, the one a person gave the model there
     (`given_context`, sent with it by `with_context`) and the one assumed where nobody says (`assumed_context`), which
     is never sent. `values` are the run's settings by key (`RunContext.settings`), needed where the sizes are measured
-    by (`window_of`)."""
+    by (`window_of`). The model's fallbacks are put into the wire here too (`_fallbacks`), in place of any it held, which
+    were another request's; the details of one the catalog does not hold are asked of the host, until `cancel` is set."""
     stores = app.storage.db
     sizes = contexts.Sizes(contexts.given_context(stores.settings, connection.host_id, model),
                            contexts.assumed_context(values))
-    return contexts.with_context(wire, details, _per_request(connection, details), sizes.given), sizes
+    wire = contexts.with_context(wire, details, _per_request(connection, details), sizes.given)
+    others = _fallbacks(app, connection, model, details, cancel)
+    return wire if wire.fallbacks == others else dataclasses.replace(wire, fallbacks=others), sizes
+
+
+def _fallbacks(app, connection, model, details, cancel) -> tuple:
+    """The fallbacks of `model` on `connection`'s host (`fallbacks.Fallback`), in order; none on a type that takes none.
+    One the host's list no longer names is left out where the list is known: OpenRouter refuses the whole request for a
+    name it does not know."""
+    most = connection.model_capabilities(details).fallback_models
+    stores = app.storage.db
+    settings = stores.settings
+    names = fallbacks.kept(settings, connection.host_id, model)[:most] if most else []
+    if not names:
+        return ()
+    catalog = app.services.catalog
+    listed = catalog.cached_list(connection, 'models')
+    made = []
+    for name in names:
+        if listed is not None and name not in listed:
+            continue
+        found = catalog.cached_details(connection, name)
+        if found is None:
+            try:
+                found = catalog.details(connection, name, cancel)
+            except (ProviderError, RequestCancelled, ValueError):
+                found = None  # not known: sent, and nothing is measured or priced by it
+        made.append(fallbacks.of(name, found, connection.model_capabilities(found),
+                                 contexts.given_context(settings, connection.host_id, name)))
+    return tuple(made)
 
 
 def _per_request(connection, details) -> bool:
     return bool(connection.model_capabilities(details).context_size)
 
 
-def window_of(connection, details, options, sizes, loaded=None) -> contexts.Window:
-    """The context the model of `details` has on `connection`'s host for a request sent `options`, with the settings'
+def window_of(connection, details, wire, sizes, loaded=None) -> contexts.Window:
+    """The context the model of `details` has on `connection`'s host for a request sent as `wire`, with the settings'
     `sizes` (`with_sizes`) and what the host says is `loaded` (`agent.context.window`): what the request's estimate
-    warns against, and what its calls' results are measured by (`types.Caller.context`, WP-278)."""
-    return contexts.window(details, options, _per_request(connection, details), loaded, sizes.given, sizes.assumed)
+    warns against, and what its calls' results are measured by (`types.Caller.context`, WP-278). It is the smallest of
+    the model's and of the fallbacks' the wire is sent with, any of which may answer."""
+    return contexts.window(details, wire.options, _per_request(connection, details), loaded, sizes.given, sizes.assumed,
+                           wire.sent_fallbacks())
 
 
 def reads_documents(connection, details):
@@ -1839,15 +1871,17 @@ def search_offered(app, context, connection, details, tools, caller):
                               host_search.most_searches(context.settings)), None) if allowed else (None, None)
 
 
-def reply_cost(details, usage, done):
+def reply_cost(details, usage, done, others=()):
     """What a reply cost in US dollars: what its host said on its last chunk `done` (`cost`), else its token `usage`
     at the prices its model's `details` list per token (`prompt`, `completion`, and `input_cache_read` for the input
     read from a cache and `input_cache_write` for the input written to one, where listed); None where neither says,
-    which is a cost not known, never a free one."""
+    which is a cost not known, never a free one. A reply that one of `others` gave (`WireOptions.fallbacks`, by the last
+    chunk's `answered_by`) is priced by that model's own details."""
     said = done.get('cost') if isinstance(done, dict) else None
     if type(said) in (int, float) and math.isfinite(said) and said >= 0:
         return float(said)
-    costs = prices(details)
+    answered = done.get('answered_by') if isinstance(done, dict) else None
+    costs = prices(next((each.details for each in others if each.model == answered), details))
     entry = usage[0] if isinstance(usage, list) and len(usage) == 1 else usage
     if not isinstance(entry, dict) or 'prompt' not in costs or 'completion' not in costs:
         return None
@@ -2147,11 +2181,11 @@ class ChatKind(RunKind):
             sending = dataclasses.replace(wire, tools=[*(wire.tools or []), *tools.wire_tools()] or None)
         # The model's context, its sizes of the settings read once for the stretch: every request of it is sent with
         # the one a person gave where the host takes it, and measured by the same.
-        wire, sizes = with_sizes(app, connection, model, details, wire, context.settings)
-        window = window_of(connection, details, wire.options, sizes)
+        wire, sizes = with_sizes(app, connection, model, details, wire, context.settings, cancel)
         # Fast and Reply Detail only for a model that has them.
         sending = dataclasses.replace(sending, options=wire.options, speed=sent_speed(wire.speed, details),
-                                      verbosity=sent_verbosity(wire.verbosity, details))
+                                      verbosity=sent_verbosity(wire.verbosity, details), fallbacks=wire.fallbacks)
+        window = window_of(connection, details, sending, sizes)
         caller = Caller(record['target']['hostId'], model, sees, window.limit)
         # Of a chat that was compacted, from its summary on.
         joined = connection.kind in summaries.JOINED
@@ -2230,7 +2264,7 @@ class ChatKind(RunKind):
         images = [row['id'] for row in files if not is_pdf_type(row['media_type'])]
         documents = [{'id': row['id'], 'pages': row['pages']} for row in files if is_pdf_type(row['media_type'])]
         _host, connection, sees, found = check_target(app, target, dataclasses.replace(wire, tools=offered), images, cancel)
-        wire, sizes = with_sizes(app, connection, target['model'], found, wire, values)
+        wire, sizes = with_sizes(app, connection, target['model'], found, wire, values, cancel)
         if host_search.NAME in tools.hosted() and connection.model_capabilities(found).web_search:
             offered = [host_search.entry(None, None, host_search.most_searches(values)), *(offered or [])]
         sending = dataclasses.replace(wire, tools=offered, speed=sent_speed(wire.speed, found),
@@ -2239,7 +2273,7 @@ class ChatKind(RunKind):
         said.append({'role': 'user', 'content': prompt, **({'images': images} if images else {}),
                      **({'documents': documents} if documents else {})})
         messages = prepare(app, reading, said, sending, None, sees, False, connection, target['model'],
-                           reads_documents(connection, found), window_of(connection, found, wire.options, sizes),
+                           reads_documents(connection, found), window_of(connection, found, sending, sizes),
                            self.texts, cancel)[0]
         return connection, lambda cancel: connection.count(
             model=target['model'], messages=messages, cancellable=cancel, tools=sending.tools,

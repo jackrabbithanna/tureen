@@ -622,13 +622,13 @@ def ready_writer(app, context, target, asked: WireOptions, spent, cancel) -> Any
     settings' size of context for it; `agent.summary.Unmade` where it cannot be asked (`chat_run.check_target`)."""
     try:
         _host, connection, _sees, details = check_target(app, target, asked, cancellable=cancel)
-        wire, sizes = with_sizes(app, connection, target['model'], details, asked, context.settings)
+        wire, sizes = with_sizes(app, connection, target['model'], details, asked, context.settings, cancel)
     except RequestCancelled:
         raise
     except (ValueError, ProviderError) as exc:
         return summaries.Unmade(str(exc) or _('Error occurred.'))
     return summaries.Writer(connection, target['model'], details, wire, sent_thinking(False, details), spent,
-                            window_of(connection, details, wire.options, sizes).limit)
+                            window_of(connection, details, wire, sizes).limit)
 
 
 def other_writer(app, context, target, spent, cancel) -> Any:
@@ -640,8 +640,7 @@ def other_writer(app, context, target, spent, cancel) -> Any:
     if by.limit is None:
         # Sent with no size of its own, a host that sets it per request would cut the older part and not say so.
         return summaries.Unmade(_('Its context is not known: give the model its Context Size in Manage Models.'))
-    most = by.details.get('max_completion_tokens') if isinstance(by.details, dict) else None
-    by.most = most if type(most) is int and most > 0 else None
+    by.most = contexts.most_written(by.details, by.wire.sent_fallbacks())
     return by
 
 
@@ -806,8 +805,9 @@ def capped(context, connection, wire, details, window) -> WireOptions:
     of `details` loaded with `window`, as its maximum output tokens (`num_predict`); with none where there is no
     cap."""
     takes = 'num_predict' not in connection.model_capabilities(details).left_out
-    cap = contexts.output_cap(context.settings.get(MAX_OUTPUT), window, details, takes,
-                              *contexts.auto_output(context.settings))
+    share, ceiling = contexts.auto_output(context.settings)
+    cap = contexts.output_cap(context.settings.get(MAX_OUTPUT), window, details, takes, share, ceiling,
+                              wire.sent_fallbacks())
     options = {key: value for key, value in (wire.options or {}).items() if key != 'num_predict'}
     if cap is not None:
         options['num_predict'] = cap
@@ -947,7 +947,7 @@ class _Stretch:
         # has loaded the model, what it is loaded with, where its details do not say (`agent.context`).
         self.lists_running = bool(able.running_models) and hasattr(connection, 'running')
         self.sizes = sizes  # the settings' sizes of context (`with_sizes`); `wire` is sent with the one given already
-        self.window = window_of(connection, details, wire.options, sizes)
+        self.window = window_of(connection, details, wire, sizes)
         self.output = (wire.options or {}).get('num_predict') or 0
         self.first = context.first
         self.asked_loaded = False
@@ -1454,7 +1454,7 @@ class AgentKind(RunKind):
         (`providers.sent_speed`) and the Reply Detail (`providers.sent_verbosity`) the record asks for, each where the
         model has it.
         `wire` holds the context size the person gave the model already, one of `sizes` (`chat_run.with_sizes`)."""
-        window = window_of(connection, details, wire.options, sizes)
+        window = window_of(connection, details, wire, sizes)
         return replace(capped(context, connection, wire, details, window),
                        thinking=sent_thinking(context.request.get('thinking'), details),
                        speed=sent_speed(context.request.get('speed'), details),
@@ -1733,7 +1733,7 @@ class AgentKind(RunKind):
         not_asked = ev.tureen_metadata(asked=False) if fresh else None
         try:
             host, connection, sees, details = check_target(self.app, target, wire, images, cancel, documents)
-            wire, sizes = with_sizes(self.app, connection, target['model'], details, wire, context.settings)
+            wire, sizes = with_sizes(self.app, connection, target['model'], details, wire, context.settings, cancel)
             wire = self._sending(context, connection, wire, details, sizes)
             connection.check(wire, host, target['model'], details)
             if connection.capabilities.cache_hour:
@@ -2024,7 +2024,7 @@ class AgentKind(RunKind):
             # The context learned after the run's first request: the cap is worked out again for it, and the wire
             # and the measure follow, before the request is estimated.
             stretch.asked_loaded = True
-            stretch.window = window_of(stretch.connection, stretch.details, stretch.wire.options, stretch.sizes,
+            stretch.window = window_of(stretch.connection, stretch.details, stretch.wire, stretch.sizes,
                                        _loaded(stretch.connection, stretch.model, cancel))
             stretch.wire = capped(context, stretch.connection, stretch.wire, stretch.details, stretch.window)
             stretch.output = (stretch.wire.options or {}).get('num_predict') or 0
@@ -2387,7 +2387,7 @@ class AgentKind(RunKind):
             return given
         reply, piece, done = given
         metrics, usage, figures = reply_figures(stretch.connection.kind, stretch.model, reply, done)
-        cost = reply_cost(stretch.details, usage, done)
+        cost = reply_cost(stretch.details, usage, done, stretch.wire.fallbacks)
         # What it cost is the stretch's at once, before its reply's end: a stop that comes now keeps it.
         stretch.spent.replied(usage, figures, cost)
         context.spent(stretch.spent.usage(), stretch.spent.metadata())

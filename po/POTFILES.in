@@ -88,6 +88,7 @@ src/export.py
 src/mcp/client.py
 src/mcp/client_http.py
 src/mcp/server.py
+src/fallbacks.py
 src/flatpak.py
 src/mcp_import.py
 src/mcp_servers.py
@@ -184,6 +185,7 @@ src/widgets/decision_view.py
 src/widgets/image_results.py
 src/widgets/image_settings.py
 src/widgets/image_view.py
+src/widgets/fallback_rows.py
 src/widgets/feedback.py
 src/widgets/json_view.py
 src/widgets/knowledge_common.py

@@ -163,14 +163,19 @@ def _region(value: Any) -> str:
     return region_words(value)
 
 
+def _dollars(value: Any) -> str:
+    return _('None') if value is None else f'${value:g}'
+
+
 def _host_fields() -> dict:
-    from .records import keep_nothing_title, no_training_title
+    from .records import keep_nothing_title, max_input_title, max_output_title, no_training_title
     return {'shortName': (_('Short name'), _plain), 'url': (_('Server address'), _plain),
             'isDefault': (_('Default Host'), _plain), 'paid': (_('Paid'), _plain),
             'refusalFallback': (_('Let another model answer a declined request'), _plain),
             'cacheHour': (_('Keep an Agent Run’s Cache for an Hour'), _plain),
             'keepNothing': (keep_nothing_title(), _plain), 'noTraining': (no_training_title(), _plain),
-            'region': (_('Region'), _region)}
+            'region': (_('Region'), _region), 'maxInputPrice': (max_input_title(), _dollars),
+            'maxOutputPrice': (max_output_title(), _dollars)}
 
 
 def _server_fields() -> dict:

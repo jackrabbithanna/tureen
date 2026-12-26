@@ -36,6 +36,9 @@ Where the host's type counts a request before it is sent (`Capabilities.exact_co
 counted on a run's first request with a picture or a PDF and wherever it reaches the share it is warned of from; the count
 is then what the request holds (`Fullness.counted_by`), and may be less than the estimate, which nothing else here is.
 
+Where the host may ask another model in this one's place (its fallbacks, step 16, WP-353, `fallbacks`), the context and
+the most it writes are the smallest of the model's and of those the request is sent with.
+
 A request whose estimate and the reply's cap pass it is not sent, unless it is only assumed; one that reaches the
 share `agent.near_full_share` of it (`near_share`) is warned of, once each time it crosses.
 
@@ -167,13 +170,26 @@ def _parameter(details: Any, name: str) -> Optional[int]:
 
 
 def window(details: Any, options: Optional[dict] = None, per_request: bool = False,
-           loaded: Any = None, given: Optional[int] = None, assumed: Optional[int] = None) -> Window:
+           loaded: Any = None, given: Optional[int] = None, assumed: Optional[int] = None,
+           fallbacks: Iterable[Any] = ()) -> Window:
     """The context a model is loaded with (see the module): the request's own `num_ctx` (`options`); for a host that
     sets it per request (`per_request`), the size the host says it is loaded with (`loaded`), else the `num_ctx` of
     its parameters, else not known; elsewhere what its details say. The size a person gave the model (`given`,
     `given_context`) comes after the request's own `num_ctx`: per request it is the size the request is sent with
     (`with_context`), elsewhere it only lowers what the details say, or stands where they say nothing; and there, with
-    none given, it is `assumed` (`assumed_context`). Never more than the most it takes."""
+    none given, it is `assumed` (`assumed_context`). Never more than the most it takes. With `fallbacks`
+    (`fallbacks.Fallback`, those the request is sent with, `WireOptions.sent_fallbacks`), any of which may answer it, the
+    smallest of its context and theirs: one whose context is not known does not lower it."""
+    found = _own_window(details, options, per_request, loaded, given, assumed)
+    for each in fallbacks:
+        if each.window.limit and (not found.limit or each.window.limit < found.limit):
+            found = Window(each.window.limit, found.most, each.window.source)
+    return found
+
+
+def _own_window(details: Any, options: Optional[dict], per_request: bool, loaded: Any, given: Optional[int],
+                assumed: Optional[int]) -> Window:
+    """`window` of the model alone."""
     table = details if isinstance(details, dict) else {}
     most = _size(table.get('context_length')) or _size(table.get('max_context_length'))
     asked = _size((options or {}).get('num_ctx'))
@@ -241,14 +257,22 @@ def with_context(wire: Any, details: Any, per_request: bool, given: Optional[int
     return replace(wire, options=dict(wire.options or {}, num_ctx=window(details, None, True, given=given).limit))
 
 
+def most_written(details: Any, fallbacks: Iterable[Any] = ()) -> Optional[int]:
+    """The most tokens the model of `details`, and each of its `fallbacks`, writes in a reply; None where not known."""
+    known = [_size(each.get('max_completion_tokens')) for each in (details, *(each.details for each in fallbacks))
+             if isinstance(each, dict)]
+    return min((size for size in known if size), default=None)
+
+
 def output_cap(setting: Any, window: Window, details: Any, takes: bool, share: int = DEFAULT_AUTO_OUTPUT_SHARE,
-               ceiling: int = DEFAULT_AUTO_OUTPUT_MOST) -> Optional[int]:
+               ceiling: int = DEFAULT_AUTO_OUTPUT_MOST, fallbacks: Iterable[Any] = ()) -> Optional[int]:
     """The output cap a request is sent with (see the module), None for none: `setting` is `agent.max_output_tokens`,
     `window` the context the model is loaded with, `details` its details, `takes` whether the host and the model take
-    a cap at all; `share` and `ceiling` are the automatic cap's (`auto_output`)."""
+    a cap at all; `share` and `ceiling` are the automatic cap's (`auto_output`). With `fallbacks`, as `window` takes them,
+    the most the model writes is the least of its and theirs, where known."""
     if not takes or setting == 0:
         return None
-    most = _size(details.get('max_completion_tokens')) if isinstance(details, dict) else None
+    most = most_written(details, fallbacks)
     if type(setting) is int and setting > 0:
         return min(setting, most) if most else setting
     known = [size for size in (most, max(1, window.limit * share // 100) if window.limit else None) if size]
@@ -345,5 +369,5 @@ def measure(messages: Iterable[dict], tools: Optional[list], limit: Optional[int
 __all__ = ['ASSUMED', 'AUTO_RESULT', 'AUTO_SHARE', 'CONTEXT_LEAST', 'CONTEXT_MOST', 'FLAT_OUTPUT',
            'FRAME_TOKENS', 'Fullness', 'HOST', 'IMAGE_TOKENS', 'KEY', 'PERSON', 'REQUEST',
            'RESULT_BYTES_PER_TOKEN', 'RESULT_FLOOR', 'SIZE', 'Sizes', 'UNKNOWN_RESULT', 'Window', 'assumed_context',
-           'auto_output', 'before', 'check_size', 'estimate', 'given_context', 'given_size', 'measure', 'near_share',
-           'output_cap', 'pages', 'ratio', 'result_tokens', 'was_near', 'window', 'with_context']
+           'auto_output', 'before', 'check_size', 'estimate', 'given_context', 'given_size', 'measure', 'most_written',
+           'near_share', 'output_cap', 'pages', 'ratio', 'result_tokens', 'was_near', 'window', 'with_context']

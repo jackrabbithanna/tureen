@@ -21,7 +21,11 @@ def _host(row) -> Dict[str, Any]:
         # the region its model runs in (None for any), where its type can say so (WP-352).
         "keep_nothing": bool(row["keep_nothing"]),
         "no_training": bool(row["no_training"]),
-        "region": row["region"] or None
+        "region": row["region"] or None,
+        # The most US dollars a million input and a million output tokens of a chat model may cost, None for no ceiling
+        # (WP-353).
+        "max_input_price": row["max_input_price"],
+        "max_output_price": row["max_output_price"]
     }
 
 

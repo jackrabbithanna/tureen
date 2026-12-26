@@ -455,7 +455,7 @@ class ConversationKind(RunKind):
             # Once the conversation has begun, a host that cannot be had now is asked again, as a failed turn is.
             return self._retry(context, said, error)
         # Each participant with the context size its model was given, and the context its estimates warn against.
-        sized = [self._sized(context, settings, connection) for settings, connection in zip(participants, connections)]
+        sized = [self._sized(context, settings, connection, cancel) for settings, connection in zip(participants, connections)]
         names = names_of(record)
         usages: list = []  # what this stretch's turns used
         while True:
@@ -478,11 +478,11 @@ class ConversationKind(RunKind):
             if error is not None:
                 return self._retry(context, said, error)
 
-    def _sized(self, context, settings, connection) -> tuple:
+    def _sized(self, context, settings, connection, cancel) -> tuple:
         model = settings.target.model
         details = self.app.services.catalog.cached_details(connection, model)
-        wire, sizes = with_sizes(self.app, connection, model, details, settings.wire, context.settings)
-        return replace(settings, wire=wire), window_of(connection, details, wire.options, sizes)
+        wire, sizes = with_sizes(self.app, connection, model, details, settings.wire, context.settings, cancel)
+        return replace(settings, wire=wire), window_of(connection, details, wire, sizes)
 
     @staticmethod
     def _steered(context, said):

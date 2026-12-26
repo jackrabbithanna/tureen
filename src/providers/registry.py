@@ -41,7 +41,10 @@ class ProviderRegistry:
                                                     cache_hour=bool(host.get('cache_hour', False)),
                                                     keep_nothing=bool(host.get('keep_nothing', False)),
                                                     no_training=bool(host.get('no_training', False)),
-                                                    region=host.get('region') or None)
+                                                    region=host.get('region') or None,
+                                                    max_input_price=host.get('max_input_price'),
+                                                    max_output_price=host.get('max_output_price'),
+                                                    host_name=host.get('name') or '')
 
     def ollama_at(self, url):
         """An Ollama server known only by its URL, such as a stored embedding host."""

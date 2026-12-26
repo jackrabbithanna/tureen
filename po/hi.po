@@ -881,6 +881,132 @@ msgstr "मॉडल कहाँ चलता है। क्षेत्र �
 msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
 msgstr "सर्वर के क्षेत्र ({0}) में कोई एंडपॉइंट नहीं: इसे भेजे गए अनुरोध अस्वीकार होंगे"
 
+#: src/cli/settings.py:78
+msgid "Set a model of the same host that a gateway may ask in this one’s place; up to three, given in order. none removes them"
+msgstr "उसी होस्ट का ऐसा मॉडल तय करें जिससे गेटवे इस मॉडल की जगह पूछ सके; क्रम से अधिकतम तीन। none उन्हें हटाता है"
+
+#: src/cli/settings.py:189 src/widgets/fallback_rows.py:32
+msgid "Fallback Models"
+msgstr "वैकल्पिक मॉडल"
+
+#: src/fallbacks.py:55
+#, python-brace-format
+msgid "A host of the type {type} takes no fallback models."
+msgstr "{type} प्रकार का सर्वर वैकल्पिक मॉडल नहीं लेता।"
+
+#: src/fallbacks.py:57
+#, python-brace-format
+msgid "A model may have at most {0} fallback models."
+msgstr "किसी मॉडल के अधिकतम {0} वैकल्पिक मॉडल हो सकते हैं।"
+
+#: src/fallbacks.py:59
+#, python-brace-format
+msgid "{0} cannot be its own fallback."
+msgstr "{0} अपना ही वैकल्पिक मॉडल नहीं हो सकता।"
+
+#: src/fallbacks.py:62
+#, python-brace-format
+msgid "{0} is among the fallback models twice."
+msgstr "{0} वैकल्पिक मॉडलों में दो बार है।"
+
+#: src/fallbacks.py:70
+#, python-brace-format
+msgid "{0} is not a chat model of this host."
+msgstr "{0} इस सर्वर का चैट मॉडल नहीं है।"
+
+#: src/fallbacks.py:86
+#, python-brace-format
+msgid "{0} is no longer listed by the host: requests are sent without it."
+msgstr "{0} अब सर्वर की सूची में नहीं है: अनुरोध इसके बिना भेजे जाते हैं।"
+
+#: src/fallbacks.py:91
+#, python-brace-format
+msgid "{0} is paid, and comes after a free model: a request may then cost."
+msgstr "{0} सशुल्क है और एक मुफ़्त मॉडल के बाद आता है: तब अनुरोध की लागत लग सकती है।"
+
+#: src/fallbacks.py:94
+#, python-brace-format
+msgid "{0} costs more than this model: ${1} / ${2} per 1M tokens."
+msgstr "{0} इस मॉडल से महँगा है: ${1} / ${2} प्रति 10 लाख टोकन।"
+
+#: src/fallbacks.py:97
+#, python-brace-format
+msgid "{0} takes no tools: a request with tools, as an agent’s are, is sent without it."
+msgstr "{0} टूल नहीं लेता: टूल वाला अनुरोध, जैसे एजेंट के होते हैं, इसके बिना भेजा जाता है।"
+
+#: src/fallbacks.py:100
+#, python-brace-format
+msgid "{0} has a smaller context than this model: {1} tokens."
+msgstr "{0} का कॉन्टेक्स्ट इस मॉडल से छोटा है: {1} टोकन।"
+
+#: src/host_manager.py:34
+msgid "No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are not held to it. Leave both empty for no ceiling."
+msgstr "चैट मॉडल का कोई अनुरोध ऐसे प्रदाता को नहीं भेजा जाता जिसकी प्रति टोकन दर इससे अधिक हो। सीमा दर पर लागू होती है, रन की कुल लागत पर नहीं; मुफ़्त मॉडल हमेशा इसके भीतर होता है; और चित्र, एम्बेडिंग तथा निर्णय इसके अधीन नहीं हैं। कोई सीमा न रखने के लिए दोनों को खाली छोड़ें।"
+
+#: src/records.py:47
+msgid "Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling."
+msgstr "मूल्य सीमा का हर अंक 0 से अधिक अमेरिकी डॉलर की संख्या है; कोई सीमा न रखने के लिए इसे खाली छोड़ें।"
+
+#: src/providers/base.py:481
+#, python-brace-format
+msgid "A host of the type {type} takes no price ceiling."
+msgstr "{type} प्रकार का सर्वर मूल्य सीमा नहीं लेता।"
+
+#: src/providers/openrouter.py:190
+#, python-brace-format
+msgid "No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose another model, or change the ceiling: open Manage hosts and edit {host}."
+msgstr "इस मॉडल का कोई प्रदाता होस्ट {host} की मूल्य सीमा के भीतर नहीं है: {ceiling}। कोई दूसरा मॉडल चुनें, या सीमा बदलें: “होस्ट प्रबंधित करें” खोलें और {host} को संपादित करें।"
+
+#: src/providers/openrouter.py:200
+#, python-brace-format
+msgid "{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every request that names it. Open Manage models and take it out of the Fallback Models of {model}."
+msgstr "{model} का वैकल्पिक मॉडल {fallback} अब OpenRouter पर नहीं है, और वह इसका नाम लेने वाले हर अनुरोध को अस्वीकार करता है। “मॉडल प्रबंधित करें” खोलें और इसे {model} के वैकल्पिक मॉडलों से हटाएँ।"
+
+#: src/records.py:41
+msgid "Most per 1M Input Tokens (US dollars)"
+msgstr "प्रति 10 लाख इनपुट टोकन अधिकतम (अमेरिकी डॉलर)"
+
+#: src/records.py:46
+msgid "Most per 1M Output Tokens (US dollars)"
+msgstr "प्रति 10 लाख आउटपुट टोकन अधिकतम (अमेरिकी डॉलर)"
+
+#. Translators: the most a million input tokens may cost, in US dollars.
+#: src/records.py:68
+#, python-brace-format
+msgid "${0} input per 1M tokens"
+msgstr "इनपुट ${0} प्रति 10 लाख टोकन"
+
+#. Translators: the most a million output tokens may cost, in US dollars.
+#: src/records.py:71
+#, python-brace-format
+msgid "${0} output per 1M tokens"
+msgstr "आउटपुट ${0} प्रति 10 लाख टोकन"
+
+#: src/records.py:72
+#, python-brace-format
+msgid "${0} input and ${1} output per 1M tokens"
+msgstr "इनपुट ${0} और आउटपुट ${1} प्रति 10 लाख टोकन"
+
+#: src/widgets/fallback_rows.py:33
+msgid "Where this model cannot answer, the gateway asks these in order. The reply says which model gave it, and costs what that one costs."
+msgstr "जहाँ यह मॉडल उत्तर नहीं दे सकता, गेटवे इनसे क्रम से पूछता है। उत्तर बताता है कि किस मॉडल ने दिया, और उसकी लागत उसी मॉडल की होती है।"
+
+#. Translators: {0} is the place of a fallback model in the order they are asked: 1, 2 or 3.
+#: src/widgets/fallback_rows.py:43
+#, python-brace-format
+msgid "Fallback {0}"
+msgstr "विकल्प {0}"
+
+#: src/widgets/fallback_rows.py:96
+#, python-brace-format
+msgid "A request to this model is held to {0} tokens, the smallest context among it and its fallbacks."
+msgstr "इस मॉडल का अनुरोध {0} टोकन तक सीमित है, जो इसके और इसके वैकल्पिक मॉडलों में सबसे छोटा कॉन्टेक्स्ट है।"
+
+#: src/model_summary.py:100
+#, python-brace-format
+msgid "Over the host’s price ceiling ({0}): requests to it will be refused"
+msgstr "सर्वर की मूल्य सीमा ({0}) से ऊपर: इसे भेजे गए अनुरोध अस्वीकार होंगे"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "होस्ट संपादित करें"
@@ -9764,26 +9890,17 @@ msgstr "सत्र लिखे जाने से पहले रोक द
 msgid "List, read, export and import the settings"
 msgstr "सेटिंग्स सूचीबद्ध करें, पढ़ें, निर्यात और आयात करें"
 
-#: src/cli/settings.py
-msgid ""
-"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
-"context size, which tureen settings model sets."
-msgstr ""
-"Tureen की सेटिंग्स। इन्हें Tureen की विंडो में बदला जाता है, सिवाय मॉडल के "
-"कॉन्टेक्स्ट के आकार के, जिसे tureen settings model तय करता है।"
+#: src/cli/settings.py:51
+msgid "Tureen’s settings. They are changed in Tureen’s window, but for a model’s context size and its fallback models, which tureen settings model sets."
+msgstr "Tureen की सेटिंग्स। इन्हें Tureen की विंडो में बदला जाता है, सिवाय मॉडल के कॉन्टेक्स्ट के आकार और उसके वैकल्पिक मॉडलों के, जिन्हें tureen settings model तय करता है।"
 
-#: src/cli/settings.py
-msgid "Read a model’s own settings, or set its context size"
-msgstr "किसी मॉडल की अपनी सेटिंग्स पढ़ें, या उसके कॉन्टेक्स्ट का आकार तय करें"
+#: src/cli/settings.py:67
+msgid "Read a model’s own settings, or set its context size or fallbacks"
+msgstr "किसी मॉडल की अपनी सेटिंग्स पढ़ें, या उसके कॉन्टेक्स्ट का आकार या वैकल्पिक मॉडल तय करें"
 
-#: src/cli/settings.py
-msgid ""
-"Print a model’s own settings: its context size, where you gave it one, and "
-"its edit format. The model is not looked for on its host, which may be off."
-msgstr ""
-"किसी मॉडल की अपनी सेटिंग्स दिखाएँ: उसके कॉन्टेक्स्ट का आकार, अगर आपने दिया "
-"हो, और उसका संपादन प्रारूप। मॉडल को उसके होस्ट पर नहीं खोजा जाता, जो बंद हो "
-"सकता है।"
+#: src/cli/settings.py:68
+msgid "Print a model’s own settings: its context size, where you gave it one, its edit format, and its fallback models. The model is not looked for on its host, which may be off."
+msgstr "किसी मॉडल की अपनी सेटिंग्स दिखाएँ: उसके कॉन्टेक्स्ट का आकार, अगर आपने दिया हो, उसका संपादन प्रारूप, और उसके वैकल्पिक मॉडल। मॉडल को उसके होस्ट पर नहीं खोजा जाता, जो बंद हो सकता है।"
 
 #: src/cli/settings.py
 msgid "Set the model’s context size first, in tokens; none removes it"

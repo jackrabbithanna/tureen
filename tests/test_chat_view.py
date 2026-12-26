@@ -36,6 +36,7 @@ from src.knowledge import DEFAULT_RAG
 from src.model_manager import ModelDetailsView
 from src.providers import PROVIDERS, Capabilities, OllamaProvider, ProviderError, RequestCancelled
 from src.providers.openai_platform import OpenAIProvider
+from src.records import WireOptions
 from src.runtime import Runtime
 from src import window as window_module
 from src.widgets import chat_view
@@ -946,6 +947,34 @@ class ChatViewTests(ViewCase):
         self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'contextSize': None})
         self.context.directory.model_settings_changed(host['id'], 'test')
         self.meter(tab, 'server default', never=('Explicit context', 'the host reports'))
+
+    def test_the_estimate_goes_by_the_smallest_context_among_the_model_s_fallbacks(self):
+        details = {'test': {'capabilities': ['completion', 'tools'], 'context_length': 90000},
+                   'two': {'capabilities': ['completion', 'tools'], 'context_length': 50000},
+                   'three': {'capabilities': ['completion'], 'context_length': 1300}}
+        self.stack.enter_context(provider_patch('list_models', return_value=list(details)))
+        self.stack.enter_context(provider_patch('show_model', side_effect=lambda host, name, **kwargs: details[name]))
+        self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', dataclasses.replace(
+            OllamaProvider.capabilities, context_size=False, running_models=False, fallback_models=3)))
+        self.context.directory.load()
+        host = self.storage.get_all_hosts()[0]
+        self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'fallbacks': ['two', 'three']})
+        _window, tab = self.window()
+        tab.context_expander.set_expanded(True)
+        self.type(tab, 'word ' * 1000)
+        self.meter(tab, 'Context the host reports: 1300', 'of this context')
+        # A request with tools is sent without the one that takes none.
+        for tools, limit in ((None, 1300), ([{'type': 'function'}], 50000)):
+            _latest, size = tab._measured('word', WireOptions(tools=tools), (), None)
+            self.assertEqual(size['capacity'], limit)
+        # A fallback's own size, given on its page, counts as the model's own does.
+        self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'two', 'contextSize': 1100})
+        self.context.directory.model_settings_changed(host['id'], 'two')
+        self.type(tab, 'word ' * 1001)
+        self.meter(tab, 'Context size you gave this model: 1100')
+        self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'fallbacks': []})
+        self.context.directory.model_settings_changed(host['id'], 'test')
+        self.meter(tab, 'Context the host reports: 90000', never=('of this context',))
 
     def test_on_a_host_that_reports_nothing_the_size_is_read_as_the_tab_opens_and_not_sent(self):
         self.stack.enter_context(provider_patch('list_models', return_value=['test', 'two']))

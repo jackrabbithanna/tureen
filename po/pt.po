@@ -890,6 +890,132 @@ msgstr "Onde o modelo é executado. O Vercel continua a receber o pedido no loca
 msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
 msgstr "Sem ponto de acesso na região do servidor ({0}): os pedidos serão recusados"
 
+#: src/cli/settings.py:78
+msgid "Set a model of the same host that a gateway may ask in this one’s place; up to three, given in order. none removes them"
+msgstr "Definir um modelo do mesmo host que um gateway pode consultar em vez deste; até três, dados por ordem. none remove-os"
+
+#: src/cli/settings.py:189 src/widgets/fallback_rows.py:32
+msgid "Fallback Models"
+msgstr "Modelos de reserva"
+
+#: src/fallbacks.py:55
+#, python-brace-format
+msgid "A host of the type {type} takes no fallback models."
+msgstr "Um servidor do tipo {type} não aceita modelos de reserva."
+
+#: src/fallbacks.py:57
+#, python-brace-format
+msgid "A model may have at most {0} fallback models."
+msgstr "Um modelo pode ter no máximo {0} modelos de reserva."
+
+#: src/fallbacks.py:59
+#, python-brace-format
+msgid "{0} cannot be its own fallback."
+msgstr "{0} não pode ser o seu próprio modelo de reserva."
+
+#: src/fallbacks.py:62
+#, python-brace-format
+msgid "{0} is among the fallback models twice."
+msgstr "{0} está duas vezes entre os modelos de reserva."
+
+#: src/fallbacks.py:70
+#, python-brace-format
+msgid "{0} is not a chat model of this host."
+msgstr "{0} não é um modelo de conversa deste servidor."
+
+#: src/fallbacks.py:86
+#, python-brace-format
+msgid "{0} is no longer listed by the host: requests are sent without it."
+msgstr "{0} já não está na lista do servidor: os pedidos são enviados sem ele."
+
+#: src/fallbacks.py:91
+#, python-brace-format
+msgid "{0} is paid, and comes after a free model: a request may then cost."
+msgstr "{0} é pago e vem depois de um modelo gratuito: um pedido pode então custar."
+
+#: src/fallbacks.py:94
+#, python-brace-format
+msgid "{0} costs more than this model: ${1} / ${2} per 1M tokens."
+msgstr "{0} custa mais do que este modelo: ${1} / ${2} por 1 M de tokens."
+
+#: src/fallbacks.py:97
+#, python-brace-format
+msgid "{0} takes no tools: a request with tools, as an agent’s are, is sent without it."
+msgstr "{0} não aceita ferramentas: um pedido com ferramentas, como os de um agente, é enviado sem ele."
+
+#: src/fallbacks.py:100
+#, python-brace-format
+msgid "{0} has a smaller context than this model: {1} tokens."
+msgstr "{0} tem um contexto menor do que este modelo: {1} tokens."
+
+#: src/host_manager.py:34
+msgid "No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are not held to it. Leave both empty for no ceiling."
+msgstr "Nenhum pedido a um modelo de conversa é enviado a um fornecedor com um preço por token mais alto. O limite aplica-se a esse preço, não ao custo total de uma execução; um modelo gratuito está sempre dentro dele; e as imagens, os embeddings e as decisões não lhe estão sujeitos. Deixe ambos vazios para não haver limite de preço."
+
+#: src/records.py:47
+msgid "Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling."
+msgstr "Cada valor do limite de preço é um número de dólares americanos superior a 0; deixe-o vazio para não haver limite."
+
+#: src/providers/base.py:481
+#, python-brace-format
+msgid "A host of the type {type} takes no price ceiling."
+msgstr "Um servidor do tipo {type} não aceita um limite de preço."
+
+#: src/providers/openrouter.py:190
+#, python-brace-format
+msgid "No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose another model, or change the ceiling: open Manage hosts and edit {host}."
+msgstr "Nenhum fornecedor deste modelo está dentro do limite de preço do servidor {host}: {ceiling}. Escolha outro modelo ou altere o limite: abra «Gerir servidores» e edite {host}."
+
+#: src/providers/openrouter.py:200
+#, python-brace-format
+msgid "{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every request that names it. Open Manage models and take it out of the Fallback Models of {model}."
+msgstr "{fallback}, um modelo de reserva de {model}, já não existe no OpenRouter, que recusa todos os pedidos que o indiquem. Abra «Gerir modelos» e retire-o dos modelos de reserva de {model}."
+
+#: src/records.py:41
+msgid "Most per 1M Input Tokens (US dollars)"
+msgstr "Máximo por 1 M de tokens de entrada (dólares americanos)"
+
+#: src/records.py:46
+msgid "Most per 1M Output Tokens (US dollars)"
+msgstr "Máximo por 1 M de tokens de saída (dólares americanos)"
+
+#. Translators: the most a million input tokens may cost, in US dollars.
+#: src/records.py:68
+#, python-brace-format
+msgid "${0} input per 1M tokens"
+msgstr "${0} de entrada por 1 M de tokens"
+
+#. Translators: the most a million output tokens may cost, in US dollars.
+#: src/records.py:71
+#, python-brace-format
+msgid "${0} output per 1M tokens"
+msgstr "${0} de saída por 1 M de tokens"
+
+#: src/records.py:72
+#, python-brace-format
+msgid "${0} input and ${1} output per 1M tokens"
+msgstr "${0} de entrada e ${1} de saída por 1 M de tokens"
+
+#: src/widgets/fallback_rows.py:33
+msgid "Where this model cannot answer, the gateway asks these in order. The reply says which model gave it, and costs what that one costs."
+msgstr "Quando este modelo não consegue responder, o gateway consulta estes por ordem. A resposta diz que modelo a deu e custa o que esse modelo custa."
+
+#. Translators: {0} is the place of a fallback model in the order they are asked: 1, 2 or 3.
+#: src/widgets/fallback_rows.py:43
+#, python-brace-format
+msgid "Fallback {0}"
+msgstr "Modelo de reserva {0}"
+
+#: src/widgets/fallback_rows.py:96
+#, python-brace-format
+msgid "A request to this model is held to {0} tokens, the smallest context among it and its fallbacks."
+msgstr "Um pedido a este modelo é limitado a {0} tokens, o contexto mais pequeno entre ele e os seus modelos de reserva."
+
+#: src/model_summary.py:100
+#, python-brace-format
+msgid "Over the host’s price ceiling ({0}): requests to it will be refused"
+msgstr "Acima do limite de preço do servidor ({0}): os pedidos serão recusados"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "Editar servidor"
@@ -9825,27 +9951,17 @@ msgstr "Parado antes de a sessão ser escrita."
 msgid "List, read, export and import the settings"
 msgstr "Listar, ler, exportar e importar as definições"
 
-#: src/cli/settings.py
-msgid ""
-"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
-"context size, which tureen settings model sets."
-msgstr ""
-"As definições do Tureen. São alteradas na janela do Tureen, exceto o "
-"tamanho do contexto de um modelo, que tureen settings model define."
+#: src/cli/settings.py:51
+msgid "Tureen’s settings. They are changed in Tureen’s window, but for a model’s context size and its fallback models, which tureen settings model sets."
+msgstr "As definições do Tureen. São alteradas na janela do Tureen, exceto o tamanho do contexto de um modelo e os seus modelos de reserva, que tureen settings model define."
 
-#: src/cli/settings.py
-msgid "Read a model’s own settings, or set its context size"
-msgstr ""
-"Ler as definições próprias de um modelo ou definir o seu tamanho do contexto"
+#: src/cli/settings.py:67
+msgid "Read a model’s own settings, or set its context size or fallbacks"
+msgstr "Ler as definições próprias de um modelo ou definir o seu tamanho do contexto ou os seus modelos de reserva"
 
-#: src/cli/settings.py
-msgid ""
-"Print a model’s own settings: its context size, where you gave it one, and "
-"its edit format. The model is not looked for on its host, which may be off."
-msgstr ""
-"Mostrar as definições próprias de um modelo: o tamanho do contexto, se lhe "
-"deu um, e o formato de edição. O modelo não é procurado no seu host, que "
-"pode estar desligado."
+#: src/cli/settings.py:68
+msgid "Print a model’s own settings: its context size, where you gave it one, its edit format, and its fallback models. The model is not looked for on its host, which may be off."
+msgstr "Mostrar as definições próprias de um modelo: o tamanho do contexto, se lhe deu um, o formato de edição e os modelos de reserva. O modelo não é procurado no seu host, que pode estar desligado."
 
 #: src/cli/settings.py
 msgid "Set the model’s context size first, in tokens; none removes it"

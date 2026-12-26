@@ -1193,7 +1193,7 @@ class GenerateText(_AsksAModel):
         if images and sees is False:
             return ToolResult(error=f'{who} cannot see images, so it cannot be sent '
                                     f'{_plural(len(images), "image")}.', host=host_id, model=model)
-        wire, _sizes = chat_run.with_sizes(self.app, connection, model, details, wire)
+        wire, _sizes = chat_run.with_sizes(self.app, connection, model, details, wire, cancel=cancel)
         user: dict = {'role': 'user', 'content': args['prompt']}
         if images:
             user['images'] = images
@@ -1222,7 +1222,8 @@ class GenerateText(_AsksAModel):
                 return self.stopped(host, model, ctx)
             return self.failed(host, model, exc, ctx=ctx)
         usage = chat_run._usage(connection.kind, model, {key: done[key] for key in METRIC_KEYS if key in done})
-        figures: dict = dict(host=host_id, model=model, usage=usage, cost=chat_run.reply_cost(details, usage, done),
+        cost = chat_run.reply_cost(details, usage, done, wire.fallbacks)
+        figures: dict = dict(host=host_id, model=model, usage=usage, cost=cost,
                              elapsed_seconds=time.monotonic() - began)
         if not text.strip() and done.get('done_reason') == 'length':
             spent = ', having spent them on reasoning' if thought else ''
@@ -1235,6 +1236,10 @@ class GenerateText(_AsksAModel):
         except Exception as exc:
             return self.unkept(host, exc, ctx=ctx, **figures)
         stored = f', stored as {handle}' if handle else ''
+        answered = done.get('answered_by')
+        if answered:  # another model of the host gave the reply, not the one named
+            said += f' in place of {model}'
+        by = answered or model
         if schema is None:
             if len(text) <= SHOWN:
                 shown = text
@@ -1243,7 +1248,7 @@ class GenerateText(_AsksAModel):
                     'the rest is not stored)'
                 shown = text[:SHOWN] + f'\n… (cut here; {whole}'
             return ToolResult(artifact=handle, content=[{'type': 'text', 'text': text}],
-                              summary=f'{model} on {named} replied{said}{stored}:\n{shown}', **figures)
+                              summary=f'{by} on {named} replied{said}{stored}:\n{shown}', **figures)
         checked = validate_response(text, schema, chat_run.COMPLETE)
         if checked['status'] != 'valid':
             if checked['status'] == 'invalid_json':
@@ -1260,7 +1265,7 @@ class GenerateText(_AsksAModel):
         value = parse_json(text)
         structured = value if isinstance(value, dict) else {'value': value}
         return ToolResult(artifact=handle, content=[{'type': 'text', 'text': text}], structured=_plain(structured),
-                          summary=f'{model} on {named} replied{said} with JSON that matches the schema{stored}.',
+                          summary=f'{by} on {named} replied{said} with JSON that matches the schema{stored}.',
                           **figures)
 
 

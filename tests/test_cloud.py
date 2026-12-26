@@ -157,7 +157,8 @@ class CloudStorageTests(CloudStorageFixture, unittest.TestCase):
         self.assertEqual(upgraded.get_all_hosts(), [dict(id='old-host', name='Desk', hostname='http://localhost:11434',
                                                          provider='ollama', credential_id=None, default=True,
                                                          refusal_fallback=True, cache_hour=False,
-                                                         keep_nothing=False, no_training=False, region=None)])
+                                                         keep_nothing=False, no_training=False, region=None,
+                                                         max_input_price=None, max_output_price=None)])
         with upgraded.db._get_conn() as conn:
             self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
         self.assertIsNotNone(upgraded.db.backup_path)
@@ -1098,7 +1099,8 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         self.select(dialog, 'openrouter')
         self.assertIn('only to prevent abuse, unless your OpenRouter account', rows[0].get_subtitle())
         self.assertIn('A free model that trains on requests is then refused', rows[1].get_subtitle())
-        self.assertEqual(dialog.routing, {'keepNothing': False, 'noTraining': False})
+        self.assertEqual(dialog.routing, {'keepNothing': False, 'noTraining': False, 'maxInputPrice': None,
+                                          'maxOutputPrice': None})
         self.select(dialog, 'vercel')
         self.assertIn('a paid plan or bought credits', rows[0].get_subtitle())
         self.assertIn('at the place nearest you, whatever the region', rows[2].get_subtitle())
@@ -1141,6 +1143,49 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         host = self.storage.get_host(host['id'])
         self.assertEqual((host['keep_nothing'], host['region']), (False, None))
         manager.force_close()
+
+    def test_a_price_ceiling_is_shown_for_openrouter_alone_checked_saved_and_removed(self):
+        # WP-353: below the switches, with what it holds and does not; a figure that is none keeps the host from saving.
+        manager = HostManagerDialog(self.context)
+        manager.present(self.window)
+        self.addCleanup(manager.force_close)
+        dialog = self.edit(manager)
+        rows = (dialog.max_input_row, dialog.max_output_row)
+        for kind in PROVIDERS:
+            with self.subTest(kind=kind):
+                self.select(dialog, kind)
+                self.assertEqual({part.get_visible() for part in (*rows, dialog.ceiling_words)}, {kind == 'openrouter'})
+        self.assertIs(dialog.region_row.get_next_sibling(), rows[0])
+        self.assertIs(dialog.routing_list.get_next_sibling(), dialog.ceiling_words)
+        for words in ('not what a run costs in all', 'a free model is always within it', 'pictures, embeddings and decisions'):
+            self.assertIn(words, dialog.ceiling_words.get_text())
+        self.assertTrue(dialog.ceiling_words.get_wrap())
+        dialog.name_entry.set_text('Router')
+        dialog.api_key_entry.set_text('test-secret')
+        self.select(dialog, 'openrouter')
+        for text in ('0', '-1', 'cheap', '.', '1.2.3', 'nan', '1e3'):
+            with self.subTest(text=text):
+                rows[0].set_text(text)
+                self.assertFalse(dialog.get_response_enabled('save'))
+                self.assertIn('a number of US dollars over 0', dialog.validation_error.get_text())
+        # Another type's save does not go by what stands in a row it does not show, and what was typed is still there.
+        self.select(dialog, 'vercel')
+        self.assertTrue(dialog.get_response_enabled('save'))
+        self.select(dialog, 'openrouter')
+        self.assertEqual((rows[0].get_text(), dialog.get_response_enabled('save')), ('1e3', False))
+        rows[0].set_text(' $0,25 ')
+        self.assertTrue(dialog.get_response_enabled('save'))
+        dialog.save_button.emit('clicked')
+        pump_until(lambda: any(h['name'] == 'Router' for h in self.storage.get_all_hosts()) and not dialog.busy)
+        host = next(h for h in self.storage.get_all_hosts() if h['name'] == 'Router')
+        self.assertEqual((host['max_input_price'], host['max_output_price']), (0.25, None))
+        dialog = self.edit(manager, host)
+        self.assertEqual((dialog.max_input_row.get_text(), dialog.max_output_row.get_text()), ('0.25', ''))
+        dialog.max_input_row.set_text('')
+        dialog.max_output_row.set_text('3')
+        dialog.save_button.emit('clicked')
+        pump_until(lambda: self.storage.get_host(host['id'])['max_output_price'] == 3 and not dialog.busy)
+        self.assertIsNone(self.storage.get_host(host['id'])['max_input_price'])
 
     def test_optional_key_is_saved_kept_and_removed_through_the_editor(self):
         manager = HostManagerDialog(self.context)

@@ -316,7 +316,7 @@ class TableTests(ImportCase):
                                  {'hosts': [{**studio, 'shortName': 'studio', 'url': 'http://127.0.0.1:8',
                                              'isDefault': False, 'paid': False, 'refusalFallback': True,
                                              'cacheHour': False, 'keepNothing': False, 'noTraining': False,
-                                             'region': None}],
+                                             'region': None, 'maxInputPrice': None, 'maxOutputPrice': None}],
                                   'rules': [document['rules'][0]]}.get(member, []))
                 self.assertEqual([entry for entry in before[member] if entry not in after[member]], [])
         allowed = {entry['profile']: entry['models'] for entry in after['allowedModels']}

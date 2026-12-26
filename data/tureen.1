@@ -716,7 +716,7 @@ It also takes the run options.
 .SS "tureen settings list"
 .SS "tureen settings get KEY"
 List the settings, or read one: each one's key, its value, where the value comes from, and what it is.
-Settings are changed in Tureen's window, but for a model's context size.
+Settings are changed in Tureen's window, but for a model's context size and its fallback models.
 .TP
 .BI \-\-profile " PROFILE"
 The values a profile gets:
@@ -729,9 +729,9 @@ or
 .PP
 .BR \-\-json .
 .SS "tureen settings model \-\-model NAME"
-Print a model's own settings: its context size, where you gave it one, and its edit format.
+Print a model's own settings: its context size, where you gave it one, its edit format, and its fallback models.
 The model is not looked for on its host, which may be off.
-A command Tureen's agent started may read them and not set the size.
+A command Tureen's agent started may read them and set none.
 .TP
 .BI \-\-host " NAME"
 The model's host, by its name or its short name; the default host without it.
@@ -745,6 +745,13 @@ Set its context size first, a whole number of tokens from 1024 to 100000000;
 removes it.
 On Ollama the size is sent with each request; on any other host it tells Tureen what to reckon with, never more than
 the host reports.
+.TP
+.BI \-\-fallback " NAME"
+Set a chat model of the same host that a gateway (OpenRouter, the Vercel AI Gateway) may ask in this one's place.
+Give it once for each, up to three, in the order they are asked;
+.B none
+removes them.
+The host's list is read for a name not kept already.
 .PP
 .BR \-\-json .
 .SS "tureen settings export"

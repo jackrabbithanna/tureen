@@ -85,6 +85,8 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'sessions/deleteAll': DELETE_ALL_SECONDS,
             'sessions/countTokens': HOST_CALL_SECONDS,
             'hosts/test': HOST_CALL_SECONDS, 'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
+            # A fallback model new to a model's own settings is looked for on its host.
+            'modelSettings/set': HOST_CALL_SECONDS,
             'models/get': HOST_CALL_SECONDS, 'models/running': HOST_CALL_SECONDS,
             'models/unload': HOST_SECONDS + WRITE_SECONDS + CALL_SECONDS,
             'models/delete': HOST_SECONDS + WRITE_SECONDS + CALL_SECONDS, 'hosts/add': KEYRING_SECONDS,

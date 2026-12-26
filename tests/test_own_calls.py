@@ -776,7 +776,7 @@ class AccessTests(test_engine.EngineCase):
         self.assertEqual(client.revert_changes({'runId': 'none'}), {'reverted': [], 'changedSince': [], 'refused': []})
         client.set_model_settings({'hostId': 'a41d', 'model': 'one', 'editFormat': 'block'})
         self.assertEqual(client.get_model_settings({'hostId': 'a41d', 'model': 'one'}),
-                         {'editFormat': 'block', 'layer': 'model', 'contextSize': None})
+                         {'editFormat': 'block', 'layer': 'model', 'contextSize': None, 'fallbacks': []})
         client.delete_all_sessions({})
         until(lambda: len(notices) >= 2, WAIT)
         self.assertEqual(self.answers(client)['sessions/get'], 'ok')

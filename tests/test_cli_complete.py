@@ -520,8 +520,10 @@ class BashTests(unittest.TestCase):
 
     def test_a_model_s_settings_complete_their_options_and_the_word_that_removes_the_size(self):
         replies, asked = self.complete(['tureen', 'settings', 'model', '-'],
-                                       ['tureen', 'settings', 'model', '--context-size', ''])
-        self.assertEqual(replies, [['-h', '--help', '--host', '--model', '--context-size', '--json'], ['none']])
+                                       ['tureen', 'settings', 'model', '--context-size', ''],
+                                       ['tureen', 'settings', 'model', '--fallback', ''])
+        self.assertEqual(replies, [['-h', '--help', '--host', '--model', '--context-size', '--fallback', '--json'],
+                                   ['none'], ['none']])
         self.assertEqual(asked, [])
 
 

@@ -9,7 +9,7 @@ from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
 from ..image_generation import image_parameters
-from ..records import FAST, VERBOSITIES, keep_nothing_title, no_training_title
+from ..records import FAST, VERBOSITIES, ceiling_refused, is_ceiling, keep_nothing_title, no_training_title
 from .transport import ProviderError, RequestCancelled, Transport
 
 
@@ -58,6 +58,13 @@ class Capabilities:
     # The regions the host may be told to run a model in (`Provider.region`), by the names its API gives them
     # (`region_words`); empty where it takes none.
     regions: tuple = ()
+    # The host may be told the most a provider may charge for a chat model's tokens (`Provider.max_input_price`,
+    # `Provider.max_output_price`).
+    price_ceiling: bool = False
+    # The most other models of the host a request to a chat model may name, to be asked in order where it cannot answer
+    # (`fallbacks`); 0 where the type takes none. `chat` then takes `fallbacks`, their names, which no other type's is given,
+    # and its last chunk names the one that answered (`answered_by`).
+    fallback_models: int = 0
     # The host searches the web for a model that says it can (`supports(details, 'web_search')`), offered as a tool of
     # the type `WEB_SEARCH` among the request's tools (`host_search`); the searches come back on the last chunk.
     web_search: bool = False
@@ -447,8 +454,8 @@ def decision_capabilities(capabilities, details):
 
 def routing_refusal(kind, given):
     """Why a host of the provider type `kind` cannot be given what `given` holds of a gateway's fields, by their names in
-    a call and in the settings file (`keepNothing`, `noTraining`, `region`): (the field, the words), or None. Off, and
-    any region, are every type's."""
+    a call and in the settings file (`keepNothing`, `noTraining`, `region`, `maxInputPrice`, `maxOutputPrice`): (the
+    field, the words), or None. Off, any region and no ceiling are every type's."""
     offered = kind.capabilities
     for name, title in (('keepNothing', keep_nothing_title), ('noTraining', no_training_title)):
         if given.get(name) and not offered.privacy_switches:
@@ -459,6 +466,12 @@ def routing_refusal(kind, given):
     if region and region not in offered.regions:
         return 'region', _('A host of the type {type} has no region “{region}”. It has: {regions}.').format(
             type=_(kind.label), region=region, regions=', '.join(offered.regions))
+    for name in ('maxInputPrice', 'maxOutputPrice'):
+        price = given.get(name)
+        if price is not None and not offered.price_ceiling:
+            return name, _('A host of the type {type} takes no price ceiling.').format(type=_(kind.label))
+        if price is not None and not is_ceiling(price):
+            return name, ceiling_refused()
     return None
 
 
@@ -501,6 +514,12 @@ class Provider:
     keep_nothing: bool = field(default=False, compare=False)
     no_training: bool = field(default=False, compare=False)
     region: str | None = field(default=None, compare=False)
+    # The most US dollars a million input tokens and a million output tokens of a chat model may cost, for a type whose
+    # capabilities say `price_ceiling`, None for no ceiling (`hosts.max_input_price`, `hosts.max_output_price`); and the
+    # host's name, for the words of a refusal for it.
+    max_input_price: float | None = field(default=None, compare=False)
+    max_output_price: float | None = field(default=None, compare=False)
+    host_name: str = field(default='', compare=False)
 
     kind = ''
     capabilities = Capabilities()

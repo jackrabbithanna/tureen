@@ -19,6 +19,7 @@ from typing import Any, NamedTuple, Optional
 from . import settings_policy
 from .allowed_entries import merged
 from .providers.registry import provider_class
+from .records import is_ceiling
 from .settings_descriptors import (PROFILES, LooserValue, MalformedSettings, NotOverridable, NotPerProfile, SettingRefused,
                                    validate)
 from .settings_registry import default_registry
@@ -726,6 +727,15 @@ class SettingsDatabase(Repository):
         if region is not None and not (isinstance(region, str) and region):
             raise ValueError('region is a name or None')
         return self._set_routing(host_id, 'region', region)
+
+    def set_price_ceiling(self, host_id, part, price):
+        """Record the most US dollars a million tokens of a chat model may cost on the host, of `part`, 'input' or 'output';
+        None for no ceiling."""
+        if part not in ('input', 'output'):
+            raise ValueError('part is input or output')
+        if price is not None and not is_ceiling(price):
+            raise ValueError('a price is a number over 0 or None')
+        return self._set_routing(host_id, f'max_{part}_price', None if price is None else float(price))
 
     def _set_routing(self, host_id, column, stored):
         def work(conn):

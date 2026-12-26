@@ -57,7 +57,9 @@ class ModelTests(Catalog, KeyChecks, unittest.TestCase):
         models = self.provider().list_models()
         self.assertEqual(self.server.received[-1], ('/api/v1/models', None, None))
         self.assertEqual([model['name'] for model in models], LISTED)
-        self.assertEqual(models[2], {'name': EFFORTS, 'digest': fingerprint('thinkingmachines/inkling-2-mini-20261120')})
+        self.assertEqual(models[2], {
+            'name': EFFORTS, 'digest': fingerprint('thinkingmachines/inkling-2-mini-20261120'),
+            'pricing': self.entry(EFFORTS)['pricing']})
         # Text beside another kind of output is still a chat model; no text is not.
         self.assertEqual(self.entry(AUDIO)['architecture']['output_modalities'], ['text', 'audio'])
         self.entry(AUDIO)['architecture']['output_modalities'] = ['audio']
@@ -151,7 +153,7 @@ class ModelTests(Catalog, KeyChecks, unittest.TestCase):
         provider = self.provider()
         self.assertEqual(provider.model_tag(NEMOTRON), provider.list_embedding_models()[1])
         self.assertEqual(provider.model_tag(COHERE)['digest'], fingerprint('cohere/embed-5-fast-20261029'))
-        self.assertEqual(provider.model_tag(EFFORTS), provider.list_models()[2])
+        self.assertEqual(provider.model_tag(EFFORTS)['digest'], provider.list_models()[2]['digest'])
         self.assertEqual(provider.model_tag(FREE)['digest'], fingerprint(self.entry(FREE)['canonical_slug']))
         for unknown in ('gone', NEMOTRON.removesuffix(':free'), AUDIO + ':free'):
             with self.subTest(model=unknown):
@@ -266,7 +268,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'logprobs',
                                    'thinking_text', 'sampling_extras', 'decisions', 'decision_images',
                                    'decision_boxes', 'image_generation', 'image_references', 'image_embeddings',
-                                   'documents', 'privacy_switches'})
+                                   'documents', 'privacy_switches', 'price_ceiling'})
         self.assertEqual(cls(cls.fixed_url)._address('/embeddings/models'),
                          'https://openrouter.ai/api/v1/embeddings/models')
         self.assertEqual(caps.options_notice, '')

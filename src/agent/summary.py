@@ -822,7 +822,9 @@ def ask(app, context, by: Writer, messages: list, size: int, cancel) -> Any:
     if 'num_predict' not in connection.model_capabilities(by.details).left_out:
         options['num_predict'] = size
     wire = replace(by.wire, options=options, tools=None, format=None, logprobs=False, top_logprobs=None,
-                   thinking=by.thinking, speed=None, verbosity=None)
+                   thinking=by.thinking, speed=None, verbosity=None,
+                   # Those `by.limit` was measured with: beside a run's tools, not those that take none.
+                   fallbacks=by.wire.sent_fallbacks())
     by.asked_at = by.asked_at or time.monotonic()
     asking(context, by.spent, by.asked_at, {'historyImagesOmitted': None})
     written: list = []
@@ -837,7 +839,7 @@ def ask(app, context, by: Writer, messages: list, size: int, cancel) -> Any:
         return ''.join(written), {}, str(exc) or _('Error occurred.'), too_long(exc, connection.kind)
     written.append(piece[0])
     usage = usage_of(connection.kind, model, done)
-    cost = reply_cost(by.details, usage, done)
+    cost = reply_cost(by.details, usage, done, by.wire.fallbacks)
     by.spent.ran(([usage] if usage else None, cost))
     context.spent(by.spent.usage(), by.spent.metadata())
     return ''.join(written), {'usage': [usage] if usage else None,

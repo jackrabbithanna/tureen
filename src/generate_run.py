@@ -119,7 +119,7 @@ class GenerateKind(RunKind):
             return context.fail(_('Error occurred.'), 'artifact', metadata=not_asked)
         except (ValueError, ProviderError) as exc:
             return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
-        wire, _sizes = with_sizes(self.app, connection, record['target']['model'], details, wire)
+        wire, _sizes = with_sizes(self.app, connection, record['target']['model'], details, wire, cancel=cancel)
         prompt = ''.join(part['text'] for part in parts if 'text' in part)
         # The host is asked from here: a stop before it says anything closes the run with how long it was asked.
         asked_at = time.monotonic()

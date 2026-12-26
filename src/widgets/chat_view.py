@@ -47,7 +47,7 @@ import logging
 import uuid
 from types import SimpleNamespace
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
-from .. import chat_run, citations, generate_run, pdf_text, run_words
+from .. import chat_run, citations, fallbacks, generate_run, pdf_text, run_words
 from ..agent import context as contexts
 from ..artifact_ids import URL_PREFIX
 from ..bubbles import AiBubble
@@ -663,6 +663,9 @@ class ChatTab(Gtk.Box):
         # (`agent.assumed_context`), None until it is read (`_read_assumed`), and the percent of the context from which
         # the estimate warns (`agent.near_full_share`), read with it.
         self._size_of, self._size = None, None
+        # The models the host may ask in its place (`fallbacks.Fallback`), read with the size: a draft is measured by the
+        # smallest context among them.
+        self._others: tuple = ()
         self._assumed, self._near = None, DEFAULT_NEAR_FULL
         # Whether the chat has Autocompact on, None until it is read (`_read_assumed`). For the line above Compact…: its
         # timer and the count of what was asked for it; the messages the next one follows, as last read, None since a run
@@ -752,7 +755,9 @@ class ChatTab(Gtk.Box):
         self.chat_input.model_dropdown.connect('notify::selected', self._model_changed)
         self.connect('map', lambda *args: (self._read_size(), self._read_assumed()))  # a command may have changed them
         self._sizes_heard = context.directory.connect(
-            'model_settings', lambda *model: self._read_size() if model == self._size_of else None)
+            'model_settings', lambda host, model: self._read_size()
+            if self._size_of and host == self._size_of[0]
+            and model in (self._size_of[1], *(each.model for each in self._others)) else None)
         self._assumed_heard = context.directory.connect(
             'settings', lambda keys: self._read_assumed()
             if {ASSUMED_CONTEXT, NEAR_FULL, CHAT_AUTOCOMPACT} & set(keys) else None)
@@ -849,28 +854,41 @@ class ChatTab(Gtk.Box):
         return (host['id'], model) if host and model else None
 
     def _read_size(self):
-        """Read the context size the person gave the composer's model (`modelSettings/get`), on a worker: as another
-        model is chosen, as the tab is shown, and once this window changed the model's settings. Until it has come the
-        estimate is as with none; one that changed makes the estimate shown again."""
+        """Read the context size the person gave the composer's model and its fallbacks (`modelSettings/get`), with what
+        the host says of each of these, on a worker: as another model is chosen, as the tab is shown, and once this
+        window changed the settings of one of them. Until it has come the estimate is as with none; one that changed
+        makes the estimate shown again."""
         chosen = self._chosen_model()
         if chosen != self._size_of:
-            self._size_of, self._size = chosen, None
+            self._size_of, self._size, self._others = chosen, None, ()
         if chosen is None or self.closing or self._disposed:
             return
 
-        def deliver(size):
-            if chosen == self._size_of and size != self._size and not self._disposed and not self.closing:
-                self._size = size
+        capabilities = self.context.directory.capabilities(self.options_panel.get_selected_host())
+
+        def deliver(size, others):
+            if (chosen == self._size_of and (size, others) != (self._size, self._others) and not self._disposed
+                    and not self.closing):
+                self._size, self._others = size, others
                 self.editor.update_context()
                 self._offer_changed()
             return False
 
         def work():
             try:
-                size = self.engine.get_model_settings({'hostId': chosen[0], 'model': chosen[1]})['contextSize']
+                kept = self.engine.get_model_settings({'hostId': chosen[0], 'model': chosen[1]})
             except Exception:
                 return  # not known: as with none
-            GLib.idle_add(deliver, size)
+            GLib.idle_add(deliver, kept['contextSize'], tuple(map(other, kept['fallbacks'])))
+
+        def other(name):
+            details = size = None
+            try:
+                size = self.engine.get_model_settings({'hostId': chosen[0], 'model': name})['contextSize']
+                details = self.engine.get_model({'hostId': chosen[0], 'model': name}).get('details')
+            except Exception:
+                pass  # not known: the estimate is not lowered by it
+            return fallbacks.of(name, details, capabilities, size)
         self._submit(work)
 
     def _read_assumed(self):
@@ -2463,7 +2481,8 @@ class ChatTab(Gtk.Box):
         # host is still asked what the model takes.
         window = contexts.window(self.chat_input.model_details, wire.options, self.context.directory.capabilities(
             self.options_panel.get_selected_host()).context_size, given=self._size,
-            assumed=None if self.chat_input.capabilities_loading else self._assumed)
+            assumed=None if self.chat_input.capabilities_loading else self._assumed,
+            fallbacks=dataclasses.replace(wire, fallbacks=self._others).sent_fallbacks())
         return latest, {'page_tokens': figure, 'capacity': window.limit, 'source': window.source, 'near': self._near}
 
     def _read_history(self, session):

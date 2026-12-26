@@ -157,14 +157,15 @@ class CallTests(test_own_calls.OwnCase):
 
     def test_it_is_set_read_changed_and_removed_beside_the_edit_format(self):
         get, change = self.engine.get_model_settings, self.engine.set_model_settings
-        self.assertEqual(get(self.MODEL), {'editFormat': 'tool', 'layer': None, 'contextSize': None})
+        self.assertEqual(get(self.MODEL), {'editFormat': 'tool', 'layer': None, 'contextSize': None, 'fallbacks': []})
         self.assertEqual(change({**self.MODEL, 'contextSize': 32768}), {'changed': True})
         self.assertEqual(change({**self.MODEL, 'contextSize': 32768}), {'changed': False})
-        self.assertEqual(get(self.MODEL), {'editFormat': 'tool', 'layer': None, 'contextSize': 32768})
+        self.assertEqual(get(self.MODEL), {'editFormat': 'tool', 'layer': None, 'contextSize': 32768,
+                                           'fallbacks': []})
         self.assertIsNone(get({'hostId': 'a41d', 'model': 'two'})['contextSize'])
         self.assertIsNone(get({'hostId': 'b52e', 'model': 'one'})['contextSize'])
         self.assertEqual(change({**self.MODEL, 'contextSize': None, 'editFormat': 'block'}), {'changed': True})
-        self.assertEqual(get(self.MODEL), {'editFormat': 'block', 'layer': 'model', 'contextSize': None})
+        self.assertEqual(get(self.MODEL), {'editFormat': 'block', 'layer': 'model', 'contextSize': None, 'fallbacks': []})
         self.assertIsNone(self.db.settings.model_setting('a41d', 'one', contexts.KEY))
         self.assertEqual(change({**self.MODEL, 'contextSize': None}), {'changed': False})
 

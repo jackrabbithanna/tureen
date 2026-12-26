@@ -467,8 +467,10 @@ class DeadlineTests(ClientCase):
         # SkillsMP's token goes to the keyring, and a search there has half a minute.
         self.assertEqual(found.pop('skillsmp/setToken'), client_module.KEYRING_SECONDS)
         self.assertEqual(found.pop('skillsmp/search'), 45.0)
+        # A model's settings: a fallback model new to them is looked for on the model's host.
+        self.assertEqual(found.pop('modelSettings/set'), client_module.HOST_CALL_SECONDS)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 104)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
+        self.assertEqual(len(found), 103)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
         # tools/list, models/resolve, the roles' 3, the allowed models' 2, the recipes' 6, the saved agents' 5, the
         # skills' 3 beside their removal, a fetch of one from GitHub and a check for updates (jobs), a preview of an import and its letting go,
         # the servers' 2 reads, and their test (a job: the call returns at once), accept, setTool and log, the granted folders' 4, the workspace's

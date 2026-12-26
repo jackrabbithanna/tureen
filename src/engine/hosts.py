@@ -14,6 +14,7 @@ An address may hold a user and password (`http://user:pass@host`). The engine ke
 host record a call returns has them removed from `url` (`public_url`), says so (`urlHasCredentials`), and only the
 window reads the whole address, with `hosts/address`, to show it in the host editor."""
 import concurrent.futures
+import functools
 import threading
 import time
 from concurrent.futures import TimeoutError as FutureTimeout
@@ -115,6 +116,7 @@ class HostCalls(own.Part):
                 'cacheHour': bool(row.get('cache_hour', False)),
                 'keepNothing': bool(row.get('keep_nothing', False)), 'noTraining': bool(row.get('no_training', False)),
                 'region': row.get('region') or None,
+                'maxInputPrice': row.get('max_input_price'), 'maxOutputPrice': row.get('max_output_price'),
                 'hasKey': bool(row['credential_id']) or session, 'keyForSessionOnly': session}
         if with_capabilities:
             try:
@@ -163,8 +165,8 @@ class HostCalls(own.Part):
 
     def list_hosts(self, params: Any = None) -> dict:
         """`hosts/list`: every host (`id`, `name`, `shortName`, `provider`, `url`, `isDefault`, `paid`,
-        `refusalFallback`, `cacheHour`, `keepNothing`, `noTraining`, `region`, `hasKey`, `keyForSessionOnly`), the
-        keyring's state, and every type a host may be, in the order the editor offers."""
+        `refusalFallback`, `cacheHour`, `keepNothing`, `noTraining`, `region`, `maxInputPrice`, `maxOutputPrice`,
+        `hasKey`, `keyForSessionOnly`), the keyring's state, and every type a host may be, in the order the editor offers."""
         own.params('hosts/list', self._in(params or {}))
         hosts = [self._host_record(row) for row in self.storage.get_all_hosts()]
         return self._out({'hosts': hosts, 'keyring': self.storage.credentials.keyring,
@@ -250,8 +252,8 @@ class HostCalls(own.Part):
         return bool(kind and (kind.requires_key or kind.key_optional))
 
     def _check_routing(self, provider, params):
-        """Refuse a gateway's switch or region given to a host whose type does not have it, before anything of the host
-        is written. A type not known is refused as the host is saved."""
+        """Refuse a gateway's switch, region or price ceiling given to a host whose type does not have it, before anything
+        of the host         is written. A type not known is refused as the host is saved."""
         kind = self._type_of(provider)
         found = routing_refusal(kind, params) if kind else None
         if found is not None:
@@ -312,22 +314,29 @@ class HostCalls(own.Part):
         return self._host_row(host_id)
 
     def _set_routing(self, host_id, params):
-        """Set what `params` gives of a gateway's switches and its region; of a host whose type does not have them, as one
-        given another type may not, what was kept goes back to off, and to any region."""
+        """Set what `params` gives of a gateway's switches, its region and its price ceiling; of a host whose type does not
+        have them, as one given another type may not, what was kept goes back to off, to any region and to no ceiling."""
         settings, row = self.settings_store, self._host_row(host_id)
         kind = self._type_of(row['provider'])
-        given = {name: params[name] for name in ('keepNothing', 'noTraining', 'region') if name in params}
+        prices = (('maxInputPrice', 'input'), ('maxOutputPrice', 'output'))
+        given = {name: params[name] for name in ('keepNothing', 'noTraining', 'region', 'maxInputPrice', 'maxOutputPrice')
+                 if name in params}
         if kind is not None and not kind.capabilities.privacy_switches:
             given.update({name: False for name, column in (('keepNothing', 'keep_nothing'), ('noTraining', 'no_training'))
                           if row.get(column)})
         if kind is not None and row.get('region') and not kind.capabilities.regions:
             given['region'] = None
+        if kind is not None and not kind.capabilities.price_ceiling:
+            given.update({name: None for name, part in prices if row.get(f'max_{part}_price') is not None})
         if 'keepNothing' in given:
             self.write(lambda: settings.set_keep_nothing(host_id, given['keepNothing']))
         if 'noTraining' in given:
             self.write(lambda: settings.set_no_training(host_id, given['noTraining']))
         if 'region' in given:
             self.write(lambda: settings.set_region(host_id, given['region'] or None))
+        for name, part in prices:
+            if name in given:
+                self.write(functools.partial(settings.set_price_ceiling, host_id, part, given[name]))
 
     def _hosts_changed(self, host_id=None):
         """The store's hook: a host record changed, here or by a write made straight to the store."""

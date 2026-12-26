@@ -831,6 +831,132 @@ msgstr "モデルが実行される場所です。地域にかかわらず、Ver
 msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
 msgstr "サーバーの地域 ({0}) にエンドポイントがありません。リクエストは拒否されます"
 
+#: src/cli/settings.py:78
+msgid "Set a model of the same host that a gateway may ask in this one’s place; up to three, given in order. none removes them"
+msgstr "このモデルの代わりにゲートウェイが問い合わせてよい、同じホストのモデルを設定します。順番に3つまで指定できます。none で削除します"
+
+#: src/cli/settings.py:189 src/widgets/fallback_rows.py:32
+msgid "Fallback Models"
+msgstr "代替モデル"
+
+#: src/fallbacks.py:55
+#, python-brace-format
+msgid "A host of the type {type} takes no fallback models."
+msgstr "種類が {type} のサーバーは代替モデルを指定できません。"
+
+#: src/fallbacks.py:57
+#, python-brace-format
+msgid "A model may have at most {0} fallback models."
+msgstr "1つのモデルに指定できる代替モデルは最大 {0} 個です。"
+
+#: src/fallbacks.py:59
+#, python-brace-format
+msgid "{0} cannot be its own fallback."
+msgstr "{0} を自分自身の代替モデルにはできません。"
+
+#: src/fallbacks.py:62
+#, python-brace-format
+msgid "{0} is among the fallback models twice."
+msgstr "{0} が代替モデルに2回含まれています。"
+
+#: src/fallbacks.py:70
+#, python-brace-format
+msgid "{0} is not a chat model of this host."
+msgstr "{0} はこのサーバーのチャットモデルではありません。"
+
+#: src/fallbacks.py:86
+#, python-brace-format
+msgid "{0} is no longer listed by the host: requests are sent without it."
+msgstr "{0} はサーバーの一覧にもうありません。リクエストはこのモデルなしで送信されます。"
+
+#: src/fallbacks.py:91
+#, python-brace-format
+msgid "{0} is paid, and comes after a free model: a request may then cost."
+msgstr "{0} は有料で、無料モデルの後に置かれています。リクエストに費用がかかることがあります。"
+
+#: src/fallbacks.py:94
+#, python-brace-format
+msgid "{0} costs more than this model: ${1} / ${2} per 1M tokens."
+msgstr "{0} はこのモデルより高額です: 100万トークンあたり ${1} / ${2}。"
+
+#: src/fallbacks.py:97
+#, python-brace-format
+msgid "{0} takes no tools: a request with tools, as an agent’s are, is sent without it."
+msgstr "{0} はツールに対応していません。エージェントのリクエストのようにツールを含むリクエストは、このモデルなしで送信されます。"
+
+#: src/fallbacks.py:100
+#, python-brace-format
+msgid "{0} has a smaller context than this model: {1} tokens."
+msgstr "{0} のコンテキストはこのモデルより小さいです: {1} トークン。"
+
+#: src/host_manager.py:34
+msgid "No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are not held to it. Leave both empty for no ceiling."
+msgstr "チャットモデルへのリクエストは、トークン単価がこれより高いプロバイダーには送信されません。上限は単価に対するもので、実行全体の費用に対するものではありません。無料モデルは常に上限内です。画像、埋め込み、判定には適用されません。上限を設けない場合は両方とも空欄にしてください。"
+
+#: src/records.py:47
+msgid "Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling."
+msgstr "価格上限の各値は0より大きい米ドルの数値です。上限を設けない場合は空欄にしてください。"
+
+#: src/providers/base.py:481
+#, python-brace-format
+msgid "A host of the type {type} takes no price ceiling."
+msgstr "種類が {type} のサーバーは価格上限を指定できません。"
+
+#: src/providers/openrouter.py:190
+#, python-brace-format
+msgid "No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose another model, or change the ceiling: open Manage hosts and edit {host}."
+msgstr "このモデルのプロバイダーに、ホスト {host} の価格上限（{ceiling}）に収まるものがありません。別のモデルを選ぶか、上限を変更してください。変更するには「ホストを管理」を開いて {host} を編集します。"
+
+#: src/providers/openrouter.py:200
+#, python-brace-format
+msgid "{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every request that names it. Open Manage models and take it out of the Fallback Models of {model}."
+msgstr "{model} の代替モデル {fallback} は OpenRouter にもうなく、OpenRouter はこの名前を含むリクエストをすべて拒否します。「モデルを管理」を開き、{model} の代替モデルから外してください。"
+
+#: src/records.py:41
+msgid "Most per 1M Input Tokens (US dollars)"
+msgstr "入力100万トークンあたりの上限（米ドル）"
+
+#: src/records.py:46
+msgid "Most per 1M Output Tokens (US dollars)"
+msgstr "出力100万トークンあたりの上限（米ドル）"
+
+#. Translators: the most a million input tokens may cost, in US dollars.
+#: src/records.py:68
+#, python-brace-format
+msgid "${0} input per 1M tokens"
+msgstr "100万トークンあたり入力 ${0}"
+
+#. Translators: the most a million output tokens may cost, in US dollars.
+#: src/records.py:71
+#, python-brace-format
+msgid "${0} output per 1M tokens"
+msgstr "100万トークンあたり出力 ${0}"
+
+#: src/records.py:72
+#, python-brace-format
+msgid "${0} input and ${1} output per 1M tokens"
+msgstr "100万トークンあたり入力 ${0}、出力 ${1}"
+
+#: src/widgets/fallback_rows.py:33
+msgid "Where this model cannot answer, the gateway asks these in order. The reply says which model gave it, and costs what that one costs."
+msgstr "このモデルが応答できないとき、ゲートウェイはこれらに順番に問い合わせます。応答にはどのモデルが答えたかが示され、費用はそのモデルのものになります。"
+
+#. Translators: {0} is the place of a fallback model in the order they are asked: 1, 2 or 3.
+#: src/widgets/fallback_rows.py:43
+#, python-brace-format
+msgid "Fallback {0}"
+msgstr "代替モデル {0}"
+
+#: src/widgets/fallback_rows.py:96
+#, python-brace-format
+msgid "A request to this model is held to {0} tokens, the smallest context among it and its fallbacks."
+msgstr "このモデルへのリクエストは {0} トークンに制限されます。このモデルと代替モデルのうち最も小さいコンテキストです。"
+
+#: src/model_summary.py:100
+#, python-brace-format
+msgid "Over the host’s price ceiling ({0}): requests to it will be refused"
+msgstr "サーバーの価格上限 ({0}) を超えています。リクエストは拒否されます"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "ホストを編集"
@@ -9595,24 +9721,17 @@ msgstr "セッションを書き出す前に停止しました。"
 msgid "List, read, export and import the settings"
 msgstr "設定の一覧、読み取り、エクスポート、インポート"
 
-#: src/cli/settings.py
-msgid ""
-"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
-"context size, which tureen settings model sets."
-msgstr ""
-"Tureen の設定です。設定は Tureen のウィンドウで変更します。ただし、モデルのコンテキストサイズは tureen settings "
-"model で設定します。"
+#: src/cli/settings.py:51
+msgid "Tureen’s settings. They are changed in Tureen’s window, but for a model’s context size and its fallback models, which tureen settings model sets."
+msgstr "Tureen の設定です。設定は Tureen のウィンドウで変更します。ただし、モデルのコンテキストサイズと代替モデルは tureen settings model で設定します。"
 
-#: src/cli/settings.py
-msgid "Read a model’s own settings, or set its context size"
-msgstr "モデル自身の設定を表示、またはコンテキストサイズを設定"
+#: src/cli/settings.py:67
+msgid "Read a model’s own settings, or set its context size or fallbacks"
+msgstr "モデル自身の設定を表示、またはコンテキストサイズや代替モデルを設定"
 
-#: src/cli/settings.py
-msgid ""
-"Print a model’s own settings: its context size, where you gave it one, and "
-"its edit format. The model is not looked for on its host, which may be off."
-msgstr ""
-"モデル自身の設定を表示します。指定したコンテキストサイズ（あれば）と編集形式です。ホストが停止していることもあるため、ホスト上でモデルを探すことはしません。"
+#: src/cli/settings.py:68
+msgid "Print a model’s own settings: its context size, where you gave it one, its edit format, and its fallback models. The model is not looked for on its host, which may be off."
+msgstr "モデル自身の設定を表示します。指定したコンテキストサイズ（あれば）、編集形式、代替モデルです。ホストが停止していることもあるため、ホスト上でモデルを探すことはしません。"
 
 #: src/cli/settings.py
 msgid "Set the model’s context size first, in tokens; none removes it"

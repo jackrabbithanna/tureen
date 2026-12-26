@@ -28,7 +28,7 @@ function __tureen_at
         end
         switch $word
             case '--*=*'
-            case --agent --allow-folder --args --budget --context-size --continue --count --document --file --folder --format --from --host --image --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --schema --skill --sort --state --system --tool --tools --var --yes
+            case --agent --allow-folder --args --budget --context-size --continue --count --document --fallback --file --folder --format --from --host --image --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --schema --skill --sort --state --system --tool --tools --var --yes
                 set skip 1
             case '-*'
             case '*'
@@ -283,7 +283,7 @@ complete -c tureen -n '__tureen_at "search" 0' -a '(__tureen_names collections)'
 # tureen settings
 complete -c tureen -n '__tureen_at "settings"' -a list -d 'List the settings with their values'
 complete -c tureen -n '__tureen_at "settings"' -a get -d 'Read one setting'
-complete -c tureen -n '__tureen_at "settings"' -a model -d "Read a model's own settings, or set its context size"
+complete -c tureen -n '__tureen_at "settings"' -a model -d "Read a model's own settings, or set its context size or fallbacks"
 complete -c tureen -n '__tureen_at "settings"' -a export -d 'Write the settings out as a JSON file'
 complete -c tureen -n '__tureen_at "settings"' -a import -d 'Import settings from a file'
 complete -c tureen -n '__tureen_at "settings list"' -l profile -x -a 'tab cli mcp agent' -d 'The values a profile gets'
@@ -294,6 +294,7 @@ complete -c tureen -n '__tureen_at "settings get" 0' -a '(__tureen_names setting
 complete -c tureen -n '__tureen_at "settings model"' -l host -x -a '(__tureen_names hosts)' -d "The model's host"
 complete -c tureen -n '__tureen_at "settings model"' -l model -x -d 'The model'
 complete -c tureen -n '__tureen_at "settings model"' -l context-size -x -a none -d 'Set its context size first, or none'
+complete -c tureen -n '__tureen_at "settings model"' -l fallback -x -a none -d 'A model a gateway may ask in its place, or none'
 complete -c tureen -n '__tureen_at "settings model"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "settings export"' -s o -l output -r -F -d 'A new file, or a folder'
 complete -c tureen -n '__tureen_at "settings import"' -l json -d 'Print the result as JSON'

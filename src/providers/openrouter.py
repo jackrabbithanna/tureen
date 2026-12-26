@@ -2,6 +2,7 @@
 from dataclasses import dataclass, replace
 from gettext import gettext as _
 
+from ..records import ceiling_words
 from . import imaging, systemone
 from .base import Capabilities, named, supports
 from .openai import OpenAICompatibleProvider, effort, find, fingerprint, narrowed, table
@@ -30,6 +31,13 @@ PAGE_TOKENS = 1600
 # (`metadata.failed_routing_step`).
 # model-updates: openrouter-privacy
 DATA_POLICY = 'Filter by Data Policy'
+# model-updates: openrouter-ceiling
+MAX_PRICE = 'Filter by Max Price'
+
+# The most fallbacks a request may name, and how the error ends that refuses the whole request for a name not known.
+# model-updates: gateway-fallbacks
+FALLBACKS = 3
+UNKNOWN_MODEL = ' is not a valid model ID'
 
 
 def _extracted():
@@ -69,8 +77,7 @@ def describe(model):
     limits = dict(context_length=model.get('context_length'),
                   max_completion_tokens=table(model.get('top_provider')).get('max_completion_tokens'))
     result.update({key: value for key, value in limits.items() if type(value) is int})
-    # US dollars per token, as the decimal strings the catalog gives. Its other entries are not prices.
-    prices = {key: value for key, value in table(model.get('pricing')).items() if isinstance(value, str)}
+    prices = listed_prices(model)
     if prices:
         result['pricing'] = prices
     return result
@@ -95,6 +102,11 @@ def tag(model):
     return {'name': model['id'], **({'digest': fingerprint(slug)} if isinstance(slug, str) and slug else {})}
 
 
+def listed_prices(model):
+    """US dollars per token, as the decimal strings the catalog gives. Its other entries are not prices."""
+    return {key: value for key, value in table(model.get('pricing')).items() if isinstance(value, str)}
+
+
 def context(model):
     length = model.get('context_length')
     return length if type(length) is int and length > 0 else None
@@ -104,7 +116,7 @@ def describe_embedding(model):
     result: dict = {'capabilities': ['embedding', 'vision'] if sees(model) else ['embedding']}
     if context(model):
         result['context_length'] = context(model)
-    prices = {key: value for key, value in table(model.get('pricing')).items() if isinstance(value, str)}
+    prices = listed_prices(model)
     return dict(result, pricing=prices) if prices else result
 
 
@@ -151,6 +163,7 @@ class OpenRouterProvider(OpenAICompatibleProvider):
                                 decisions=True, decision_images=True, decision_boxes=True,
                                 decision_image_formats=systemone.ASSET_FORMATS,
                                 image_generation=True, image_references=True, privacy_switches=True,
+                                price_ceiling=True, fallback_models=FALLBACKS,
                                 documents=True, page_tokens=PAGE_TOKENS)
 
     @classmethod
@@ -172,7 +185,27 @@ class OpenRouterProvider(OpenAICompatibleProvider):
         step = table(table(detail).get('metadata')).get('failed_routing_step')
         if status == 404 and step == DATA_POLICY and (self.keep_nothing or self.no_training):
             return privacy_refused(detail)
+        ceiling = ceiling_words(self.max_input_price, self.max_output_price)
+        if status == 404 and step == MAX_PRICE and ceiling:
+            return refused(_('No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose '
+                             'another model, or change the ceiling: open Manage hosts and edit {host}.').format(
+                                 host=self.host_name or _(self.label), ceiling=ceiling), detail)
         return super()._explain(status, detail)
+
+    def _explain_fallback(self, status, detail, model, fallbacks):
+        name, unknown, _rest = (error_text(detail) or '').partition(UNKNOWN_MODEL)
+        gone = next((each for each in fallbacks if each == name.strip(' "\'')), None) if status == 400 and unknown else None
+        if gone is None:
+            return None
+        return refused(_('{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every '
+                         'request that names it. Open Manage models and take it out of the Fallback Models of '
+                         '{model}.').format(fallback=gone, model=model), detail)
+
+    def _ceiling(self):
+        """The rule of the host's price ceiling, for chat completions alone: the Image API ignores it."""
+        prices = {name: price for name, price in (('prompt', self.max_input_price),
+                                                  ('completion', self.max_output_price)) if price is not None}
+        return {'max_price': prices} if prices else {}
 
     def routing(self, **rules):
         """The `provider` object of a request: `rules`, and what the host's switches say of who may have it. The one
@@ -187,10 +220,12 @@ class OpenRouterProvider(OpenAICompatibleProvider):
         rules = self.routing(**rules)
         return {**data, 'provider': rules} if rules else data
 
-    def request_body(self, *settings, **named):
+    def request_body(self, *settings, fallbacks=(), **named):
         # Left to itself the service may route to an upstream provider that lacks an option sent, which
         # ignores it and does not say so. This makes it choose one that takes them all, or refuse.
-        data = self.routed(super().request_body(*settings, **named), require_parameters=True)
+        data = self.routed(super().request_body(*settings, **named), require_parameters=True, **self._ceiling())
+        if fallbacks:
+            data['models'] = list(fallbacks)
         if holds_files(data['messages']):
             # Left to itself the service parses a PDF for a model that reads no files, with an engine that may be
             # charged by the page; `native` never does. It does not refuse such a model either: it leaves the PDF out
@@ -249,7 +284,9 @@ class OpenRouterProvider(OpenAICompatibleProvider):
         return imaging.post(self, lambda: self._address('/images'), body, timeout, cancellable)
 
     def list_models(self, timeout=10, cancellable=None):
-        return [tag(model) for model in self._models(timeout, cancellable)]
+        # Each with its prices, so that a list of them can say which are over the host's ceiling before one is opened.
+        return [dict(tag(model), **({'pricing': listed_prices(model)} if listed_prices(model) else {}))
+                for model in self._models(timeout, cancellable)]
 
     def list_embedding_models(self, timeout=10, cancellable=None):
         return [dict(tag(model), capabilities=describe_embedding(model)['capabilities'],

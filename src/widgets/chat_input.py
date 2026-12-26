@@ -8,7 +8,7 @@ import threading
 
 from .. import image_files, pdf_text, sent_files
 from ..context import estimate_tokens
-from ..model_summary import prices, summary_parts
+from ..model_summary import ceiling_of, prices, summary_parts
 from ..providers import RequestCancelled, generates, supports, takes_fast, takes_verbosity, thinking_values
 from ..providers.base import THINKING
 from ..records import FAST, VERBOSITIES
@@ -289,7 +289,8 @@ class ChatInput(Gtk.Box):
         self._set_thinking_options(details)
         self._show_choices()
         region = self._host.get('region') if self._host else None
-        self._show_summary('' if loading else ' · '.join(summary_parts(details, region)), bool(prices(details)))
+        parts = [] if loading else summary_parts(details, region, ceiling_of(self._host))
+        self._show_summary(' · '.join(parts), bool(prices(details)))
         if before != (self.document_support, self._sends_text()) and self.has_draft_documents():
             self.update_image_preview()  # what goes of each PDF, on its chip
         else:

@@ -224,14 +224,15 @@ class ExportTests(SettingsFileCase):
         for name, host in hosts.items():
             record = self.host_record(name)
             kept = ('shortName', 'isDefault', 'paid', 'refusalFallback', 'cacheHour', 'keepNothing', 'noTraining',
-                    'region')
+                    'region', 'maxInputPrice', 'maxOutputPrice')
             self.assertEqual({key: host[key] for key in kept}, {key: record[key] for key in kept})
         self.assertEqual((hosts['Router']['url'], hosts['Router']['apiKey']), ('https://openrouter.ai/api', MARKER))
         self.assertNotIn('urlCredentials', hosts['Router'])
         self.assertEqual((hosts['Locked']['url'], hosts['Locked']['urlCredentials']), ('http://127.0.0.1:9', MARKER))
         self.assertNotIn('apiKey', hosts['Locked'])
         self.assertEqual(set(hosts['Plain']), {'name', 'shortName', 'provider', 'url', 'isDefault', 'paid',
-                                               'refusalFallback', 'cacheHour', 'keepNothing', 'noTraining', 'region'})
+                                               'refusalFallback', 'cacheHour', 'keepNothing', 'noTraining', 'region',
+                                               'maxInputPrice', 'maxOutputPrice'})
         self.assertEqual(document['mcpServers'], [
             {'name': 'local-files', 'transport': 'stdio', 'command': '/bin/true', 'arguments': ['--serve'],
              'workingFolder': self.work, 'environment': {'MODE': 'plain', 'API_TOKEN': MARKER}, 'url': None,
@@ -294,7 +295,8 @@ class ExportTests(SettingsFileCase):
         self.assertEqual(document['hosts'], [{'name': 'localhost', 'shortName': 'localhost', 'provider': 'ollama',
                                               'url': 'http://localhost:11434', 'isDefault': True, 'paid': False,
                                               'refusalFallback': True, 'cacheHour': False, 'keepNothing': False,
-                                              'noTraining': False, 'region': None}])
+                                              'noTraining': False, 'region': None, 'maxInputPrice': None,
+                                              'maxOutputPrice': None}])
         self.assertEqual(document['allowedModels'], [
             {'profile': profile, 'models': [] if profile == 'mcp' else [{'host': None, 'model': None}]}
             for profile in ('tab', 'cli', 'mcp', 'agent')])

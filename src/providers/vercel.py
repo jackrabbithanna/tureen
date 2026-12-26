@@ -6,7 +6,7 @@ from ..records import region_words
 from . import imaging, systemone
 from .base import Capabilities, named, supports
 from .openai import OpenAICompatibleProvider, effort, find, fingerprint, narrowed, table
-from .openrouter import EFFORTS, PAGE_TOKENS, privacy_refused, refused
+from .openrouter import EFFORTS, FALLBACKS, PAGE_TOKENS, privacy_refused, refused
 from .transport import ProviderError, error_text
 
 URL = 'https://ai-gateway.vercel.sh'
@@ -181,6 +181,7 @@ class VercelProvider(OpenAICompatibleProvider):
                                 decisions=True, decision_images=True, decision_boxes=True,
                                 decision_image_formats=systemone.ASSET_FORMATS,
                                 image_generation=True, image_references=True, privacy_switches=True, regions=REGIONS,
+                                fallback_models=FALLBACKS,
                                 documents=True, page_tokens=PAGE_TOKENS)
 
     @classmethod
@@ -209,10 +210,9 @@ class VercelProvider(OpenAICompatibleProvider):
             return error_text(detail)
         return super()._explain(status, detail)
 
-    def routing(self):
-        """What the host's fields say to the gateway of who may have a request and where its model runs. The one place
-        that says where a request may go."""
-        rules: dict = {}
+    def routing(self, **rules):
+        """`rules`, and what the host's fields say to the gateway of who may have a request and where its model runs. The one
+        place that says where a request may go."""
         if self.keep_nothing:
             rules['zeroDataRetention'] = True
         if self.no_training:
@@ -221,13 +221,14 @@ class VercelProvider(OpenAICompatibleProvider):
             rules['inferenceRegion'] = {'scope': 'zone', 'geoRegion': self.region}
         return rules
 
-    def routed(self, data):
+    def routed(self, data, **rules):
         # Not under `provider`, the gateway's shorthand: it did not hold a rule given there (measured on 2026-12-26).
-        rules = self.routing()
+        rules = self.routing(**rules)
         return {**data, 'providerOptions': {'gateway': rules}} if rules else data
 
-    def request_body(self, *settings, **named):
-        return self.routed(super().request_body(*settings, **named))
+    def request_body(self, *settings, fallbacks=(), **named):
+        rules = {'models': list(fallbacks)} if fallbacks else {}
+        return self.routed(super().request_body(*settings, **named), **rules)
 
     def model_capabilities(self, details):
         caps = narrowed(self.capabilities, details)

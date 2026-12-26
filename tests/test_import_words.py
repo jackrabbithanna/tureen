@@ -74,6 +74,12 @@ class WordsTests(unittest.TestCase):
         self.assertEqual(self.said(switched), ('Change the host Gate (vercel)', [
             'Only Providers That Keep Nothing: No → Yes', 'Only Providers That Do Not Train on Requests: Yes → No',
             'Region: Any → Japan']))
+        # WP-353: an OpenRouter host's price ceiling.
+        router = {'name': 'Router', 'provider': 'openrouter'}
+        priced = change('hosts[6]', 'host', 'change', router, {'maxInputPrice': None, 'maxOutputPrice': 2.0},
+                        {'maxInputPrice': 0.5, 'maxOutputPrice': None})
+        self.assertEqual(self.said(priced), ('Change the host Router (openrouter)', [
+            'Most per 1M Input Tokens (US dollars): None → $0.5', 'Most per 1M Output Tokens (US dollars): $2 → None']))
 
     def test_a_server_added_and_changed_its_secret_kept_secret(self):
         added = change('mcpServers[1]', 'server', 'add', {'name': 'files'}, None,

@@ -153,6 +153,7 @@ tureen_sources = [
   'markdown_view.py',
   'markdown_syntax.py',
   'citations.py',
+  'fallbacks.py',
   'math_render.py',
   'bubbles.py',
   'host_manager.py',
@@ -165,6 +166,7 @@ install_data(tureen_sources, install_dir: moduledir)
 
 tureen_widget_sources = [
   'widgets/__init__.py',
+  'widgets/fallback_rows.py',
   'widgets/feedback.py',
   'widgets/chat_view.py',
   'widgets/citation_popover.py',

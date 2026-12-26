@@ -3,24 +3,28 @@ through the engine's calls (`models/...`, a pull as a job); and the details of o
 their head: its edit format for an agent's run (step 7, WP-181), a row of the two forms (`agent.blocks.FORMAT`), and for
 a chat model the context size the person gives it (step 14, WP-323, `agent.context.SIZE`), empty for none, with what the
 host says of its context under it. Both are read and written with `modelSettings/get` and `modelSettings/set` in the
-host's lane. A refused request's notice opens the manager at a model (`ModelManagerDialog.show_context_size`, WP-324),
-its context size's row focused with the size the host named typed in, not applied."""
+host's lane. On a gateway, the models it may ask in this one's place are chosen under them (step 16, WP-353,
+`widgets.fallback_rows`), and a model priced over the host's ceiling says so, here and in the list. A refused
+request's notice opens the manager at a model (`ModelManagerDialog.show_context_size`, WP-324), its context size's row
+focused with the size the host named typed in, not applied."""
 from gettext import gettext as _
 from typing import Any, Callable, List, Dict, Optional
 from gi.repository import Adw, Gtk, GLib
 from .agent import blocks
 from .agent import context as contexts
+from . import fallbacks
 from .directory import REATTACHED, gone
 from .engine.errors import EngineError, ModelBusyError
 from .providers.base import generates
 from .records import region_words
+from .widgets.fallback_rows import FallbackRows
 from .widgets.feedback import ViewRequests
 from .widgets.setting_rows import SettingRow
 import json
 from datetime import datetime
 
 
-from .model_summary import capability_parts, price_lines, region_notice
+from .model_summary import capability_parts, ceiling_notice, ceiling_of, price_lines, region_notice
 
 
 def running_model_subtitle(model):
@@ -50,6 +54,8 @@ class ModelDetailsView(Adw.Dialog):
         # Its context size's row and the words under it, shown once the details say it is a chat model.
         self.context_size: Optional[SettingRow] = None
         self.context_words: Optional[Gtk.Label] = None
+        # On a gateway, the models it may ask in this one's place, shown likewise.
+        self.fallbacks: Optional[FallbackRows] = None
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/model_manager.ui')
 class ModelManagerDialog(Adw.Dialog):
@@ -332,8 +338,10 @@ class ModelManagerDialog(Adw.Dialog):
         size = model.get('size')
         if not cloud and isinstance(size, (int, float)) and size >= 0:
             parts.insert(1, GLib.format_size(int(size)))
-        row.set_subtitle(' | '.join(str(part) for part in parts if part) or
-                         (_(self.directory.type_of(self.get_selected_host()).label) if cloud else _('Unavailable')))
+        said = (' | '.join(str(part) for part in parts if part) or
+                (_(self.directory.type_of(self.get_selected_host()).label) if cloud else _('Unavailable')))
+        over = ceiling_notice(model, ceiling_of(self.get_selected_host()))
+        row.set_subtitle(f'{said}\n{over}' if over else said)
         
         info_btn = Gtk.Button.new_from_icon_name("dialog-information-symbolic")
         info_btn.set_valign(Gtk.Align.CENTER)
@@ -376,6 +384,10 @@ class ModelManagerDialog(Adw.Dialog):
         row is shown."""
         view = ModelDetailsView(model['name'])
         view.main_box.append(self._model_settings(view, host, model['name']))
+        most = self.directory.capabilities(host).fallback_models
+        if most:
+            view.fallbacks = self._fallback_rows(view, host, model['name'], most)
+            view.main_box.append(view.fallbacks)
         spinner = Gtk.Spinner()
         spinner.start()
         spinner.set_halign(Gtk.Align.CENTER)
@@ -392,7 +404,7 @@ class ModelManagerDialog(Adw.Dialog):
             selected = self.get_selected_host()
             listed = self.models if selected and selected['id'] == host['id'] else []
             self.populate_model_details(view, data, next((each for each in listed if each['name'] == model['name']),
-                                                         model), host.get('region'))
+                                                         model), host.get('region'), ceiling_of(host))
 
         def failed(message: str) -> None:
             view.close()  # which cancels what is still to be delivered: said here, not after it
@@ -407,6 +419,7 @@ class ModelManagerDialog(Adw.Dialog):
                 view.requests.deliver(view.main_box.remove, spinner, cancellable=cancel)
                 view.requests.deliver(populate, data, cancellable=cancel)
                 view.requests.deliver(self._show_context_size, view, host, data, then, cancellable=cancel)
+                view.requests.deliver(self._show_fallbacks, view, host, model['name'], data, cancellable=cancel)
             except EngineError as e:
                 self.requests.deliver(failed, str(e), cancellable=cancel)
 
@@ -487,6 +500,65 @@ class ModelManagerDialog(Adw.Dialog):
         if then is not None:
             then(view)
 
+    def _fallback_rows(self, view: Any, host: Dict[str, Any], name: str, most: int) -> FallbackRows:
+        """The rows of the models a gateway may ask in `name`'s place, each choice written as it is made."""
+        def write(names):
+            def work():
+                try:
+                    self.engine.set_model_settings({'hostId': host['id'], 'model': name, 'fallbacks': names})
+                except Exception as exc:  # refused, or the connection lost: shown, never silent
+                    view.requests.deliver(rows.refused, str(exc) or _('Error occurred.'), cancellable=cancel)
+                    return
+                view.requests.deliver(rows.show, names, cancellable=cancel)
+                GLib.idle_add(self.directory.model_settings_changed, host['id'], name)
+                self._judge_fallbacks(view, host, name, names, cancel)
+            self.directory.submit_for(host, work)
+        cancel = view.requests.new_cancel()
+        self.requests._cancellables.add(cancel)
+        rows = FallbackRows(most, write)
+        return rows
+
+    def _show_fallbacks(self, view: Any, host: Dict[str, Any], name: str, details: Dict[str, Any]) -> None:
+        """Show the rows of the fallback models where the model chats, with those kept and the host's other chat models."""
+        if view.fallbacks is None or not generates(details):
+            return
+        view.fallbacks.set_visible(True)
+        cancel = view.requests.new_cancel()
+        self.requests._cancellables.add(cancel)
+
+        def read():
+            try:
+                kept = self.engine.get_model_settings({'hostId': host['id'], 'model': name})['fallbacks']
+                view.requests.deliver(view.fallbacks.show, kept, cancellable=cancel)
+                listed = self.engine.list_models({'hostId': host['id'], 'kind': 'chat'})['models']
+            except Exception as exc:
+                view.requests.deliver(view.fallbacks.refused, str(exc) or _('Error occurred.'), cancellable=cancel)
+                return
+            view.requests.deliver(view.fallbacks.offer, [each['name'] for each in listed if each['name'] != name],
+                                  cancellable=cancel)
+            self._judge_fallbacks(view, host, name, kept, cancel)
+        self.directory.submit_for(host, read)
+
+    def _judge_fallbacks(self, view: Any, host: Dict[str, Any], name: str, names: List[str], cancel: Any) -> None:
+        """Read what the page says of the fallbacks `names`, on a worker; what cannot be read is said nothing of."""
+        capabilities = self.directory.capabilities(host)
+
+        def known(model):
+            details = size = None
+            try:
+                size = self.engine.get_model_settings({'hostId': host['id'], 'model': model})['contextSize']
+                details = self.engine.get_model({'hostId': host['id'], 'model': model}).get('details')
+            except Exception:
+                pass
+            return fallbacks.of(model, details, capabilities, size)
+        try:
+            listed = [each['name'] for each in self.engine.list_models({'hostId': host['id'], 'kind': 'chat'})['models']]
+        except Exception:
+            listed = None
+        own = known(name)
+        view.requests.deliver(view.fallbacks.judge, own.details, own.window,
+                              [known(each) for each in names], listed, cancellable=cancel)
+
     def show_error(self, title: str, msg: str) -> None:
         """Displays an error message dialog."""
         dialog = Adw.AlertDialog(
@@ -556,8 +628,9 @@ class ModelManagerDialog(Adw.Dialog):
         dialog.present(self)
 
     def populate_model_details(self, view: Any, show_data: Dict[str, Any], tag_data: Dict[str, Any],
-                               region: Optional[str] = None) -> None:
-        """Populates the model details window; `region` is the host's own, None for any."""
+                               region: Optional[str] = None, ceiling: Any = (None, None)) -> None:
+        """Populates the model details window; `region` is the host's own, None for any, and `ceiling` its price ceiling
+        (`ceiling_of`)."""
         
         def add_field(label: str, value: Any, collapsible: bool = False) -> None:
             if value is None or value == "":
@@ -635,7 +708,8 @@ class ModelManagerDialog(Adw.Dialog):
                 add_field(_(label), show_data[k])
 
         # Shapes the application reads, not text: said in words, or left to the fields that hold the same.
-        worded = {'pricing': (_('Pricing'), '\n'.join(price_lines(show_data))),
+        worded = {'pricing': (_('Pricing'), '\n'.join(filter(None, (*price_lines(show_data),
+                                                                       ceiling_notice(show_data, ceiling))))),
                   'regions': (_('Regions'), '\n'.join(filter(None, (
                       ', '.join(region_words(name) for name in show_data.get('regions') or ()),
                       region_notice(show_data, region)))))}

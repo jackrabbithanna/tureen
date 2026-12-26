@@ -235,13 +235,18 @@ HOST_FIELDS = {'name': {'type': 'string', 'minLength': 1}, 'url': {'type': 'stri
 # kept an hour, where its type can (`Capabilities.cache_hour`; WP-350, off to begin with). `keepNothing`, `noTraining`: whether
 # a gateway sends a request on only to providers that keep nothing of it, and that do not train on it
 # (`Capabilities.privacy_switches`), off to begin with; `region`: where its models run (`Capabilities.regions`), null for
-# any (WP-352). These three are refused for a type that does not have them.
+# any (WP-352). `maxInputPrice`, `maxOutputPrice`: the most US dollars a million input tokens and a million output tokens
+# of a chat model may cost there (`Capabilities.price_ceiling`), null for no ceiling (WP-353). These five are refused for a
+# type that does not have them.
+PRICE = {'type': ['number', 'null'], 'exclusiveMinimum': 0}
 HOST_OPTIONS = {'apiKey': TEXT, 'sessionOnly': FLAG, 'isDefault': FLAG, 'shortName': TEXT,
                 'paid': {'type': ['boolean', 'null']}, 'refusalFallback': FLAG, 'cacheHour': FLAG,
-                'keepNothing': FLAG, 'noTraining': FLAG, 'region': {'type': ['string', 'null']}}
+                'keepNothing': FLAG, 'noTraining': FLAG, 'region': {'type': ['string', 'null']},
+                'maxInputPrice': PRICE, 'maxOutputPrice': PRICE}
 HOST_RECORD = {'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}, 'provider': ID, 'url': TEXT,
                'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'refusalFallback': FLAG, 'cacheHour': FLAG,
-               'keepNothing': FLAG, 'noTraining': FLAG, 'region': {'type': ['string', 'null']}, 'hasKey': FLAG, 'keyForSessionOnly': FLAG}
+               'keepNothing': FLAG, 'noTraining': FLAG, 'region': {'type': ['string', 'null']},
+               'maxInputPrice': PRICE, 'maxOutputPrice': PRICE, 'hasKey': FLAG, 'keyForSessionOnly': FLAG}
 DEFS.update({
     # Records.
     'Capabilities': _capabilities_schema(),
@@ -323,13 +328,17 @@ DEFS.update({
     'settings/export#result': _object({'artifactId': ID, 'mediaType': ID, 'size': {'type': 'integer', 'minimum': 0}}),
     # A model's own settings (`model_settings`): its edit format (step 7, WP-181), `tool` unless set apart, and
     # the context size the person gave it (step 14, WP-323), null for none. Its bounds are the engine's to say in words.
+    # `fallbacks`: the names of the host's other chat models a gateway may ask in its place, in order (WP-353); that they are
+    # some, how many and which are the engine's to say in words too.
     'modelSettings/get#params': _object({'hostId': ID, 'model': ID}),
     'modelSettings/get#result': _object({'editFormat': {'enum': ['tool', 'block']},
                                          'layer': {'type': ['string', 'null']},
-                                         'contextSize': {'type': ['integer', 'null']}}),
+                                         'contextSize': {'type': ['integer', 'null']},
+                                         'fallbacks': {'type': 'array', 'items': ID}}),
     'modelSettings/set#params': {**_object({'hostId': ID, 'model': ID},
                                            {'editFormat': {'enum': ['tool', 'block']},
-                                            'contextSize': {'type': ['integer', 'null']}}),
+                                            'contextSize': {'type': ['integer', 'null']},
+                                            'fallbacks': {'type': 'array', 'items': ID}}),
                                  'minProperties': 3},
     'modelSettings/set#result': _object({'changed': FLAG}),
     # The notices.
@@ -996,7 +1005,7 @@ IMPORT_NAMED = {
     'role': _object({'name': NAME, 'kind': {'enum': list(ALL_ROLE_KINDS)}})}
 IMPORT_FIELDS = {
     'host': ('name', 'shortName', 'provider', 'url', 'isDefault', 'paid', 'refusalFallback', 'cacheHour',
-             'keepNothing', 'noTraining', 'region'),
+             'keepNothing', 'noTraining', 'region', 'maxInputPrice', 'maxOutputPrice'),
     'server': ('name', 'transport', *SERVER_FIELDS, 'environment', 'headers'),
     'folder': ('path', *FOLDER_GIVEN),
     'setting': ('value',),

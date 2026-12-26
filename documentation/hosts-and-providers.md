@@ -122,6 +122,7 @@ A provider's server sizes the model's context to the memory that is free, so a m
 - **No paid reading of a PDF on OpenRouter.** OpenRouter can read a PDF for a model that does not, with parsers of its own, some of which it charges for by the page. Tureen never asks for one: each request with a PDF asks for the model's own reading of the file (`native`).
 - **No web search by the host.** Tureen does not offer the gateways' own search tools.
 - **Who may have a request.** Two switches in the host's editor, and on Vercel a region, narrow which providers a gateway may use: see below.
+- **What a request may cost, and who answers in a model's place.** On OpenRouter a host may have a [price ceiling](#a-price-ceiling), and on both gateways a chat model may have [fallback models](#fallback-models).
 
 #### Which providers a gateway may use
 
@@ -136,6 +137,31 @@ They go with every request that holds anything of yours: a chat's, an agent's, a
 **Fewer models answer.** Where no provider of a model meets the switches, or none runs it in the region, the gateway refuses the request before it is answered. Tureen says so, with the gateway's own words after it: choose another model, or change the host. For a chat model on Vercel with no endpoint in the host's region, the line beside the model selector and the model's page in **Manage Models** say so beforehand; the model can still be chosen.
 
 What each promises, and what it does not, is under [What the gateways promise](#what-the-gateways-promise).
+
+#### A price ceiling
+
+The host editor shows two more fields for an **OpenRouter** host: **Most per 1M Input Tokens (US dollars)** and **Most per 1M Output Tokens (US dollars)**. Fill in one, both or neither; left empty there is no ceiling. OpenRouter then sends a request to a chat model only to a provider whose listed rates are within the figures.
+
+- **It holds the rate, not what a run costs.** A long run at a low rate can still cost a lot. For a run's total there is the agent's **Cost budget** (see [Limits](agents.md#limits)).
+- **A free model** is always within it.
+- **It holds for chat models:** a chat's requests, an agent's, a summary's and a recipe's. Pictures, embeddings and decisions are not held to it.
+
+A model whose listed price is over a figure says so in the line beside the model selector, in the list of **Manage Models** and on its own page. It can still be chosen: OpenRouter refuses the request, unless a [fallback](#fallback-models) is within the ceiling, and Tureen says which ceiling, of which host, it was over, with OpenRouter's own words after it. To change it, open **Manage Hosts** and edit the host.
+
+The Vercel AI Gateway has no such ceiling.
+
+#### Fallback models
+
+On **OpenRouter** and the **Vercel AI Gateway**, a chat model may have up to three others of the same host, which the gateway asks in order where the model cannot answer: its providers are down or too busy, or refuse the request. Set them on the model's page in **Manage Models**, under **Fallback Models**, or with [`tureen settings model --fallback`](command-line.md#settings-and-rules). A model you choose where another stands changes places with it.
+
+- **They go with every request to the model,** whoever makes it: a chat, an agent's run, a summary, or a tool that asks a model. Each request begins again with the model itself.
+- **A fallback that takes no tools** is left out of a request that has tools, as every request of an agent has. One the host's list no longer has is left out too.
+- **The context is the smallest among them.** A chat's estimate, an agent's warnings, and when a run is compacted go by the smallest context of the model and the fallbacks the request is sent with, and the reply's cap by the least any of them writes: any of them may answer.
+- **Who answered** is in the reply's statistics, **Answered by: …**, where it was a fallback. It costs what that model costs.
+- **The page warns,** under the list, of a paid model after a free one, of one that costs more than the model, of one that takes no tools, and of one with a smaller context.
+- **The host's own rules** hold for a fallback too: the privacy switches, the region and the price ceiling.
+
+OpenRouter refuses every request that names a fallback it no longer has, and Tureen then says which, and on which model's page to take it out.
 
 ### Model lists
 

@@ -513,7 +513,8 @@ def _host(here: _Here, index: int, entry: dict) -> Optional[Change]:
     if not found:
         becomes = {name: copy.deepcopy(entry[name]) for name in entry if name not in ('apiKey', 'urlCredentials')}
         given = {name: entry[name] for name in ('name', 'url', 'provider', 'isDefault', 'paid', 'refusalFallback',
-                                                 'cacheHour', 'keepNothing', 'noTraining', 'region')
+                                                 'cacheHour', 'keepNothing', 'noTraining', 'region', 'maxInputPrice',
+                                                 'maxOutputPrice')
                  if name in entry}
         if short:
             if short in taken:
@@ -554,7 +555,8 @@ def _host(here: _Here, index: int, entry: dict) -> Optional[Change]:
     if entry['paid'] != record['paid']:
         now['paid'], becomes['paid'] = record['paid'], entry['paid']
     # A file made before a switch was kept says nothing of it: the host keeps its own.
-    for switch in ('refusalFallback', 'cacheHour', 'keepNothing', 'noTraining', 'region'):
+    for switch in ('refusalFallback', 'cacheHour', 'keepNothing', 'noTraining', 'region', 'maxInputPrice',
+                   'maxOutputPrice'):
         if switch in entry and entry[switch] != record[switch]:
             now[switch], becomes[switch] = record[switch], entry[switch]
     if entry['isDefault'] and not record['isDefault']:

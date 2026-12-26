@@ -1,6 +1,8 @@
 """Storage records, request settings, and policy shared by controllers and persistence."""
 import copy
+import math
 from dataclasses import dataclass, field, fields
+from decimal import Decimal
 from gettext import gettext as _
 
 
@@ -9,7 +11,8 @@ from gettext import gettext as _
 # (`prompt_eval_cache_write_hour_count`, where there were any). Of the output, the tokens the model
 # reasoned with (`eval_reasoning_count`); of what a reply carried, the blocks the host dropped
 # (`reasoning_dropped_count`) and a request sent again without them (`reasoning_resent_count`); the model that
-# answered where another than the one asked did, as the host names it (`answered_by`); the searches the host made as
+# answered where another than the one asked did, as the host names it, or a fallback as the person listed it
+# (`answered_by`); the searches the host made as
 # the model answered (`web_search_count`, `tools.host_search`); the speed that served it, `fast` or `standard`, on a
 # reply Fast was asked for and one the host says it made fast (`speed`).
 METRIC_KEYS = ('total_duration', 'load_duration', 'prompt_eval_count',
@@ -34,12 +37,49 @@ def no_training_title():
     return _('Only Providers That Do Not Train on Requests')
 
 
+def max_input_title():
+    """The first figure of a host's price ceiling (`hosts.max_input_price`), as the host editor names it."""
+    return _('Most per 1M Input Tokens (US dollars)')
+
+
+def max_output_title():
+    """Its second (`hosts.max_output_price`)."""
+    return _('Most per 1M Output Tokens (US dollars)')
+
+
 def region_words(region):
     """A host's region (`hosts.region`) in words; none is any."""
     if not region:
         return _('Any')
     return {'us': _('United States'), 'eu': _('European Union'), 'au': _('Australia'),
             'jp': _('Japan')}.get(region, region)
+
+
+def is_ceiling(price):
+    """Whether `price` may be one figure of a host's price ceiling: a finite number over nothing."""
+    return type(price) in (int, float) and math.isfinite(price) and price > 0
+
+
+def ceiling_refused():
+    return _('Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling.')
+
+
+def ceiling_words(prompt, completion):
+    """A host's price ceiling (`hosts.max_input_price`, `hosts.max_output_price`) in words, either None for none; '' where
+    there is neither."""
+    def dollars(price):
+        text = format(Decimal(str(price)).normalize(), 'f')
+        # Cents read as two digits.
+        return text + '0' if len(text.partition('.')[2]) == 1 else text
+    if prompt is None and completion is None:
+        return ''
+    if completion is None:
+        # Translators: the most a million input tokens may cost, in US dollars.
+        return _('${0} input per 1M tokens').format(dollars(prompt))
+    if prompt is None:
+        # Translators: the most a million output tokens may cost, in US dollars.
+        return _('${0} output per 1M tokens').format(dollars(completion))
+    return _('${0} input and ${1} output per 1M tokens').format(dollars(prompt), dollars(completion))
 
 
 def _values(record):
@@ -82,14 +122,23 @@ class WireOptions:
     speed: str | None = None
     # One of `VERBOSITIES`, or None for Automatic, said nowhere either.
     verbosity: str | None = None
+    # The models the host may ask in the model's place (`fallbacks.Fallback`), in order: a fact of the host and the model,
+    # put here as each request's model is known (`chat_run.with_sizes`) and never kept.
+    fallbacks: tuple = ()
+
+    def sent_fallbacks(self):
+        """Those of the fallbacks the request is sent with: beside tools, only those that may call them."""
+        return tuple(each for each in self.fallbacks if each.calls_tools or not self.tools)
 
     def provider_args(self):
         """Keyword arguments shared by Provider.chat and Provider.generate; `speed` only where Fast is asked for and
         `verbosity` only where one is, which only the types whose models have them take (`providers.sent_speed`,
-        `providers.sent_verbosity`)."""
+        `providers.sent_verbosity`); `fallbacks`, by their names, only where there are any, which only a type that has them
+        is given (`Capabilities.fallback_models`)."""
+        others = [each.model for each in self.sent_fallbacks()]
         return dict(options=self.options, thinking=self.thinking, logprobs=self.logprobs,
                     top_logprobs=self.top_logprobs, format=self.format, keep_alive=self.keep_alive,
-                    **self.asked())
+                    **self.asked(), **({'fallbacks': others} if others else {}))
 
     def asked(self):
         """`{'speed': …, 'verbosity': …}`, each where it is asked for."""
@@ -144,6 +193,7 @@ class RequestSettings:
             if self.target.host_name is not None:
                 data['host_name'] = self.target.host_name
         data.update(_values(self.wire))
+        del data['fallbacks']
         for name in ('speed', 'verbosity'):
             if not data[name]:
                 del data[name]
@@ -168,7 +218,7 @@ class RequestSettings:
                                  data.pop('host_name', None))
         endpoint = data.pop('endpoint', None) or 'chat'
         omitted = bool(data.pop('history_images_omitted', False))
-        wire = WireOptions(**_known(WireOptions, data))
+        wire = WireOptions(**_known(WireOptions, data, [f.name for f in fields(WireOptions) if f.name != 'fallbacks']))
         view = _known(ViewState, data, [f.name for f in fields(ViewState) if f.name != 'extra'])
         return cls(target, wire, ViewState(**view, extra=data), endpoint, omitted)
 

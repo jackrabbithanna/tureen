@@ -158,7 +158,8 @@ def host(record: Mapping) -> dict:
     made.update({'isDefault': record['isDefault'], 'paid': record['paid'],
                  'refusalFallback': record['refusalFallback'], 'cacheHour': record['cacheHour'],
                  'keepNothing': record['keepNothing'], 'noTraining': record['noTraining'],
-                 'region': record['region']})
+                 'region': record['region'], 'maxInputPrice': record['maxInputPrice'],
+                 'maxOutputPrice': record['maxOutputPrice']})
     if record['hasKey']:
         made['apiKey'] = dict(SECRET)
     return made

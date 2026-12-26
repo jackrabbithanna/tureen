@@ -360,7 +360,7 @@ class ComparisonKind(RunKind):
             # Each model with the context size it was given, where its host takes one with the request.
             model = column.target['model']
             details = app.services.catalog.cached_details(connection, model)
-            column.wire, _sizes = with_sizes(app, connection, model, details, wire)
+            column.wire, _sizes = with_sizes(app, connection, model, details, wire, cancel=cancel)
         asked: dict = {'role': 'user', 'content': prompt}
         if images:
             asked['images'] = images

@@ -8,7 +8,7 @@
 
 # The options that take a value, in every command that has them; but --file of `recipe run` takes none, nor does --yes of
 # `skills`.
-_tureen_valued='--agent --allow-folder --args --budget --context-size --continue --count --criteria --document --file --folder --format --from --host --image --keep --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --schema --skill --sort --state --system --tool --tools --var --version --yes'
+_tureen_valued='--agent --allow-folder --args --budget --context-size --continue --count --criteria --document --fallback --file --folder --format --from --host --image --keep --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --schema --skill --sort --state --system --tool --tools --var --version --yes'
 # The commands that hold commands of their own.
 _tureen_groups='agents collections history hosts recipe rules settings skills tools'
 
@@ -73,7 +73,7 @@ _tureen_options()
         'settings') echo '-h --help' ;;
         'settings list') echo '-h --help --profile --json' ;;
         'settings get') echo '-h --help --profile --json' ;;
-        'settings model') echo '-h --help --host --model --context-size --json' ;;
+        'settings model') echo '-h --help --host --model --context-size --fallback --json' ;;
         'settings export') echo '-h --help -o --output' ;;
         'settings import') echo '-h --help --json' ;;
         'skills') echo '-h --help' ;;
@@ -165,7 +165,7 @@ _tureen_value()
             _tureen_words 'library agents claude codex system folder builtin'
             case $1 in 'skills list'|'skills show') COMPREPLY+=($(compgen -W 'project' -- "$cur")) ;; esac ;;
         --profile) _tureen_words 'tab cli mcp agent' ;;
-        --context-size) _tureen_words 'none' ;;
+        --context-size|--fallback) _tureen_words 'none' ;;
         --from) _tureen_words 'zip folder github' ;;
         --sort) _tureen_words 'stars recent' ;;
         --format) _tureen_words 'markdown json' ;;

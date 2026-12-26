@@ -93,12 +93,17 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     # (`Capabilities.cache_hour`); off.
     "ALTER TABLE hosts ADD COLUMN cache_hour INTEGER NOT NULL DEFAULT 0;",
     # Version 49: which providers a gateway's host may route a request to, where its type can say
-    # (`Capabilities.privacy_switches`, `Capabilities.regions`): two switches, off, and a region, none for any. The
-    # next is version 50.
+    # (`Capabilities.privacy_switches`, `Capabilities.regions`): two switches, off, and a region, none for any.
     """
     ALTER TABLE hosts ADD COLUMN keep_nothing INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE hosts ADD COLUMN no_training INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE hosts ADD COLUMN region TEXT;
+    """,
+    # Version 50: the most US dollars a million input and a million output tokens of a chat model may cost on a host whose
+    # type can hold a request to it (`Capabilities.price_ceiling`), none for no ceiling. The next is version 51.
+    """
+    ALTER TABLE hosts ADD COLUMN max_input_price REAL;
+    ALTER TABLE hosts ADD COLUMN max_output_price REAL;
     """,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with

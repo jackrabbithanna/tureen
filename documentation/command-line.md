@@ -25,7 +25,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen history list`, `show ID`, `plan ID`, `compact ID`, `export ID` | Lists, shows, [compacts](#history) and exports sessions, and prints an agent's plan |
 | `tureen collections list`, `create`, `add`, `build`, `delete` | Manages the knowledge library's collections |
 | `tureen settings list`, `settings get KEY`, `settings export`, `settings import FILE` | Reads the settings; writes and reads [the settings file](settings-file.md) |
-| `tureen settings model --model NAME` | Reads a model's own settings, and sets its context size with `--context-size` |
+| `tureen settings model --model NAME` | Reads a model's own settings, and sets its context size with `--context-size` and its fallback models with `--fallback` |
 | `tureen rules list` | Lists the answers to approvals Tureen remembers |
 | `tureen skills list`, `show NAME`, `on NAME`, `off NAME` | Lists and shows skills, and switches them on and off |
 | `tureen skills add SOURCE`, `update NAME`, `remove NAME` | Adds skills from a zip, a folder or GitHub after a review, updates one from GitHub, and removes one |
@@ -34,7 +34,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen mcp` | Serves Tureen's tools to an MCP client over standard input and output: see [MCP server](mcp-server.md) |
 | `tureen quick-ask` | Opens quick ask, a small window for a question, starting Tureen if it is not running; takes no arguments and prints nothing: see [Quick ask](desktop.md#quick-ask) |
 
-Hosts, settings and rules are changed in the window only, but for the notification switches `settings import` sets at once and a model's context size, which `settings model` sets, and recipes and saved agents are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models`, `tools call` and `history compact` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
+Hosts, settings and rules are changed in the window only, but for the notification switches `settings import` sets at once and a model's context size and fallback models, which `settings model` sets, and recipes and saved agents are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models`, `tools call` and `history compact` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
 
 ### Choosing a model
 
@@ -430,10 +430,16 @@ tureen settings import ~/backup/tureen-settings.json
 
 `tureen settings export` writes [the settings file](settings-file.md), with no key or other secret in it: to standard output, or with `-o` to a new file, or to a folder as `tureen-settings.json`, a number added to the name where one is taken. `tureen settings import FILE` imports one: the notification switches the file changes are set at once, and printed under **Applied**; every other change waits to be confirmed in Tureen's window, and the command prints **3 changes wait for confirmation in Tureen’s window** and each change, or **The file changes nothing here.** Its status is 0 either way, and 2 for a file refused, with the reason, which names the field. `--json` prints the call's answer. See [From a terminal](settings-file.md#from-a-terminal).
 
-`tureen settings model --model NAME` prints a model's own settings: its context size, **None given** where you gave none, and its edit format. `--host` names its host, the default host without it; the host is not asked, so it may be off. `--context-size N` sets the size first, a whole number of tokens from 1024 to 100000000, and `--context-size none` removes it. [A run in a folder](os-agent.md#a-run-in-a-folder) says what the size is for.
+`tureen settings model --model NAME` prints a model's own settings: its context size, **None given** where you gave none, its edit format, and its fallback models. `--host` names its host, the default host without it; the host is not asked, so it may be off. `--context-size N` sets the size first, a whole number of tokens from 1024 to 100000000, and `--context-size none` removes it. [A run in a folder](os-agent.md#a-run-in-a-folder) says what the size is for.
 
 ```sh
 tureen settings model --host local --model small-model --context-size 32768
+```
+
+`--fallback NAME` sets a chat model of the same host that a gateway may ask in this one's place: give it once for each, up to three, in the order they are asked. The names given replace those kept, and `--fallback none` removes them all. The host's list is read for a name not kept already, so for that the host must be reachable; a name that may not be one is refused with the reason and status 2. Only OpenRouter and the Vercel AI Gateway take them: see [Fallback models](hosts-and-providers.md#fallback-models).
+
+```sh
+tureen settings model --host openrouter --model maker/large --fallback maker/small --fallback other/small
 ```
 
 When `tureen chat`, `tureen run` or `tureen recipe run` ends because the host refused a request as too long for the model's context, standard error says, after the host's words, the size Tureen went by and the command that gives the model one, with the limit the host named, or the letter N where it named none:
@@ -569,7 +575,7 @@ Two settings, under **Command Line** on the **General** page of Preferences, cha
 
 ## A command started by Tureen's agent
 
-A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list`, `show` and `plan`, `settings list`, `get`, `export` and `model` without `--context-size`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, and `skills list` and `show` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model --context-size` and the other `collections` commands) ends with status 3 and says:
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list`, `show` and `plan`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, and `skills list` and `show` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3 and says:
 
 ```text
 tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.

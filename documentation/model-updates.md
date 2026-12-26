@@ -276,6 +276,20 @@ These rules hold for the whole task:
 - **Check:** the documentation; and a chat request, an embedding and a decision to a free model with `zdr: true`, each of which is refused with that step and costs nothing.
 - **Held by:** `tests/test_gateway_routing.py`; the user's page [Hosts and providers](hosts-and-providers.md#what-the-gateways-promise).
 
+**`openrouter-ceiling`: how a price ceiling is asked for and refused.** `src/providers/openrouter.py`: `MAX_PRICE`, `_ceiling`; `src/host_manager.py`: `ceiling_help`
+- **Holds:** `provider.max_price` with `prompt` and `completion`, numbers in dollars a million tokens, taken on 2026-12-26 by chat completions; the refusal's 404 with `metadata.failed_routing_step` "Filter by Max Price"; that a free model passes any ceiling, and that the Image API ignores the field.
+- **When stale:** a renamed field is refused on every chat request of a host with a ceiling; a renamed step shows the refusal in OpenRouter's words alone; were the Image API to read it, the host editor's words would say too little.
+- **Truth:** OpenRouter's documentation of provider routing.
+- **Check:** the documentation; and a chat request to a paid model with a ceiling nothing meets, which is refused with that step and costs nothing. Not a picture: one was made, and paid for.
+- **Held by:** `tests/test_ceiling_fallbacks.py`; the user's page [Hosts and providers](hosts-and-providers.md#a-price-ceiling).
+
+**`gateway-fallbacks`: the models asked in a model's place.** `src/providers/openrouter.py`: `FALLBACKS`, `UNKNOWN_MODEL`, `_explain_fallback`; `src/providers/openai.py`: `BUILD_DATE`, `named_as`, `answered_by`
+- **Holds:** at most three names, in `models` on OpenRouter and in `providerOptions.gateway.models` on Vercel, taken on 2026-12-26; OpenRouter's 400 "… is not a valid model ID" for a name it does not know, which refuses the whole request; that the reply's `model` names who answered, in a stream too, as it was asked or with a date after it (`maker/name-20261208:free`).
+- **When stale:** a lower limit refuses every request of a model with three; a reply that names its model in another way does not say that a fallback gave it, and it is then priced as the first model's where the gateway gives no cost.
+- **Truth:** each gateway's documentation of model fallbacks.
+- **Check:** the documentation; and on each gateway a request with a fallback whose first model cannot answer, to free models: OpenRouter with `zdr: true` for a first model with no such endpoint, Vercel with a region the first does not have.
+- **Held by:** `tests/test_ceiling_fallbacks.py`; the user's page [Hosts and providers](hosts-and-providers.md#fallback-models).
+
 **`gateway-documents`: a PDF's measure through a gateway.** `src/providers/openrouter.py`: `PAGE_TOKENS`
 - **Holds:** 1,600 tokens a page, for OpenRouter and the Vercel AI Gateway both. Each passes the PDF on, and the model's own provider counts it: measured on 2026-12-25 with the two short pages of the tests, 76 tokens in all on an OpenAI model, about 270 a page on a Google one and about 1,600 a page on an Anthropic one. The figure is the highest of them, so that the estimate errs high. No limit of size or pages: neither gateway states one. Which models read a PDF is not held here: each gateway's list says.
 - **When stale:** the context's estimate is too low for a chat with a PDF, where a provider counts more for a page.
@@ -513,6 +527,8 @@ These state a figure, a price or a model's name, and change with the rows they f
 | [Hosts and providers](hosts-and-providers.md#a-cache-kept-for-an-hour) | a cache's write at 2 times and 1.25 times the input's price (also the switch's words in the host editor) | `anthropic-cache-hour` |
 | [Hosts and providers](hosts-and-providers.md#what-each-company-keeps-and-sees) | prices of a search, and what each company keeps, each "read on 17 December 2026" | the pages it links |
 | [Hosts and providers](hosts-and-providers.md#what-the-gateways-promise) | what each privacy switch and a region promise, as "said on 26 December 2026", and the four regions (also the rows' words in the host editor) | `openrouter-privacy`, `vercel-privacy`, `vercel-regions` |
+| [Hosts and providers](hosts-and-providers.md#a-price-ceiling) | that pictures, embeddings and decisions are not held to the ceiling, and that Vercel has none (the first also the fields' words in the host editor) | `openrouter-ceiling` |
+| [Hosts and providers](hosts-and-providers.md#fallback-models) | up to three fallback models, and that OpenRouter refuses a request that names one it no longer has | `gateway-fallbacks` |
 | [Hosts and providers](hosts-and-providers.md#prompt-caching) | markers sent to Anthropic's models alone | `openrouter-cache`, `vercel-cache` |
 | [Agent runs](agents.md#limits) | the reply cap and the result table, 4,096 where a context is not known | `output-cap`, `result-limit`, `openai-limits` |
 | [Files, commands and git](os-agent.md#what-a-tool-gives-a-model) | what each file tool gives by context | `result-limit` |

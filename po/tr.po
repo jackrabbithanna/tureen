@@ -885,6 +885,132 @@ msgstr "Modelin çalıştığı yer. Bölge ne olursa olsun Vercel isteği yine 
 msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
 msgstr "Sunucunun bölgesinde ({0}) uç nokta yok: istekler reddedilecek"
 
+#: src/cli/settings.py:78
+msgid "Set a model of the same host that a gateway may ask in this one’s place; up to three, given in order. none removes them"
+msgstr "Bir ağ geçidinin bu modelin yerine sorabileceği, aynı ana makinedeki bir modeli ayarla; sırayla en çok üç tane. none hepsini kaldırır"
+
+#: src/cli/settings.py:189 src/widgets/fallback_rows.py:32
+msgid "Fallback Models"
+msgstr "Yedek modeller"
+
+#: src/fallbacks.py:55
+#, python-brace-format
+msgid "A host of the type {type} takes no fallback models."
+msgstr "{type} türündeki bir sunucu yedek model kabul etmez."
+
+#: src/fallbacks.py:57
+#, python-brace-format
+msgid "A model may have at most {0} fallback models."
+msgstr "Bir modelin en çok {0} yedek modeli olabilir."
+
+#: src/fallbacks.py:59
+#, python-brace-format
+msgid "{0} cannot be its own fallback."
+msgstr "{0} kendi yedeği olamaz."
+
+#: src/fallbacks.py:62
+#, python-brace-format
+msgid "{0} is among the fallback models twice."
+msgstr "{0} yedek modeller arasında iki kez geçiyor."
+
+#: src/fallbacks.py:70
+#, python-brace-format
+msgid "{0} is not a chat model of this host."
+msgstr "{0} bu sunucunun bir sohbet modeli değil."
+
+#: src/fallbacks.py:86
+#, python-brace-format
+msgid "{0} is no longer listed by the host: requests are sent without it."
+msgstr "{0} artık sunucunun listesinde değil: istekler onsuz gönderilir."
+
+#: src/fallbacks.py:91
+#, python-brace-format
+msgid "{0} is paid, and comes after a free model: a request may then cost."
+msgstr "{0} ücretli ve ücretsiz bir modelden sonra geliyor: bir istek o zaman ücretli olabilir."
+
+#: src/fallbacks.py:94
+#, python-brace-format
+msgid "{0} costs more than this model: ${1} / ${2} per 1M tokens."
+msgstr "{0} bu modelden daha pahalı: 1 M token başına ${1} / ${2}."
+
+#: src/fallbacks.py:97
+#, python-brace-format
+msgid "{0} takes no tools: a request with tools, as an agent’s are, is sent without it."
+msgstr "{0} araç kabul etmiyor: bir ajanın istekleri gibi araç içeren bir istek onsuz gönderilir."
+
+#: src/fallbacks.py:100
+#, python-brace-format
+msgid "{0} has a smaller context than this model: {1} tokens."
+msgstr "{0} bu modelden daha küçük bir bağlama sahip: {1} token."
+
+#: src/host_manager.py:34
+msgid "No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are not held to it. Leave both empty for no ceiling."
+msgstr "Bir sohbet modeline yapılan hiçbir istek, token başına daha yüksek fiyat bildiren bir sağlayıcıya gönderilmez. Sınır bu fiyata uygulanır, bir çalıştırmanın toplam maliyetine değil; ücretsiz bir model her zaman sınırın içindedir; görseller, gömmeler ve kararlar bu sınıra tabi değildir. Fiyat tavanı olmaması için ikisini de boş bırakın."
+
+#: src/records.py:47
+msgid "Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling."
+msgstr "Fiyat tavanının her değeri 0’dan büyük bir ABD doları tutarıdır; tavan olmaması için boş bırakın."
+
+#: src/providers/base.py:481
+#, python-brace-format
+msgid "A host of the type {type} takes no price ceiling."
+msgstr "{type} türündeki bir sunucu fiyat tavanı kabul etmez."
+
+#: src/providers/openrouter.py:190
+#, python-brace-format
+msgid "No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose another model, or change the ceiling: open Manage hosts and edit {host}."
+msgstr "Bu modelin hiçbir sağlayıcısı {host} sunucusunun fiyat tavanı içinde değil: {ceiling}. Başka bir model seçin veya tavanı değiştirin: “Sunucuları yönet”i açın ve {host} sunucusunu düzenleyin."
+
+#: src/providers/openrouter.py:200
+#, python-brace-format
+msgid "{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every request that names it. Open Manage models and take it out of the Fallback Models of {model}."
+msgstr "{model} modelinin yedeği olan {fallback} artık OpenRouter’da yok ve OpenRouter onu anan her isteği reddediyor. “Modelleri yönet”i açın ve onu {model} modelinin yedek modellerinden çıkarın."
+
+#: src/records.py:41
+msgid "Most per 1M Input Tokens (US dollars)"
+msgstr "1 M girdi tokenı başına en çok (ABD doları)"
+
+#: src/records.py:46
+msgid "Most per 1M Output Tokens (US dollars)"
+msgstr "1 M çıktı tokenı başına en çok (ABD doları)"
+
+#. Translators: the most a million input tokens may cost, in US dollars.
+#: src/records.py:68
+#, python-brace-format
+msgid "${0} input per 1M tokens"
+msgstr "1 M token başına girdi ${0}"
+
+#. Translators: the most a million output tokens may cost, in US dollars.
+#: src/records.py:71
+#, python-brace-format
+msgid "${0} output per 1M tokens"
+msgstr "1 M token başına çıktı ${0}"
+
+#: src/records.py:72
+#, python-brace-format
+msgid "${0} input and ${1} output per 1M tokens"
+msgstr "1 M token başına girdi ${0}, çıktı ${1}"
+
+#: src/widgets/fallback_rows.py:33
+msgid "Where this model cannot answer, the gateway asks these in order. The reply says which model gave it, and costs what that one costs."
+msgstr "Bu model yanıt veremediğinde ağ geçidi bunlara sırayla sorar. Yanıt, onu hangi modelin verdiğini söyler ve o modelin ücretiyle ücretlendirilir."
+
+#. Translators: {0} is the place of a fallback model in the order they are asked: 1, 2 or 3.
+#: src/widgets/fallback_rows.py:43
+#, python-brace-format
+msgid "Fallback {0}"
+msgstr "Yedek {0}"
+
+#: src/widgets/fallback_rows.py:96
+#, python-brace-format
+msgid "A request to this model is held to {0} tokens, the smallest context among it and its fallbacks."
+msgstr "Bu modele yapılan bir istek {0} token ile sınırlıdır: kendisinin ve yedeklerinin en küçük bağlamı."
+
+#: src/model_summary.py:100
+#, python-brace-format
+msgid "Over the host’s price ceiling ({0}): requests to it will be refused"
+msgstr "Sunucunun fiyat tavanının üzerinde ({0}): istekler reddedilecek"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "Sunucuyu düzenle"
@@ -9783,25 +9909,17 @@ msgstr "Oturum yazılmadan önce durduruldu."
 msgid "List, read, export and import the settings"
 msgstr "Ayarları listele, oku, dışa ve içe aktar"
 
-#: src/cli/settings.py
-msgid ""
-"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
-"context size, which tureen settings model sets."
-msgstr ""
-"Tureen’in ayarları. Tureen’in penceresinde değiştirilir; bir modelin bağlam "
-"boyutunu ise tureen settings model ayarlar."
+#: src/cli/settings.py:51
+msgid "Tureen’s settings. They are changed in Tureen’s window, but for a model’s context size and its fallback models, which tureen settings model sets."
+msgstr "Tureen’in ayarları. Tureen’in penceresinde değiştirilir; bir modelin bağlam boyutunu ve yedek modellerini ise tureen settings model ayarlar."
 
-#: src/cli/settings.py
-msgid "Read a model’s own settings, or set its context size"
-msgstr "Bir modelin kendi ayarlarını oku ya da bağlam boyutunu ayarla"
+#: src/cli/settings.py:67
+msgid "Read a model’s own settings, or set its context size or fallbacks"
+msgstr "Bir modelin kendi ayarlarını oku ya da bağlam boyutunu veya yedek modellerini ayarla"
 
-#: src/cli/settings.py
-msgid ""
-"Print a model’s own settings: its context size, where you gave it one, and "
-"its edit format. The model is not looked for on its host, which may be off."
-msgstr ""
-"Bir modelin kendi ayarlarını yazdırır: verdiyseniz bağlam boyutu ve "
-"düzenleme biçimi. Model, kapalı olabilecek ana makinesinde aranmaz."
+#: src/cli/settings.py:68
+msgid "Print a model’s own settings: its context size, where you gave it one, its edit format, and its fallback models. The model is not looked for on its host, which may be off."
+msgstr "Bir modelin kendi ayarlarını yazdırır: verdiyseniz bağlam boyutu, düzenleme biçimi ve yedek modelleri. Model, kapalı olabilecek ana makinesinde aranmaz."
 
 #: src/cli/settings.py
 msgid "Set the model’s context size first, in tokens; none removes it"

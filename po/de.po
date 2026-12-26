@@ -892,6 +892,132 @@ msgstr "Wo das Modell läuft. Vercel nimmt die Anfrage weiterhin an dem Ort entg
 msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
 msgstr "Kein Endpunkt in der Region des Hosts ({0}): Anfragen daran werden abgelehnt"
 
+#: src/cli/settings.py:78
+msgid "Set a model of the same host that a gateway may ask in this one’s place; up to three, given in order. none removes them"
+msgstr "Ein Modell desselben Hosts setzen, das ein Gateway anstelle dieses Modells fragen darf; bis zu drei, der Reihe nach angegeben. none entfernt sie"
+
+#: src/cli/settings.py:189 src/widgets/fallback_rows.py:32
+msgid "Fallback Models"
+msgstr "Ersatzmodelle"
+
+#: src/fallbacks.py:55
+#, python-brace-format
+msgid "A host of the type {type} takes no fallback models."
+msgstr "Ein Host des Typs {type} nimmt keine Ersatzmodelle an."
+
+#: src/fallbacks.py:57
+#, python-brace-format
+msgid "A model may have at most {0} fallback models."
+msgstr "Ein Modell darf höchstens {0} Ersatzmodelle haben."
+
+#: src/fallbacks.py:59
+#, python-brace-format
+msgid "{0} cannot be its own fallback."
+msgstr "{0} kann nicht sein eigenes Ersatzmodell sein."
+
+#: src/fallbacks.py:62
+#, python-brace-format
+msgid "{0} is among the fallback models twice."
+msgstr "{0} steht zweimal unter den Ersatzmodellen."
+
+#: src/fallbacks.py:70
+#, python-brace-format
+msgid "{0} is not a chat model of this host."
+msgstr "{0} ist kein Chatmodell dieses Hosts."
+
+#: src/fallbacks.py:86
+#, python-brace-format
+msgid "{0} is no longer listed by the host: requests are sent without it."
+msgstr "{0} wird vom Host nicht mehr aufgeführt: Anfragen werden ohne es gesendet."
+
+#: src/fallbacks.py:91
+#, python-brace-format
+msgid "{0} is paid, and comes after a free model: a request may then cost."
+msgstr "{0} ist kostenpflichtig und kommt nach einem kostenlosen Modell: Eine Anfrage kann dann etwas kosten."
+
+#: src/fallbacks.py:94
+#, python-brace-format
+msgid "{0} costs more than this model: ${1} / ${2} per 1M tokens."
+msgstr "{0} kostet mehr als dieses Modell: ${1} / ${2} pro 1 Mio. Tokens."
+
+#: src/fallbacks.py:97
+#, python-brace-format
+msgid "{0} takes no tools: a request with tools, as an agent’s are, is sent without it."
+msgstr "{0} nimmt keine Werkzeuge an: Eine Anfrage mit Werkzeugen, wie die eines Agenten, wird ohne es gesendet."
+
+#: src/fallbacks.py:100
+#, python-brace-format
+msgid "{0} has a smaller context than this model: {1} tokens."
+msgstr "{0} hat einen kleineren Kontext als dieses Modell: {1} Tokens."
+
+#: src/host_manager.py:34
+msgid "No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are not held to it. Leave both empty for no ceiling."
+msgstr "Keine Anfrage an ein Chatmodell geht an einen Anbieter, der einen höheren Preis je Token angibt. Die Grenze gilt für den Preis je Token, nicht für die Gesamtkosten eines Laufs; ein kostenloses Modell liegt immer darunter; Bilder, Embeddings und Entscheidungen sind nicht daran gebunden. Lassen Sie beide Felder leer, um keine Preisgrenze zu setzen."
+
+#: src/records.py:47
+msgid "Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling."
+msgstr "Jeder Wert der Preisgrenze ist ein Betrag in US-Dollar über 0; leer bedeutet keine Grenze."
+
+#: src/providers/base.py:481
+#, python-brace-format
+msgid "A host of the type {type} takes no price ceiling."
+msgstr "Ein Host des Typs {type} nimmt keine Preisgrenze an."
+
+#: src/providers/openrouter.py:190
+#, python-brace-format
+msgid "No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose another model, or change the ceiling: open Manage hosts and edit {host}."
+msgstr "Kein Anbieter dieses Modells liegt innerhalb der Preisgrenze des Hosts {host}: {ceiling}. Wählen Sie ein anderes Modell oder ändern Sie die Grenze: Öffnen Sie „Hosts verwalten“ und bearbeiten Sie {host}."
+
+#: src/providers/openrouter.py:200
+#, python-brace-format
+msgid "{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every request that names it. Open Manage models and take it out of the Fallback Models of {model}."
+msgstr "{fallback}, ein Ersatzmodell von {model}, gibt es bei OpenRouter nicht mehr, und OpenRouter lehnt jede Anfrage ab, die es nennt. Öffnen Sie „Modelle verwalten“ und nehmen Sie es aus den Ersatzmodellen von {model} heraus."
+
+#: src/records.py:41
+msgid "Most per 1M Input Tokens (US dollars)"
+msgstr "Höchstpreis pro 1 Mio. Eingabe-Tokens (US-Dollar)"
+
+#: src/records.py:46
+msgid "Most per 1M Output Tokens (US dollars)"
+msgstr "Höchstpreis pro 1 Mio. Ausgabe-Tokens (US-Dollar)"
+
+#. Translators: the most a million input tokens may cost, in US dollars.
+#: src/records.py:68
+#, python-brace-format
+msgid "${0} input per 1M tokens"
+msgstr "${0} Eingabe pro 1 Mio. Tokens"
+
+#. Translators: the most a million output tokens may cost, in US dollars.
+#: src/records.py:71
+#, python-brace-format
+msgid "${0} output per 1M tokens"
+msgstr "${0} Ausgabe pro 1 Mio. Tokens"
+
+#: src/records.py:72
+#, python-brace-format
+msgid "${0} input and ${1} output per 1M tokens"
+msgstr "${0} Eingabe und ${1} Ausgabe pro 1 Mio. Tokens"
+
+#: src/widgets/fallback_rows.py:33
+msgid "Where this model cannot answer, the gateway asks these in order. The reply says which model gave it, and costs what that one costs."
+msgstr "Wo dieses Modell nicht antworten kann, fragt das Gateway diese der Reihe nach. Die Antwort nennt das Modell, das sie gegeben hat, und kostet, was dieses kostet."
+
+#. Translators: {0} is the place of a fallback model in the order they are asked: 1, 2 or 3.
+#: src/widgets/fallback_rows.py:43
+#, python-brace-format
+msgid "Fallback {0}"
+msgstr "Ersatzmodell {0}"
+
+#: src/widgets/fallback_rows.py:96
+#, python-brace-format
+msgid "A request to this model is held to {0} tokens, the smallest context among it and its fallbacks."
+msgstr "Eine Anfrage an dieses Modell ist auf {0} Tokens begrenzt, den kleinsten Kontext unter ihm und seinen Ersatzmodellen."
+
+#: src/model_summary.py:100
+#, python-brace-format
+msgid "Over the host’s price ceiling ({0}): requests to it will be refused"
+msgstr "Über der Preisgrenze des Hosts ({0}): Anfragen daran werden abgelehnt"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "Host bearbeiten"
@@ -9867,27 +9993,17 @@ msgstr "Gestoppt, bevor die Sitzung ausgeschrieben war."
 msgid "List, read, export and import the settings"
 msgstr "Die Einstellungen auflisten, lesen, exportieren und importieren"
 
-#: src/cli/settings.py
-msgid ""
-"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
-"context size, which tureen settings model sets."
-msgstr ""
-"Die Einstellungen von Tureen. Sie werden im Fenster von Tureen geändert, "
-"bis auf die Kontextgröße eines Modells, die tureen settings model setzt."
+#: src/cli/settings.py:51
+msgid "Tureen’s settings. They are changed in Tureen’s window, but for a model’s context size and its fallback models, which tureen settings model sets."
+msgstr "Die Einstellungen von Tureen. Sie werden im Fenster von Tureen geändert, bis auf die Kontextgröße eines Modells und seine Ersatzmodelle, die tureen settings model setzt."
 
-#: src/cli/settings.py
-msgid "Read a model’s own settings, or set its context size"
-msgstr ""
-"Die eigenen Einstellungen eines Modells lesen oder seine Kontextgröße setzen"
+#: src/cli/settings.py:67
+msgid "Read a model’s own settings, or set its context size or fallbacks"
+msgstr "Die eigenen Einstellungen eines Modells lesen oder seine Kontextgröße oder Ersatzmodelle setzen"
 
-#: src/cli/settings.py
-msgid ""
-"Print a model’s own settings: its context size, where you gave it one, and "
-"its edit format. The model is not looked for on its host, which may be off."
-msgstr ""
-"Die eigenen Einstellungen eines Modells ausgeben: seine Kontextgröße, "
-"sofern Sie eine angegeben haben, und sein Bearbeitungsformat. Das Modell "
-"wird nicht auf seinem Host gesucht, der ausgeschaltet sein kann."
+#: src/cli/settings.py:68
+msgid "Print a model’s own settings: its context size, where you gave it one, its edit format, and its fallback models. The model is not looked for on its host, which may be off."
+msgstr "Die eigenen Einstellungen eines Modells ausgeben: seine Kontextgröße, sofern Sie eine angegeben haben, sein Bearbeitungsformat und seine Ersatzmodelle. Das Modell wird nicht auf seinem Host gesucht, der ausgeschaltet sein kann."
 
 #: src/cli/settings.py
 msgid "Set the model’s context size first, in tokens; none removes it"

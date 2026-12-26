@@ -830,6 +830,132 @@ msgstr "模型运行的位置。无论选择哪个区域，Vercel 仍在离您�
 msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
 msgstr "在服务器的区域（{0}）没有端点：发往它的请求将被拒绝"
 
+#: src/cli/settings.py:78
+msgid "Set a model of the same host that a gateway may ask in this one’s place; up to three, given in order. none removes them"
+msgstr "设置同一主机上可由网关代替此模型询问的模型；最多三个，按顺序给出。none 将其移除"
+
+#: src/cli/settings.py:189 src/widgets/fallback_rows.py:32
+msgid "Fallback Models"
+msgstr "备用模型"
+
+#: src/fallbacks.py:55
+#, python-brace-format
+msgid "A host of the type {type} takes no fallback models."
+msgstr "类型为 {type} 的服务器不接受备用模型。"
+
+#: src/fallbacks.py:57
+#, python-brace-format
+msgid "A model may have at most {0} fallback models."
+msgstr "一个模型最多可以有 {0} 个备用模型。"
+
+#: src/fallbacks.py:59
+#, python-brace-format
+msgid "{0} cannot be its own fallback."
+msgstr "{0} 不能作为自己的备用模型。"
+
+#: src/fallbacks.py:62
+#, python-brace-format
+msgid "{0} is among the fallback models twice."
+msgstr "{0} 在备用模型中出现了两次。"
+
+#: src/fallbacks.py:70
+#, python-brace-format
+msgid "{0} is not a chat model of this host."
+msgstr "{0} 不是此服务器的聊天模型。"
+
+#: src/fallbacks.py:86
+#, python-brace-format
+msgid "{0} is no longer listed by the host: requests are sent without it."
+msgstr "{0} 已不在服务器的列表中：发送请求时不会包含它。"
+
+#: src/fallbacks.py:91
+#, python-brace-format
+msgid "{0} is paid, and comes after a free model: a request may then cost."
+msgstr "{0} 是付费模型，排在免费模型之后：请求可能因此产生费用。"
+
+#: src/fallbacks.py:94
+#, python-brace-format
+msgid "{0} costs more than this model: ${1} / ${2} per 1M tokens."
+msgstr "{0} 比此模型更贵：每百万词元 ${1} / ${2}。"
+
+#: src/fallbacks.py:97
+#, python-brace-format
+msgid "{0} takes no tools: a request with tools, as an agent’s are, is sent without it."
+msgstr "{0} 不支持工具：带有工具的请求（例如智能体的请求）发送时不会包含它。"
+
+#: src/fallbacks.py:100
+#, python-brace-format
+msgid "{0} has a smaller context than this model: {1} tokens."
+msgstr "{0} 的上下文比此模型小：{1} 个词元。"
+
+#: src/host_manager.py:34
+msgid "No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are not held to it. Leave both empty for no ceiling."
+msgstr "发往聊天模型的请求不会发送给词元单价更高的提供商。上限针对的是单价，而不是一次运行的总费用；免费模型始终在上限之内；图像、嵌入和决策不受其限制。两项都留空表示没有上限。"
+
+#: src/records.py:47
+msgid "Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling."
+msgstr "价格上限的每个数值都是大于 0 的美元金额；留空表示没有上限。"
+
+#: src/providers/base.py:481
+#, python-brace-format
+msgid "A host of the type {type} takes no price ceiling."
+msgstr "类型为 {type} 的服务器不接受价格上限。"
+
+#: src/providers/openrouter.py:190
+#, python-brace-format
+msgid "No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose another model, or change the ceiling: open Manage hosts and edit {host}."
+msgstr "此模型没有任何提供商在主机 {host} 的价格上限之内：{ceiling}。请选择其他模型，或更改上限：打开“管理主机”并编辑 {host}。"
+
+#: src/providers/openrouter.py:200
+#, python-brace-format
+msgid "{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every request that names it. Open Manage models and take it out of the Fallback Models of {model}."
+msgstr "{model} 的备用模型 {fallback} 在 OpenRouter 上已不存在，OpenRouter 会拒绝所有提到它的请求。请打开“管理模型”，将它从 {model} 的备用模型中移除。"
+
+#: src/records.py:41
+msgid "Most per 1M Input Tokens (US dollars)"
+msgstr "每百万输入词元最高价（美元）"
+
+#: src/records.py:46
+msgid "Most per 1M Output Tokens (US dollars)"
+msgstr "每百万输出词元最高价（美元）"
+
+#. Translators: the most a million input tokens may cost, in US dollars.
+#: src/records.py:68
+#, python-brace-format
+msgid "${0} input per 1M tokens"
+msgstr "每百万词元输入 ${0}"
+
+#. Translators: the most a million output tokens may cost, in US dollars.
+#: src/records.py:71
+#, python-brace-format
+msgid "${0} output per 1M tokens"
+msgstr "每百万词元输出 ${0}"
+
+#: src/records.py:72
+#, python-brace-format
+msgid "${0} input and ${1} output per 1M tokens"
+msgstr "每百万词元输入 ${0}、输出 ${1}"
+
+#: src/widgets/fallback_rows.py:33
+msgid "Where this model cannot answer, the gateway asks these in order. The reply says which model gave it, and costs what that one costs."
+msgstr "当此模型无法回答时，网关会依次询问这些模型。回复会说明由哪个模型给出，并按该模型计费。"
+
+#. Translators: {0} is the place of a fallback model in the order they are asked: 1, 2 or 3.
+#: src/widgets/fallback_rows.py:43
+#, python-brace-format
+msgid "Fallback {0}"
+msgstr "备用模型 {0}"
+
+#: src/widgets/fallback_rows.py:96
+#, python-brace-format
+msgid "A request to this model is held to {0} tokens, the smallest context among it and its fallbacks."
+msgstr "发往此模型的请求限制在 {0} 个词元以内，即它与其备用模型中最小的上下文。"
+
+#: src/model_summary.py:100
+#, python-brace-format
+msgid "Over the host’s price ceiling ({0}): requests to it will be refused"
+msgstr "超过服务器的价格上限（{0}）：发往它的请求将被拒绝"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "编辑主机"
@@ -9581,21 +9707,17 @@ msgstr "在会话写出之前已停止。"
 msgid "List, read, export and import the settings"
 msgstr "列出、读取、导出和导入设置"
 
-#: src/cli/settings.py
-msgid ""
-"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
-"context size, which tureen settings model sets."
-msgstr "Tureen 的设置。设置在 Tureen 的窗口中更改，但模型的上下文大小由 tureen settings model 设置。"
+#: src/cli/settings.py:51
+msgid "Tureen’s settings. They are changed in Tureen’s window, but for a model’s context size and its fallback models, which tureen settings model sets."
+msgstr "Tureen 的设置。设置在 Tureen 的窗口中更改，但模型的上下文大小和备用模型由 tureen settings model 设置。"
 
-#: src/cli/settings.py
-msgid "Read a model’s own settings, or set its context size"
-msgstr "读取模型自身的设置，或设置其上下文大小"
+#: src/cli/settings.py:67
+msgid "Read a model’s own settings, or set its context size or fallbacks"
+msgstr "读取模型自身的设置，或设置其上下文大小或备用模型"
 
-#: src/cli/settings.py
-msgid ""
-"Print a model’s own settings: its context size, where you gave it one, and "
-"its edit format. The model is not looked for on its host, which may be off."
-msgstr "显示模型自身的设置：上下文大小（如果您指定过）和编辑格式。不会在主机上查找该模型，主机可能已关闭。"
+#: src/cli/settings.py:68
+msgid "Print a model’s own settings: its context size, where you gave it one, its edit format, and its fallback models. The model is not looked for on its host, which may be off."
+msgstr "显示模型自身的设置：上下文大小（如果您指定过）、编辑格式和备用模型。不会在主机上查找该模型，主机可能已关闭。"
 
 #: src/cli/settings.py
 msgid "Set the model’s context size first, in tokens; none removes it"

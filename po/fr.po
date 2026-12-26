@@ -899,6 +899,132 @@ msgstr "L’endroit où le modèle s’exécute. Vercel reçoit toujours la dema
 msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
 msgstr "Aucun point de terminaison dans la région du serveur ({0}) : les demandes seront refusées"
 
+#: src/cli/settings.py:78
+msgid "Set a model of the same host that a gateway may ask in this one’s place; up to three, given in order. none removes them"
+msgstr "Définir un modèle du même hôte qu’une passerelle peut interroger à la place de celui-ci ; trois au plus, donnés dans l’ordre. none les supprime"
+
+#: src/cli/settings.py:189 src/widgets/fallback_rows.py:32
+msgid "Fallback Models"
+msgstr "Modèles de secours"
+
+#: src/fallbacks.py:55
+#, python-brace-format
+msgid "A host of the type {type} takes no fallback models."
+msgstr "Un serveur du type {type} n’accepte pas de modèles de secours."
+
+#: src/fallbacks.py:57
+#, python-brace-format
+msgid "A model may have at most {0} fallback models."
+msgstr "Un modèle peut avoir au plus {0} modèles de secours."
+
+#: src/fallbacks.py:59
+#, python-brace-format
+msgid "{0} cannot be its own fallback."
+msgstr "{0} ne peut pas être son propre modèle de secours."
+
+#: src/fallbacks.py:62
+#, python-brace-format
+msgid "{0} is among the fallback models twice."
+msgstr "{0} figure deux fois parmi les modèles de secours."
+
+#: src/fallbacks.py:70
+#, python-brace-format
+msgid "{0} is not a chat model of this host."
+msgstr "{0} n’est pas un modèle de discussion de ce serveur."
+
+#: src/fallbacks.py:86
+#, python-brace-format
+msgid "{0} is no longer listed by the host: requests are sent without it."
+msgstr "{0} n’est plus dans la liste du serveur : les demandes sont envoyées sans lui."
+
+#: src/fallbacks.py:91
+#, python-brace-format
+msgid "{0} is paid, and comes after a free model: a request may then cost."
+msgstr "{0} est payant et vient après un modèle gratuit : une demande peut alors coûter."
+
+#: src/fallbacks.py:94
+#, python-brace-format
+msgid "{0} costs more than this model: ${1} / ${2} per 1M tokens."
+msgstr "{0} coûte plus cher que ce modèle : ${1} / ${2} par million de jetons."
+
+#: src/fallbacks.py:97
+#, python-brace-format
+msgid "{0} takes no tools: a request with tools, as an agent’s are, is sent without it."
+msgstr "{0} n’accepte pas d’outils : une demande avec des outils, comme celles d’un agent, est envoyée sans lui."
+
+#: src/fallbacks.py:100
+#, python-brace-format
+msgid "{0} has a smaller context than this model: {1} tokens."
+msgstr "{0} a un contexte plus petit que ce modèle : {1} jetons."
+
+#: src/host_manager.py:34
+msgid "No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are not held to it. Leave both empty for no ceiling."
+msgstr "Aucune demande à un modèle de discussion n’est envoyée à un fournisseur dont le tarif par jeton est plus élevé. Le plafond porte sur le tarif, non sur ce qu’une exécution coûte en tout ; un modèle gratuit le respecte toujours ; et les images, les plongements et les décisions n’y sont pas soumis. Laissez les deux champs vides pour ne pas fixer de plafond."
+
+#: src/records.py:47
+msgid "Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling."
+msgstr "Chaque valeur du plafond de prix est un nombre de dollars américains supérieur à 0 ; laissez vide pour aucun plafond."
+
+#: src/providers/base.py:481
+#, python-brace-format
+msgid "A host of the type {type} takes no price ceiling."
+msgstr "Un serveur du type {type} n’accepte pas de plafond de prix."
+
+#: src/providers/openrouter.py:190
+#, python-brace-format
+msgid "No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose another model, or change the ceiling: open Manage hosts and edit {host}."
+msgstr "Aucun fournisseur de ce modèle n’est sous le plafond de prix du serveur {host} : {ceiling}. Choisissez un autre modèle ou changez le plafond : ouvrez « Gérer les hôtes » et modifiez {host}."
+
+#: src/providers/openrouter.py:200
+#, python-brace-format
+msgid "{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every request that names it. Open Manage models and take it out of the Fallback Models of {model}."
+msgstr "{fallback}, un modèle de secours de {model}, n’existe plus chez OpenRouter, qui refuse toute demande qui le nomme. Ouvrez « Gérer les modèles » et retirez-le des modèles de secours de {model}."
+
+#: src/records.py:41
+msgid "Most per 1M Input Tokens (US dollars)"
+msgstr "Maximum par million de jetons d’entrée (dollars américains)"
+
+#: src/records.py:46
+msgid "Most per 1M Output Tokens (US dollars)"
+msgstr "Maximum par million de jetons de sortie (dollars américains)"
+
+#. Translators: the most a million input tokens may cost, in US dollars.
+#: src/records.py:68
+#, python-brace-format
+msgid "${0} input per 1M tokens"
+msgstr "${0} en entrée par million de jetons"
+
+#. Translators: the most a million output tokens may cost, in US dollars.
+#: src/records.py:71
+#, python-brace-format
+msgid "${0} output per 1M tokens"
+msgstr "${0} en sortie par million de jetons"
+
+#: src/records.py:72
+#, python-brace-format
+msgid "${0} input and ${1} output per 1M tokens"
+msgstr "${0} en entrée et ${1} en sortie par million de jetons"
+
+#: src/widgets/fallback_rows.py:33
+msgid "Where this model cannot answer, the gateway asks these in order. The reply says which model gave it, and costs what that one costs."
+msgstr "Quand ce modèle ne peut pas répondre, la passerelle interroge ceux-ci dans l’ordre. La réponse indique quel modèle l’a donnée et coûte ce que coûte ce modèle."
+
+#. Translators: {0} is the place of a fallback model in the order they are asked: 1, 2 or 3.
+#: src/widgets/fallback_rows.py:43
+#, python-brace-format
+msgid "Fallback {0}"
+msgstr "Modèle de secours {0}"
+
+#: src/widgets/fallback_rows.py:96
+#, python-brace-format
+msgid "A request to this model is held to {0} tokens, the smallest context among it and its fallbacks."
+msgstr "Une demande à ce modèle est limitée à {0} jetons, le plus petit contexte parmi lui et ses modèles de secours."
+
+#: src/model_summary.py:100
+#, python-brace-format
+msgid "Over the host’s price ceiling ({0}): requests to it will be refused"
+msgstr "Au-dessus du plafond de prix du serveur ({0}) : les demandes seront refusées"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "Modifier l'hôte"
@@ -9868,27 +9994,17 @@ msgstr "Arrêté avant que la session soit écrite."
 msgid "List, read, export and import the settings"
 msgstr "Lister, lire, exporter et importer les paramètres"
 
-#: src/cli/settings.py
-msgid ""
-"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
-"context size, which tureen settings model sets."
-msgstr ""
-"Les paramètres de Tureen. Ils se modifient dans la fenêtre de Tureen, sauf "
-"la taille du contexte d’un modèle, que tureen settings model définit."
+#: src/cli/settings.py:51
+msgid "Tureen’s settings. They are changed in Tureen’s window, but for a model’s context size and its fallback models, which tureen settings model sets."
+msgstr "Les paramètres de Tureen. Ils se modifient dans la fenêtre de Tureen, sauf la taille du contexte d’un modèle et ses modèles de secours, que tureen settings model définit."
 
-#: src/cli/settings.py
-msgid "Read a model’s own settings, or set its context size"
-msgstr ""
-"Lire les paramètres propres à un modèle ou définir sa taille de contexte"
+#: src/cli/settings.py:67
+msgid "Read a model’s own settings, or set its context size or fallbacks"
+msgstr "Lire les paramètres propres à un modèle ou définir sa taille de contexte ou ses modèles de secours"
 
-#: src/cli/settings.py
-msgid ""
-"Print a model’s own settings: its context size, where you gave it one, and "
-"its edit format. The model is not looked for on its host, which may be off."
-msgstr ""
-"Afficher les paramètres propres à un modèle : sa taille de contexte, si "
-"vous lui en avez donné une, et son format de modification. Le modèle n’est "
-"pas cherché sur son hôte, qui peut être éteint."
+#: src/cli/settings.py:68
+msgid "Print a model’s own settings: its context size, where you gave it one, its edit format, and its fallback models. The model is not looked for on its host, which may be off."
+msgstr "Afficher les paramètres propres à un modèle : sa taille de contexte, si vous lui en avez donné une, son format de modification et ses modèles de secours. Le modèle n’est pas cherché sur son hôte, qui peut être éteint."
 
 #: src/cli/settings.py
 msgid "Set the model’s context size first, in tokens; none removes it"

@@ -831,6 +831,132 @@ msgstr "모델이 실행되는 곳입니다. 지역과 관계없이 Vercel은 �
 msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
 msgstr "서버의 지역({0})에 엔드포인트 없음: 요청이 거부됩니다"
 
+#: src/cli/settings.py:78
+msgid "Set a model of the same host that a gateway may ask in this one’s place; up to three, given in order. none removes them"
+msgstr "이 모델 대신 게이트웨이가 물어볼 수 있는 같은 호스트의 모델을 설정합니다. 순서대로 최대 세 개까지 지정합니다. none은 모두 제거합니다"
+
+#: src/cli/settings.py:189 src/widgets/fallback_rows.py:32
+msgid "Fallback Models"
+msgstr "대체 모델"
+
+#: src/fallbacks.py:55
+#, python-brace-format
+msgid "A host of the type {type} takes no fallback models."
+msgstr "{type} 유형의 서버는 대체 모델을 받지 않습니다."
+
+#: src/fallbacks.py:57
+#, python-brace-format
+msgid "A model may have at most {0} fallback models."
+msgstr "모델에는 대체 모델을 최대 {0}개까지 둘 수 있습니다."
+
+#: src/fallbacks.py:59
+#, python-brace-format
+msgid "{0} cannot be its own fallback."
+msgstr "{0}은(는) 자신의 대체 모델이 될 수 없습니다."
+
+#: src/fallbacks.py:62
+#, python-brace-format
+msgid "{0} is among the fallback models twice."
+msgstr "{0}이(가) 대체 모델에 두 번 들어 있습니다."
+
+#: src/fallbacks.py:70
+#, python-brace-format
+msgid "{0} is not a chat model of this host."
+msgstr "{0}은(는) 이 서버의 채팅 모델이 아닙니다."
+
+#: src/fallbacks.py:86
+#, python-brace-format
+msgid "{0} is no longer listed by the host: requests are sent without it."
+msgstr "{0}은(는) 더 이상 서버 목록에 없습니다. 요청은 이 모델 없이 전송됩니다."
+
+#: src/fallbacks.py:91
+#, python-brace-format
+msgid "{0} is paid, and comes after a free model: a request may then cost."
+msgstr "{0}은(는) 유료이며 무료 모델 다음에 옵니다. 요청에 비용이 들 수 있습니다."
+
+#: src/fallbacks.py:94
+#, python-brace-format
+msgid "{0} costs more than this model: ${1} / ${2} per 1M tokens."
+msgstr "{0}은(는) 이 모델보다 비쌉니다: 100만 토큰당 ${1} / ${2}."
+
+#: src/fallbacks.py:97
+#, python-brace-format
+msgid "{0} takes no tools: a request with tools, as an agent’s are, is sent without it."
+msgstr "{0}은(는) 도구를 받지 않습니다. 에이전트의 요청처럼 도구가 있는 요청은 이 모델 없이 전송됩니다."
+
+#: src/fallbacks.py:100
+#, python-brace-format
+msgid "{0} has a smaller context than this model: {1} tokens."
+msgstr "{0}은(는) 이 모델보다 컨텍스트가 작습니다: {1} 토큰."
+
+#: src/host_manager.py:34
+msgid "No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are not held to it. Leave both empty for no ceiling."
+msgstr "채팅 모델에 대한 요청은 토큰 단가가 더 높은 제공자에게 전송되지 않습니다. 상한은 단가에 적용되며 실행 전체의 비용에 적용되지 않습니다. 무료 모델은 항상 상한 안에 있으며, 이미지, 임베딩, 판정에는 적용되지 않습니다. 상한을 두지 않으려면 둘 다 비워 두세요."
+
+#: src/records.py:47
+msgid "Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling."
+msgstr "가격 상한의 각 값은 0보다 큰 미국 달러 금액입니다. 상한을 두지 않으려면 비워 두세요."
+
+#: src/providers/base.py:481
+#, python-brace-format
+msgid "A host of the type {type} takes no price ceiling."
+msgstr "{type} 유형의 서버는 가격 상한을 받지 않습니다."
+
+#: src/providers/openrouter.py:190
+#, python-brace-format
+msgid "No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose another model, or change the ceiling: open Manage hosts and edit {host}."
+msgstr "이 모델의 제공자 중 호스트 {host}의 가격 상한({ceiling}) 안에 있는 곳이 없습니다. 다른 모델을 선택하거나 상한을 변경하세요. 변경하려면 ‘호스트 관리’를 열고 {host}을(를) 편집하세요."
+
+#: src/providers/openrouter.py:200
+#, python-brace-format
+msgid "{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every request that names it. Open Manage models and take it out of the Fallback Models of {model}."
+msgstr "{model}의 대체 모델 {fallback}은(는) 더 이상 OpenRouter에 없으며, OpenRouter는 이 모델을 언급하는 모든 요청을 거부합니다. ‘모델 관리’를 열고 {model}의 대체 모델에서 빼세요."
+
+#: src/records.py:41
+msgid "Most per 1M Input Tokens (US dollars)"
+msgstr "입력 토큰 100만 개당 최대 금액(미국 달러)"
+
+#: src/records.py:46
+msgid "Most per 1M Output Tokens (US dollars)"
+msgstr "출력 토큰 100만 개당 최대 금액(미국 달러)"
+
+#. Translators: the most a million input tokens may cost, in US dollars.
+#: src/records.py:68
+#, python-brace-format
+msgid "${0} input per 1M tokens"
+msgstr "100만 토큰당 입력 ${0}"
+
+#. Translators: the most a million output tokens may cost, in US dollars.
+#: src/records.py:71
+#, python-brace-format
+msgid "${0} output per 1M tokens"
+msgstr "100만 토큰당 출력 ${0}"
+
+#: src/records.py:72
+#, python-brace-format
+msgid "${0} input and ${1} output per 1M tokens"
+msgstr "100만 토큰당 입력 ${0}, 출력 ${1}"
+
+#: src/widgets/fallback_rows.py:33
+msgid "Where this model cannot answer, the gateway asks these in order. The reply says which model gave it, and costs what that one costs."
+msgstr "이 모델이 답할 수 없으면 게이트웨이가 이 모델들에 순서대로 묻습니다. 응답에는 어느 모델이 답했는지 표시되며 비용은 그 모델의 비용입니다."
+
+#. Translators: {0} is the place of a fallback model in the order they are asked: 1, 2 or 3.
+#: src/widgets/fallback_rows.py:43
+#, python-brace-format
+msgid "Fallback {0}"
+msgstr "대체 모델 {0}"
+
+#: src/widgets/fallback_rows.py:96
+#, python-brace-format
+msgid "A request to this model is held to {0} tokens, the smallest context among it and its fallbacks."
+msgstr "이 모델에 대한 요청은 {0} 토큰으로 제한됩니다. 이 모델과 대체 모델 중 가장 작은 컨텍스트입니다."
+
+#: src/model_summary.py:100
+#, python-brace-format
+msgid "Over the host’s price ceiling ({0}): requests to it will be refused"
+msgstr "서버의 가격 상한({0}) 초과: 요청이 거부됩니다"
+
 #: src/host_manager.py:24
 msgid "Edit Host"
 msgstr "호스트 편집"
@@ -9598,25 +9724,17 @@ msgstr "세션을 내보내기 전에 중지했습니다."
 msgid "List, read, export and import the settings"
 msgstr "설정 나열, 읽기, 내보내기 및 가져오기"
 
-#: src/cli/settings.py
-msgid ""
-"Tureen’s settings. They are changed in Tureen’s window, but for a model’s "
-"context size, which tureen settings model sets."
-msgstr ""
-"Tureen의 설정입니다. 설정은 Tureen 창에서 바꿉니다. 단, 모델의 컨텍스트 크기는 tureen settings model로 "
-"설정합니다."
+#: src/cli/settings.py:51
+msgid "Tureen’s settings. They are changed in Tureen’s window, but for a model’s context size and its fallback models, which tureen settings model sets."
+msgstr "Tureen의 설정입니다. 설정은 Tureen 창에서 바꿉니다. 단, 모델의 컨텍스트 크기와 대체 모델은 tureen settings model로 설정합니다."
 
-#: src/cli/settings.py
-msgid "Read a model’s own settings, or set its context size"
-msgstr "모델 자체의 설정을 읽거나 컨텍스트 크기를 설정합니다"
+#: src/cli/settings.py:67
+msgid "Read a model’s own settings, or set its context size or fallbacks"
+msgstr "모델 자체의 설정을 읽거나 컨텍스트 크기 또는 대체 모델을 설정합니다"
 
-#: src/cli/settings.py
-msgid ""
-"Print a model’s own settings: its context size, where you gave it one, and "
-"its edit format. The model is not looked for on its host, which may be off."
-msgstr ""
-"모델 자체의 설정을 출력합니다. 지정한 경우의 컨텍스트 크기와 편집 형식입니다. 호스트가 꺼져 있을 수 있으므로 호스트에서 모델을 "
-"찾지는 않습니다."
+#: src/cli/settings.py:68
+msgid "Print a model’s own settings: its context size, where you gave it one, its edit format, and its fallback models. The model is not looked for on its host, which may be off."
+msgstr "모델 자체의 설정을 출력합니다. 지정한 경우의 컨텍스트 크기, 편집 형식, 대체 모델입니다. 호스트가 꺼져 있을 수 있으므로 호스트에서 모델을 찾지는 않습니다."
 
 #: src/cli/settings.py
 msgid "Set the model’s context size first, in tokens; none removes it"

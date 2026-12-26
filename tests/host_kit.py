@@ -157,4 +157,5 @@ def shown(host, session=False):
             'short_name': host.get('short_name'), 'paid': host.get('paid', True),
             'refusal_fallback': host.get('refusal_fallback', True), 'cache_hour': host.get('cache_hour', False),
             'keep_nothing': host.get('keep_nothing', False), 'no_training': host.get('no_training', False),
-            'region': host.get('region')}
+            'region': host.get('region'),
+            'max_input_price': host.get('max_input_price'), 'max_output_price': host.get('max_output_price')}
