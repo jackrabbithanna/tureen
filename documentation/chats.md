@@ -135,6 +135,8 @@ On an **Anthropic** host, Temperature, Top P and the seed are not sent, and the 
 
 At 80% of that size, the default of **Nearly full at this share of the context (%)** in Preferences, what a reply may take counted in, the estimate warns, and opens as you send. It is advisory: a chat is never held back, and the server may still refuse a request that is too long. At the same share a line above **Compact…** says **The next message would reach 82% of the model’s context.**, whether the estimate is open or not, where there is enough to compact: press **Compact…** to [compact the chat](#compact). With **Autocompact in chats** on there is no such line, and the estimate says, in place of its warning, that the earlier messages are compacted first.
 
+A turn the server refuses that way fails with the server's words, and under them **The server refused this request as too long for the model’s context.**, with the size Tureen went by and where it came from. **Set Context Size…** opens the model's **Context Size (tokens)** in **Manage Models**, with the limit the server named filled in where it named one. Apply it, or change it first; nothing is set before that. The estimate then goes by it, but the chat is no shorter: **Run Again** asks the same again, and on Ollama asks for the model at the new size. Where the server cannot take that much, press **Compact and Try Again** beside it, or start a new chat.
+
 ### An exact count
 
 On an **OpenAI** host, whose service counts a request before it is sent, the size need not stay an estimate. Counting is free, nothing is answered, and it is asked in two cases:
@@ -143,8 +145,6 @@ On an **OpenAI** host, whose service counts a request before it is sent, the siz
 - **When you press Count Exactly**, under the context estimate. It sends your draft, its attachments and the chat so far to OpenAI, as sending would, before you decide to send. The estimate is replaced by the count until you change the draft. Where OpenAI gives no count, the line says why. Knowledge sources are searched only when you send, so their passages are not in the count, and tools of an MCP server that is not running yet are not either.
 
 Tureen never counts a draft by itself: not as you type, open the estimate or choose a model. Other types of host have no **Count Exactly**.
-
-A turn the server refuses that way fails with the server's words, and under them **The server refused this request as too long for the model’s context.**, with the size Tureen went by and where it came from. **Set Context Size…** opens the model's **Context Size (tokens)** in **Manage Models**, with the limit the server named filled in where it named one. Apply it, or change it first; nothing is set before that. The estimate then goes by it, but the chat is no shorter: **Run Again** asks the same again, and on Ollama asks for the model at the new size. Where the server cannot take that much, press **Compact and Try Again** beside it, or start a new chat.
 
 ## Compact
 

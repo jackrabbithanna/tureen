@@ -231,7 +231,7 @@ Before each request the run estimates its size from its characters and compares 
 | --- | --- |
 | Ollama | The size the model is loaded with |
 | LM Studio | The loaded instance's, else the model's maximum |
-| OpenRouter, Vercel AI Gateway, OpenAI, Anthropic, Google Gemini | The model's declared maximum |
+| OpenRouter, Vercel AI Gateway, OpenAI, Anthropic, Google Gemini | The model's declared maximum; on the two gateways, the smallest among the model and its [fallback models](hosts-and-providers.md#fallback-models) |
 | Inference Manager, other OpenAI-compatible servers | The assumed context, 128,000 tokens unless you change it |
 
 A PDF, which a [recipe](recipes.md)'s file can send, counts by its pages (see [Attaching a PDF](chats.md#attaching-a-pdf)).

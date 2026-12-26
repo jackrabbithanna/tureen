@@ -47,6 +47,13 @@ Host records keep their name and address labels, validate the address as you typ
 | [An exact count of a request](chats.md#an-exact-count) | | | | | | ✓ | | | | |
 | [Citations of PDFs and sources](chats.md#citations) | | | | | | | | | ✓ | |
 | [Another model answers a declined request](chats.md#a-request-the-model-declines) | | | | | | | | | ✓ | |
+| [A fast speed](#speed), on the models that have one | | | | | | ✓ | | | ✓ | |
+| [Reply detail](#reply-detail), on the models that take it | | | | | | ✓ | | | | |
+| [A cache kept for an hour](#a-cache-kept-for-an-hour), in an agent's run | | | | | | | | | ✓ | |
+| [Which providers a gateway may use](#which-providers-a-gateway-may-use); a region on the Vercel AI Gateway alone | | | | | | | ✓ | ✓ | | |
+| [A price ceiling](#a-price-ceiling) | | | | | | | ✓ | | | |
+| [Fallback models](#fallback-models) | | | | | | | ✓ | ✓ | | |
+| [What is left on the account](#what-is-left-on-the-account) | | | | | | | ✓ | ✓ | | |
 
 Model names come directly from each host. Image input, tool calling, and thinking controls follow each model's reported capabilities. OpenAI-compatible servers don't report these, so Tureen doesn't check them there; hosts without capability metadata keep manual image support, marked as unknown. If a tab uses a setting the selected host can't take, such as structured output on Ollama Cloud or Temperature on an Anthropic host, Tureen names it instead of sending the request. The setting stays saved in the tab for hosts that support it.
 
@@ -225,7 +232,17 @@ On **OpenAI**, **Anthropic** and **Google Gemini** hosts, a model's reasoning co
 
 ## What each company keeps and sees
 
-A cloud host is sent everything a request holds: the system prompt, the conversation so far, its images and PDFs (each as the file or as its text), the tools offered, and in an agent's run each tool's result, such as a file the agent read. What a company keeps of it, and for how long, is that company's own: Tureen cannot change it. Below is what Anthropic's and Google's pages said when they were read, on 17 December 2026; pages change, so read them again before sending anything private. For anything that must stay on your computer, use a local host.
+A cloud host is sent everything a request holds: the system prompt, the conversation so far, its images and PDFs (each as the file or as its text), the tools offered, and in an agent's run each tool's result, such as a file the agent read. What a company keeps of it, and for how long, is that company's own: Tureen cannot change it. Below is what the companies' pages said when they were read, Anthropic's and Google's on 17 December 2026, OpenAI's, OpenRouter's and Vercel's on 26 December 2026; pages change, so read them again before sending anything private. For anything that must stay on your computer, use a local host.
+
+### What OpenAI keeps and sees
+
+- **Training.** "As of March 1, 2023, data sent to the OpenAI API is not used to train or improve OpenAI models (unless you explicitly opt in to share data with us)." ([OpenAI's page on your data](https://developers.openai.com/api/docs/guides/your-data), no date shown, read on 26 December 2026.)
+- **How long.** "By default, abuse monitoring logs are generated for all API feature usage and retained for up to 30 days, unless longer retention is required by law..." ([OpenAI's page on your data](https://developers.openai.com/api/docs/guides/your-data), no date shown, read on 26 December 2026.) Another page says it so: "Except for certain endpoints and features listed in our platform documentation, OpenAI may securely retain API inputs and outputs for up to 30 days to provide the services and to identify abuse." ([OpenAI's page on enterprise privacy](https://openai.com/enterprise-privacy/), updated January 8, 2026, read on 26 December 2026.)
+- **Nothing stored, by Tureen's request.** Every request to a chat model, a chat's or an agent's, asks OpenAI to store nothing (`store: false`); one for an image, a decision or an embedding, or to have a request counted, has no such field. Tureen asks chat models through OpenAI's Responses API, which "has a 30 day Application State retention period by default, or when the `store` parameter is set to `true`". The page read does not say in so many words what `store: false` changes there. Of another of OpenAI's APIs, chat completions, it says that the field skips saving the completion, and "It doesn't change abuse monitoring retention." By its table, the abuse monitoring logs of the Responses API are kept for 30 days. ([OpenAI's page on your data](https://developers.openai.com/api/docs/guides/your-data), no date shown, read on 26 December 2026.)
+- **Zero data retention** is an agreement between you and OpenAI, and Tureen has no setting for it. OpenAI says of it, and of its Modified Abuse Monitoring: "Currently, these controls are subject to prior approval by OpenAI and acceptance of additional requirements." ([OpenAI's page on your data](https://developers.openai.com/api/docs/guides/your-data), no date shown, read on 26 December 2026.)
+- **A web search.** The page read does not say where the queries of the host's search go, or how long they are kept. ([OpenAI's page on your data](https://developers.openai.com/api/docs/guides/your-data), no date shown, read on 26 December 2026.) What a search costs is under [OpenAI](#openai).
+- **Images and files.** "Image and file inputs are scanned for CSAM content upon submission." Where one is flagged, "the image will be retained for manual review, even if Zero Data Retention…", the sentence going on to its other controls. The page read does not say whether a file sent inside a request is kept as part of it. ([OpenAI's page on your data](https://developers.openai.com/api/docs/guides/your-data), no date shown, read on 26 December 2026.) How Tureen sends a PDF is under [OpenAI](#openai).
+- **Prompt caching.** "Prompt caching may store encrypted key/value tensors in GPU-local storage as application state. This data is stored on the local GPU machines and is not retained after the 24-hour expiration." ([OpenAI's page on your data](https://developers.openai.com/api/docs/guides/your-data), no date shown, read on 26 December 2026.)
 
 ### What Anthropic keeps and sees
 
@@ -244,13 +261,35 @@ A cloud host is sent everything a request holds: the system prompt, the conversa
 
 ### What the gateways promise
 
-A gateway passes each request on to a provider, which has its own rules. The host editor's switches ([Which providers a gateway may use](#which-providers-a-gateway-may-use)) ask the gateway to choose by those rules; Tureen cannot check what a provider then does. What follows is what the gateways said on 26 December 2026.
+A gateway passes each request on to a provider, which has its own rules. So two companies see it: the gateway, and the provider that answers. What follows is what the gateways said on 26 December 2026.
 
-- **OpenRouter, Only Providers That Keep Nothing.** Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to **ZDR only**, in its privacy settings. The switch adds to your account's settings and never loosens them.
-- **OpenRouter, Only Providers That Do Not Train on Requests.** Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused.
-- **Vercel, Only Providers That Keep Nothing.** Requests go only to providers with zero data retention. It needs a paid plan or bought credits: without them Vercel refuses each request and says so. It does not cover tools the gateway runs, such as web search, or prompt caching.
-- **Vercel, Only Providers That Do Not Train on Requests.** Requests go only to providers that do not train on them.
-- **Vercel, Region.** Where the model runs. Vercel still receives the request at the place nearest you, whatever the region. A model with no endpoint there is refused, and picture models have none.
+What each gateway keeps itself:
+
+- **OpenRouter.** "we do not retain prompts or responses after processing, except when you explicitly choose to have us store them or when retention is needed for CSAM review". ([OpenRouter's page on zero data retention](https://openrouter.ai/docs/guides/features/zdr), no date shown, read on 26 December 2026.) Its privacy policy says: "Any text or data you input into the Service ("Inputs") that include personal data will also be collected by us." It also says "We do not persist image, audio or video files beyond the duration necessary to route the request, except as required for abuse detection, security, billing, or legal compliance" and "OpenRouter does not use your Inputs or Outputs for model training." ([OpenRouter's privacy policy](https://openrouter.ai/privacy), last updated December 2, 2026, read on 26 December 2026.)
+- **The Vercel AI Gateway.** "AI Gateway has a ZDR policy and does not retain the prompts or responses in your requests." It does "record request metadata for billing, observability, and debugging, such as the model, provider, token usage, cost, and duration." ([Vercel's page on zero data retention](https://vercel.com/docs/ai-gateway/security-and-compliance/zdr), last updated 2026-12-17, read on 26 December 2026.) "AI Gateway does not use your prompts or responses for training purposes." ([Vercel's page on prompt training](https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training), last updated 2026-12-15, read on 26 December 2026.)
+
+What the providers do is another matter, and is what the host editor's switches are for ([Which providers a gateway may use](#which-providers-a-gateway-may-use)). They ask the gateway to choose by the providers' rules; Tureen cannot check what a provider then does. With both off, and nothing set in your account there, the gateways' own defaults hold:
+
+- **OpenRouter:** "Some Model Providers may use your Inputs and Outputs for model training or improvement." ([OpenRouter's privacy policy](https://openrouter.ai/privacy), last updated December 2, 2026, read on 26 December 2026.) By default it allows "providers which store user data non-transiently and may train on it." ([OpenRouter's page on choosing providers](https://openrouter.ai/docs/guides/routing/provider-selection), no date shown, read on 26 December 2026.)
+- **The Vercel AI Gateway:** "By default, AI Gateway does not route based on the data retention policy of providers." ([Vercel's page on zero data retention](https://vercel.com/docs/ai-gateway/security-and-compliance/zdr), last updated 2026-12-17, read on 26 December 2026.) "By default, AI Gateway doesn't filter providers by their training policies." ([Vercel's page on prompt training](https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training), last updated 2026-12-15, read on 26 December 2026.)
+
+What each switch and the region promise:
+
+- **OpenRouter, Only Providers That Keep Nothing.** Requests go only to providers with zero data retention, which OpenRouter says "means no routine storage of prompts or responses after processing, apart from the CSAM exception described on this page."
+  - It still allows providers that may keep a request only to prevent abuse, which it calls Safety Retention, unless your OpenRouter account itself is set to **ZDR only**, in its privacy settings. Google, for one, "may retain prompts that its safety classifiers flag, for up to 90 days, for abuse monitoring."
+  - A provider's cache in memory is not counted: "OpenRouter has taken the stance that in-memory caching of prompts is *not* considered "retaining" data."
+  - It covers the choice of a provider alone: "It does not apply to plugins and tools you choose to enable, such as web search." ([OpenRouter's page on zero data retention](https://openrouter.ai/docs/guides/features/zdr), no date shown, read on 26 December 2026.)
+  - The switch adds to your account's settings and never loosens them.
+- **OpenRouter, Only Providers That Do Not Train on Requests.** Requests go only to providers that do not collect them or train on them; in OpenRouter's words, "use only providers which do not collect user data." ([OpenRouter's page on choosing providers](https://openrouter.ai/docs/guides/routing/provider-selection), no date shown, read on 26 December 2026.) A free model that trains on requests is then refused.
+- **Vercel, Only Providers That Keep Nothing.** Requests go only "to providers that commit to zero data retention for the selected model."
+  - Vercel does not vouch for it: "Provider ZDR on AI Gateway is self-reported."
+  - It needs a paid plan, bought credits or a Token Pass: "Paid Pro and Enterprise teams can use ZDR. Hobby and Pro trial teams need purchased AI Gateway credits or an active Token Pass."
+  - It does not cover "tools that a provider runs."
+  - A provider's cache, which "can be up to 24 hours", is allowed: "AI Gateway doesn't count this short-lived cache as retaining data."
+  - Provider keys of your own are skipped by default while it is on. ([Vercel's page on zero data retention](https://vercel.com/docs/ai-gateway/security-and-compliance/zdr), last updated 2026-12-17, read on 26 December 2026.)
+  - Without a paid plan, bought credits or a Token Pass, Vercel refuses each request and says so.
+- **Vercel, Only Providers That Do Not Train on Requests.** Requests that use Vercel's own provider keys go "only to providers that don't train on your prompts or responses. For requests that use your own provider keys, your agreement with the provider applies." ([Vercel's page on prompt training](https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training), last updated 2026-12-15, read on 26 December 2026.)
+- **Vercel, Region.** "Regional inference controls where a provider runs your model." It does not say where Vercel receives the request: "It doesn't pin where your request reaches AI Gateway: your request can terminate and be processed in any Vercel region before AI Gateway forwards it to the provider." "Abuse and safety monitoring is separate": a provider keeps flagged requests under its own policies. ([Vercel's page on regional inference](https://vercel.com/docs/ai-gateway/security-and-compliance/regional-inference), last updated 2026-12-16, read on 26 December 2026.) A model with no endpoint in the region is refused, and picture models have none.
 
 ## API keys
 
