@@ -186,6 +186,17 @@ class GuaranteeTests(Fixture):
 
 
 class StoreTests(Fixture):
+    def test_the_user_s_own_denies_match_for_an_agent_a_client_started_and_their_allows_do_not(self):
+        deny = self.rules.add('tool', effect='deny', tool='write')
+        self.rules.add('tool', tool='fetch_url')
+        command = self.rules.add('command', effect='deny', prefix=['npm', 'publish'])
+        own = self.rules.add('tool', profile='mcp', tool='fetch_url')
+        for facts, found in ((dict(tool='write'), [deny]), (dict(tool='fetch_url'), [own]),
+                             (dict(command=['npm', 'publish', '.']), [command]), (dict(command=['npm', 'ci']), [])):
+            with self.subTest(facts=facts):
+                self.assertEqual(ids(self.rules.matching('mcp', own_denies=True, **facts)), found)
+                self.assertEqual(ids(self.rules.matching('mcp', **facts)), [own] if found == [own] else [])
+
     def test_a_rule_given_again_stays_one_row_and_a_new_effect_replaces_the_old(self):
         first = self.rules.add('tool', tool='fetch_url', added_by='approval', added_ref='run-1', added_profile='tab',
                                at=10.0)

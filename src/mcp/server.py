@@ -69,6 +69,11 @@ that does not declare that capability must: the call runs as any. A call whose r
 sent `notifications/progress` as its run's events come: a count, and a few words for the step it reached. The
 connection's end stops its own calls, and so does a stream of its run's events that ends before the run.
 
+Beside the registry's tools, while the person allows an agent to outside clients (`mcp_server.agents`, WP-359), three of
+the server's own start a saved agent's run, wait for it and stop it (`mcp.agent_runs`): they pass by the session's queue,
+each run in a session of its own. The second form has them as tasks too (`tasks/get`, `tasks/cancel`, `tasks/update`:
+the extension `jsonrpc.TASKS`, which `server/discover` always names).
+
 A call that would ask (WP-136) waits for Tureen's card when a person at a window can be asked (`executor.can_ask`),
 and is refused at once otherwise: its run waits for a window's answer until `approval.wait_seconds`, and holds its
 session's queue meanwhile. A call with a progress token is told it waits as the question is asked, and again every
@@ -112,7 +117,7 @@ from ..engine.names import MARKED
 from ..settings_registry import MCP_TOOLS
 from ..tools import policy
 from ..tools.registry import AGENTS, HOST, OS
-from . import jsonrpc
+from . import agent_runs, jsonrpc
 
 log = logging.getLogger(__name__)
 
@@ -121,9 +126,11 @@ INITIALIZE, PING, LIST, CALL = 'initialize', 'ping', 'tools/list', 'tools/call'
 READ, RESOURCES, TEMPLATES = 'resources/read', 'resources/list', 'resources/templates/list'
 DISCOVER = 'server/discover'
 METHODS = (PING, INITIALIZE, LIST, CALL, READ, RESOURCES, TEMPLATES)
-MODERN_METHODS = (DISCOVER, LIST, CALL, READ, RESOURCES, TEMPLATES)
+MODERN_METHODS = (DISCOVER, LIST, CALL, READ, RESOURCES, TEMPLATES, *agent_runs.TASK_METHODS)
 INITIALIZED = 'notifications/initialized'
 CAPABILITIES = {'tools': {'listChanged': False}, 'resources': {}}
+# The second form's: with the extension by which an agent's run is a task. The first form has none.
+MODERN_CAPABILITIES = {**CAPABILITIES, 'extensions': {jsonrpc.TASKS: {}}}
 COMPLETE = 'complete'
 # The second form's caching hints (2026-07-28, server/utilities/caching), as (ttlMs, cacheScope), for each result
 # that must carry them. What the server is and offers does not change while the daemon runs: an hour, as the
@@ -430,6 +437,8 @@ class Sessions:
         self._lanes: dict = {}  # a client's name -> its Lane
         self._states: dict = {}  # a requestState given -> the call whose run waits for the client's answer
         self._named: set = set()  # the names the daemon's log has named
+        # The agents' runs of every client, the first form's too: their limits are the daemon's.
+        self.agent_runs = agent_runs.AgentRuns()
 
     def named(self, name: str) -> bool:
         """Whether a second-form request of the client `name` is the first of that name the daemon has seen: once
@@ -502,10 +511,12 @@ class _Call:
 class Connection:
     """The server for one connection whose caller is `caller` (kind and profile `mcp`), answering with `send`: each
     line read is given to `take`, and `close` is called once the connection has ended. `sessions` are the second
-    form's, shared by every connection of the daemon (a fresh set when none is given)."""
+    form's, shared by every connection of the daemon (a fresh set when none is given). `leased` and `lasting` say what
+    becomes of an agent's run whose client goes (`agent_runs.Desk`): over HTTP (`mcp.http`) it is leased, and a
+    second-form POST does not last."""
 
     def __init__(self, engine, caller, send: Callable[[dict], bool], version: str,
-                 sessions: Optional[Sessions] = None):
+                 sessions: Optional[Sessions] = None, *, leased: bool = False, lasting: bool = True):
         self.engine, self.caller, self._send, self.version = engine, caller, send, version
         self.sessions = sessions if sessions is not None else Sessions()
         self.agreed: Optional[str] = None  # the revision agreed by `initialize`
@@ -516,6 +527,7 @@ class Connection:
         self.calls = jsonrpc.Incoming()
         self.requests = jsonrpc.Requests()  # the server's own, to the client: its questions (first form)
         self._closed = threading.Event()
+        self.agents = agent_runs.Desk(self, leased, lasting)
         # The engine's holder of an unmarked connection: the starter of the runs it starts, let go as it closes.
         self.holder = None if caller.marked else engine.holder(caller.kind)
 
@@ -616,7 +628,8 @@ class Connection:
         if method not in MODERN_METHODS:
             raise MethodNotFoundError(f'No method {method}')
         if method == DISCOVER:
-            result: Optional[dict] = {'supportedVersions': list(jsonrpc.SUPPORTED), 'capabilities': CAPABILITIES}
+            result: Optional[dict] = {'supportedVersions': list(jsonrpc.SUPPORTED),
+                                      'capabilities': MODERN_CAPABILITIES}
         elif method == LIST:
             result = {'tools': self._tools()}
         elif method == RESOURCES:
@@ -625,6 +638,8 @@ class Connection:
             result = {'resourceTemplates': []}
         elif method == READ:
             result = self._read(params, True)
+        elif method in agent_runs.TASK_METHODS:
+            result = self.agents.task(method, params, self.sessions.lane(name))
         elif 'requestState' in params:
             result = self._resume(message.id, params, name)
         else:
@@ -638,10 +653,10 @@ class Connection:
 
     def _tools(self) -> list:
         """The tools offered: every registered tool but those switched off, and never another MCP server's, an OS tool
-        nor one a model's host runs."""
+        nor one a model's host runs; then those for the agents the person allowed, where there are any."""
         off = self._switched_off()
         return [tool for tool in self.engine.list_tools({})['tools']
-                if tool['name'] not in off and not self._outside(tool['name'])]
+                if tool['name'] not in off and not self._outside(tool['name'])] + self.agents.tools(off)
 
     def _outside(self, name: str) -> bool:
         """Whether `name` is an outside MCP server's tool (`tools.mcp`), one of the OS tools (`tools.os`, step 7), or
@@ -727,6 +742,9 @@ class Connection:
     def _call(self, request_id, params: dict, lane: Lane, modern: bool, asks: bool = False,
               client: str = UNNAMED) -> Optional[dict]:
         name, arguments, token = self._called(request_id, params)
+        if self.agents.takes(name, lane, self._switched_off()):
+            as_task = modern and agent_runs.takes_tasks(params['_meta'][jsonrpc.META_CAPABILITIES])
+            return self.agents.call(request_id, name, arguments, token, lane, modern, as_task)
         registry = self.engine.context.tools if self.engine.context is not None else None
         if (registry is None or name not in registry.names() or name in self._switched_off()
                 or self._outside(name)):
@@ -871,11 +889,18 @@ class Connection:
         if not connection.calls.end(request_id) or connection._closed.is_set():
             return
         if error is not None:
-            connection.send(jsonrpc.error_response(request_id, modern_error(error) if call.modern else error))
+            connection.answer_error(request_id, error, call.modern)
         else:
-            assert result is not None
-            made = connection._complete(CALL, result, kind) if call.modern else result
-            connection.send(jsonrpc.response(request_id, made))
+            connection.answer_call(request_id, result, call.modern, kind)
+
+    def answer_error(self, request_id, error: EngineError, modern: bool):
+        """Send an error answering a call, in its form."""
+        self.send(jsonrpc.error_response(request_id, modern_error(error) if modern else error))
+
+    def answer_call(self, request_id, result: Optional[dict], modern: bool, kind: str = COMPLETE):
+        """Send a call's result, in its form."""
+        assert result is not None
+        self.send(jsonrpc.response(request_id, self._complete(CALL, result, kind) if modern else result))
 
     # Asking the client (WP-137).
 
@@ -1069,9 +1094,10 @@ class Connection:
             log.info('A cancelled call\'s run could not be stopped: %s', error.message)
 
     def close(self):
-        """The connection has ended: every call of its own still waiting or running is stopped, and the holder let
-        go. Another connection's calls in a session it shared go on."""
+        """The connection has ended: every call of its own still waiting or running is stopped, and each agent's run
+        it started that is no task, and the holder let go. Another connection's calls in a session it shared go on."""
         self._closed.set()
         self.calls.cancel_all()
+        self.agents.close()
         if self.holder is not None:
             self.engine.let_go(self.holder)

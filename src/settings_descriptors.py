@@ -6,6 +6,7 @@ A descriptor also says where Preferences places it and whether it is shown there
 once something reads it, so declaring one never puts a control in the dialog.
 """
 import math
+import os
 from dataclasses import dataclass, field
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, Mapping, Optional
@@ -14,8 +15,12 @@ PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The layering rule's seven layers, from the bottom up.
 LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request')
 # `names` is a list of names, each a text, none twice (`mcp_server.tools`); `numbers` a list of whole numbers, each
-# within `minimum` and `maximum`, none twice, at most `most` of them (`agent.network_ports`).
-KINDS = ('switch', 'number', 'text', 'choice', 'model', 'names', 'numbers')
+# within `minimum` and `maximum`, none twice, at most `most` of them (`agent.network_ports`); `agents` the saved agents
+# outside MCP clients may start (`mcp_server.agents`), each with where it works (`_agent_entry`), none twice, at most
+# `most` of them.
+KINDS = ('switch', 'number', 'text', 'choice', 'model', 'names', 'numbers', 'agents')
+# The most other folders an entry of `agents` may name.
+MOST_AGENT_FOLDERS = 16
 # Which way a policy setting is tighter: a smaller number, a choice later in its order, or a switch on (a layer may
 # switch it on and not off, step 12, WP-285).
 DIRECTIONS = ('smaller', 'later', 'on')
@@ -164,7 +169,7 @@ class Descriptor:
     choice_labels: Optional[Callable[[], tuple]] = None
     group: Optional[Group] = None
     shown: bool = False
-    # The most items a `numbers` list may hold.
+    # The most items a `numbers` or an `agents` list may hold.
     most: Optional[int] = None
     # A word for a nullable setting left empty, called when shown, which Preferences draws on its empty row.
     empty: Optional[Callable[[], str]] = None
@@ -191,6 +196,8 @@ class Descriptor:
             raise ValueError(f'{self.key}: labels for choices on a {self.kind}')
         if self.kind == 'numbers' and None in (self.minimum, self.maximum, self.most):
             raise ValueError(f'{self.key}: a list of numbers needs its bounds and its most')
+        if self.kind == 'agents' and self.most is None:
+            raise ValueError(f'{self.key}: a list of agents needs its most')
         if self.empty is not None and not self.nullable:
             raise ValueError(f'{self.key}: a word for an empty value on a setting that needs one')
         if self.shown and self.group is None:
@@ -221,6 +228,21 @@ def finite_number(value) -> bool:
     """Whether `value` is a number a setting or a recipe's variable may hold: an int of any size, or a float that is
     neither NaN nor infinite (`math.isfinite` alone overflows on an int too large for a float)."""
     return _number(value) and (isinstance(value, int) or math.isfinite(value))
+
+
+def _path(value) -> bool:
+    return isinstance(value, str) and os.path.isabs(value) and '\0' not in value
+
+
+def _agent_entry(value) -> bool:
+    """Whether `value` is an entry of `agents`: `{agent, folder, folders, updatedAt}`, a saved agent's id, the folder its
+    runs work in, the others they may reach, and the agent's `updatedAt` as the person saw it when they allowed it.
+    That the id is a saved agent's is the engine's to look at, as it is set (`engine.settings`)."""
+    return (isinstance(value, dict) and set(value) == {'agent', 'folder', 'folders', 'updatedAt'}
+            and all(isinstance(value[name], str) and bool(value[name]) for name in ('agent', 'updatedAt'))
+            and _path(value['folder']) and isinstance(value['folders'], list)
+            and len(value['folders']) <= MOST_AGENT_FOLDERS and all(_path(path) for path in value['folders'])
+            and len(set(value['folders'])) == len(value['folders']))
 
 
 def validate(descriptor, value, layer=None):
@@ -257,6 +279,11 @@ def validate(descriptor, value, layer=None):
                                     'none twice.', descriptor.most or 0)
                            .format(key=key, most=descriptor.most, minimum=descriptor.minimum,
                                    maximum=descriptor.maximum), key, layer)
+    if kind == 'agents' and not (isinstance(value, list) and len(value) <= (descriptor.most or 0)
+                                 and all(_agent_entry(entry) for entry in value)
+                                 and len({entry['agent'] for entry in value}) == len(value)):
+        refuse(_('{key} must be a list of at most {most} saved agents, none twice, each with the folders it works in.'),
+               most=descriptor.most)
     if kind == 'number':
         if not finite_number(value):
             refuse(_('{key} must be a number.'))

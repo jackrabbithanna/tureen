@@ -82,9 +82,11 @@ src/engine/skill_imports.py
 src/engine/skill_updates.py
 src/engine/skillsmp.py
 src/engine/skills.py
+src/engine/settings.py
 src/engine/settings_import.py
 src/engine/tools.py
 src/export.py
+src/mcp/agent_runs.py
 src/mcp/client.py
 src/mcp/client_http.py
 src/mcp/oauth.py

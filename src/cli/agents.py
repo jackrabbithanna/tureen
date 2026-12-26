@@ -35,7 +35,7 @@ and the part `request` holding the tools, instructions, Thinking and recipes the
 tab's new session holds them; no folder, as a plain run's session keeps none. A command's limits (`--max-turns`,
 `--max-minutes`) stay the request's own layer, laid over the agent's settings, which they may only tighten."""
 from gettext import gettext as _
-from typing import NamedTuple, Optional
+from typing import Optional
 
 from . import files, statuses
 from .output import INDENT, PROGRAM, cell_text
@@ -105,21 +105,15 @@ def named(service, name: str) -> Optional[dict]:
 
 
 def tool_names(value) -> Optional[list]:
-    """An agent's `tools` as names, each once (`agent.presets.names`); None where it names none."""
-    if not isinstance(value, list) or not all(isinstance(name, str) and name for name in value):
-        return None
-    return list(dict.fromkeys(value))
-
-
-def bound(roles) -> dict:
-    """The roles an agent binds, a role left unbound (null) not among them."""
-    return {name: dict(binding) for name, binding in roles.items() if isinstance(binding, dict)} \
-        if isinstance(roles, dict) else {}
+    """An agent's `tools` as names (`agent.laying`, imported when a command needs it, as the other modules here)."""
+    from ..agent import laying
+    return laying.tool_names(value)
 
 
 def instructions(text) -> Optional[str]:
-    """An agent's instructions as a run is sent them: None for none, or for only spaces."""
-    return text if isinstance(text, str) and text.strip() else None
+    """An agent's instructions as a run is sent them (`agent.laying`)."""
+    from ..agent import laying
+    return laying.instructions(text)
 
 
 def listed_tools(service) -> tuple:
@@ -322,55 +316,12 @@ def delete_agent(arguments, service) -> int:
 
 # `tureen run --agent`.
 
-class Laid(NamedTuple):
-    """What a saved agent gives a new run (`laid`): its model (`target`, `{hostId, model}`, None for none), its own
-    binding of the role orchestrator (`orchestrator`), its Thinking (`thinking`, None: the run's default), its
-    speed (`speed`, `fast` or None for Standard), its Reply Detail (`verbosity`, None for Automatic), its instructions (`system`, None for none), the ids of the saved
-    prompt recipes its sub-agents may run (`recipes`, sent only while the tools of sub-agents are on) and the names it
-    gives that no saved prompt recipe has (`missing`, said only then: `missing_words`), what it chooses of skills
-    (`skills`, None for nothing), its settings (`settings`, the session's layer, below the request's), and the new
-    session's own settings (`session`: `roles`, `allowedModels` and `overrides` where it has them, and `agent`; the run
-    adds `request`, `request_part`)."""
-    target: Optional[dict]
-    orchestrator: Optional[dict]
-    thinking: Optional[bool]
-    speed: Optional[str]
-    verbosity: Optional[str]
-    system: Optional[str]
-    recipes: Optional[list]
-    missing: list
-    skills: Optional[dict]
-    settings: dict
-    session: dict
-
-
-def laid(service, found: dict) -> Laid:
-    """A saved agent (`agents/get`'s) as a new run of it starts: see the module. A recipe it names that no saved prompt
-    recipe has, whatever its case, is left out (`missing`), and said by the run where its recipes are sent."""
-    document = found['document']
-    roles = bound(document.get('roles'))
-    wanted = [name for name in document.get('agentRecipes') or () if isinstance(name, str)]
-    recipes, missing = None, []
-    if wanted:
-        rows = service.call(lambda engine: engine.list_recipes()).get('recipes') or []
-        ids = {str(row.get('name')).casefold(): row['id'] for row in rows if row.get('kind') == 'prompt'}
-        missing = [name for name in wanted if name.casefold() not in ids]
-        recipes = [ids[name.casefold()] for name in wanted if name.casefold() in ids] or None
-    session: dict = {}
-    if roles:
-        session['roles'] = roles
-    if document.get('allowedModels') is not None:
-        session['allowedModels'] = document['allowedModels']
-    if document.get('settings'):
-        session['overrides'] = document['settings']
-    session['agent'] = {'id': found['id'], 'name': found['name'], 'updatedAt': found['updatedAt']}
-    target = document.get('target')
-    return Laid(dict(target) if isinstance(target, dict) else None, roles.get(ORCHESTRATOR),
-                document['thinking'] if isinstance(document.get('thinking'), bool) else None,
-                'fast' if document.get('speed') == 'fast' else None, document.get('verbosity'),
-                instructions(document.get('system')), recipes, missing,
-                document['skills'] if isinstance(document.get('skills'), dict) else None,
-                dict(document.get('settings') or {}), session)
+def laid(service, found: dict):
+    """A saved agent (`agents/get`'s) as a new run of it starts (`agent.laying.Laid`): see the module. A recipe it names
+    that no saved prompt recipe has, whatever its case, is left out (`missing`), and said by the run where its recipes
+    are sent (`missing_words`)."""
+    from ..agent import laying
+    return laying.laid(found, lambda: service.call(lambda engine: engine.list_recipes()).get('recipes') or [])
 
 
 def missing_words(missing: list) -> str:
@@ -413,6 +364,7 @@ def agent_tools(service, document: dict, given: Optional[str], folder: bool, out
     is a tool for files and commands without `--folder` (`folder`). Without one, those it names are left out of what
     is sent, and said; so are those it names that Tureen does not list here (gone with their server, say). (False,
     None, None) once what is wrong has been said."""
+    from ..agent.laying import own_tools
     from ..agent.presets import CREATE_SKILL, WRITE_PLAN
     from ..run_words import create_skill_title, write_plan_title
     from .run import ALL, FILE_TOOLS, NONE, file_tool_words
@@ -421,12 +373,10 @@ def agent_tools(service, document: dict, given: Optional[str], folder: bool, out
               if tool.get('name')}
     titles[CREATE_SKILL] = create_skill_title()  # in no list: an agent has it where it names it
     titles[WRITE_PLAN] = write_plan_title()  # nor this: it is under `update_plan`'s switch
-    named_tools = tool_names(document.get('tools'))
-    own = [name for name in named_tools if name in titles] if named_tools is not None else None
+    own, unlisted = own_tools(document, titles)
     has = own if own is not None else [tool.get('name') for tool in default if tool.get('name')]
     kept = None if own is None else [name for name in own if folder or name not in FILE_TOOLS]
     if given is None or given.strip() == ALL:
-        unlisted = [name for name in named_tools or () if name not in titles]
         if unlisted:
             output.say(_('Left out, as there is no tool by its name here: {0}').format(
                 ', '.join(cell_text(name) for name in unlisted)))
@@ -458,8 +408,6 @@ def agent_tools(service, document: dict, given: Optional[str], folder: bool, out
 def sub_agents_on(service, tools: Optional[list]) -> bool:
     """Whether a run sent `tools` (None: the one default) has the tools of sub-agents on: all five named, or none named
     and the default has them, as a tab's `agents_on` says."""
-    from ..agent.presets import AGENT_TOOLS
-    if tools is None:
-        tools = [tool.get('name') for tool in service.call(lambda engine: engine.list_tools(
-            {'preset': DEFAULT})).get('tools') or []]
-    return set(AGENT_TOOLS) <= set(tools)
+    from ..agent import laying
+    return laying.sub_agents_on(tools, lambda: [tool.get('name') for tool in service.call(
+        lambda engine: engine.list_tools({'preset': DEFAULT})).get('tools') or []])

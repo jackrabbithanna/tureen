@@ -166,6 +166,25 @@ class ActivityTests(AgentCase):
                 self.assertEqual((row.state.get_wrap(), row.state.get_ellipsize()), (False, Pango.EllipsizeMode.END))
         self.assertIsNone(activity.row(own.session_id))
 
+    def test_an_agent_s_run_an_outside_client_started_is_said_as_a_run_and_not_as_calls(self):
+        """WP-359: a session of its own, of origin `mcp` and kind `agent`, titled by the client and the agent."""
+        self.storage.db.settings.add_allowed_model('mcp', self.host['id'], 'test')
+        self.chat.side_effect = answer('Done with it.')
+        task = self.runtime.engine.inner.send(agent_params('Look.', rec.target(self.host['id'], 'test'), tools=()),
+                                              'mcp', title='MCP: scripted: Reviewer')
+        pump_until(lambda: self.runtime.engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL,
+                   timeout=WAIT)
+        session = task['contextId']
+        window, _tab = self.window()
+        activity = self.activity(window)
+        row = activity.row(session)
+        self.assertEqual((row.get_title(), row.words[:2]), ('MCP: scripted: Reviewer',
+                                                            [_('Agent Run'), _('From an MCP client')]))
+        page = self.page(activity, session)
+        pump_until(lambda: _('completed') in page.facts.get_text(), timeout=WAIT)
+        self.assertTrue(page.facts.get_text().startswith(' · '.join([_('Agent Run'), _('From an MCP client')])))
+        self.assertFalse(page.keep_button.get_visible())
+
     def test_the_list_comes_by_pages(self):
         made = [self.chat_session(f'Question {number}') for number in range(3)]
         window, _tab = self.window()

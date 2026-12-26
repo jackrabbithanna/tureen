@@ -9,7 +9,8 @@ session of an outside client whose run waits for an answer in Tureen (`ListTasks
 each by its title, from where (its origin, read from the session), when it was started, how its newest run ended or
 where it stands, and what its runs cost, in the words `tureen history` uses (`run_words`). A command's says what ran
 (its kind, a tool run by its tool's title); an outside client's, titled by the client's name ("MCP: …"), how many
-calls it made and how they ended. A run that waits says so; a run whose client asks its own user (WP-137) says that
+calls it made and how they ended, but for an agent's run the client started (WP-359), which is a session of its own and
+says what a command's agent run does. A run that waits says so; a run whose client asks its own user (WP-137) says that
 it waits for the client's user, and nothing here answers it. The list is read again whenever the engine says a
 session was made, changed or removed, or a run moved (the notices the sidebars follow, `WindowLink`).
 
@@ -64,6 +65,12 @@ def kind_words(kind, tool_title=None):
         return tool_title or _('Tool Run')
     return {'chat': _('Chat'), 'decision': _('Decision'), 'image': _('Image'), 'agent': _('Agent Run')}.get(
         kind, tl.plain(kind))
+
+
+def counts_calls(session) -> bool:
+    """Whether a session is an outside client's calls, one run for each, said by how many there are and how they ended.
+    An agent's run the client started (`run_agent`, WP-359) is a session of its own, said as any agent's run."""
+    return session.get('origin') == OUTSIDE and session.get('kind') != 'agent'
 
 
 def origin_words(origin):
@@ -153,7 +160,7 @@ class ActivityRow(Adw.ActionRow):
         self.session_id = session['contextId']
         self.kind = kind_words(session['kind'], tool_title)
         self.set_title(tl.plain(display_chat_title(session.get('title') or '')) or self.kind)
-        ran = ([calls_words(found.calls), found.endings] if session.get('origin') == OUTSIDE else [self.kind])
+        ran = ([calls_words(found.calls), found.endings] if counts_calls(session) else [self.kind])
         self.words = [*ran, origin_words(session.get('origin')), when(session.get('createdAt')),
                       cost_words(found.known, found.unknown)]
         self.set_subtitle(' · '.join(word for word in self.words if word))
@@ -297,7 +304,7 @@ class SessionPage(Adw.NavigationPage):
             unknown = unknown or missing
         request = (reader.root.fields.get('request') or {}) if reader is not None else {}
         tool = self.context.directory.tool(request.get('name')) if isinstance(request.get('name'), str) else None
-        if session.get('origin') == OUTSIDE:
+        if counts_calls(session):
             # An outside client's: how many calls it made and how they ended, oldest first.
             ordered = [found.runs[child.fields.get('taskId')] for child in found.root.children
                        if child.fields.get('taskId') in found.runs] if found is not None else []

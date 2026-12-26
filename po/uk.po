@@ -17869,3 +17869,21 @@ msgstr "Секрет клієнта"
 #: src/import_words.py
 msgid "Client ID"
 msgstr "Ідентифікатор клієнта"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a list of at most {most} saved agents, none twice, each with the folders it works in."
+msgstr "{key} має бути списком щонайбільше з {most} збережених агентів без повторів, кожен із теками, у яких він працює."
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no saved agent here has the id {id}."
+msgstr "{key}: тут немає збереженого агента з ідентифікатором {id}."
+
+#: src/settings_registry.py
+msgid "Agents MCP clients may start"
+msgstr "Агенти, яких можуть запускати клієнти MCP"
+
+#: src/settings_registry.py
+msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
+msgstr "Збережені агенти, яких можуть запускати програми, що звертаються до Tureen через MCP, кожен у вибраних для нього теках."

@@ -1589,8 +1589,9 @@ class ModernTests(SecondForm, McpCase):
         client = self.client()
         asked = client.request('server/discover')
         self.assertEqual(client.answer(asked)['result'], {'supportedVersions': EVERY_REVISION,
-                                                          'capabilities': {'tools': {'listChanged': False},
-                                                                           'resources': {}}})
+                                                          'capabilities': {
+                                                              'tools': {'listChanged': False}, 'resources': {},
+                                                              'extensions': {jsonrpc.TASKS: {}}}})
         self.assertEqual(client.envelopes[asked], self.envelope(3_600_000, 'public'))
         # The engine is not asked anything: a server with an engine that answers nothing answers it the same.
         engine, sent = Mock(), []

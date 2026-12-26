@@ -19,13 +19,15 @@ call: anyone may make it, a command the agent started included, since the file h
 servers, folders, rules, roles and settings do not give, and less: no secret, no user or password in an address."""
 import logging
 import time
+from gettext import gettext as _
 from typing import Any, Optional
 
 from .. import fallbacks, settings_file
 from ..agent import blocks
 from ..agent import context as contexts
 from ..providers import provider_class
-from ..settings_descriptors import SettingRefused
+from ..settings_descriptors import SettingRefused, validate
+from ..settings_registry import MCP_AGENTS
 from . import own
 from .errors import EngineError, SettingRefusedError
 from .sessions import EXPORT_SECONDS
@@ -82,8 +84,7 @@ class SettingCalls(own.Part):
         """`settings/set`: the value for every profile, or for `profile`; whether it changed."""
         params = own.params('settings/set', self._in(params))
         return self._out({'changed': self._setting_write(
-            lambda: self.settings_store.set(params['key'], params['value'], params.get('profile', '')),
-            params['key'])})
+            lambda: self._set_checked(params['key'], params['value'], params.get('profile', '')), params['key'])})
 
     def clear_setting(self, params: Any) -> dict:
         """`settings/clear`: remove the value for every profile, or for `profile`; whether there was one."""
@@ -167,6 +168,16 @@ class SettingCalls(own.Part):
         except SettingRefused as exc:
             raise SettingRefusedError(str(exc), {'key': fallbacks.KEY}) from None
         return names
+
+    def _set_checked(self, key: str, value: Any, profile: str = '', **by) -> bool:
+        """Set a value, looked at first for what its descriptor cannot know: each saved agent `mcp_server.agents` names
+        is one there is. On the writer's thread, so no agent goes between the look and the write."""
+        if key == MCP_AGENTS:
+            for entry in validate(self.settings_store.registry.get(key), value):
+                if self.agent_store.get(entry['agent']) is None:
+                    raise SettingRefused(_('{key}: no saved agent here has the id {id}.').format(
+                        key=key, id=entry['agent']), key)
+        return self.settings_store.set(key, value, profile, **by)
 
     def _setting_write(self, job, key) -> bool:
         try:

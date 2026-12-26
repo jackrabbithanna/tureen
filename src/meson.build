@@ -381,6 +381,7 @@ tureen_agent_sources = [
   'agent/context.py',
   'agent/create_skill.py',
   'agent/instructions.py',
+  'agent/laying.py',
   'agent/loop.py',
   'agent/owner.py',
   'agent/plan.py',
@@ -446,6 +447,7 @@ install_data(tureen_builtin_skills, install_dir: moduledir, preserve_path: true)
 
 tureen_mcp_sources = [
   'mcp/__init__.py',
+  'mcp/agent_runs.py',
   'mcp/client.py',
   'mcp/client_http.py',
   'mcp/http.py',

@@ -76,6 +76,7 @@
  "test_library_calls": 18.7,
  "test_lmstudio": 11.3,
  "test_markdown": 9.7,
+ "test_mcp_agent_runs": 110.0,
  "test_mcp_bridge": 13.5,
  "test_mcp_client_conformance": 17.2,
  "test_mcp_client_documentation": 5.9,

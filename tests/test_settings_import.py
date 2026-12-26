@@ -491,6 +491,20 @@ class KindTests(ImportCase):
         # Imported again with the file saying on: still nothing to change.
         self.assertEqual(self.imported(document)['waiting'], [])
 
+    def test_the_agents_outside_clients_may_start_wait_for_the_window_and_are_agents_there_are(self):
+        # WP-359: the one value that names an agent, by its id; the file carries no agent.
+        agent = self.engine.put_agent({'document': {'format': 1, 'name': 'Reviewer'}})['agent']
+        entry = {'agent': agent['id'], 'folder': self.work, 'folders': [], 'updatedAt': agent['updatedAt']}
+        for given, refused in ((entry, None), ({**entry, 'agent': 'elsewhere'}, 'no saved agent here has the id')):
+            with self.subTest(refused=refused):
+                document = self.document(settings=[{'key': 'mcp_server.agents', 'profile': '', 'value': [given]}])
+                made = self.imported(document)
+                self.assertEqual(([change['becomes'] for change in made['waiting']], made['applied']),
+                                 ([{'value': [given]}], []))
+                found = self.confirmed(made['importId'], [made['waiting'][0]['id']])
+                self.assertEqual([refused in each['reason'] for each in found['refused']], [True] if refused else [])
+                self.assertEqual(self.db.settings.resolve('mcp_server.agents', 'tab')[0], [entry])
+
     def test_a_folder_that_is_not_there_or_holds_the_home_folder_is_not_importable_and_says_why(self):
         gone = os.path.join(self.root, 'gone')
         a_file = os.path.join(self.root, 'a-file')

@@ -17487,3 +17487,21 @@ msgstr "客户端密钥"
 #: src/import_words.py
 msgid "Client ID"
 msgstr "客户端 ID"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a list of at most {most} saved agents, none twice, each with the folders it works in."
+msgstr "{key} 必须是已保存智能体的列表，最多 {most} 个，不得重复，每个都要有其工作的文件夹。"
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no saved agent here has the id {id}."
+msgstr "{key}：这里没有 ID 为 {id} 的已保存智能体。"
+
+#: src/settings_registry.py
+msgid "Agents MCP clients may start"
+msgstr "MCP 客户端可以启动的智能体"
+
+#: src/settings_registry.py
+msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
+msgstr "通过 MCP 访问 Tureen 的程序可以启动的已保存智能体，每个都在为其选定的文件夹中工作。"

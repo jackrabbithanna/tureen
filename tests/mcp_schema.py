@@ -30,6 +30,18 @@ SERVER_RANGE = range(-32099, -31999)
 RESULTS = {'server/discover': 'DiscoverResult', 'initialize': 'InitializeResult', 'ping': 'EmptyResult',
            'tools/list': 'ListToolsResult', 'tools/call': 'CallToolResult', 'resources/read': 'ReadResourceResult',
            'resources/list': 'ListResourcesResult', 'resources/templates/list': 'ListResourceTemplatesResult'}
+# The tasks extension's methods and shapes (`io.modelcontextprotocol/tasks`), which the revision's schema does not hold:
+# written from the extension's own page.
+TASK = 'task'
+TASK_METHODS = ('tasks/get', 'tasks/cancel', 'tasks/update')
+TASK_FIELDS = {
+    'type': 'object', 'required': ['resultType', 'taskId', 'status', 'createdAt', 'lastUpdatedAt', 'ttlMs'],
+    'properties': {
+        'taskId': {'type': 'string', 'minLength': 1},
+        'status': {'enum': ['working', 'input_required', 'completed', 'failed', 'cancelled']},
+        'statusMessage': {'type': 'string'}, 'ttlMs': {'type': ['integer', 'null']}, 'pollIntervalMs': {'type': 'integer'},
+        'createdAt': {'type': 'string', 'pattern': '^[0-9]{4}-[0-9]{2}-[0-9]{2}T.*Z$'},
+        'lastUpdatedAt': {'type': 'string', 'pattern': '^[0-9]{4}-[0-9]{2}-[0-9]{2}T.*Z$'}}}
 REQUESTS = {'elicitation/create': 'ElicitRequest'}
 INPUT_REQUIRED = 'input_required'
 NOTIFICATIONS = {'notifications/progress': 'ProgressNotification',
@@ -56,6 +68,23 @@ def validator(definition: str, revision: str = LATEST):
 def check(message, definition: str, revision: str = LATEST):
     """Raise `jsonschema.ValidationError` unless `message` is a valid `definition` of `revision`."""
     validator(definition, revision).validate(message)
+
+
+def check_task(result: dict, method: str):
+    """Validate a result of the tasks extension: a `tools/call` answered with a task, or one of its own methods'."""
+    check(result, 'Result', MODERN)
+    kind = TASK if method == 'tools/call' else 'complete'
+    if result['resultType'] != kind:
+        raise jsonschema.ValidationError(f'{method} is answered with the resultType {result["resultType"]}')
+    if method in ('tasks/cancel', 'tasks/update'):
+        if set(result) != {'resultType', '_meta'}:
+            raise jsonschema.ValidationError(f'{method} is answered with nothing of its own: {result}')
+        return
+    jsonschema.validate(result, TASK_FIELDS)
+    if ('result' in result) != (result['status'] == 'completed') or (method == 'tools/call' and 'result' in result):
+        raise jsonschema.ValidationError(f'a result goes with a task completed, asked for by tasks/get: {result}')
+    if 'result' in result:
+        check(result['result'], 'CallToolResult', MODERN)
 
 
 def check_answer(message: dict, method=None, revision: str = LATEST):
@@ -88,6 +117,9 @@ def check_answer(message: dict, method=None, revision: str = LATEST):
         for asked in message['result'].get('inputRequests', {}).values():
             check(asked, 'InputRequest', revision)
             check(asked, REQUESTS[asked['method']], revision)
+    elif revision == MODERN and (method in TASK_METHODS or message['result'].get('resultType') == TASK):
+        check(message, 'JSONRPCResultResponse', revision)
+        check_task(message['result'], method)
     else:
         check(message, 'JSONRPCResultResponse', revision)
         check(message['result'], RESULTS[method], revision)

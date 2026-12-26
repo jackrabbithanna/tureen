@@ -192,6 +192,7 @@ KEYS = {
     'agent.reading_factor': (2, {}, True, True),
     'agent.instructions_kib': (32, {}, True, True),
     'mcp_server.tools': ([], {}, False, False),
+    'mcp_server.agents': ([], {}, False, False),
     'mcp_server.http': (False, {}, False, False),
     'mcp_server.http_port': (7750, {}, False, False),
     'mcp_client.start_seconds': (60, {}, False, False),
@@ -226,7 +227,7 @@ IMPORTS = {
     'agent.auto_output_most': 'confirm', 'agent.autocompact': 'confirm', 'chat.autocompact': 'confirm',
     'agent.summary_model': 'confirm', 'agent.summary_kept_share': 'confirm', 'agent.reading_factor': 'confirm',
     'agent.instructions_kib': 'confirm',
-    'mcp_server.tools': 'confirm', 'mcp_server.http': 'confirm', 'mcp_server.http_port': 'confirm',
+    'mcp_server.tools': 'confirm', 'mcp_server.agents': 'confirm', 'mcp_server.http': 'confirm', 'mcp_server.http_port': 'confirm',
     'mcp_client.start_seconds': 'confirm', 'mcp_client.call_seconds': 'confirm',
     'mcp_client.idle_seconds': 'confirm', 'mcp_client.max_tools': 'confirm',
     'agent.guarded_files': 'confirm', 'agent.command_seconds': 'confirm', 'agent.command_seconds_max': 'confirm',
@@ -539,6 +540,8 @@ class DescriptorTests(unittest.TestCase):
         self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL), imports='confirm').shown)
 
     def test_each_type_is_validated(self):
+        def entry(agent, **fields):
+            return {'agent': agent, 'folder': '/x', 'folders': [], 'updatedAt': '2026-12-26T00:00:00Z', **fields}
         cases = [
             (Descriptor('switch', 'switch', False, imports='confirm'), ([True, False], [1, 0, 'on', None])),
             (Descriptor('count', 'number', 2, integer=True, minimum=1, maximum=4, imports='confirm'), ([1, 4], [0, 5, 2.5, True, '3', None])),
@@ -551,6 +554,12 @@ class DescriptorTests(unittest.TestCase):
             (Descriptor('off', 'names', [], imports='confirm'), ([[], ['a'], ['a', 'b']], [None, 'a', ['a', 'a'], [''], [1], ('a',), {'a': 1}])),
             (Descriptor('ports', 'numbers', [], integer=True, minimum=1, maximum=9, most=2, imports='confirm'),
              ([[], [1], [9, 1]], [None, 1, [0], [10], [1, 1], [1, 2, 3], ['1'], [1.0], [True], (1,)])),
+            (Descriptor('agents', 'agents', [], most=2, imports='confirm'), (
+                [[], [entry('a')], [entry('a'), entry('b', folders=['/x', '/y'])]],
+                [None, 'a', {}, ['a'], [entry('a'), entry('a')], [entry('a'), entry('b'), entry('c')], [entry('')],
+                 [entry('a', folder='x')], [entry('a', folder='/x\0')], [entry('a', folders='/x')],
+                 [entry('a', folders=['x'])], [entry('a', folders=['/x', '/x'])], [entry('a', updatedAt=None)],
+                 [entry('a', folders=[f'/{number}' for number in range(17)])], [entry('a', extra=1)]])),
         ]
         for descriptor, (good, bad) in cases:
             for value in good:

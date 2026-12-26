@@ -137,12 +137,15 @@ class McpClient:
         elif revision == SECOND and 'result' in message:
             result = message['result']
             assert result['resultType'] == 'complete' or (
-                method == 'tools/call' and result['resultType'] == mcp_schema.INPUT_REQUIRED), result
+                method == 'tools/call' and result['resultType'] in (mcp_schema.INPUT_REQUIRED, mcp_schema.TASK)), result
             info = result['_meta'][jsonrpc.META_SERVER]
             assert (info['name'], info['title']) == (mcp_server.NAME, mcp_server.TITLE), result
-            hints = (result.get('ttlMs'), result.get('cacheScope'))
+            # A task's `ttlMs` is its own, no caching hint.
+            of_task = 'taskId' in result
+            hints = (None if of_task else result.get('ttlMs'), result.get('cacheScope'))
             assert hints == mcp_server.CACHE.get(method, (None, None)), (method, hints)
-            self.envelopes[request_id] = {key: result.pop(key) for key in ENVELOPE if key in result}
+            self.envelopes[request_id] = {key: result.pop(key) for key in ENVELOPE
+                                          if key in result and not (of_task and key == 'ttlMs')}
         return message
 
     def quiet(self, wait: float = 0.3):
@@ -254,7 +257,8 @@ class HttpMcpClient(McpClient):
             if 'method' in message and 'id' in message:
                 made['Mcp-Method'] = message['method']
                 params = message.get('params') or {}
-                named = {'tools/call': 'name', 'resources/read': 'uri'}.get(message['method'])
+                named = {'tools/call': 'name', 'resources/read': 'uri',
+                         **dict.fromkeys(mcp_schema.TASK_METHODS, 'taskId')}.get(message['method'])
                 if named is not None and isinstance(params.get(named), str):
                     made['Mcp-Name'] = header_value(params[named])
         else:

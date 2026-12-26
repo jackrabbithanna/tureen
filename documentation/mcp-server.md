@@ -35,8 +35,8 @@ A call's result is text the client's model can read, with a JSON object beside i
 ### What is not offered
 
 - **Prompts, logging, completions and resource subscriptions** are not served. `resources/list` answers with an empty list: the only resources are the links to a session's own images and files.
-- **No tool changes your files or runs a command.** The tools that read and change files, run commands and use git (see [Files, commands and git](os-agent.md)) are never listed to an outside client, and a call of one is refused as a call to a tool that does not exist. They are an agent's run's, in a working folder you granted it, with its sandbox and its questions in Tureen's window; a client that can start `tureen mcp` can read your files and run commands itself already.
-- **Tureen does not pass on the tools of other MCP servers** it uses (see [Outside MCP servers](mcp-client.md)), and does not offer its agent as a tool.
+- **None of these tools changes your files or runs a command.** The tools that read and change files, run commands and use git (see [Files, commands and git](os-agent.md)) are never listed to an outside client, and a call of one is refused as a call to a tool that does not exist. They are an agent's run's, in a working folder you granted it, with its sandbox and its questions in Tureen's window; a client that can start `tureen mcp` can read your files and run commands itself already.
+- **Tureen does not pass on the tools of other MCP servers** it uses (see [Outside MCP servers](mcp-client.md)). An agent of yours is offered only where the setting `mcp_server.agents` allows it: a client then gets three more tools, `run_agent`, `wait_agent_run` and `stop_agent_run`, and the agent works with its own tools in the folders that setting names. No agent is allowed to start with.
 - **Tools declare no output schema.** The tools that only look things up are marked read-only.
 
 ## Setting up a client
@@ -209,7 +209,7 @@ What outside clients did is kept with what commands did, apart from the history:
 Tureen treats the programs running under your login as you. Any of them can start `tureen mcp` without a token, as it could open your files, and gets what you set up for outside clients. Tureen does not try to tell those programs apart from you, or from its own window: a program that connects to Tureen's background service and says it is Tureen's window is believed. What keeps an outside client within bounds is what you set on the **MCP Clients** page: the tools, the models (none until you add one), the limits, the budget and when to ask.
 
 - **A `tureen mcp` started by Tureen's own agent,** or by a program the agent started, may list the tools and is refused every call, so Tureen's agent cannot call Tureen through the back door.
-- **Over HTTP, the token is what lets a request in.** Tureen does not look at which program sent it, so any program that has the token can use it, a program Tureen's agent started included. Keep the token from programs you do not want to use Tureen, and make a new one if it may have got out.
+- **Over HTTP, the token is what lets a request in.** Tureen does not look at which program sent it, so any program that has the token can use it, a program Tureen's agent started included. That holds for `run_agent` too: such a program that has the token can start an agent you allowed to outside clients. Keep the token from programs you do not want to use Tureen, and make a new one if it may have got out.
 
 ## An example exchange
 
@@ -233,7 +233,7 @@ Tureen answers each request, and not the notification. The version is your Turee
 ## Not built yet
 
 - Resources for collections and their documents, and prompts for recipes.
-- Tureen's agent as a tool.
+- A page in Preferences for the agents outside clients may start.
 - A switch or a list of models for each client: every outside client gets the same.
 - An output schema for each tool.
 - A token kept anywhere but the keyring, for HTTP without one.

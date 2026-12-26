@@ -99,6 +99,10 @@ SEARCH_MESSAGE_TEXT = search_reader.MESSAGE_TEXT
 # offered. Read at each request by the MCP server (`mcp.server`), and by the executor for a run of the `mcp` profile.
 # One list for every client and every profile's own work is untouched: Preferences' MCP clients page edits it.
 MCP_TOOLS = 'mcp_server.tools'
+# The saved agents outside MCP clients may start (step 16, WP-359), each with the folders its runs work in: an entry
+# whose agent is gone, or changed since the person allowed it, is not offered (`mcp.agent_runs`).
+MCP_AGENTS = 'mcp_server.agents'
+MOST_MCP_AGENTS = 32
 # MCP over HTTP (step 5, WP-139): whether the daemon listens on 127.0.0.1 while Tureen is in use, and on which port;
 # read by the daemon (`mcp.http.Door`) as a client attaches or leaves and as either changes. Off to start with, and for
 # every profile alike. WP-140 shows them on Preferences' MCP clients page.
@@ -305,6 +309,11 @@ DESCRIPTORS = (
     Descriptor(MCP_TOOLS, 'names', [],
                label=lambda: _('Tools switched off for MCP clients'),
                help=lambda: _('The tools programs that reach Tureen over MCP may neither list nor call.'),
+               imports='confirm'),
+    Descriptor(MCP_AGENTS, 'agents', [], most=MOST_MCP_AGENTS,
+               label=lambda: _('Agents MCP clients may start'),
+               help=lambda: _('The saved agents programs that reach Tureen over MCP may start, each in the folders '
+                              'chosen for it.'),
                imports='confirm'),
     Descriptor(MCP_HTTP, 'switch', False,
                label=lambda: _('MCP over HTTP'),

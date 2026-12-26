@@ -17501,3 +17501,21 @@ msgstr "クライアントシークレット"
 #: src/import_words.py
 msgid "Client ID"
 msgstr "クライアント ID"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a list of at most {most} saved agents, none twice, each with the folders it works in."
+msgstr "{key} は、保存済みエージェントの一覧でなければなりません。最大 {most} 件、重複なしで、それぞれに作業するフォルダーが必要です。"
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no saved agent here has the id {id}."
+msgstr "{key}: ID が {id} の保存済みエージェントはここにはありません。"
+
+#: src/settings_registry.py
+msgid "Agents MCP clients may start"
+msgstr "MCP クライアントが開始できるエージェント"
+
+#: src/settings_registry.py
+msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
+msgstr "MCP で Tureen に接続するプログラムが開始できる保存済みエージェント。それぞれ、選ばれたフォルダーで作業します。"

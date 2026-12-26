@@ -190,7 +190,7 @@ from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.names import LIMIT as LIMIT_CODE
-from ..engine.run import Ask, Fail, Paused, RunKind
+from ..engine.run import Ask, Begun, Fail, Paused, RunKind
 from ..providers import (REFUSAL, ProviderError, RequestCancelled, carried_for, sent_speed, sent_verbosity, supports,
                          thinking_values)
 from ..records import WireOptions
@@ -202,7 +202,7 @@ from ..skills import offered
 from ..tools import contain, finding, paths, starting
 from ..tools import git as git_tool
 from ..tools import target as targets
-from ..tools.executor import can_ask, outside_off, released, spent_by
+from ..tools.executor import can_ask, client_agent, outside_off, released, spent_by
 from ..tools.policy import EDIT_TOOL
 from ..tools.types import READ_RESULT, ROLE, Caller, ToolContext, how_to_read
 from . import ask_user as asks
@@ -1084,7 +1084,10 @@ class AgentKind(RunKind):
 
     def begin(self, record, message, profile):
         """A skill named at the message's head, `/NAME the task`, taken off it and loaded for this run
-        (`agent.by_name`, WP-304); any other message as it was typed."""
+        (`agent.by_name`, WP-304); any other message as it was typed. An outside MCP client's task (`mcp.agent_runs`)
+        is taken as it is, slash and all: which skills a run loads is the person's to say, and the agent's."""
+        if profile == 'mcp':
+            return Begun(record, message)
         return by_name.begun(record, message, self.settings, self.skills, self.app.executor)
 
     def refuse(self, record, settings):
@@ -1815,11 +1818,12 @@ class AgentKind(RunKind):
                 and not self.plan_denied(context, plan_document.NAME))
 
     def plan_denied(self, context, tool: str = plans.NAME) -> bool:
-        """Whether a deny rule of the run's profile refuses `update_plan`, or the other tool of the plan's named
+        """Whether a deny rule that binds the run refuses `update_plan`, or the other tool of the plan's named
         (`tools.policy`: a deny rule refuses it whatever the rest says), for every agent of the run."""
         rules = getattr(self.app.executor, 'rules', None)
         try:
-            found = rules.matching(context.profile, tool=tool) if rules is not None else []
+            found = rules.matching(context.profile, tool=tool, own_denies=client_agent(
+                context.profile, context.request)) if rules is not None else []
         except ValueError:
             found = []
         return any(rule.get('effect') == 'deny' for rule in found)

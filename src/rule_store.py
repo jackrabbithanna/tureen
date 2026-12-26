@@ -5,8 +5,9 @@ Four kinds: `tool`, which names a host and a model, or neither for a tool that u
 server's tool; `command`, by its first words; and `site`, a tool's calls to one host name.
 
 A rule with the profile '' covers the user's own work (tabs, commands, agent runs), and never an outside MCP
-client; one with `mcp` covers only those (S19). A `deny` wins over an `allow`. Rules are read live: nothing here is
-cached. A change is told to the settings store's subscribers as `SettingsChange('approval_rules', row=id)`.
+client's own call; one with `mcp` covers only those clients (S19). Of an agent's run such
+a client started (WP-359) the deny rules of both hold, and the allow rules of `mcp` alone (`matching`'s `own_denies`).
+A `deny` wins over an `allow`. Rules are read live: nothing here is cached. A change is told to the settings store's subscribers as `SettingsChange('approval_rules', row=id)`.
 """
 import json
 import logging
@@ -176,7 +177,7 @@ class RuleDatabase(Repository):
         return rule_id, changed
 
     def matching(self, profile, tool=None, host_id=None, model=None, server_id=None, command=None,
-                 site=None) -> list:
+                 site=None, own_denies=False) -> list:
         """The rules that match a call, oldest first; `verdict` reads them together.
 
         The facts of the call: its `profile` (`tab`, `cli`, `mcp` or `agent`); the tool's name; the host and model it
@@ -184,6 +185,9 @@ class RuleDatabase(Repository):
         reaches. A `tool` rule matches the same tool of Tureen's with the same host and model (a rule naming neither
         matches only a call that uses none); `mcp_tool`, the same server and tool; `command`, a command whose first
         words are the rule's, word by word; `site`, the same tool of Tureen's and the same host name, whole.
+
+        `own_denies`, for a call of profile `mcp`: the deny rules of the user's own work match too, and never its allow
+        rules. What the user refused their agent holds when an outside client starts it; what they allowed it does not.
         """
         if profile not in PROFILES:
             raise ValueError(f'Unknown profile {profile!r}')
@@ -191,13 +195,13 @@ class RuleDatabase(Repository):
         words = list(command) if command is not None else None
         with self._get_conn() as conn:
             rows = conn.execute(
-                '''SELECT * FROM approval_rules WHERE profile=? AND (
+                '''SELECT * FROM approval_rules WHERE (profile=? OR (? AND profile='' AND effect='deny')) AND (
                        (kind='tool' AND ? IS NULL AND tool=? AND host_id IS ? AND model IS ?)
                     OR (kind='mcp_tool' AND server_id=? AND tool=?)
                     OR (kind='site' AND ? IS NULL AND tool=? AND site=?)
                     OR (kind='command' AND ?)) ORDER BY id''',
-                ('mcp' if profile == 'mcp' else '', server_id, tool, host_id, model, server_id, tool, server_id, tool,
-                 site, words is not None)).fetchall()
+                ('mcp' if profile == 'mcp' else '', bool(own_denies), server_id, tool, host_id, model, server_id,
+                 tool, server_id, tool, site, words is not None)).fetchall()
         found = [_row(row) for row in rows]
         return [rule for rule in found
                 if rule['kind'] != 'command' or words is not None and words[:len(rule['prefix'])] == rule['prefix']]

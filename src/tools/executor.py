@@ -153,7 +153,9 @@ window can be asked now: a window attached, or a notification the daemon can sen
 found as the calls are checked (`can_ask`). With nobody, the policy refuses where it would ask. An outside client that
 asks its own user (`asks_client`: the run's `askClient`, WP-137) is somebody always: its question offers a yes for this
 call and a no (`CLIENT_OPTIONS`), never a rule nor an answer for the session, and a limit it reaches is refused at
-once, not raised, as with nobody to ask. Such a run asks no
+once, not raised, as with nobody to ask. An agent's run that an outside client started (`client_agent`, WP-359) asks
+Tureen's window everything, never the client, and has its limits raised by nobody (`raises_nothing`). A client's own
+call asks no
 role's model (the models an outside client may use are set in Preferences), and its answer "for this run" is named
 and kept for its session (`SESSION_ANSWERS`): read from the session's other runs too, it covers the session's later
 calls. The call a user typed (`typed`: the
@@ -285,6 +287,7 @@ import uuid
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal
+from functools import partial
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, Iterable, Optional
 
@@ -364,6 +367,20 @@ def asks_client(profile: str, request: dict) -> bool:
     return profile in ANSWERED_BY_CLIENT and request.get('askClient') is True
 
 
+def client_agent(profile: str, request: dict) -> bool:
+    """Whether a run is an agent's that an outside MCP client started (`run_agent`, `mcp.agent_runs`), or a sub-agent's
+    of one, whose record is its parent's: told from the client's own calls, runs of kind `tool` with the same profile, by
+    the record's kind alone."""
+    return profile == 'mcp' and request.get('kind') == 'agent'
+
+
+def raises_nothing(profile: str, request: dict) -> bool:
+    """Whether a run that reaches a limit ends there though somebody could be asked to raise it: one that asks its outside
+    client's own user, as a raise is the user of Tureen's alone (WP-137), and an agent's that an outside client started,
+    whose limits nobody raises (WP-359)."""
+    return asks_client(profile, request) or client_agent(profile, request)
+
+
 def answerable(profile: str, request: dict, here: bool = True, window: bool = False) -> bool:
     """Whether a run has somebody to approve a call: its profile's default (`APPROVERS`); for a command, its
     request (which the engine takes from a command alone): `askWindow`, a window may answer; `canAnswer`, its
@@ -393,10 +410,11 @@ def can_ask(context) -> bool:
 def asks_roles(profile: str, request: dict) -> bool:
     """Whether a run asks which model a role with none is to use (`tureen:question`): it has somebody to answer
     (`answerable`) and is no command's, as a terminal answers only the options of an approval, nor an outside
-    client's, whose models are allowed in Preferences alone; with nobody, the call ends with the error the model
-    reads."""
-    return (answerable(profile, request) and profile not in ANSWERED_BY_REQUEST
-            and profile not in ANSWERED_BY_WINDOW)
+    client's own call, whose models are allowed in Preferences alone; with nobody, the call ends with the error the
+    model reads. An agent's run an outside client started asks Tureen's window, as it does every question: whether a
+    window can be asked now is the caller's to find (`can_ask`)."""
+    return client_agent(profile, request) or (answerable(profile, request) and profile not in ANSWERED_BY_REQUEST
+                                               and profile not in ANSWERED_BY_WINDOW)
 
 
 def works_in_folders(context) -> bool:
@@ -1535,8 +1553,8 @@ class Executor:
                    or policy.edit_limit(self._edit_failures(context, found), found.raised_edits))
         if reached is None:
             return None
-        if (turned is not None and not own) or not can_ask(context) or asks_client(context.profile,
-                                                                                     context.request):
+        if (turned is not None and not own) or not can_ask(context) or raises_nothing(context.profile,
+                                                                                        context.request):
             limit = {'key': reached.key, 'value': reached.value}
             return Round(limit=dict(limit, path=reached.path) if reached.path is not None else limit)
         return Round(ask=context.ask([self._limit(context, reached, [])]))
@@ -1786,9 +1804,11 @@ class Executor:
         # A call already asked about was answered by whoever could (a window, after its command went): the answer
         # stands as it would have, and only a new question needs somebody here now.
         was_asked = answerable(context.profile, context.request, window=True)
-        ask_role = asks_roles(context.profile, context.request)
-        # A limit is not put to an outside client's user: a raise is the user of Tureen's alone (WP-137).
-        no_raise = asks_client(context.profile, context.request)
+        ask_role = somebody and asks_roles(context.profile, context.request)
+        no_raise = raises_nothing(context.profile, context.request)
+        # A client's own call reaches no other MCP server's tool and no OS tool; an agent's run that it started has those
+        # of the agent the person allowed.
+        only_ours = context.profile == 'mcp' and not client_agent(context.profile, context.request)
         # An answer kept before answers named their tool's source (step 7) takes the source its tool has now.
         found.answers[:] = [answer if answer.source is not None else replace(answer, source=tools.source(answer.tool))
                             for answer in found.answers]
@@ -1805,7 +1825,7 @@ class Executor:
             call.confirmed = bool(call.asked.facts.get('confirmed'))
             if call.asked.option not in policy.ALLOWING:
                 if call.asked.option is not None:
-                    self._check(call, tools, tool_context, found_handle)
+                    self._check(call, tools, tool_context, found_handle, only_ours)
                 call.settled = self._unallowed(context, call, call.asked)
                 made -= not call.confirmed
         # Checks next, one call at a time and in order, before any tool starts: where other agents of the run settle
@@ -1830,7 +1850,7 @@ class Executor:
                     else:
                         call.waits = _LIMIT
                     continue
-                self._check(call, tools, tool_context, found_handle, ask_role)
+                self._check(call, tools, tool_context, found_handle, only_ours, ask_role)
                 if call.settled is not None:
                     made -= asked is not None and not call.confirmed
                     continue
@@ -1959,7 +1979,7 @@ class Executor:
             return None
 
     def _check(self, call: _Call, tools: ToolSet, tool_context: ToolContext, lookup: handles.Lookup,
-               ask_role: bool = False):
+               only_ours: bool, ask_role: bool = False):
         """The call's tool, arguments and risk; or its ending, settled, when they cannot be had.
 
         The handles in the arguments are replaced here, each time the call is checked (so again when an answer
@@ -1970,8 +1990,8 @@ class Executor:
         cannot be had ends it `error` with the code `risk`: in the tool's own words when it raised `ToolError`, else
         saying it could not say what the call may do. A role with no model the run may use (`RoleUnbound`) is asked
         about when `ask_role` (the call waits on `_ROLE`), and ends the call so otherwise. A call to a tool the set has switched off,
-        or an outside client's to one switched off for them (`outside_off`) or to another MCP server's tool or an OS
-        tool (which Tureen's MCP server never offers), is checked as any and marked so (`off`), and the policy refuses it
+        or an outside client's to one switched off for them (`outside_off`) or, where the call is the client's own
+        (`only_ours`), to another MCP server's tool or an OS tool (which Tureen's MCP server never offers), is checked as any and marked so (`off`), and the policy refuses it
         (`policy.SWITCHED_OFF`); a name the set does not hold is an unknown tool, but for an outside tool's
         `server.tool`, read as the set's tool of that server and own name (`ToolSet.repaired`). A call its writer filled (`Written.filled`) has no handle in its text
         replaced: what was put in is not read again. The tool is given the call's id (`ToolContext.call_id`), by which
@@ -2009,7 +2029,7 @@ class Executor:
             return
         call.tool, call.arguments, call.source = checked.tool, resolved, tools.source(name)
         call.off = (tools.is_off(name) or outside_off(tool_context, name)
-                    or tool_context.profile == 'mcp' and (checked.tool.server_id is not None or call.source == OS))
+                    or only_ours and (checked.tool.server_id is not None or call.source == OS))
         try:
             call.risk = as_risk(checked.tool.risk(resolved, replace(tool_context, call_id=written.call_id)))
         except RoleUnbound as exc:
@@ -2115,20 +2135,22 @@ class Executor:
         if risk.host_id is not None and risk.model is not None:
             allowed = self._allowed(context, session, risk.host_id, risk.model)
         server_id = call.tool.server_id
+        # What the user answered "never" to in their own work binds their agent when an outside client starts it too.
+        matching = partial(self.rules.matching, context.profile,
+                           own_denies=client_agent(context.profile, context.request))
         if server_id is not None:  # an outside tool: its own rules, by its server and own name, and its trust level
-            rules = self.rules.matching(context.profile, tool=_own_name(call.tool), server_id=server_id)
+            rules = matching(tool=_own_name(call.tool), server_id=server_id)
             trust = call.tool.trust()
         else:
-            rules = self.rules.matching(context.profile, tool=call.tool.name, host_id=risk.host_id, model=risk.model,
-                                        site=risk.site)
+            rules = matching(tool=call.tool.name, host_id=risk.host_id, model=risk.model, site=risk.site)
             trust = None
         pieces: tuple = ()
         denies: tuple = ()
         if risk.command is not None:  # a command: the rules for the words of each of its pieces, as well as made out,
             line = commands.parse(risk.command)  # and the deny rules for each command it runs through its wrappers
-            pieces = tuple(tuple(self.rules.matching(context.profile, command=list(words))) for words in line.guessed)
+            pieces = tuple(tuple(matching(command=list(words))) for words in line.guessed)
             denies = tuple(rule for words in commands.unwrapped(line)
-                           for rule in self.rules.matching(context.profile, command=list(words))
+                           for rule in matching(command=list(words))
                            if rule['effect'] == 'deny')
         return policy.Call(call.tool, risk, call.arguments, context.kind, context.profile, context.settings,
                            host_id=risk.host_id, model=risk.model, model_allowed=allowed, rules=rules,
@@ -2336,6 +2358,10 @@ class Executor:
         why: Optional[tuple] = None
         if question.schema is None:
             why = (f'The question was declined: {question.unfit}.', UNFIT)
+        elif client_agent(context.profile, context.request):
+            if can_ask(context):  # Tureen's window answers it, as every question of such a run
+                return False
+            why = ('The question was declined: nobody was there to answer it.', NOBODY)
         elif context.profile in ANSWERED_BY_WINDOW:
             why = ('The question was declined: a call of an outside MCP client is never asked another server\'s '
                    'question.', NOBODY)
