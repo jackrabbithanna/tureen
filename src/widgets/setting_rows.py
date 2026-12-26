@@ -391,6 +391,9 @@ class ModelSettingRow(SettingRow):
         row = Adw.ActionRow(use_markup=False)
         label = self.descriptor.label()
         self.picker = RolePicker(self.directory, 'chat', label, self.descriptor.empty() if self.descriptor.empty else _('None'))
+        # One above the other: side by side, with the word for an empty value, they ask for more than a narrow page has.
+        self.picker.set_orientation(Gtk.Orientation.VERTICAL)
+        self.picker.set_valign(Gtk.Align.CENTER)
         self.picker.connect('changed', lambda picker: self._picked(picker.selection()))
         row.add_suffix(self.picker)
         return row
