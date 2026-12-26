@@ -61,7 +61,8 @@ folder and command line.
 
 An outside tool's trust level stands where `approval.<class>` stands, and `approval.*` is not read for it: `ask`
 asks every call; `ask_writes` asks a call of a tool its server does not mark read-only (class `write`, decision 2);
-`never_ask` asks none (`by` `trust`). A level the check does not know asks. Its `deny` and `allow` rules are its own
+`never_ask` asks none (`by` `trust`). A call of `read_resource` goes by the level of the server it reads from (`Risk.reads`),
+as a tool of that server's marked read-only would. A level the check does not know asks. Its `deny` and `allow` rules are its own
 (`mcp_tool`, matched by its server and its own name), and "for this run" covers it as any tool.
 
 **While the run plans first** (`Call.planning`, step 12, WP-285), a step of its own after the deny rules and before
@@ -177,6 +178,7 @@ class Answer:
     contained: Optional[bool] = None
     network: Optional[bool] = None
     reaches: bool = False  # the call was a write that also reaches the network (`Risk.reaches`)
+    server_id: Optional[str] = None  # the outside server a call of `read_resource` asked (`Risk.reads`)
 
 
 @dataclass(frozen=True)
@@ -193,7 +195,8 @@ class Call:
     whether the call is the one the user typed (honoured for a `tool` run of the `cli` profile alone, of any class);
     `yes` the classes `--yes` named for the run (`SKIPPABLE` alone, for the `cli` profile alone).
     `trust` is an outside tool's trust level (`TRUST`), its own where it has one, else its server's, read as the
-    call is checked; it stands in for `approval.*` for a tool with a `server_id`, and is not read for any other.
+    call is checked; it stands in for `approval.*` for a tool with a `server_id`, and is not read for any other. For a
+    call that reads from a server (`Risk.reads`, WP-366) it is that server's, and stands in the same way.
     `source` is the registry's source of the tool (`ToolSet.source`), by which answers cover. `command_rules` are, for
     a call that runs a command, the rules `matching` found for the words of each of its pieces, in order
     (`commands.Line.guessed`; for an unknown line only a deny among them is read); `rules` are then its tool's.
@@ -338,11 +341,12 @@ def _once(answer: Answer, call: Call, risk: Risk) -> bool:
 
 def _covers(answer: Answer, call: Call, risk: Risk) -> bool:
     """Whether an answer "for this run" covers the call: the same tool and source, class of risk, host and model,
-    the same site, and the same scope and command line."""
+    the same site, the same scope and command line, and the same outside server read from."""
     return (answer.option_id == ALLOW_RUN and answer.tool == call.tool.name and answer.source == call.source
             and answer.risk_class == risk.risk_class and answer.host_id == call.host_id and answer.model == call.model
             and _site(answer.site) == risk.site and _answer_scope(answer) == _scope(risk)
-            and answer.command == risk.command)
+            and answer.command == risk.command
+            and answer.server_id == (risk.reads.server_id if risk.reads is not None else None))
 
 
 def _limit(call: Call) -> Optional[Limit]:
@@ -540,7 +544,7 @@ def check(call: Call) -> Verdict:
     if (risk.risk_class in call.yes and risk.risk_class in SKIPPABLE and call.profile == 'cli'
             and (not risk.reaches or NETWORK in call.yes)):
         return Allow(BY_YES, key=key)
-    if outside:
+    if outside or risk.reads is not None:
         if call.trust == NEVER_ASK or call.trust == ASK_WRITES and risk.risk_class != WRITE:
             return Allow(BY_TRUST)
     elif where is not None and where.grant is not None and risk.risk_class == WRITE:

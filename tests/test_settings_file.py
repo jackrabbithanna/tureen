@@ -143,7 +143,7 @@ class SettingsFileCase(test_engine.EngineCase):
         remote = engine.add_server({'name': 'remote-search', 'transport': 'http',
                                     'url': f'https://bob:{SERVER_PASSWORD}@mcp.example.invalid/mcp',
                                     'headers': {'X-Plain': 'yes', 'Authorization': {'secret': HEADER_SECRET}},
-                                    'trust': 'ask_writes', 'callSeconds': 30, 'roots': True,
+                                    'trust': 'ask_writes', 'callSeconds': 30, 'roots': True, 'resources': True,
                                     'clientId': 'tureen-here', 'clientSecret': {'secret': CLIENT_SECRET}})
         definition = {'name': TOOL, 'description': 'Found', 'inputSchema': {'type': 'object'}}
         self.db.servers.keep_tool_list(remote['id'], {TOOL: (definition, FINGERPRINT)})
@@ -241,12 +241,14 @@ class ExportTests(SettingsFileCase):
              'headers': {}, 'isEnabled': False, 'isRequired': False, 'modelAnswers': False, 'trust': 'ask',
              'startSeconds': None, 'callSeconds': None, 'contained': True,
              'containedFolders': [{'path': self.tools, 'write': False}], 'containedNetwork': False, 'roots': False,
+             'resources': False,
              'clientId': None, 'clientSecret': None},
             {'name': 'remote-search', 'transport': 'http', 'command': None, 'arguments': [], 'workingFolder': None,
              'environment': {}, 'url': 'https://mcp.example.invalid/mcp', 'urlCredentials': MARKER,
              'headers': {'X-Plain': 'yes', 'Authorization': MARKER}, 'isEnabled': True, 'isRequired': False,
              'modelAnswers': False, 'trust': 'ask_writes', 'startSeconds': None, 'callSeconds': 30,
              'contained': False, 'containedFolders': [], 'containedNetwork': True, 'roots': True,
+             'resources': True,
              'clientId': 'tureen-here', 'clientSecret': MARKER}])
         self.assertEqual(document['folders'], [
             {'path': self.work, 'trust': 'trusted', 'network': True,

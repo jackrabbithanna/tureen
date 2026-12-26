@@ -163,6 +163,7 @@
         },
         "containedNetwork": {"type": "boolean"},
         "roots": {"type": "boolean"},
+        "resources": {"type": "boolean"},
         "clientId": {"type": ["string", "null"]},
         "clientSecret": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/Secret"}]}
       }

@@ -66,6 +66,14 @@ when it is no longer fresh: in the second form once the time-to-live its pages g
 server/utilities/caching: a hint, checked when the list is needed, not a timer), in either once the server says its
 list changed (`notifications/tools/list_changed`), which reads it again at once.
 
+**What a server offers to read** (step 17, WP-366), asked for only where the server's row has `resources` on
+(`reads_resources`) and its handshake declared `resources` (`capabilities`; a second-form connection opened by a
+remembered form has had no handshake, and asks `server/discover` once first): the lists `resources` and
+`resource_templates`, each kept as `Listed` and read again as the tools' list is, `notifications/resources/list_changed`
+standing for both; and `read_resource`, one `resources/read`. A list past a most (`PAGES_MOST` pages, `RESOURCES_MOST` or
+`TEMPLATES_MOST` entries, `OFFERED_BYTES`) is cut there, which `Listed.cut` says, and an entry Tureen cannot read is left
+out and noted. Nothing is subscribed to, and nothing of this is declared: no capability of a client's covers it.
+
 A connection ends in one way (`close`, or the server going): every request still waiting fails with one error that
 says why, and the process is ended by `reaper.end` (decision 4): its input closed, then SIGTERM, then SIGKILL, to its
 one PID. A child of the server's own is never signalled; one left running is noted in the log, and the daemon, which
@@ -83,7 +91,7 @@ import select
 import threading
 import time
 from gettext import gettext as _
-from typing import Any, Callable, Optional
+from typing import Any, Callable, NamedTuple, Optional
 
 from .. import flatpak
 from ..engine import reaper, wire
@@ -143,6 +151,12 @@ FORM_SECONDS = 30 * 24 * 3600.0
 LIST_SECONDS = 60.0
 PAGES_MOST = 100
 LIST_BYTES = 4 * 1024 * 1024
+# What a server offers to read (WP-366): its methods, the most of each list, the longest address, and the notice.
+RESOURCES, TEMPLATES, READ = 'resources/list', 'resources/templates/list', 'resources/read'
+RESOURCES_CHANGED = 'notifications/resources/list_changed'
+RESOURCES_MOST, TEMPLATES_MOST = 2000, 200
+OFFERED_BYTES = 1024 * 1024
+ADDRESS_MOST = 2048
 # What a tool's fingerprint covers (decision 3): its name, its description, its input schema and its hints.
 FINGERPRINTED = ('name', 'description', 'inputSchema', 'annotations')
 # How a server is (`Servers.state`), besides off, which is its row's to say.
@@ -176,6 +190,10 @@ def asks_you(name: str) -> str:
 
 def where_to_sign_in() -> str:
     return _('Sign in to it in Preferences, under MCP Servers.')
+
+
+class NotOffered(ClientError):
+    """The server is not asked for its resources: its switch is off, or it declared none (WP-366)."""
 
 
 class ConnectionLost(ClientError):
@@ -232,6 +250,21 @@ def environment(server: dict, secrets, environ) -> dict:
                                     'was not started.').format(value=name, name=server['name']))
         made[name] = value
     return made
+
+
+def _unreadable(entry: Any, address: str, seen: set) -> Optional[str]:
+    """Why an entry of what a server offers is not taken; None to take it. The words name no address, which may hold a
+    sign-in."""
+    if not isinstance(entry, dict):
+        return 'it is no object'
+    given = entry.get(address)
+    if not isinstance(given, str) or not given:
+        return f'it has no {address}'
+    if len(given) > ADDRESS_MOST:
+        return f'its {address} is longer than {ADDRESS_MOST} characters'
+    if not isinstance(entry.get('name'), str):
+        return 'it has no name'
+    return f'its {address} was given before' if given in seen else None
 
 
 class ServerLog:
@@ -403,6 +436,27 @@ def _alive(pid: int) -> bool:
         return False
 
 
+class Listed(NamedTuple):
+    """One list of what a server offers, as last read: its entries as the server gave them, and whether it was cut at a
+    most, more of it having been there."""
+    entries: tuple
+    cut: bool
+
+
+class _Offered:
+    """One list of what a server offers beside its tools, as a connection keeps it: `member` of the results of `method`,
+    each entry named by its `address`, at most `most` of them."""
+
+    def __init__(self, method: str, member: str, address: str, most: int):
+        self.method, self.member, self.address, self.most = method, member, address, most
+        self.lock = threading.Lock()
+        self.rereads = threading.Semaphore(2)  # as the tools': one under way, and one waiting behind it
+        self.found: Optional[Listed] = None
+        self.fresh_until = 0.0
+        self.changes = 0
+        self.asked = False  # whether it has been asked for
+
+
 class BaseConnection:
     """One outside MCP server, whatever carries its messages: the protocol (the handshake in either form, requests in
     the connection's form, the tool list, the server's own requests and notices) over a transport its subclass gives,
@@ -432,7 +486,7 @@ class BaseConnection:
         self.good_lines = 0
         self.result: Optional[dict] = None  # the handshake's: `initialize`'s or `server/discover`'s
         self.revision: Optional[str] = None  # the one agreed, of either form
-        self.capabilities: dict = {}  # the server's, as its handshake gave them: read, not yet used
+        self.capabilities: dict = {}  # the server's, as its handshake gave them (`_declares`)
         self.probed = False  # whether this connection probed the server's form
         self._proven = False  # whether the form has been answered in on this connection
         self._form_lock = threading.Lock()
@@ -442,6 +496,9 @@ class BaseConnection:
         self._rereads = threading.Semaphore(2)  # a read again under way, and one waiting behind it
         self._changes = 0  # the server's notices that its list changed
         self._listed = False  # whether its list has been asked for
+        self._resources = _Offered(RESOURCES, 'resources', 'uri', RESOURCES_MOST)
+        self._templates = _Offered(TEMPLATES, 'resourceTemplates', 'uriTemplate', TEMPLATES_MOST)
+        self._declared_lock = threading.Lock()
         self.error: Optional[ClientError] = None
         self._noted = 0
         self._starting = False
@@ -779,6 +836,128 @@ class BaseConnection:
         finally:
             self._rereads.release()
 
+    # What it offers to read.
+
+    @property
+    def reads_resources(self) -> bool:
+        """Whether this server may be asked for its resources (WP-366): its row's switch, as the connection was made."""
+        return self.server.get('resources') is True
+
+    def _declares(self, capability: str, seconds: float, stop: Optional[threading.Event] = None) -> bool:
+        """Whether the server's handshake declared `capability`. A connection opened in the second form as remembered had
+        none: `server/discover` is asked once, and its answer kept as the probe's is."""
+        with self._declared_lock:
+            if self.modern and self.result is None:
+                try:
+                    result = self.call(DISCOVER, None, seconds, stop=stop)
+                except (RemoteError, RequestTimedOut):
+                    if self.result is None:  # not found meanwhile by a new probe either (`_probe_again`)
+                        raise
+                else:
+                    self.result, self.capabilities = result, _object(result.get('capabilities'))
+            return isinstance(self.capabilities.get(capability), dict)
+
+    def _asks_resources(self, seconds: float, stop: Optional[threading.Event] = None) -> None:
+        """NotOffered, in words, unless the server may be asked for its resources and declared that it has them: before
+        each request of one, so that none is sent to any other."""
+        if not self.reads_resources:
+            raise NotOffered(_('The switch Resources and Prompts of the server {name} is off.').format(name=self.name))
+        if not self._declares('resources', seconds, stop):
+            raise NotOffered(_('The server {name} offers no resources.').format(name=self.name))
+
+    def resources(self, seconds: float = LIST_SECONDS, stop: Optional[threading.Event] = None) -> Listed:
+        """The server's resources, each entry as it gave it: as last read while that is fresh, else read again.
+        NotOffered where it may not be asked or has none; ClientError, in words, for a list that cannot be read."""
+        return self._offers(self._resources, seconds, stop)
+
+    def resource_templates(self, seconds: float = LIST_SECONDS, stop: Optional[threading.Event] = None) -> Listed:
+        """The server's templates of resources, as `resources`; none for a server that has no such list."""
+        return self._offers(self._templates, seconds, stop)
+
+    def read_resource(self, uri: str, seconds: float = CALL_SECONDS, stop: Optional[threading.Event] = None) -> list:
+        """One `resources/read` of `uri`: its `contents`, each an object as the server gave it. `stop` lets it go as a
+        call's does. Its answer is held to what one message may be (`line_limit`), as a tool's result is. Whether the
+        server gave `uri` is the caller's to have checked."""
+        deadline = time.monotonic() + seconds
+        self._asks_resources(seconds, stop)
+        found = self.call(READ, {'uri': uri}, max(0.0, deadline - time.monotonic()), stop=stop).get('contents')
+        if not isinstance(found, list) or not all(isinstance(part, dict) for part in found):
+            raise ClientError(self._not_taken(READ))
+        return found
+
+    def _offers(self, kept: _Offered, seconds: float, stop: Optional[threading.Event] = None) -> Listed:
+        deadline = time.monotonic() + seconds
+        self._asks_resources(seconds, stop)
+        kept.asked = True
+        with kept.lock:
+            if kept.found is None or time.monotonic() >= kept.fresh_until:
+                changes = kept.changes
+                kept.found, kept.fresh_until = self._read_offered(kept, deadline, stop)
+                if kept.changes != changes:
+                    kept.fresh_until = 0.0  # it changed while it was read: read again when next needed
+            return kept.found
+
+    def _read_offered(self, kept: _Offered, deadline: float, stop: Optional[threading.Event]) -> tuple:
+        """(The list read page by page and cut at its mosts, until when it is fresh), as `_read_tools`."""
+        entries: list = []
+        seen: set = set()
+        size = 0
+        fresh = math.inf
+        cursor: Optional[str] = None
+        for _page in range(PAGES_MOST):
+            try:
+                result = self.call(kept.method, {} if cursor is None else {'cursor': cursor},
+                                   max(0.0, deadline - time.monotonic()), stop=stop)
+            except RemoteError as error:
+                if kept is self._templates and error.code == MethodNotFoundError.code:
+                    return Listed((), False), math.inf  # a server of resources that has no templates
+                raise
+            listed, cursor = result.get(kept.member), result.get('nextCursor')
+            if not isinstance(listed, list) or cursor is not None and not isinstance(cursor, str):
+                raise ClientError(self._not_taken(kept.method))
+            if self.modern:
+                ttl = result.get('ttlMs')
+                ttl = ttl if isinstance(ttl, (int, float)) and not isinstance(ttl, bool) and ttl > 0 else 0
+                fresh = min(fresh, time.monotonic() + ttl / 1000)
+            for entry in listed:
+                size += len(json.dumps(entry, separators=(',', ':'), ensure_ascii=False).encode('utf-8',
+                                                                                              'surrogatepass'))
+                if size > OFFERED_BYTES or len(entries) >= kept.most:
+                    return self._cut(kept, entries), fresh
+                why = _unreadable(entry, kept.address, seen)
+                if why is not None:
+                    self._note(f'an entry of {kept.method} was left out: {why}')
+                    continue
+                seen.add(entry[kept.address])
+                entries.append(entry)
+            if cursor is None:
+                return Listed(tuple(entries), False), fresh
+        return self._cut(kept, entries), fresh
+
+    def _cut(self, kept: _Offered, entries: list) -> Listed:
+        self._note(f'the answer to {kept.method} was cut at {len(entries)} entries')
+        return Listed(tuple(entries), True)
+
+    def _resources_changed(self):
+        """The server's resources changed (the notice speaks of both lists): as `_list_changed`."""
+        for kept in (self._resources, self._templates):
+            kept.changes += 1
+            kept.fresh_until = 0.0
+            if kept.asked and self.reads_resources and kept.rereads.acquire(blocking=False):
+                threading.Thread(target=self._offers_again, args=(kept,), name=f'TureenMcp-{self.name}-resources',
+                                 daemon=True).start()
+
+    def _offers_again(self, kept: _Offered):
+        try:
+            if self.alive:
+                self._offers(kept, LIST_SECONDS)
+        except ClientError as error:
+            log.warning('The answer to %s of the server %s could not be read again: %s', kept.method, self.name, error)
+        except Exception:
+            log.exception('The answer to %s of the server %s could not be read again', kept.method, self.name)
+        finally:
+            kept.rereads.release()
+
     # Writing.
 
     def request(self, method: str, params: Any = None, seconds: float = CALL_SECONDS,
@@ -875,6 +1054,8 @@ class BaseConnection:
         else:
             if message.method == LIST_CHANGED:
                 self._list_changed()
+            elif message.method == RESOURCES_CHANGED:
+                self._resources_changed()
             self._noticed(message)
 
     def _noticed(self, message: wire.Message):

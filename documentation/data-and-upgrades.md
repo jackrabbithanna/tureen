@@ -23,7 +23,7 @@ Tureen does not read data from Gnollama, its former name. Gnollama's database an
 
 ## Database upgrades
 
-The current release uses database schema version 51.
+The current release uses database schema version 52.
 
 **Upgrading from 0.21.0 or earlier.** This version keeps sessions in a new way, and sessions from earlier versions are not carried over: chats, comparisons, model conversations, decisions, images, and unsent drafts. Hosts, the knowledge library (documents, embeddings, and collections), and API keys are kept. On the first start after the upgrade, Tureen says so once and names the backup file, which still holds the earlier sessions. Tureen keeps that file until you remove it. Older versions of Tureen cannot open the upgraded database.
 
@@ -40,7 +40,7 @@ A value you set stays, and so does one a saved agent or a recipe names. To have 
 
 Upgrades run automatically on startup, with progress and a recoverable error screen. If you close Tureen during an upgrade, it waits for the database operation to finish.
 
-- **Backups.** Before upgrading an existing database, Tureen saves a consistent, timestamped backup beside it, named like `tureen.db.pre-v51-<timestamp>.bak`, and reports its location. Keep that file until you have verified the upgrade; then it can be archived or removed.
+- **Backups.** Before upgrading an existing database, Tureen saves a consistent, timestamped backup beside it, named like `tureen.db.pre-v52-<timestamp>.bak`, and reports its location. Keep that file until you have verified the upgrade; then it can be archived or removed.
 - **Safety.** Failed migrations roll back, and incompatible or damaged vectors are never silently discarded.
 - **Versions.** Databases from newer app versions are refused. Don't open an upgraded database with an older app version.
 - **Size.** SQLite reuses pages freed by a migration, so the database file may not shrink right away.
@@ -62,5 +62,6 @@ Upgrades run automatically on startup, with progress and a recoverable error scr
 | 49 | Adds, for a host of a gateway's type, two switches for which providers may have its requests, and a region: off, and any, for every host |
 | 50 | Adds, for an OpenRouter host, the most a million input and output tokens of a chat model may cost: none for every host |
 | 51 | Adds, for an outside MCP server over HTTP, the client ID you were given for it, whether the keyring keeps its secret, and whether you are signed in to it: nothing for every server |
+| 52 | Adds an outside MCP server's switch for its resources and prompts, off for every server |
 
 Versions 15 and 16 don't change existing chats or documents. In a benchmark with 50,000 vectors, the one-time version 7 migration and backup took about 68 seconds.

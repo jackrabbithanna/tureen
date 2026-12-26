@@ -1091,6 +1091,22 @@ class RunDatabase(Repository):
             found = {'taskId': row['run_id'], 'content': content}
         return {'newest': newest['id'] if newest is not None else None, 'found': found}
 
+    def outside_resources(self, session_id, server_id) -> list:
+        """What the results of an outside MCP server's tools in a session name of its resources (WP-366), the newest
+        first, a sub-agent's among them: for each result, (its content parts as kept, or None; the addresses among its
+        facts, or None)."""
+        ours = f'$.metadata."{events.TUREEN}"'
+        with self._get_conn() as conn:
+            rows = conn.execute('''SELECT json_extract(event, ?) AS content, json_extract(event, ?) AS given
+                FROM run_events WHERE session_id=? AND type=? AND json_extract(event, '$.toolCallId') IN (
+                    SELECT json_extract(event, '$.toolCallId') FROM run_events
+                    WHERE session_id=? AND type=? AND json_extract(event, ?)=?)
+                ORDER BY ordinal DESC, sequence DESC''',
+                                (f'{ours}.content', f'{ours}.facts.resources', session_id, events.TOOL_CALL_RESULT,
+                                 session_id, events.TOOL_CALL_START, f'{ours}.outside.serverId', server_id)).fetchall()
+        return [tuple(json.loads(found) if isinstance(found, str) else None for found in (row['content'], row['given']))
+                for row in rows]
+
     def get_run(self, run_id):
         with self._get_conn() as conn:
             return self._read_run(conn, run_id)

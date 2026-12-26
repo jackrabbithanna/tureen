@@ -17726,3 +17726,43 @@ msgstr "编辑…"
 #, python-brace-format
 msgid "Remove {0}"
 msgstr "移除 {0}"
+
+#: src/widgets/mcp_servers.py
+#: src/import_words.py
+msgid "Resources and Prompts"
+msgstr "资源和提示词"
+
+#: src/widgets/mcp_servers.py
+msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
+msgstr "允许智能体打开此服务器提供阅读的内容，并在您撰写消息的地方提供它的提示词。资源或提示词所说的内容属于服务器，而不是您。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The switch Resources and Prompts of the server {name} is off."
+msgstr "服务器 {name} 的“资源和提示词”开关已关闭。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no resources."
+msgstr "服务器 {name} 不提供任何资源。"
+
+#: src/tools/resources.py
+#: src/rule_words.py
+msgid "Read Resource"
+msgstr "读取资源"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to list what the outside server {1} offers to read?"
+msgstr "允许 {0} 列出外部服务器 {1} 提供阅读的内容吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to open {1} from the outside server {2}?"
+msgstr "允许 {0} 打开外部服务器 {2} 的 {1} 吗？"
+
+#: src/widgets/approval_card.py
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Server: {0}"
+msgstr "服务器：{0}"

@@ -18033,3 +18033,43 @@ msgstr "Hariri…"
 #, python-brace-format
 msgid "Remove {0}"
 msgstr "Ondoa {0}"
+
+#: src/widgets/mcp_servers.py
+#: src/import_words.py
+msgid "Resources and Prompts"
+msgstr "Rasilimali na maingizo"
+
+#: src/widgets/mcp_servers.py
+msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
+msgstr "Ruhusu mawakala wafungue kile ambacho seva hii inatoa kusomwa, na utoe maingizo yake pale unapoandika ujumbe. Kile ambacho rasilimali au ingizo inasema ni cha seva, si chako."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The switch Resources and Prompts of the server {name} is off."
+msgstr "Swichi ya “Rasilimali na maingizo” ya seva {name} imezimwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no resources."
+msgstr "Seva {name} haitoi rasilimali zozote."
+
+#: src/tools/resources.py
+#: src/rule_words.py
+msgid "Read Resource"
+msgstr "Soma rasilimali"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to list what the outside server {1} offers to read?"
+msgstr "Ruhusu {0} iorodheshe kile ambacho seva ya nje {1} inatoa kusomwa?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to open {1} from the outside server {2}?"
+msgstr "Ruhusu {0} ifungue {1} kutoka seva ya nje {2}?"
+
+#: src/widgets/approval_card.py
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Server: {0}"
+msgstr "Seva: {0}"

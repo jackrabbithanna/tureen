@@ -174,6 +174,7 @@ src/tools/os.py
 src/tools/os_shell.py
 src/tools/os_write.py
 src/tools/portal.py
+src/tools/resources.py
 src/tools/starting.py
 src/tools/tureen.py
 src/tools/web.py

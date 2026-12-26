@@ -18042,3 +18042,43 @@ msgstr "Modifica…"
 #, python-brace-format
 msgid "Remove {0}"
 msgstr "Rimuovi {0}"
+
+#: src/widgets/mcp_servers.py
+#: src/import_words.py
+msgid "Resources and Prompts"
+msgstr "Risorse e prompt"
+
+#: src/widgets/mcp_servers.py
+msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
+msgstr "Consente agli agenti di aprire ciò che questo server offre da leggere e propone i suoi prompt dove scrivi un messaggio. Ciò che dice una risorsa o un prompt è del server, non tuo."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The switch Resources and Prompts of the server {name} is off."
+msgstr "L’interruttore «Risorse e prompt» del server {name} è disattivato."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no resources."
+msgstr "Il server {name} non offre risorse."
+
+#: src/tools/resources.py
+#: src/rule_words.py
+msgid "Read Resource"
+msgstr "Leggi risorsa"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to list what the outside server {1} offers to read?"
+msgstr "Consentire a {0} di elencare ciò che il server esterno {1} offre da leggere?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to open {1} from the outside server {2}?"
+msgstr "Consentire a {0} di aprire {1} dal server esterno {2}?"
+
+#: src/widgets/approval_card.py
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Server: {0}"
+msgstr "Server: {0}"

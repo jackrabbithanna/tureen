@@ -168,6 +168,10 @@ def fact_lines(fields: dict, host: Optional[str] = None) -> List[str]:
     if ours.get('serverId'):
         lines.append(_('From outside Tureen: the server {0}, its tool {1}').format(
             plain(ours.get('server') or ours['serverId']), plain(ours.get('serverTool') or '')))
+    if isinstance(ours.get('reads'), dict):  # `read_resource`: the server it asks, and the address it opens
+        lines.append(_('Server: {0}').format(plain(ours['reads'].get('server') or '')))
+        if isinstance(ours['reads'].get('address'), str):
+            lines.append(_('Address: {0}').format(tl.visible_line(ours['reads']['address'])))
     if ours.get('site'):
         lines.append(_('Address: {0}').format(plain(ours['site'])))
     if ours.get('model'):

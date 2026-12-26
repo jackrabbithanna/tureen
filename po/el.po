@@ -18071,3 +18071,43 @@ msgstr "Επεξεργασία…"
 #, python-brace-format
 msgid "Remove {0}"
 msgstr "Αφαίρεση: {0}"
+
+#: src/widgets/mcp_servers.py
+#: src/import_words.py
+msgid "Resources and Prompts"
+msgstr "Πόροι και προτροπές"
+
+#: src/widgets/mcp_servers.py
+msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
+msgstr "Να επιτρέπεται στους πράκτορες να ανοίγουν ό,τι προσφέρει αυτός ο διακομιστής για ανάγνωση και να προσφέρονται οι προτροπές του εκεί όπου γράφετε μήνυμα. Ό,τι λέει ένας πόρος ή μια προτροπή είναι του διακομιστή, όχι δικό σας."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The switch Resources and Prompts of the server {name} is off."
+msgstr "Ο διακόπτης «Πόροι και προτροπές» του διακομιστή {name} είναι ανενεργός."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no resources."
+msgstr "Ο διακομιστής {name} δεν προσφέρει πόρους."
+
+#: src/tools/resources.py
+#: src/rule_words.py
+msgid "Read Resource"
+msgstr "Ανάγνωση πόρου"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to list what the outside server {1} offers to read?"
+msgstr "Να επιτραπεί στο {0} να εμφανίσει τι προσφέρει για ανάγνωση ο εξωτερικός διακομιστής {1};"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to open {1} from the outside server {2}?"
+msgstr "Να επιτραπεί στο {0} να ανοίξει το {1} από τον εξωτερικό διακομιστή {2};"
+
+#: src/widgets/approval_card.py
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Server: {0}"
+msgstr "Διακομιστής: {0}"

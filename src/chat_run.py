@@ -70,7 +70,7 @@ from .tools import host_search
 from .tools.executor import released
 from .tools.registry import HOST
 from .tools.tureen import GENERATE_TEXT, search
-from .tools.types import IMAGE_SHOWN, READ_DOCUMENT, Caller
+from .tools.types import IMAGE_SHOWN, READ_DOCUMENT, READ_RESOURCE, Caller
 
 log = logging.getLogger(__name__)
 
@@ -718,8 +718,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     model sent it: a call the executor settled as no call at all (`invalid`, code `malformed`) is not sent, and the
     model reads why, in fixed words naming the call (`_malformed_note`), after the results of its reply. A call
     with no result, which no run leaves now but an older log may, is answered with fixed words (`NO_RESULT`), so
-    that what a host is sent is always a call and its result. The image `view_image` or
-    `read_document` gave a model follows the results of its reply as a user's message with that image (a host takes no image in a tool's result), read
+    that what a host is sent is always a call and its result. The image `view_image`,
+    `read_document` or `read_resource` gave a model follows the results of its reply as a user's message with that image (a host takes no image in a tool's result), read
     again from its artifact. Such added messages carry `NOTE` (`_sendable` joins them to a user message beside
     them). A call Tureen made for a search/replace block of a reply's text (marked `block`, WP-181) is not sent as a
     call: the reply is its text, and each block's result follows its results as the user's words
@@ -1094,11 +1094,11 @@ def _tool_message(content, name, model_id):
 
 
 def _viewed(started, result):
-    """The artifact id of the image `view_image`, or `read_document` of an image document, gave a model, from its call's
+    """The artifact id of the image `view_image`, `read_document` of an image document or `read_resource` of an image, gave a model, from its call's
     start and its result's metadata; None for any other call, one that did not end `ok`, or one whose result says the image
     was not shown (`IMAGE_SHOWN`)."""
     if result.get('ending') != ev.ENDED_OK or started['name'] != VIEW_IMAGE and not (
-            started['name'] == READ_DOCUMENT and str(result.get('artifact')).startswith('image#')
+            started['name'] in (READ_DOCUMENT, READ_RESOURCE) and str(result.get('artifact')).startswith('image#')
             and (result.get('facts') or {}).get(IMAGE_SHOWN) is not False):
         return None
     try:

@@ -313,11 +313,26 @@ class ReleaseUpgradeTests(UpgradeCase):
                     self.assertEqual([row[1] for row in master(conn) if row[0] == 'table'], ['sessions'])
         self.assertEqual(list(self.folder.glob('*.bak')), [])
 
-    def test_the_version_after_is_52(self):
-        self.assertEqual([database.version_of(index) for index in (0, 14, 15, 16, 17, 18, 19, 20)],
-                         [2, 16, 47, 48, 49, 50, 51, 52])
-        self.assertEqual(len(database.MIGRATIONS), 20)
+    def test_the_version_after_is_53(self):
+        self.assertEqual([database.version_of(index) for index in (0, 14, 15, 16, 17, 18, 19, 20, 21)],
+                         [2, 16, 47, 48, 49, 50, 51, 52, 53])
+        self.assertEqual(len(database.MIGRATIONS), 21)
         self.assertEqual(database.target_version(), SCHEMA_VERSION)
+
+    def test_an_outside_server_of_version_51_has_its_resources_switched_off(self):
+        """WP-366: the column added to a database that has servers, off for each, and the rest of a server kept."""
+        db = self.open()
+        kept = db.servers.add({'name': 'docs', 'transport': 'stdio', 'command': 'docs-server', 'roots': True})
+        with db._get_conn() as conn:
+            conn.execute('ALTER TABLE mcp_servers DROP COLUMN resources')
+            conn.execute('PRAGMA user_version=51')
+            conn.commit()
+        db.close()
+        upgraded = self.open()
+        self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (51, SCHEMA_VERSION))
+        self.assertEqual(upgraded.servers.get(kept['id']), kept)
+        self.assertIs(kept['resources'], False)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v52-*.bak'))), 1)
 
     def test_a_database_from_a_newer_version_is_refused_and_left_alone(self):
         version_0_21_0(self.path)

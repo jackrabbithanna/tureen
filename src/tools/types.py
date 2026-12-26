@@ -83,7 +83,11 @@ class Risk:
     `named` is the name a call gave its model where the model it will ask is another, the one near name its host lists
     (`tools.tureen`, WP-276): `model` is the model asked, which the policy, the rules and the question go by. The
     question says the name given, and the result keeps it (`namedModel`); it is in no rule, and it takes no part in
-    comparing two risks."""
+    comparing two risks.
+
+    `reads` is the outside MCP server a call of a tool of Tureen's own asks (`Reads`; `read_resource`, step 17, WP-366), a
+    call of the class `network` alone: the policy goes by that server's trust level as it does for a tool of the
+    server's, and the rules, the answers and the question are for that server."""
     risk_class: str
     always_ask: bool = False
     site: Optional[str] = None
@@ -102,6 +106,7 @@ class Risk:
     named: Optional[str] = field(default=None, compare=False)
     changes: bool = field(default=False, compare=False)
     script: Optional[Script] = field(default=None, compare=False, repr=False)
+    reads: Optional['Reads'] = None
 
     def __post_init__(self):
         if self.risk_class not in RISKS:
@@ -140,6 +145,19 @@ class Risk:
             raise ValueError('A command is a line of text, run by a call of the class execute')
         if self.script is not None and (self.command is None or not isinstance(self.script, Script)):
             raise ValueError('Only a command names the script of a skill')
+        if self.reads is not None and (self.risk_class != NETWORK or not isinstance(self.reads, Reads)):
+            raise ValueError('Only a call that reaches the network reads from an outside server')
+
+
+@dataclass(frozen=True)
+class Reads:
+    """The outside MCP server a call of `read_resource` asks: its id and its name, its trust level as the call is checked
+    (`policy.TRUST`; None where it could not be read, which asks), and the address to open as a person is shown it, None
+    for a list."""
+    server_id: str
+    server: str
+    trust: Optional[str] = field(default=None, compare=False)
+    address: Optional[str] = None
 
 
 def as_risk(value: Union[str, Risk]) -> Risk:
@@ -164,6 +182,10 @@ RESOURCE_BYTES = 512 * 1024
 READ_RESULT = 'read_result'
 # The one that reads a document of the library (`tools.documents`, WP-362).
 READ_DOCUMENT = 'read_document'
+# The one that lists and opens what an outside MCP server offers to read (`tools.resources`, WP-366); and what the rules
+# of an answer about it name beside the server, a name no tool of a server's is taken by (`executor._facts`).
+READ_RESOURCE = 'read_resource'
+RESOURCE_RULE = 'tureen:read_resource'
 # The mark, False, a result keeps in its `facts` when it stored an image that the model that called cannot see: no request
 # gives the image after that result (`chat_run.context_of`).
 IMAGE_SHOWN = 'shown'
@@ -372,7 +394,8 @@ class ToolContext:
     recipe's check, whose command is ended at its time limit (`tools.os_shell`).
 
     `reads_results` says whether the run has `read_result` (`READ_RESULT`) on, set by the executor for every call: a
-    note that names a stored result says how to read it by what the run has (`how_to_read`).
+    note that names a stored result says how to read it by what the run has (`how_to_read`). `reads_resources` says the
+    same of `read_resource` (`READ_RESOURCE`), for the line about a resource a server's tool linked (`tools.mcp`).
 
     `result_bytes` is the most the calling model reads of one result, in bytes as UTF-8, set by the executor for every
     call of a round from the caller's context and the run's `agent.result_share` and `agent.max_result_tokens`
@@ -413,6 +436,7 @@ class ToolContext:
     seen: Optional[Callable[[str], Optional[tuple]]] = None  # what this agent last saw of a file, handed to `run`
     commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
     reads_results: bool = False  # the run has `read_result` on
+    reads_resources: bool = False  # the run has `read_resource` on
     result_bytes: Optional[int] = None  # the most the calling model reads of one result, in bytes
     context_known: bool = False  # `result_bytes` follows a context the calling model is known to be loaded with
     planning: bool = False  # the run plans first and its plan is not approved (WP-285): commands hold its folders read-only

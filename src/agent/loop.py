@@ -204,7 +204,7 @@ from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.executor import can_ask, client_agent, outside_off, released, spent_by
 from ..tools.policy import EDIT_TOOL
-from ..tools.types import READ_RESULT, ROLE, Caller, ToolContext, how_to_read
+from ..tools.types import READ_RESOURCE, READ_RESULT, ROLE, Caller, ToolContext, how_to_read
 from . import ask_user as asks
 from . import create_skill
 from . import blocks, by_name
@@ -1087,6 +1087,8 @@ class AgentKind(RunKind):
         (`agent.by_name`, WP-304); any other message as it was typed. An outside MCP client's task (`mcp.agent_runs`)
         is taken as it is, slash and all: which skills a run loads is the person's to say, and the agent's."""
         if profile == 'mcp':
+            if READ_RESOURCE in (record.get('tools') or ()):  # never an outside client's, nor its agent's (WP-366)
+                record = dict(record, tools=[name for name in record['tools'] if name != READ_RESOURCE])
             return Begun(record, message)
         return by_name.begun(record, message, self.settings, self.skills, self.app.executor)
 
@@ -1169,16 +1171,25 @@ class AgentKind(RunKind):
     def title(self, record, message):
         return chat_title(''.join(part['text'] for part in message.get('parts', []) if 'text' in part))
 
-    def tool_set(self, record):
+    def _reads_resources(self) -> bool:
+        """Whether an outside MCP server that is on has its resources switched on, now (WP-366)."""
+        servers = getattr(self.app, 'outside_tools', None)
+        return servers is not None and bool(servers.readable())
+
+    def tool_set(self, record, profile=None):
         """The run's set: the tools its record switches on that are registered now, and every other registered tool
         switched off; of the tools a run may name (`presets.listed`), so the OS tools only in a run with a working
         folder, and `shell` there only where commands can run. A name no longer registered or not listed is left out,
         and a call to it is settled as unknown. The plan's one switch, `update_plan`, brings `write_plan` with it
-        (`presets.with_document`, WP-330)."""
+        (`presets.with_document`, WP-330). `read_resource` is left out, neither offered nor known, in a run with no server
+        whose resources are switched on, so that such a run pays nothing for it, and in one of an outside client's
+        (`profile`), whatever its record names (WP-366)."""
         registry = self.app.tools
         mode = self._mode()
         registered = presets.listed(registry, presets.has_shell(mode), mode, agents=self.offers_agents,
                                     folder=presets.works_in_folders(record))
+        if READ_RESOURCE in registered and (profile == 'mcp' or not self._reads_resources()):
+            registered.remove(READ_RESOURCE)
         on = [name for name in presets.with_document(presets.run_tools(record, registry)) if name in registered]
         return registry.tool_set(on, off=[name for name in registered if name not in on])
 
@@ -1486,7 +1497,7 @@ class AgentKind(RunKind):
         claims = [] if claims is None else claims
         # Whose events this loop reads and writes (`agent.owner`): None for the run's first agent.
         owner = owners.of(context)
-        tools = self.tool_set(context.request)
+        tools = self.tool_set(context.request, context.profile)
         agents = getattr(context, 'agents', None)
         agents = agents if isinstance(agents, subagents.Agents) else None  # the run's agents, as parent or child
         if owner is not None:

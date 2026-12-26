@@ -193,6 +193,7 @@ def _server_fields() -> dict:
             'contained': (_('Run in a Sandbox'), _plain), 'containedFolders': (_('Folders'), _contained),
             'containedNetwork': (_('Network'), _plain),
             'roots': (_('Tell This Server the Agent’s Folders'), _plain),
+            'resources': (_('Resources and Prompts'), _plain),
             'clientId': (_('Client ID'), _plain), 'clientSecret': (_('Client Secret'), _plain)}
 
 

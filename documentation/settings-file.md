@@ -66,7 +66,7 @@ A file from a computer with one host on the network, one host with a key, one se
     {"name": "Studio", "shortName": null, "provider": "lmstudio", "url": "http://studio.example.org:1234", "isDefault": false, "paid": false, "apiKey": {"secret": true}}
   ],
   "mcpServers": [
-    {"name": "example-web", "transport": "http", "command": null, "arguments": [], "workingFolder": null, "environment": {}, "url": "https://mcp.example.org/mcp", "headers": {"Authorization": {"secret": true}}, "isEnabled": true, "isRequired": false, "modelAnswers": false, "trust": "ask", "startSeconds": null, "callSeconds": null, "contained": false, "containedFolders": [], "containedNetwork": true, "roots": false, "clientId": null, "clientSecret": null}
+    {"name": "example-web", "transport": "http", "command": null, "arguments": [], "workingFolder": null, "environment": {}, "url": "https://mcp.example.org/mcp", "headers": {"Authorization": {"secret": true}}, "isEnabled": true, "isRequired": false, "modelAnswers": false, "trust": "ask", "startSeconds": null, "callSeconds": null, "contained": false, "containedFolders": [], "containedNetwork": true, "roots": false, "resources": false, "clientId": null, "clientSecret": null}
   ],
   "folders": [
     {"path": "/home/you/notes", "trust": "ask", "network": false, "environment": {}, "binds": [], "showSecrets": false}

@@ -29,6 +29,7 @@ from src.agent import recipe as recipes
 from src.agent import subagents
 from src.engine import events as ev
 from src.engine import records as rec
+from src.mcp.client import Listed
 from src.tools import Caller, ToolContext, ToolRegistry, ToolResult
 from src.tools import executor as executor_module
 from src.tools import finding
@@ -514,6 +515,7 @@ TABLE = {
     'view_image': ('ProductRows', 'an image of the session'),
     'read_result': ('ProductRows', 'a stored text of 1 MB, its first page'),
     'read_document': ('ProductRows', 'a document of 1 MB, its first page'),
+    'read_resource': ('ProductRows', 'a resource of 1 MB of an outside server, scripted; and a list of 2,000'),
     'fetch_url': ('ProductRows', 'a page of 1 MB of text, its fetch and resolving scripted'),
     'generate_text': ('ModelRows', 'a reply of 1 MB from a scripted host'),
     'decide': ('ModelRows', 'a decision of every question of the fixture, stored as decision#n'),
@@ -638,6 +640,20 @@ class ProductRows(Rows):
         given, _without = self.both('read_document', [], [call('read_document', {'document': 'long'})], text[:100],
                                     reader=False)
         self.assertLessEqual(len(given.content.encode('utf-8')), result_bytes(None))
+
+    def test_read_resource(self):
+        text = lines(MEGABYTE)
+        entries = tuple({'uri': f'doc://{number}', 'name': f'Page {number}', 'description': 'Words. ' * 40}
+                        for number in range(2000))
+        row = {'id': 'docs', 'name': 'docs', 'trust': 'never_ask', 'is_enabled': True, 'resources': True}
+        with patch.multiple(self.runtime.context.outside_tools, readable=lambda: [row],
+                            resources=lambda row, stop=None: Listed(entries, True),
+                            resource_templates=lambda row, stop=None: Listed((), False),
+                            read_resource=lambda row, uri, stop=None: [{'uri': uri, 'text': text}]):
+            self.both('read_resource', [], [call('read_resource', {'server': 'docs', 'uri': 'doc://7'})], text[:100])
+            given, _without = self.both('read_resource', [], [call('read_resource', {'server': 'docs'})], 'Page 0',
+                                        reader=False)
+        self.assertIn('lists 2000 resources and more, which were not read: ', given.content)
 
     def test_fetch_url(self):
         text = lines(MEGABYTE)

@@ -221,6 +221,20 @@ class ServerStoreTests(StoreCase):
         self.assertIs(self.store.add(HTTP)['roots'], False)
         self.assertIs(self.store.add(dict(HTTP, name='far', url='https://far.example/mcp', roots=True))['roots'], True)
 
+    def test_a_server_s_resources_are_off_to_begin_with_and_kept_as_switched(self):
+        """WP-366: `resources`, off for a new server of either transport, a flag like the others; switching it makes no
+        server another program (`reset` false)."""
+        made = self.store.add(STDIO)
+        self.assertIs(made['resources'], False)
+        changed, reset = self.store.update(made['id'], {'resources': True})
+        self.assertEqual((changed['resources'], reset), (True, False))
+        self.assertIs(self.store.get(made['id'])['resources'], True)
+        with self.assertRaises(ServerRefused) as refused:
+            self.store.update(made['id'], {'resources': 'yes'})
+        self.assertEqual(refused.exception.field, 'resources')
+        self.assertIs(self.store.add(HTTP)['resources'], False)
+        self.assertIs(self.store.add(dict(HTTP, name='far', url='https://far.example/mcp', resources=True))['resources'], True)
+
     def test_a_row_the_table_s_own_check_refuses_is_refused_in_words(self):
         # Were the repository's check to let one through, the table's would still refuse it, in the same words.
         with patch.object(mcp_servers, 'check', lambda server: dict(mcp_servers.DEFAULTS, **server)):
@@ -362,7 +376,7 @@ class SchemaTests(StoreCase):
                          (('INTEGER', 1, '0'), ('INTEGER', 1, '0')))
         self.assertEqual((columns['contained'], columns['contained_folders'], columns['contained_network']),
                          (('INTEGER', 1, '0'), ('TEXT', 1, "'[]'"), ('INTEGER', 1, '1')))
-        self.assertEqual(columns['roots'], ('INTEGER', 1, '0'))
+        self.assertEqual((columns['roots'], columns['resources']), (('INTEGER', 1, '0'), ('INTEGER', 1, '0')))
         self.assertEqual((columns['client_id'], columns['client_secret'], columns['sign_in']),
                          (('TEXT', 0, None), ('INTEGER', 1, '0'), ('TEXT', 0, None)))
 
@@ -553,6 +567,27 @@ class ServerCallTests(ServerCase):
         with self.assertRaises(InvalidParamsError):
             self.engine.add_server({'name': 'other', 'transport': 'stdio', 'command': 'x', 'roots': 'yes'})
         self.assertIs(self.db.servers.get(made['id'])['roots'], True)
+        self.assertNotIn('other', {server['name'] for server in self.call('list_servers')['servers']})
+
+    def test_a_server_s_resources_are_given_and_shown_off_to_begin_with(self):
+        """WP-366: `resources`, off unless given, through add, update, get and list; true or false only."""
+        made = self.call('add_server', {'name': 'notes', 'transport': 'stdio', 'command': 'notes-server'})
+        self.assertIs(made['resources'], False)
+        told = self.call('add_server', {'name': 'far', 'transport': 'http', 'url': 'https://far.example/mcp',
+                                        'resources': True})
+        self.assertIs(told['resources'], True)
+        self.assertIs(self.db.servers.get(told['id'])['resources'], True)
+        listed = self.call('list_servers')['servers']
+        self.assertEqual({server['name']: server['resources'] for server in listed}, {'notes': False, 'far': True})
+        changed = self.call('update_server', {'id': made['id'], 'resources': True})
+        self.assertEqual((changed['server']['resources'], changed['reset']), (True, False))
+        self.assertIs(self.call('get_server', {'id': made['id']})['resources'], True)
+        for given in ('on', 1, None):
+            with self.subTest(given=given), self.assertRaises(InvalidParamsError):
+                self.engine.update_server({'id': made['id'], 'resources': given})
+        with self.assertRaises(InvalidParamsError):
+            self.engine.add_server({'name': 'other', 'transport': 'stdio', 'command': 'x', 'resources': 'yes'})
+        self.assertIs(self.db.servers.get(made['id'])['resources'], True)
         self.assertNotIn('other', {server['name'] for server in self.call('list_servers')['servers']})
 
     def test_a_server_that_does_not_fit_is_refused_in_words_quoting_no_secret(self):

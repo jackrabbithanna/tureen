@@ -848,14 +848,15 @@ SECRET_KEPT = _object({'secret': {'const': True}})
 # `contained`: whether a server over stdio runs in a sandbox (WP-188), `containedFolders` the further folders its
 # sandbox shows, each read-only unless `write`; `containedNetwork` whether that sandbox has the network (WP-224, on);
 # `suggestedFolders` (a record's alone) those Tureen suggests for its command and the user has not added. `roots`:
-# whether the server is told the folders of an agent's run while one of its calls waits (WP-232, off).
+# whether the server is told the folders of an agent's run while one of its calls waits (WP-232, off). `resources`:
+# whether its resources and prompts may be asked for (WP-366, off).
 SERVER_FOLDERS = {'type': 'array', 'items': _object({'path': {'type': 'string', 'minLength': 1, 'pattern': '^/'},
                                                      'write': FLAG})}
 SERVER_FIELDS = {'command': NULL_TEXT, 'arguments': {'type': 'array', 'items': TEXT}, 'workingFolder': NULL_TEXT,
                  'url': NULL_TEXT, 'isEnabled': FLAG, 'isRequired': FLAG, 'modelAnswers': FLAG,
                  'trust': {'enum': list(SERVER_TRUST)}, 'startSeconds': SERVER_SECONDS, 'callSeconds': SERVER_SECONDS,
                  'contained': FLAG, 'containedFolders': SERVER_FOLDERS, 'containedNetwork': FLAG, 'roots': FLAG,
-                 'clientId': NULL_TEXT}
+                 'resources': FLAG, 'clientId': NULL_TEXT}
 SERVER_VALUES_IN = {'type': 'object', 'additionalProperties': {'oneOf': [
     TEXT, SECRET_KEPT, _object({'secret': {'type': 'string', 'minLength': 1}})]}}
 # The secret of `clientId`, the id a server's sign-in server gave the person for Tureen (WP-357): null for none.

@@ -126,6 +126,7 @@ CREATE TABLE mcp_servers(
     contained INTEGER NOT NULL DEFAULT 0, contained_folders TEXT NOT NULL DEFAULT '[]',
     contained_network INTEGER NOT NULL DEFAULT 1, roots INTEGER NOT NULL DEFAULT 0,
     client_id TEXT, client_secret INTEGER NOT NULL DEFAULT 0, sign_in TEXT,
+    resources INTEGER NOT NULL DEFAULT 0,
     CHECK((transport = 'stdio' AND command IS NOT NULL AND url IS NULL)
        OR (transport = 'http' AND url IS NOT NULL AND command IS NULL)));
 CREATE TABLE mcp_server_tools(

@@ -363,6 +363,7 @@ tureen_tools_sources = [
   'tools/policy.py',
   'tools/questions.py',
   'tools/registry.py',
+  'tools/resources.py',
   'tools/documents.py',
   'tools/shared.py',
   'tools/starting.py',
@@ -452,6 +453,7 @@ install_data(tureen_builtin_skills, install_dir: moduledir, preserve_path: true)
 tureen_mcp_sources = [
   'mcp/__init__.py',
   'mcp/agent_runs.py',
+  'mcp/addresses.py',
   'mcp/client.py',
   'mcp/client_http.py',
   'mcp/http.py',

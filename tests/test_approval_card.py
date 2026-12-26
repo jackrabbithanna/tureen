@@ -10,7 +10,7 @@ from src.engine import events as ev
 from src.engine import reader as rd
 from src.rule_words import risk_words
 from src.widgets import timeline as tl
-from src.widgets.approval_card import ApprovalCard, chosen, executors, expires_words, options_of
+from src.widgets.approval_card import ApprovalCard, chosen, executors, expires_words, fact_lines, options_of
 from test_timeline import all_widgets, find_labels, shown
 from test_ui import pump_until
 
@@ -59,6 +59,15 @@ class ApprovalCardTests(unittest.TestCase):
 
     def labels(self, card):
         return [button.get_label() for button in card.buttons]
+
+    def test_a_read_of_an_outside_server_s_resource_shows_the_server_and_the_address(self):
+        """WP-366: `read_resource`'s card, for a list and for one address, a mark that turns a line shown by its code."""
+        for address, said in ((None, []), ('doc://a\u202eb', [_('Address: {0}').format('doc://a⟨U+202E⟩b')])):
+            with self.subTest(address=address):
+                reads = {'serverId': 's', 'server': 'docs', **({'address': address} if address else {})}
+                fields = {'reason': ev.APPROVAL, 'risk': 'network', 'metadata': {'reads': reads}}
+                self.assertEqual(fact_lines(fields), [_('Class: {0}').format(risk_words('network')),
+                                                      _('Server: {0}').format('docs'), *said])
 
     def test_an_approval_shows_the_tool_its_facts_its_arguments_and_each_option_offered(self):
         card = self.card()

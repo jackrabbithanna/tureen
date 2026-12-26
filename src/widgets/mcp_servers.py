@@ -93,6 +93,12 @@ def roots_words() -> str:
              'another computer. A change takes effect when the server is next connected.')
 
 
+def resources_words() -> str:
+    """What the switch for a server's resources and prompts says (WP-366)."""
+    return _('Let agents open what this server offers to read, and offer its prompts where you write a message. What a '
+             'resource or a prompt says is the server’s, not yours.')
+
+
 def state_words(server: dict) -> str:
     """How a server is (`servers/list`'s `state`), in words."""
     state = server.get('state') or {}
@@ -749,10 +755,11 @@ class ServerEditor:
                                                       'what this server asks. Off, the question waits for you.'))
         self.roots = Adw.SwitchRow(title=_('Tell This Server the Agent’s Folders'), subtitle=roots_words(),
                                    subtitle_lines=0)
+        self.resources = Adw.SwitchRow(title=_('Resources and Prompts'), subtitle=resources_words(), subtitle_lines=0)
         self.start_seconds = Adw.EntryRow(title=_('Time to Start (seconds; empty for the default)'))
         self.call_seconds = Adw.EntryRow(title=_('Time for a Call (seconds; empty for the default)'))
-        for widget in (self.trust, self.required, self.model_answers, self.roots, self.start_seconds,
-                       self.call_seconds):
+        for widget in (self.trust, self.required, self.model_answers, self.roots, self.resources,
+                       self.start_seconds, self.call_seconds):
             use.add(widget)
         content.add(use)
         # Test: the long task, as a model's download shows it.
@@ -1069,6 +1076,7 @@ class ServerEditor:
         self.required.set_active(server['isRequired'])
         self.model_answers.set_active(server['modelAnswers'])
         self.roots.set_active(bool(server.get('roots')))
+        self.resources.set_active(bool(server.get('resources')))
         for row, seconds in ((self.start_seconds, server.get('startSeconds')),
                              (self.call_seconds, server.get('callSeconds'))):
             row.set_text('' if seconds is None else f'{seconds:g}')
@@ -1104,7 +1112,7 @@ class ServerEditor:
         transport = self.chosen_transport()
         made: dict = {'transport': transport, 'trust': TRUST[min(self.trust.get_selected(), len(TRUST) - 1)],
                       'isRequired': self.required.get_active(), 'modelAnswers': self.model_answers.get_active(),
-                      'roots': self.roots.get_active(),
+                      'roots': self.roots.get_active(), 'resources': self.resources.get_active(),
                       'startSeconds': self._seconds(self.start_seconds), 'callSeconds': self._seconds(self.call_seconds),
                       'command': None, 'arguments': [], 'workingFolder': None, 'environment': {}, 'url': None,
                       'headers': {}}

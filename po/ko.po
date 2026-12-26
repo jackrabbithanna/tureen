@@ -17743,3 +17743,43 @@ msgstr "편집…"
 #, python-brace-format
 msgid "Remove {0}"
 msgstr "{0} 제거"
+
+#: src/widgets/mcp_servers.py
+#: src/import_words.py
+msgid "Resources and Prompts"
+msgstr "리소스와 프롬프트"
+
+#: src/widgets/mcp_servers.py
+msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
+msgstr "이 서버가 읽을거리로 제공하는 것을 에이전트가 열 수 있게 하고, 메시지를 쓰는 곳에서 서버의 프롬프트를 제공합니다. 리소스나 프롬프트의 내용은 서버의 것이며 사용자의 것이 아닙니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The switch Resources and Prompts of the server {name} is off."
+msgstr "서버 {name}의 “리소스와 프롬프트” 스위치가 꺼져 있습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no resources."
+msgstr "서버 {name}은(는) 리소스를 제공하지 않습니다."
+
+#: src/tools/resources.py
+#: src/rule_words.py
+msgid "Read Resource"
+msgstr "리소스 읽기"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to list what the outside server {1} offers to read?"
+msgstr "{0}이(가) 외부 서버 {1}에서 읽을거리로 제공하는 것을 나열하도록 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to open {1} from the outside server {2}?"
+msgstr "{0}이(가) 외부 서버 {2}의 {1}을(를) 열도록 허용할까요?"
+
+#: src/widgets/approval_card.py
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Server: {0}"
+msgstr "서버: {0}"

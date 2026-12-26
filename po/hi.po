@@ -17975,3 +17975,43 @@ msgstr "संपादित करें…"
 #, python-brace-format
 msgid "Remove {0}"
 msgstr "{0} हटाएँ"
+
+#: src/widgets/mcp_servers.py
+#: src/import_words.py
+msgid "Resources and Prompts"
+msgstr "संसाधन और प्रॉम्प्ट"
+
+#: src/widgets/mcp_servers.py
+msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
+msgstr "एजेंटों को वह खोलने दें जो यह सर्वर पढ़ने के लिए देता है, और जहाँ आप संदेश लिखते हैं वहाँ इसके प्रॉम्प्ट दिखाएँ। संसाधन या प्रॉम्प्ट जो कहता है वह सर्वर का है, आपका नहीं।"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The switch Resources and Prompts of the server {name} is off."
+msgstr "सर्वर {name} का स्विच “संसाधन और प्रॉम्प्ट” बंद है।"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no resources."
+msgstr "सर्वर {name} कोई संसाधन नहीं देता।"
+
+#: src/tools/resources.py
+#: src/rule_words.py
+msgid "Read Resource"
+msgstr "संसाधन पढ़ें"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to list what the outside server {1} offers to read?"
+msgstr "{0} को यह सूची बनाने की अनुमति दें कि बाहरी सर्वर {1} पढ़ने के लिए क्या देता है?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to open {1} from the outside server {2}?"
+msgstr "{0} को बाहरी सर्वर {2} से {1} खोलने की अनुमति दें?"
+
+#: src/widgets/approval_card.py
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Server: {0}"
+msgstr "सर्वर: {0}"

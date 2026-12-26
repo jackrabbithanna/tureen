@@ -106,12 +106,16 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     ALTER TABLE hosts ADD COLUMN max_output_price REAL;
     """,
     # Version 51: signing in to an outside MCP server over HTTP (`mcp_servers`): the client id the person was given for it,
-    # none; whether the keyring keeps its secret; and how the sign-in is, as JSON with nothing secret in it. The next is
-    # version 52.
+    # none; whether the keyring keeps its secret; and how the sign-in is, as JSON with nothing secret in it.
     """
     ALTER TABLE mcp_servers ADD COLUMN client_id TEXT;
     ALTER TABLE mcp_servers ADD COLUMN client_secret INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE mcp_servers ADD COLUMN sign_in TEXT;
+    """,
+    # Version 52: an outside MCP server's switch for its resources and prompts (`mcp_servers`), off for every server. The
+    # next is version 53.
+    """
+    ALTER TABLE mcp_servers ADD COLUMN resources INTEGER NOT NULL DEFAULT 0;
     """,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with

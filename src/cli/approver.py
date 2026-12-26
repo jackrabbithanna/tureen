@@ -752,6 +752,10 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
         if facts.get('serverId'):
             items.append((INDENT, _('From outside Tureen: the server {0}, its tool {1}').format(
                 one_line(facts.get('server') or facts['serverId']), one_line(facts.get('serverTool') or ''))))
+        if isinstance(facts.get('reads'), dict):  # `read_resource`: the server it asks, and the address it opens
+            items.append((INDENT, _('Server: {0}').format(one_line(facts['reads'].get('server') or ''))))
+            if isinstance(facts['reads'].get('address'), str):
+                items.append((INDENT, _('Address: {0}').format(visible_line(facts['reads']['address']))))
         if facts.get('site'):
             items.append((INDENT, _('Address: {0}').format(one_line(facts['site']))))
         if facts.get('model'):

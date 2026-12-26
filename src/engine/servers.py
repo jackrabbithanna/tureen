@@ -36,6 +36,10 @@ server is told the folders of an agent's run that asks while one of its calls wa
 declares it as a connection opens, so a change of it ends the server's connection as a change of how it runs does,
 and the next call connects with the switch as it then is; its rules and accepted tools stay (`mcp_servers.PROGRAM`).
 
+**Resources and prompts** (step 17, WP-366): `resources`, off to begin with, for a server of either transport, is
+whether what the server offers to read, and its prompts, may be asked for. A change of it ends the connection as one of
+`roots` does, so that nothing read under the switch outlasts it.
+
 **Signing in** (step 16, WP-357) is `mcp.sign_in`'s, by the daemon's holder of connections; here are the client id a
 person gives for a server over HTTP (`clientId`, no secret) and its secret (`clientSecret`, given and shown as a secret
 header's value is, kept in the keyring with the id it is for; another id without its own secret loses it), and what a change
@@ -89,12 +93,14 @@ FIELDS = {'name': 'name', 'transport': 'transport', 'command': 'command', 'argum
           'isEnabled': 'is_enabled', 'isRequired': 'is_required', 'modelAnswers': 'model_answers', 'trust': 'trust',
           'startSeconds': 'start_seconds', 'callSeconds': 'call_seconds', 'contained': 'contained',
           'containedFolders': 'contained_folders', 'containedNetwork': 'contained_network', 'roots': 'roots',
+          'resources': 'resources',
           'clientId': 'client_id', 'clientSecret': 'client_secret'}
 CALLED = {column: name for name, column in FIELDS.items()}
 # What a running connection was made with: a change of any ends it, and the next call starts it as the row then is.
-# `roots` among them: the client declares it as the connection opens (WP-232).
+# `roots` among them: the client declares it as the connection opens (WP-232); and `resources`, which the connection
+# reads the same way (WP-366).
 REACHED = ('transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers', 'contained',
-           'contained_folders', 'contained_network', 'roots')
+           'contained_folders', 'contained_network', 'roots', 'resources')
 # What a test of a saved server that does not give it takes from the server as it is kept.
 SANDBOX = ('contained', 'contained_folders', 'contained_network')
 # What makes a server the program a test tried, with what it is given (`_tried`), and the part of it that a

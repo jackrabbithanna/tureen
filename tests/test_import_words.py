@@ -113,6 +113,17 @@ class WordsTests(unittest.TestCase):
                         'roots': True})
         self.assertIn('Tell This Server the Agent’s Folders: Yes', self.said(added)[1])
 
+    def test_a_server_s_resources_are_said_by_the_switch_s_own_title(self):
+        """WP-366: `resources`, changed or given to a server added, in the servers page's words."""
+        changed = change('mcpServers[1]', 'server', 'change', {'name': 'files'},
+                         {'resources': False, 'isEnabled': True}, {'resources': True, 'isEnabled': False})
+        self.assertEqual(self.said(changed), ('Change the server files', [
+            'Switched on: Yes → No', 'Resources and Prompts: No → Yes']))
+        added = change('mcpServers[2]', 'server', 'add', {'name': 'web'}, None,
+                       {'name': 'web', 'transport': 'http', 'url': 'https://a.example/mcp', 'isEnabled': False,
+                        'resources': True})
+        self.assertIn('Resources and Prompts: Yes', self.said(added)[1])
+
     def test_a_folder_added_and_changed(self):
         added = change('folders[1]', 'folder', 'add', {'path': '/home/u/code'}, None,
                        {'path': '/home/u/code', 'trust': 'ask', 'network': False, 'environment': {}})

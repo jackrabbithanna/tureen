@@ -17994,3 +17994,43 @@ msgstr "Düzenle…"
 #, python-brace-format
 msgid "Remove {0}"
 msgstr "{0} ögesini kaldır"
+
+#: src/widgets/mcp_servers.py
+#: src/import_words.py
+msgid "Resources and Prompts"
+msgstr "Kaynaklar ve istemler"
+
+#: src/widgets/mcp_servers.py
+msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
+msgstr "Ajanların bu sunucunun okunmak üzere sunduklarını açmasına izin verir ve istemlerini ileti yazdığınız yerde sunar. Bir kaynağın veya istemin söyledikleri sunucuya aittir, size değil."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The switch Resources and Prompts of the server {name} is off."
+msgstr "{name} sunucusunun “Kaynaklar ve istemler” anahtarı kapalı."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no resources."
+msgstr "{name} sunucusu hiç kaynak sunmuyor."
+
+#: src/tools/resources.py
+#: src/rule_words.py
+msgid "Read Resource"
+msgstr "Kaynak oku"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to list what the outside server {1} offers to read?"
+msgstr "{0}, {1} dış sunucusunun okunmak üzere sunduklarını listelesin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to open {1} from the outside server {2}?"
+msgstr "{0}, {2} dış sunucusundan {1} öğesini açsın mı?"
+
+#: src/widgets/approval_card.py
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Server: {0}"
+msgstr "Sunucu: {0}"

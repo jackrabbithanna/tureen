@@ -18120,3 +18120,43 @@ msgstr "Редагувати…"
 #, python-brace-format
 msgid "Remove {0}"
 msgstr "Вилучити: {0}"
+
+#: src/widgets/mcp_servers.py
+#: src/import_words.py
+msgid "Resources and Prompts"
+msgstr "Ресурси та запити"
+
+#: src/widgets/mcp_servers.py
+msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
+msgstr "Дозволити агентам відкривати те, що цей сервер пропонує для читання, і пропонувати його запити там, де ви пишете повідомлення. Те, що сказано в ресурсі чи запиті, належить серверу, а не вам."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The switch Resources and Prompts of the server {name} is off."
+msgstr "Перемикач «Ресурси та запити» сервера {name} вимкнено."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no resources."
+msgstr "Сервер {name} не пропонує ресурсів."
+
+#: src/tools/resources.py
+#: src/rule_words.py
+msgid "Read Resource"
+msgstr "Прочитати ресурс"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to list what the outside server {1} offers to read?"
+msgstr "Дозволити {0} показати список того, що зовнішній сервер {1} пропонує для читання?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to open {1} from the outside server {2}?"
+msgstr "Дозволити {0} відкрити {1} із зовнішнього сервера {2}?"
+
+#: src/widgets/approval_card.py
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Server: {0}"
+msgstr "Сервер: {0}"

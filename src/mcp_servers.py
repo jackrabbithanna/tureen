@@ -14,7 +14,8 @@ server's sandbox has no network. A server over HTTP keeps the switch but nothing
 to HTTP is not refused for a switch the window no longer shows. Every server has a switch for telling it
 the folders of an agent's run that asks while one of its calls waits (step 9, WP-232): `roots`, off for a new
 server; read as a connection opens, where the client declares it (`mcp.client`). It is
-not part of what makes a server another program.
+not part of what makes a server another program. Nor is the switch for what a server offers to read and its prompts
+(step 17, WP-366): `resources`, off for a new server of either transport; off, none of them is ever asked for.
 
 **Signing in** (step 16, WP-357) to a server over HTTP. `client_id` is the id the person was given for Tureen by the
 server's sign-in server, None for none; it is no secret. Its secret is one, and the row holds `SECRET` for it
@@ -87,14 +88,15 @@ HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 # What a server's row holds that a caller gives, and those of them that belong to one transport alone.
 FIELDS = ('name', 'transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers', 'is_enabled',
           'is_required', 'model_answers', 'trust', 'start_seconds', 'call_seconds', 'contained', 'contained_folders',
-          'contained_network', 'roots', 'client_id', 'client_secret')
+          'contained_network', 'roots', 'resources', 'client_id', 'client_secret')
 STDIO_ONLY = ('command', 'arguments', 'working_folder', 'environment')
 HTTP_ONLY = ('url', 'headers', 'client_id', 'client_secret')
-FLAGS = ('is_enabled', 'is_required', 'model_answers', 'contained', 'contained_network', 'roots')
+FLAGS = ('is_enabled', 'is_required', 'model_answers', 'contained', 'contained_network', 'roots',
+         'resources')
 DEFAULTS: dict = {'command': None, 'arguments': [], 'working_folder': None, 'environment': {}, 'url': None, 'headers': {},
             'is_enabled': True, 'is_required': False, 'model_answers': False, 'trust': 'ask', 'start_seconds': None,
             'call_seconds': None, 'contained': False, 'contained_folders': [], 'contained_network': True,
-            'roots': False, 'client_id': None, 'client_secret': None}
+            'roots': False, 'resources': False, 'client_id': None, 'client_secret': None}
 # What a row keeps as JSON text.
 JSON_FIELDS = ('arguments', 'environment', 'headers', 'contained_folders')
 # A client id: printable ASCII (RFC 6749's VSCHAR), with no space at either end.

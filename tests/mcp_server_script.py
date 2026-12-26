@@ -38,6 +38,12 @@ it starts ends by itself at its own deadline too. What the script may hold, each
   sent at once, and the call answered once all are. The call's result then says every answer it got, in the order
   they came (an error response as `{"error": …}`): its text `answers: <JSON>` and `structuredContent`
   `{"answers": [...]}`.
+- `resources`: what `resources/list` gives (WP-366), a list or a list of such lists, the next taken at each read from
+  the first page as `tools` says, with `notify_resources` the first form saying so after each
+  (`notifications/resources/list_changed`), or ahead of the answer with `before`; in `offered` a page. The capability `resources` is declared only where the
+  script has this. `templates`: what `resources/templates/list` gives, a method not found without it. `reads`: an
+  address → the parts of its contents, or how a `resources/read` of it is answered as `answers` says; any other address
+  is an error (-32002).
 - `ask`: requests (`{"method", "params"}`) this server sends once `notifications/initialized` has come.
 - `exit`: exit at once with this code, reading nothing.
 - `stderr`, `stdout`: lines written at the start on standard error, and on standard output as they are (lines that
@@ -69,7 +75,7 @@ MODERN, LATEST = '2026-07-28', '2025-11-25'
 META_VERSION = 'io.modelcontextprotocol/protocolVersion'
 META_CAPABILITIES = 'io.modelcontextprotocol/clientCapabilities'
 SERVER_INFO = {'name': 'scripted', 'version': '1.0'}
-CACHED = ('server/discover', 'tools/list')
+CACHED = ('server/discover', 'tools/list', 'resources/list', 'resources/templates/list', 'resources/read')
 DEADLINE = 70  # the exit status at the deadline
 CHILD = ('import os, signal, sys, time\n'
          'signal.alarm(int(float(sys.argv[1])) + 2)\n'
@@ -99,6 +105,7 @@ class Script:
         tools = script.get('tools', [])
         self.versions = tools if tools and all(isinstance(each, list) for each in tools) else [tools]
         self.reads = 0  # reads of the tool list from its first page
+        self.offers = 0  # reads of the resources from their first page
         self.shifts = 0  # versions the list moved on by a call (`shift`)
         self.read_from = None  # the list `tools_from` gave at the latest read from the first page
         self.eliciting: dict = {}  # the first form's question id -> (the call's id, its spec, the answers so far)
@@ -137,7 +144,9 @@ class Script:
             spec = self._default(method, message.get('params') or {})
             if 'notify' in spec:
                 made['send'].append({'jsonrpc': '2.0', 'id': message['id'], 'result': spec['result']})
-                made['send'].append({'jsonrpc': '2.0', 'method': 'notifications/tools/list_changed'})
+                made['send'].append({'jsonrpc': '2.0', 'method': spec['notify']})
+                if self.script.get('notify_resources') == 'before':
+                    made['send'].reverse()
                 return made
         made['delay'] = float(spec.get('delay', 0.0))
         made['raw'] = list(spec.get('stdout', []))
@@ -240,9 +249,12 @@ class Script:
             return {'error': {'code': -32022, 'message': 'Unsupported protocol version',
                               'data': {'supported': self.supported, 'requested': version}}}
         if method == 'server/discover':
-            result: dict = {'supportedVersions': self.supported, 'capabilities': {'tools': {}}}
+            result: dict = {'supportedVersions': self.supported,
+                            'capabilities': {'tools': {}, **({'resources': {}} if 'resources' in self.script else {})}}
         elif method == 'tools/list':
             return self._complete(method, self._list(params))
+        elif method.startswith('resources/') and 'resources' in self.script:
+            return self._complete(method, self._offered(method, params))
         else:
             return {'error': {'code': -32601, 'message': f'Method not found: {method}'}}
         return self._complete(method, {'result': result})
@@ -264,15 +276,47 @@ class Script:
         if method == 'initialize':
             self.initialized = True
             return {'result': {'protocolVersion': self.script.get('revision', params.get('protocolVersion', LATEST)),
-                               'capabilities': {'tools': {'listChanged': bool(self.script.get('notify'))}},
+                               'capabilities': {'tools': {'listChanged': bool(self.script.get('notify'))},
+                                                **({'resources': {}} if 'resources' in self.script else {})},
                                'serverInfo': SERVER_INFO}}
         if method == 'ping':
             return {'result': {}}
         if method == 'tools/list' and self.initialized:
             return self._list(params)
+        if method.startswith('resources/') and 'resources' in self.script and self.initialized:
+            made = self._offered(method, params)
+            if (method == 'resources/list' and self.script.get('notify_resources')
+                    and 'nextCursor' not in made.get('result', {'nextCursor': ''})
+                    and self.offers < len(self.script['resources'])):
+                made['notify'] = 'notifications/resources/list_changed'
+            return made
         if not self.initialized and self.form != 'both':
             return {'error': {'code': -32600, 'message': 'Received a request before initialization'}}
         return {'error': {'code': -32601, 'message': f'Method not found: {method}'}}
+
+    def _offered(self, method: str, params: dict) -> dict:
+        """What the server offers to read: one of its two lists, or one resource."""
+        if method == 'resources/read':
+            found = self.script.get('reads', {}).get(params.get('uri'))
+            if found is None:
+                return {'error': {'code': -32002, 'message': f'Resource not found: {params.get("uri")}'}}
+            return json.loads(json.dumps({'result': {'contents': found}} if isinstance(found, list) else found))
+        cursor = params.get('cursor')
+        if method == 'resources/list':
+            offered, member = self.script['resources'], 'resources'
+            self.offers += cursor is None
+            if offered and all(isinstance(each, list) for each in offered):
+                offered = offered[min(self.offers, len(offered)) - 1]
+        elif 'templates' in self.script:
+            offered, member = self.script['templates'], 'resourceTemplates'
+        else:
+            return {'error': {'code': -32601, 'message': f'Method not found: {method}'}}
+        start = int(cursor) if isinstance(cursor, str) and cursor.isdigit() else 0
+        size = int(self.script.get('offered', 0)) or max(len(offered), 1)
+        result: dict = {member: offered[start:start + size]}
+        if start + size < len(offered):
+            result['nextCursor'] = str(start + size)
+        return {'result': result}
 
     def _list(self, params: dict) -> dict:
         cursor = params.get('cursor')
@@ -290,7 +334,7 @@ class Script:
         if start + size < len(tools):
             result['nextCursor'] = str(start + size)
         elif self.script.get('notify') and self.reads < len(self.versions):
-            return {'result': result, 'notify': True}
+            return {'result': result, 'notify': 'notifications/tools/list_changed'}
         return {'result': result}
 
 

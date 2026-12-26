@@ -315,6 +315,32 @@ class ServersPageTests(ServersPageCase):
         self.assertFalse(editor.roots.get_active())
         self.assertEqual(self.holder.made, [])  # nothing was started
 
+    def test_a_server_s_resources_are_off_for_a_new_server_and_saved_as_switched(self):
+        """WP-366: the switch is in "Use" for a server of either transport, off for a new one, saying whose words a
+        resource and a prompt are; turned on by its row and saved, the server keeps it, and its editor shows it."""
+        editor = self.editor()
+        self.assertEqual(editor.resources.get_title(), 'Resources and Prompts')
+        self.assertEqual(editor.resources.get_subtitle(), 'Let agents open what this server offers to read, and '
+                                                          'offer its prompts where you write a message. What a '
+                                                          'resource or a prompt says is the server’s, not yours.')
+        self.assertFalse(editor.resources.get_active())
+        self.fill(editor, 'scripted', self.script())
+        self.switch(editor.resources)
+        server = self.saved(editor, 'scripted')
+        self.assertIs(server['resources'], True)
+        editor = self.editor(server['id'])
+        self.assertTrue(editor.resources.get_active())
+        self.switch(editor.resources)
+        self.saved(editor, 'scripted')
+        pump_until(lambda: self.store.get(server['id'])['resources'] is False, timeout=WAIT)
+        # A server over HTTP has it too, off to begin with.
+        editor = self.editor()
+        editor.transport.set_selected(1)
+        pump_until(lambda: editor.url.get_visible() and not editor.command.get_visible())
+        self.assertTrue(editor.resources.get_visible())
+        self.assertFalse(editor.resources.get_active())
+        self.assertEqual(self.holder.made, [])  # nothing was started
+
     def test_a_changed_command_warns_before_its_rules_and_tools_are_removed(self):
         editor = self.editor()
         self.fill(editor, 'scripted', self.script())

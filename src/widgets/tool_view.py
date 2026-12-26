@@ -557,13 +557,17 @@ def tool_renderers(read, submit, host_name=lambda host_id: None):
         return text_result(fields, host_name)
     def document(fields):
         return document_result(fields, read, submit, host_name)
+    def resource(fields):  # an image as one, and any other as the words the model read
+        seen = str(_ours(fields).get('artifact')).startswith('image#')
+        return images(fields) if seen else text(fields)
+
     def changed(fields):
         return file_result(fields, read, submit, host_name)
 
     def ran(fields):
         return ran_result(fields, read, submit, host_name)
     return {'view_image': images, 'generate_image': images, 'search_collection': passages_result,
-            'read_document': document,
+            'read_document': document, 'read_resource': resource,
             'fetch_url': page_result, 'web_search': search_result, 'generate_text': text, 'decide': text, 'list_models': text,
             'write': changed, 'edit': changed, 'shell': ran, 'git': ran, 'command': command_result,
             **dict.fromkeys(SKILL_TOOLS, skill_result)}

@@ -123,7 +123,7 @@ from ..engine.errors import (ArtifactNotFoundError, EngineError, InvalidParamsEr
 from ..engine.names import MARKED
 from ..settings_registry import MCP_TOOLS
 from ..tools import policy, shared
-from ..tools.registry import AGENTS, HOST, OS
+from ..tools.registry import AGENTS, HOST, OS, SERVERS
 from ..tools.types import CARRIED, READ_DOCUMENT
 from . import agent_runs, jsonrpc, resources
 
@@ -683,12 +683,13 @@ class Connection:
     def _outside(self, name: str) -> bool:
         """Whether `name` is an outside MCP server's tool (`tools.mcp`), one of the OS tools (`tools.os`, step 7), or
         one a model's host runs (`tools.host_search`, WP-254), or an agent's loop's own (`agent.subagents`, WP-257),
-        which this server never offers nor calls."""
+        or the one that reads what outside servers offer (`tools.resources`, WP-366), which this server never offers nor
+        calls."""
         registry = self.engine.context.tools if self.engine.context is not None else None
         tool = registry.get(name) if registry is not None else None
         if tool is None or registry is None:
             return False
-        return tool.server_id is not None or registry.source(name) in (OS, HOST, AGENTS) or tool.by_host
+        return tool.server_id is not None or registry.source(name) in (OS, HOST, AGENTS, SERVERS) or tool.by_host
 
     def _carries(self, name) -> bool:
         """Whether the object of the tool `name` may hold `CARRIED`: the tool declares no output schema, or one with that

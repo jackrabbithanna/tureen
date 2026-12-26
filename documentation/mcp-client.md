@@ -258,6 +258,8 @@ A question whose form Tureen cannot show (a field that is not text, a number, ye
 
 A request to list folders (roots) is refused too, unless the server's switch **Tell This Server the Agent’s Folders** is on. It is off to begin with, for every server, of either kind, and says: **While a call of an agent’s run with a working folder waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected.** With it on, a server that asks while one of its calls waits is told the folders of that call's run, when the run, an agent's or a recipe's, has a working folder: the working folder first, then the run's other folders, a folder granted for that run alone among them, each by its real path and named by its last part; a folder inside one already told is left out. A call from a chat, from a run with no working folder, or typed by hand is told no folder, and so is a request that belongs to no call, or that comes while several of the server's calls wait with nothing saying whose it is. The server's log says how many folders it was told, never which. Changing the switch ends the server's open connection, so the next call connects as the switch then says. Tureen never tells a server that the folders changed.
 
+A server may also offer things to read, its resources: files, records, pages. They are asked for only where the server's switch **Resources and Prompts** is on; it is off to begin with, for every server, of either kind, and says: **Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours.** With it on for a server, an agent has one more tool, **Read Resource** (`read_resource`), which lists what such a server offers and opens an address the server itself gave, whether or not the agent has any of the server's tools; it asks you as a read-only tool of that server would, by the server's trust level.
+
 ## The log
 
 What a stdio server writes on its standard error goes to a log of its own, with Tureen's notes on its starts and endings and on lines that were not the protocol's. A server over HTTP has one too, with Tureen's notes. Tureen never acts on what is in it, and never shows it to a model.
@@ -328,7 +330,7 @@ On the **MCP Servers** page, under **Time Limits**, for every server that has no
 ## Not built yet
 
 - Servers over stdio in the Flatpak.
-- A server's resources and prompts, and its requests to run a model (sampling) or to open a web address. Tureen never tells a server that its list of folders (roots) has changed, and a server in a sandbox is told the run's folders as any server is, though its sandbox may not show them to it.
+- A server's prompts, though its switch names them, and its requests to run a model (sampling) or to open a web address. Tureen never tells a server that its list of folders (roots) has changed, and a server in a sandbox is told the run's folders as any server is, though its sandbox may not show them to it.
 - A way to tell that a server's tools cost money: no outside call counts as a paid one.
 - Changing `mcp_client.max_tools` in Preferences.
 - A proxy for servers over HTTP.

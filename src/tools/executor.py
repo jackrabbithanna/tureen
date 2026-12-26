@@ -304,7 +304,8 @@ from ..model_summary import amount as _amount
 from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, NAMED, NETWORK, READ, READ_RESULT, RESOURCE_BYTES, RISKS, SENT, WRITE, Asking,
+from .types import (ARTIFACT_KINDS, NAMED, NETWORK, READ, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
+                    SENT, WRITE, Asking,
                     Caller, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted, how_to_read,
                     only_waited, result_bytes, uncounted)
 from .types import notes as note_list
@@ -356,9 +357,11 @@ def outside_of(tools: Optional[ToolSet], name: str) -> Optional[dict]:
 def outside_off(tool_context: ToolContext, name: str) -> bool:
     """Whether a run of an outside client (the `mcp` profile) calls a tool the user switched off for outside
     clients (`mcp_server.tools`, as the run started with it): the policy refuses it as switched off, whatever path
-    started the run, as the MCP server neither lists nor takes it."""
+    started the run, as the MCP server neither lists nor takes it. `read_resource` is never theirs (WP-366)."""
     if tool_context.profile != 'mcp':
         return False
+    if name == READ_RESOURCE:
+        return True
     off = (tool_context.settings or {}).get(MCP_TOOLS)
     return isinstance(off, list) and name in off
 
@@ -449,6 +452,8 @@ GIT = 'git'
 # figure; past it, the summary and where the whole is, stored by the executor where the tool stored nothing
 # (`_too_large`, `_keep_whole`).
 LOG_BYTES = 16 * 1024
+# The most of an address a question's sentence says; its card shows the whole.
+ADDRESS_SHOWN = 300
 # How long the calls still running are waited for once they are told to stop (the run stopped, or a write was
 # refused); a tool that takes no notice by then is given up on and its thread left to end by itself.
 STOP_WAIT_SECONDS = 3.0
@@ -1107,7 +1112,7 @@ def _answer_of(option: str, facts: dict) -> policy.Answer:
     return policy.Answer(option, facts.get('tool', ''), facts.get('risk', ''), facts.get('hostId'), facts.get('model'),
                          facts.get('site'), facts.get('source'), facts.get('path'), facts.get('folder'),
                          facts.get('command'), facts.get('contained'), facts.get('network'),
-                         bool(facts.get('reaches')))
+                         bool(facts.get('reaches')), _reads_kept(facts)[0])
 
 
 def _work(risk: Risk) -> dict:
@@ -1129,23 +1134,34 @@ def _work(risk: Risk) -> dict:
         facts['reaches'] = True
     if risk.script is not None:  # a script of a loaded skill (WP-301): its question, its card and its result say so
         facts.update(risk.script.facts())
+    if risk.reads is not None:  # the server `read_resource` asks, and the address as it is shown (WP-366)
+        facts['reads'] = {'serverId': risk.reads.server_id, 'server': clean(risk.reads.server),
+                          **({'address': risk.reads.address} if risk.reads.address is not None else {})}
     return facts
+
+
+def _reads_kept(facts: dict) -> tuple:
+    """The id of the server and the address a question's facts keep of a call of `read_resource`; None for each of any
+    other's."""
+    found = facts.get('reads')
+    return (found.get('serverId'), found.get('address')) if isinstance(found, dict) else (None, None)
 
 
 def _compared(risk: Risk) -> tuple:
     """What a call's risk is compared by with the facts its question kept (`_same`, `_kept`), beside its class,
-    always-ask mark, site, host and model: its path and folder, its command and how it runs."""
+    always-ask mark, site, host and model: its path and folder, its command and how it runs, and the outside server and
+    address it reads."""
     where = risk.where
     ran = risk.command is not None
     return (where.path if where is not None else None,
             where.grant.path if where is not None and where.grant is not None else None,
             risk.command, risk.contained if ran else None, risk.network if ran else None, risk.ask_every,
-            risk.reaches)
+            risk.reaches, *((risk.reads.server_id, risk.reads.address) if risk.reads is not None else (None, None)))
 
 
 def _kept_work(facts: dict) -> tuple:
     return (facts.get('path'), facts.get('folder'), facts.get('command'), facts.get('contained'),
-            facts.get('network'), bool(facts.get('askEvery')), bool(facts.get('reaches')))
+            facts.get('network'), bool(facts.get('askEvery')), bool(facts.get('reaches')), *_reads_kept(facts))
 
 
 def _named_by(context, message: str, facts: dict) -> str:
@@ -1795,7 +1811,9 @@ class Executor:
             None if outside else tool_context.folders))
         # Whether the run reads a stored result with `read_result`, for every note that names one (`how_to_read`).
         tool_context = replace(tool_context, reads_results=READ_RESULT in tools and not tools.is_off(READ_RESULT)
-                               and not outside_off(tool_context, READ_RESULT))
+                               and not outside_off(tool_context, READ_RESULT),
+                               reads_resources=READ_RESOURCE in tools and not tools.is_off(READ_RESOURCE)
+                               and not outside_off(tool_context, READ_RESOURCE))
         found_handle = lookup(context)
         # The checks of one round share what their tools made ready before the lock (`Tool.before_check`): a host
         # asked once for the reply's calls that name a model of it.
@@ -2142,6 +2160,11 @@ class Executor:
         if server_id is not None:  # an outside tool: its own rules, by its server and own name, and its trust level
             rules = matching(tool=_own_name(call.tool), server_id=server_id)
             trust = call.tool.trust()
+            if _own_name(call.tool) == RESOURCE_RULE:  # a tool that took the name: an "always" about resources is not its
+                rules = [rule for rule in rules if rule['effect'] == 'deny']
+        elif risk.reads is not None:  # what a server offers to read: by that server, as a tool of its own is
+            rules = matching(tool=RESOURCE_RULE, server_id=risk.reads.server_id)
+            trust = risk.reads.trust
         else:
             rules = matching(tool=call.tool.name, host_id=risk.host_id, model=risk.model, site=risk.site)
             trust = None
@@ -2227,6 +2250,13 @@ class Executor:
         if server_id is not None:
             message = _('Allow {0} of the outside server {1} to run? This tool comes from outside Tureen.').format(
                 title, _server_name(call.tool))
+        elif risk is not None and risk.reads is not None:
+            server, address = clean(risk.reads.server), risk.reads.address
+            if address is None:
+                message = _('Allow {0} to list what the outside server {1} offers to read?').format(title, server)
+            else:
+                message = _('Allow {0} to open {1} from the outside server {2}?').format(
+                    title, address if len(address) <= ADDRESS_SHOWN else address[:ADDRESS_SHOWN - 1] + '…', server)
         elif risk is not None and risk.command is not None:
             message = _('Allow {0} to run the command {1}?').format(title, clean(risk.command))
         elif where is not None and verdict.risk_class in (READ, WRITE):
@@ -2579,6 +2609,8 @@ class Executor:
                          call.written.name, context.task_id)
                 return
             named: dict = {'kind': 'mcp_tool', 'tool': _own_name(call.tool), 'server_id': server_id}
+        elif call.risk.reads is not None:  # what a server offers to read: any of it, of that server alone
+            named = {'kind': 'mcp_tool', 'tool': RESOURCE_RULE, 'server_id': call.risk.reads.server_id}
         elif call.risk.command is not None or call.risk.where is not None:
             # A command's rule is for the prefix its question showed, the line's own; a path has no rule.
             shown = facts.get('prefix')
