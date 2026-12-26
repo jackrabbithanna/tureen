@@ -5,7 +5,8 @@ A turn's context is built as the chat before the engine built it (`session.api_m
 the session's current messages in their order, the system prompt first, a reply with nothing said and no calls
 left out, thinking sent back, a host's calls as the log keeps them followed by their results (`context_of`), the
 images of every turn unless the model is known not to see them, its PDFs (`documents`) where the model reads them and
-their text in their place where it does not (`pdf_text`), and the passages found for this turn added to its
+their text in their place where it does not (`pdf_text`), the texts attached to each, from the copies kept with it
+(`attached_text`), before its words, and the passages found for this turn added to its
 message alone. What a reply carried for its provider goes back with it (`carried`), to the host, type and model that
 made it alone (`providers.carried_for`).
 The messages are the run store's derived rows; what the rows leave out (thinking, a call as the host made it,
@@ -43,7 +44,7 @@ from typing import Optional
 import jsonschema
 from gi.repository import Gio
 
-from . import citations, fallbacks, pdf_text
+from . import attached_text, citations, fallbacks, pdf_text
 from .artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from .context import estimate_context
 from .engine import events as ev
@@ -277,11 +278,18 @@ def settings_from_record(record):
 
 def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None, names=None):
     """The message of a turn: its prompt as text, then each attachment, an artifact's (id, media type), by its
-    URL, with its file's name where `names` has one by its id: kept here, and sent to no model's host. `draft` is the
+    URL, with its file's name where `names` has one by its id: kept here, and sent to no model's host. A text's is where it
+    came from (`attached_text.Served`), which is sent with it, but for its address. `draft` is the
     (id, revision) of the draft it was written in."""
+    def named(artifact_id, media_type):
+        name = (names or {}).get(artifact_id)
+        if isinstance(name, attached_text.Served):
+            return rec.url_part(artifact_url(artifact_id), media_type, name.name or None,
+                                {key: value for key, value in (('server', name.server), ('address', name.address),
+                                                               ('size', name.size)) if value})
+        return rec.url_part(artifact_url(artifact_id), media_type, name)
     parts = [rec.text_part(prompt)] if prompt else []
-    parts += [rec.url_part(artifact_url(artifact_id), media_type, (names or {}).get(artifact_id))
-              for artifact_id, media_type in attachments]
+    parts += [named(artifact_id, media_type) for artifact_id, media_type in attachments]
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, parts, context_id=context_id,
                        metadata=rec.draft_metadata(*draft) if draft else None)
 
@@ -352,9 +360,10 @@ def turn_of(tree):
 
 
 def names_of(tree):
-    """The names of the files one run's message attached, by their artifacts' ids, of those it names."""
+    """The names of the files one run's message attached, by their artifacts' ids, of those it names; a text's is where
+    it came from (`attached_text.Served`)."""
     asked = (rd.find(tree, rd.MESSAGE, role='user') or {}).get('fields', {})
-    return citations.file_names(asked.get('parts'))
+    return {**citations.file_names(asked.get('parts')), **attached_text.served_of(asked.get('parts'), ev.TUREEN)}
 
 
 def regenerate_params(settings, turns, context_id, tool_names=None):
@@ -601,13 +610,32 @@ def counted(connection, model, messages, wire, cancel, seconds=COUNT_SECONDS) ->
 
 
 def attached_kinds(message):
-    """(whether a turn's message attaches images, whether it attaches a PDF), from its parts' media types."""
-    urls = [part for part in (message or {}).get('parts', []) if 'url' in part]
+    """(whether a turn's message attaches images, whether it attaches a PDF), from its parts' media types; a text is
+    neither."""
+    urls = [part for part in (message or {}).get('parts', [])
+            if 'url' in part and not attached_text.is_text_type(part.get('mediaType'))]
     return (any(not is_pdf_type(part.get('mediaType')) for part in urls),
             any(is_pdf_type(part.get('mediaType')) for part in urls))
 
 
 # The context of a turn.
+
+def _attachments(artifacts, served=None) -> dict:
+    """What a user's message holds beside its words, from the rows of its `artifacts`: the `images`, the PDFs
+    (`documents`, each its id and pages) and the `texts` (each its id, the `tokens` it is estimated at and its `served`,
+    where it came from: the row's own, or that of `served`, by its id), those there are."""
+    images, documents, texts = [], [], []
+    for row in artifacts:
+        if attached_text.is_text_type(row.get('media_type')):
+            told = (row.get('served') or (served or {}).get(row['id']) or attached_text.Served())._replace(
+                size=row.get('size') or 0)
+            texts.append({'id': row['id'], 'tokens': attached_text.tokens(told), 'served': told})
+        elif is_pdf_type(row.get('media_type')):
+            documents.append({'id': row['id'], 'pages': row.get('pages')})
+        else:
+            images.append(row['id'])
+    return {key: found for key, found in (('images', images), ('documents', documents), ('texts', texts)) if found}
+
 
 def not_asked_runs(details):
     """The runs that ended before their host was asked. Each closing event with Tureen's metadata says whether
@@ -852,13 +880,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
         added = []
         if role == 'user':
             message = {'role': 'user', 'content': row['content']}
-            images = [artifact['id'] for artifact in row['artifacts'] if not is_pdf_type(artifact.get('media_type'))]
-            documents = [{'id': artifact['id'], 'pages': artifact.get('pages')} for artifact in row['artifacts']
-                         if is_pdf_type(artifact.get('media_type'))]
-            if images:
-                message['images'] = images
-            if documents:
-                message['documents'] = documents
+            message.update(_attachments(row['artifacts']))
         elif role == 'assistant':
             if (ends.get(uid) or {}).get(INTERRUPTED):
                 continue  # cut by an interrupt: kept, never sent, and its calls' results with it
@@ -1217,7 +1239,8 @@ def _unstepped(items):
 
 def transcript(tree, encoded, reply, custom=lambda fields: None) -> list:
     """A run's messages as export writes them: the user's, with their images and apart from them their PDFs
-    (`documents`), each base64 (`encoded`); each reply, made by
+    (`documents`), each base64 (`encoded`), and the texts attached to it (`texts`: each its name, its server, its address
+    as shown and its text); each reply, made by
     `reply(text, thinking, metadata)`, with the model's calls of Tureen's tools and of the playground's; and each
     call's result, a step's (an agent's turn's) in their place. What the engine's own search found is the next reply's
     `retrieval`. A custom event is the message `custom(fields)` makes of it, in its place, or none.
@@ -1272,12 +1295,17 @@ def _transcribed(tree, items, encoded, reply, custom, messages, names, agent) ->
                     fields.get('parts') or () if isinstance(part, dict))
                     if isinstance(source, dict) and is_pdf_type(source.get('mimeType'))
                     and str(source.get('value')).startswith(URL_PREFIX)}
-            given = fields.get('artifacts') or []
+            served = attached_text.served_of(fields.get('parts'), ev.TUREEN)
+            given = [one for one in fields.get('artifacts') or [] if one not in served]
+            texts = [dict(served[one].said, text=attached_text.as_text(base64.b64decode(data)))
+                     for one, data in ((one, encoded(one)) for one in fields.get('artifacts') or [] if one in served)
+                     if data is not None]
             images = [data for data in map(encoded, [one for one in given if one not in pdfs]) if data is not None]
             documents = [data for data in map(encoded, [one for one in given if one in pdfs]) if data is not None]
             messages.append(marked(dict(role='user', content=fields.get('text') or '',
                                         **({'images': images} if images else {}),
-                                        **({'documents': documents} if documents else {}))))
+                                        **({'documents': documents} if documents else {}),
+                                        **({'texts': texts} if texts else {}))))
         elif item['kind'] == rd.MESSAGE:
             ours = (fields.get('metadata') or {}).get(ev.TUREEN) or {}
             metadata = {_LEGACY[key]: copy.deepcopy(value) for key, value in ours.items()
@@ -1614,6 +1642,11 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
         for message in said:
             message.pop('images', None)
     try:
+        for message in said:
+            if 'texts' in message:
+                message['content'] = attached_text.sent(
+                    [(words, text['served']) for text in message.pop('texts')
+                     for words in [_attached_text(context, text['id'])] if words is not None], message.get('content') or '')
         if left_out:
             left_out = _with_texts(context, said, texts, model, cancel)
         for message in said:
@@ -1637,7 +1670,7 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
         return context.fail(_('Stopped'), 'cancelled', metadata=_not_asked() if asking else None)
     # As the window estimated it: over the history it kept, its images among it; its PDFs as they go, each counted by
     # its pages, or by its text where that is what is sent.
-    estimate = estimate_context([dict({key: value for key, value in before.items() if key != 'documents'},
+    estimate = estimate_context([dict({key: value for key, value in before.items() if key not in ('documents', 'texts')},
                                       **{key: after[key] for key in ('content', 'documents') if after.get(key)})
                                  for before, after in zip(kept, said)], wire, retrieval,
                                 connection.capabilities.page_tokens, window.limit, window.source,
@@ -1662,6 +1695,18 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
 
 class Unreadable(ValueError):
     """A PDF of this turn that cannot be read as one, or as text, in words (`sent_files.pdf_pages`, `pdf_text`)."""
+
+
+def _attached_text(context, artifact_id):
+    """A text attached to a message of the context, from the copy kept with it; one of this turn's that is gone fails the
+    run (KeyError), an earlier turn's is None and is left out."""
+    try:
+        return attached_text.as_text(context.read_artifact(artifact_id)[0])
+    except KeyError:
+        if _this_turns(context, artifact_id):
+            raise
+        log.warning('Chat %s: an earlier turn\'s text %s is gone; it is not sent', context.task_id, artifact_id)
+        return None
 
 
 def _with_texts(context, said, texts, model, cancel):
@@ -2266,17 +2311,16 @@ class ChatKind(RunKind):
         tools = self._tool_set(record)
         tools = finding.searching(tools, finding.over(tools, values), chat=True)
         offered = [*(wire.tools or []), *tools.wire_tools()] or None
-        images = [row['id'] for row in files if not is_pdf_type(row['media_type'])]
-        documents = [{'id': row['id'], 'pages': row['pages']} for row in files if is_pdf_type(row['media_type'])]
-        _host, connection, sees, found = check_target(app, target, dataclasses.replace(wire, tools=offered), images, cancel)
+        attached = _attachments(files, attached_text.served_of((reading.message or {}).get('parts'), rec.EXT))
+        _host, connection, sees, found = check_target(app, target, dataclasses.replace(wire, tools=offered),
+                                                      attached.get('images', []), cancel)
         wire, sizes = with_sizes(app, connection, target['model'], found, wire, values, cancel)
         if host_search.NAME in tools.hosted() and connection.model_capabilities(found).web_search:
             offered = [host_search.entry(None, None, host_search.most_searches(values)), *(offered or [])]
         sending = dataclasses.replace(wire, tools=offered, speed=sent_speed(wire.speed, found),
                                       verbosity=sent_verbosity(wire.verbosity, found))
         said = sent_messages(details, None, connection.kind in summaries.JOINED)[0]
-        said.append({'role': 'user', 'content': prompt, **({'images': images} if images else {}),
-                     **({'documents': documents} if documents else {})})
+        said.append({'role': 'user', 'content': prompt, **attached})
         messages = prepare(app, reading, said, sending, None, sees, False, connection, target['model'],
                            reads_documents(connection, found), window_of(connection, found, sending, sizes),
                            self.texts, cancel)[0]

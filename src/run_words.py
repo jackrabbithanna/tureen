@@ -355,7 +355,7 @@ def compact_waits_words() -> str:
 
 
 def compact_files_words() -> str:
-    return _('Pictures and PDFs in the older part are no longer sent to the model.')
+    return _('Pictures, PDFs and attached texts in the older part are no longer sent to the model.')
 
 
 def compact_writer_words(writer: dict) -> str:

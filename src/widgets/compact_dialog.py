@@ -4,7 +4,7 @@ hold and takes the person's words on what to keep.
 It is made with what `sessions/compact` answered to a look (`dryRun`): `figures` and whether the session is `ready`, has
 `nothing` to win, which leaves Compact insensitive and says so, or has a run under way that is asked (`waits`), of which
 nothing is said to be too little: the run goes on working until it takes the asking. A chat's says, where the part to be
-summarised holds pictures or PDFs (`attached`), that they are no longer sent. Where the settings name another model than the
+summarised holds pictures, PDFs or attached texts (`attached`), that they are no longer sent. Where the settings name another model than the
 session's own to write the summary (`writer`, WP-340), it is named, and that the conversation is sent to its host.
 
 Where a summary is in force (`earlier`) there is a choice, Rebuild from the full history (WP-343), made with a second
@@ -42,7 +42,7 @@ def looked(engine: Any, session: str) -> dict:
 
 class CompactDialog(Adw.AlertDialog):
     """See the module. `field` holds the words, `size` says the next request's size, `line` what else there is to say,
-    `files` that pictures and PDFs are no longer sent, `writer` which other model writes the summary; `again` is the choice
+    `files` that pictures, PDFs and texts are no longer sent, `writer` which other model writes the summary; `again` is the choice
     to rebuild, `explained` what it does and `requests` how many it takes."""
 
     def __init__(self, state: str, figures: dict, compact: Callable[..., None], chat: bool = False,

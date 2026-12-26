@@ -16359,8 +16359,8 @@ msgid "The older part of the chat is replaced, in what the model is sent, by a s
 msgstr "Modele gönderilenlerde sohbetin eski bölümünün yerini modelin yazdığı bir özet alır. Sohbetten hiçbir şey kaldırılmaz."
 
 #: src/run_words.py
-msgid "Pictures and PDFs in the older part are no longer sent to the model."
-msgstr "Eski bölümdeki resimler ve PDF’ler artık modele gönderilmez."
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "Eski bölümdeki resimler, PDF’ler ve ekli metinler artık modele gönderilmez."
 
 #: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
@@ -18003,6 +18003,117 @@ msgstr "Kaynaklar ve istemler"
 #: src/widgets/mcp_servers.py
 msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
 msgstr "Ajanların bu sunucunun okunmak üzere sunduklarını açmasına izin verir ve istemlerini ileti yazdığınız yerde sunar. Bir kaynağın veya istemin söyledikleri sunucuya aittir, size değil."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "Bu metin {size} boyutunda ve en fazla {most} eklenebilir."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}, kaynak: {server}, {size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}, kaynak: {server}"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "Bu kaynak hiçbir şey içermiyor."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "Bu kaynak {type}, bu yüzden eklenemez."
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "bilinmeyen türde"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "{name} sunucusu kapalı."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "{name} sunucusu {address} adresini sunmuyor."
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "Sunucudan Ekle"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "Sunucudan"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "Sunucunun sunduklarında ara"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "Sunucu bekleniyor"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "Sunucunun sundukları"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "Önizleme"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "Ekle"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "Araya Ekle"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "ve okunmayan başkaları"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "Sunduklarının hiçbiri bu sözcükleri içermiyor."
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "Bu sunucu okunacak bir şey sunmuyor."
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "Tureen bu adres biçimini okumaz, bu yüzden açılamaz."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "{name} sunucusu şunu dedi: {words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "Bu metin zaten ekli."
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "Metni kaldır"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "Bir iletiyle sunuculardan en fazla {0} ek gönderilebilir."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "{n} parça daha eklenmiyor"
+msgstr[1] "{n} parça daha eklenmiyor"
 
 #: src/mcp/client.py
 #, python-brace-format

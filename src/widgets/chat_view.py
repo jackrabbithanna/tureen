@@ -40,7 +40,6 @@ closes, and one a crash left behind is deleted when the application starts next;
 under the tab's draft id as every draft is.
 """
 from gettext import gettext as _, ngettext
-import base64
 import dataclasses
 import json
 import logging
@@ -50,18 +49,22 @@ from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
 from .. import chat_run, citations, fallbacks, generate_run, pdf_text, run_words
 from ..agent import context as contexts
 from ..artifact_ids import URL_PREFIX
+from ..attached_text import is_text, is_text_type, origin, served_of
+from ..attached_text import tokens as text_tokens
+from ..attached_text import words as text_words
 from ..bubbles import AiBubble
 from ..context import estimate_context
-from ..drafts import DraftController, attach, read_draft, read_image
+from ..drafts import DraftController, as_held, attach, read_draft, read_image
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.connection import ConnectionClosed
 from ..engine.errors import SessionNotFoundError
 from ..history import display_chat_title
+from ..notifications import plain
 from ..providers import ProviderError
 from ..records import RequestSettings, ModelTarget
-from ..sending import check_send, check_target, is_document
+from ..sending import check_send, check_target, is_document, is_image
 from ..sent_files import is_pdf_type
 from ..settings_registry import ASSUMED_CONTEXT, CHAT_AUTOCOMPACT, DEFAULT_NEAR_FULL, NEAR_FULL
 from ..structured import InvalidSchema
@@ -75,6 +78,7 @@ from .compact_dialog import CompactDialog, looked as compact_looked, nothing_wor
 from .compact_undo import CompactUndo, UndoButton
 from .decision_images import load
 from .earlier_versions import EarlierVersions, line_words
+from .server_button import ServerButton
 from .server_question import ServerQuestionCard, server_chosen, server_question
 from .source_views import SourcesView
 from .tool_view import ToolCallsView, tool_renderers
@@ -98,17 +102,28 @@ def _kept_list(value) -> list:
     return value if isinstance(value, list) else []
 
 
-def _pdf_ids(fields) -> set:
-    """The artifacts a user message's parts name as PDFs, by the type each part gives."""
+def _ids_of(fields, is_type) -> set:
+    """The artifacts a user message's parts name of the types `is_type` tells (a PDF's, a text's), by the type each part
+    gives."""
     return {source['value'][len(URL_PREFIX):] for source in (part.get('source') for part in
             fields.get('parts') or () if isinstance(part, dict))
-            if isinstance(source, dict) and is_pdf_type(source.get('mimeType'))
+            if isinstance(source, dict) and is_type(source.get('mimeType'))
             and str(source.get('value')).startswith(URL_PREFIX)}
+
+
+def file_chip(words, icon='x-office-document-symbolic'):
+    """An attachment shown by its kind and `words`: it is not drawn."""
+    chip = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER, css_classes=['card'])
+    chip.append(Gtk.Image(icon_name=icon, margin_start=6, margin_top=6, margin_bottom=6))
+    chip.append(Gtk.Label(label=words, margin_end=6, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=40,
+                          lines=3, ellipsize=Pango.EllipsizeMode.END, tooltip_text=words))
+    return chip
 
 
 def _file_names(attached, images, files):
     """The names of the files of the attachments a message is sent with, by their artifacts' ids: `files` has them by the
-    base64 of each of `images`, where they are known. They stay with the message; no model's host is sent them."""
+    base64 of each of `images`, where they are known; a text's is where it came from. They stay with the message; no
+    model's host is sent a file's name."""
     return {artifact_id: files[image] for (artifact_id, _media), image in zip(attached, images) if files.get(image)}
 
 
@@ -282,15 +297,14 @@ class ChatUserRow(tl.RowWidget):
         self._shown = artifacts
         tl._clear(self.images)
         read, submit = said.get('read'), said.get('submit')
-        # A PDF is shown by its kind alone: it is not drawn.
-        documents = _pdf_ids(fields)
+        # A PDF is shown by its kind alone, and a text by where it came from: neither is drawn.
+        documents, texts = _ids_of(fields, is_pdf_type), served_of(fields.get('parts'), ev.TUREEN)
         for artifact_id in artifacts[1]:
             if artifact_id in documents:
-                chip = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER, css_classes=['card'])
-                chip.append(Gtk.Image(icon_name='x-office-document-symbolic', margin_start=6, margin_top=6,
-                                      margin_bottom=6))
-                chip.append(Gtk.Label(label=_('PDF'), margin_end=6))
-                self.images.append(chip)
+                self.images.append(file_chip(_('PDF')))
+                continue
+            if artifact_id in texts:
+                self.images.append(file_chip(plain(text_words(texts[artifact_id])), 'text-x-generic-symbolic'))
                 continue
             picture = Gtk.Picture(content_fit=Gtk.ContentFit.SCALE_DOWN, can_shrink=True)
             picture.set_size_request(IMAGE_SIDE, IMAGE_SIDE)
@@ -748,6 +762,8 @@ class ChatTab(Gtk.Box):
                                      chat_id=self.strategy.chat_id)
         self.editor.draft = self.draft
         self.editor.estimate = self._estimate
+        # Attach from a Server (WP-367): a chat's message takes attachments.
+        self.from_server = ServerButton(self.chat_input, context.directory, engine) if chat else None
         self.chat_input.entry.connect('changed', self._typed)
         self.chat_input.connect('attachments-ready', lambda *args: self._changed())
         self.chat_input.connect('attachments-pending', lambda *args: self._changed())  # Run Again and Edit off
@@ -1572,15 +1588,14 @@ class ChatTab(Gtk.Box):
         self._changed()
         if not attachments:
             return
-        ids = [artifact_id for artifact_id, _media in attachments]
 
         def read():
             found_images, failed = [], None
             files = {}
             try:
-                for artifact_id in ids:
+                for artifact_id, media in attachments:
                     try:
-                        found_images.append(base64.b64encode(read_image(self.engine, artifact_id)).decode('ascii'))
+                        found_images.append(as_held(read_image(self.engine, artifact_id), media, names.get(artifact_id)))
                         files[found_images[-1]] = names.get(artifact_id, '')
                     except (KeyError, OSError):
                         pass  # one whose file is gone is left out, as a turn given back leaves it
@@ -1957,12 +1972,14 @@ class ChatTab(Gtk.Box):
         settings = chat_run.settings_from_record(record) if record else None
         target = record.get('target') or {}
         host = self._host_of(record)
-        question, images, replies, thinking = None, [], [], ''
+        question, images, texts, replies, thinking = None, [], [], [], ''
         for _s, item in _items(reader):
             fields = item.fields
             if item.kind == rd.MESSAGE and fields.get('role') == 'user':
                 if question is None:
-                    question, images = fields.get('text') or '', list(fields.get('artifacts') or ())
+                    question, served = fields.get('text') or '', served_of(fields.get('parts'), ev.TUREEN)
+                    images = [each for each in fields.get('artifacts') or () if each not in served]
+                    texts = [plain(text_words(each)) for each in served.values()]
             elif item.kind == rd.REASONING:
                 thinking += fields.get('text') or ''
             elif item.kind == rd.MESSAGE and fields.get('role') == 'assistant' and (fields.get('text') or thinking):
@@ -1976,7 +1993,8 @@ class ChatTab(Gtk.Box):
             replies.append({'text': '', 'thinking': thinking, 'metadata': {
                 'status': 'stopped' if state == rd.CANCELLED else 'failed',
                 **({'error': error} if error and state == rd.FAILED else {})}})
-        return {'taskId': reader.task_id, 'question': question or '', 'images': images, 'replies': replies,
+        return {'taskId': reader.task_id, 'question': question or '', 'images': images,
+                'texts': texts, 'replies': replies,
                 'model': target.get('model'), 'host': host[0] if host else None,
                 'format': settings.wire.format if settings else None,
                 'show_stats': settings.view.show_stats if settings else True}
@@ -2279,9 +2297,10 @@ class ChatTab(Gtk.Box):
 
     @staticmethod
     def _asked_images(reader):
-        """Whether a turn of the run attached an image: a PDF is no image."""
+        """Whether a turn of the run attached an image: a PDF is no image, nor is a text."""
         return any(item.kind == rd.MESSAGE and item.fields.get('role') == 'user'
-                   and set(item.fields.get('artifacts') or ()) - _pdf_ids(item.fields)
+                   and set(item.fields.get('artifacts') or ())
+                   - _ids_of(item.fields, lambda media: is_pdf_type(media) or is_text_type(media))
                    for _s, item in _items(reader))
 
     def _give_back_left(self):
@@ -2311,14 +2330,15 @@ class ChatTab(Gtk.Box):
         error = reader.root.fields.get('error')
         if error and reader.root.fields.get('code') != 'cancelled' and not quiet:
             self.error = error
-        prompt, attachments, _uids = chat_run.turn_of(reader.tree())
-        ids = [artifact_id for artifact_id, _media in attachments]
+        tree = reader.tree()
+        prompt, attachments, _uids = chat_run.turn_of(tree)
+        names = chat_run.names_of(tree)
 
         def read():
             images = []
-            for artifact_id in ids:
+            for artifact_id, media in attachments:
                 try:
-                    images.append(base64.b64encode(read_image(self.engine, artifact_id)).decode('ascii'))
+                    images.append(as_held(read_image(self.engine, artifact_id), media, names.get(artifact_id)))
                 except (KeyError, OSError):
                     pass  # one whose file is gone is left out
             GLib.idle_add(given, images)
@@ -2397,7 +2417,7 @@ class ChatTab(Gtk.Box):
         owner, revision, pages = draft.id if edit is None else None, draft.revision, self.chat_input.document_pages()
         trees = [reader.tree() for reader in found[0]] if found is not None else None
         tool_names = self.options_panel.tool_names()
-        wire = self._with_tureens(settings.wire)
+        wire, files = self._with_tureens(settings.wire), self.chat_input.document_names()
         latest, size = self._measured(prompt, wire, images, pages)
         self._counting = True
         self._counted_at = self._draft_state()
@@ -2411,11 +2431,12 @@ class ChatTab(Gtk.Box):
         def call():
             draft.settle()
             attached = attach(engine, images, session, owner, pages) if images else []
+            names = _file_names(attached, images, files)
             if trees is not None:
-                params = chat_run.edit_params(settings, trees, prompt, attached, session, tool_names=tool_names)
+                params = chat_run.edit_params(settings, trees, prompt, attached, session, tool_names=tool_names, names=names)
             else:
                 params = chat_run.send_params(settings, prompt, attached, session, draft=(owner, revision),
-                                              tool_names=tool_names or None)
+                                              tool_names=tool_names or None, names=names)
             return engine.count_tokens(params)['tokens']
 
         def answered(tokens, error):
@@ -2461,13 +2482,13 @@ class ChatTab(Gtk.Box):
         """(a prompt as a message to be measured, what `estimate_context` measures it and the chat with). A PDF (`images`
         holds it beside the images) is counted by its pages (`pages`, by its base64; the history's as they were stored)
         at the host's type's figure; where the model reads none, by its text once the composer knows it, and until then,
-        as the history's, at `pdf_text.PAGE_TOKENS` a page."""
+        as the history's, at `pdf_text.PAGE_TOKENS` a page. A text a server gave is counted by its length."""
         if not images and self.mode == 'chat':
-            # The meter, as the draft is written: its PDFs counted as soon as they are attached.
-            images = [image for image in self.chat_input.restored_images if is_document(image)]
+            # The meter, as the draft is written: its PDFs and texts counted as soon as they are attached.
+            images = [image for image in self.chat_input.restored_images if not is_image(image)]
             pages = self.chat_input.document_pages() if images else pages
         latest = dict(role='user', content=prompt)
-        pictures = [image for image in images if not is_document(image)]
+        pictures = [image for image in images if is_image(image)]
         if pictures:
             latest['images'] = pictures
         tokens = self.chat_input.document_tokens()
@@ -2475,6 +2496,9 @@ class ChatTab(Gtk.Box):
                      if is_document(image)]
         if documents:
             latest['documents'] = documents
+        texts = [{'tokens': text_tokens(origin(image))} for image in images if isinstance(image, str) and is_text(image)]
+        if texts:
+            latest['texts'] = texts
         figure = (self.context.directory.capabilities(self.options_panel.get_selected_host()).page_tokens
                   if self.chat_input.document_support else pdf_text.PAGE_TOKENS)
         # The model's context, which it warns against, as the engine's own estimate has it. None is assumed while the
@@ -2489,7 +2513,7 @@ class ChatTab(Gtk.Box):
         """The messages the chat's next request holds, as the estimate counts them. On a worker."""
         return [dict(role=message['role'], content=message['content'], thinking=message.get('thinking', ''),
                      tool_calls=message.get('toolCalls'), images=message.get('images', []),
-                     documents=message.get('documents', []))
+                     documents=message.get('documents', []), texts=message.get('texts', []))
                 for message in self.engine.session_context({'contextId': session})['messages']]
 
     def _estimate_now(self, prompt, wire, expand=False, images=(), pages=None):
@@ -2825,6 +2849,8 @@ class ChatTab(Gtk.Box):
         self.editor.close()
         self._sizes_heard()
         self._assumed_heard()
+        if self.from_server is not None:
+            self.from_server.close()
         self._close_dialogs()
         if self.sending is not None:
             self.sending.cancel.cancel()

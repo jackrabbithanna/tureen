@@ -566,8 +566,10 @@ def _rendered(items) -> list:
         content = message.get('content') or ''
         images = len(message.get('images') or ())
         documents = len(message.get('documents') or ())
+        texts = len(message.get('texts') or ())
         shown = (f' [{images} image(s), not shown]' if images else '') + \
-            (f' [{documents} PDF(s), not shown]' if documents else '')
+            (f' [{documents} PDF(s), not shown]' if documents else '') + \
+            (f' [{texts} attached text(s), not shown]' if texts else '')
         if message['role'] == 'user':
             made.append(f'Note from Tureen: {content}{shown}' if message.get(NOTE) else f'User: {content}{shown}')
         elif message['role'] == 'tool':

@@ -812,8 +812,8 @@ def _compact(arguments, service, session: dict) -> int:
 
 
 def look_lines(look: dict) -> list:
-    """What `sessions/compact`'s look says besides the next request's size, as the window's dialog does: that pictures and
-    PDFs are no longer sent, which other model writes, and about how many requests a rebuild takes."""
+    """What `sessions/compact`'s look says besides the next request's size, as the window's dialog does: that pictures,
+    PDFs and attached texts are no longer sent, which other model writes, and about how many requests a rebuild takes."""
     return [*([run_words.compact_files_words()] if look.get('attached') is True else []),
             *([run_words.compact_writer_words(look['writer'])] if look.get('writer') else []),
             *([run_words.compact_requests_words(look['requests'])] if look.get('requests') else [])]

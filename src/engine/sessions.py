@@ -204,10 +204,25 @@ class SessionCalls(own.Part):
         if row is None:
             self.artifact_store.remove_files([file.id])
             raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
-        with self._lock:
-            self._exports.add(row['id'])
-        self.later(EXPORT_SECONDS, lambda: self._drop_export(row['id']))
+        self._let_go_once_read(row['id'])
         return self._out({'artifactId': row['id'], 'mediaType': media_type, 'size': row['size']})
+
+    def _let_go_once_read(self, artifact_id):
+        with self._lock:
+            self._exports.add(artifact_id)
+        self.later(EXPORT_SECONDS, lambda: self._drop_export(artifact_id))
+
+    def _for_a_reader(self, data, media_type):
+        """Bytes stored as an artifact no session and no run takes, for the client that asked to read (`artifacts/read`),
+        let go as an export's text is; its id."""
+        file = self.artifact_store.write(data, media_type)
+        try:
+            row = self.write(lambda: self.artifact_store.add(file))
+        except BaseException:
+            self.artifact_store.remove_files([file.id])
+            raise
+        self._let_go_once_read(row['id'])
+        return row['id']
 
     def _drop_export(self, artifact_id):
         """Remove an export's text, unless it is gone already."""

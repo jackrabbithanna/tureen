@@ -16617,8 +16617,8 @@ msgid "The older part of the chat is replaced, in what the model is sent, by a s
 msgstr "يُستبدل الجزء الأقدم من الدردشة، فيما يُرسل إلى النموذج، بملخص يكتبه النموذج. لا يُزال شيء من الدردشة."
 
 #: src/run_words.py
-msgid "Pictures and PDFs in the older part are no longer sent to the model."
-msgstr "لن تُرسل الصور وملفات PDF الموجودة في الجزء الأقدم إلى النموذج بعد الآن."
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "لن تُرسل الصور وملفات PDF والنصوص المرفقة الموجودة في الجزء الأقدم إلى النموذج بعد الآن."
 
 #: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
@@ -18333,6 +18333,121 @@ msgstr "الموارد والمطالبات"
 #: src/widgets/mcp_servers.py
 msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
 msgstr "السماح للوكلاء بفتح ما يتيحه هذا الخادم للقراءة، وعرض مطالباته حيث تكتب رسالة. ما يقوله مورد أو مطالبة هو كلام الخادم، لا كلامك."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "حجم هذا النص {size}، ويمكن إرفاق {most} على الأكثر."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}، من {server}، {size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}، من {server}"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "هذا المورد فارغ."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "هذا المورد {type}، ولا يمكن إرفاقه."
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "من نوع غير معروف"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "الخادم {name} متوقف."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "لا يتيح الخادم {name} العنوان {address}."
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "إرفاق من خادم"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "من خادم"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "البحث فيما يتيحه الخادم"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "في انتظار الخادم"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "ما يتيحه الخادم"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "معاينة"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "إرفاق"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "إدراج"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "والمزيد، مما لم يُقرأ"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "لا شيء مما يتيحه يحتوي على هذه الكلمات."
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "لا يتيح هذا الخادم شيئًا للقراءة."
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "لا يقرأ Tureen هذا الشكل من العناوين، لذلك لا يمكن فتحه."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "قال الخادم {name}: {words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "هذا النص مرفق بالفعل."
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "إزالة النص"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "يمكن أن تصحب الرسالة الواحدة {0} مرفقات من الخوادم على الأكثر."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "لا أجزاء أخرى غير مرفقة"
+msgstr[1] "جزء واحد آخر غير مرفق"
+msgstr[2] "جزءان آخران غير مرفقين"
+msgstr[3] "{n} أجزاء أخرى غير مرفقة"
+msgstr[4] "{n} جزءًا آخر غير مرفق"
+msgstr[5] "{n} جزء آخر غير مرفق"
 
 #: src/mcp/client.py
 #, python-brace-format

@@ -245,7 +245,7 @@ class ChatTests(Command, CompactChatCase):
         status, out, err = self.tureen(session, out=Terminal())
         self.assertEqual((status, err), (statuses.OK, STEP))
         said = ' '.join(out.split())  # a terminal's lines are broken to its width
-        self.assertIn('Pictures and PDFs in the older part are no longer sent to the model.', said)
+        self.assertIn('Pictures, PDFs and attached texts in the older part are no longer sent to the model.', said)
         self.assertIn(' '.join(run_words.summary_words(self.newest(session)).split()), said)
         self.assertEqual(self.next(session, settings=self.reading('reader'))[1][0], user(note()))
 

@@ -315,15 +315,17 @@ def pages(message: Any) -> int:
 
 def estimate(messages: Iterable[dict], tools: Optional[list] = None, page_tokens: int = 0) -> int:
     """The tokens a request of `messages` (as a host is sent them) and `tools` (their definitions) is reckoned to
-    hold, rounded up; each page of a PDF at `page_tokens`, the host's type's figure."""
+    hold, rounded up; each page of a PDF at `page_tokens`, the host's type's figure, and each attached text not yet in the
+    words (`texts`, `attached_text`) at its own."""
     total = 0
     for message in messages:
         images = message.get('images') if isinstance(message, dict) else None
-        text = ({key: value for key, value in message.items() if key not in ('images', 'documents')}
+        text = ({key: value for key, value in message.items() if key not in ('images', 'documents', 'texts')}
                 if isinstance(message, dict) else message)
         total += estimate_tokens(json.dumps(text, ensure_ascii=False, default=str)) + FRAME_TOKENS
         total += IMAGE_TOKENS * (len(images) if isinstance(images, list) else 0)
         total += page_tokens * pages(message)
+        total += sum(each['tokens'] for each in (message.get('texts') or () if isinstance(message, dict) else ()))
     if tools:
         total += estimate_tokens(json.dumps(tools, ensure_ascii=False, default=str))
     return total

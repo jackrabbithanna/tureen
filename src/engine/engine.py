@@ -2061,7 +2061,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         `dryRun` writes nothing, starts nothing, hands a run nothing and asks no model: it answers what the call would,
         `ready` in place of `started`, with the figures always, also while a run is under way (`waits`: reckoned from the
         run's last measured request and what its log holds since); and `attached` where the part to be summarised holds
-        pictures or PDFs, which are no longer sent once it is; and `writer`, the model that is to write the summary, where that
+        pictures, PDFs or attached texts, which are no longer sent once it is; and `writer`, the model that is to write the summary, where that
         is one the settings name and not the session's own; and `earlier` where a summary is in force that the session can be
         rebuilt without.
 

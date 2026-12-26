@@ -16109,8 +16109,8 @@ msgid "The older part of the chat is replaced, in what the model is sent, by a s
 msgstr "在发送给模型的内容中，聊天的较早部分会由模型撰写的总结代替。聊天中不会移除任何内容。"
 
 #: src/run_words.py
-msgid "Pictures and PDFs in the older part are no longer sent to the model."
-msgstr "较早部分中的图片和 PDF 不再发送给模型。"
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "较早部分中的图片、PDF 和附加的文本不再发送给模型。"
 
 #: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
@@ -17735,6 +17735,116 @@ msgstr "资源和提示词"
 #: src/widgets/mcp_servers.py
 msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
 msgstr "允许智能体打开此服务器提供阅读的内容，并在您撰写消息的地方提供它的提示词。资源或提示词所说的内容属于服务器，而不是您。"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "此文本为 {size}，最多可附加 {most}。"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}，来自 {server}，{size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}，来自 {server}"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "此资源没有任何内容。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "此资源是 {type}，无法附加。"
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "未知类型"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "服务器 {name} 已关闭。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "服务器 {name} 不提供 {address}。"
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "从服务器附加"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "来自服务器"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "搜索服务器提供的内容"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "正在等待服务器"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "服务器提供的内容"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "预览"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "附加"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "插入"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "还有更多未读取"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "它提供的内容中没有包含这些词的。"
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "此服务器没有提供可读取的内容。"
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "Tureen 无法读取这种形式的地址，因此无法打开。"
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "服务器 {name} 说：{words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "此文本已附加。"
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "移除文本"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "一条消息最多可附带 {0} 个来自服务器的附件。"
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "另有 {n} 个部分未附加"
 
 #: src/mcp/client.py
 #, python-brace-format

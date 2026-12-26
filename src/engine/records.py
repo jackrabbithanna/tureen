@@ -261,9 +261,11 @@ def raw_part(data: bytes, media_type: Optional[str] = None, filename=None) -> di
                                  'filename': filename}))
 
 
-def url_part(url: str, media_type=None, filename=None) -> dict:
-    """A part by URL; stored bytes are `tureen:artifact/<id>`."""
-    return check('Part', _clean({'url': url, 'mediaType': media_type, 'filename': filename}))
+def url_part(url: str, media_type=None, filename=None, served: Optional[dict] = None) -> dict:
+    """A part by URL; stored bytes are `tureen:artifact/<id>`. `served`, of a text an outside MCP server gave
+    (`attached_text`): its `server`, its `address` and its `size`, under `EXT`."""
+    return check('Part', _clean({'url': url, 'mediaType': media_type, 'filename': filename,
+                                 'metadata': {EXT: served} if served else None}))
 
 
 def data_part(data: Any, media_type=None) -> dict:
@@ -485,8 +487,20 @@ def media_kind(media_type: Optional[str]) -> str:
     return major if major in ('image', 'audio', 'video') else 'document'
 
 
+SERVED = {'server': str, 'address': str, 'size': int}
+
+
+def _served(told: Any) -> dict:
+    """Where a text part came from, of the metadata `told` under Tureen's key: `SERVED`'s, each of its type."""
+    return {key: told[key] for key, kind in SERVED.items() if type(told.get(key)) is kind} if isinstance(told, dict) else {}
+
+
 def _part_metadata(part):
-    return {'filename': part['filename']} if 'filename' in part else None
+    made: dict = {'filename': part['filename']} if 'filename' in part else {}
+    served = _served((part.get('metadata') or {}).get(EXT))
+    if served:
+        made[ev.TUREEN] = served
+    return made or None
 
 
 def agui_part(part: dict, store: Optional[Callable[[dict], str]] = None) -> Optional[dict]:
@@ -522,7 +536,8 @@ def a2a_part(content: dict) -> dict:
     source, metadata = content['source'], content.get('metadata')
     filename = metadata.get('filename') if isinstance(metadata, dict) else None
     if source['type'] == 'url':
-        return url_part(source['value'], source.get('mimeType'), filename)
+        return url_part(source['value'], source.get('mimeType'), filename,
+                        _served(metadata.get(ev.TUREEN)) if isinstance(metadata, dict) else None)
     if source['type'] == 'data':
         return check('Part', _clean({'raw': source['value'], 'mediaType': source['mimeType'], 'filename': filename}))
     raise InvalidRecord("A provider's file handle has no A2A part")

@@ -84,6 +84,9 @@ SKILLSMP_SECONDS = 45.0
 # A sign-in's start finds everything within `mcp.sign_in.FIND_SECONDS`, and a sign-out asks the sign-in server for ten
 # seconds at most; the keyring's prompt may come before either.
 SIGN_IN_SECONDS = KEYRING_SECONDS + 30.0
+# What a server offers is listed or read within the server's own times, which a person may set long (an hour for a call):
+# the engine ends it by those, and whoever waits gives it up (`cancel_search`).
+SERVER_READ_SECONDS = 2 * 3600.0
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
             'sessions/countTokens': HOST_CALL_SECONDS,
@@ -101,6 +104,7 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'documents/delete': LIBRARY_WRITE_SECONDS, 'indexes/delete': LIBRARY_WRITE_SECONDS,
             'documents/extract': LIBRARY_WRITE_SECONDS, HTTP_TOKEN: KEYRING_SECONDS, NEW_HTTP_TOKEN: KEYRING_SECONDS,
             'servers/add': KEYRING_SECONDS, 'servers/update': KEYRING_SECONDS, 'servers/remove': KEYRING_SECONDS,
+            'servers/resources': SERVER_READ_SECONDS, 'servers/readResource': SERVER_READ_SECONDS,
             'servers/signIn': SIGN_IN_SECONDS, 'servers/signOut': SIGN_IN_SECONDS,
             'changes/revert': REVERT_SECONDS, 'workspace/export': EXPORT_SECONDS,
             'settings/confirmImport': CONFIRM_IMPORT_SECONDS, 'skills/remove': REMOVE_SKILL_SECONDS,
@@ -140,7 +144,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'skillsmp_status', 'set_skillsmp_token', 'search_skillsmp',
             # On outside MCP servers.
             'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server', 'test_server',
-            'accept_server_tools', 'set_server_tool', 'server_log', 'sign_in_server', 'give_up_sign_in', 'sign_out_server',
+            'accept_server_tools', 'set_server_tool', 'server_log', 'list_server_resources',
+            'read_server_resource', 'sign_in_server', 'give_up_sign_in', 'sign_out_server',
             # On the folders granted to the agent.
             'list_folders', 'add_folder', 'update_folder', 'remove_folder', 'workspace_files', 'export_workspace',
             # On what the file tools changed.
@@ -603,6 +608,12 @@ class EngineClient:
 
     def server_log(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('servers/log', params, timeout)
+
+    def list_server_resources(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/resources', params or {}, timeout)
+
+    def read_server_resource(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/readResource', params, timeout)
 
     def sign_in_server(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('servers/signIn', params, timeout)

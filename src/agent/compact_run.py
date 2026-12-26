@@ -603,8 +603,9 @@ def _own(record: dict, look: Look) -> Optional[dict]:
 
 
 def _attached(cut) -> bool:
-    """Whether the older part of `cut` holds pictures or PDFs."""
-    return cut is not None and any(item.message.get(key) for item in cut.older for key in ('images', 'documents'))
+    """Whether the older part of `cut` holds pictures, PDFs or attached texts."""
+    return cut is not None and any(item.message.get(key) for item in cut.older
+                                   for key in ('images', 'documents', 'texts'))
 
 
 def _early(whole: summaries.Whole) -> summaries.Whole:

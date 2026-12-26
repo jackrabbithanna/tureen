@@ -206,7 +206,7 @@ OWN_ACCESS = {
     'servers/list': READ, 'servers/get': READ, 'servers/add': WINDOW, 'servers/update': WINDOW,
     'servers/remove': WINDOW, 'servers/accept': WINDOW, 'servers/setTool': WINDOW,
     # A test starts the program it is given; a server's log may hold what it was given: the window's alone too.
-    'servers/test': WINDOW, 'servers/log': WINDOW,
+    'servers/test': WINDOW, 'servers/log': WINDOW, 'servers/resources': WINDOW, 'servers/readResource': WINDOW,
     # Only a person at the window signs in to a server, and out of it (WP-358).
     'servers/signIn': WINDOW, 'servers/giveUpSignIn': WINDOW, 'servers/signOut': WINDOW,
     # The folders granted to the agent: anyone may read the list; only the window may change it.
@@ -237,6 +237,7 @@ def own_methods(engine) -> list:
              'documents/media': engine._document_media, 'documents/discard': engine._discard_preview,
              'documents/import': engine._import, 'documents/saveWeb': engine._save_web,
              'collections/search': engine._search, 'indexes/check': engine._check,
+             'servers/resources': engine._list_resources, 'servers/readResource': engine._read_resource,
              'collections/cancelSearch': engine._cancel_search, 'sessions/update': engine.update_session,
              'roles/set': engine.set_role,
              'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,
@@ -246,8 +247,8 @@ def own_methods(engine) -> list:
              'skills/discard': engine._discard_skills}
     made = [Method(method, OWN_ACCESS[method], _own(engine, name)) for method, name in own.CALLS.items()
             if method not in owned]
-    # An upload, a preview and a named search are their connection's: only it may use them, and they are dropped
-    # when it closes (`EngineService.attached`). A role's binding and the allowed models for every session are the
+    # An upload, a preview, a named search and a named read of a server are their connection's: only it may use them,
+    # and they are dropped when it closes (`EngineService.attached`). A role's binding and the allowed models for every session are the
     # window's to set, a session's own (and its settings) a window's or, for a command's session, a command's: the
     # call is told who asks. A recipe is checked for the profile
     # its run would have from the caller.

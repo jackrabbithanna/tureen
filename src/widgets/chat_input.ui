@@ -183,6 +183,13 @@
           </object>
         </child>
         <child>
+          <object class="GtkButton" id="server_button">
+            <property name="icon-name">network-server-symbolic</property>
+            <property name="tooltip-text" translatable="yes">Attach from a Server</property>
+            <property name="visible">False</property>
+          </object>
+        </child>
+        <child>
           <object class="GtkLabel" id="image_label">
             <property name="label" translatable="yes">No image selected</property>
             <style>

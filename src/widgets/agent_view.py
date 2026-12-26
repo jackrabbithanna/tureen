@@ -113,6 +113,7 @@ from .compact_dialog import CompactDialog, looked as compact_looked
 from .compact_undo import CompactUndo
 from .plan_comment_list import HELD, NEXT, RUN, PlanComments
 from .plan_page import PlanPage
+from .server_button import ServerButton
 from .skill_completion import SkillCompletion
 from .skills_page import SkillsPage
 from .approval_card import ApprovalRow, check_mark_words, tool_state
@@ -1217,6 +1218,13 @@ class AgentTab(Gtk.Box):
                                       css_classes=['destructive-action'])
         self.stop_button.connect('clicked', lambda *args: self.stop())
         self.task_row = self.chat_input.send_button.get_parent()
+        # Attach from a Server (WP-367): the message takes no attachment, so the name and address of what is chosen are written
+        # into it, for the agent to open.
+        attaching = self.chat_input.attach_button.get_parent()
+        attaching.remove(self.chat_input.server_button)
+        self.chat_input.server_button.set_valign(Gtk.Align.END)
+        self.task_row.append(self.chat_input.server_button)
+        self.from_server = ServerButton(self.chat_input, context.directory, engine, inserts=True)
         self.task_row.append(self.run_button)
         self.task_row.append(self.stop_button)
         # The button that folds the lower half to one line and opens it again (WP-269), first in the agent's row (in
@@ -3956,6 +3964,7 @@ class AgentTab(Gtk.Box):
         for heard in self._skills_heard:
             heard()
         self._skills_heard = []
+        self.from_server.close()
         self.skills_page.close()
         self.guards.close()
         self.folders.close()

@@ -99,6 +99,7 @@ src/flatpak.py
 src/mcp_import.py
 src/mcp_servers.py
 src/search_provider.py
+src/attached_text.py
 src/pdf_text.py
 src/sent_files.py
 src/open_files.py
@@ -235,7 +236,9 @@ src/widgets/answering.py
 src/widgets/approval_card.py
 src/widgets/reverting.py
 src/widgets/role_picker.py
+src/widgets/server_button.py
 src/widgets/server_question.py
+src/widgets/server_resources.py
 src/widgets/earlier_versions.py
 src/widgets/import_confirm.py
 src/widgets/session_guards.py

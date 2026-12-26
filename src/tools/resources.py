@@ -28,7 +28,7 @@ import logging
 import threading
 import time
 from gettext import gettext as _
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from ..knowledge import image_mime
 from ..mcp import addresses, client
@@ -50,6 +50,63 @@ STOPPED = 'The reading was stopped.'
 
 class _Failed(Exception):
     """The call cannot be done: the words are the model's."""
+
+
+class Entry(NamedTuple):
+    """One entry of a server's list as it is shown, to a model or to a person: cleaned as outside text, its `address` (a
+    resource's, or a template's own form) without a sign-in, which `hidden` says it has. `blanks` are a template's, None for
+    a form Tureen does not read, and for a resource."""
+    name: str
+    address: str
+    template: bool
+    blanks: Optional[list]
+    hidden: bool
+    media: str
+    description: str
+
+
+def entry_of(given: dict, address: str) -> Entry:
+    """An entry as a server gave it, `address` the name of its field that holds it: `uri`, or `uriTemplate`."""
+    hidden = addresses.split(given[address])
+
+    def said(key: str, most: int) -> str:
+        return _said(_text(hidden.out_of(given[key])), most) if isinstance(given.get(key), str) else ''
+    template = address == 'uriTemplate'
+    blanks = addresses.blanks(given[address]) if template and '{' not in hidden.secret else None
+    return Entry(said('title', LINE_SAID) or said('name', LINE_SAID), _text(hidden.shown), template,
+                 None if blanks is None else [_text(blank) for blank in blanks], bool(hidden.secret),
+                 said('mimeType', LINE_SAID), said('description', DESCRIBED))
+
+
+def entries_of(found: client.Listed, templates: client.Listed, words: list) -> list:
+    """The entries of a server's two lists, resources first, that hold each of `words` in their name, address or
+    description, their case aside."""
+    entries = [entry_of(entry, 'uri') for entry in found.entries]
+    entries += [entry_of(entry, 'uriTemplate') for entry in templates.entries]
+    return [entry for entry in entries if all(
+        any(word.casefold() in text.casefold() for text in (entry.name, entry.address, entry.description))
+        for word in words)]
+
+
+def listed_address(outside, row: dict, address: str, stop: threading.Event) -> Optional[str]:
+    """The server's own address of the one shown as `address`, where its list holds it or a template of its list makes it;
+    else None. The server is asked for its lists alone, and only where they are not fresh."""
+    listed = [entry['uri'] for entry in outside.resources(row, stop).entries]
+    found = address if address in listed else next(
+        (own for own in listed if _text(addresses.split(own).shown) == address), None)
+    if found is not None or len(address) > client.ADDRESS_MOST:
+        return found
+    made = (addresses.made_whole(entry['uriTemplate'], address)
+            for entry in outside.resource_templates(row, stop).entries)
+    return next((own for own in made if own is not None), None)
+
+
+def body_of(part: dict) -> Optional[bytes]:
+    """The bytes of a part of a resource, or None for one that gives none."""
+    try:
+        return base64.b64decode(part['blob'], validate=True) if isinstance(part.get('blob'), str) else None
+    except (binascii.Error, ValueError):
+        return None
 
 
 def _name(row: dict) -> str:
@@ -148,13 +205,8 @@ class ReadResource(Tool):
     def _list(self, row: dict, args: dict, ctx: ToolContext, stop: threading.Event) -> ToolResult:
         name = _name(row)
         found, templates = self.outside.resources(row, stop), self.outside.resource_templates(row, stop)
-        entries = [self._entry(entry, 'uri') for entry in found.entries]
-        entries += [self._entry(entry, 'uriTemplate') for entry in templates.entries]
         words = str(args.get('query') or '').split()
-        if words:
-            entries = [entry for entry in entries if all(
-                any(word.casefold() in str(entry.get(key, '')).casefold() for key in ('name', 'uri', 'template',
-                                                                                    'description')) for word in words)]
+        entries = [self._entry(entry) for entry in entries_of(found, templates, words)]
         count, offset = len(entries), args.get('offset', 0)
         cut = found.cut or templates.cut
         more = ' and more, which were not read' if cut else ''
@@ -182,26 +234,16 @@ class ReadResource(Tool):
         return ToolResult(structured=made(listed), summary=summary)
 
     @staticmethod
-    def _entry(entry: dict, address: str) -> dict:
+    def _entry(entry: Entry) -> dict:
         """One entry of a list as a model reads it: a resource by its `uri`, a template by its `template` and `blanks`."""
-        hidden = addresses.split(entry[address])
-
-        def said(key: str, most: int) -> str:
-            return _said(_text(hidden.out_of(entry[key])), most) if isinstance(entry.get(key), str) else ''
-        made: dict = {'name': said('title', LINE_SAID) or said('name', LINE_SAID)}
-        if address == 'uri':
-            made['uri'] = _text(hidden.shown)
-        else:
-            made['template'] = _text(hidden.shown)
-            blanks = None if '{' in hidden.secret else addresses.blanks(entry[address])
-            if blanks is None:
-                made['note'] = 'its addresses cannot be opened: Tureen does not read this form of template'
-            else:
-                made['blanks'] = [_text(blank) for blank in blanks]
-        if hidden.secret:
+        made: dict = {'name': entry.name, 'template' if entry.template else 'uri': entry.address}
+        if entry.blanks is not None:
+            made['blanks'] = entry.blanks
+        elif entry.template:
+            made['note'] = 'its addresses cannot be opened: Tureen does not read this form of template'
+        if entry.hidden:
             made['note'] = f'{made["note"]} {addresses.NOT_SHOWN}' if 'note' in made else addresses.NOT_SHOWN
-        for key, most in (('mimeType', LINE_SAID), ('description', DESCRIBED)):
-            words = said(key, most)
+        for key, words in (('mimeType', entry.media), ('description', entry.description)):
             if words:
                 made[key] = words
         return made
@@ -239,13 +281,7 @@ class ReadResource(Tool):
                 uri = named.get('uri') if isinstance(named, dict) else None
                 if isinstance(uri, str) and len(uri) <= client.ADDRESS_MOST and shown(uri) == address:
                     return uri
-        listed = [entry['uri'] for entry in self.outside.resources(row, stop).entries]
-        found = address if address in listed else next((own for own in listed if shown(own) == address), None)
-        if found is not None or len(address) > client.ADDRESS_MOST:
-            return found
-        made = (addresses.made_whole(entry['uriTemplate'], address)
-                for entry in self.outside.resource_templates(row, stop).entries)
-        return next((own for own in made if own is not None), None)
+        return listed_address(self.outside, row, address, stop)
 
     def _given(self, row: dict, asked: str, parts: list, ctx: ToolContext) -> ToolResult:
         """What a model reads of a resource's parts, in their order: the first `PARTS_MOST`, fewer
@@ -270,7 +306,7 @@ class ReadResource(Tool):
             if isinstance(part.get('text'), str):
                 blocks.append(self._as_text(head, part['text'], name, room, ctx, handles, content))
                 continue
-            body = self._body(part)
+            body = body_of(part)
             kind = image_mime(body) if body is not None and (not media or media.lower().startswith('image/')) else None
             handle = _stored(ctx.store_artifact, 'image', data=body, media_type=kind) if kind is not None else None
             if kind is None or body is None or ctx.store_artifact is not None and handle is None:
@@ -298,13 +334,6 @@ class ReadResource(Tool):
                           facts={IMAGE_SHOWN: False} if unseen else None)
 
     @staticmethod
-    def _body(part: dict) -> Optional[bytes]:
-        try:
-            return base64.b64decode(part['blob'], validate=True) if isinstance(part.get('blob'), str) else None
-        except (binascii.Error, ValueError):
-            return None
-
-    @staticmethod
     def _as_text(head: str, text: str, server: str, room: int, ctx: ToolContext, handles: list, content: list) -> str:
         """A text: stored whole, its first part given, and how to read on."""
         handle = _stored(ctx.store_artifact, 'text', text=text) if text else None
@@ -328,4 +357,4 @@ def resource_tools(outside, runs) -> list:
     return [ReadResource(outside, runs)]
 
 
-__all__ = ['ReadResource', 'resource_tools']
+__all__ = ['Entry', 'LISTED_MOST', 'ReadResource', 'body_of', 'entries_of', 'listed_address', 'resource_tools']

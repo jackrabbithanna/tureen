@@ -17839,7 +17839,7 @@ msgid "The older part of the chat is replaced, in what the model is sent, by a s
 msgstr ""
 
 #: src/run_words.py
-msgid "Pictures and PDFs in the older part are no longer sent to the model."
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
 msgstr ""
 
 #: src/run_words.py
@@ -19513,6 +19513,117 @@ msgstr ""
 #: src/widgets/mcp_servers.py
 msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
 msgstr ""
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr ""
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr ""
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr ""
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr ""
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr ""
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr ""
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr ""
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr ""
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr ""
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr ""
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr ""
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr ""
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr ""
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr ""
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr ""
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr ""
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr ""
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr ""
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr ""
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr ""
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr ""
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr ""
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr ""
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr ""
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/mcp/client.py
 #, python-brace-format

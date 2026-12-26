@@ -11,6 +11,7 @@ to its end, each blank taking at least one character; the `?` of the second form
 other form fits nothing."""
 import re
 from typing import NamedTuple, Optional
+from urllib.parse import quote
 
 # What stands beside an address shown without its sign-in.
 NOT_SHOWN = '(sign-in part not shown)'
@@ -63,6 +64,28 @@ def blanks(template: str) -> Optional[list]:
     """The names of a template's blanks, in order; None for a template of a form Tureen does not read."""
     parts = _parts(template)
     return None if parts is None else parts[1]
+
+
+def filled(template: str, values: dict) -> Optional[str]:
+    """The address `template` makes with `values`, by the names of its blanks, each written into it as RFC 6570 says. A
+    `{?a,b}` takes those given, one at least; a blank `{name}` needs its value. None where one is lacking, and for a
+    template of a form Tureen does not read."""
+    if _parts(template) is None:
+        return None
+    lacking = False
+
+    def put(found) -> str:
+        nonlocal lacking
+        names = found.group(2).split(',')
+        given = [(name, values[name]) for name in names if values.get(name)]
+        if not given:
+            lacking = True
+            return ''
+        if found.group(1):
+            return '?' + '&'.join(f'{name}={quote(value, safe="")}' for name, value in given)
+        return quote(given[0][1], safe='')
+    made = _BLANK.sub(put, template)
+    return None if lacking else made
 
 
 def _parts(template: str) -> Optional[tuple]:

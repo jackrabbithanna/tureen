@@ -6,6 +6,7 @@ import copy
 from dataclasses import dataclass, field
 from gettext import gettext as _
 
+from .attached_text import is_text
 from .engine.own import read_capabilities
 from .knowledge import validate_rag
 from .providers import validate_url
@@ -15,7 +16,9 @@ from .sent_files import is_pdf_type, remove_documents
 
 def is_document(attachment):
     """Whether an attachment is a PDF: a composer's base64 by its first bytes, or a turn's (artifact id, media
-    type) by its type."""
+    type) by its type. A text is none, whatever it begins with (`attached_text`)."""
+    if is_text(attachment):
+        return False
     if isinstance(attachment, (tuple, list)):
         return len(attachment) > 1 and is_pdf_type(attachment[1])
     head = str(attachment).split(',', 1)[-1][:8]
@@ -23,6 +26,11 @@ def is_document(attachment):
         return base64.b64decode(head + '=' * (-len(head) % 4)).startswith(b'%PDF-')
     except (ValueError, binascii.Error):
         return False
+
+
+def is_image(attachment):
+    """Whether an attachment is an image: neither a PDF nor a text."""
+    return not is_text(attachment) and not is_document(attachment)
 
 
 def unavailable(capabilities, mode):
@@ -130,7 +138,7 @@ def check_send(context, limits, composer, mode='chat', history_images=False, ext
     if reason:
         raise ValueError(reason)
     documents = [item for item in composer.images if is_document(item)]
-    images = [item for item in composer.images if not is_document(item)]
+    images = [item for item in composer.images if is_image(item)]
     if composer.capabilities_loading and (images or documents or history_images):
         raise ValueError(_('Wait for image support to be checked before sending.'))
     if composer.image_support is False and images:

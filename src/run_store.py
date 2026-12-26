@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from gettext import gettext as _
 from typing import Any, Optional
 
+from .attached_text import is_text_type, served_of
 from .citations import file_names
 from .engine import events, records
 from .engine.records import OPEN, TERMINAL, supersedes
@@ -251,12 +252,14 @@ class _Held:
 @dataclass
 class KeptDetails:
     """What one caller of `RunDatabase.context_details` has read of its session: `events` as it answered, and `given`,
-    each user's message with the (ordinal, sequence) of the event that gave it; `at`, the (ordinal, sequence) up to which
+    each user's message with the (ordinal, sequence) of the event that gave it, `served`, where the texts attached to one
+    came from (`attached_text.Served`), by its id and theirs; `at`, the (ordinal, sequence) up to which
     neither can change any more, the first `whole` events; and `runs`, each run they are of (those that held a current
     message and the compacts that had completed), in order, as (ordinal, id, last sequence) when they were read. What is
     after `at` is dropped and read again each time."""
     events: list = field(default_factory=list)
     given: dict = field(default_factory=dict)
+    served: dict = field(default_factory=dict)
     whole: int = 0
     at: tuple = (-1, 0)
     runs: list = field(default_factory=list)
@@ -302,7 +305,7 @@ def _event(row):
 
 def _context_messages(conn, session_id):
     rows = conn.execute(f"""SELECT {', '.join('m.' + c for c in MESSAGE_COLUMNS.split(', '))},
-            a.id AS artifact_id, a.media_type, a.pages
+            a.id AS artifact_id, a.media_type, a.pages, a.size
         FROM messages m LEFT JOIN message_artifacts ma ON ma.message_uid=m.uid
         LEFT JOIN artifacts a ON a.id=ma.artifact_id
         WHERE m.session_id=? AND m.is_current ORDER BY m.position, ma.position""", (session_id,)).fetchall()
@@ -315,7 +318,8 @@ def _context_messages(conn, session_id):
             messages.append(message)
         if row['artifact_id'] is not None:
             messages[-1]['artifacts'].append({'id': row['artifact_id'], 'media_type': row['media_type'],
-                                              'pages': row['pages']})
+                                              'pages': row['pages'],
+                                              **({'size': row['size']} if is_text_type(row['media_type']) else {})})
     return messages
 
 
@@ -929,7 +933,8 @@ class RunDatabase(Repository):
     def context_messages(self, session_id):
         """The session's current messages by position, as a model's context is built from them.
 
-        Each has its artifacts in order, as dicts of `id` and `media_type`, and its `tool_calls` decoded.
+        Each has its artifacts in order, as dicts of `id`, `media_type` and `pages`, a text's with its `size`, and its
+        `tool_calls` decoded.
         """
         with self._get_conn() as conn:
             return _context_messages(conn, session_id)
@@ -955,7 +960,8 @@ class RunDatabase(Repository):
         run was given (`events.PLAN_GIVEN`), the skills Tureen loaded for one (`events.SKILLS_GIVEN`) and each answer to a plan's question
         (`events.PLAN_ANSWERED`), and each model a stretch was asked of where it is not the run's record's
         (`events.STRETCH_MODEL`, WP-289), its `value` as `ours` and its `name` as `name`. `given`: {message id: sequence} of the user's messages each
-        stretch was given as it started (its `RUN_STARTED`), the first stretch to give one; nothing else is read of
+        stretch was given as it started (its `RUN_STARTED`), the first stretch to give one; a text attached to one has among
+        its message's artifacts where it came from (`served`, `attached_text.Served`). Nothing else is read of
         `RUN_STARTED`, nor the task's changes.
 
         `kept`, a `KeptDetails` one caller gives each time, keeps the events read, so that each is read once: an event
@@ -979,6 +985,7 @@ class RunDatabase(Repository):
                 if not kept.stands(holding):
                     kept.whole, kept.at = 0, (-1, 0)
                 kept.given = {uid: place for uid, place in kept.given.items() if place <= kept.at}
+                kept.served = {uid: told for uid, told in kept.served.items() if uid in kept.given}
                 after = (kept.at[0], *kept.at)
                 rows = conn.execute(f"""SELECT r.ordinal, r.id AS run_id, e.sequence, e.stretch_id, e.type,
                         CASE WHEN e.type='REASONING_MESSAGE_START' THEN e.content END AS content,
@@ -1017,10 +1024,19 @@ class RunDatabase(Repository):
                         ORDER BY r.ordinal, e.sequence""", (session_id, session_id, *after)):
                     for message in json.loads(row['given']) if isinstance(row['given'], str) else ():
                         if isinstance(message, dict) and message.get('role') == 'user' and isinstance(message.get('id'), str):
-                            kept.given.setdefault(message['id'], (row['ordinal'], row['sequence']))
+                            if message['id'] not in kept.given:
+                                kept.given[message['id']] = (row['ordinal'], row['sequence'])
+                                told = served_of(message.get('content'), events.TUREEN)
+                                if told:
+                                    kept.served[message['id']] = told
             finally:
                 if began:
                     conn.rollback()
+        for message in messages:
+            told = kept.served.get(message['uid'], {})
+            for artifact in message['artifacts']:
+                if artifact['id'] in told:
+                    artifact['served'] = told[artifact['id']]
         del kept.events[kept.whole:]
         opened = {}  # reasoning started and not ended: (run, message) -> how many events are before it, and its place
         for row in rows:

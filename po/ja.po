@@ -16123,8 +16123,8 @@ msgid "The older part of the chat is replaced, in what the model is sent, by a s
 msgstr "モデルに送る内容のうち、チャットの古い部分が、モデルの書く要約に置き換えられます。チャットからは何も削除されません。"
 
 #: src/run_words.py
-msgid "Pictures and PDFs in the older part are no longer sent to the model."
-msgstr "古い部分の画像と PDF は、今後モデルに送信されません。"
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "古い部分の画像、PDF、添付テキストは、今後モデルに送信されません。"
 
 #: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
@@ -17749,6 +17749,116 @@ msgstr "リソースとプロンプト"
 #: src/widgets/mcp_servers.py
 msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
 msgstr "このサーバーが読み取り用に提供するものをエージェントが開けるようにし、メッセージを書く場所でそのプロンプトを提示します。リソースやプロンプトの内容はサーバーのものであり、あなたのものではありません。"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "このテキストは {size} ですが、添付できるのは最大 {most} です。"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}、{server} から、{size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}、{server} から"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "このリソースには何も含まれていません。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "このリソースは {type} なので、添付できません。"
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "不明な種類"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "サーバー {name} はオフになっています。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "サーバー {name} は {address} を提供していません。"
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "サーバーから添付"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "サーバーから"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "サーバーが提供するものを検索"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "サーバーを待っています"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "サーバーが提供するもの"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "プレビュー"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "添付"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "挿入"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "ほかにも読み込まれなかったものがあります"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "提供されているもののうち、これらの語を含むものはありません。"
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "このサーバーは読めるものを提供していません。"
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "Tureen はこの形式のアドレスを読み取れないため、開けません。"
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "サーバー {name} からの応答: {words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "このテキストはすでに添付されています。"
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "テキストを削除"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "1 件のメッセージに付けられるサーバーからの添付は最大 {0} 件です。"
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "ほかの {n} 個の部分は添付されません"
 
 #: src/mcp/client.py
 #, python-brace-format

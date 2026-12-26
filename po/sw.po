@@ -16398,8 +16398,8 @@ msgid "The older part of the chat is replaced, in what the model is sent, by a s
 msgstr "Katika kinachotumwa kwa modeli, sehemu ya zamani ya gumzo hubadilishwa na muhtasari ambao modeli huandika. Hakuna kinachoondolewa kwenye gumzo."
 
 #: src/run_words.py
-msgid "Pictures and PDFs in the older part are no longer sent to the model."
-msgstr "Picha na PDF zilizo katika sehemu ya zamani hazitumwi tena kwa modeli."
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "Picha, PDF na maandishi yaliyoambatishwa katika sehemu ya zamani hayatumwi tena kwa modeli."
 
 #: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
@@ -18042,6 +18042,117 @@ msgstr "Rasilimali na maingizo"
 #: src/widgets/mcp_servers.py
 msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
 msgstr "Ruhusu mawakala wafungue kile ambacho seva hii inatoa kusomwa, na utoe maingizo yake pale unapoandika ujumbe. Kile ambacho rasilimali au ingizo inasema ni cha seva, si chako."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "Maandishi haya ni {size}, na yanayoweza kuambatishwa ni {most} zaidi."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}, kutoka {server}, {size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}, kutoka {server}"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "Rasilimali hii haina kitu."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "Rasilimali hii ni {type}, ambayo haiwezi kuambatishwa."
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "ya aina isiyojulikana"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "Seva {name} imezimwa."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "Seva {name} haitoi {address}."
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "Ambatisha kutoka Seva"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "Kutoka kwa Seva"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "Tafuta katika vile seva inavyotoa"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "Inasubiri seva"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "Vile seva inavyotoa"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "Onyesho la awali"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "Ambatisha"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "Ingiza"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "na zaidi, ambazo hazikusomwa"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "Hakuna inachotoa chenye maneno haya."
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "Seva hii haitoi chochote cha kusoma."
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "Tureen haisomi muundo huu wa anwani, kwa hivyo haiwezi kufunguliwa."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "Seva {name} ilisema: {words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "Maandishi haya tayari yameambatishwa."
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "Ondoa Maandishi"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "Ujumbe mmoja unaweza kuwa na viambatisho {0} zaidi kutoka kwa seva."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "Sehemu {n} nyingine haijaambatishwa"
+msgstr[1] "Sehemu {n} nyingine hazijaambatishwa"
 
 #: src/mcp/client.py
 #, python-brace-format

@@ -251,6 +251,14 @@ class SignInRefusedError(EngineError):
     code, name = -32078, 'SignInRefusedError'
 
 
+class ServerReadError(EngineError):
+    """Tureen: what an outside MCP server offers to read not listed, or one of it not read, for a person (step 17, WP-367): the
+    message says why, in words; `data` names the server and its `code` is `off` (it, or its switch, is off), `signIn`
+    (it asks for a sign-in), `notOffered` (it declares none), `notListed` (it does not offer that address), `refused` (the
+    message is then the server's own words), `stopped`, or `failed`."""
+    code, name = -32079, 'ServerReadError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -266,7 +274,7 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           RecipeRefusedError, ServerNotFoundError, FolderRefusedError,
                                           FolderNotFoundError, ImportRefusedError, ImportNotFoundError,
                                           AgentNotFoundError, AgentRefusedError, SkillNotFoundError,
-                                          SkillRefusedError, SignInRefusedError)}
+                                          SkillRefusedError, SignInRefusedError, ServerReadError)}
 
 
 def from_error(error: dict) -> EngineError:

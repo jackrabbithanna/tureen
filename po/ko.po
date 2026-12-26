@@ -16126,8 +16126,8 @@ msgid "The older part of the chat is replaced, in what the model is sent, by a s
 msgstr "모델에 보내는 내용에서 채팅의 오래된 부분이 모델이 작성한 요약으로 바뀝니다. 채팅에서는 아무것도 제거되지 않습니다."
 
 #: src/run_words.py
-msgid "Pictures and PDFs in the older part are no longer sent to the model."
-msgstr "오래된 부분의 이미지와 PDF는 더 이상 모델에 전송되지 않습니다."
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "오래된 부분의 이미지, PDF 및 첨부된 텍스트는 더 이상 모델에 전송되지 않습니다."
 
 #: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
@@ -17752,6 +17752,116 @@ msgstr "리소스와 프롬프트"
 #: src/widgets/mcp_servers.py
 msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
 msgstr "이 서버가 읽을거리로 제공하는 것을 에이전트가 열 수 있게 하고, 메시지를 쓰는 곳에서 서버의 프롬프트를 제공합니다. 리소스나 프롬프트의 내용은 서버의 것이며 사용자의 것이 아닙니다."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "이 텍스트는 {size}이며 최대 {most}까지 첨부할 수 있습니다."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}, {server}에서, {size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}, {server}에서"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "이 리소스에는 아무것도 없습니다."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "이 리소스는 {type}이므로 첨부할 수 없습니다."
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "알 수 없는 유형"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "서버 {name}이(가) 꺼져 있습니다."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "서버 {name}은(는) {address}을(를) 제공하지 않습니다."
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "서버에서 첨부"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "서버에서"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "서버가 제공하는 항목 검색"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "서버를 기다리는 중"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "서버가 제공하는 항목"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "미리 보기"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "첨부"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "삽입"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "그 밖에 읽지 않은 항목이 더 있음"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "제공하는 항목 중 이 단어가 포함된 것이 없습니다."
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "이 서버는 읽을 것을 제공하지 않습니다."
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "Tureen은 이 형식의 주소를 읽지 못하므로 열 수 없습니다."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "서버 {name}의 응답: {words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "이 텍스트는 이미 첨부되어 있습니다."
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "텍스트 제거"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "메시지 하나에 서버의 첨부 항목은 최대 {0}개까지 가능합니다."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "다른 부분 {n}개는 첨부되지 않습니다"
 
 #: src/mcp/client.py
 #, python-brace-format

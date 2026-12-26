@@ -43,7 +43,7 @@ class DialogTests(unittest.TestCase):
         self.assertEqual((dialog.files.get_visible(), dialog.line.get_visible()), (False, False))
         dialog = self.dialog(attached=True)
         self.assertTrue(dialog.files.get_visible())
-        self.assertEqual(dialog.files.get_text(), _('Pictures and PDFs in the older part are no longer sent to the model.'))
+        self.assertEqual(dialog.files.get_text(), _('Pictures, PDFs and attached texts in the older part are no longer sent to the model.'))
         dialog = self.dialog('nothing', attached=True)
         self.assertEqual((dialog.files.get_visible(), dialog.get_response_enabled(ACTION)), (False, False))
         self.assertEqual(dialog.line.get_text(), _('There is too little in the earlier messages to compact.'))

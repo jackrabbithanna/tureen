@@ -13,6 +13,7 @@ from dataclasses import asdict
 
 from gi.repository import GLib
 
+from . import attached_text
 from .engine.artifacts import read_whole, write_whole
 from .engine.connection import ConnectionClosed
 from .engine.errors import (ArtifactDamagedError, ArtifactMissingError, ArtifactNotFoundError, DraftConflictError,
@@ -22,6 +23,8 @@ from .records import Draft, has_saved_work
 from .sent_files import PDF, is_pdf, is_pdf_type
 
 log = logging.getLogger(__name__)
+# In a draft's settings, where each text it holds came from (`attached_text.Served`), by its artifact's id.
+SERVED = 'served'
 _running: set = set()  # the lanes making calls now
 
 
@@ -193,8 +196,11 @@ class DraftController:
                 if key not in written:
                     written[key] = known.get(key) or write_image(
                         self.engine, image, draft.get('chat_id'), draft['id'])['artifactId']
+            served = {written[key]: attached_text.origin(image).said for key, image in zip(keys, images)
+                      if attached_text.is_text(image)}
             record = {'id': draft['id'], 'mode': draft['mode'], 'text': draft.get('text', ''),
-                      'settings': draft.get('settings') or {}, 'targets': draft.get('targets') or [],
+                      'settings': {**(draft.get('settings') or {}), **({SERVED: served} if served else {})},
+                      'targets': draft.get('targets') or [],
                       'attachments': [written[key] for key in keys], 'revision': draft.get('revision', 0)}
             if draft.get('chat_id'):
                 record['contextId'] = draft['chat_id']
@@ -263,23 +269,25 @@ class DraftController:
 
 
 def _file(image):
-    """A base64 image or PDF, a data URL's or bare, as (bytes, media type)."""
+    """A base64 image or PDF, a data URL's or bare, or a text as a composer holds it, as (bytes, media type)."""
+    if attached_text.is_text(image):
+        return attached_text.data_of(image), attached_text.MEDIA
     data = image.split(',', 1)[-1]
     raw = base64.b64decode(data, validate=True)
     return raw, PDF if is_pdf(raw) else media_type(data)
 
 
 def write_image(engine, image, session_id=None, draft_id=None, pages=None):
-    """Store a base64 image or PDF as an artifact a request or a draft names: the one the session or the draft holds
-    already with the same bytes, or a new one. `pages`, a PDF's as the composer counted them. The result of
+    """Store a base64 image or PDF, or a text (`attached_text.held`), as an artifact a request or a draft names: the one
+    the session or the draft holds already with the same bytes, or a new one. `pages`, a PDF's as the composer counted them. The result of
     `artifacts/write`."""
     data, kind = _file(image)
     return write_whole(engine, data, kind, session_id, draft_id, pages if is_pdf_type(kind) else None)
 
 
 def attach(engine, images, session_id=None, draft_id=None, pages=None):
-    """Base64 images and PDFs as the artifacts a request names, as (id, media type) in order; `pages` gives a PDF's
-    pages by its base64, where they were counted."""
+    """Base64 images and PDFs, and texts, as the artifacts a request names, as (id, media type) in order; `pages` gives a
+    PDF's pages by its base64, where they were counted."""
     attached = []
     for image in images:
         made = write_image(engine, image, session_id, draft_id, (pages or {}).get(image))
@@ -295,17 +303,29 @@ def read_image(engine, artifact_id):
         raise KeyError(artifact_id) from exc
 
 
+def as_held(data, media, served=None):
+    """An artifact's bytes as a composer holds them: base64, or for a text what says too where it came from (`served`,
+    `attached_text.Served`)."""
+    if attached_text.is_text_type(media):
+        return attached_text.held(data, served if isinstance(served, attached_text.Served) else attached_text.Served())
+    return base64.b64encode(data).decode('ascii')
+
+
 def read_draft(engine, draft_id):
     """A draft as a tab restores it: its text, settings and targets, `chat_id` its session's, and its images as
-    base64, one whose file is lost left out; `pages`, a PDF's stored count by its base64, where the daemon has one;
+    base64 (a text as a composer holds it), one whose file is lost left out; `pages`, a PDF's stored count by its base64,
+    where the daemon has one;
     `written`, its images' artifacts for `DraftController.restored`; or None."""
     found = engine.get_draft({'id': draft_id})
     if found is None:
         return None
     images, written, pages = [], {}, {}
+    settings = dict(found['settings'])
+    served = settings.pop(SERVED, None)
     for attachment in found['attachments']:
         try:
-            image = base64.b64encode(read_image(engine, attachment['artifactId'])).decode('ascii')
+            image = as_held(read_image(engine, attachment['artifactId']), attachment['mediaType'], attached_text.kept(
+                served.get(attachment['artifactId']) if isinstance(served, dict) else None))
         except KeyError:
             continue  # lost or damaged: left out, as before
         images.append(image)
@@ -313,5 +333,5 @@ def read_draft(engine, draft_id):
             pages[image] = attachment['pages']
         written[hashlib.sha256(image.encode('utf-8')).hexdigest()] = attachment['artifactId']
     return dict(id=found['id'], mode=found['mode'], chat_id=found.get('contextId'), text=found['text'],
-                settings=found['settings'], targets=found['targets'], revision=found['revision'], images=images,
+                settings=settings, targets=found['targets'], revision=found['revision'], images=images,
                 pages=pages, written=written)

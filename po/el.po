@@ -16436,8 +16436,8 @@ msgid "The older part of the chat is replaced, in what the model is sent, by a s
 msgstr "Το παλαιότερο μέρος της συνομιλίας αντικαθίσταται, σε ό,τι στέλνεται στο μοντέλο, από μια σύνοψη που γράφει το μοντέλο. Τίποτα δεν αφαιρείται από τη συνομιλία."
 
 #: src/run_words.py
-msgid "Pictures and PDFs in the older part are no longer sent to the model."
-msgstr "Οι εικόνες και τα PDF στο παλαιότερο μέρος δεν στέλνονται πλέον στο μοντέλο."
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "Οι εικόνες, τα PDF και τα συνημμένα κείμενα στο παλαιότερο μέρος δεν στέλνονται πλέον στο μοντέλο."
 
 #: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
@@ -18080,6 +18080,117 @@ msgstr "Πόροι και προτροπές"
 #: src/widgets/mcp_servers.py
 msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
 msgstr "Να επιτρέπεται στους πράκτορες να ανοίγουν ό,τι προσφέρει αυτός ο διακομιστής για ανάγνωση και να προσφέρονται οι προτροπές του εκεί όπου γράφετε μήνυμα. Ό,τι λέει ένας πόρος ή μια προτροπή είναι του διακομιστή, όχι δικό σας."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "Αυτό το κείμενο είναι {size} και μπορούν να επισυναφθούν το πολύ {most}."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}, από {server}, {size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}, από {server}"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "Αυτός ο πόρος δεν περιέχει τίποτα."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "Αυτός ο πόρος είναι {type} και δεν μπορεί να επισυναφθεί."
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "άγνωστου τύπου"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "Ο διακομιστής {name} είναι απενεργοποιημένος."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "Ο διακομιστής {name} δεν προσφέρει το {address}."
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "Επισύναψη από διακομιστή"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "Από διακομιστή"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "Αναζήτηση σε όσα προσφέρει ο διακομιστής"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "Αναμονή για τον διακομιστή"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "Τι προσφέρει ο διακομιστής"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "Προεπισκόπηση"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "Επισύναψη"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "Εισαγωγή"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "και άλλα, που δεν διαβάστηκαν"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "Τίποτα από όσα προσφέρει δεν περιέχει αυτές τις λέξεις."
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "Αυτός ο διακομιστής δεν προσφέρει τίποτα για ανάγνωση."
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "Το Tureen δεν διαβάζει αυτή τη μορφή διεύθυνσης, οπότε δεν μπορεί να ανοιχτεί."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "Ο διακομιστής {name} είπε: {words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "Αυτό το κείμενο έχει ήδη επισυναφθεί."
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "Αφαίρεση κειμένου"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "Ένα μήνυμα μπορεί να έχει το πολύ {0} συνημμένα από διακομιστές."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "{n} ακόμη μέρος δεν επισυνάπτεται"
+msgstr[1] "{n} ακόμη μέρη δεν επισυνάπτονται"
 
 #: src/mcp/client.py
 #, python-brace-format

@@ -1,5 +1,6 @@
 """Portable, credential-free conversation snapshots."""
 from gettext import gettext as _
+import base64
 import copy
 import json
 import re
@@ -234,6 +235,13 @@ def export_markdown(snapshot):
         # A PDF as a link of its own type, never as an image; numbered after the message's images.
         for index, encoded in enumerate(message.get('documents', []), len(message.get('images', []))):
             parts += [f'[Attachment {index + 1}](data:application/pdf;base64,{encoded.rpartition(",")[2]})', '']
+        # A text attached, as a link that holds it, after the PDFs: what a server gave, and not the message's own words.
+        for index, given in enumerate(message.get('texts', []),
+                                      len(message.get('images', [])) + len(message.get('documents', []))):
+            data = base64.b64encode(given['text'].encode('utf-8')).decode('ascii')
+            source = f', from {_heading_name(given["server"])}' if given['server'] else ''
+            parts += [f'[Attachment {index + 1}: {_heading_name(given["name"] or "Text")}{source}]'
+                      f'(data:text/plain;charset=utf-8;base64,{data})', '']
         metadata = message.get('response_metadata') or {}
         if metadata.get('status'):
             parts += ['Status: ' + metadata['status'], '']

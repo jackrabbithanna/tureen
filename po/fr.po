@@ -16445,8 +16445,8 @@ msgid "The older part of the chat is replaced, in what the model is sent, by a s
 msgstr "Dans ce qui est envoyé au modèle, la partie la plus ancienne de la discussion est remplacée par un résumé que le modèle écrit. Rien n’est retiré de la discussion."
 
 #: src/run_words.py
-msgid "Pictures and PDFs in the older part are no longer sent to the model."
-msgstr "Les images et les PDF de la partie la plus ancienne ne sont plus envoyés au modèle."
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "Les images, les PDF et les textes joints de la partie la plus ancienne ne sont plus envoyés au modèle."
 
 #: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
@@ -18089,6 +18089,117 @@ msgstr "Ressources et invites"
 #: src/widgets/mcp_servers.py
 msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
 msgstr "Laisser les agents ouvrir ce que ce serveur propose à la lecture, et proposer ses invites là où vous écrivez un message. Ce que dit une ressource ou une invite vient du serveur, pas de vous."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "Ce texte fait {size}, et {most} au plus peuvent être joints."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}, de {server}, {size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}, de {server}"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "Cette ressource ne contient rien."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "Cette ressource est {type} et ne peut pas être jointe."
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "d’un type inconnu"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "Le serveur {name} est désactivé."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "Le serveur {name} ne propose pas {address}."
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "Joindre depuis un serveur"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "Depuis un serveur"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "Rechercher dans ce que propose le serveur"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "En attente du serveur"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "Ce que propose le serveur"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "Aperçu"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "Joindre"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "Insérer"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "et d’autres, qui n’ont pas été lus"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "Rien de ce qu’il propose ne contient ces mots."
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "Ce serveur ne propose rien à lire."
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "Tureen ne lit pas cette forme d’adresse : elle ne peut donc pas être ouverte."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "Le serveur {name} a dit : {words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "Ce texte est déjà joint."
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "Retirer le texte"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "Un message porte au plus {0} pièces jointes venant de serveurs."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "{n} autre partie n’est pas jointe"
+msgstr[1] "{n} autres parties ne sont pas jointes"
 
 #: src/mcp/client.py
 #, python-brace-format

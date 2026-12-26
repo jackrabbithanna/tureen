@@ -16467,8 +16467,8 @@ msgid "The older part of the chat is replaced, in what the model is sent, by a s
 msgstr "У тому, що надсилається моделі, старішу частину чату замінює підсумок, який пише модель. З чату нічого не вилучається."
 
 #: src/run_words.py
-msgid "Pictures and PDFs in the older part are no longer sent to the model."
-msgstr "Зображення та PDF зі старішої частини більше не надсилаються моделі."
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "Зображення, PDF і долучені тексти зі старішої частини більше не надсилаються моделі."
 
 #: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
@@ -18129,6 +18129,118 @@ msgstr "Ресурси та запити"
 #: src/widgets/mcp_servers.py
 msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
 msgstr "Дозволити агентам відкривати те, що цей сервер пропонує для читання, і пропонувати його запити там, де ви пишете повідомлення. Те, що сказано в ресурсі чи запиті, належить серверу, а не вам."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "Цей текст має розмір {size}, а долучити можна щонайбільше {most}."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}, з {server}, {size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}, з {server}"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "Цей ресурс нічого не містить."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "Цей ресурс — {type}, його не можна долучити."
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "невідомого типу"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "Сервер {name} вимкнено."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "Сервер {name} не пропонує {address}."
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "Долучити із сервера"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "Із сервера"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "Шукати серед того, що пропонує сервер"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "Очікування сервера"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "Що пропонує сервер"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "Попередній перегляд"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "Долучити"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "Вставити"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "та інші, які не було прочитано"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "Ніщо з того, що він пропонує, не містить цих слів."
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "Цей сервер не пропонує нічого для читання."
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "Tureen не читає такої форми адреси, тому її не можна відкрити."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "Сервер {name} повідомив: {words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "Цей текст уже долучено."
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "Вилучити текст"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "З одним повідомленням може бути щонайбільше {0} вкладень із серверів."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "Ще {n} частину не долучено"
+msgstr[1] "Ще {n} частини не долучено"
+msgstr[2] "Ще {n} частин не долучено"
 
 #: src/mcp/client.py
 #, python-brace-format

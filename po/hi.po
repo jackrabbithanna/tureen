@@ -16340,8 +16340,8 @@ msgid "The older part of the chat is replaced, in what the model is sent, by a s
 msgstr "मॉडल को जो भेजा जाता है, उसमें चैट के पुराने भाग की जगह मॉडल का लिखा सारांश आ जाता है। चैट से कुछ नहीं हटाया जाता।"
 
 #: src/run_words.py
-msgid "Pictures and PDFs in the older part are no longer sent to the model."
-msgstr "पुराने भाग की तस्वीरें और PDF अब मॉडल को नहीं भेजी जातीं।"
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "पुराने भाग की तस्वीरें, PDF और संलग्न टेक्स्ट अब मॉडल को नहीं भेजे जाते।"
 
 #: src/run_words.py
 msgid "There is too little in the earlier messages to compact."
@@ -17984,6 +17984,117 @@ msgstr "संसाधन और प्रॉम्प्ट"
 #: src/widgets/mcp_servers.py
 msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
 msgstr "एजेंटों को वह खोलने दें जो यह सर्वर पढ़ने के लिए देता है, और जहाँ आप संदेश लिखते हैं वहाँ इसके प्रॉम्प्ट दिखाएँ। संसाधन या प्रॉम्प्ट जो कहता है वह सर्वर का है, आपका नहीं।"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "यह टेक्स्ट {size} का है, और अधिकतम {most} संलग्न किया जा सकता है।"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}, {server} से, {size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}, {server} से"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "इस संसाधन में कुछ नहीं है।"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "यह संसाधन {type} है, जिसे संलग्न नहीं किया जा सकता।"
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "अज्ञात प्रकार का"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "सर्वर {name} बंद है।"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "सर्वर {name} {address} नहीं देता।"
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "सर्वर से संलग्न करें"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "सर्वर से"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "सर्वर जो देता है उसमें खोजें"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "सर्वर की प्रतीक्षा"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "सर्वर क्या देता है"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "पूर्वावलोकन"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "संलग्न करें"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "सम्मिलित करें"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "और भी हैं, जिन्हें पढ़ा नहीं गया"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "यह जो देता है उसमें ये शब्द कहीं नहीं हैं।"
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "यह सर्वर पढ़ने के लिए कुछ नहीं देता।"
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "Tureen पते का यह रूप नहीं पढ़ता, इसलिए इसे खोला नहीं जा सकता।"
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "सर्वर {name} ने कहा: {words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "यह टेक्स्ट पहले से संलग्न है।"
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "टेक्स्ट हटाएँ"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "एक संदेश के साथ सर्वरों से अधिकतम {0} संलग्नक जा सकते हैं।"
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "{n} और भाग संलग्न नहीं है"
+msgstr[1] "{n} और भाग संलग्न नहीं हैं"
 
 #: src/mcp/client.py
 #, python-brace-format

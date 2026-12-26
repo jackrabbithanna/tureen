@@ -100,6 +100,8 @@ SOME = {
     'servers/update': {'id': 'x', 'trust': 'ask'}, 'servers/remove': {'id': 'x'},
     'servers/test': {'transport': 'stdio'}, 'servers/accept': {'id': 'x', 'tools': ['t']},
     'servers/setTool': {'id': 'x', 'tool': 't', 'isEnabled': True}, 'servers/log': {'id': 'x'},
+    # What servers offer to read (`test_server_resources` makes them work).
+    'servers/resources': {}, 'servers/readResource': {'id': 'x', 'address': 'doc://x'},
     # Signing in (`test_mcp_sign_in_calls` makes them work).
     'servers/signIn': {'id': 'x'}, 'servers/giveUpSignIn': {'id': 'x'}, 'servers/signOut': {'id': 'x'},
     'folders/list': {}, 'folders/add': {'path': '/'}, 'folders/update': {'id': 'x', 'trust': 'ask'},
@@ -141,7 +143,8 @@ WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
 WINDOW_CALLS = {'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
-                'servers/log', 'servers/signIn', 'servers/giveUpSignIn', 'servers/signOut',
+                'servers/log', 'servers/resources', 'servers/readResource', 'servers/signIn', 'servers/giveUpSignIn',
+                'servers/signOut',
                 'folders/add', 'folders/update', 'folders/remove', 'changes/revert',
                 'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
                 'agents/forClients',

@@ -575,6 +575,18 @@ class Directory:
         indexes' models), named so that it may be cancelled (`searchId`), in that server's lane; then
         `done(result, error)` on the main loop, unless it was stopped first. Returns the stop, which cancels the
         call in the engine, where it lets go of the host and of the model."""
+        def submit(work):
+            try:
+                self.submit_for({'provider': kind or 'ollama', 'hostname': address}, work)
+            except (ProviderError, TypeError, ValueError):  # an address that names no server: the call says why
+                self.services.control.submit(work)
+        return self._stoppable(submit, call, params, done)
+
+    def ask_server(self, server_id: str, call: Callable, params: dict, done: Callable) -> Callable[[], None]:
+        """`search`, for a call that waits on an outside MCP server: in a lane of that server's own."""
+        return self._stoppable(lambda work: self.services.lookups.submit(('mcp', server_id), work), call, params, done)
+
+    def _stoppable(self, submit: Callable, call: Callable, params: dict, done: Callable) -> Callable[[], None]:
         search_id = str(uuid.uuid4())
         state = {'over': False}
 
@@ -591,10 +603,7 @@ class Directory:
                     done(result, error)
                 return False
             GLib.idle_add(deliver)
-        try:
-            self.submit_for({'provider': kind or 'ollama', 'hostname': address}, work)
-        except (ProviderError, TypeError, ValueError):  # an address that names no server: the call says why
-            self.services.control.submit(work)
+        submit(work)
 
         def stop():
             if state['over']:
