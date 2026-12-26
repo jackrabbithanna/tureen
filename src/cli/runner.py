@@ -1226,6 +1226,8 @@ class Runner:
             session_settings: Optional[dict] = None) -> int:
         """Send the run and follow it; the exit status. `session_settings`, the settings the message gives the new
         session it makes (`records.start_metadata`)."""
+        if self._used:
+            raise RuntimeError('A Runner runs one run')  # said before the message is made, which a second has none of
         message_id = str(uuid.uuid4())  # known before it is sent: the words of a send given up name it
         message = rec.message(message_id, rec.ROLE_USER, parts, context_id=context_id,
                               metadata=rec.start_metadata(session_settings=session_settings))
