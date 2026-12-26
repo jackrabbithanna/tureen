@@ -575,7 +575,8 @@ class HttpConnection(client.BaseConnection):
     def _unreached(self, error: BaseException, shut: bool = False) -> ClientError:
         if self._over.is_set():
             return self.error or ConnectionLost(self._closed_words())
-        if shut or isinstance(error, (socket.timeout, TimeoutError)):
+        late = shut or isinstance(error, (socket.timeout, TimeoutError))
+        if late:
             reason = _('no answer in time')
         elif isinstance(error, ssl.SSLError):
             reason = getattr(error, 'reason', None) or error.__class__.__name__
@@ -589,8 +590,11 @@ class HttpConnection(client.BaseConnection):
             reason = _('a header could not be sent')  # never with its value
         else:
             reason = error.__class__.__name__
-        return ClientError(_('The server {name} did not answer at {address}: {reason}.')
-                           .format(name=self.name, address=self.address, reason=reason))
+        # Its own time limit is the request's, and either may see it first: both say so by the same error, by which a
+        # server that never answers the probe is taken for an older one.
+        made = client.RequestTimedOut if late else ClientError
+        return made(_('The server {name} did not answer at {address}: {reason}.')
+                    .format(name=self.name, address=self.address, reason=reason))
 
     def _let_go(self, request_id, held: '_Held'):
         if request_id is None:

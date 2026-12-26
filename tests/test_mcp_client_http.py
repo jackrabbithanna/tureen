@@ -532,6 +532,12 @@ class FormTests(HttpCase):
         self.assertNotIn('notifications/cancelled', harness.methods())
         self.written(harness)
 
+    def test_a_time_limit_the_socket_sees_first_is_the_request_s(self):
+        made = self.connection(self.add(self.harness({'tools': []})))
+        for error, shut in ((socket.timeout(), False), (OSError('shut down'), True)):
+            self.assertIsInstance(made._unreached(error, shut), client.RequestTimedOut)
+        self.assertNotIsInstance(made._unreached(ConnectionRefusedError()), client.RequestTimedOut)
+
     def test_a_remembered_second_form_that_fails_is_probed_again(self):
         harness = self.harness({'form': 'first', 'tools': [tool('search')]})
         server_id = self.add(harness)
